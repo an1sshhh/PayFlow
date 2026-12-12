@@ -11,6 +11,7 @@ const {
 } = require('../../../tests/helpers');
 const ActivityLog = require('../../database/models/activityLog.js');
 const User = require('../../database/models/user.js');
+const { lockManager } = require('../../shared/lock/index.js');
 const { ActivityActions } = require('../../types/activityActions.js');
 const { Roles, UserStatus, MerchantStatus } = require('../../types/roles.js');
 
@@ -300,6 +301,37 @@ describe('users', () => {
 			expect(statuses[0]).toBe(200);
 			expect([401, 409]).toContain(statuses[1]);
 			expect(await User.countDocuments({ role: Roles.SUPER_ADMIN, status: UserStatus.ACTIVE })).toBe(1);
+		});
+
+		it('takes the super admin lock for every staff target, an admin being promoted included', async () => {
+			const spy = jest.spyOn(lockManager, 'withLock');
+			try {
+				const promote = await asUser(superAdmin).patch(`/core/users/${admin._id}`).send({ role: Roles.SUPER_ADMIN });
+				expect(promote.status).toBe(200);
+				expect(spy.mock.calls.map((call) => call[0])).toEqual(['users:super_admins']);
+
+				const remove = await asUser(superAdmin).delete(`/core/users/${admin._id}`);
+				expect(remove.status).toBe(200);
+				expect(spy.mock.calls.map((call) => call[0])).toEqual(['users:super_admins', 'users:super_admins']);
+
+				spy.mockClear();
+				await asUser(superAdmin).patch(`/core/users/${team.user._id}`).send({ name: 'Plain' });
+				expect(spy).not.toHaveBeenCalled();
+			} finally {
+				spy.mockRestore();
+			}
+		});
+
+		it('keeps one active super_admin when promoting an admin races the last super_admin stepping down', async () => {
+			const results = await Promise.all([
+				asUser(superAdmin).patch(`/core/users/${admin._id}`).send({ role: Roles.SUPER_ADMIN }),
+				asUser(superAdmin).patch(`/core/users/${superAdmin._id}`).send({ role: Roles.ADMIN }),
+				asUser(superAdmin).patch(`/core/users/${admin._id}`).send({ status: UserStatus.DISABLED }),
+			]);
+			expect(results.every((res) => [200, 401, 409].includes(res.status))).toBe(true);
+			expect(await User.countDocuments({ role: Roles.SUPER_ADMIN, status: UserStatus.ACTIVE })).toBeGreaterThanOrEqual(
+				1
+			);
 		});
 
 		it('validates the body and does not accept merchantId', async () => {

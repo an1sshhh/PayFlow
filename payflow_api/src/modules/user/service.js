@@ -56,9 +56,14 @@ function lastSuperAdmin() {
 	return fail(HttpStatus.CONFLICT, 'At least one active Super Admin must remain', ErrorCodes.LAST_SUPER_ADMIN);
 }
 
-/** Runs `fn` under the super admin lock when the user is a super admin, else directly. */
+/**
+ * Runs `fn` under the super admin lock when the user is staff, else directly. Every staff user is
+ * or can become a super admin (promotion), so all their mutations serialize with the demotion,
+ * disabling and deletion of the last super admin. The decision uses the pre-lock role, which is
+ * safe: a user never moves between staff and merchant roles (422).
+ */
 function withSuperAdminLock(user, fn) {
-	if (user.role !== Roles.SUPER_ADMIN) return fn();
+	if (!isStaffRole(user.role)) return fn();
 	return lockManager.withLock(SUPER_ADMIN_LOCK_KEY, fn, { waitMs: SUPER_ADMIN_LOCK_WAIT_MS });
 }
 
@@ -287,6 +292,7 @@ async function deleteUser(userId, ctx) {
 	return withSuperAdminLock(target, async () => {
 		const user = await findUserById(userId);
 		if (!withinReach(user, ctx)) return userNotFound(userId);
+		if (isStaffRole(user.role) && !ctx.isSuperAdmin) return staffChangeForbidden();
 
 		if (user.role === Roles.SUPER_ADMIN && user.status === UserStatus.ACTIVE) {
 			const others = await countActiveSuperAdmins({ excludeUserId: user._id });
