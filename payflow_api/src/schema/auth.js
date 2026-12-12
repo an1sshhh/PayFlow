@@ -18,7 +18,7 @@ const accountEmail = Joi.string()
 	.max(254);
 
 /**
- * A new password (register, create user, change / reset password): 8-72 characters with at least
+ * A new password (create user, change / reset password): 8-72 characters with at least
  * one lowercase letter, one uppercase letter, one digit and one symbol. The messages never echo
  * the value.
  */
@@ -41,13 +41,6 @@ const existingPassword = Joi.string().min(1).max(200);
 
 const personName = Joi.string().trim().min(1).max(120);
 
-const registerSchema = Joi.object({
-	merchantName: Joi.string().trim().min(2).max(120).required(),
-	email: accountEmail.required(),
-	password: password.required(),
-	name: personName.required(),
-});
-
 const loginSchema = Joi.object({
 	email: accountEmail.required(),
 	password: existingPassword.required(),
@@ -65,8 +58,6 @@ const changePasswordSchema = Joi.object({
 		.messages({ 'any.invalid': '{{#label}} must be different from the current password' }),
 });
 
-/** POST /core/auth/register */
-const validateRegister = (payload) => runValidation(registerSchema, payload);
 /** POST /core/auth/login */
 const validateLogin = (payload) => runValidation(loginSchema, payload);
 /** POST /core/auth/refresh */
@@ -78,7 +69,6 @@ module.exports = {
 	accountEmail,
 	password,
 	personName,
-	validateRegister,
 	validateLogin,
 	validateRefresh,
 	validateChangePassword,

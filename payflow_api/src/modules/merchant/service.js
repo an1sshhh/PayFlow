@@ -15,7 +15,7 @@ const { ok, created, fail, page: pageResult } = require('../../shared/utils/serv
 const { ActivityActions, ActivityResourceTypes } = require('../../types/activityActions.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
-const { ActorType, MerchantStatus, Roles } = require('../../types/roles.js');
+const { MerchantStatus, Roles } = require('../../types/roles.js');
 
 const SORT_FIELDS = ['createdAt', 'name'];
 const PROFILE_FIELDS = ['name', 'contactEmail', 'legalName', 'website', 'businessType'];
@@ -154,8 +154,7 @@ function findSettingsIssues(merged) {
  * Creates a merchant, its payment configuration (defaults) and, when `input.owner` is given, its
  * first user (role `merchant`) - in one transaction, with the activity log entries.
  *
- * Used by POST /core/merchants (an admin creates the merchant) and by the auth module's register
- * (`options.selfService`: the new owner is the actor and the entry reads `auth.registered`).
+ * Used by POST /core/merchants (staff create the merchant).
  *
  * @param {object} input
  * @param {string} input.name
@@ -165,11 +164,10 @@ function findSettingsIssues(merged) {
  * @param {string|null} [input.businessType]
  * @param {{ email: string, name: string, password: string }|null} [input.owner]
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @param {{ selfService?: boolean }} [options]
  * @returns {Promise<object>} ServiceResult; data `{ merchant, settings, owner }` (owner without
  *          `passwordHash`, or null). Failures: 409 EMAIL_ALREADY_EXISTS, 409 CONFLICT (slug).
  */
-async function provisionMerchant(input, ctx, options = {}) {
+async function provisionMerchant(input, ctx) {
 	const ownerInput = input.owner ?? null;
 	const profile = normalizeProfile(input);
 	// Hashed once, outside the transaction: it is slow on purpose and the body may run again.
@@ -203,20 +201,15 @@ async function provisionMerchant(input, ctx, options = {}) {
 									role: Roles.MERCHANT,
 									merchantId: merchant._id,
 									passwordHash,
-									createdBy: options.selfService ? null : (ctx?.actor?.id ?? null),
+									createdBy: ctx?.actor?.id ?? null,
 								},
 							],
 							{ session }
 						);
 					}
 
-					const actor =
-						options.selfService && owner
-							? { type: ActorType.USER, id: owner._id, email: owner.email, role: owner.role }
-							: ctx?.actor;
 					await recordActivity({
 						ctx,
-						actor,
 						session,
 						action: ActivityActions.MERCHANT_CREATED,
 						resourceType: ActivityResourceTypes.MERCHANT,
@@ -228,15 +221,12 @@ async function provisionMerchant(input, ctx, options = {}) {
 					if (owner) {
 						await recordActivity({
 							ctx,
-							actor,
 							session,
-							action: options.selfService ? ActivityActions.AUTH_REGISTERED : ActivityActions.USER_CREATED,
+							action: ActivityActions.USER_CREATED,
 							resourceType: ActivityResourceTypes.USER,
 							resourceId: owner._id,
 							merchantId: merchant._id,
-							description: options.selfService
-								? `${owner.name} registered merchant "${merchant.name}"`
-								: `User "${owner.name}" created as ${owner.role}`,
+							description: `User "${owner.name}" created as ${owner.role}`,
 							changes: { before: null, after: { email: owner.email, name: owner.name, role: owner.role } },
 						});
 					}

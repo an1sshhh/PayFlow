@@ -1,49 +1,8 @@
 # Panel authentication (docs/CONTRACT.md sections 10 and 13.1). Owner: ENG-A.
 tags:
   - name: Auth
-    description: Panel sign-up, sign-in, token refresh, sign-out and password change
+    description: Panel sign-in, token refresh, sign-out and password change
 paths:
-  /core/auth/register:
-    post:
-      tags: [Auth]
-      summary: Register a merchant and its first owner
-      description: |
-        Creates the merchant, its default payment configuration and its first user (role `owner`) in one
-        transaction, then signs the user in. The merchant slug is derived from `merchantName` and made unique
-        with a numeric suffix. Rate limited (20 requests per minute per IP).
-      security: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AuthRegisterRequest'
-            example:
-              merchantName: Acme Retail
-              email: founder@acme.example
-              password: Str0ng#Passw0rd
-              name: Riya Sen
-      responses:
-        '201':
-          description: Account created and signed in.
-          content:
-            application/json:
-              schema:
-                allOf:
-                  - $ref: '#/components/schemas/SuccessEnvelope'
-                  - type: object
-                    properties:
-                      data:
-                        $ref: '#/components/schemas/AuthSession'
-        '400': { $ref: '#/components/responses/BadRequest' }
-        '409':
-          description: '`EMAIL_ALREADY_EXISTS` - the email is used by another user.'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorEnvelope'
-        '429':
-          description: '`RATE_LIMITED` - too many attempts; see `Retry-After`.'
   /core/auth/login:
     post:
       tags: [Auth]
@@ -234,28 +193,6 @@ paths:
                 $ref: '#/components/schemas/ErrorEnvelope'
 components:
   schemas:
-    AuthRegisterRequest:
-      type: object
-      required: [merchantName, email, password, name]
-      additionalProperties: false
-      properties:
-        merchantName:
-          type: string
-          minLength: 2
-          maxLength: 120
-        email:
-          type: string
-          format: email
-          maxLength: 254
-        password:
-          type: string
-          minLength: 8
-          maxLength: 72
-          description: At least one lowercase letter, one uppercase letter, one digit and one symbol.
-        name:
-          type: string
-          minLength: 1
-          maxLength: 120
     AuthLoginRequest:
       type: object
       required: [email, password]

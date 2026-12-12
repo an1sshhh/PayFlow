@@ -7,13 +7,12 @@ const { hashPassword, verifyPassword } = require('../../shared/utils/crypto.js')
 const { randomString } = require('../../shared/utils/ids.js');
 const { issueTokens, verifyRefreshToken } = require('../../shared/utils/jwt.js');
 const { clientNetwork } = require('../../shared/utils/network.js');
-const { ok, created, fail } = require('../../shared/utils/serviceResult.js');
+const { ok, fail } = require('../../shared/utils/serviceResult.js');
 const { ActivityActions, ActivityResourceTypes } = require('../../types/activityActions.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
 const { getPermissionsForRole } = require('../../types/permissions.js');
-const { ActorType, MerchantStatus, Roles, UserStatus } = require('../../types/roles.js');
-const merchantService = require('../merchant/service.js');
+const { ActorType, MerchantStatus, UserStatus, isStaffRole } = require('../../types/roles.js');
 
 const INVALID_CREDENTIALS_MESSAGE = 'The email or password is incorrect';
 
@@ -66,7 +65,7 @@ async function checkAccount(user) {
 			merchant: null,
 		};
 	}
-	if (user.role === Roles.ADMIN) return { failure: null, merchant: null };
+	if (isStaffRole(user.role)) return { failure: null, merchant: null };
 
 	const merchant = user.merchantId ? await findMerchantById(user.merchantId) : null;
 	if (!merchant) {
@@ -82,30 +81,6 @@ async function checkAccount(user) {
 		};
 	}
 	return { failure: null, merchant };
-}
-
-/**
- * POST /core/auth/register - self-service sign-up: creates the merchant, its default payment
- * configuration and its first user (role `owner`) in one transaction, then signs the user in.
- *
- * @param {{ merchantName: string, email: string, password: string, name: string }} input
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} ServiceResult 201, data = AuthSession. Failure: 409 EMAIL_ALREADY_EXISTS.
- */
-async function register(input, ctx) {
-	const result = await merchantService.provisionMerchant(
-		{
-			name: input.merchantName,
-			contactEmail: input.email,
-			owner: { email: input.email, name: input.name, password: input.password },
-		},
-		ctx,
-		{ selfService: true }
-	);
-	if (!result.success) return result;
-
-	const { merchant, owner } = result.data;
-	return created(buildSession(owner, merchant), 'Account created');
 }
 
 /**
@@ -278,4 +253,4 @@ async function changePassword(userId, input, ctx) {
 	return ok({ tokens: issueTokens(updated) }, 'Password changed');
 }
 
-Object.assign(module.exports, { register, login, refresh, logout, me, changePassword });
+Object.assign(module.exports, { login, refresh, logout, me, changePassword });

@@ -1,26 +1,10 @@
 const service = require('./service.js');
 const ApiError = require('../../core/ApiError.js');
 const { ApiResponse } = require('../../core/ApiResponse.js');
-const { validateRegister, validateLogin, validateRefresh, validateChangePassword } = require('../../schema/auth.js');
+const { validateLogin, validateRefresh, validateChangePassword } = require('../../schema/auth.js');
 const { buildContext } = require('../../shared/utils/context.js');
 const { enrichLog } = require('../../shared/utils/logger.js');
 const { StepStatus } = require('../../types/stepStatus.js');
-
-/** POST /core/auth/register - create a merchant with its owner and sign in. */
-const register = async (req, res, next) => {
-	try {
-		const validation = validateRegister(req.body);
-		if (!validation.success) throw ApiError.validation(validation.message, validation.details);
-
-		const result = await service.register(validation.data, buildContext(req));
-		if (!result.success) throw ApiError.fromResult(result);
-
-		enrichLog(res, { merchantId: result.data.user.merchantId }, StepStatus.LOGIN_SUCCEEDED);
-		return ApiResponse.fromResult(res, result);
-	} catch (error) {
-		return next(error);
-	}
-};
 
 /** POST /core/auth/login - exchange email + password for a session. */
 const login = async (req, res, next) => {
@@ -95,4 +79,4 @@ const changePassword = async (req, res, next) => {
 	}
 };
 
-module.exports = { register, login, refresh, logout, me, changePassword };
+module.exports = { login, refresh, logout, me, changePassword };

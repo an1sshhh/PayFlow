@@ -1,5 +1,6 @@
 /** ActivityLog.action values. Every mutating panel action writes one entry (recordActivity). */
 const ActivityActions = Object.freeze({
+	// No longer written (self-service sign-up was removed). Kept so the activity-log action filter still accepts historical entries.
 	AUTH_REGISTERED: 'auth.registered',
 	AUTH_LOGIN: 'auth.login',
 	AUTH_LOGIN_FAILED: 'auth.login_failed',

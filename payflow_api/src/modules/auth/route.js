@@ -9,13 +9,12 @@ const { RoleSets } = require('../../types/roles.js');
 /**
  * Panel authentication. Mounted at `/core/auth` (src/app.js).
  *
- * register / login / refresh are public and carry the strict auth rate limiter (per IP); login also
+ * login / refresh are public (there is no self-service sign-up: staff create merchants and users) and carry the strict auth rate limiter (per IP); login also
  * carries the per-account limiter (failed sign-ins per email, from any IP). The other routes need
  * a valid access token.
  */
 const router = Router();
 
-router.post('/register', authRateLimiter, controller.register);
 router.post('/login', authRateLimiter, loginAccountRateLimiter, controller.login);
 router.post('/refresh', authRateLimiter, controller.refresh);
 

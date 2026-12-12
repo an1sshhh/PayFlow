@@ -378,6 +378,8 @@ describe('users', () => {
 				.send({ newPassword: NEW_PASSWORD });
 			expect(allowed.status).toBe(200);
 			expect((await reload(admin)).tokenVersion).toBe(1);
+			expect((await login(admin.email, DEFAULT_PASSWORD)).status).toBe(401);
+			expect((await login(admin.email, NEW_PASSWORD)).status).toBe(200);
 		});
 	});
 

@@ -4,6 +4,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	createAdmin,
+	createSuperAdmin,
 	createMerchantWithTeam,
 	createUser,
 	api,
@@ -11,22 +12,13 @@ const {
 	DEFAULT_PASSWORD,
 } = require('../../../tests/helpers');
 const config = require('../../config.js');
-const { withTransaction } = require('../../database/index.js');
 const ActivityLog = require('../../database/models/activityLog.js');
 const Merchant = require('../../database/models/merchant.js');
-const MerchantSettings = require('../../database/models/merchantSettings.js');
 const User = require('../../database/models/user.js');
 const { loginAccountKey, loginAccountRateLimiter } = require('../../middleware/rateLimiter.js');
-const { verifyPassword } = require('../../shared/utils/crypto.js');
 const { ActivityActions } = require('../../types/activityActions.js');
+const { getPermissionsForRole } = require('../../types/permissions.js');
 const { MerchantStatus, Roles, UserStatus } = require('../../types/roles.js');
-
-const REGISTRATION = {
-	merchantName: 'Blue Kettle Cafe',
-	email: 'Founder@BlueKettle.example',
-	password: 'Str0ng!Passw0rd',
-	name: 'Asha Rao',
-};
 
 const withToken = (token) => ({ Authorization: `Bearer ${token}` });
 const login = (email, password) => api().post('/core/auth/login').send({ email, password });
@@ -38,170 +30,18 @@ describe('auth', () => {
 		await clearTestDb();
 	});
 
-	describe('POST /core/auth/register', () => {
-		it('creates the merchant, its default settings and the owner, and signs the owner in', async () => {
-			const res = await api().post('/core/auth/register').send(REGISTRATION);
-
-			expect(res.status).toBe(201);
-			expect(res.body).toMatchObject({ status: true, error: null });
-			const { user, merchant, tokens, permissions } = res.body.data;
-			expect(user).toMatchObject({
+	describe('POST /core/auth/register (removed)', () => {
+		it('is not served: only staff create merchants and users', async () => {
+			const res = await api().post('/core/auth/register').send({
+				merchantName: 'Blue Kettle Cafe',
 				email: 'founder@bluekettle.example',
+				password: 'Str0ng!Passw0rd',
 				name: 'Asha Rao',
-				role: Roles.OWNER,
-				status: UserStatus.ACTIVE,
-				merchantId: merchant.id,
-			});
-			expect(merchant).toEqual({
-				id: expect.stringMatching(/^mer_/),
-				name: 'Blue Kettle Cafe',
-				slug: 'blue-kettle-cafe',
-				status: MerchantStatus.ACTIVE,
-			});
-			expect(tokens).toMatchObject({ tokenType: 'Bearer', expiresIn: config.jwt.accessTtlSec });
-			expect(permissions).toContainEqual({
-				parentLabel: 'Settings',
-				childLabel: 'Users',
-				canView: true,
-				canWrite: true,
-			});
-			expect(JSON.stringify(res.body)).not.toMatch(/passwordHash|Str0ng!Passw0rd/);
-
-			const storedUser = await User.findById(user.id).select('+passwordHash').lean();
-			expect(storedUser.passwordHash).not.toBe(REGISTRATION.password);
-			expect(await verifyPassword(REGISTRATION.password, storedUser.passwordHash)).toBe(true);
-			const storedMerchant = await Merchant.findById(merchant.id).lean();
-			expect(storedMerchant).toMatchObject({ contactEmail: 'founder@bluekettle.example', status: 'ACTIVE' });
-			const settings = await MerchantSettings.findOne({ merchantId: merchant.id }).lean();
-			expect(settings).toMatchObject({
-				defaultCurrency: 'INR',
-				captureMode: 'auto',
-				routing: { defaultStrategy: 'SUCCESS_RATE', enabledGateways: [], fallbackEnabled: true, maxAttempts: 3 },
-				pricing: { platformFeeBps: config.platform.defaultFeeBps, platformFeeFixed: 0 },
 			});
 
-			const actions = (await ActivityLog.find({ merchantId: merchant.id }).lean()).map((entry) => entry.action);
-			expect(actions.sort()).toEqual([ActivityActions.AUTH_REGISTERED, ActivityActions.MERCHANT_CREATED].sort());
-
-			// The returned access token is a working session.
-			const me = await api().get('/core/auth/me').set(withToken(tokens.accessToken));
-			expect(me.status).toBe(200);
-			expect(me.body.data.user.id).toBe(user.id);
-		});
-
-		it('rejects an invalid body without echoing the password', async () => {
-			const res = await api()
-				.post('/core/auth/register')
-				.send({ ...REGISTRATION, password: 'alllowercase', merchantName: 'x', extra: true });
-
-			expect(res.status).toBe(400);
-			expect(res.body.error.code).toBe('VALIDATION_ERROR');
-			const paths = res.body.error.details.issues.map((issue) => issue.path);
-			expect(paths).toEqual(expect.arrayContaining(['merchantName', 'password', 'extra']));
-			expect(JSON.stringify(res.body)).not.toContain('alllowercase');
+			expect(res.status).toBe(404);
 			expect(await Merchant.countDocuments()).toBe(0);
-		});
-
-		it.each([['Short1!'], ['nouppercase1!'], ['NOLOWERCASE1!'], ['NoDigits!!'], ['NoSymbol123']])(
-			'refuses the weak password %s',
-			async (password) => {
-				const res = await api()
-					.post('/core/auth/register')
-					.send({ ...REGISTRATION, password });
-				expect(res.status).toBe(400);
-				expect(res.body.error.details.issues[0].path).toBe('password');
-			}
-		);
-
-		it('answers 409 EMAIL_ALREADY_EXISTS for a known email and leaves nothing behind', async () => {
-			await api().post('/core/auth/register').send(REGISTRATION);
-
-			const res = await api()
-				.post('/core/auth/register')
-				.send({ ...REGISTRATION, merchantName: 'Another Shop', email: 'FOUNDER@bluekettle.example' });
-
-			expect(res.status).toBe(409);
-			expect(res.body).toMatchObject({ status: false, data: null, error: { code: 'EMAIL_ALREADY_EXISTS' } });
-			expect(await Merchant.countDocuments()).toBe(1);
-			expect(await MerchantSettings.countDocuments()).toBe(1);
-			expect(await User.countDocuments()).toBe(1);
-		});
-
-		it('lets exactly one of several simultaneous registrations of the same email through', async () => {
-			const responses = await Promise.all(
-				Array.from({ length: 8 }, () => api().post('/core/auth/register').send(REGISTRATION))
-			);
-
-			const statuses = responses.map((res) => res.status).sort();
-			expect(statuses).toEqual([201, 409, 409, 409, 409, 409, 409, 409]);
-			for (const res of responses.filter((item) => item.status === 409)) {
-				expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
-			}
-			// No half-created account: one user, one merchant, one settings document.
-			expect(await User.countDocuments()).toBe(1);
-			expect(await Merchant.countDocuments()).toBe(1);
-			expect(await MerchantSettings.countDocuments()).toBe(1);
-			const [user] = await User.find().lean();
-			const [merchant] = await Merchant.find().lean();
-			expect(user.merchantId).toBe(merchant._id);
-		});
-
-		it('answers 409 (not 500) while a concurrent registration of the same email is slow to commit', async () => {
-			// Under load the winning registration's transaction can hold the new user's email
-			// uncommitted for longer than a plain transaction retry budget. The loser sees a write
-			// conflict (TransientTransactionError), not a duplicate key error; it must still end in
-			// 409 EMAIL_ALREADY_EXISTS once the winner commits.
-			let markInserted;
-			const inserted = new Promise((resolve) => {
-				markInserted = resolve;
-			});
-			let release;
-			const held = new Promise((resolve) => {
-				release = resolve;
-			});
-			const winner = withTransaction(async (session) => {
-				await User.create(
-					[
-						{
-							email: REGISTRATION.email.toLowerCase(),
-							name: 'Winner',
-							role: Roles.OWNER,
-							merchantId: 'mer_concurrent_winner',
-							passwordHash: 'not-a-real-hash',
-						},
-					],
-					{ session }
-				);
-				markInserted();
-				await held;
-			});
-			await inserted;
-
-			const loser = api().post('/core/auth/register').send(REGISTRATION);
-			const timer = setTimeout(release, 1500);
-			const [res] = await Promise.all([loser, winner]);
-			clearTimeout(timer);
-
-			expect(res.status).toBe(409);
-			expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
-			expect(await User.countDocuments()).toBe(1);
-			expect(await Merchant.countDocuments()).toBe(0);
-			expect(await MerchantSettings.countDocuments()).toBe(0);
-		});
-
-		it('gives merchants that register the same name at the same time distinct slugs', async () => {
-			const responses = await Promise.all(
-				Array.from({ length: 6 }, (_, index) =>
-					api()
-						.post('/core/auth/register')
-						.send({ ...REGISTRATION, email: `founder${index}@bluekettle.example` })
-				)
-			);
-
-			expect(responses.map((res) => res.status)).toEqual([201, 201, 201, 201, 201, 201]);
-			const slugs = responses.map((res) => res.body.data.merchant.slug);
-			expect(new Set(slugs).size).toBe(6);
-			for (const slug of slugs) expect(slug).toMatch(/^blue-kettle-cafe(-\d+)?$/);
+			expect(await User.countDocuments()).toBe(0);
 		});
 	});
 
@@ -222,26 +62,26 @@ describe('auth', () => {
 			const statuses = [];
 			for (let i = 0; i < max + 3; i++) {
 				// Case and spacing variants are the same account.
-				const email = i % 2 === 0 ? team.owner.email : ` ${team.owner.email.toUpperCase()} `;
+				const email = i % 2 === 0 ? team.user.email : ` ${team.user.email.toUpperCase()} `;
 				statuses.push((await attempt(email, 'wrong-password-1')).status);
 			}
 			expect(statuses.slice(0, max)).toEqual(Array(max).fill(401));
 			expect(statuses.slice(max)).toEqual([429, 429, 429]);
 
 			// Even the right password is refused while the account is throttled ...
-			const locked = await attempt(team.owner.email, DEFAULT_PASSWORD);
+			const locked = await attempt(team.user.email, DEFAULT_PASSWORD);
 			expect(locked.status).toBe(429);
 			expect(locked.body.error.code).toBe('RATE_LIMITED');
 			// ... and other accounts are not affected.
-			expect((await attempt(team.analyst.email, 'wrong-password-1')).status).toBe(401);
-			expect((await attempt(team.developer.email, DEFAULT_PASSWORD)).status).toBe(200);
+			expect((await attempt(team.user2.email, 'wrong-password-1')).status).toBe(401);
+			expect((await attempt(team.user2.email, DEFAULT_PASSWORD)).status).toBe(200);
 		});
 
 		it('an attacker who throttles an account does not lock its user out of a network they signed in from before', async () => {
 			jest.replaceProperty(config.rateLimit, 'enabled', true);
 			const max = config.rateLimit.authAccountMax;
 			const attempt = (ip, password) =>
-				api().post('/core/auth/login').set('X-Forwarded-For', ip).send({ email: team.owner.email, password });
+				api().post('/core/auth/login').set('X-Forwarded-For', ip).send({ email: team.user.email, password });
 
 			// The owner signs in from the office network as usual (the network is remembered, never returned).
 			const usual = await attempt('198.51.100.7', DEFAULT_PASSWORD);
@@ -273,14 +113,14 @@ describe('auth', () => {
 				const res = await api()
 					.post('/core/auth/login')
 					.set('X-Forwarded-For', `192.0.2.${i + 1}`)
-					.send({ email: team.analyst.email });
+					.send({ email: team.user2.email });
 				statuses.push(res.status);
 			}
 			expect(statuses).toEqual(Array(max + 2).fill(400));
 			const wrong = await api()
 				.post('/core/auth/login')
 				.set('X-Forwarded-For', '192.0.2.200')
-				.send({ email: team.analyst.email, password: 'wrong-password-1' });
+				.send({ email: team.user2.email, password: 'wrong-password-1' });
 			expect(wrong.status).toBe(401);
 
 			// An oversized "email" is a validation error: it is never stored as a limiter key.
@@ -293,42 +133,52 @@ describe('auth', () => {
 			expect(await loginAccountRateLimiter.getKey(`login:${huge}`)).toBeUndefined();
 			const key = await loginAccountKey({
 				ip: '192.0.2.202',
-				body: { email: team.analyst.email, password: 'x' },
+				body: { email: team.user2.email, password: 'x' },
 			});
 			expect(key.length).toBeLessThanOrEqual(100);
-			expect(key).not.toContain(team.analyst.email);
+			expect(key).not.toContain(team.user2.email);
 		});
 
 		it('signs a user in and stamps lastLoginAt', async () => {
-			const res = await login(team.owner.email.toUpperCase(), DEFAULT_PASSWORD);
+			const res = await login(team.user.email.toUpperCase(), DEFAULT_PASSWORD);
 
 			expect(res.status).toBe(200);
-			expect(res.body.data.user).toMatchObject({ id: team.owner._id, role: Roles.OWNER });
+			expect(res.body.data.user).toMatchObject({ id: team.user._id, role: Roles.MERCHANT });
 			expect(res.body.data.user.lastLoginAt).toEqual(expect.any(String));
 			expect(res.body.data.merchant).toMatchObject({ id: team.merchant._id, slug: team.merchant.slug });
 			expect(res.body.data.tokens.accessToken).toEqual(expect.any(String));
 			expect(res.body.data.tokens.refreshToken).toEqual(expect.any(String));
 			expect(JSON.stringify(res.body)).not.toContain('passwordHash');
 
-			const stored = await User.findById(team.owner._id).lean();
+			const stored = await User.findById(team.user._id).lean();
 			expect(stored.lastLoginAt).toBeInstanceOf(Date);
 			const entry = await ActivityLog.findOne({ action: ActivityActions.AUTH_LOGIN }).lean();
-			expect(entry).toMatchObject({ merchantId: team.merchant._id, actor: { type: 'user', id: team.owner._id } });
+			expect(entry).toMatchObject({ merchantId: team.merchant._id, actor: { type: 'user', id: team.user._id } });
 		});
 
-		it('returns the permissions of the role (an analyst only reads)', async () => {
-			const res = await login(team.analyst.email, DEFAULT_PASSWORD);
+		it.each([
+			['super_admin', () => createSuperAdmin({ email: 'root@payflow.local' }), 'root@payflow.local'],
+			['admin', () => createAdmin({ email: 'admin@payflow.local' }), 'admin@payflow.local'],
+			['merchant', async () => team.user, null],
+		])('returns the permissions of the %s role', async (role, make, email) => {
+			const user = await make();
 
-			const transactions = res.body.data.permissions.find(
-				(entry) => entry.parentLabel === 'Payments' && entry.childLabel === 'Transactions'
-			);
-			expect(transactions).toEqual({
-				parentLabel: 'Payments',
-				childLabel: 'Transactions',
-				canView: true,
-				canWrite: false,
-			});
-			expect(res.body.data.permissions.some((entry) => entry.childLabel === 'API Keys')).toBe(false);
+			const res = await login(email ?? user.email, DEFAULT_PASSWORD);
+
+			expect(res.status).toBe(200);
+			expect(res.body.data.user.role).toBe(role);
+			expect(res.body.data.permissions).toEqual(getPermissionsForRole(role));
+			expect(res.body.data.permissions.length).toBeGreaterThan(0);
+		});
+
+		it('signs a super admin in without a merchant', async () => {
+			await createSuperAdmin({ email: 'superadmin@payflow.local' });
+
+			const res = await login('superadmin@payflow.local', DEFAULT_PASSWORD);
+
+			expect(res.status).toBe(200);
+			expect(res.body.data.merchant).toBeNull();
+			expect(res.body.data.user).toMatchObject({ role: Roles.SUPER_ADMIN, merchantId: null });
 		});
 
 		it('signs a platform admin in without a merchant, also with an internal email domain', async () => {
@@ -342,7 +192,7 @@ describe('auth', () => {
 		});
 
 		it('answers a wrong password and an unknown email identically (401 INVALID_CREDENTIALS)', async () => {
-			const wrongPassword = await login(team.owner.email, 'Wrong@12345');
+			const wrongPassword = await login(team.user.email, 'Wrong@12345');
 			const unknownEmail = await login('nobody@example.test', DEFAULT_PASSWORD);
 
 			for (const res of [wrongPassword, unknownEmail]) {
@@ -361,18 +211,18 @@ describe('auth', () => {
 		});
 
 		it('refuses a disabled user (403 USER_DISABLED)', async () => {
-			await User.updateOne({ _id: team.developer._id }, { $set: { status: UserStatus.DISABLED } });
+			await User.updateOne({ _id: team.user2._id }, { $set: { status: UserStatus.DISABLED } });
 
-			const res = await login(team.developer.email, DEFAULT_PASSWORD);
+			const res = await login(team.user2.email, DEFAULT_PASSWORD);
 
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('USER_DISABLED');
 		});
 
 		it('does not reveal that an account is disabled to somebody who does not know the password', async () => {
-			await User.updateOne({ _id: team.developer._id }, { $set: { status: UserStatus.DISABLED } });
+			await User.updateOne({ _id: team.user2._id }, { $set: { status: UserStatus.DISABLED } });
 
-			const res = await login(team.developer.email, 'Wrong@12345');
+			const res = await login(team.user2.email, 'Wrong@12345');
 
 			expect(res.status).toBe(401);
 			expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
@@ -381,7 +231,7 @@ describe('auth', () => {
 		it('refuses the users of a suspended merchant (403 MERCHANT_SUSPENDED)', async () => {
 			await Merchant.updateOne({ _id: team.merchant._id }, { $set: { status: MerchantStatus.SUSPENDED } });
 
-			const res = await login(team.owner.email, DEFAULT_PASSWORD);
+			const res = await login(team.user.email, DEFAULT_PASSWORD);
 
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('MERCHANT_SUSPENDED');
@@ -402,14 +252,14 @@ describe('auth', () => {
 
 		beforeEach(async () => {
 			team = await createMerchantWithTeam();
-			session = (await login(team.owner.email, DEFAULT_PASSWORD)).body.data;
+			session = (await login(team.user.email, DEFAULT_PASSWORD)).body.data;
 		});
 
 		it('issues a new working token pair', async () => {
 			const res = await api().post('/core/auth/refresh').send({ refreshToken: session.tokens.refreshToken });
 
 			expect(res.status).toBe(200);
-			expect(res.body.data.user.id).toBe(team.owner._id);
+			expect(res.body.data.user.id).toBe(team.user._id);
 			expect(res.body.data.merchant.id).toBe(team.merchant._id);
 			expect(res.body.data.permissions.length).toBeGreaterThan(0);
 			const me = await api().get('/core/auth/me').set(withToken(res.body.data.tokens.accessToken));
@@ -419,7 +269,7 @@ describe('auth', () => {
 		it('refuses an access token, a forged token and garbage (401 INVALID_TOKEN)', async () => {
 			const forged = jwt.sign({ tv: 0, type: 'refresh' }, 'another-secret-another-secret-another', {
 				issuer: config.jwt.issuer,
-				subject: team.owner._id,
+				subject: team.user._id,
 				expiresIn: 600,
 			});
 
@@ -433,7 +283,7 @@ describe('auth', () => {
 		it('refuses an expired refresh token (401 TOKEN_EXPIRED)', async () => {
 			const expired = jwt.sign({ tv: 0, type: 'refresh' }, config.jwt.refreshSecret, {
 				issuer: config.jwt.issuer,
-				subject: team.owner._id,
+				subject: team.user._id,
 				expiresIn: -10,
 			});
 
@@ -444,12 +294,12 @@ describe('auth', () => {
 		});
 
 		it('refuses the refresh token of a user who was disabled or whose merchant was suspended', async () => {
-			await User.updateOne({ _id: team.owner._id }, { $set: { status: UserStatus.DISABLED } });
+			await User.updateOne({ _id: team.user._id }, { $set: { status: UserStatus.DISABLED } });
 			const disabled = await api().post('/core/auth/refresh').send({ refreshToken: session.tokens.refreshToken });
 			expect(disabled.status).toBe(403);
 			expect(disabled.body.error.code).toBe('USER_DISABLED');
 
-			await User.updateOne({ _id: team.owner._id }, { $set: { status: UserStatus.ACTIVE } });
+			await User.updateOne({ _id: team.user._id }, { $set: { status: UserStatus.ACTIVE } });
 			await Merchant.updateOne({ _id: team.merchant._id }, { $set: { status: MerchantStatus.SUSPENDED } });
 			const suspended = await api().post('/core/auth/refresh').send({ refreshToken: session.tokens.refreshToken });
 			expect(suspended.status).toBe(403);
@@ -457,7 +307,7 @@ describe('auth', () => {
 		});
 
 		it('refuses the refresh token of a deleted user (401 INVALID_TOKEN)', async () => {
-			await User.deleteOne({ _id: team.owner._id });
+			await User.deleteOne({ _id: team.user._id });
 
 			const res = await api().post('/core/auth/refresh').send({ refreshToken: session.tokens.refreshToken });
 
@@ -469,8 +319,8 @@ describe('auth', () => {
 	describe('POST /core/auth/logout', () => {
 		it('ends every session of the user: access and refresh tokens stop working', async () => {
 			const team = await createMerchantWithTeam();
-			const first = (await login(team.owner.email, DEFAULT_PASSWORD)).body.data.tokens;
-			const second = (await login(team.owner.email, DEFAULT_PASSWORD)).body.data.tokens;
+			const first = (await login(team.user.email, DEFAULT_PASSWORD)).body.data.tokens;
+			const second = (await login(team.user.email, DEFAULT_PASSWORD)).body.data.tokens;
 
 			const res = await api().post('/core/auth/logout').set(withToken(first.accessToken));
 
@@ -487,7 +337,7 @@ describe('auth', () => {
 			expect(await ActivityLog.countDocuments({ action: ActivityActions.AUTH_LOGOUT })).toBe(1);
 
 			// Signing in again works.
-			expect((await login(team.owner.email, DEFAULT_PASSWORD)).status).toBe(200);
+			expect((await login(team.user.email, DEFAULT_PASSWORD)).status).toBe(200);
 		});
 
 		it('needs a session', async () => {
@@ -501,11 +351,11 @@ describe('auth', () => {
 		it('returns the user, the merchant and the permissions', async () => {
 			const team = await createMerchantWithTeam();
 
-			const res = await asUser(team.developer).get('/core/auth/me');
+			const res = await asUser(team.user2).get('/core/auth/me');
 
 			expect(res.status).toBe(200);
 			expect(Object.keys(res.body.data).sort()).toEqual(['merchant', 'permissions', 'user']);
-			expect(res.body.data.user).toMatchObject({ id: team.developer._id, role: Roles.DEVELOPER });
+			expect(res.body.data.user).toMatchObject({ id: team.user2._id, role: Roles.MERCHANT });
 			expect(res.body.data.user.passwordHash).toBeUndefined();
 			expect(res.body.data.merchant).toEqual({
 				id: team.merchant._id,
@@ -513,12 +363,7 @@ describe('auth', () => {
 				slug: team.merchant.slug,
 				status: 'ACTIVE',
 			});
-			expect(res.body.data.permissions).toContainEqual({
-				parentLabel: 'Settings',
-				childLabel: 'API Keys',
-				canView: true,
-				canWrite: true,
-			});
+			expect(res.body.data.permissions).toEqual(getPermissionsForRole(Roles.MERCHANT));
 		});
 
 		it('returns a null merchant for a platform admin', async () => {
@@ -528,12 +373,7 @@ describe('auth', () => {
 
 			expect(res.status).toBe(200);
 			expect(res.body.data.merchant).toBeNull();
-			expect(res.body.data.permissions).toContainEqual({
-				parentLabel: 'Admin',
-				childLabel: 'Merchants',
-				canView: true,
-				canWrite: true,
-			});
+			expect(res.body.data.permissions).toEqual(getPermissionsForRole(Roles.ADMIN));
 		});
 
 		it('answers 401 without a token', async () => {
@@ -550,7 +390,7 @@ describe('auth', () => {
 
 		beforeEach(async () => {
 			const team = await createMerchantWithTeam();
-			user = await createUser({ merchantId: team.merchant._id, role: Roles.ANALYST });
+			user = await createUser({ merchantId: team.merchant._id, role: Roles.MERCHANT });
 			tokens = (await login(user.email, DEFAULT_PASSWORD)).body.data.tokens;
 		});
 

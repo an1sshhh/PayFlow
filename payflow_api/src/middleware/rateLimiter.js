@@ -63,7 +63,7 @@ function createRateLimiter(options = {}) {
 /** Global limiter for /api/v1, /core and /webhooks (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS). */
 const apiRateLimiter = createRateLimiter({ name: 'api' });
 
-/** Strict limiter for credential endpoints: login, register, refresh (AUTH_RATE_LIMIT_MAX per window). */
+/** Strict limiter for credential endpoints: login, refresh (AUTH_RATE_LIMIT_MAX per window). */
 const authRateLimiter = createRateLimiter({ name: 'auth', max: config.rateLimit.authMax });
 
 /**
