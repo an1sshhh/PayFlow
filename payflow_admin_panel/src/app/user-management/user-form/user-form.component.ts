@@ -52,6 +52,8 @@ export class UserFormComponent {
   readonly open = model<boolean>(false);
   readonly mode = input<UserFormMode>('create');
   readonly user = input<User | null>(null);
+  /** Merchant preselected when the drawer opens from a merchant's page. */
+  readonly merchantId = input<string | null>(null);
   readonly saved = output<User>();
 
   protected readonly formId = 'user-form';
@@ -197,7 +199,7 @@ export class UserFormComponent {
       name: user?.name ?? '',
       email: user?.email ?? '',
       role: user?.role ?? 'merchant',
-      merchantId: this.userService.selectedMerchantId(),
+      merchantId: this.merchantId() ?? this.userService.selectedMerchantId(),
       password: '',
     });
     if (this.mode() === 'create') {

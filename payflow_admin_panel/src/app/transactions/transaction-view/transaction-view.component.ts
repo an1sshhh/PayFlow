@@ -33,7 +33,7 @@ import {
   PfTabsComponent,
   PfTimelineComponent,
 } from '../../shared/components';
-import { Gateway, LedgerLine, LedgerTransaction, PaymentDetail, Refund } from '../../shared/models';
+import { GatewayOption, LedgerLine, LedgerTransaction, PaymentDetail, Refund } from '../../shared/models';
 import { DatePipe, MoneyPipe } from '../../shared/pipes';
 import { ApiService, ToasterService, UserService } from '../../shared/services';
 import { formatMoney, gatewayLabel, humanize, newIdempotencyKey } from '../../shared/utils';
@@ -90,7 +90,7 @@ export class TransactionViewComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly notFound = signal(false);
-  protected readonly gateways = signal<Gateway[]>([]);
+  protected readonly gateways = signal<GatewayOption[]>([]);
 
   protected readonly ledger = signal<LedgerTransaction[]>([]);
   protected readonly ledgerLoading = signal(false);

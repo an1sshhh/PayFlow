@@ -5,13 +5,17 @@ import { PfListItem } from '../shared/components';
 import {
   ApiResponse,
   CreateMerchantRequest,
+  CreateMerchantResult,
   Merchant,
+  MerchantCredentials,
   MerchantListQuery,
   MerchantStatus,
+  RegeneratedCredentials,
   ROUTING_STRATEGY_LABELS,
+  User,
   UpdateMerchantStatusRequest,
 } from '../shared/models';
-import { ApiService } from '../shared/services';
+import { ApiService, toData } from '../shared/services';
 import { compact, formatBps, gatewayLabel } from '../shared/utils';
 
 /** Values of the "new merchant" form. */
@@ -21,10 +25,9 @@ export interface MerchantFormValue {
   legalName: string;
   website: string;
   businessType: string;
-  createOwner: boolean;
-  ownerName: string;
-  ownerEmail: string;
-  ownerPassword: string;
+  firstUserName: string;
+  firstUserEmail: string;
+  firstUserPassword: string;
 }
 
 /** Merchants on the platform (CONTRACT 13.2, admin only). */
@@ -41,11 +44,37 @@ export class MerchantService {
     return this.api.get<Merchant>(`merchants/${id}`, null, { skipMerchantScope: true });
   }
 
-  create(body: CreateMerchantRequest): Observable<ApiResponse<Merchant>> {
-    return this.api.post<Merchant>('merchants', body, {
-      skipMerchantScope: true,
-      skipErrorToast: true,
-    });
+  /** Creates the merchant with its first user; the response carries the one-time secret. */
+  createMerchant(value: MerchantFormValue): Observable<CreateMerchantResult> {
+    return this.api
+      .post<CreateMerchantResult>('merchants', this.buildCreateRequest(value), {
+        skipMerchantScope: true,
+        skipErrorToast: true,
+      })
+      .pipe(toData());
+  }
+
+  /** The merchant's current credentials (MID, secret prefix and last four); never the secret. */
+  getCredentials(id: string): Observable<MerchantCredentials> {
+    return this.api
+      .get<MerchantCredentials>(`merchants/${id}/credentials`, null, { skipMerchantScope: true })
+      .pipe(toData());
+  }
+
+  /** Issues a new secret; the old one stops working at once. The secret is returned once. */
+  regenerateCredentials(id: string): Observable<RegeneratedCredentials> {
+    return this.api
+      .post<RegeneratedCredentials>(`merchants/${id}/credentials/regenerate`, null, {
+        skipMerchantScope: true,
+      })
+      .pipe(toData());
+  }
+
+  /** Users of one merchant (staff). */
+  listUsers(merchantId: string): Observable<User[]> {
+    return this.api
+      .get<User[]>('users', { merchantId, limit: 100, sort: 'name' }, { skipMerchantScope: true })
+      .pipe(toData());
   }
 
   setStatus(id: string, status: MerchantStatus, reason?: string): Observable<ApiResponse<Merchant>> {
@@ -54,7 +83,7 @@ export class MerchantService {
   }
 
   buildCreateRequest(value: MerchantFormValue): CreateMerchantRequest {
-    const body: CreateMerchantRequest = {
+    return {
       name: value.name.trim(),
       contactEmail: value.contactEmail.trim(),
       ...compact({
@@ -62,15 +91,12 @@ export class MerchantService {
         website: value.website.trim(),
         businessType: value.businessType.trim(),
       }),
+      firstUser: {
+        name: value.firstUserName.trim(),
+        email: value.firstUserEmail.trim(),
+        password: value.firstUserPassword,
+      },
     };
-    if (value.createOwner) {
-      body.owner = {
-        name: value.ownerName.trim(),
-        email: value.ownerEmail.trim(),
-        password: value.ownerPassword,
-      };
-    }
-    return body;
   }
 
   profileItems(merchant: Merchant): PfListItem[] {

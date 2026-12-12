@@ -567,30 +567,28 @@ describe('TransactionsService', () => {
 
     it('knows which gateways can take a payment and labels the pickers', () => {
       const gateways = [
-        {
-          code: 'razorpay',
-          name: 'Razorpay',
-          enabled: true,
-          priority: 2,
-          configuration: { configured: false },
-        },
-        {
-          code: 'acquirer_two',
-          name: 'Acquirer two',
-          enabled: false,
-          priority: 1,
-          configuration: { configured: true },
-        },
-      ] as unknown as Gateway[];
-      expect(service.usableGateways(gateways)).toEqual([]);
-      expect(service.gatewayPickerOptions(gateways)).toEqual([
-        { value: 'acquirer_two', label: 'Acquirer two (disabled)' },
-        { value: 'razorpay', label: 'Razorpay (not configured)' },
+        { code: 'razorpay', name: 'Razorpay', enabled: false },
+        { code: 'acquirer_two', name: 'Acquirer two', enabled: true },
+      ];
+      expect(service.usableGateways(gateways).map((gateway) => gateway.code)).toEqual([
+        'acquirer_two',
       ]);
-      const ready = [
-        { ...gateways[0], configuration: { configured: true } },
-      ] as unknown as Gateway[];
-      expect(service.usableGateways(ready).map((gateway) => gateway.code)).toEqual(['razorpay']);
+      expect(service.gatewayPickerOptions(gateways)).toEqual([
+        { value: 'razorpay', label: 'Razorpay (disabled)' },
+        { value: 'acquirer_two', label: 'Acquirer two' },
+      ]);
+    });
+
+    it('reads gateway names from gateways/options, never from gateways', async () => {
+      const result = firstValueFrom(service.gateways());
+      const request = http.expectOne(`${environment.apiUrl}/gateways/options`);
+      request.flush({
+        status: true,
+        message: 'ok',
+        data: [{ code: 'razorpay', name: 'Razorpay', enabled: true }],
+        error: null,
+      });
+      expect(await result).toEqual([{ code: 'razorpay', name: 'Razorpay', enabled: true }]);
     });
   });
 

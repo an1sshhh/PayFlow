@@ -1,4 +1,5 @@
-/** Merchants, merchant settings, API keys and the activity log (CONTRACT 13.2, 13.4, 13.5). */
+/** Merchants, merchant settings, credentials and the activity log (CONTRACT 13.2, 13.4, 13.5). */
+import { User } from './auth.model';
 import { ActorType, CaptureMode, Currency, JsonObject, JsonValue } from './common.model';
 import { RoutingStrategy, RoutingWeights } from './routing.model';
 
@@ -74,7 +75,38 @@ export interface CreateMerchantRequest {
   legalName?: string;
   website?: string;
   businessType?: string;
-  owner?: { email: string; name: string; password: string };
+  /** The merchant's first login (role `merchant`); always required. */
+  firstUser: { email: string; name: string; password: string };
+}
+
+/** The merchant secret as returned by create / regenerate; `secret` is shown exactly once. */
+export interface MerchantSecretCredentials {
+  mid: string;
+  secret: string;
+  prefix: string;
+  last4: string;
+}
+
+/** `data` of `POST /merchants`. */
+export interface CreateMerchantResult {
+  merchant: Merchant;
+  settings: MerchantSettings;
+  user: User;
+  credentials: MerchantSecretCredentials;
+}
+
+/** `GET /merchants/:id/credentials`: never contains the secret. */
+export interface MerchantCredentials {
+  mid: string;
+  prefix: string;
+  last4: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** `POST /merchants/:id/credentials/regenerate`. */
+export interface RegeneratedCredentials extends MerchantSecretCredentials {
+  createdAt: string;
 }
 
 export interface UpdateMerchantRequest {

@@ -10,7 +10,7 @@
       <pf-notification-banner tone="warning" title="Profile not saved" [message]="formError()!"></pf-notification-banner>
     }
     @if (!canWrite()) {
-      <p class="text-muted read-only">Only owners and platform admins can change the profile.</p>
+      <p class="text-muted read-only">Your role cannot change the profile.</p>
     }
 
     <form id="merchant-profile-form" [formGroup]="form" (ngSubmit)="save()" novalidate>

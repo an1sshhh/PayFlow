@@ -276,3 +276,10 @@ export interface GatewayTransactionListQuery {
   paymentId?: string;
   settled?: boolean;
 }
+
+/** `GET /gateways/options` (every role): names only, no fees, limits or health. */
+export interface GatewayOption {
+  code: string;
+  name: string;
+  enabled: boolean;
+}

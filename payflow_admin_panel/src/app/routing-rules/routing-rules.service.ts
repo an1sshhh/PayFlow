@@ -11,6 +11,7 @@ import {
   PAYMENT_METHOD_OPTIONS,
   PaymentMethod,
   ROUTING_STRATEGIES,
+  STRATEGY_DESCRIPTIONS,
   ROUTING_STRATEGY_LABELS,
   RoutingRule,
   RoutingRuleInput,
@@ -42,14 +43,6 @@ export interface RoutingRuleFormValue {
   blockedGateways: string[];
   weights: RoutingWeights;
 }
-
-/** Fallback when `GET /routing/strategies` is unavailable. */
-const STRATEGY_DESCRIPTIONS: Record<RoutingStrategy, string> = {
-  SUCCESS_RATE: 'Rank gateways by their recent success rate for the payment method.',
-  LOWEST_COST: 'Rank gateways by the fee they charge for this amount and method.',
-  PRIORITY: 'Follow the configured gateway priority order.',
-  WEIGHTED: 'Blend success rate, cost, latency and priority with your own weights.',
-};
 
 export const WEIGHT_KEYS: readonly (keyof RoutingWeights)[] = [
   'successRate',

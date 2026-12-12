@@ -114,6 +114,8 @@ export interface UserListQuery {
   role?: UserRole;
   status?: UserStatus;
   q?: string;
+  /** Staff: list one merchant's users. */
+  merchantId?: string;
 }
 
 /** Password rule of the API: 8-72 characters, lower + upper case letter, digit and symbol. */

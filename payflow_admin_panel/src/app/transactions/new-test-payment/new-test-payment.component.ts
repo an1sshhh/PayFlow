@@ -42,7 +42,7 @@ import {
   CURRENCY_OPTIONS,
   CardNetwork,
   Currency,
-  Gateway,
+  GatewayOption,
   Payment,
   PaymentDetail,
   PaymentMethod,
@@ -143,7 +143,7 @@ export class NewTestPaymentComponent implements OnInit {
   protected readonly createdMessage = signal('');
   protected readonly result = signal<PaymentDetail | null>(null);
   protected readonly resultLoading = signal(false);
-  protected readonly gateways = signal<Gateway[]>([]);
+  protected readonly gateways = signal<GatewayOption[]>([]);
   protected readonly gatewaysLoaded = signal(false);
   protected readonly method = signal<PaymentMethod>('card');
   /** Set when the API answered 503 GATEWAY_NOT_CONFIGURED: "<gateway>: not configured" lines. */

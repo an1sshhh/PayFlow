@@ -14,7 +14,7 @@ import {
   CreateRefundRequest,
   Currency,
   GATEWAY_CODES,
-  Gateway,
+  GatewayOption,
   HealthStatus,
   LedgerTransaction,
   PAYMENT_METHOD_OPTIONS,
@@ -257,7 +257,7 @@ const LIST_SORT_FIELDS = ['createdAt', 'amount', 'status'];
 @Injectable({ providedIn: 'root' })
 export class TransactionsService {
   private readonly api = inject(ApiService);
-  private gatewayCache$: Observable<Gateway[]> | null = null;
+  private gatewayCache$: Observable<GatewayOption[]> | null = null;
 
   // ── HTTP ──────────────────────────────────────────────────────────────────
 
@@ -322,14 +322,14 @@ export class TransactionsService {
       .pipe(toData());
   }
 
-  /** Gateways (priority, names) - cached for the session; a failure yields an empty list. */
-  gateways(): Observable<Gateway[]> {
+  /** Gateway names - cached for the session; a failure yields an empty list. Open to every role. */
+  gateways(): Observable<GatewayOption[]> {
     if (!this.gatewayCache$) {
-      this.gatewayCache$ = this.api.get<Gateway[]>('gateways', null, { skipErrorToast: true }).pipe(
+      this.gatewayCache$ = this.api.get<GatewayOption[]>('gateways/options', null, { skipErrorToast: true }).pipe(
         toData(),
         catchError(() => {
           this.gatewayCache$ = null;
-          return of<Gateway[]>([]);
+          return of<GatewayOption[]>([]);
         }),
         shareReplay({ bufferSize: 1, refCount: false }),
       );
@@ -638,7 +638,7 @@ export class TransactionsService {
     context: {
       amount: number;
       currency: Currency;
-      gateways: readonly Gateway[];
+      gateways: ReadonlyArray<GatewayOption & { priority?: number }>;
       attempts: readonly PaymentAttempt[];
       finalGateway: string | null;
     },
@@ -917,26 +917,17 @@ export class TransactionsService {
       .map(([code, status]) => `${gatewayLabel(code)}: ${String(status)}`);
   }
 
-  /** Enabled gateways whose credentials are configured (the ones a payment can use). */
-  usableGateways(gateways: readonly Gateway[]): Gateway[] {
-    return gateways.filter(
-      (gateway) => gateway.enabled && gateway.configuration?.configured === true,
-    );
+  /** Enabled gateways (the ones a payment can use). */
+  usableGateways(gateways: readonly GatewayOption[]): GatewayOption[] {
+    return gateways.filter((gateway) => gateway.enabled);
   }
 
-  /** Options of the test payment's gateway pickers, from the live gateway list. */
-  gatewayPickerOptions(gateways: readonly Gateway[]): SelectOption[] {
-    return [...gateways]
-      .sort((a, b) => a.priority - b.priority)
-      .map((gateway) => ({
-        value: gateway.code,
-        label:
-          gateway.configuration?.configured === false
-            ? `${gateway.name} (not configured)`
-            : gateway.enabled
-              ? gateway.name
-              : `${gateway.name} (disabled)`,
-      }));
+  /** Options of the test payment's gateway pickers, from the gateway options list. */
+  gatewayPickerOptions(gateways: readonly GatewayOption[]): SelectOption[] {
+    return gateways.map((gateway) => ({
+      value: gateway.code,
+      label: gateway.enabled ? gateway.name : `${gateway.name} (disabled)`,
+    }));
   }
 
   /** Major-unit text of an amount, for pre-filling amount inputs. */

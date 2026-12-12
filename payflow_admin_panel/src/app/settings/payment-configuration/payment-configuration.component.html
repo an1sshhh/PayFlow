@@ -2,7 +2,7 @@
   <pf-notification-banner tone="warning" title="Configuration not saved" [message]="formError()!"></pf-notification-banner>
 }
 @if (!canWrite()) {
-  <pf-notification-banner tone="info" message="Only owners and platform admins can change the payment configuration."></pf-notification-banner>
+  <pf-notification-banner tone="info" message="Your role cannot change the payment configuration."></pf-notification-banner>
 }
 
 <form class="config-form" id="payment-configuration-form" [formGroup]="form" (ngSubmit)="save()" novalidate>

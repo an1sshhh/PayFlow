@@ -8,14 +8,14 @@ import {
   PfFieldGroupComponent,
   PfInputComponent,
   PfNotificationBannerComponent,
-  PfSwitchComponent,
 } from '../../shared/components';
-import { Merchant, PASSWORD_HINT, PASSWORD_PATTERN } from '../../shared/models';
+import { CreateMerchantResult, Merchant, PASSWORD_HINT, PASSWORD_PATTERN } from '../../shared/models';
 import { ApiService, ToasterService } from '../../shared/services';
 import { applyServerIssues, revealErrors } from '../../shared/utils';
 import { MerchantService } from '../merchant.service';
+import { SecretRevealComponent } from '../secret-reveal/secret-reveal.component';
 
-/** "New merchant" drawer (admin): the merchant, its default settings and optionally an owner. */
+/** "New merchant" drawer (admin): the merchant, its default settings and its first user; then the one-time secret. */
 @Component({
   selector: 'app-merchant-form',
   standalone: true,
@@ -26,7 +26,7 @@ import { MerchantService } from '../merchant.service';
     PfFieldGroupComponent,
     PfInputComponent,
     PfNotificationBannerComponent,
-    PfSwitchComponent,
+    SecretRevealComponent,
   ],
   templateUrl: './merchant-form.component.html',
   styleUrls: ['./merchant-form.component.scss'],
@@ -42,7 +42,8 @@ export class MerchantFormComponent {
   protected readonly passwordHint = PASSWORD_HINT;
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
-  protected readonly withOwner = signal(true);
+  /** The create response, kept only while the secret is on screen; cleared when the drawer closes. */
+  protected readonly result = signal<CreateMerchantResult | null>(null);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -56,16 +57,15 @@ export class MerchantFormComponent {
     legalName: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(200)] }),
     website: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(300)] }),
     businessType: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(80)] }),
-    createOwner: new FormControl(true, { nonNullable: true }),
-    ownerName: new FormControl('', {
+    firstUserName: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.maxLength(120)],
     }),
-    ownerEmail: new FormControl('', {
+    firstUserEmail: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
-    ownerPassword: new FormControl('', {
+    firstUserPassword: new FormControl('', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(PASSWORD_PATTERN)],
     }),
@@ -73,26 +73,22 @@ export class MerchantFormComponent {
 
   constructor() {
     effect(() => {
-      if (this.open()) {
-        untracked(() => {
+      const open = this.open();
+      untracked(() => {
+        if (open) {
           this.form.reset();
-          this.setOwner(true);
+          this.result.set(null);
           this.formError.set(null);
-        });
-      }
+          return;
+        }
+        // Closing (button, backdrop, Escape) drops the secret and hands the merchant over.
+        const created = this.result();
+        if (created) {
+          this.result.set(null);
+          this.created.emit(created.merchant);
+        }
+      });
     });
-  }
-
-  protected setOwner(withOwner: boolean): void {
-    this.withOwner.set(withOwner);
-    const owner = [this.form.controls.ownerName, this.form.controls.ownerEmail, this.form.controls.ownerPassword];
-    for (const control of owner) {
-      if (withOwner) {
-        control.enable();
-      } else {
-        control.disable();
-      }
-    }
   }
 
   protected submit(): void {
@@ -103,26 +99,25 @@ export class MerchantFormComponent {
     this.saving.set(true);
     this.formError.set(null);
     this.service
-      .create(this.service.buildCreateRequest(this.form.getRawValue()))
+      .createMerchant(this.form.getRawValue())
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message || 'Merchant created');
-          this.open.set(false);
-          this.created.emit(response.data);
+        next: (created) => {
+          this.toaster.success('Merchant created');
+          this.result.set(created);
         },
         error: (error: unknown) => {
           const apiError = ApiService.toApiError(error);
-          // Map the nested owner fields onto the flat form.
+          // Map the nested firstUser fields onto the flat form.
           const issues = apiError.issues.map((issue) => ({
             ...issue,
-            path: issue.path.startsWith('owner.')
-              ? `owner${issue.path.charAt(6).toUpperCase()}${issue.path.slice(7)}`
+            path: issue.path.startsWith('firstUser.')
+              ? `firstUser${issue.path.charAt(10).toUpperCase()}${issue.path.slice(11)}`
               : issue.path,
           }));
           const unmatched = applyServerIssues(this.form, issues);
           if (apiError.code === 'EMAIL_ALREADY_EXISTS') {
-            this.form.controls.ownerEmail.setErrors({ server: apiError.message });
+            this.form.controls.firstUserEmail.setErrors({ server: apiError.message });
           } else if (!apiError.isValidation || unmatched.length) {
             this.formError.set(apiError.message);
           }

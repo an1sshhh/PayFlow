@@ -15,6 +15,7 @@ import {
   GatewayHealthCheckResult,
   GatewayMetrics,
   GatewayMetricsQuery,
+  GatewayOption,
   HealthStatus,
   PAYMENT_METHODS,
   PaymentMethod,
@@ -100,6 +101,13 @@ export class GatewayConfigService {
     return this.api.get<Gateway[]>('gateways', null, { skipErrorToast: quiet }).pipe(toData());
   }
 
+  /** Gateway names for pickers and labels; allowed for every role (merchant users included). */
+  listGatewayOptions(): Observable<GatewayOption[]> {
+    return this.api
+      .get<GatewayOption[]>('gateways/options', null, { skipErrorToast: true })
+      .pipe(toData());
+  }
+
   get(code: string): Observable<Gateway> {
     return this.api.get<Gateway>(`gateways/${code}`).pipe(toData());
   }
@@ -162,7 +170,15 @@ export class GatewayConfigService {
       }));
   }
 
-  /** "2.00% + ₹3.00", "0.50%", "Not offered". */
+  /** Picker options from `listGatewayOptions()`, in the order the API returns them. */
+  optionSelectItems(options: readonly GatewayOption[]): SelectOption[] {
+    return options.map((option) => ({
+      value: option.code,
+      label: option.enabled ? option.name : `${option.name} (disabled)`,
+    }));
+  }
+
+  /** "2.00% + ₹3.00, "0.50%", "Not offered". */
   feeText(fee: GatewayFee | null | undefined, currency = 'INR'): string {
     if (!fee) {
       return 'Not offered';

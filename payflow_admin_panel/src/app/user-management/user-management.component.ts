@@ -29,7 +29,7 @@ import { ApiService, DialogService, ToasterService, UserService } from '../share
 import { UserFormComponent, UserFormMode } from './user-form/user-form.component';
 import { UserManagementService } from './user-management.service';
 
-/** Users of the merchant (owners) or of the whole platform (admin): invite, role, status. */
+/** Users of the merchant (merchant users) or of the whole platform (staff): invite, role, status. */
 @Component({
   selector: 'app-user-management',
   standalone: true,

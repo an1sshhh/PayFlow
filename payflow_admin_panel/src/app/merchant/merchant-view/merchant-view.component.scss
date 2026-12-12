@@ -18,3 +18,25 @@
   flex-wrap: wrap;
   gap: var(--spacing-sm);
 }
+
+.credentials {
+  display: grid;
+  gap: var(--spacing-sm);
+  margin: 0 0 var(--spacing-md);
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+  }
+
+  dt {
+    min-width: 6rem;
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}

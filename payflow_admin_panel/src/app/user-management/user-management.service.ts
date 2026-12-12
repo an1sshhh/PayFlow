@@ -33,7 +33,7 @@ export class UserManagementService {
   }
 
   /**
-   * The merchant travels in the body (an admin picks it in the form; an owner's is implied), so
+   * The merchant travels in the body (staff pick it in the form), so
    * the admin's top-bar selection is not sent: creating an admin must not carry a merchant.
    */
   create(body: CreateUserRequest): Observable<ApiResponse<User>> {

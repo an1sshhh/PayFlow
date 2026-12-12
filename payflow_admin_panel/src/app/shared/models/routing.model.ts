@@ -31,6 +31,14 @@ export const ROUTING_STRATEGY_LABELS: Record<RoutingStrategy, string> = {
   WEIGHTED: 'Weighted score',
 };
 
+/** What each strategy does; used wherever `GET /routing/strategies` is not available (merchant users). */
+export const STRATEGY_DESCRIPTIONS: Record<RoutingStrategy, string> = {
+  SUCCESS_RATE: 'Rank gateways by their recent success rate for the payment method.',
+  LOWEST_COST: 'Rank gateways by the fee they charge for this amount and method.',
+  PRIORITY: 'Follow the configured gateway priority order.',
+  WEIGHTED: 'Blend success rate, cost, latency and priority with your own weights.',
+};
+
 export const ROUTING_REJECTION_LABELS: Record<RoutingRejectionReason, string> = {
   EXCLUDED_BY_REQUEST: 'Excluded by the request',
   GATEWAY_DISABLED: 'Gateway disabled',

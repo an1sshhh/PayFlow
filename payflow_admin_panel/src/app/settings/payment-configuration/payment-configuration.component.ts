@@ -174,8 +174,8 @@ export class PaymentConfigurationComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.gatewayService.list(true).subscribe({
-      next: (gateways) => this.gatewayOptions.set(this.gatewayService.gatewayOptions(gateways)),
+    this.gatewayService.listGatewayOptions().subscribe({
+      next: (options) => this.gatewayOptions.set(this.gatewayService.optionSelectItems(options)),
       error: () => this.gatewayOptions.set([]),
     });
   }

@@ -1,10 +1,16 @@
 <pf-drawer
   [(open)]="open"
   size="md"
-  title="New merchant"
-  subtitle="Created with the default payment configuration"
+  [title]="result() ? 'Merchant created' : 'New merchant'"
+  [subtitle]="result() ? result()!.merchant.name : 'Created with the default payment configuration'"
   [busy]="saving()"
 >
+  @if (result(); as created) {
+    <app-secret-reveal [mid]="created.credentials.mid" [secret]="created.credentials.secret"></app-secret-reveal>
+    <p class="text-muted">
+      First user: {{ created.user.email }}. They sign in to the panel with the password you set.
+    </p>
+  } @else {
   @if (formError()) {
     <pf-notification-banner tone="warning" title="The merchant was not created" [message]="formError()!"></pf-notification-banner>
   }
@@ -18,30 +24,27 @@
       <pf-input formControlName="businessType" label="Business type" [maxLength]="80" placeholder="E-commerce, travel, education..."></pf-input>
     </pf-field-group>
 
-    <pf-field-group legend="Owner" [columns]="1">
-      <pf-switch
-        formControlName="createOwner"
-        label="Create the owner account"
-        description="The owner signs in to the panel and manages users, API keys and settings."
-        (valueChange)="setOwner($event)"
-      ></pf-switch>
-      @if (withOwner()) {
-        <pf-input formControlName="ownerName" label="Owner name" [maxLength]="120"></pf-input>
-        <pf-input formControlName="ownerEmail" label="Owner email" type="email" autocomplete="off"></pf-input>
-        <pf-input
-          formControlName="ownerPassword"
-          label="Temporary password"
-          type="password"
-          autocomplete="new-password"
-          [hint]="passwordHint"
-          [errorMessages]="{ pattern: passwordHint }"
-        ></pf-input>
-      }
+    <pf-field-group legend="First user" [columns]="1">
+      <pf-input formControlName="firstUserName" label="Name" [maxLength]="120"></pf-input>
+      <pf-input formControlName="firstUserEmail" label="Email" type="email" autocomplete="off"></pf-input>
+      <pf-input
+        formControlName="firstUserPassword"
+        label="Temporary password"
+        type="password"
+        autocomplete="new-password"
+        [hint]="passwordHint"
+        [errorMessages]="{ pattern: passwordHint }"
+      ></pf-input>
     </pf-field-group>
   </form>
+  }
 
   <div drawer-footer>
-    <pf-button label="Cancel" variant="ghost" (clicked)="open.set(false)"></pf-button>
-    <pf-button label="Create merchant" icon="check" type="submit" [form]="formId" [loading]="saving()"></pf-button>
+    @if (result()) {
+      <pf-button label="Done" icon="check" (clicked)="open.set(false)"></pf-button>
+    } @else {
+      <pf-button label="Cancel" variant="ghost" (clicked)="open.set(false)"></pf-button>
+      <pf-button label="Create merchant" icon="check" type="submit" [form]="formId" [loading]="saving()"></pf-button>
+    }
   </div>
 </pf-drawer>
