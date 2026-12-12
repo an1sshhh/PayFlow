@@ -8,7 +8,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asApiKey,
+	asMerchant,
 	asUser,
 	createAdmin,
 	createSuperAdmin,
@@ -52,7 +52,7 @@ describe('Razorpay payments end to end', () => {
 	});
 	afterEach(() => restoreGateways());
 
-	const merchant = () => asApiKey(team.apiKeySecret);
+	const merchant = () => asMerchant(team.merchant._id, team.apiKeySecret);
 
 	async function pay(fields = {}, outcome = 'authorized') {
 		const created = await merchant()

@@ -15,6 +15,7 @@
 const { registerSimulatedGateways, setSimulatorSettings, SIM_CALLBACK_JOB } = require('./fixtures/simulatedGateway');
 const {
 	api,
+	asMerchant,
 	asUser,
 	createGateways,
 	createMerchantWithTeam,
@@ -65,7 +66,7 @@ describe('payment lifecycle across every module', () => {
 	/** Staff client acting on the merchant (routing is a staff tool). */
 	const staff = () => asUser(admin, { merchantId: state.merchantId });
 	/** Merchant server client with the API key created in the flow. */
-	const merchantApi = (method, url) => api()[method](url).set('X-API-Key', state.apiKeySecret);
+	const merchantApi = (method, url) => asMerchant(state.merchantId, state.apiKeySecret)[method](url);
 
 	beforeAll(async () => {
 		await createGateways();

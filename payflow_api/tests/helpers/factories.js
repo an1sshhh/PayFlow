@@ -71,6 +71,8 @@ async function createSuperAdmin(overrides = {}) {
 }
 
 /**
+ * Inserts a merchant secret directly (as provisionMerchant would). A merchant may have only one
+ * ACTIVE key (unique partial index): give another merchant, or `status: 'REVOKED'`, for a second.
  * @param {string} merchantId
  * @param {object} [overrides] any ApiKey field (status, expiresAt ...)
  * @returns {Promise<{ apiKey: object, secret: string }>} the stored key and its plain secret
@@ -79,7 +81,7 @@ async function createApiKey(merchantId, overrides = {}) {
 	const generated = generateApiKey();
 	const apiKey = await ApiKey.create({
 		merchantId,
-		name: 'Test key',
+		name: 'Merchant secret',
 		keyHash: generated.keyHash,
 		prefix: generated.prefix,
 		last4: generated.last4,
@@ -118,7 +120,8 @@ async function createRazorpayGateway(set = {}) {
 }
 
 /**
- * One merchant with two merchant users and an API key (its secret) - the usual starting point.
+ * One merchant with two merchant users and its merchant secret - the usual starting point.
+ * Merchant API calls: asMerchant(team.merchant._id, team.apiKeySecret).
  * @returns {Promise<{ merchant: object, user: object, user2: object, apiKey: object, apiKeySecret: string }>}
  */
 async function createMerchantWithTeam(overrides = {}) {

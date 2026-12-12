@@ -43,15 +43,17 @@ function asUser(user, options = {}) {
 }
 
 /**
- * Merchant server caller: requests carry the API key secret in X-API-Key.
+ * Merchant server caller: requests carry the merchant's MID and secret in X-Merchant-Id and
+ * X-Merchant-Secret.
  *
- *   const res = await asApiKey(apiKeySecret).post('/api/v1/payments').set('Idempotency-Key', 'k1').send({...});
+ *   const res = await asMerchant(team.merchant._id, team.apiKeySecret).post('/api/v1/payments').send({...});
  *
- * @param {string} secret plain API key secret (from createApiKey / createMerchantWithTeam)
+ * @param {string} merchantId the MID (`mer_...`)
+ * @param {string} secret plain merchant secret (from createApiKey / createMerchantWithTeam)
  * @param {{ headers?: object }} [options]
  */
-function asApiKey(secret, options = {}) {
-	return withHeaders({ 'X-API-Key': secret, ...(options.headers || {}) });
+function asMerchant(merchantId, secret, options = {}) {
+	return withHeaders({ 'X-Merchant-Id': merchantId, 'X-Merchant-Secret': secret, ...(options.headers || {}) });
 }
 
 /** @returns {string} `Bearer <access token>` for the user */
@@ -59,4 +61,4 @@ function bearer(user) {
 	return `Bearer ${signAccessToken(user)}`;
 }
 
-module.exports = { api, asUser, asApiKey, bearer, getApp };
+module.exports = { api, asUser, asMerchant, bearer, getApp };

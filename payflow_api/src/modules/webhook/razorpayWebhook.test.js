@@ -3,7 +3,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asApiKey,
+	asMerchant,
 	createMerchantWithTeam,
 	createRazorpayGateway,
 	restoreGateways,
@@ -37,7 +37,7 @@ describe('Razorpay webhooks', () => {
 	afterEach(() => restoreGateways());
 
 	async function createPayment(fields = {}) {
-		const res = await asApiKey(team.apiKeySecret)
+		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
 			.post('/api/v1/payments')
 			.send({ ...CARD, ...fields });
 		expect(res.status).toBe(201);
@@ -202,7 +202,7 @@ describe('Razorpay webhooks', () => {
 		const { payment: entity } = mock.customerPays(payment.gatewayRef, { outcome: 'captured' });
 		await send(mock.webhook('payment.captured', { payment: mock.payment(entity.id) }));
 		mock.nextRefunds('pending');
-		const created = await asApiKey(team.apiKeySecret)
+		const created = await asMerchant(team.merchant._id, team.apiKeySecret)
 			.post(`/api/v1/payments/${payment.id}/refunds`)
 			.send({ amount: 50000 });
 		expect(created.status).toBe(201);
@@ -229,7 +229,9 @@ describe('Razorpay webhooks', () => {
 		const { payment: entity } = mock.customerPays(payment.gatewayRef, { outcome: 'captured' });
 		await send(mock.webhook('payment.captured', { payment: mock.payment(entity.id) }));
 		mock.nextRefunds('pending');
-		const created = await asApiKey(team.apiKeySecret).post(`/api/v1/payments/${payment.id}/refunds`).send({});
+		const created = await asMerchant(team.merchant._id, team.apiKeySecret)
+			.post(`/api/v1/payments/${payment.id}/refunds`)
+			.send({});
 		const refundEntity = mock.settleRefund(created.body.data.gatewayRefundRef, 'failed');
 		await send(mock.webhook('refund.failed', { refund: refundEntity, payment: mock.payment(entity.id) }));
 		expect(await Refund.findById(created.body.data.id).lean()).toMatchObject({ status: 'FAILED' });

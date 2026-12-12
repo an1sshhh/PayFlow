@@ -109,7 +109,8 @@ describe('API documentation', () => {
 		expect(res.body.info.title).toBe('PayFlow API');
 		expect(res.body.paths['/health']).toBeDefined();
 		expect(res.body.components.securitySchemes).toMatchObject({
-			ApiKeyAuth: { type: 'apiKey', in: 'header', name: 'X-API-Key' },
+			MerchantIdAuth: { type: 'apiKey', in: 'header', name: 'X-Merchant-Id' },
+			MerchantSecretAuth: { type: 'apiKey', in: 'header', name: 'X-Merchant-Secret' },
 			BearerAuth: { type: 'http', scheme: 'bearer' },
 		});
 	});

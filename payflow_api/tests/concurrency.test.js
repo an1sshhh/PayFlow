@@ -8,7 +8,7 @@
  */
 const { registerSimulatedGateways } = require('./fixtures/simulatedGateway');
 const {
-	asApiKey,
+	asMerchant,
 	asUser,
 	clearTestDb,
 	createAdmin,
@@ -34,7 +34,7 @@ describe('concurrency across modules', () => {
 		await clearTestDb();
 		await createGateways();
 		team = await createMerchantWithTeam();
-		client = asApiKey(team.apiKeySecret);
+		client = asMerchant(team.merchant._id, team.apiKeySecret);
 	});
 
 	/** A captured payment made through the API (gateway row + ledger posting exist). */

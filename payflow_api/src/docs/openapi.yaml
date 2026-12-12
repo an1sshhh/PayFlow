@@ -7,7 +7,8 @@ info:
     payment gateway processes each transaction.
 
     **Surfaces**
-    - `/api/v1` - merchant-facing server API, authenticated with an API key (`X-API-Key`).
+    - `/api/v1` - merchant-facing server API, authenticated with the merchant credentials: the MID in
+      `X-Merchant-Id` and the merchant secret in `X-Merchant-Secret` (both required).
     - `/core` - panel-facing API, authenticated with a JWT (`Authorization: Bearer`), role based.
     - `/webhooks` - inbound callbacks from payment gateways (signature verified).
 
@@ -24,11 +25,16 @@ tags:
 paths: {}
 components:
   securitySchemes:
-    ApiKeyAuth:
+    MerchantIdAuth:
       type: apiKey
       in: header
-      name: X-API-Key
-      description: Merchant API key (`pf_sk_...`). Used on `/api/v1`.
+      name: X-Merchant-Id
+      description: The MID (`mer_...`). Used on `/api/v1`, always together with `X-Merchant-Secret`.
+    MerchantSecretAuth:
+      type: apiKey
+      in: header
+      name: X-Merchant-Secret
+      description: The merchant secret (`pf_sk_...`), issued when the merchant is onboarded. Used on `/api/v1`, always together with `X-Merchant-Id`.
     BearerAuth:
       type: http
       scheme: bearer
@@ -47,7 +53,7 @@ components:
       name: X-Merchant-Id
       in: header
       required: false
-      description: Admins only - the merchant the request acts on.
+      description: Staff only, on `/core` - the merchant the request acts on.
       schema:
         type: string
         example: mer_demo000000000000000001

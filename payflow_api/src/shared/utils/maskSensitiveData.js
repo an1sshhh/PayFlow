@@ -11,6 +11,7 @@ const SENSITIVE_KEYS = new Set([
 	'keyhash',
 	'apikey',
 	'x-api-key',
+	'x-merchant-secret',
 	'authorization',
 	'cookie',
 	'set-cookie',

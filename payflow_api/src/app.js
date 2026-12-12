@@ -12,7 +12,6 @@ const { centralizedLogger } = require('./middleware/logger.js');
 const { apiRateLimiter } = require('./middleware/rateLimiter.js');
 const securityHeaders = require('./middleware/securityHeader.js');
 const activityLogRoute = require('./modules/activityLog/route.js');
-const apiKeyRoute = require('./modules/apiKey/route.js');
 const authRoute = require('./modules/auth/route.js');
 const checkoutRoute = require('./modules/checkout/route.js');
 const dashboardRoute = require('./modules/dashboard/route.js');
@@ -69,7 +68,14 @@ app.use(
 	cors({
 		origin: config.corsOrigins,
 		methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-		allowedHeaders: ['Content-Type', 'Authorization', 'X-API-Key', 'X-Merchant-Id', 'Idempotency-Key', 'X-Request-Id'],
+		allowedHeaders: [
+			'Content-Type',
+			'Authorization',
+			'X-Merchant-Id',
+			'X-Merchant-Secret',
+			'Idempotency-Key',
+			'X-Request-Id',
+		],
 		exposedHeaders: ['X-Request-Id', 'Idempotent-Replayed', 'Retry-After'],
 		maxAge: 600,
 	})
@@ -91,7 +97,7 @@ app.use('/docs', createDocsRouter());
 // Hosted checkout pages for the customer's browser (signed short-lived token; HTML, not JSON)
 app.use('/checkout', checkoutRoute);
 
-// Merchant-facing server API (API key auth; merchant context on req.merchant)
+// Merchant-facing server API (X-Merchant-Id + X-Merchant-Secret; merchant context on req.merchant)
 app.use('/api/v1/payments', paymentApiRoute);
 app.use('/api/v1/refunds', refundApiRoute);
 
@@ -99,7 +105,6 @@ app.use('/api/v1/refunds', refundApiRoute);
 app.use('/core/auth', authRoute);
 app.use('/core/merchants', merchantRoute);
 app.use('/core/users', userRoute);
-app.use('/core/api-keys', apiKeyRoute);
 app.use('/core/activity-logs', activityLogRoute);
 app.use('/core/gateways', gatewayRoute);
 app.use('/core/routing', routingRoute);

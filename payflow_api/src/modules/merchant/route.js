@@ -44,4 +44,17 @@ router.patch(
 	controller.updateSettings
 );
 
+router.get(
+	'/:merchantId/credentials',
+	requireRole(RoleSets.STAFF),
+	scopeToMerchantParam('merchantId'),
+	controller.getCredentials
+);
+router.post(
+	'/:merchantId/credentials/regenerate',
+	requireRole(RoleSets.STAFF),
+	scopeToMerchantParam('merchantId'),
+	controller.regenerateCredentials
+);
+
 module.exports = router;

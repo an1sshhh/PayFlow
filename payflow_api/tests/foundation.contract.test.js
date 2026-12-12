@@ -24,7 +24,7 @@ const MOUNT_PROBES = [
 	['get', '/core/auth/me'],
 	['get', '/core/merchants'],
 	['get', '/core/users'],
-	['get', '/core/api-keys'],
+	['get', '/core/merchants/mer_probe0000000000000001/credentials'],
 	['get', '/core/activity-logs'],
 	['get', '/core/gateways'],
 	['get', '/core/routing/rules'],
@@ -52,7 +52,6 @@ describe('foundation contract', () => {
 	it('every module has a service.js that attaches its exports to module.exports', () => {
 		const modules = [
 			'activityLog',
-			'apiKey',
 			'auth',
 			'dashboard',
 			'gateway',

@@ -19,7 +19,7 @@ paths:
         payment from Razorpay Checkout's signed answer or Razorpay's webhook. With no acquirer
         configured (Razorpay keys missing) the answer is 503 GATEWAY_NOT_CONFIGURED and nothing is
         stored.
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
       requestBody:
@@ -61,7 +61,7 @@ paths:
     get:
       tags: [Payments]
       summary: List payments
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
@@ -79,7 +79,7 @@ paths:
     get:
       tags: [Payments]
       summary: Get a payment
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
       responses:
@@ -97,7 +97,7 @@ paths:
         capture in full. When the capture finds that Razorpay released the authorization without a
         capture, the payment becomes CANCELLED (webhook `payment.cancelled`) and the call answers
         409 INVALID_PAYMENT_STATE with `details.reason: AUTHORIZATION_RELEASED`.
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -116,7 +116,7 @@ paths:
     post:
       tags: [Payments]
       summary: Cancel (void) an authorized or pending payment
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'

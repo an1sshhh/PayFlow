@@ -52,7 +52,7 @@ paths:
     post:
       tags: [Merchants]
       summary: Create a merchant (staff)
-      description: Creates the merchant with its default payment configuration and, optionally, its first owner - in one transaction.
+      description: Onboards a merchant - the merchant, its default payment configuration, its first merchant user (role `merchant`) and its merchant secret - in one transaction. The response carries the plain secret; it is never shown again (regenerate to get a new one).
       security:
         - BearerAuth: []
       requestBody:
@@ -61,7 +61,7 @@ paths:
           application/json:
             schema:
               type: object
-              required: [name, contactEmail]
+              required: [name, contactEmail, firstUser]
               additionalProperties: false
               properties:
                 name:
@@ -83,8 +83,9 @@ paths:
                   type: string
                   nullable: true
                   maxLength: 80
-                owner:
+                firstUser:
                   type: object
+                  description: The merchant's first panel login (role `merchant`).
                   required: [email, name, password]
                   additionalProperties: false
                   properties:
@@ -99,13 +100,13 @@ paths:
               name: Northwind Books
               contactEmail: finance@northwind.example
               businessType: retail
-              owner:
-                email: owner@northwind.example
+              firstUser:
+                email: ops@northwind.example
                 name: Asha Iyer
                 password: Owner#Passw0rd
       responses:
         '201':
-          description: Merchant created (with `settings`).
+          description: Merchant created, with its settings, first user and credentials (the secret, once).
           content:
             application/json:
               schema:
@@ -114,12 +115,12 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/MerchantWithSettings'
+                        $ref: '#/components/schemas/MerchantProvisioned'
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '409':
-          description: '`EMAIL_ALREADY_EXISTS` (owner email) or `CONFLICT` (slug)'
+          description: '`EMAIL_ALREADY_EXISTS` (first user email) or `CONFLICT` (slug)'
           content:
             application/json:
               schema:
@@ -202,7 +203,7 @@ paths:
     patch:
       tags: [Merchants]
       summary: Activate or suspend a merchant (staff)
-      description: A suspended merchant's users and API keys are refused (`403 MERCHANT_SUSPENDED`) from the next request on.
+      description: A suspended merchant's users and merchant API calls are refused (`403 MERCHANT_SUSPENDED`) from the next request on.
       security:
         - BearerAuth: []
       requestBody:
@@ -310,6 +311,54 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorEnvelope'
         '422': { $ref: '#/components/responses/Unprocessable' }
+  /core/merchants/{merchantId}/credentials:
+    parameters:
+      - $ref: '#/components/parameters/MerchantIdPath'
+    get:
+      tags: [Merchants]
+      summary: Merchant credentials - MID and secret prefix (staff)
+      description: The MID and what identifies the active merchant secret. The secret itself is never returned here. `prefix`, `last4`, `createdAt` and `lastUsedAt` are null when the merchant has no active secret.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The credentials (without the secret).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MerchantCredentials'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/merchants/{merchantId}/credentials/regenerate:
+    parameters:
+      - $ref: '#/components/parameters/MerchantIdPath'
+    post:
+      tags: [Merchants]
+      summary: Regenerate the merchant secret (staff)
+      description: Issues a new merchant secret and revokes the old one at once (no grace period). The plain secret is part of this response only. Written to the activity log as `merchant.credentials_regenerated`.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The new secret (shown once).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MerchantCredentialsRegenerated'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
 components:
   parameters:
     MerchantIdPath:
@@ -320,6 +369,69 @@ components:
         type: string
         example: mer_demo000000000000000001
   schemas:
+    MerchantCredentials:
+      type: object
+      properties:
+        mid:
+          type: string
+          description: The merchant id - sent as `X-Merchant-Id`.
+          example: mer_demo000000000000000001
+        prefix:
+          type: string
+          nullable: true
+          example: pf_sk_DemoKe
+        last4:
+          type: string
+          nullable: true
+          example: '0001'
+        createdAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+    MerchantCredentialsRegenerated:
+      type: object
+      properties:
+        mid:
+          type: string
+          example: mer_demo000000000000000001
+        secret:
+          type: string
+          description: The plain merchant secret - sent as `X-Merchant-Secret`. Shown once.
+          example: pf_sk_3fJ9aQ0xPz7LmN2bVc4RtY6uWe8sKd1hGj5oIq0A
+        prefix:
+          type: string
+        last4:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    MerchantProvisioned:
+      type: object
+      properties:
+        merchant:
+          $ref: '#/components/schemas/Merchant'
+        settings:
+          $ref: '#/components/schemas/MerchantSettings'
+        user:
+          $ref: '#/components/schemas/User'
+        credentials:
+          type: object
+          properties:
+            mid:
+              type: string
+              example: mer_demo000000000000000001
+            secret:
+              type: string
+              description: The plain merchant secret. Shown once.
+              example: pf_sk_3fJ9aQ0xPz7LmN2bVc4RtY6uWe8sKd1hGj5oIq0A
+            prefix:
+              type: string
+            last4:
+              type: string
     Merchant:
       type: object
       properties:

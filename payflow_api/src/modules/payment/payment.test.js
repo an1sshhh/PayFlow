@@ -1,6 +1,6 @@
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asApiKey,
+	asMerchant,
 	asUser,
 	clearTestDb,
 	createAdmin,
@@ -91,7 +91,7 @@ describe('payments', () => {
 
 	afterAll(() => restoreGateways());
 
-	const api = () => asApiKey(team.apiKeySecret);
+	const api = () => asMerchant(team.merchant._id, team.apiKeySecret);
 	const webhookTypes = () => mocks.dispatch.mock.calls.map(([input]) => input.type);
 
 	describe('POST /api/v1/payments', () => {

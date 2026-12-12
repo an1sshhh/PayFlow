@@ -1,3 +1,4 @@
+const credentials = require('./credentials.js');
 const service = require('./service.js');
 const ApiError = require('../../core/ApiError.js');
 const { ApiResponse } = require('../../core/ApiResponse.js');
@@ -26,7 +27,7 @@ const listMerchants = async (req, res, next) => {
 	}
 };
 
-/** POST /core/merchants - create a merchant, optionally with its first owner (admin). */
+/** POST /core/merchants - onboard a merchant with its first user; returns the secret once (staff). */
 const createMerchant = async (req, res, next) => {
 	try {
 		const validation = validateCreateMerchant(req.body);
@@ -35,7 +36,7 @@ const createMerchant = async (req, res, next) => {
 		const result = await service.createMerchant(validation.data, buildContext(req));
 		if (!result.success) throw ApiError.fromResult(result);
 
-		enrichLog(res, { merchantId: result.data._id, status: result.data.status });
+		enrichLog(res, { merchantId: result.data.merchant._id, status: result.data.merchant.status });
 		return ApiResponse.fromResult(res, result);
 	} catch (error) {
 		return next(error);
@@ -112,6 +113,31 @@ const updateSettings = async (req, res, next) => {
 	}
 };
 
+/** GET /core/merchants/:merchantId/credentials - MID, secret prefix / last 4, last use (staff). */
+const getCredentials = async (req, res, next) => {
+	try {
+		const result = await credentials.getCredentials(req.params.merchantId, buildContext(req));
+		if (!result.success) throw ApiError.fromResult(result);
+
+		return ApiResponse.fromResult(res, result);
+	} catch (error) {
+		return next(error);
+	}
+};
+
+/** POST /core/merchants/:merchantId/credentials/regenerate - new secret, old one revoked (staff). */
+const regenerateCredentials = async (req, res, next) => {
+	try {
+		const result = await credentials.regenerateCredentials(req.params.merchantId, buildContext(req));
+		if (!result.success) throw ApiError.fromResult(result);
+
+		enrichLog(res, { merchantId: req.params.merchantId });
+		return ApiResponse.fromResult(res, result);
+	} catch (error) {
+		return next(error);
+	}
+};
+
 module.exports = {
 	listMerchants,
 	createMerchant,
@@ -120,4 +146,6 @@ module.exports = {
 	updateMerchantStatus,
 	getSettings,
 	updateSettings,
+	getCredentials,
+	regenerateCredentials,
 };

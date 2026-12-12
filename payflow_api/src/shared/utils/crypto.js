@@ -131,7 +131,15 @@ function hashApiKey(secret) {
  * @returns {{ secret: string, keyHash: string, prefix: string, last4: string }}
  */
 function generateApiKey() {
-	const secret = `${API_KEY_PREFIX}${randomString(API_KEY_RANDOM_LENGTH)}`;
+	return describeApiKey(`${API_KEY_PREFIX}${randomString(API_KEY_RANDOM_LENGTH)}`);
+}
+
+/**
+ * What is stored of a given secret (a fixed development secret takes the same shape as a
+ * generated one).
+ * @returns {{ secret: string, keyHash: string, prefix: string, last4: string }}
+ */
+function describeApiKey(secret) {
 	return {
 		secret,
 		keyHash: hashApiKey(secret),
@@ -173,6 +181,7 @@ module.exports = {
 	verifySignature,
 	hashApiKey,
 	generateApiKey,
+	describeApiKey,
 	looksLikeApiKey,
 	generateWebhookSecret,
 	hashPassword,

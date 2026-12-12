@@ -9,8 +9,8 @@ const AppLogger = require('../loggers/AppLogger.js');
  * Writes one activity log (audit) entry. Every mutating panel action calls this from its service.
  *
  *   await recordActivity({
- *     ctx, action: ActivityActions.API_KEY_CREATED, resourceType: ActivityResourceTypes.API_KEY,
- *     resourceId: apiKey._id, merchantId, description: `API key "${apiKey.name}" created`,
+ *     ctx, action: ActivityActions.MERCHANT_UPDATED, resourceType: ActivityResourceTypes.MERCHANT,
+ *     resourceId: merchant._id, merchantId: merchant._id, description: `Merchant "${merchant.name}" updated`,
  *   });
  *
  * `changes` and `metadata` are masked (secrets never reach the log). Without a session a failure

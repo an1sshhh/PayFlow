@@ -7,7 +7,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asApiKey,
+	asMerchant,
 	asUser,
 	createSuperAdmin,
 	createMerchantWithTeam,
@@ -57,7 +57,7 @@ describe('Razorpay not configured', () => {
 	});
 
 	it('POST /api/v1/payments answers 503 GATEWAY_NOT_CONFIGURED in the envelope and stores nothing', async () => {
-		const res = await asApiKey(team.apiKeySecret)
+		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
 			.post('/api/v1/payments')
 			.set('Idempotency-Key', 'not-configured-1')
 			.send({ amount: 50000, method: 'upi' });

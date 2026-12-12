@@ -31,14 +31,14 @@ Fixed decisions:
 | Money | Integer **minor units** (paise) everywhere, default currency `INR`. Never a float, never a decimal string. |
 | Gateways | Acquirer clients behind `IGatewayClient` + `GatewayFactory` (Razorpay; others onboarded by the owner, docs/ACQUIRERS.md). The acquirer's own record of every payment / refund is copied into `gateway_transactions` from its responses, webhooks and a sync job - the external side for settlements and reconciliation. |
 | Panel auth | JWT (HS256) access + refresh token, roles `admin`, `owner`, `developer`, `analyst`. |
-| Merchant API auth | API key in `X-API-Key`; stored as SHA-256 hash, only the prefix and last 4 characters are ever shown again. |
+| Merchant API auth | MID in `X-Merchant-Id` + merchant secret in `X-Merchant-Secret` (one active secret per merchant, issued at onboarding); the secret is stored as SHA-256 hash, only its prefix and last 4 characters are ever shown again. |
 | Events | No in-process event bus. A state change calls `webhookService.dispatchEvent(...)` inside its own transaction (transactional outbox: deliveries + jobs commit with the state change). |
 
 ### 1.1 Three API surfaces
 
 | Surface | Mount | Caller | Auth |
 |---|---|---|---|
-| Merchant server API | `/api/v1/...` | the merchant's backend | API key (`validateMerchant`) |
+| Merchant server API | `/api/v1/...` | the merchant's backend | MID + merchant secret (`validateMerchant`) |
 | Panel API | `/core/...` | the admin panel | JWT (`authenticate` + `requireRole`) |
 | Inbound gateway callbacks | `/webhooks/...` | the acquirers (Razorpay: `/webhooks/razorpay`) | HMAC signature in the header the client declares (`X-Razorpay-Signature`; default `X-Gateway-Signature`) |
 | Hosted checkout pages | `/checkout/...` | the customer's browser | short-lived signed token in the link (HTML pages, section 13.18) |
@@ -92,7 +92,7 @@ payflow_api/
 
 | Engineer | Owns (everything inside these paths, including tests) | Schema + OpenAPI files |
 |---|---|---|
-| **ENG-A** identity | `src/modules/auth`, `src/modules/merchant`, `src/modules/user`, `src/modules/apiKey`, `src/modules/activityLog` | `src/schema/{auth,merchant,user,apiKey,activityLog}.js`, `src/docs/paths/{auth,merchant,user,apiKey,activityLog}.yaml` |
+| **ENG-A** identity | `src/modules/auth`, `src/modules/merchant`, `src/modules/user`, `src/modules/activityLog` | `src/schema/{auth,merchant,user,activityLog}.js`, `src/docs/paths/{auth,merchant,user,activityLog}.yaml` |
 | **ENG-B** gateways + routing | `src/modules/payment/gateways/**` (acquirer clients - today `razorpay/` - and the `RegisterGateways.js` registration lines - but NOT `IGatewayClient.js`, `GatewayFactory.js`, `gatewayResult.js`, which are FOUNDATION), `src/modules/checkout` (hosted checkout page), `src/modules/gateway`, `src/modules/routing` | `src/schema/{gateway,routing}.js`, `src/docs/paths/{gateway,routing}.yaml` |
 | **ENG-C** payments + refunds | `src/modules/payment/{route,apiRoute,controller,service,jobs}.js` and helper files at that level (not `gateways/`), `src/modules/refund` | `src/schema/{payment,refund}.js`, `src/docs/paths/{payment,refund}.yaml` |
 | **ENG-D** webhooks | `src/modules/webhook` (`route.js`, `inboundRoute.js`, `controller.js`, `service.js`, `jobs.js`, helpers) | `src/schema/webhook.js`, `src/docs/paths/webhook.yaml` |
@@ -179,7 +179,7 @@ Seeded identities (development only):
 | `PLATFORM_FEE_BPS_DEFAULT` | `platform.defaultFeeBps` | `25` |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | `rateLimit.windowMs`, `.max`, `.authMax` (`rateLimit.enabled` = not test) | `60000`, `600`, `20` |
 | `AUTH_ACCOUNT_RATE_LIMIT_MAX`, `AUTH_ACCOUNT_RATE_LIMIT_WINDOW_MS` | `rateLimit.authAccountMax`, `.authAccountWindowMs`: failed sign-ins per account (normalized email) from any IP, on `POST /core/auth/login` (section 4.9) | `10`, `900000` |
-| - | `apiKeys.maxActivePerMerchant` 10, `apiKeys.rotationGraceMs` 24 h, `apiKeys.lastUsedThrottleMs` 60000, `health.diskUsageThreshold` 95, `bodyLimit` `100kb` |  |
+| - | `apiKeys.lastUsedThrottleMs` 60000, `health.diskUsageThreshold` 95, `bodyLimit` `100kb` |  |
 
 **Production secrets.** When `isProd`, `src/config.js` refuses to load (the process does not start) unless `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and `CHECKOUT_TOKEN_SECRET` are set, are at least 32 characters, are not a public placeholder (`change-me` ...) and the two JWT secrets differ. The error names the settings, never their values.
 
@@ -356,7 +356,7 @@ return page(items, pagination);      // serviceResult.page
 
 ### 4.6 Authentication, roles, merchant scoping
 
-**Merchant API (`/api/v1`)** - `validateMerchant` (`src/middleware/apiKeyAuth.js`). Key in `X-API-Key: pf_sk_...` (or `Authorization: Bearer pf_sk_...`). Sets `req.merchant` (lean merchant), `req.merchantId`, `req.apiKey = { id, merchantId, name, prefix }`, `req.actor = { type: 'api_key', id }`. Errors: `401 UNAUTHENTICATED` (no key), `401 INVALID_API_KEY`, `401 API_KEY_REVOKED`, `401 API_KEY_EXPIRED`, `403 MERCHANT_SUSPENDED`.
+**Merchant API (`/api/v1`)** - `validateMerchant` (`src/middleware/apiKeyAuth.js`). Two headers, both required: `X-Merchant-Id: mer_...` (the MID) and `X-Merchant-Secret: pf_sk_...` (the merchant secret). `X-API-Key` and `Authorization: Bearer pf_sk_...` are not accepted. Check order: (1) both headers present, (2) secret format, (3) key looked up by SHA-256, (4) key `ACTIVE` and not expired, (5) `key.merchantId === X-Merchant-Id`, (6) merchant exists, (7) merchant `ACTIVE`. Sets `req.merchant` (lean merchant), `req.merchantId`, `req.apiKey = { id, merchantId, name, prefix }`, `req.actor = { type: 'api_key', id }`. Errors: `401 UNAUTHENTICATED` (a header missing), `401 INVALID_CREDENTIALS` (steps 2-6: bad or unknown secret, MID mismatch, unknown merchant, revoked or expired secret - one message, so a caller cannot tell which part was wrong), `403 MERCHANT_SUSPENDED`.
 
 **Panel API (`/core`)** - `authenticate` (`src/middleware/auth.js`). `Authorization: Bearer <access JWT>`. The token only identifies the user: role, merchant and status are read from the database on every request and the token's `tv` claim must equal `User.tokenVersion` (logout, password change and disabling take effect immediately). Sets `req.user = { id, email, name, role, merchantId, status }`, `req.actor = { type: 'user', id, email, role }`. Errors: `401 UNAUTHENTICATED`, `401 INVALID_TOKEN`, `401 TOKEN_EXPIRED`, `403 USER_DISABLED`, `403 MERCHANT_SUSPENDED` (not for admins).
 
@@ -378,7 +378,7 @@ Role sets (`RoleSets` in `src/types/roles.js`): `ALL` = admin, owner, developer,
 
 **Tokens** (`shared/utils/jwt.js`): HS256, issuer `payflow`. Access claims `{ sub, role, merchantId, tv, type: 'access' }` (1 h). Refresh claims `{ sub, tv, type: 'refresh' }` (7 d). `issueTokens(user)` returns `{ tokenType: 'Bearer', accessToken, refreshToken, expiresIn, refreshExpiresIn }`.
 
-**API keys** (`shared/utils/crypto.js`): `generateApiKey()` -> `{ secret, keyHash, prefix, last4 }`; secret = `pf_sk_` + 40 base62 characters, shown once at creation; stored `keyHash` = SHA-256 hex; `prefix` = first 12 characters; `last4`.
+**Merchant secrets** (`shared/utils/crypto.js`): `generateApiKey()` -> `{ secret, keyHash, prefix, last4 }` (`describeApiKey(secret)` gives the same shape for a known secret); secret = `pf_sk_` + 40 base62 characters, shown once (create-merchant or regenerate response); stored `keyHash` = SHA-256 hex; `prefix` = first 12 characters; `last4`. Issued only by `issueMerchantSecret` (`src/modules/merchant/credentials.js`, section 13.2).
 
 ### 4.7 Idempotency
 
@@ -403,12 +403,12 @@ Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ 
 |---|---|
 | 400 | `VALIDATION_ERROR`, `BAD_REQUEST`, `MERCHANT_REQUIRED`, `IDEMPOTENCY_KEY_REQUIRED`, `IDEMPOTENCY_KEY_INVALID` |
 | 400 (checkout page) | `CHECKOUT_SIGNATURE_INVALID`, `CHECKOUT_MISMATCH` (rendered as HTML pages, section 13.18) |
-| 401 | `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_API_KEY`, `API_KEY_EXPIRED`, `API_KEY_REVOKED`, `INVALID_CREDENTIALS`, `WEBHOOK_SIGNATURE_INVALID`, `CHECKOUT_TOKEN_INVALID` (checkout page) |
+| 401 | `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` (login, and every wrong merchant API credential), `WEBHOOK_SIGNATURE_INVALID`, `CHECKOUT_TOKEN_INVALID` (checkout page) |
 | 403 | `FORBIDDEN`, `USER_DISABLED`, `MERCHANT_SUSPENDED` |
 | 404 | `NOT_FOUND` (any resource; `details: { resource, id }`), `ROUTE_NOT_FOUND`, `GATEWAY_NOT_FOUND`, `MERCHANT_NOT_FOUND` |
 | 409 | `CONFLICT`, `CONCURRENT_MODIFICATION`, `RESOURCE_LOCKED`, `IDEMPOTENCY_IN_PROGRESS`, `EMAIL_ALREADY_EXISTS`, `LAST_SUPER_ADMIN`, `INVALID_PAYMENT_STATE`, `REFUND_NOT_ALLOWED`, `WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `RECONCILIATION_IN_PROGRESS`, `JOB_NOT_RETRYABLE` |
 | 413 | `PAYLOAD_TOO_LARGE` |
-| 422 | `UNPROCESSABLE`, `IDEMPOTENCY_KEY_REUSED`, `AMOUNT_OUT_OF_RANGE`, `CAPTURE_AMOUNT_INVALID`, `REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `INVALID_ROUTING_RULE`, `API_KEY_LIMIT_REACHED`, `WEBHOOK_ENDPOINT_LIMIT_REACHED`, `NOTHING_TO_SETTLE`, `LEDGER_CURRENCY_MISMATCH` |
+| 422 | `UNPROCESSABLE`, `IDEMPOTENCY_KEY_REUSED`, `AMOUNT_OUT_OF_RANGE`, `CAPTURE_AMOUNT_INVALID`, `REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `INVALID_ROUTING_RULE`, `WEBHOOK_ENDPOINT_LIMIT_REACHED`, `NOTHING_TO_SETTLE`, `LEDGER_CURRENCY_MISMATCH` |
 | 429 | `RATE_LIMITED` (header `Retry-After`) |
 | 500 | `INTERNAL_ERROR`, `LEDGER_UNBALANCED` |
 | 501 | `NOT_IMPLEMENTED` |
@@ -425,7 +425,7 @@ Logging of errors the handler answers: an expected `ApiError` - any 4xx, and the
 
 - `apiRateLimiter` (global, already applied in `app.js`): 600 requests / minute per client IP; `/health` and `/docs` are exempt. `authRateLimiter`: 20 / minute per IP - ENG-A puts it on `POST /core/auth/login`, `/refresh`. Over the limit: `429 RATE_LIMITED` + `Retry-After`. Standard `RateLimit-*` headers are sent. Disabled under test. `createRateLimiter({ windowMs, max, name })` builds another one.
 - `loginAccountRateLimiter` on `POST /core/auth/login`, after `authRateLimiter`: `AUTH_ACCOUNT_RATE_LIMIT_MAX` failed sign-ins per account per `AUTH_ACCOUNT_RATE_LIMIT_WINDOW_MS`, from any IP (fixed window). Successful sign-ins and bodies that fail validation (`400`, no password is checked) do not count. Key: `login:` + SHA-256 of the normalized email (fixed size, whether or not the user exists), or of email + client network when the user signed in successfully from that network before (`User.knownLoginNetworks`: IPv4 address / IPv6 /56, the last 5). Trade-off: anybody who knows an email can throttle it - while it is throttled a sign-in from a NEW network is refused with `429` even with the right password (otherwise the limiter would tell the attacker which password is right). The user is not locked out of a network they signed in from before (failures from there are counted in their own bucket); a user who has never signed in from their current network waits for the window to pass.
-- CORS: origins from `CORS_ORIGINS`; allowed headers `Content-Type, Authorization, X-API-Key, X-Merchant-Id, Idempotency-Key, X-Request-Id`; exposed headers `X-Request-Id, Idempotent-Replayed, Retry-After`.
+- CORS: origins from `CORS_ORIGINS`; allowed headers `Content-Type, Authorization, X-Merchant-Id, X-Merchant-Secret, Idempotency-Key, X-Request-Id`; exposed headers `X-Request-Id, Idempotent-Replayed, Retry-After`.
 - helmet defaults (relaxed CSP only under `/docs`; `/checkout` pages set their own nonce-based CSP that allows Razorpay's checkout domains only), `x-powered-by` off, `hpp`, JSON body limit `100kb`.
 
 ### 4.10 Logging
@@ -442,7 +442,7 @@ Three layers, all writing that format:
 2. **Controller enrichment** - `enrichLog(res, paymentOrRefundOrContext, StepStatus.X)` adds merchant / payment / amount / status columns and the step to the `RESPONSE_SENT` line of this request.
 3. **Service steps** - `extraLogger(ctx.requestId, context, payload, StepStatus.X, 'info' | 'warn' | 'error')` for gateway calls, fallbacks, ledger postings, webhook deliveries, job steps.
 
-`AppLogger.info | warn | error | debug(columns, payload)` is the underlying facade. Payloads are masked (`maskSensitiveData`: passwords, tokens, API keys, webhook secrets, card numbers, partial emails) and truncated at 8000 characters. **`console.*` is a lint error** outside `scripts/`. Steps are `StepStatus` values (section 7.1); add new ones additively.
+`AppLogger.info | warn | error | debug(columns, payload)` is the underlying facade. Payloads are masked (`maskSensitiveData`: passwords, tokens, merchant secrets (`X-Merchant-Secret`, any `pf_sk_...` in text), webhook secrets, card numbers, partial emails) and truncated at 8000 characters. **`console.*` is a lint error** outside `scripts/`. Steps are `StepStatus` values (section 7.1); add new ones additively.
 
 ### 4.11 Activity log
 
@@ -519,7 +519,7 @@ Paths relative to `payflow_api/src`. Read the JSDoc in each file for details.
 | `database/dbo/merchantDBO.js` | `findMerchantById(id, opts)`, `findActiveMerchantById(id, opts)`, `getMerchantSettings(merchantId, opts)` (creates the defaults on first access) |
 | `database/dbo/gatewayDBO.js` | `DEFAULT_GATEWAYS`, `ensureDefaultGateways()`, `findGatewayByCode(code, { session })`, `listGateways({ enabledOnly })` (lean, ordered by priority) |
 | `database/dbo/paymentDBO.js` | section 9.6 |
-| `middleware/apiKeyAuth.js` | `validateMerchant`, `extractApiKey(req)` |
+| `middleware/apiKeyAuth.js` | `validateMerchant`, `extractMerchantCredentials(req)` -> `{ merchantId, secret }` or `null` |
 | `middleware/auth.js` | `authenticate`, `extractBearerToken(req)` |
 | `middleware/roleAccessCheck.js` | `requireRole`, `requireMerchantScope`, `scopeToMerchantParam`, `isAdmin(req)`, `merchantFilter(req)`, `assertMerchantAccess`, `requestedMerchantId(req)` |
 | `middleware/idempotency.js` | `idempotency({ required })`, `computeRequestHash(req)`, `IDEMPOTENCY_HEADER`, `IDEMPOTENCY_REPLAYED_HEADER` |
@@ -676,7 +676,7 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/activityActions.js`
 
-- `ActivityActions` (`AUTH_REGISTERED` is no longer written; it stays so that `GET /core/activity-logs?action=auth.registered` still accepts entries recorded before self-service sign-up was removed): `AUTH_REGISTERED`=`"auth.registered"`, `AUTH_LOGIN`=`"auth.login"`, `AUTH_LOGIN_FAILED`=`"auth.login_failed"`, `AUTH_LOGOUT`=`"auth.logout"`, `AUTH_PASSWORD_CHANGED`=`"auth.password_changed"`, `MERCHANT_CREATED`=`"merchant.created"`, `MERCHANT_UPDATED`=`"merchant.updated"`, `MERCHANT_STATUS_CHANGED`=`"merchant.status_changed"`, `MERCHANT_SETTINGS_UPDATED`=`"merchant.settings_updated"`, `USER_CREATED`=`"user.created"`, `USER_UPDATED`=`"user.updated"`, `USER_DISABLED`=`"user.disabled"`, `USER_DELETED`=`"user.deleted"`, `API_KEY_CREATED`=`"api_key.created"`, `API_KEY_ROTATED`=`"api_key.rotated"`, `API_KEY_REVOKED`=`"api_key.revoked"`, `GATEWAY_UPDATED`=`"gateway.updated"`, `GATEWAY_TRANSACTIONS_SYNCED`=`"gateway.transactions_synced"`, `GATEWAY_CIRCUIT_RESET`=`"gateway.circuit_reset"`, `GATEWAY_HEALTH_CHECKED`=`"gateway.health_checked"`, `ROUTING_RULE_CREATED`=`"routing_rule.created"`, `ROUTING_RULE_UPDATED`=`"routing_rule.updated"`, `ROUTING_RULE_DELETED`=`"routing_rule.deleted"`, `PAYMENT_CREATED`=`"payment.created"`, `PAYMENT_CAPTURED`=`"payment.captured"`, `PAYMENT_CANCELLED`=`"payment.cancelled"`, `PAYMENT_SYNCED`=`"payment.synced"`, `REFUND_CREATED`=`"refund.created"`, `WEBHOOK_ENDPOINT_CREATED`=`"webhook_endpoint.created"`, `WEBHOOK_ENDPOINT_UPDATED`=`"webhook_endpoint.updated"`, `WEBHOOK_ENDPOINT_DELETED`=`"webhook_endpoint.deleted"`, `WEBHOOK_ENDPOINT_SECRET_ROTATED`=`"webhook_endpoint.secret_rotated"`, `WEBHOOK_DELIVERY_REPLAYED`=`"webhook_delivery.replayed"`, `WEBHOOK_TEST_SENT`=`"webhook_endpoint.test_sent"`, `SETTLEMENT_GENERATED`=`"settlement.generated"`, `RECONCILIATION_STARTED`=`"reconciliation.started"`, `DISCREPANCY_UPDATED`=`"discrepancy.updated"`, `DISCREPANCY_INJECTED`=`"discrepancy.injected"`
+- `ActivityActions` (`AUTH_REGISTERED` and `API_KEY_CREATED` / `API_KEY_ROTATED` / `API_KEY_REVOKED` are no longer written; they stay so that the activity-log `action` filter still accepts entries recorded before self-service sign-up and `/core/api-keys` were removed): `AUTH_REGISTERED`=`"auth.registered"`, `AUTH_LOGIN`=`"auth.login"`, `AUTH_LOGIN_FAILED`=`"auth.login_failed"`, `AUTH_LOGOUT`=`"auth.logout"`, `AUTH_PASSWORD_CHANGED`=`"auth.password_changed"`, `MERCHANT_CREATED`=`"merchant.created"`, `MERCHANT_UPDATED`=`"merchant.updated"`, `MERCHANT_STATUS_CHANGED`=`"merchant.status_changed"`, `MERCHANT_SETTINGS_UPDATED`=`"merchant.settings_updated"`, `MERCHANT_CREDENTIALS_REGENERATED`=`"merchant.credentials_regenerated"`, `USER_CREATED`=`"user.created"`, `USER_UPDATED`=`"user.updated"`, `USER_DISABLED`=`"user.disabled"`, `USER_DELETED`=`"user.deleted"`, `API_KEY_CREATED`=`"api_key.created"`, `API_KEY_ROTATED`=`"api_key.rotated"`, `API_KEY_REVOKED`=`"api_key.revoked"`, `GATEWAY_UPDATED`=`"gateway.updated"`, `GATEWAY_TRANSACTIONS_SYNCED`=`"gateway.transactions_synced"`, `GATEWAY_CIRCUIT_RESET`=`"gateway.circuit_reset"`, `GATEWAY_HEALTH_CHECKED`=`"gateway.health_checked"`, `ROUTING_RULE_CREATED`=`"routing_rule.created"`, `ROUTING_RULE_UPDATED`=`"routing_rule.updated"`, `ROUTING_RULE_DELETED`=`"routing_rule.deleted"`, `PAYMENT_CREATED`=`"payment.created"`, `PAYMENT_CAPTURED`=`"payment.captured"`, `PAYMENT_CANCELLED`=`"payment.cancelled"`, `PAYMENT_SYNCED`=`"payment.synced"`, `REFUND_CREATED`=`"refund.created"`, `WEBHOOK_ENDPOINT_CREATED`=`"webhook_endpoint.created"`, `WEBHOOK_ENDPOINT_UPDATED`=`"webhook_endpoint.updated"`, `WEBHOOK_ENDPOINT_DELETED`=`"webhook_endpoint.deleted"`, `WEBHOOK_ENDPOINT_SECRET_ROTATED`=`"webhook_endpoint.secret_rotated"`, `WEBHOOK_DELIVERY_REPLAYED`=`"webhook_delivery.replayed"`, `WEBHOOK_TEST_SENT`=`"webhook_endpoint.test_sent"`, `SETTLEMENT_GENERATED`=`"settlement.generated"`, `RECONCILIATION_STARTED`=`"reconciliation.started"`, `DISCREPANCY_UPDATED`=`"discrepancy.updated"`, `DISCREPANCY_INJECTED`=`"discrepancy.injected"`
 - `ActivityResourceTypes`: `USER`=`"User"`, `MERCHANT`=`"Merchant"`, `MERCHANT_SETTINGS`=`"MerchantSettings"`, `API_KEY`=`"ApiKey"`, `GATEWAY`=`"Gateway"`, `ROUTING_RULE`=`"RoutingRule"`, `PAYMENT`=`"Payment"`, `REFUND`=`"Refund"`, `WEBHOOK_ENDPOINT`=`"WebhookEndpoint"`, `WEBHOOK_DELIVERY`=`"WebhookDelivery"`, `SETTLEMENT`=`"Settlement"`, `RECONCILIATION_REPORT`=`"ReconciliationReport"`, `DISCREPANCY`=`"Discrepancy"`
 
 #### `src/types/stepStatus.js`
@@ -686,7 +686,7 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/errorCodes.js`
 
-- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_API_KEY` `API_KEY_EXPIRED` `API_KEY_REVOKED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `RECONCILIATION_IN_PROGRESS` `JOB_NOT_RETRYABLE` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `API_KEY_LIMIT_REACHED` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
+- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `RECONCILIATION_IN_PROGRESS` `JOB_NOT_RETRYABLE` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
 
 `ledgerAccountCode` and `ledgerIdempotencyKey` are builders (functions), section 12.3. `PaymentFailureCode` = every `GatewayErrorCode` plus `NO_GATEWAY_AVAILABLE`, `ALL_GATEWAYS_FAILED`, `PENDING_EXPIRED`.
 
@@ -780,14 +780,17 @@ Timestamps: `createdAt`, `updatedAt`.
 | `createdBy` | string |  | `null` |  |
 | `revokedBy` | string |  | `null` |  |
 | `revokedAt` | date |  | `null` |  |
-| `rotatedFromId` | string |  | `null` |  |
+| `rotatedFromId` | string |  | `null` | historical (keys rotated by the removed `/core/api-keys`) |
 | `createdAt` | date |  |  | immutable |
 | `updatedAt` | date |  |  |  |
+
+The merchant secret (section 13.2): name `"Merchant secret"`, at most one `ACTIVE` key per merchant.
 
 Indexes:
 
 - `{"keyHash":1}` `{"unique":true}`
 - `{"merchantId":1,"status":1,"createdAt":-1}`
+- `{"merchantId":1}` `{"unique":true,"partialFilterExpression":{"status":"ACTIVE"}}` (name `merchantId_active_unique`: one active secret per merchant)
 
 #### Gateway - collection `gateways`
 
@@ -2839,7 +2842,7 @@ Injected rows carry `anomaly`, which the acquirer sync leaves alone, so the next
 Conventions for this whole section:
 
 - Paths are complete (mount included). Routers declare them relative to their mount (section 1.1).
-- **Auth** column: `key` = API key (`validateMerchant`); `ALL` (super_admin, admin, merchant) / `STAFF` (super_admin, admin) / `SUPER` (super_admin) = JWT + `requireRole(RoleSets.X)`; `public` = none. `+scope` = also `requireMerchantScope` (staff must select a merchant with `X-Merchant-Id`, else `400 MERCHANT_REQUIRED`).
+- **Auth** column: `key` = MID + merchant secret (`validateMerchant`, section 4.6); `ALL` (super_admin, admin, merchant) / `STAFF` (super_admin, admin) / `SUPER` (super_admin) = JWT + `requireRole(RoleSets.X)`; `public` = none. `+scope` = also `requireMerchantScope` (staff must select a merchant with `X-Merchant-Id`, else `400 MERCHANT_REQUIRED`).
 - **Idem** = the route uses `idempotency()`.
 - Every endpoint can answer `400 VALIDATION_ERROR`, `401` (authentication), `403 FORBIDDEN` (role / other merchant), `429 RATE_LIMITED`, `500 INTERNAL_ERROR`; only the additional, endpoint-specific errors are listed.
 - A resource of another merchant is always `404 NOT_FOUND` (`details: { resource, id }`).
@@ -2874,14 +2877,22 @@ AuthSession:
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /core/merchants` | STAFF | filters `status`, `q` (name, slug, contactEmail); sort `createdAt`, `name` | -> Merchant[] | |
-| `POST /core/merchants` | STAFF | `{ name, contactEmail, legalName?, website?, businessType?, owner?: { email, name, password } }` | `201` -> Merchant (with `settings`) | `409 EMAIL_ALREADY_EXISTS`, `409 CONFLICT` (slug) |
+| `POST /core/merchants` | STAFF | `{ name, contactEmail, legalName?, website?, businessType?, firstUser: { email, name, password } }` | `201` -> `{ merchant, settings, user, credentials: { mid, secret, prefix, last4 } }` | `409 EMAIL_ALREADY_EXISTS` (first user's email), `409 CONFLICT` (slug) |
 | `GET /core/merchants/:merchantId` | ALL, `scopeToMerchantParam` | - | -> Merchant (with `settings`) | `404` |
 | `PATCH /core/merchants/:merchantId` | STAFF, `scopeToMerchantParam` | any of `{ name, legalName, website, businessType, contactEmail }` | -> Merchant | `404` |
 | `PATCH /core/merchants/:merchantId/status` | STAFF | `{ status, reason? }` - `status` is `ACTIVE` or `SUSPENDED` | -> Merchant | `404` |
 | `GET /core/merchants/:merchantId/settings` | ALL, `scopeToMerchantParam` | - | -> MerchantSettings | `404` |
 | `PATCH /core/merchants/:merchantId/settings` | STAFF, `scopeToMerchantParam` | partial MerchantSettings (below) | -> MerchantSettings | `404`, `422 UNPROCESSABLE` (inconsistent values) |
+| `GET /core/merchants/:merchantId/credentials` | STAFF, `scopeToMerchantParam` | - | -> `{ mid, prefix, last4, createdAt, lastUsedAt }` (never the secret; `null`s when no active secret) | `404 MERCHANT_NOT_FOUND` |
+| `POST /core/merchants/:merchantId/credentials/regenerate` | STAFF, `scopeToMerchantParam` | - | `200` -> `{ mid, secret, prefix, last4, createdAt }` | `404 MERCHANT_NOT_FOUND` |
 
-Settings body (every field optional; nested objects are merged field by field): `{ defaultCurrency, captureMode, routing: { defaultStrategy, weights: { successRate, cost, latency, priority }, enabledGateways: string[], fallbackEnabled, maxAttempts (1-3) }, limits: { minAmount, maxAmount }, pricing: { platformFeeBps, platformFeeFixed } }`. `pricing` may be changed by an admin only (`403` otherwise). Weights are integers 0-100 with a sum > 0. `enabledGateways` must be existing gateway codes (`[]` = all). `limits.minAmount <= limits.maxAmount`. Suspending a merchant makes its API keys and users fail authentication at once (`403 MERCHANT_SUSPENDED`).
+Settings body (every field optional; nested objects are merged field by field): `{ defaultCurrency, captureMode, routing: { defaultStrategy, weights: { successRate, cost, latency, priority }, enabledGateways: string[], fallbackEnabled, maxAttempts (1-3) }, limits: { minAmount, maxAmount }, pricing: { platformFeeBps, platformFeeFixed } }`. `pricing` may be changed by an admin only (`403` otherwise). Weights are integers 0-100 with a sum > 0. `enabledGateways` must be existing gateway codes (`[]` = all). `limits.minAmount <= limits.maxAmount`. Suspending a merchant makes its merchant API calls and users fail authentication at once (`403 MERCHANT_SUSPENDED`).
+
+**Onboarding and credentials.** `POST /core/merchants` (`provisionMerchant(input, ctx, { fixedSecret? })`) creates, in one transaction: the merchant, its default MerchantSettings, the first user (`firstUser`, required, role `merchant`) and the merchant secret (an ApiKey named `"Merchant secret"`), with activity entries `merchant.created` and `user.created`. The merchant's **MID** is its id (`mer_...`). The plain secret is in this response and in the regenerate response only; it is stored as SHA-256 and can never be read back. `fixedSecret` (a known `pf_sk_...` value, used by the seed) is refused under production (`config.isProd`).
+
+**One active secret per merchant.** Regenerate revokes the active secret (`status: REVOKED`, `revokedAt`, `revokedBy`) and creates the new one in the same transaction (no grace period: the old secret fails with `401 INVALID_CREDENTIALS` from the next request on) and records `merchant.credentials_regenerated` (`changes` = old / new prefix and last 4; never the secret). The unique partial index on `api_keys` (`merchantId` where `status: ACTIVE`) makes the database refuse a second active key: concurrent regenerations serialise (the loser's transaction re-runs and revokes the winner's key), so exactly one of the returned secrets works afterwards.
+
+`/core/api-keys` was removed (`404 ROUTE_NOT_FOUND`); merchant users see their MID, never the secret.
 
 ### 13.3 Users - `/core/users` (ENG-A)
 
@@ -2896,16 +2907,9 @@ Settings body (every field optional; nested objects are merged field by field): 
 
 Staff only (merchant users get `403` at the route). `merchantId` is required for role `merchant` (an existing, ACTIVE merchant) and forbidden for `super_admin` / `admin`; it cannot be changed afterwards. Creating, updating, resetting the password of or deleting a user whose current or target role is staff needs a super admin (`403 FORBIDDEN` for an admin). The last active super admin cannot be demoted, disabled or deleted (`409 LAST_SUPER_ADMIN`, checked under the lease lock `users:super_admins`). A selected merchant (`X-Merchant-Id`) narrows list and reads to that merchant's users. Changing `status` to `DISABLED`, a role change and a password reset `$inc tokenVersion`.
 
-### 13.4 API keys - `/core/api-keys` (ENG-A)
+### 13.4 API keys - removed
 
-| Method + path | Auth | Request | Success | Errors |
-|---|---|---|---|---|
-| `GET /core/api-keys` | ALL | filter `status`; sort `createdAt`, `name`, `lastUsedAt` | -> ApiKey[] | |
-| `POST /core/api-keys` | ALL +scope | `{ name, expiresAt? }` | `201` -> ApiKey + `secret` | `422 API_KEY_LIMIT_REACHED` |
-| `POST /core/api-keys/:keyId/rotate` | ALL | `{ expireOldInHours? }` (0-168, default 24) | `201` -> new ApiKey + `secret` | `404`, `409 CONFLICT` (key not active) |
-| `DELETE /core/api-keys/:keyId` | ALL | - | `200` -> ApiKey (`REVOKED`) | `404` |
-
-`secret` (the full `pf_sk_...` value) appears **only** in the create and rotate responses; it cannot be retrieved later. At most `config.apiKeys.maxActivePerMerchant` (10) active keys per merchant. Rotate creates a new key (`rotatedFromId` = old id, same name) and sets the old key's `expiresAt = now + expireOldInHours` (0 = revoke now), so both work during the grace period. Revoke sets `status: REVOKED`, `revokedAt`, `revokedBy`; revoking twice is a no-op `200`.
+`/core/api-keys` no longer exists. A merchant has exactly one secret, issued at onboarding and regenerated by staff: `GET /core/merchants/:merchantId/credentials` and `POST /core/merchants/:merchantId/credentials/regenerate` (section 13.2).
 
 ### 13.5 Activity log - `/core/activity-logs` (ENG-A)
 
@@ -3085,7 +3089,13 @@ DashboardOverview:
 
 ### 13.15 Merchant API - `/api/v1` (ENG-C)
 
-API key authentication; everything is scoped to the key's merchant. All `POST` endpoints accept `Idempotency-Key`.
+Authentication: `X-Merchant-Id: <MID>` and `X-Merchant-Secret: <merchant secret>` on every request (section 4.6). A missing header -> `401 UNAUTHENTICATED`; a wrong secret, a secret of another merchant (MID mismatch), an unknown merchant, a revoked or expired secret -> `401 INVALID_CREDENTIALS` (same message for all); a suspended merchant -> `403 MERCHANT_SUSPENDED`. `X-API-Key` and `Authorization: Bearer pf_sk_...` are no longer accepted. Everything is scoped to the merchant of the secret. All `POST` endpoints accept `Idempotency-Key`.
+
+```bash
+curl http://localhost:4000/api/v1/payments \
+  -H 'X-Merchant-Id: mer_demo000000000000000001' \
+  -H 'X-Merchant-Secret: pf_sk_DemoKeyPayFlowLocalDevelopment0000000001'
+```
 
 | Method + path | Idem | Request | Success | Errors |
 |---|---|---|---|---|
@@ -3201,9 +3211,9 @@ A failed payment: `"status": "FAILED"`, `"failure": { "code": "CARD_DECLINED", "
 
 **User**: `{ "id": "usr_...", "email", "name", "role": "developer", "merchantId": "mer_...", "status": "ACTIVE", "tokenVersion": 0, "lastLoginAt": null, "createdBy": "usr_...", "createdAt", "updatedAt" }` (never `passwordHash`).
 
-**ApiKey**: `{ "id": "key_...", "merchantId", "name": "Production server", "prefix": "pf_sk_DemoKe", "last4": "0001", "status": "ACTIVE", "expiresAt": null, "lastUsedAt": null, "createdBy": "usr_...", "revokedBy": null, "revokedAt": null, "rotatedFromId": null, "createdAt", "updatedAt" }` (never `keyHash`; `secret` only on create / rotate).
+**MerchantCredentials** (`GET .../credentials`): `{ "mid": "mer_demo000000000000000001", "prefix": "pf_sk_DemoKe", "last4": "0001", "createdAt", "lastUsedAt" }`. The regenerate response is `{ mid, secret, prefix, last4, createdAt }`; the create-merchant response carries `credentials: { mid, secret, prefix, last4 }`. The ApiKey document itself is not returned by any endpoint (never `keyHash`).
 
-**ActivityLog**: `{ "id": "act_...", "merchantId", "actor": { "type": "user", "id": "usr_...", "email": "ow***@demo.payflow.local", "role": "owner" }, "action": "api_key.created", "resourceType": "ApiKey", "resourceId": "key_...", "description": "API key \"Production server\" created", "changes": { "before": null, "after": { } }, "metadata": { }, "requestId": "...", "ip": "127.0.0.1", "userAgent": "...", "createdAt" }`.
+**ActivityLog**: `{ "id": "act_...", "merchantId", "actor": { "type": "user", "id": "usr_...", "email": "ow***@demo.payflow.local", "role": "owner" }, "action": "merchant.credentials_regenerated", "resourceType": "Merchant", "resourceId": "mer_...", "description": "Merchant secret of \"Demo Store\" regenerated", "changes": { "before": null, "after": { } }, "metadata": { }, "requestId": "...", "ip": "127.0.0.1", "userAgent": "...", "createdAt" }`.
 
 **Gateway**: `{ "id": "gw_...", "code": "razorpay", "name": "Razorpay", "description": "...", "enabled": true, "priority": 1, "supportedMethods": ["card","upi","netbanking","wallet"], "supportedCurrencies": ["INR"], "fees": { "card": { "percentBps": 236, "fixed": 0 }, "upi": { "percentBps": 236, "fixed": 0 }, "netbanking": { "percentBps": 236, "fixed": 0 }, "wallet": { "percentBps": 236, "fixed": 0 } }, "limits": { "minAmount": 100, "maxAmount": 50000000 }, "configuration": { "configured": false, "status": "not configured", "mode": "test", "reason": "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are not set", "webhookSecretSet": false }, "health": { "status": "UP", "lastCheckedAt": null, "lastUpAt": null, "lastDownAt": null, "consecutiveFailures": 0, "consecutiveSuccesses": 0, "lastLatencyMs": null, "lastError": null }, "circuit": { "state": "CLOSED", "consecutiveFailures": 0, "openedAt": null, "nextProbeAt": null, "lastTransitionAt": null, "reason": null }, "createdAt", "updatedAt" }`. A method the gateway does not offer has `fees.<method>: null`.
 
@@ -3235,7 +3245,7 @@ A failed payment: `"status": "FAILED"`, `"failure": { "code": "CARD_DECLINED", "
 
 ## 15. OpenAPI
 
-`GET /docs` serves Swagger UI for the document built by `src/docs/index.js`: the base `src/docs/openapi.yaml` (info, servers, security schemes `ApiKeyAuth` and `BearerAuth`, shared parameters, the envelope schemas, shared error responses) merged with every `src/docs/paths/<module>.yaml`. Each engineer documents their own endpoints in their own file; nobody edits the base.
+`GET /docs` serves Swagger UI for the document built by `src/docs/index.js`: the base `src/docs/openapi.yaml` (info, servers, security schemes `MerchantIdAuth` + `MerchantSecretAuth` (both required on `/api/v1`) and `BearerAuth`, shared parameters, the envelope schemas, shared error responses) merged with every `src/docs/paths/<module>.yaml`. Each engineer documents their own endpoints in their own file; nobody edits the base.
 
 ```yaml
 # src/docs/paths/refund.yaml
@@ -3296,7 +3306,7 @@ const {
 	DEFAULT_PASSWORD,
 	api,
 	asUser,
-	asApiKey,
+	asMerchant,
 	bearer, // supertest clients
 	installFakeGateways,
 	restoreGateways,
@@ -3324,7 +3334,7 @@ describe('refunds', () => {
 		const payment = await createPayment(team.merchant._id); // CAPTURED, 500000, sim_bravo
 		gateways.sim_bravo.script('refund', { outcome: 'SUCCESS' });
 
-		const res = await asApiKey(team.apiKeySecret)
+		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
 			.post(`/api/v1/payments/${payment._id}/refunds`)
 			.set('Idempotency-Key', 'refund-1')
 			.send({ amount: 100000 });
@@ -3345,7 +3355,7 @@ describe('refunds', () => {
 | `useTestDb(label?)`, `createTestDb`, `dropTestDb`, `clearTestDb` | one database per file; `clearTestDb()` in `beforeEach` for isolation between tests |
 | `createMerchant(overrides)` | `{ ...merchant, settings }`; `overrides.settings` = partial settings |
 | `createUser({ merchantId, role, password, ... })`, `createAdmin()` | returned object has `_id`, `role`, `merchantId`, `tokenVersion` and the plain `password` |
-| `createApiKey(merchantId, overrides)` | `{ apiKey, secret }` |
+| `createApiKey(merchantId, overrides)` | `{ apiKey, secret }` - inserts a merchant secret directly (one `ACTIVE` key per merchant) |
 | `createGateways(overridesByCode)` | inserts the three fixture gateway rows (raw `$set` overrides: `{ sim_alpha: { enabled: false }, sim_charlie: { 'simulator.forcedDown': true } }`); not the Razorpay row |
 | `createRazorpayGateway(set?)` | inserts the production `razorpay` row (as at boot) |
 | `registerSimulatedGateways(codes?)`, `setSimulatorSettings`, `resetSimulatorSettings`, `SIM_CALLBACK_JOB` | `tests/fixtures/simulatedGateway` - the fixture gateways and their callback job |
@@ -3354,7 +3364,7 @@ describe('refunds', () => {
 | `createPayment(merchantId, overrides)` | inserts a payment document directly (default `CAPTURED`, 500000 INR, card, `sim_bravo`) - no gateway row, no ledger posting |
 | `api()` | unauthenticated supertest agent of the app |
 | `asUser(user, { merchantId })` | client with the user's access token; `merchantId` sets `X-Merchant-Id` (admin selecting a merchant) |
-| `asApiKey(secret)` | client with `X-API-Key` |
+| `asMerchant(merchantId, secret, { headers }?)` | merchant API client: `X-Merchant-Id` + `X-Merchant-Secret` |
 | `installFakeGateways(codes?)` / `restoreGateways()` | replaces the registered clients by `FakeGatewayClient`s (default: the three fixture codes); `fake.script(method, ...results)` queues partial `GatewayResult`s per call (unscripted calls succeed), `fake.calls.<method>` records requests, `fake.reset()` |
 | `buildFakeCallback(event)` | `{ rawBody, signature }` for `POST /webhooks/gateways/:code` when fake gateways are installed (`event` = `NormalizedGatewayEvent` fields such as `{ type, gatewayRef, paymentId, amount, fee }`; `eventId` and `occurredAt` are generated when omitted; send `rawBody` as the body with `Content-Type: application/json` and `signature` in `X-Gateway-Signature`) |
 
@@ -3381,7 +3391,7 @@ Foundation test suites that exist and pass (use them as examples): `src/core/Api
 - Lists: `page`, `limit`, `sort`, filters as query parameters; the `pagination` block drives the paginator. Multi-select filters are comma separated.
 - Money arrives in minor units: display `amount / 100` with the currency, send integers back. Never do arithmetic on formatted values.
 - Send an `Idempotency-Key` (a UUID generated when the form opens, reused on retry) with create payment, capture, cancel and refund.
-- Secrets (`secret` of an API key or a webhook endpoint) are shown once, right after creation or rotation: offer copy-to-clipboard and say that it cannot be shown again.
+- Secrets (the merchant secret, or a webhook endpoint's `secret`) are shown once, right after creation or regeneration / rotation: offer copy-to-clipboard and say that it cannot be shown again.
 - Status colours: never red anywhere in the panel. Use the blue / navy / green palette of the design system with icons and labels to tell states apart (a failed state is dark navy with an icon and a clear label, a positive state green).
 - Live pages (payment detail while `PENDING`, reconciliation report while `QUEUED` / `RUNNING`, gateway health, dashboard): poll every 5-10 seconds; there is no websocket.
 - The dev-only tools (discrepancy injection, the webhook sink URLs `http://localhost:4000/webhooks/sink/<ok, fail, slow or flaky>`, the seeded demo history) make the demo scenarios reproducible: a Razorpay outage with an open circuit, a webhook that is retried, a reconciliation report with findings. The gateway simulator controls and the `simulate` hint no longer exist for the panel (the simulated gateways are a test fixture); a Razorpay test payment needs the owner's test keys and a browser (`nextAction.url`). Show each gateway's `configuration.status` ("not configured" without keys) and `POST /core/reconciliation/sync`.

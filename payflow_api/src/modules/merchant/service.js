@@ -1,14 +1,16 @@
+const { issueMerchantSecret } = require('./credentials.js');
 const config = require('../../config.js');
 const { findMerchantById, getMerchantSettings } = require('../../database/dbo/merchantDBO.js');
 const { emailExists, toPublicUser } = require('../../database/dbo/userDBO.js');
 const { withTransaction, isDuplicateKeyError, isTransientTransactionError } = require('../../database/index.js');
+const ApiKey = require('../../database/models/apiKey.js');
 const Gateway = require('../../database/models/gateway.js');
 const Merchant = require('../../database/models/merchant.js');
 const MerchantSettings = require('../../database/models/merchantSettings.js');
 const User = require('../../database/models/user.js');
 const { lockManager, lockKey } = require('../../shared/lock/index.js');
 const { recordActivity } = require('../../shared/utils/activity.js');
-const { hashPassword } = require('../../shared/utils/crypto.js');
+const { hashApiKey, hashPassword } = require('../../shared/utils/crypto.js');
 const { randomDigits } = require('../../shared/utils/ids.js');
 const { parsePagination, parseSort, paginate, dateRangeFilter } = require('../../shared/utils/pagination.js');
 const { ok, created, fail, page: pageResult } = require('../../shared/utils/serviceResult.js');
@@ -23,7 +25,7 @@ const OPTIONAL_PROFILE_FIELDS = ['legalName', 'website', 'businessType'];
 const SLUG_MAX_LENGTH = 60;
 const SLUG_FALLBACK = 'merchant';
 const MAX_PROVISION_ATTEMPTS = 6;
-// A provisioning transaction that collides with another one on a unique value (the owner's email,
+// A provisioning transaction that collides with another one on a unique value (the user's email,
 // the slug) gets a write conflict for as long as the other transaction is open - not a duplicate
 // key error. It is re-run for up to this long, so it sees the other side's outcome: committed ->
 // duplicate key (handled below), aborted -> it goes through. A fixed attempt count ran out under
@@ -151,10 +153,10 @@ function findSettingsIssues(merged) {
 }
 
 /**
- * Creates a merchant, its payment configuration (defaults) and, when `input.owner` is given, its
- * first user (role `merchant`) - in one transaction, with the activity log entries.
+ * Creates a merchant, its payment configuration (defaults), its first user (role `merchant`) and
+ * its merchant secret - in one transaction, with the activity log entries.
  *
- * Used by POST /core/merchants (staff create the merchant).
+ * Used by POST /core/merchants (staff onboard the merchant) and by the seed.
  *
  * @param {object} input
  * @param {string} input.name
@@ -162,19 +164,31 @@ function findSettingsIssues(merged) {
  * @param {string|null} [input.legalName]
  * @param {string|null} [input.website]
  * @param {string|null} [input.businessType]
- * @param {{ email: string, name: string, password: string }|null} [input.owner]
+ * @param {{ email: string, name: string, password: string }} input.firstUser required
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} ServiceResult; data `{ merchant, settings, owner }` (owner without
- *          `passwordHash`, or null). Failures: 409 EMAIL_ALREADY_EXISTS, 409 CONFLICT (slug).
+ * @param {{ fixedSecret?: string|null }} [options] fixedSecret: a known secret for local
+ *        development (the seed); refused in production
+ * @returns {Promise<object>} ServiceResult 201; data `{ merchant, settings, user, credentials }`
+ *          with `user` without `passwordHash` and `credentials = { mid, secret, prefix, last4 }` -
+ *          the only time the plain secret is returned. Failures: 400 VALIDATION_ERROR (no
+ *          firstUser), 409 EMAIL_ALREADY_EXISTS, 409 CONFLICT (slug, or fixedSecret in use).
  */
-async function provisionMerchant(input, ctx) {
-	const ownerInput = input.owner ?? null;
+async function provisionMerchant(input, ctx, { fixedSecret } = {}) {
+	const firstUser = input.firstUser ?? null;
+	if (!firstUser) {
+		return fail(HttpStatus.BAD_REQUEST, 'firstUser is required', ErrorCodes.VALIDATION_ERROR, {
+			issues: [{ path: 'firstUser', message: 'firstUser is required' }],
+		});
+	}
+	if (fixedSecret && (await ApiKey.exists({ keyHash: hashApiKey(fixedSecret) }))) {
+		return fail(HttpStatus.CONFLICT, 'This merchant secret is already in use', ErrorCodes.CONFLICT);
+	}
 	const profile = normalizeProfile(input);
 	// Hashed once, outside the transaction: it is slow on purpose and the body may run again.
-	const passwordHash = ownerInput ? await hashPassword(ownerInput.password) : null;
+	const passwordHash = await hashPassword(firstUser.password);
 
 	for (let attempt = 1; attempt <= MAX_PROVISION_ATTEMPTS; attempt++) {
-		if (ownerInput && (await emailExists(ownerInput.email))) return emailTaken();
+		if (await emailExists(firstUser.email)) return emailTaken();
 		const slug = await nextFreeSlug(profile.name, attempt);
 
 		try {
@@ -190,23 +204,20 @@ async function provisionMerchant(input, ctx) {
 						],
 						{ session }
 					);
-
-					let owner = null;
-					if (ownerInput) {
-						[owner] = await User.create(
-							[
-								{
-									email: ownerInput.email,
-									name: ownerInput.name,
-									role: Roles.MERCHANT,
-									merchantId: merchant._id,
-									passwordHash,
-									createdBy: ctx?.actor?.id ?? null,
-								},
-							],
-							{ session }
-						);
-					}
+					const [user] = await User.create(
+						[
+							{
+								email: firstUser.email,
+								name: firstUser.name,
+								role: Roles.MERCHANT,
+								merchantId: merchant._id,
+								passwordHash,
+								createdBy: ctx?.actor?.id ?? null,
+							},
+						],
+						{ session }
+					);
+					const { apiKey, secret } = await issueMerchantSecret(merchant._id, ctx, { session, fixedSecret });
 
 					await recordActivity({
 						ctx,
@@ -217,36 +228,40 @@ async function provisionMerchant(input, ctx) {
 						merchantId: merchant._id,
 						description: `Merchant "${merchant.name}" created`,
 						changes: { before: null, after: { name: merchant.name, slug: merchant.slug, status: merchant.status } },
+						metadata: { secretPrefix: apiKey.prefix, secretLast4: apiKey.last4 },
 					});
-					if (owner) {
-						await recordActivity({
-							ctx,
-							session,
-							action: ActivityActions.USER_CREATED,
-							resourceType: ActivityResourceTypes.USER,
-							resourceId: owner._id,
-							merchantId: merchant._id,
-							description: `User "${owner.name}" created as ${owner.role}`,
-							changes: { before: null, after: { email: owner.email, name: owner.name, role: owner.role } },
-						});
-					}
+					await recordActivity({
+						ctx,
+						session,
+						action: ActivityActions.USER_CREATED,
+						resourceType: ActivityResourceTypes.USER,
+						resourceId: user._id,
+						merchantId: merchant._id,
+						description: `User "${user.name}" created as ${user.role}`,
+						changes: { before: null, after: { email: user.email, name: user.name, role: user.role } },
+					});
 
-					return { merchant: merchant.toObject(), settings: settings.toObject(), owner: toPublicUser(owner) };
+					return {
+						merchant: merchant.toObject(),
+						settings: settings.toObject(),
+						user: toPublicUser(user),
+						credentials: { mid: merchant._id, secret, prefix: apiKey.prefix, last4: apiKey.last4 },
+					};
 				},
 				{ maxRetryTimeMS: PROVISION_CONFLICT_RETRY_MS }
 			);
-			return created(provisioned, 'Merchant created');
+			return created(provisioned, 'Merchant created. Copy the merchant secret now: it will not be shown again.');
 		} catch (error) {
-			// A unique index refused the insert: the owner's email (somebody registered it in the
+			// A unique index refused the insert: the user's email (somebody registered it in the
 			// meantime -> conflict) or the slug (another merchant took it -> next attempt). A write
 			// conflict still left after the retry budget is the same collision with a transaction
 			// that has not finished yet: it is handled the same way and never surfaces as a 500.
 			if (!isDuplicateKeyError(error) && !isTransientTransactionError(error)) throw error;
-			if (ownerInput && (await emailExists(ownerInput.email))) return emailTaken();
+			if (await emailExists(firstUser.email)) return emailTaken();
 		}
 	}
 
-	if (ownerInput && (await emailExists(ownerInput.email))) return emailTaken();
+	if (await emailExists(firstUser.email)) return emailTaken();
 	return fail(
 		HttpStatus.CONFLICT,
 		'A merchant with a very similar name is being created right now. Retry in a moment.',
@@ -282,17 +297,15 @@ async function listMerchants(query = {}) {
 }
 
 /**
- * POST /core/merchants - an admin creates a merchant, optionally with its first owner.
+ * POST /core/merchants - staff onboard a merchant with its first user; the response carries the
+ * merchant secret once.
  *
- * @param {object} input validated body `{ name, contactEmail, legalName?, website?, businessType?, owner? }`
+ * @param {object} input validated body `{ name, contactEmail, legalName?, website?, businessType?, firstUser }`
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} ServiceResult 201, data = Merchant with `settings`
+ * @returns {Promise<object>} ServiceResult 201, data `{ merchant, settings, user, credentials }`
  */
 async function createMerchant(input, ctx) {
-	const result = await provisionMerchant(input, ctx);
-	if (!result.success) return result;
-	const { merchant, settings } = result.data;
-	return created({ ...merchant, settings }, 'Merchant created');
+	return provisionMerchant(input, ctx);
 }
 
 /**

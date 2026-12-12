@@ -14,7 +14,6 @@ const MOUNTS = [
 	['/core/auth', '../src/modules/auth/route.js'],
 	['/core/merchants', '../src/modules/merchant/route.js'],
 	['/core/users', '../src/modules/user/route.js'],
-	['/core/api-keys', '../src/modules/apiKey/route.js'],
 	['/core/activity-logs', '../src/modules/activityLog/route.js'],
 	['/core/gateways', '../src/modules/gateway/route.js'],
 	['/core/routing', '../src/modules/routing/route.js'],

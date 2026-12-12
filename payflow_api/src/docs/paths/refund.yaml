@@ -11,7 +11,7 @@ paths:
     post:
       tags: [Refunds]
       summary: Refund a captured payment (fully by default, or partially)
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -28,7 +28,7 @@ paths:
     get:
       tags: [Refunds]
       summary: Refunds of one payment (not paginated, newest first)
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
       responses:
@@ -38,7 +38,7 @@ paths:
     get:
       tags: [Refunds]
       summary: List refunds
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/Limit'
@@ -55,7 +55,7 @@ paths:
     get:
       tags: [Refunds]
       summary: Get a refund
-      security: [{ ApiKeyAuth: [] }]
+      security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/RefundIdPath'
       responses:

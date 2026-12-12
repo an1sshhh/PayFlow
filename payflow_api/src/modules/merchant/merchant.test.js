@@ -11,6 +11,7 @@ const {
 	DEFAULT_PASSWORD,
 } = require('../../../tests/helpers');
 const ActivityLog = require('../../database/models/activityLog.js');
+const ApiKey = require('../../database/models/apiKey.js');
 const Merchant = require('../../database/models/merchant.js');
 const MerchantSettings = require('../../database/models/merchantSettings.js');
 const User = require('../../database/models/user.js');
@@ -95,14 +96,15 @@ describe('merchants', () => {
 			contactEmail: 'Billing@Delta.example',
 			legalName: 'Delta Diner Private Limited',
 			website: 'https://delta.example',
-			owner: { email: 'chef@delta.example', name: 'Dev Mehta', password: 'Str0ng!Passw0rd' },
+			firstUser: { email: 'chef@delta.example', name: 'Dev Mehta', password: 'Str0ng!Passw0rd' },
 		};
 
-		it('creates the merchant with settings and its first user', async () => {
+		it('creates the merchant with settings, its first user and its credentials', async () => {
 			const res = await asUser(admin).post('/core/merchants').send(BODY);
 
 			expect(res.status).toBe(201);
-			expect(res.body.data).toMatchObject({
+			const merchantId = res.body.data.merchant.id;
+			expect(res.body.data.merchant).toMatchObject({
 				id: expect.stringMatching(/^mer_/),
 				name: 'Delta Diner',
 				slug: 'delta-diner',
@@ -110,52 +112,56 @@ describe('merchants', () => {
 				legalName: 'Delta Diner Private Limited',
 				businessType: null,
 				status: 'ACTIVE',
-				settings: { merchantId: res.body.data.id, captureMode: 'auto', limits: { minAmount: 100 } },
 			});
+			expect(res.body.data.settings).toMatchObject({ merchantId, captureMode: 'auto', limits: { minAmount: 100 } });
+			expect(res.body.data.user).toMatchObject({ email: 'chef@delta.example', role: Roles.MERCHANT, merchantId });
+			expect(res.body.data.credentials).toMatchObject({ mid: merchantId, secret: expect.stringMatching(/^pf_sk_/) });
 
-			const owner = await User.findOne({ email: 'chef@delta.example' }).lean();
-			expect(owner).toMatchObject({ role: Roles.MERCHANT, merchantId: res.body.data.id, createdBy: admin._id });
+			const firstUser = await User.findOne({ email: 'chef@delta.example' }).lean();
+			expect(firstUser).toMatchObject({ role: Roles.MERCHANT, merchantId, createdBy: admin._id });
 			const login = await api()
 				.post('/core/auth/login')
 				.send({ email: 'chef@delta.example', password: 'Str0ng!Passw0rd' });
 			expect(login.status).toBe(200);
 
-			const actions = (await ActivityLog.find({ merchantId: res.body.data.id }).lean()).map((entry) => entry.action);
+			const actions = (await ActivityLog.find({ merchantId }).lean()).map((entry) => entry.action);
 			expect(actions).toEqual(expect.arrayContaining([ActivityActions.MERCHANT_CREATED, ActivityActions.USER_CREATED]));
 			expect(JSON.stringify(await ActivityLog.find().lean())).not.toContain('Str0ng!Passw0rd');
 		});
 
-		it('creates a merchant without a user and suffixes a slug that is taken', async () => {
+		it('suffixes a slug that is taken', async () => {
 			const res = await asUser(admin)
 				.post('/core/merchants')
-				.send({ name: 'Alpha Traders', contactEmail: 'second@alpha.example' });
+				.send({ ...BODY, name: 'Alpha Traders', contactEmail: 'second@alpha.example' });
 
 			expect(res.status).toBe(201);
-			expect(res.body.data.slug).toBe('alpha-traders-2');
-			expect(await User.countDocuments({ merchantId: res.body.data.id })).toBe(0);
+			expect(res.body.data.merchant.slug).toBe('alpha-traders-2');
+			expect(await User.countDocuments({ merchantId: res.body.data.merchant.id })).toBe(1);
 		});
 
 		it('answers 409 EMAIL_ALREADY_EXISTS when the user email is taken and creates nothing', async () => {
 			const before = await Merchant.countDocuments();
+			const keysBefore = await ApiKey.countDocuments();
 
 			const res = await asUser(admin)
 				.post('/core/merchants')
-				.send({ ...BODY, owner: { ...BODY.owner, email: team.user.email } });
+				.send({ ...BODY, firstUser: { ...BODY.firstUser, email: team.user.email } });
 
 			expect(res.status).toBe(409);
 			expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
 			expect(await Merchant.countDocuments()).toBe(before);
 			expect(await MerchantSettings.countDocuments()).toBe(before);
+			expect(await ApiKey.countDocuments()).toBe(keysBefore);
 		});
 
 		it('validates the body', async () => {
 			const res = await asUser(admin)
 				.post('/core/merchants')
-				.send({ name: 'D', slug: 'mine', owner: { email: 'x@delta.example', name: 'X', password: 'weak' } });
+				.send({ name: 'D', slug: 'mine', firstUser: { email: 'x@delta.example', name: 'X', password: 'weak' } });
 
 			expect(res.status).toBe(400);
 			expect(res.body.error.details.issues.map((issue) => issue.path)).toEqual(
-				expect.arrayContaining(['name', 'contactEmail', 'owner.password', 'slug'])
+				expect.arrayContaining(['name', 'contactEmail', 'firstUser.password', 'slug'])
 			);
 		});
 

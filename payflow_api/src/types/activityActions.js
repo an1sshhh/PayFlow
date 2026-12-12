@@ -11,12 +11,14 @@ const ActivityActions = Object.freeze({
 	MERCHANT_UPDATED: 'merchant.updated',
 	MERCHANT_STATUS_CHANGED: 'merchant.status_changed',
 	MERCHANT_SETTINGS_UPDATED: 'merchant.settings_updated',
+	MERCHANT_CREDENTIALS_REGENERATED: 'merchant.credentials_regenerated',
 
 	USER_CREATED: 'user.created',
 	USER_UPDATED: 'user.updated',
 	USER_DISABLED: 'user.disabled',
 	USER_DELETED: 'user.deleted',
 
+	// No longer written (the /core/api-keys module was replaced by the merchant credentials). Kept so the activity-log action filter still accepts historical entries.
 	API_KEY_CREATED: 'api_key.created',
 	API_KEY_ROTATED: 'api_key.rotated',
 	API_KEY_REVOKED: 'api_key.revoked',

@@ -1,6 +1,6 @@
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asApiKey,
+	asMerchant,
 	asUser,
 	clearTestDb,
 	createAdmin,
@@ -49,7 +49,7 @@ describe('refunds', () => {
 
 	afterAll(() => restoreGateways());
 
-	const api = () => asApiKey(team.apiKeySecret);
+	const api = () => asMerchant(team.merchant._id, team.apiKeySecret);
 	const refundOf = (payment, body = {}, key) => {
 		const request = api().post(`/api/v1/payments/${payment._id}/refunds`);
 		if (key) request.set('Idempotency-Key', key);
@@ -415,7 +415,9 @@ describe('refunds', () => {
 			await refundOf(p2, { amount: 2000 });
 			const other = await createMerchantWithTeam();
 			const foreign = await createPayment(other.merchant._id);
-			await asApiKey(other.apiKeySecret).post(`/api/v1/payments/${foreign._id}/refunds`).send({ amount: 3000 });
+			await asMerchant(other.merchant._id, other.apiKeySecret)
+				.post(`/api/v1/payments/${foreign._id}/refunds`)
+				.send({ amount: 3000 });
 
 			const all = await api().get('/api/v1/refunds?sort=amount');
 			expect(all.status).toBe(200);

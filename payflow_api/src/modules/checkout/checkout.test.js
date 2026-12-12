@@ -4,7 +4,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asApiKey,
+	asMerchant,
 	createMerchantWithTeam,
 	createRazorpayGateway,
 	restoreGateways,
@@ -42,7 +42,7 @@ describe('hosted checkout (Razorpay)', () => {
 	afterEach(() => restoreGateways());
 
 	async function createPayment(fields = {}) {
-		const res = await asApiKey(team.apiKeySecret)
+		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
 			.post('/api/v1/payments')
 			.send({ ...CARD, ...fields });
 		expect(res.status).toBe(201);
@@ -181,7 +181,9 @@ describe('hosted checkout (Razorpay)', () => {
 			expect((await Payment.findById(payment.id).lean()).status).toBe('AUTHORIZED');
 			expect(mock.callsTo('POST', /\/capture$/)).toHaveLength(0);
 
-			const captured = await asApiKey(team.apiKeySecret).post(`/api/v1/payments/${payment.id}/capture`).send({});
+			const captured = await asMerchant(team.merchant._id, team.apiKeySecret)
+				.post(`/api/v1/payments/${payment.id}/capture`)
+				.send({});
 			expect(captured.status).toBe(200);
 			expect(captured.body.data).toMatchObject({ status: 'CAPTURED', amountCaptured: 150000 });
 			expect(mock.callsTo('POST', /\/capture$/)).toHaveLength(1);

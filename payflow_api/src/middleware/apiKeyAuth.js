@@ -8,18 +8,28 @@ const { ErrorCodes } = require('../types/errorCodes.js');
 const { ActorType, ApiKeyStatus, MerchantStatus } = require('../types/roles.js');
 const { StepStatus } = require('../types/stepStatus.js');
 
-const API_KEY_HEADER = 'x-api-key';
+const MERCHANT_ID_HEADER = 'x-merchant-id';
+const MERCHANT_SECRET_HEADER = 'x-merchant-secret';
+// One answer for every wrong credential (bad or unknown secret, MID mismatch, unknown merchant,
+// revoked or expired secret), so a caller cannot probe which part was wrong.
+const INVALID_CREDENTIALS_MESSAGE = 'The merchant credentials are invalid';
 
-/** Reads the key from `X-API-Key`, or from `Authorization: Bearer pf_sk_...`. */
-function extractApiKey(req) {
-	const header = req.get(API_KEY_HEADER);
-	if (typeof header === 'string' && header.trim() !== '') return header.trim();
-	const authorization = req.get('authorization');
-	if (typeof authorization === 'string' && authorization.startsWith('Bearer ')) {
-		const token = authorization.slice(7).trim();
-		if (token.startsWith('pf_sk_')) return token;
-	}
-	return null;
+function headerValue(req, name) {
+	const value = req.get(name);
+	return typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
+}
+
+/**
+ * Reads the merchant credentials: the MID from `X-Merchant-Id` and the secret from
+ * `X-Merchant-Secret`. `X-API-Key` and `Authorization: Bearer pf_sk_...` are not read.
+ *
+ * @returns {{ merchantId: string, secret: string } | null} null when either header is missing
+ */
+function extractMerchantCredentials(req) {
+	const merchantId = headerValue(req, MERCHANT_ID_HEADER);
+	const secret = headerValue(req, MERCHANT_SECRET_HEADER);
+	if (!merchantId || !secret) return null;
+	return { merchantId, secret };
 }
 
 function reject(req, error) {
@@ -30,48 +40,50 @@ function reject(req, error) {
 	return error;
 }
 
+const invalidCredentials = (req) =>
+	reject(req, ApiError.unauthorized(INVALID_CREDENTIALS_MESSAGE, ErrorCodes.INVALID_CREDENTIALS));
+
 /**
- * Authentication of the merchant-facing server API (`/api/v1`).
+ * Authentication of the merchant-facing server API (`/api/v1`): `X-Merchant-Id` (the MID) and
+ * `X-Merchant-Secret` (the merchant secret, `pf_sk_...`).
  *
- * Looks the key up by its SHA-256, rejects unknown, revoked and expired keys and suspended
- * merchants, then attaches the caller to the request:
+ * Check order: (1) both headers present, (2) secret format, (3) key looked up by its SHA-256,
+ * (4) key ACTIVE and not expired, (5) key.merchantId === X-Merchant-Id, (6) merchant exists,
+ * (7) merchant ACTIVE. Then it attaches the caller to the request:
  *
  *   req.merchant   = the merchant (lean document)
  *   req.merchantId = merchant id - the scope of everything the request may touch
  *   req.apiKey     = { id, merchantId, name, prefix }
  *   req.actor      = { type: 'api_key', id: <api key id> }
  *
- * Errors: 401 UNAUTHENTICATED (no key), 401 INVALID_API_KEY, 401 API_KEY_REVOKED,
- * 401 API_KEY_EXPIRED, 403 MERCHANT_SUSPENDED.
+ * Errors: 401 UNAUTHENTICATED (a header is missing), 401 INVALID_CREDENTIALS (steps 2-6, one
+ * message), 403 MERCHANT_SUSPENDED.
  */
 async function validateMerchant(req, res, next) {
 	try {
-		const secret = extractApiKey(req);
-		if (!secret) {
-			throw reject(req, ApiError.unauthorized('An API key is required (X-API-Key header)', ErrorCodes.UNAUTHENTICATED));
+		const credentials = extractMerchantCredentials(req);
+		if (!credentials) {
+			throw reject(
+				req,
+				ApiError.unauthorized(
+					'Merchant credentials are required (X-Merchant-Id and X-Merchant-Secret headers)',
+					ErrorCodes.UNAUTHENTICATED
+				)
+			);
 		}
-		if (!looksLikeApiKey(secret)) {
-			throw reject(req, ApiError.unauthorized('The API key is invalid', ErrorCodes.INVALID_API_KEY));
-		}
+		if (!looksLikeApiKey(credentials.secret)) throw invalidCredentials(req);
 
-		const apiKey = await ApiKey.findOne({ keyHash: hashApiKey(secret) })
+		const apiKey = await ApiKey.findOne({ keyHash: hashApiKey(credentials.secret) })
 			.lean()
 			.exec();
-		if (!apiKey) {
-			throw reject(req, ApiError.unauthorized('The API key is invalid', ErrorCodes.INVALID_API_KEY));
-		}
-		if (apiKey.status !== ApiKeyStatus.ACTIVE) {
-			throw reject(req, ApiError.unauthorized('The API key has been revoked', ErrorCodes.API_KEY_REVOKED));
-		}
+		if (!apiKey) throw invalidCredentials(req);
 		const now = Date.now();
-		if (apiKey.expiresAt && new Date(apiKey.expiresAt).getTime() <= now) {
-			throw reject(req, ApiError.unauthorized('The API key has expired', ErrorCodes.API_KEY_EXPIRED));
-		}
+		if (apiKey.status !== ApiKeyStatus.ACTIVE) throw invalidCredentials(req);
+		if (apiKey.expiresAt && new Date(apiKey.expiresAt).getTime() <= now) throw invalidCredentials(req);
+		if (apiKey.merchantId !== credentials.merchantId) throw invalidCredentials(req);
 
 		const merchant = await Merchant.findById(apiKey.merchantId).lean().exec();
-		if (!merchant) {
-			throw reject(req, ApiError.unauthorized('The API key is invalid', ErrorCodes.INVALID_API_KEY));
-		}
+		if (!merchant) throw invalidCredentials(req);
 		if (merchant.status !== MerchantStatus.ACTIVE) {
 			throw reject(req, ApiError.forbidden('The merchant account is suspended', ErrorCodes.MERCHANT_SUSPENDED));
 		}
@@ -95,4 +107,4 @@ async function validateMerchant(req, res, next) {
 	}
 }
 
-module.exports = { validateMerchant, extractApiKey };
+module.exports = { validateMerchant, extractMerchantCredentials };

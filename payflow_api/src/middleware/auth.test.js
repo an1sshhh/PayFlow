@@ -208,8 +208,12 @@ describe('authentication and access control middleware', () => {
 			expect(res.body.error.code).toBe('FORBIDDEN');
 		});
 
-		it('does not accept an API key on a panel route', async () => {
-			const res = await request(app).get('/core/whoami').set('Authorization', `Bearer ${team.apiKeySecret}`);
+		it('does not accept merchant credentials on a panel route', async () => {
+			const res = await request(app)
+				.get('/core/whoami')
+				.set('Authorization', `Bearer ${team.apiKeySecret}`)
+				.set('X-Merchant-Id', team.merchant._id)
+				.set('X-Merchant-Secret', team.apiKeySecret);
 			expect(res.status).toBe(401);
 			expect(res.body.error.code).toBe('UNAUTHENTICATED');
 		});
@@ -329,9 +333,20 @@ describe('authentication and access control middleware', () => {
 		});
 	});
 
-	describe('validateMerchant (API key)', () => {
-		it('accepts a valid key in X-API-Key and attaches merchant, key and actor', async () => {
-			const res = await request(app).get('/api/whoami').set('X-API-Key', team.apiKeySecret);
+	describe('validateMerchant (X-Merchant-Id + X-Merchant-Secret)', () => {
+		const whoami = (merchantId, secret) =>
+			request(app).get('/api/whoami').set('X-Merchant-Id', merchantId).set('X-Merchant-Secret', secret);
+
+		/** The 401 every wrong credential gets: same code, same message. */
+		async function expectInvalid(merchantId, secret) {
+			const res = await whoami(merchantId, secret);
+			expect(res.status).toBe(401);
+			expect(res.body.error.code).toBe('INVALID_CREDENTIALS');
+			expect(res.body.message).toBe('The merchant credentials are invalid');
+		}
+
+		it('accepts the MID with its secret and attaches merchant, key and actor', async () => {
+			const res = await whoami(team.merchant._id, team.apiKeySecret);
 
 			expect(res.status).toBe(200);
 			expect(res.body.data.merchantId).toBe(team.merchant._id);
@@ -348,9 +363,8 @@ describe('authentication and access control middleware', () => {
 			expect(JSON.stringify(res.body)).not.toContain(team.apiKeySecret);
 		});
 
-		it('accepts the key as a Bearer token and stamps lastUsedAt', async () => {
-			const res = await request(app).get('/api/whoami').set('Authorization', `Bearer ${team.apiKeySecret}`);
-			expect(res.status).toBe(200);
+		it('stamps lastUsedAt', async () => {
+			expect((await whoami(team.merchant._id, team.apiKeySecret)).status).toBe(200);
 
 			let stored = null;
 			for (let i = 0; i < 500 && !stored?.lastUsedAt; i++) {
@@ -368,58 +382,75 @@ describe('authentication and access control middleware', () => {
 			expect(team.apiKeySecret.endsWith(stored.last4)).toBe(true);
 		});
 
-		it('rejects a missing key with 401 UNAUTHENTICATED', async () => {
-			const res = await request(app).get('/api/whoami');
-			expect(res.status).toBe(401);
-			expect(res.body.error.code).toBe('UNAUTHENTICATED');
-		});
-
-		it('rejects unknown and malformed keys with 401 INVALID_API_KEY', async () => {
-			const unknown = `pf_sk_${'A'.repeat(40)}`;
-			for (const key of [unknown, 'pf_sk_short', 'not-a-key', bearer(team.user).slice(7)]) {
-				const res = await request(app).get('/api/whoami').set('X-API-Key', key);
+		it('rejects a missing header with 401 UNAUTHENTICATED', async () => {
+			const cases = [
+				request(app).get('/api/whoami'),
+				request(app).get('/api/whoami').set('X-Merchant-Id', team.merchant._id),
+				request(app).get('/api/whoami').set('X-Merchant-Secret', team.apiKeySecret),
+				request(app).get('/api/whoami').set('X-Merchant-Id', '  ').set('X-Merchant-Secret', team.apiKeySecret),
+			];
+			for (const res of await Promise.all(cases)) {
 				expect(res.status).toBe(401);
-				expect(res.body.error.code).toBe('INVALID_API_KEY');
+				expect(res.body.error.code).toBe('UNAUTHENTICATED');
 			}
 		});
 
-		it('rejects a revoked key with 401 API_KEY_REVOKED', async () => {
+		it('no longer accepts X-API-Key or a Bearer secret', async () => {
+			const apiKey = await request(app).get('/api/whoami').set('X-API-Key', team.apiKeySecret);
+			const bearerKey = await request(app).get('/api/whoami').set('Authorization', `Bearer ${team.apiKeySecret}`);
+			const withMid = await request(app)
+				.get('/api/whoami')
+				.set('X-Merchant-Id', team.merchant._id)
+				.set('X-API-Key', team.apiKeySecret);
+			for (const res of [apiKey, bearerKey, withMid]) {
+				expect(res.status).toBe(401);
+				expect(res.body.error.code).toBe('UNAUTHENTICATED');
+			}
+		});
+
+		it('rejects unknown and malformed secrets with 401 INVALID_CREDENTIALS', async () => {
+			const unknown = `pf_sk_${'A'.repeat(40)}`;
+			for (const secret of [unknown, 'pf_sk_short', 'not-a-key', bearer(team.user).slice(7)]) {
+				await expectInvalid(team.merchant._id, secret);
+			}
+		});
+
+		it('rejects a revoked secret with 401 INVALID_CREDENTIALS', async () => {
 			await ApiKey.updateOne({ _id: team.apiKey._id }, { $set: { status: ApiKeyStatus.REVOKED } });
-			const res = await request(app).get('/api/whoami').set('X-API-Key', team.apiKeySecret);
-			expect(res.status).toBe(401);
-			expect(res.body.error.code).toBe('API_KEY_REVOKED');
+			await expectInvalid(team.merchant._id, team.apiKeySecret);
 		});
 
-		it('rejects an expired key with 401 API_KEY_EXPIRED and accepts one that expires later', async () => {
-			const expired = await createApiKey(team.merchant._id, { expiresAt: new Date(Date.now() - 1000) });
-			const res = await request(app).get('/api/whoami').set('X-API-Key', expired.secret);
-			expect(res.status).toBe(401);
-			expect(res.body.error.code).toBe('API_KEY_EXPIRED');
+		it('rejects an expired secret with 401 INVALID_CREDENTIALS and accepts one that expires later', async () => {
+			const expiredMerchant = await createMerchant();
+			const expired = await createApiKey(expiredMerchant._id, { expiresAt: new Date(Date.now() - 1000) });
+			await expectInvalid(expiredMerchant._id, expired.secret);
 
-			const grace = await createApiKey(team.merchant._id, { expiresAt: new Date(Date.now() + 60000) });
-			expect((await request(app).get('/api/whoami').set('X-API-Key', grace.secret)).status).toBe(200);
+			const laterMerchant = await createMerchant();
+			const later = await createApiKey(laterMerchant._id, { expiresAt: new Date(Date.now() + 60000) });
+			expect((await whoami(laterMerchant._id, later.secret)).status).toBe(200);
 		});
 
-		it('rejects keys of a suspended merchant with 403 MERCHANT_SUSPENDED', async () => {
+		it('rejects a secret whose merchant no longer exists with 401 INVALID_CREDENTIALS', async () => {
+			await Merchant.deleteOne({ _id: team.merchant._id });
+			await expectInvalid(team.merchant._id, team.apiKeySecret);
+		});
+
+		it('rejects secrets of a suspended merchant with 403 MERCHANT_SUSPENDED', async () => {
 			const suspended = await createMerchant({ status: MerchantStatus.SUSPENDED });
 			const key = await createApiKey(suspended._id);
-			const res = await request(app).get('/api/whoami').set('X-API-Key', key.secret);
+			const res = await whoami(suspended._id, key.secret);
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('MERCHANT_SUSPENDED');
 		});
 
-		it('keeps merchants apart: each key only ever resolves to its own merchant', async () => {
-			const a = await request(app).get('/api/whoami').set('X-API-Key', team.apiKeySecret);
-			const b = await request(app).get('/api/whoami').set('X-API-Key', other.apiKeySecret);
+		it("refuses merchant A's secret with merchant B's MID: 401, neither merchant's data", async () => {
+			await expectInvalid(other.merchant._id, team.apiKeySecret);
+			await expectInvalid(team.merchant._id, other.apiKeySecret);
+
+			const a = await whoami(team.merchant._id, team.apiKeySecret);
+			const b = await whoami(other.merchant._id, other.apiKeySecret);
 			expect(a.body.data.merchantId).toBe(team.merchant._id);
 			expect(b.body.data.merchantId).toBe(other.merchant._id);
-
-			// A header naming another merchant has no effect on API key routes.
-			const spoof = await request(app)
-				.get('/api/whoami')
-				.set('X-API-Key', team.apiKeySecret)
-				.set('X-Merchant-Id', other.merchant._id);
-			expect(spoof.body.data.merchantId).toBe(team.merchant._id);
 		});
 	});
 });

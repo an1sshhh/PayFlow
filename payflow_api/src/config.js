@@ -180,8 +180,6 @@ const config = {
 	},
 
 	apiKeys: {
-		maxActivePerMerchant: 10,
-		rotationGraceMs: 24 * 60 * 60 * 1000,
 		lastUsedThrottleMs: 60 * 1000,
 	},
 

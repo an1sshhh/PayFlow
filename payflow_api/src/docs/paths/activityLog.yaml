@@ -29,12 +29,12 @@ paths:
           description: Comma separated actions.
           schema:
             type: string
-            example: api_key.created,api_key.revoked
+            example: merchant.created,merchant.credentials_regenerated
         - name: resourceType
           in: query
           schema:
             type: string
-            example: ApiKey
+            example: Merchant
         - name: resourceId
           in: query
           schema:
@@ -123,16 +123,16 @@ components:
               example: owner
         action:
           type: string
-          example: api_key.created
+          example: merchant.credentials_regenerated
         resourceType:
           type: string
-          example: ApiKey
+          example: Merchant
         resourceId:
           type: string
           nullable: true
         description:
           type: string
-          example: API key "Production server" created
+          example: Merchant secret of "Demo Store" regenerated
         changes:
           type: object
           nullable: true

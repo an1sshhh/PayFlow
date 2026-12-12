@@ -31,11 +31,11 @@ const createMerchantSchema = Joi.object({
 	legalName: optionalText(200),
 	website: optionalText(300),
 	businessType: optionalText(80),
-	owner: Joi.object({
+	firstUser: Joi.object({
 		email: accountEmail.required(),
 		name: personName.required(),
 		password: password.required(),
-	}),
+	}).required(),
 });
 
 const updateMerchantSchema = Joi.object({
