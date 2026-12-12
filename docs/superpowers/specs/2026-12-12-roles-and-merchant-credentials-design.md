@@ -184,3 +184,152 @@ Route `requireRole(...)` calls must match this table. The panel reads the same m
 - Exact error-message wording, panel copy and layout within the existing `pf-` design system.
 - Whether `INVALID_CREDENTIALS` reuses the existing error code used by login, or gets a merchant-API-specific code.
 - Whether the removed `/core/api-keys` module is deleted outright or reduced to the credentials service.
+
+---
+
+## 8. Merchant gateway credentials (added 2026-12-12, approved)
+
+### 8.1 Intent
+
+Acquirer credentials (Razorpay key id, key secret, webhook secret) are no longer read from `.env`. Each merchant brings its **own** acquirer account. Staff enter that account's credentials on the merchant's page in Merchant Management ("Gateway credentials"), and PayFlow stores them in the database, the way VePay keeps acquirer credentials on each merchant. Why: a merchant's acquirer account can be onboarded from the panel without editing `.env` or redeploying, and each merchant's money moves through its own account.
+
+Decided by the user:
+- every merchant brings its own account;
+- there is **no** platform or Vernost default account and no fallback.
+
+A merchant without active credentials for a gateway cannot use that gateway.
+
+### 8.2 Goals
+
+1. Staff configure, update, disable and remove a merchant's credentials for each registered gateway (Razorpay today) from the merchant page.
+2. Each gateway client declares the credential fields it needs. The panel form is built from that declaration, so an acquirer the user onboards later needs no panel change.
+3. Every gateway call (payment, capture, refund, void, status, checkout signature, webhook verification, transaction sync) uses the credentials of the merchant the call is for.
+4. Secrets are encrypted at rest and never returned by any API or written to any log.
+
+### 8.3 Non-goals
+
+- A platform default account, or falling back to another merchant's credentials.
+- Merchant users viewing or editing credentials (staff only).
+- Live mode. The test-mode guard stays as it is.
+- Rotating the master encryption key. The record stores a key version so rotation can be added later.
+- Moving the old `.env` keys into the database automatically. Only development data exists; staff re-enter the keys in the panel and the seed writes demo credentials.
+- Onboarding any acquirer other than Razorpay. Only the seam is built.
+
+### 8.4 Anti-goals
+
+- A payment, refund, status check or sync of merchant A made with merchant B's credentials.
+- A webhook posted to merchant A's URL accepted with merchant B's secret, or applied to merchant B's payment.
+- A secret in any API response, log line, activity-log entry or error message.
+- An encrypted record copied onto another merchant (or gateway) that still decrypts.
+- One merchant's wrong keys tripping the platform-wide circuit breaker or health status for everyone.
+
+### 8.5 Approaches considered
+
+1. **Separate `merchant_gateway_credentials` collection, one encrypted record per merchant and gateway; a per-merchant client built on demand.** Chosen.
+   - Secrets never ride along on merchant reads or lists.
+   - It gets a unique index on `(merchantId, gatewayCode)` and its own audit trail.
+2. **An `acquirers[]` array on the merchant document (VePay's shape).** Rejected. Every merchant read would carry ciphertext, and list or update paths would risk returning it. It also mixes routing priority, which PayFlow keeps in routing rules, with credentials.
+3. **Keep one platform account in the DB (Gateways page) instead of per merchant.** Rejected by the user: each merchant brings its own account.
+
+### 8.6 Design
+
+**Field declaration.** `IGatewayClient` gains a static `credentialFields`: `[{ key, label, secret, required, pattern?, help? }]`. Razorpay declares:
+
+| key | label | secret | rule |
+|---|---|---|---|
+| `keyId` | Key ID | no | `rzp_test_…` (`rzp_live_…` only when `RAZORPAY_ALLOW_LIVE=true`) |
+| `keySecret` | Key secret | yes | required |
+| `webhookSecret` | Webhook secret | yes | required |
+
+The key id is public (Razorpay Checkout sends it to the browser), so it is stored and shown in plain text.
+
+**Storage** (`database/models/merchantGatewayCredential.js`). Fields:
+- `merchantId`, `gatewayCode`;
+- `status`: `ACTIVE` or `DISABLED`;
+- `publicValues`: `{ keyId }`;
+- `secret`: `{ v, iv, tag, data }`, AES-256-GCM of the JSON of the secret fields;
+- `hints`: the last 4 characters of each secret field;
+- `verifiedAt`, `updatedBy`, timestamps.
+
+It has a unique index on `(merchantId, gatewayCode)`.
+- The AES additional data is `merchantId|gatewayCode`, so a record copied elsewhere fails to decrypt.
+- The master key is `GATEWAY_CREDENTIALS_KEY` (32 bytes, base64) in `.env`, read through `src/config.js`. It is required, and the API refuses to start without it (my call: fail fast rather than boot half-working). Tests set it in `tests/helpers/jest.env.js`.
+
+**API** (STAFF; merchant users get `403`, consistent with §6.2 Admin / Merchants):
+- `GET /core/merchants/:merchantId/gateway-credentials`: one entry per registered gateway, whether configured or not:
+  - `gatewayCode`, `gatewayName`, `fields` (the declaration), `status` (`NOT_CONFIGURED` | `ACTIVE` | `DISABLED`);
+  - `values`: public fields in plain text, secret fields as `{ set: true, last4 }`;
+  - `verifiedAt`, `updatedAt`, `updatedBy`, `webhookUrl`.
+- `PUT /core/merchants/:merchantId/gateway-credentials/:gatewayCode` with body `{ keyId, keySecret, webhookSecret }`:
+  - Creates or replaces the credentials. On replace, an omitted secret field keeps its stored value (secrets are write-only).
+  - Validates the field rules.
+  - Before saving, verifies the keys with one authenticated read call to the gateway. A new client method, `verifyCredentials()`, does this; Razorpay calls `GET /v1/payments?count=1`.
+    - A key the gateway rejects → `422 GATEWAY_CREDENTIALS_REJECTED`, and nothing is saved.
+    - A gateway that can't be reached → `503 GATEWAY_UNAVAILABLE`, and nothing is saved.
+  - Writes activity `MERCHANT_GATEWAY_CREDENTIALS_UPDATED` (gateway code and which fields changed, never values).
+- `PATCH …/:gatewayCode` with `{ status: 'ACTIVE' | 'DISABLED' }`; activity logged.
+- `DELETE …/:gatewayCode`; activity logged.
+- Saving, disabling or removing credentials drops that merchant's cached client.
+
+**Runtime.**
+- `GatewayFactory` keeps one registered client per gateway for metadata only: `code`, `callbackHeaders`, capability flags and `credentialFields`.
+- Calls get a client through a new `GatewayFactory.getClientFor(gatewayCode, merchantId)`. It loads the ACTIVE record, decrypts it, and builds the client with those credentials (`RazorpayClient` takes `{ keyId, keySecret, webhookSecret }` in place of `config.razorpay`'s keys).
+- Built clients are cached per `(merchantId, gatewayCode, record updatedAt)` for 60 s (my call), so several API instances pick up a change within a minute.
+- No credentials, or DISABLED credentials → the client reports not configured.
+- The non-secret Razorpay settings stay in `config.razorpay`: mode, `allowLive`, timeouts, retries, URLs and display name.
+
+**Call sites that change** (each now passes the merchant):
+- `callGateway(gatewayCode, merchantId, …)` in `payment/gatewayCall.js`;
+- checkout signature (`checkout/service.js`, `payment.merchantId`);
+- routing and createPayment: a gateway is a candidate only if the merchant has ACTIVE credentials for it. If none qualify → `503 GATEWAY_NOT_CONFIGURED`, with the message "This merchant has no active gateway credentials", and nothing is stored.
+- reconciliation sync: runs once per merchant with ACTIVE credentials for the gateway, with results per `{ gatewayCode, merchantId }`;
+- `/health` and the staff gateway list: show "configured for N merchants" instead of configured or not, with no secrets.
+
+**Rejected credentials don't count against the gateway.** When Razorpay answers `401`/`403` to a merchant's call, the result is `FAILED` with the new `GatewayErrorCode.CREDENTIALS_INVALID`. It is not retryable on the same gateway, and it is excluded from the circuit breaker's failure count and from gateway health metrics.
+
+**Health probe.** It uses the credentials of the most recently verified ACTIVE merchant. With none, the probe is skipped and the gateway shows "not configured".
+
+**Webhooks.**
+- Razorpay webhooks move to `POST /webhooks/razorpay/:merchantId`, and the generic route to `POST /webhooks/gateways/:gatewayCode/:merchantId`. The panel shows this URL with a copy button for pasting into the merchant's Razorpay dashboard.
+- The signature is verified with that merchant's webhook secret. An unknown merchant, missing credentials or a bad signature all get the same `401 WEBHOOK_SIGNATURE_INVALID`.
+- After parsing, if the event's payment or refund belongs to another merchant, the event is stored as `IGNORED` with a warning and changes nothing.
+- The old `POST /webhooks/razorpay` and `POST /webhooks/gateways/:gatewayCode` routes (without a merchant) are removed.
+
+**Config.**
+- `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` are removed from `config.js` and `.env.example`.
+- If any of them is still set, startup logs one warning that it is ignored (my call).
+- `GATEWAY_CREDENTIALS_KEY` is added, with a generate command in `.env.example`.
+
+**Logging.** `maskSensitiveData` masks `keySecret`, `webhookSecret`, `secret.data` and `GATEWAY_CREDENTIALS_KEY`.
+
+**Panel.** The merchant drawer gets a **Gateway credentials** card (staff only), with one row per gateway showing:
+- the name and a status badge;
+- the Key ID, and each secret as `•••• last4`;
+- when the keys were last verified;
+- the webhook URL with a copy button;
+- the actions Configure / Update, Disable / Enable, and Remove (with a confirmation).
+
+Configure opens a form built from `fields`:
+- secret inputs are password fields;
+- on update, they are empty with the hint "Leave blank to keep the current value";
+- saving shows the verification error inline when the gateway rejects the keys.
+
+On the staff Gateways page, the "configured" column becomes "Merchants configured".
+
+**Seed and tests.**
+- The seed stores demo Razorpay test credentials for the Demo Store through the credentials service, skipping verification. Skipping is allowed only outside production, through an internal option, because the seed already uses the in-memory Razorpay mock.
+- New factory: `createGatewayCredentials(merchantId, overrides)`.
+- New tests, one per anti-goal in 8.4:
+  - merchant A's call uses A's keys (asserted on the mock's Basic-auth header);
+  - a webhook on A's URL signed with B's secret → 401;
+  - a webhook on A's URL for B's payment → IGNORED, nothing changes;
+  - no response, log or activity entry contains a secret;
+  - a record copied to another merchant fails to decrypt;
+  - a `401` from Razorpay doesn't open the circuit.
+- Docs: `docs/ACQUIRERS.md` (declare `credentialFields`, implement `verifyCredentials`), `docs/CONTRACT.md`, `README.md` setup, and the OpenAPI paths.
+
+### 8.7 Left to the builder
+
+- The file layout of the credentials service (a `merchant/gatewayCredentials.js` beside `credentials.js` is the obvious place).
+- Exact copy, and the error-message wording beyond the codes named above.
+- Whether verification uses `healthCheck()` internally or a separate request, as long as it proves the keys authenticate.
