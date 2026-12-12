@@ -11,7 +11,7 @@ npx ng build              # production build - must finish with zero errors and 
 npx ng test --watch=false # vitest unit tests
 ```
 
-Development accounts (seeded by the API): `admin@payflow.local` / `Admin@12345` (platform admin), `owner@demo.payflow.local`, `developer@demo.payflow.local`, `analyst@demo.payflow.local` / `Demo@12345`.
+Development accounts (seeded by the API): `superadmin@payflow.local` / `SuperAdmin@12345` (Super Admin), `admin@payflow.local` / `Admin@12345` (Admin), `ops@demo.payflow.local`, `finance@demo.payflow.local` / `Demo@12345` (Merchant users).
 
 ---
 
@@ -193,20 +193,22 @@ Polling (payment detail while `PENDING`, reconciliation report while `QUEUED` / 
 | Key | parentLabel / childLabel | View | Write |
 |---|---|---|---|
 | dashboard | Dashboard / Overview | all | - |
-| transactions | Payments / Transactions | all | admin, owner, developer |
-| testPayment | Payments / Test Payment | admin, owner, developer | same |
-| refunds | Payments / Refunds | all | admin, owner, developer |
-| routingRules | Routing / Rules | all | admin, owner, developer |
-| routingSimulator | Routing / Simulator | all | all |
-| gatewayConfig | Gateways / Gateways | all | admin |
-| gatewayPerformance | Gateways / Performance | all | - |
-| webhooks, webhookDeliveries | Webhooks / Endpoints, Deliveries | all | admin, owner, developer |
+| transactions | Payments / Transactions | all | super_admin, admin, merchant |
+| testPayment | Payments / Test Payment | all | same |
+| refunds | Payments / Refunds | all | all |
+| routingRules | Routing / Rules | staff | staff |
+| routingSimulator | Routing / Simulator | staff | staff |
+| gatewayConfig | Gateways / Gateways | staff | super_admin |
+| gatewayPerformance | Gateways / Performance | staff | - |
+| webhooks, webhookDeliveries | Webhooks / Endpoints, Deliveries | all | all |
 | ledger, ledgerTransactions | Ledger / Balances, Transactions | all | - |
-| settlements, reconciliation | Reconciliation / Settlements, Reports | admin | admin |
-| settings, paymentConfiguration | Settings / Merchant Profile, Payment Configuration | all | admin, owner |
-| users | Settings / Users | admin, owner | admin, owner |
-| merchants | Admin / Merchants | admin | admin |
-| activityLog | Admin / Activity Log | admin, owner | - |
+| settlements, reconciliation | Reconciliation / Settlements, Reports | staff | super_admin |
+| settings, paymentConfiguration | Settings / Merchant Profile, Payment Configuration | all | staff |
+| users | Settings / Users | staff | staff (staff users: super_admin only) |
+| merchants | Admin / Merchants | staff | staff |
+| activityLog | Admin / Activity Log | staff | - |
+
+`staff` = super_admin and admin.
 
 ---
 
@@ -238,7 +240,7 @@ Adds `Authorization: Bearer`, adds `X-Merchant-Id` for an admin with a selected 
 
 ### AuthService (`auth.service.ts`)
 
-`login(LoginRequest)`, `register(RegisterRequest)`, `refreshSession()`, `loadProfile()`, `ensureSession()`, `changePassword(ChangePasswordRequest)`, `logout()`, `signOutLocally(reason?, returnUrl?)`, `isAuthenticated()`, `getAccessToken()`, `getRefreshToken()`. Feature pages rarely need it.
+`login(LoginRequest)`, `refreshSession()`, `loadProfile()`, `ensureSession()`, `changePassword(ChangePasswordRequest)`, `logout()`, `signOutLocally(reason?, returnUrl?)`, `isAuthenticated()`, `getAccessToken()`, `getRefreshToken()`. Feature pages rarely need it.
 
 ### UserService (`user.service.ts`) - who is signed in
 
@@ -272,8 +274,8 @@ Typed interfaces for every resource of CONTRACT sections 13-14 (field names exac
 | File | Main types |
 |---|---|
 | `common.model.ts` | `ApiResponse<T>`, `Pagination`, `ApiErrorBody`, `ApiValidationIssue`, `ListQuery`, `PageChangeEvent`, `SelectOption<T>`, `Currency`, `PaymentMethod`, `CardNetwork`, `CaptureMode`, `GatewayCode`, `ActorRef`, `Metadata`, `JsonValue`; constants `CURRENCIES`, `PAYMENT_METHODS`, `CARD_NETWORKS`, `GATEWAY_CODES`, `DEFAULT_PAGE_SIZE`, `PAGE_SIZE_OPTIONS`, `CURRENCY_OPTIONS`, `PAYMENT_METHOD_OPTIONS`, `CARD_NETWORK_OPTIONS` |
-| `auth.model.ts` | `User`, `UserRole`, `UserStatus`, `AuthSession`, `AuthProfile`, `AuthTokens`, `Permission`, `RoutePermission`, `SessionMerchant`, `LoginRequest`, `RegisterRequest`, `ChangePasswordRequest`, `CreateUserRequest`, `UpdateUserRequest`, `ResetUserPasswordRequest`, `UserListQuery`; `ROLE_LABELS`, `USER_ROLES`, `MERCHANT_ROLES`, `PASSWORD_PATTERN`, `PASSWORD_HINT` |
-| `merchant.model.ts` | `Merchant`, `MerchantSettings` (+ routing / pricing / limits parts), `CreateMerchantRequest`, `UpdateMerchantRequest`, `UpdateMerchantStatusRequest`, `UpdateMerchantSettingsRequest`, `MerchantListQuery`; **also** `ApiKey`, `ApiKeyWithSecret`, `CreateApiKeyRequest`, `RotateApiKeyRequest`, `ApiKeyListQuery`, `ActivityLog`, `ActivityActor`, `ActivityResourceType`, `ActivityLogListQuery` |
+| `auth.model.ts` | `User`, `UserRole`, `UserStatus`, `AuthSession`, `AuthProfile`, `AuthTokens`, `Permission`, `RoutePermission`, `SessionMerchant`, `LoginRequest`, `ChangePasswordRequest`, `CreateUserRequest`, `UpdateUserRequest`, `ResetUserPasswordRequest`, `UserListQuery`; `ROLE_LABELS`, `USER_ROLES`, `STAFF_ROLES`, `MERCHANT_ROLES`, `PASSWORD_PATTERN`, `PASSWORD_HINT` |
+| `merchant.model.ts` | `Merchant`, `MerchantSettings` (+ routing / pricing / limits parts), `CreateMerchantRequest`, `UpdateMerchantRequest`, `UpdateMerchantStatusRequest`, `UpdateMerchantSettingsRequest`, `MerchantListQuery`; **also** `ActivityLog`, `ActivityActor`, `ActivityResourceType`, `ActivityLogListQuery` |
 | `gateway.model.ts` | `Gateway`, `GatewayFees`, `GatewayFee`, `GatewayLimits`, `GatewayConfiguration` (credential flags only, never a secret), `GatewayHealth`, `GatewayCircuit`, `HealthStatus`, `CircuitState`, `UpdateGatewayRequest`, `GatewayHealthCheckResult`, `GatewayMetrics` (+ totals / byMethod / series), `GatewayMetricsQuery`, `GatewayDowntime`, `GatewayTransaction`, query types |
 | `routing.model.ts` | `RoutingRule`, `RoutingRuleInput`, `RoutingRuleConditions`, `RoutingWeights`, `RoutingStrategy`, `RoutingStrategyInfo`, `RoutingSimulationRequest`, `RoutingDecision`, `RoutingCandidate`, `RoutingRejection`; `ROUTING_STRATEGIES`, `ROUTING_STRATEGY_LABELS`, `ROUTING_REJECTION_LABELS`, `DEFAULT_ROUTING_WEIGHTS` |
 | `payment.model.ts` | `Payment`, `PaymentDetail` (+ attempts, events, refunds), `PaymentAttempt`, `PaymentEvent`, `Refund`, `RefundDetail`, `PaymentStatus`, `RefundStatus`, `AttemptStatus`, `PaymentFailure`, `PaymentNextAction` (hosted checkout link), `CreatePaymentRequest`, `CapturePaymentRequest`, `CancelPaymentRequest`, `CreateRefundRequest`, `PaymentListQuery`, `RefundListQuery`; `PAYMENT_STATUSES`, `REFUND_STATUSES`, `REFUNDABLE_PAYMENT_STATUSES`, `TERMINAL_PAYMENT_STATUSES` |
@@ -429,7 +431,7 @@ Custom cells and expanded rows are typed through `pfTableCellOf` / `pfTableExpan
 | `pf-tabs` | `tabs: PfTab[]` (`{ id, label, icon?, count?, disabled? }`), `activeTab` (two-way `[(activeTab)]`), `ariaLabel` | `activeTabChange` | page renders the panel with `@switch` |
 | `pf-copy-button` | `value` (req.), `label`, `subject`, `toast`, `size` | `copied` | ids, secrets |
 
-Badge domains and tones (`pf-badge.mapping.ts`, `BADGE_STYLES`): `payment`, `refund`, `attempt`, `webhook-delivery`, `webhook-endpoint`, `inbound-event`, `gateway-health`, `circuit`, `settlement`, `reconciliation`, `discrepancy`, `severity`, `merchant`, `user`, `api-key`, `role`, `job`, `enabled`, `acquirer` (`CONFIGURED` / `NOT_CONFIGURED` / `REFUSED`, from `GatewayConfigService.configurationView()`), `acquirer-sync` (`SYNCED` / `SKIPPED` / `FAILED`). Tones: `success` (green: captured, processed, succeeded, up, closed), `primary` (blue: authorized, working), `info` (pending, queued), `warning` (amber: retrying, degraded, half-open, open discrepancy, suspended), `navy` (failed, down, circuit open, high severity), `neutral` (cancelled, disabled, revoked). Every badge has a label and (where it matters) an icon, so colour is never the only cue.
+Badge domains and tones (`pf-badge.mapping.ts`, `BADGE_STYLES`): `payment`, `refund`, `attempt`, `webhook-delivery`, `webhook-endpoint`, `inbound-event`, `gateway-health`, `circuit`, `settlement`, `reconciliation`, `discrepancy`, `severity`, `merchant`, `user`, `role`, `job`, `enabled`, `acquirer` (`CONFIGURED` / `NOT_CONFIGURED` / `REFUSED`, from `GatewayConfigService.configurationView()`), `acquirer-sync` (`SYNCED` / `SKIPPED` / `FAILED`). Tones: `success` (green: captured, processed, succeeded, up, closed), `primary` (blue: authorized, working), `info` (pending, queued), `warning` (amber: retrying, degraded, half-open, open discrepancy, suspended), `navy` (failed, down, circuit open, high severity), `neutral` (cancelled, disabled, revoked). Every badge has a label and (where it matters) an icon, so colour is never the only cue.
 
 Icons (`pf-icon.registry.ts`, `PF_ICON_NAMES`): dashboard, payments, refund, settlement, reconciliation, ledger, gateway, routing, simulator, key, webhook, merchant, users, user, activity, settings, sliders, bank, wallet, shield, code, search, plus, minus, close, check, edit, trash, eye, eye-off, copy, download, upload, refresh, filter, send, play, pause, link, external-link, log-out, lock, mail, zap, menu, more-vertical, more-horizontal, check-circle, x-circle, alert-triangle, alert-circle, info, help-circle, clock, calendar, bell, inbox, file-text, percent, circle, loader, trending-up, trending-down, chevron-down/up/left/right, chevrons-left/right, arrow-up/down/left/right. Need another one? Ask FE-LEAD (additive).
 
@@ -442,11 +444,11 @@ Icons (`pf-icon.registry.ts`, `PF_ICON_NAMES`): dashboard, payments, refund, set
 **pf-drawer**: `open` (two-way `[(open)]`), `title`, `subtitle`, `size` (`sm` 420, `md` 560, `lg` 720, `xl` 960), `closeOnBackdrop`, `busy` (blocks closing). Output `closed`. Slots: default body, `[drawer-footer]`, `[drawer-header-actions]`. Escape / backdrop / close button close it; focus is trapped inside and restored on close.
 
 ```html
-<pf-drawer [(open)]="drawerOpen" title="New API key" size="sm" [busy]="saving()" (closed)="resetForm()">
-  <form id="api-key-form" [formGroup]="form" (ngSubmit)="save()">...</form>
+<pf-drawer [(open)]="drawerOpen" title="New webhook endpoint" size="sm" [busy]="saving()" (closed)="resetForm()">
+  <form id="endpoint-form" [formGroup]="form" (ngSubmit)="save()">...</form>
   <div drawer-footer>
     <pf-button label="Cancel" variant="ghost" (clicked)="drawerOpen.set(false)"></pf-button>
-    <pf-button label="Create key" type="submit" form="api-key-form" [loading]="saving()"></pf-button>
+    <pf-button label="Create endpoint" type="submit" form="endpoint-form" [loading]="saving()"></pf-button>
   </div>
 </pf-drawer>
 ```
@@ -473,5 +475,5 @@ Icons (`pf-icon.registry.ts`, `PF_ICON_NAMES`): dashboard, payments, refund, set
 - `src/app/layouts/main-layout.component.*` - sidebar + top bar + content, global progress bar, skip link; sidebar collapses to an icon rail (remembered) and becomes off-canvas below 992px.
 - `src/app/layouts/sidebar/` - grouped menu (`menu.config.ts`): Dashboard; Payments (Transactions, Refunds, Settlements, Reconciliation, Ledger); Routing (Gateway Configuration, Routing Rules, Routing Simulator); Developers (Webhooks); Administration (Merchant List, User Management, Activity Log, Settings). Items the role may not view are hidden.
 - `src/app/layouts/topbar/` - merchant context (admin selector / merchant name), "Test mode" marker (the acquirer runs in test mode), user menu with Change password (drawer) and Sign out.
-- `src/app/modules/auth/` - `login`, `register` (merchant self-registration), shared `auth-layout`, `auth.routes.ts` (`AUTH_ROUTES`, `guestGuard`).
+- `src/app/modules/auth/` - `login`, shared `auth-layout`, `auth.routes.ts` (`AUTH_ROUTES`, `guestGuard`).
 - Theme: `src/styles.scss` (CSS variables, global layout classes, form-field shell), `src/styles/_variables.scss` (4px spacing scale, breakpoints 576 / 768 / 992 / 1200, shell sizes), `src/styles/_mixins.scss` (`mobile`, `tablet`, `desktop`, `below-desktop`, `wide`, `focus-ring`, `truncate`, `visually-hidden`, `button-reset`, `card-surface`, `field-*`).

@@ -9,6 +9,12 @@ describe('badge mapping', () => {
     expect(resolveBadgeStyle('OPEN', 'discrepancy').tone).toBe('warning');
   });
 
+  it('gives each role its own badge', () => {
+    expect(resolveBadgeStyle('super_admin', 'role')).toEqual({ tone: 'navy', icon: 'shield' });
+    expect(resolveBadgeStyle('admin', 'role').tone).toBe('primary');
+    expect(resolveBadgeStyle('merchant', 'role').tone).toBe('neutral');
+  });
+
   it('falls back to any domain, then to neutral', () => {
     expect(resolveBadgeStyle('PROCESSED').tone).toBe('success');
     expect(resolveBadgeStyle('SOMETHING_NEW', 'payment').tone).toBe('neutral');

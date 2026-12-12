@@ -23,7 +23,6 @@ export type BadgeDomain =
   | 'severity'
   | 'merchant'
   | 'user'
-  | 'api-key'
   | 'role'
   | 'job'
   | 'enabled'
@@ -81,12 +80,10 @@ export const BADGE_STYLES: Record<BadgeDomain, Record<string, BadgeStyle>> = {
   severity: { LOW: MUTED, MEDIUM: S('warning'), HIGH: S('navy', 'alert-triangle') },
   merchant: { ACTIVE: SUCCESS, SUSPENDED: S('warning', 'pause') },
   user: { ACTIVE: SUCCESS, DISABLED: MUTED },
-  'api-key': { ACTIVE: SUCCESS, REVOKED: MUTED, EXPIRED: MUTED },
   role: {
-    admin: S('navy', 'shield'),
-    owner: S('primary'),
-    developer: S('info', 'code'),
-    analyst: MUTED,
+    super_admin: S('navy', 'shield'),
+    admin: S('primary'),
+    merchant: MUTED,
   },
   job: { QUEUED: PENDING, ACTIVE: WORKING, COMPLETED: SUCCESS, DEAD: FAILED },
   enabled: { true: SUCCESS, false: MUTED, ENABLED: SUCCESS, DISABLED: MUTED },
