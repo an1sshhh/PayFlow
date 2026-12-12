@@ -1,4 +1,11 @@
-const { useTestDb, clearTestDb, createAdmin, createMerchantWithTeam, asUser } = require('../../../tests/helpers');
+const {
+	useTestDb,
+	clearTestDb,
+	createAdmin,
+	createSuperAdmin,
+	createMerchantWithTeam,
+	asUser,
+} = require('../../../tests/helpers');
 const ActivityLog = require('../../database/models/activityLog.js');
 const ApiKey = require('../../database/models/apiKey.js');
 const Merchant = require('../../database/models/merchant.js');
@@ -34,13 +41,10 @@ function mutations(target) {
 		['PATCH', `/core/merchants/${target.merchant._id}`, { name: 'Hijacked' }],
 		['PATCH', `/core/merchants/${target.merchant._id}/status`, { status: 'SUSPENDED' }],
 		['PATCH', `/core/merchants/${target.merchant._id}/settings`, { captureMode: 'manual' }],
-		['POST', '/core/users', { email: 'intruder@example.test', name: 'Intruder', role: 'owner', password: PASSWORD }],
-		['PATCH', `/core/users/${target.developer._id}`, { role: 'owner' }],
-		['POST', `/core/users/${target.developer._id}/reset-password`, { newPassword: PASSWORD }],
-		['DELETE', `/core/users/${target.developer._id}`, undefined],
-		['POST', '/core/api-keys', { name: 'Stolen' }],
-		['POST', `/core/api-keys/${target.apiKey._id}/rotate`, {}],
-		['DELETE', `/core/api-keys/${target.apiKey._id}`, undefined],
+		['POST', '/core/users', { email: 'intruder@example.test', name: 'Intruder', role: 'admin', password: PASSWORD }],
+		['PATCH', `/core/users/${target.user2._id}`, { role: 'admin' }],
+		['POST', `/core/users/${target.user2._id}/reset-password`, { newPassword: PASSWORD }],
+		['DELETE', `/core/users/${target.user2._id}`, undefined],
 	];
 }
 
@@ -61,87 +65,72 @@ describe('identity access matrix', () => {
 		other = await createMerchantWithTeam();
 	});
 
-	it('an analyst cannot mutate anything, not even on their own merchant', async () => {
+	it('a merchant user cannot reach the staff identity surface', async () => {
 		const before = await snapshot();
 		const activityBefore = await ActivityLog.countDocuments();
+		const reads = [
+			['GET', '/core/users'],
+			['GET', '/core/merchants'],
+		];
 
-		for (const endpoint of mutations(team)) {
-			const res = await call(team.analyst, endpoint);
-			expect({ endpoint: endpoint.slice(0, 2), status: res.status, code: res.body.error?.code }).toEqual({
-				endpoint: endpoint.slice(0, 2),
-				status: 403,
-				code: 'FORBIDDEN',
-			});
+		for (const endpoint of [...reads, ...mutations(team)]) {
+			for (const user of [team.user, team.user2]) {
+				const res = await call(user, endpoint);
+				expect({ endpoint: endpoint.slice(0, 2), status: res.status, code: res.body.error?.code }).toEqual({
+					endpoint: endpoint.slice(0, 2),
+					status: 403,
+					code: 'FORBIDDEN',
+				});
+			}
 		}
 
 		expect(await snapshot()).toEqual(before);
 		expect(await ActivityLog.countDocuments()).toBe(activityBefore);
 	});
 
-	it('a developer can manage API keys but nothing else of the identity surface', async () => {
+	it('an admin cannot mutate a staff user', async () => {
+		const admin = await createAdmin();
+		const superAdmin = await createSuperAdmin();
 		const before = await snapshot();
-		const allowed = new Set(['/core/api-keys']);
 
-		for (const endpoint of mutations(team)) {
-			if ([...allowed].some((prefix) => endpoint[1].startsWith(prefix))) continue;
-			const res = await call(team.developer, endpoint);
+		const res = await asUser(admin).patch(`/core/users/${superAdmin._id}`).send({ role: 'merchant' });
+
+		expect(res.status).toBe(403);
+		expect(await snapshot()).toEqual(before);
+	});
+
+	it('a merchant user can never change another merchant: by path, by id, or by naming it', async () => {
+		const before = await snapshot();
+
+		for (const endpoint of mutations(other)) {
+			const res = await call(team.user, endpoint);
+			// Every identity mutation is staff-only, and what names the other merchant never reaches it.
 			expect({ endpoint: endpoint.slice(0, 2), status: res.status }).toEqual({
 				endpoint: endpoint.slice(0, 2),
 				status: 403,
 			});
 		}
-		expect(await snapshot()).toEqual(before);
-	});
-
-	it('an owner can never change another merchant: by path, by id, or by naming it', async () => {
-		const before = await snapshot();
-
-		for (const endpoint of mutations(other)) {
-			const [, path] = endpoint;
-			const res = await call(team.owner, endpoint);
-			if (path === '/core/merchants' || path.endsWith('/status')) {
-				// Admin-only endpoints.
-				expect(res.status).toBe(403);
-			} else if (path === '/core/users' || path === '/core/api-keys') {
-				// Creates land on the owner's own merchant; they are not part of this check.
-				continue;
-			} else if (path.startsWith('/core/merchants/')) {
-				// The merchant is in the path: refused by the scope check.
-				expect({ path, status: res.status }).toEqual({ path, status: 403 });
-			} else {
-				// Resources of another merchant loaded by id do not exist for the caller.
-				expect({ path, status: res.status, code: res.body.error?.code }).toEqual({
-					path,
-					status: 404,
-					code: 'NOT_FOUND',
-				});
-			}
-		}
 
 		// Naming the other merchant explicitly is refused before anything runs.
 		for (const endpoint of mutations(other)) {
-			const res = await call(team.owner, endpoint, { merchantId: other.merchant._id });
+			const res = await call(team.user, endpoint, { merchantId: other.merchant._id });
 			expect({ path: endpoint[1], status: res.status }).toEqual({ path: endpoint[1], status: 403 });
 		}
 
 		const after = await snapshot();
 		expect(after.merchants).toEqual(before.merchants);
 		expect(after.settings).toEqual(before.settings);
-		expect(after.users.filter((user) => user.merchantId === other.merchant._id)).toEqual(
-			before.users.filter((user) => user.merchantId === other.merchant._id)
-		);
-		expect(after.keys.filter((key) => key.merchantId === other.merchant._id)).toEqual(
-			before.keys.filter((key) => key.merchantId === other.merchant._id)
-		);
+		expect(after.users).toEqual(before.users);
+		expect(after.keys).toEqual(before.keys);
 	});
 
-	it('reads of another merchant are refused or not found for every merchant role', async () => {
+	it('reads of another merchant are refused or not found for merchant users', async () => {
 		const reads = [
 			`/core/merchants/${other.merchant._id}`,
 			`/core/merchants/${other.merchant._id}/settings`,
-			`/core/users/${other.developer._id}`,
+			`/core/users/${other.user2._id}`,
 		];
-		for (const user of [team.owner, team.developer, team.analyst]) {
+		for (const user of [team.user, team.user2]) {
 			for (const path of reads) {
 				const res = await asUser(user).get(path);
 				expect([403, 404]).toContain(res.status);
