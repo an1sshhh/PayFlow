@@ -161,7 +161,7 @@ describe('dashboard', () => {
 
 	describe('GET /core/dashboard/overview', () => {
 		it('summarises the merchant window', async () => {
-			const res = await asUser(team.analyst).get(`/core/dashboard/overview?${windowQuery}`);
+			const res = await asUser(team.user2).get(`/core/dashboard/overview?${windowQuery}`);
 
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual({
@@ -190,14 +190,14 @@ describe('dashboard', () => {
 		});
 
 		it('never shows another merchant to a merchant user', async () => {
-			const res = await asUser(team.owner).get(
+			const res = await asUser(team.user).get(
 				`/core/dashboard/overview?${windowQuery}&merchantId=${other.merchant._id}`
 			);
 			expect(res.status).toBe(403);
 		});
 
 		it('defaults to the last 24 hours and answers zeros for an empty window', async () => {
-			const res = await asUser(team.owner).get('/core/dashboard/overview');
+			const res = await asUser(team.user).get('/core/dashboard/overview');
 			expect(res.status).toBe(200);
 			const { from, to } = res.body.data.period;
 			expect(new Date(to) - new Date(from)).toBe(24 * 3600000);
@@ -207,17 +207,17 @@ describe('dashboard', () => {
 
 		it('validates the window and the currency', async () => {
 			expect(
-				(await asUser(team.owner).get(`/core/dashboard/overview?from=${TO.toISOString()}&to=${FROM.toISOString()}`))
+				(await asUser(team.user).get(`/core/dashboard/overview?from=${TO.toISOString()}&to=${FROM.toISOString()}`))
 					.status
 			).toBe(400);
 			expect(
-				(await asUser(team.owner).get('/core/dashboard/overview?from=2026-01-01T00:00:00Z&to=2026-06-01T00:00:00Z'))
+				(await asUser(team.user).get('/core/dashboard/overview?from=2026-01-01T00:00:00Z&to=2026-06-01T00:00:00Z'))
 					.status
 			).toBe(400);
-			expect((await asUser(team.owner).get('/core/dashboard/overview?currency=XYZ')).status).toBe(400);
+			expect((await asUser(team.user).get('/core/dashboard/overview?currency=XYZ')).status).toBe(400);
 			expect(
 				(
-					await asUser(team.owner).get(
+					await asUser(team.user).get(
 						`/core/dashboard/overview?to=${new Date(Date.now() - 3 * 86400000).toISOString()}&from=${new Date().toISOString()}`
 					)
 				).status
@@ -232,7 +232,7 @@ describe('dashboard', () => {
 
 	describe('GET /core/dashboard/timeseries', () => {
 		it('returns hourly buckets including empty ones', async () => {
-			const res = await asUser(team.owner).get(`/core/dashboard/timeseries?${windowQuery}`);
+			const res = await asUser(team.user).get(`/core/dashboard/timeseries?${windowQuery}`);
 
 			expect(res.status).toBe(200);
 			expect(res.body.data.map((bucket) => bucket.bucketStart)).toEqual(
@@ -261,7 +261,7 @@ describe('dashboard', () => {
 		});
 
 		it('returns daily buckets aligned to UTC midnight', async () => {
-			const res = await asUser(team.owner).get(
+			const res = await asUser(team.user).get(
 				'/core/dashboard/timeseries?interval=day&from=2026-03-09T12:00:00.000Z&to=2026-03-12T00:00:00.000Z'
 			);
 			expect(res.status).toBe(200);
@@ -270,13 +270,13 @@ describe('dashboard', () => {
 				['2026-03-10T00:00:00.000Z', 6],
 				['2026-03-11T00:00:00.000Z', 1],
 			]);
-			expect((await asUser(team.owner).get('/core/dashboard/timeseries?interval=week')).status).toBe(400);
+			expect((await asUser(team.user).get('/core/dashboard/timeseries?interval=week')).status).toBe(400);
 		});
 	});
 
 	describe('GET /core/dashboard/gateways', () => {
 		it('reports per-gateway performance, traffic share and fallbacks', async () => {
-			const res = await asUser(team.owner).get(`/core/dashboard/gateways?${windowQuery}`);
+			const res = await asUser(team.user).get(`/core/dashboard/gateways?${windowQuery}`);
 
 			expect(res.status).toBe(200);
 			const byCode = Object.fromEntries(res.body.data.map((row) => [row.gatewayCode, row]));
@@ -312,7 +312,7 @@ describe('dashboard', () => {
 
 	describe('GET /core/dashboard/methods and /failures', () => {
 		it('breaks payments down by method', async () => {
-			const res = await asUser(team.developer).get(`/core/dashboard/methods?${windowQuery}`);
+			const res = await asUser(team.user2).get(`/core/dashboard/methods?${windowQuery}`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual([
 				{ method: 'card', payments: 5, captured: 1, successRate: 0.5, capturedAmount: 500000 },
@@ -325,7 +325,7 @@ describe('dashboard', () => {
 				status: 'FAILED',
 				failure: { code: 'CARD_DECLINED', message: 'declined', gatewayCode: 'sim_bravo', retryable: false },
 			});
-			const res = await asUser(team.owner).get(`/core/dashboard/failures?${windowQuery}`);
+			const res = await asUser(team.user).get(`/core/dashboard/failures?${windowQuery}`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual([
 				{ code: 'CARD_DECLINED', count: 2, share: 0.6667 },
@@ -377,7 +377,7 @@ describe('dashboard', () => {
 			const scoped = await asUser(admin, { merchantId: other.merchant._id }).get('/core/dashboard/system');
 			expect(scoped.body.data.webhooks).toEqual({ pending: 1, retrying: 0, failedLast24h: 0 });
 
-			expect((await asUser(team.owner).get('/core/dashboard/system')).status).toBe(403);
+			expect((await asUser(team.user).get('/core/dashboard/system')).status).toBe(403);
 		});
 	});
 });

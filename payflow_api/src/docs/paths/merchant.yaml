@@ -6,7 +6,7 @@ paths:
   /core/merchants:
     get:
       tags: [Merchants]
-      summary: List merchants (admin)
+      summary: List merchants (staff)
       description: Every merchant of the platform; not narrowed by the selected merchant (it fills the merchant selector).
       security:
         - BearerAuth: []
@@ -51,7 +51,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [Merchants]
-      summary: Create a merchant (admin)
+      summary: Create a merchant (staff)
       description: Creates the merchant with its default payment configuration and, optionally, its first owner - in one transaction.
       security:
         - BearerAuth: []
@@ -150,7 +150,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       tags: [Merchants]
-      summary: Update the merchant profile (admin, owner)
+      summary: Update the merchant profile (staff)
       security:
         - BearerAuth: []
       requestBody:
@@ -201,7 +201,7 @@ paths:
       - $ref: '#/components/parameters/MerchantIdPath'
     patch:
       tags: [Merchants]
-      summary: Activate or suspend a merchant (admin)
+      summary: Activate or suspend a merchant (staff)
       description: A suspended merchant's users and API keys are refused (`403 MERCHANT_SUSPENDED`) from the next request on.
       security:
         - BearerAuth: []
@@ -265,10 +265,10 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       tags: [Merchants]
-      summary: Update the payment configuration (admin, owner)
+      summary: Update the payment configuration (staff)
       description: |
         Every field is optional; nested objects are merged field by field (`enabledGateways` is replaced as a
-        whole, `[]` = all gateways). `pricing` may be changed by an admin only. The merged result must be
+        whole, `[]` = all gateways). `pricing` may be changed by staff only. The merged result must be
         consistent (`422 UNPROCESSABLE`): a routing weight above 0, `limits.minAmount <= limits.maxAmount`,
         existing gateway codes.
       security:

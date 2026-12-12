@@ -11,6 +11,7 @@ const {
 	asApiKey,
 	asUser,
 	createAdmin,
+	createSuperAdmin,
 	createMerchantWithTeam,
 	createRazorpayGateway,
 	restoreGateways,
@@ -39,12 +40,13 @@ const CARD = { amount: 300000, currency: 'INR', method: 'card' };
 describe('Razorpay payments end to end', () => {
 	useTestDb('razorpay_flow');
 	let team;
+	let superAdmin;
 	let admin;
 	let mock;
 
 	beforeEach(async () => {
 		await clearTestDb();
-		[team, admin] = await Promise.all([createMerchantWithTeam(), createAdmin()]);
+		[team, superAdmin, admin] = await Promise.all([createMerchantWithTeam(), createSuperAdmin(), createAdmin()]);
 		await createRazorpayGateway();
 		({ mock } = registerRazorpayMock());
 	});
@@ -127,7 +129,7 @@ describe('Razorpay payments end to end', () => {
 				.post('/webhooks/razorpay')
 				.set(mock.webhook('payment.failed', { payment: released }).headers)
 				.send(mock.webhook('payment.failed', { payment: released }).rawBody);
-			await asUser(admin)
+			await asUser(superAdmin)
 				.post('/core/reconciliation/sync')
 				.send({ gatewayCodes: ['razorpay'] });
 			expect(await GatewayTransaction.findOne({ gatewayPaymentRef: entity.id }).lean()).toMatchObject({
@@ -190,7 +192,7 @@ describe('Razorpay payments end to end', () => {
 
 		it('a status sync from the panel cancels it', async () => {
 			const payment = await releasedPayment();
-			const res = await asUser(admin).post(`/core/payments/${payment._id}/sync`).send();
+			const res = await asUser(superAdmin).post(`/core/payments/${payment._id}/sync`).send();
 			expect(res.status).toBe(200);
 			expect(res.body.data.status).toBe('CANCELLED');
 			await expectCancelledWithoutBooking(payment._id);
@@ -319,7 +321,7 @@ describe('Razorpay payments end to end', () => {
 				.post('/api/v1/payments')
 				.send({ ...CARD, captureMode: 'manual' });
 			mock.customerPays(created.body.data.gatewayRef, { outcome: 'failed', errorReason: 'payment_risk_check_failed' });
-			const res = await asUser(team.owner).post(`/core/payments/${created.body.data.id}/sync`);
+			const res = await asUser(team.user).post(`/core/payments/${created.body.data.id}/sync`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ status: 'FAILED', failure: { code: 'FRAUD_SUSPECTED' } });
 		});
@@ -336,7 +338,7 @@ describe('Razorpay payments end to end', () => {
 			);
 			await GatewayTransaction.deleteMany({ kind: 'REFUND' });
 
-			const res = await asUser(admin).post('/core/reconciliation/sync').send({});
+			const res = await asUser(superAdmin).post('/core/reconciliation/sync').send({});
 			expect(res.status).toBe(200);
 			expect(res.body.data.results).toEqual([
 				expect.objectContaining({ gatewayCode: 'razorpay', status: 'SYNCED', payments: 1, refunds: 1 }),
@@ -350,9 +352,10 @@ describe('Razorpay payments end to end', () => {
 			});
 			expect(await GatewayTransaction.countDocuments({ kind: 'REFUND', paymentId: payment._id })).toBe(1);
 
-			const owner = await asUser(team.owner).post('/core/reconciliation/sync').send({});
-			expect(owner.status).toBe(403);
-			const unknown = await asUser(admin)
+			for (const caller of [team.user, admin]) {
+				expect((await asUser(caller).post('/core/reconciliation/sync').send({})).status).toBe(403);
+			}
+			const unknown = await asUser(superAdmin)
 				.post('/core/reconciliation/sync')
 				.send({ gatewayCodes: ['nope'] });
 			expect(unknown.status).toBe(404);
@@ -363,7 +366,7 @@ describe('Razorpay payments end to end', () => {
 			await pay({ captureMode: 'manual' });
 			await merchant().post(`/api/v1/payments/${captured._id}/refunds`).send({ amount: 10000 });
 
-			const run = await asUser(admin)
+			const run = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: ['razorpay'] });
 			expect(run.status).toBe(202);
@@ -379,7 +382,7 @@ describe('Razorpay payments end to end', () => {
 			// Razorpay's record changes (e.g. a fee adjustment) - PayFlow's books still have the old fee.
 			const [entity] = mock.paymentsOf(payment.gatewayRef);
 			mock.state.payments.get(entity.id).fee += 50;
-			const run = await asUser(admin)
+			const run = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: ['razorpay'] });
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.RECONCILIATION_RUN] });
@@ -390,11 +393,11 @@ describe('Razorpay payments end to end', () => {
 
 		it('a dev-injected anomaly survives the sync of the next run', async () => {
 			const payment = await pay();
-			const inject = await asUser(admin)
+			const inject = await asUser(superAdmin)
 				.post('/core/reconciliation/inject-discrepancy')
 				.send({ type: 'AMOUNT_MISMATCH', paymentId: payment._id, delta: 500 });
 			expect(inject.status).toBe(201);
-			const run = await asUser(admin)
+			const run = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: ['razorpay'] });
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.RECONCILIATION_RUN] });
@@ -408,7 +411,7 @@ describe('Razorpay payments end to end', () => {
 			const first = await pay();
 			await pay();
 			await merchant().post(`/api/v1/payments/${first._id}/refunds`).send({ amount: 20000 });
-			const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: 'razorpay' });
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: 'razorpay' });
 			expect(res.status).toBe(201);
 			const { fee } = mock.feeOf(300000);
 			expect(res.body.data).toMatchObject({
@@ -437,11 +440,11 @@ describe('Razorpay payments end to end', () => {
 			expect(captured.status).toBe(200);
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
 			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
-			await asUser(admin)
+			await asUser(superAdmin)
 				.post('/core/reconciliation/sync')
 				.send({ gatewayCodes: ['razorpay'] });
 
-			const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: 'razorpay' });
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: 'razorpay' });
 			expect(res.status).toBe(201);
 			expect(res.body.data).toMatchObject({
 				grossAmount: 300000,

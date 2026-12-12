@@ -4,6 +4,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	createAdmin,
+	createSuperAdmin,
 	createGateways,
 	createMerchantWithTeam,
 	createPayment,
@@ -111,12 +112,13 @@ describe('settlements', () => {
 	useTestDb();
 	beforeAll(() => registerSimulatedGateways());
 	let team;
+	let superAdmin;
 	let admin;
 
 	beforeEach(async () => {
 		await clearTestDb();
 		await createGateways();
-		[team, admin] = await Promise.all([createMerchantWithTeam(), createAdmin()]);
+		[team, superAdmin, admin] = await Promise.all([createMerchantWithTeam(), createSuperAdmin(), createAdmin()]);
 	});
 
 	describe('POST /core/settlements/generate', () => {
@@ -126,7 +128,7 @@ describe('settlements', () => {
 			const second = await capturedPayment(merchantId, { amount: 300000, fee: 6000, platformFee: 750 });
 			const refund = await processedRefund(first.payment, 100000);
 
-			const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 
 			expect(res.status).toBe(201);
 			expect(res.body.status).toBe(true);
@@ -141,7 +143,7 @@ describe('settlements', () => {
 				netAmount: 684000,
 				paymentCount: 2,
 				refundCount: 1,
-				createdBy: admin._id,
+				createdBy: superAdmin._id,
 			});
 			expect(settlement.id).toMatch(/^stl_/);
 			expect(settlement.reference).toMatch(/^STL-SIM_BRAVO-\d{8}-\d{4}$/);
@@ -175,7 +177,7 @@ describe('settlements', () => {
 			expect(await balanceOf(ledgerAccountCode.gatewayReceivable(GATEWAY, 'INR'))).toBe(0);
 			expect(await balanceOf(ledgerAccountCode.platformBank('INR'))).toBe(684000);
 
-			const trial = await asUser(admin).get('/core/ledger/trial-balance');
+			const trial = await asUser(superAdmin).get('/core/ledger/trial-balance');
 			expect(trial.body.data).toMatchObject({ balanced: true });
 			expect(trial.body.data.totalDebits).toBe(trial.body.data.totalCredits);
 			const integrity = await ledgerService.verifyBalances({});
@@ -184,10 +186,10 @@ describe('settlements', () => {
 
 		it('settles each gateway transaction once: a second generation has nothing to settle', async () => {
 			await capturedPayment(team.merchant._id);
-			const firstRun = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			const firstRun = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 			expect(firstRun.status).toBe(201);
 
-			const secondRun = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			const secondRun = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 			expect(secondRun.status).toBe(422);
 			expect(secondRun.body.error.code).toBe('NOTHING_TO_SETTLE');
 			expect(await Settlement.countDocuments()).toBe(1);
@@ -198,7 +200,7 @@ describe('settlements', () => {
 			await capturedPayment(team.merchant._id, { capturedAt: new Date(Date.now() - 60000) });
 			const periodEnd = new Date(Date.now() - 3600000).toISOString();
 
-			const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY, periodEnd });
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY, periodEnd });
 
 			expect(res.status).toBe(201);
 			expect(res.body.data).toMatchObject({ paymentCount: 1, grossAmount: 500000, periodEnd });
@@ -208,10 +210,12 @@ describe('settlements', () => {
 
 		it('posts a negative net in the opposite direction when refunds exceed captures', async () => {
 			const { payment } = await capturedPayment(team.merchant._id, { amount: 500000, fee: 10000 });
-			expect((await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY })).status).toBe(201);
+			expect((await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY })).status).toBe(
+				201
+			);
 			await processedRefund(payment, 200000);
 
-			const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 
 			expect(res.status).toBe(201);
 			expect(res.body.data).toMatchObject({ grossAmount: 0, refundAmount: 200000, netAmount: -200000, refundCount: 1 });
@@ -257,39 +261,43 @@ describe('settlements', () => {
 					status: GatewayTxnStatus.VOIDED,
 				},
 			]);
-			const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 			expect(res.status).toBe(422);
 			expect(res.body.error.code).toBe('NOTHING_TO_SETTLE');
 		});
 
 		it('answers 404 GATEWAY_NOT_FOUND, 400 for bad bodies and 403 for non-admins', async () => {
-			const unknown = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: 'nowhere_sim' });
+			const unknown = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: 'nowhere_sim' });
 			expect(unknown.status).toBe(404);
 			expect(unknown.body.error.code).toBe('GATEWAY_NOT_FOUND');
 
-			const missing = await asUser(admin).post('/core/settlements/generate').send({});
+			const missing = await asUser(superAdmin).post('/core/settlements/generate').send({});
 			expect(missing.status).toBe(400);
 			expect(missing.body.error.code).toBe('VALIDATION_ERROR');
 
-			const future = await asUser(admin)
+			const future = await asUser(superAdmin)
 				.post('/core/settlements/generate')
 				.send({ gatewayCode: GATEWAY, periodEnd: new Date(Date.now() + 86400000).toISOString() });
 			expect(future.status).toBe(400);
 
-			const extra = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY, amount: 5 });
+			const extra = await asUser(superAdmin)
+				.post('/core/settlements/generate')
+				.send({ gatewayCode: GATEWAY, amount: 5 });
 			expect(extra.status).toBe(400);
 
-			const owner = await asUser(team.owner).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
-			expect(owner.status).toBe(403);
-			const list = await asUser(team.analyst).get('/core/settlements');
-			expect(list.status).toBe(403);
+			for (const caller of [team.user, admin]) {
+				const refused = await asUser(caller).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+				expect(refused.status).toBe(403);
+			}
+			expect((await asUser(team.user2).get('/core/settlements')).status).toBe(403);
+			expect((await asUser(admin).get('/core/settlements')).status).toBe(200);
 		});
 
 		it('answers 409 RESOURCE_LOCKED while another generation for the gateway holds the lock', async () => {
 			await capturedPayment(team.merchant._id);
 			const handle = await lockManager.acquire(lockKey.settlement(GATEWAY), { ttlMs: 10000 });
 			try {
-				const res = await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+				const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 				expect(res.status).toBe(409);
 				expect(res.body.error.code).toBe('RESOURCE_LOCKED');
 			} finally {
@@ -304,7 +312,9 @@ describe('settlements', () => {
 			for (let index = 0; index < 5; index++) await capturedPayment(team.merchant._id, { amount: 100000 + index });
 
 			const responses = await Promise.all(
-				Array.from({ length: 4 }, () => asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY }))
+				Array.from({ length: 4 }, () =>
+					asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY })
+				)
 			);
 
 			const statuses = responses.map((res) => res.status);
@@ -340,7 +350,7 @@ describe('settlements', () => {
 			const { payment } = await capturedPayment(team.merchant._id, { amount: 500000, fee: 10000 });
 			await processedRefund(payment, 50000);
 
-			const res = await asUser(admin).get('/core/settlements/pending');
+			const res = await asUser(superAdmin).get('/core/settlements/pending');
 
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual([
@@ -355,42 +365,42 @@ describe('settlements', () => {
 					netAmount: 440000,
 				},
 			]);
-			await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
-			expect((await asUser(admin).get('/core/settlements/pending')).body.data).toEqual([]);
+			await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			expect((await asUser(superAdmin).get('/core/settlements/pending')).body.data).toEqual([]);
 		});
 
 		it('lists, filters and reads settlements and their items', async () => {
 			const { payment } = await capturedPayment(team.merchant._id);
-			const generated = (await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY })).body
-				.data;
+			const generated = (await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY }))
+				.body.data;
 			await processedRefund(payment, 1000);
-			await asUser(admin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
+			await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: GATEWAY });
 
-			const list = await asUser(admin).get('/core/settlements?sort=netAmount');
+			const list = await asUser(superAdmin).get('/core/settlements?sort=netAmount');
 			expect(list.status).toBe(200);
 			expect(list.body.pagination).toMatchObject({ currentPage: 1, totalItems: 2 });
 			expect(list.body.data.map((item) => item.netAmount)).toEqual([-1000, 490000]);
 
-			const filtered = await asUser(admin).get('/core/settlements?gatewayCode=sim_charlie');
+			const filtered = await asUser(superAdmin).get('/core/settlements?gatewayCode=sim_charlie');
 			expect(filtered.body.data).toEqual([]);
-			const badSort = await asUser(admin).get('/core/settlements?sort=reference');
+			const badSort = await asUser(superAdmin).get('/core/settlements?sort=reference');
 			expect(badSort.status).toBe(400);
 
-			const one = await asUser(admin).get(`/core/settlements/${generated.id}`);
+			const one = await asUser(superAdmin).get(`/core/settlements/${generated.id}`);
 			expect(one.status).toBe(200);
 			expect(one.body.data.reference).toBe(generated.reference);
 
-			const items = await asUser(admin).get(`/core/settlements/${generated.id}/items?kind=PAYMENT`);
+			const items = await asUser(superAdmin).get(`/core/settlements/${generated.id}/items?kind=PAYMENT`);
 			expect(items.status).toBe(200);
 			expect(items.body.data).toHaveLength(1);
 			expect(items.body.data[0]).toMatchObject({ paymentId: payment._id, net: 490000 });
 
-			const missing = await asUser(admin).get(`/core/settlements/${newId('settlement')}`);
+			const missing = await asUser(superAdmin).get(`/core/settlements/${newId('settlement')}`);
 			expect(missing.status).toBe(404);
 			expect(missing.body.error.details).toMatchObject({ resource: 'Settlement' });
-			const missingItems = await asUser(admin).get(`/core/settlements/${newId('settlement')}/items`);
+			const missingItems = await asUser(superAdmin).get(`/core/settlements/${newId('settlement')}/items`);
 			expect(missingItems.status).toBe(404);
-			const badId = await asUser(admin).get('/core/settlements/not-an-id');
+			const badId = await asUser(superAdmin).get('/core/settlements/not-an-id');
 			expect(badId.status).toBe(400);
 		});
 	});

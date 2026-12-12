@@ -7,7 +7,7 @@ paths:
     get:
       tags: [Ledger]
       summary: List ledger accounts
-      description: Merchant users see only their own MERCHANT_PAYABLE accounts; an unscoped admin sees every account.
+      description: Merchant users see only their own MERCHANT_PAYABLE accounts; an unscoped staff user sees every account.
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/MerchantIdHeader'
@@ -165,7 +165,7 @@ paths:
       summary: Balance PayFlow owes the merchant
       description: |
         The merchant's MERCHANT_PAYABLE balance, split into `pendingBalance` (the part the gateways still hold,
-        not yet settled to PayFlow) and `availableBalance` (already backed by settled money). An admin must select a
+        not yet settled to PayFlow) and `availableBalance` (already backed by settled money). Staff must select a
         merchant with X-Merchant-Id.
       security: [{ BearerAuth: [] }]
       parameters:
@@ -186,7 +186,7 @@ paths:
   /core/ledger/trial-balance:
     get:
       tags: [Ledger]
-      summary: Trial balance of one currency (admin)
+      summary: Trial balance of one currency (staff)
       description: Every account with its totals; the sum of all debits equals the sum of all credits (`balanced`).
       security: [{ BearerAuth: [] }]
       parameters:

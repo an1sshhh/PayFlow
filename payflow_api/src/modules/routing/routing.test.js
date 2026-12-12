@@ -61,6 +61,10 @@ describe('routing module', () => {
 		await createGateways();
 	});
 
+	// Routing is a staff tool: an admin names the merchant through X-Merchant-Id.
+	const asTeam = () => asUser(admin, { merchantId: team.merchant._id });
+	const asOther = () => asUser(admin, { merchantId: otherTeam.merchant._id });
+
 	const ruleBody = (fields = {}) => ({
 		name: 'Cards to the cheapest',
 		priority: 10,
@@ -70,8 +74,8 @@ describe('routing module', () => {
 	});
 
 	describe('GET /core/routing/strategies', () => {
-		it('lists the four strategies for any role', async () => {
-			const res = await asUser(team.analyst).get('/core/routing/strategies');
+		it('lists the four strategies for staff', async () => {
+			const res = await asTeam().get('/core/routing/strategies');
 			expect(res.status).toBe(200);
 			expect(res.body.data.map((entry) => entry.strategy)).toEqual(Object.values(RoutingStrategy));
 			expect(res.body.data[0]).toEqual(
@@ -86,8 +90,8 @@ describe('routing module', () => {
 	});
 
 	describe('routing rules CRUD', () => {
-		it('a developer creates a rule for their merchant and the change is audited', async () => {
-			const res = await asUser(team.developer).post('/core/routing/rules').send(ruleBody());
+		it('staff create a rule for a merchant and the change is audited', async () => {
+			const res = await asTeam().post('/core/routing/rules').send(ruleBody());
 			expect(res.status).toBe(201);
 			expect(res.body.data).toMatchObject({
 				merchantId: team.merchant._id,
@@ -97,26 +101,29 @@ describe('routing module', () => {
 				strategy: 'LOWEST_COST',
 				conditions: { amountMin: null, amountMax: null, methods: ['card'], currencies: [], cardNetworks: [] },
 				matchCount: 0,
-				createdBy: team.developer._id,
+				createdBy: admin._id,
 			});
 			expect(res.body.data.id).toMatch(/^rule_/);
 			const activity = await ActivityLog.findOne({ resourceId: res.body.data.id }).lean();
 			expect(activity).toMatchObject({ action: 'routing_rule.created', merchantId: team.merchant._id });
 		});
 
-		it('an analyst cannot create rules', async () => {
-			const res = await asUser(team.analyst).post('/core/routing/rules').send(ruleBody());
+		it('merchant users cannot reach routing at all', async () => {
+			const res = await asUser(team.user).post('/core/routing/rules').send(ruleBody());
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('FORBIDDEN');
+			expect((await asUser(team.user).get('/core/routing/rules')).status).toBe(403);
+			expect((await asUser(team.user).get('/core/routing/strategies')).status).toBe(403);
+			expect((await asUser(team.user).post('/core/routing/simulate').send({})).status).toBe(403);
 		});
 
 		it('validates the body (400) and the rule semantics (422)', async () => {
-			const missing = await asUser(team.owner).post('/core/routing/rules').send({ name: 'x', strategy: 'PRIORITY' });
+			const missing = await asTeam().post('/core/routing/rules').send({ name: 'x', strategy: 'PRIORITY' });
 			expect(missing.status).toBe(400);
 			expect(missing.body.error.code).toBe('VALIDATION_ERROR');
 			expect(missing.body.error.details.issues.map((issue) => issue.path)).toContain('priority');
 
-			const unknownKey = await asUser(team.owner)
+			const unknownKey = await asTeam()
 				.post('/core/routing/rules')
 				.send(ruleBody({ colour: 'blue' }));
 			expect(unknownKey.status).toBe(400);
@@ -130,7 +137,7 @@ describe('routing module', () => {
 				[{ conditions: { methods: ['upi'], cardNetworks: ['visa'] } }, 'conditions.cardNetworks'],
 			];
 			for (const [fields, path] of cases) {
-				const res = await asUser(team.owner).post('/core/routing/rules').send(ruleBody(fields));
+				const res = await asTeam().post('/core/routing/rules').send(ruleBody(fields));
 				expect(res.status).toBe(422);
 				expect(res.body.error.code).toBe('INVALID_ROUTING_RULE');
 				expect(res.body.error.details.issues.map((issue) => issue.path)).toContain(path);
@@ -140,14 +147,14 @@ describe('routing module', () => {
 
 		it('rejects a gateway that is not registered on the platform (422)', async () => {
 			await Gateway.deleteOne({ code: 'sim_alpha' });
-			const res = await asUser(team.owner)
+			const res = await asTeam()
 				.post('/core/routing/rules')
 				.send(ruleBody({ preferredGateways: ['sim_alpha'] }));
 			expect(res.status).toBe(422);
 			expect(res.body.error.details.issues[0].message).toMatch(/unknown gateway/);
 		});
 
-		it('an admin without a merchant creates a global rule; merchant users see it but cannot change it', async () => {
+		it('an admin without a merchant creates a global rule; an admin scoped to a merchant sees it too; merchant users get 403', async () => {
 			const created = await asUser(admin)
 				.post('/core/routing/rules')
 				.send(ruleBody({ name: 'Global' }));
@@ -155,24 +162,21 @@ describe('routing module', () => {
 			expect(created.body.data.merchantId).toBeNull();
 			const ruleId = created.body.data.id;
 
-			const seen = await asUser(team.analyst).get(`/core/routing/rules/${ruleId}`);
+			const seen = await asTeam().get(`/core/routing/rules/${ruleId}`);
 			expect(seen.status).toBe(200);
-			const patch = await asUser(team.owner).patch(`/core/routing/rules/${ruleId}`).send({ enabled: false });
-			expect(patch.status).toBe(403);
-			const del = await asUser(team.owner).delete(`/core/routing/rules/${ruleId}`);
-			expect(del.status).toBe(403);
+			expect((await asUser(team.user).get(`/core/routing/rules/${ruleId}`)).status).toBe(403);
 			const adminPatch = await asUser(admin).patch(`/core/routing/rules/${ruleId}`).send({ enabled: false });
 			expect(adminPatch.status).toBe(200);
 			expect(adminPatch.body.data.enabled).toBe(false);
 		});
 
 		it("another merchant's rule is not found (404) for read, update and delete", async () => {
-			const created = await asUser(otherTeam.owner).post('/core/routing/rules').send(ruleBody());
+			const created = await asOther().post('/core/routing/rules').send(ruleBody());
 			const ruleId = created.body.data.id;
 			for (const call of [
-				asUser(team.owner).get(`/core/routing/rules/${ruleId}`),
-				asUser(team.owner).patch(`/core/routing/rules/${ruleId}`).send({ enabled: false }),
-				asUser(team.owner).delete(`/core/routing/rules/${ruleId}`),
+				asTeam().get(`/core/routing/rules/${ruleId}`),
+				asTeam().patch(`/core/routing/rules/${ruleId}`).send({ enabled: false }),
+				asTeam().delete(`/core/routing/rules/${ruleId}`),
 				asUser(admin, { merchantId: team.merchant._id }).get(`/core/routing/rules/${ruleId}`),
 			]) {
 				const res = await call;
@@ -186,79 +190,79 @@ describe('routing module', () => {
 			await asUser(admin)
 				.post('/core/routing/rules')
 				.send(ruleBody({ name: 'G', priority: 1 }));
-			await asUser(team.owner)
+			await asTeam()
 				.post('/core/routing/rules')
 				.send(ruleBody({ name: 'B', priority: 30, strategy: 'PRIORITY' }));
-			await asUser(team.owner)
+			await asTeam()
 				.post('/core/routing/rules')
 				.send(ruleBody({ name: 'A', priority: 20, enabled: false }));
-			await asUser(otherTeam.owner)
+			await asOther()
 				.post('/core/routing/rules')
 				.send(ruleBody({ name: 'Other', priority: 5 }));
 
-			const all = await asUser(team.analyst).get('/core/routing/rules');
+			const all = await asTeam().get('/core/routing/rules');
 			expect(all.status).toBe(200);
 			expect(all.body.data.map((rule) => rule.name)).toEqual(['G', 'A', 'B']);
 			expect(all.body.pagination).toEqual({ currentPage: 1, limit: 20, totalPages: 1, totalItems: 3 });
 
-			const own = await asUser(team.analyst).get('/core/routing/rules?scope=merchant&sort=-name');
+			const own = await asTeam().get('/core/routing/rules?scope=merchant&sort=-name');
 			expect(own.body.data.map((rule) => rule.name)).toEqual(['B', 'A']);
-			const global = await asUser(team.analyst).get('/core/routing/rules?scope=global');
+			const global = await asTeam().get('/core/routing/rules?scope=global');
 			expect(global.body.data.map((rule) => rule.name)).toEqual(['G']);
-			const enabledPriority = await asUser(team.analyst).get('/core/routing/rules?enabled=true&strategy=PRIORITY');
+			const enabledPriority = await asTeam().get('/core/routing/rules?enabled=true&strategy=PRIORITY');
 			expect(enabledPriority.body.data.map((rule) => rule.name)).toEqual(['B']);
 
 			const everything = await asUser(admin).get('/core/routing/rules');
 			expect(everything.body.pagination.totalItems).toBe(4);
 
-			const badSort = await asUser(team.analyst).get('/core/routing/rules?sort=matchCount');
+			const badSort = await asTeam().get('/core/routing/rules?sort=matchCount');
 			expect(badSort.status).toBe(400);
 			expect(badSort.body.error.code).toBe('VALIDATION_ERROR');
 		});
 
 		it('PATCH merges conditions per key and re-validates the whole rule', async () => {
-			const created = await asUser(team.owner)
+			const created = await asTeam()
 				.post('/core/routing/rules')
 				.send(ruleBody({ conditions: { methods: ['card'], amountMin: 1000 } }));
 			const ruleId = created.body.data.id;
 
-			const res = await asUser(team.developer)
+			const res = await asTeam()
 				.patch(`/core/routing/rules/${ruleId}`)
 				.send({ conditions: { amountMax: 90000 }, blockedGateways: ['sim_charlie'] });
 			expect(res.status).toBe(200);
 			expect(res.body.data.conditions).toMatchObject({ methods: ['card'], amountMin: 1000, amountMax: 90000 });
 			expect(res.body.data.blockedGateways).toEqual(['sim_charlie']);
 
-			const invalid = await asUser(team.developer)
+			const invalid = await asTeam()
 				.patch(`/core/routing/rules/${ruleId}`)
 				.send({ conditions: { amountMax: 10 } });
 			expect(invalid.status).toBe(422);
-			const empty = await asUser(team.developer).patch(`/core/routing/rules/${ruleId}`).send({});
+			const empty = await asTeam().patch(`/core/routing/rules/${ruleId}`).send({});
 			expect(empty.status).toBe(400);
 			const activity = await ActivityLog.find({ resourceId: ruleId }).sort({ createdAt: 1 }).lean();
 			expect(activity.map((entry) => entry.action)).toEqual(['routing_rule.created', 'routing_rule.updated']);
 		});
 
 		it('DELETE removes the rule and answers its id', async () => {
-			const created = await asUser(team.owner).post('/core/routing/rules').send(ruleBody());
+			const created = await asTeam().post('/core/routing/rules').send(ruleBody());
 			const ruleId = created.body.data.id;
-			const res = await asUser(team.developer).delete(`/core/routing/rules/${ruleId}`);
+			const res = await asTeam().delete(`/core/routing/rules/${ruleId}`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual({ id: ruleId });
 			expect(await RoutingRule.countDocuments()).toBe(0);
-			const again = await asUser(team.developer).delete(`/core/routing/rules/${ruleId}`);
+			const again = await asTeam().delete(`/core/routing/rules/${ruleId}`);
 			expect(again.status).toBe(404);
-			const malformed = await asUser(team.developer).get('/core/routing/rules/not-a-rule');
+			const malformed = await asTeam().get('/core/routing/rules/not-a-rule');
 			expect(malformed.status).toBe(400);
 		});
 	});
 
 	describe('POST /core/routing/simulate', () => {
 		it('returns the ranked decision with scores and reasons (dry run: no counter moves)', async () => {
-			const rule = await asUser(team.owner)
+			const rule = await asTeam()
 				.post('/core/routing/rules')
 				.send(ruleBody({ blockedGateways: ['sim_charlie'] }));
-			const res = await asUser(team.analyst).post('/core/routing/simulate').send({ amount: 100000, method: 'card' });
+			const res = await asTeam().post('/core/routing/simulate').send({ amount: 100000, method: 'card' });
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				strategy: 'LOWEST_COST',
@@ -279,7 +283,7 @@ describe('routing module', () => {
 		});
 
 		it('honours strategy override, preferred gateway and exclusions from the body', async () => {
-			const res = await asUser(team.owner)
+			const res = await asTeam()
 				.post('/core/routing/simulate')
 				.send({
 					amount: 100000,
@@ -306,14 +310,14 @@ describe('routing module', () => {
 		});
 
 		it('validates the body', async () => {
-			const res = await asUser(team.owner).post('/core/routing/simulate').send({ amount: 10.5, method: 'cheque' });
+			const res = await asTeam().post('/core/routing/simulate').send({ amount: 10.5, method: 'cheque' });
 			expect(res.status).toBe(400);
 			expect(res.body.error.details.issues.map((issue) => issue.path).sort()).toEqual(['amount', 'method']);
 		});
 
 		it('every gateway down -> 200 with no candidates, a clear message and every reason', async () => {
 			await Gateway.updateMany({}, { $set: { 'health.status': HealthStatus.DOWN } });
-			const res = await asUser(team.owner).post('/core/routing/simulate').send({ amount: 100000, method: 'card' });
+			const res = await asTeam().post('/core/routing/simulate').send({ amount: 100000, method: 'card' });
 			expect(res.status).toBe(200);
 			expect(res.body.message).toMatch(/No gateway can process this payment/);
 			expect(res.body.data.selected).toBeNull();

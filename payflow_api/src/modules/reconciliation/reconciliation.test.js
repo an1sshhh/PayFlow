@@ -4,6 +4,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	createAdmin,
+	createSuperAdmin,
 	createGateways,
 	createMerchantWithTeam,
 	createPayment,
@@ -110,36 +111,37 @@ async function processedRefund(payment, amount, { gatewayRow = true, ledger = tr
 }
 
 /** Queues a run through the API and executes its job; returns the finished report. */
-async function runAndWait(admin, body = { gatewayCodes: [GATEWAY] }) {
-	const res = await asUser(admin).post('/core/reconciliation/run').send(body);
+async function runAndWait(superAdmin, body = { gatewayCodes: [GATEWAY] }) {
+	const res = await asUser(superAdmin).post('/core/reconciliation/run').send(body);
 	expect(res.status).toBe(202);
 	await queue.runUntilIdle({ names: [JobNames.RECONCILIATION_RUN] });
-	return (await asUser(admin).get(`/core/reconciliation/reports/${res.body.data.id}`)).body.data;
+	return (await asUser(superAdmin).get(`/core/reconciliation/reports/${res.body.data.id}`)).body.data;
 }
 
 describe('reconciliation', () => {
 	useTestDb();
 	beforeAll(() => registerSimulatedGateways());
 	let team;
+	let superAdmin;
 	let admin;
 
 	beforeEach(async () => {
 		await clearTestDb();
 		await createGateways();
-		[team, admin] = await Promise.all([createMerchantWithTeam(), createAdmin()]);
+		[team, superAdmin, admin] = await Promise.all([createMerchantWithTeam(), createSuperAdmin(), createAdmin()]);
 	});
 
 	describe('POST /core/reconciliation/run', () => {
 		it('queues a report and a job (202), then the job completes it', async () => {
 			await capturedPayment(team.merchant._id);
 
-			const res = await asUser(admin).post('/core/reconciliation/run').send({});
+			const res = await asUser(superAdmin).post('/core/reconciliation/run').send({});
 
 			expect(res.status).toBe(202);
 			expect(res.body.data).toMatchObject({
 				status: 'QUEUED',
 				gatewayCodes: ['sim_alpha', 'sim_bravo', 'sim_charlie'],
-				triggeredBy: admin._id,
+				triggeredBy: superAdmin._id,
 			});
 			expect(res.body.data.jobId).toMatch(/^job_/);
 			const period = new Date(res.body.data.periodEnd) - new Date(res.body.data.periodStart);
@@ -179,7 +181,7 @@ describe('reconciliation', () => {
 				status: GatewayTxnStatus.VOIDED,
 			});
 
-			const report = await runAndWait(admin);
+			const report = await runAndWait(superAdmin);
 
 			expect(report.status).toBe('COMPLETED');
 			expect(report.summary.totals).toMatchObject({
@@ -209,7 +211,7 @@ describe('reconciliation', () => {
 			const ledgerless = await capturedPayment(merchantId, { ledger: false });
 			const refundWithoutRow = await processedRefund(fee.payment, 20000, { gatewayRow: false });
 
-			const inject = (body) => asUser(admin).post('/core/reconciliation/inject-discrepancy').send(body);
+			const inject = (body) => asUser(superAdmin).post('/core/reconciliation/inject-discrepancy').send(body);
 			expect((await inject({ type: 'AMOUNT_MISMATCH', paymentId: amount.payment._id })).status).toBe(201);
 			expect((await inject({ type: 'FEE_MISMATCH', paymentId: fee.payment._id, delta: 75 })).status).toBe(201);
 			expect((await inject({ type: 'STATUS_MISMATCH', paymentId: status.payment._id })).status).toBe(201);
@@ -218,7 +220,7 @@ describe('reconciliation', () => {
 			const ghost = await inject({ type: 'MISSING_INTERNAL', gatewayCode: GATEWAY, delta: 70000 });
 			expect(ghost.status).toBe(201);
 
-			const report = await runAndWait(admin);
+			const report = await runAndWait(superAdmin);
 
 			expect(report.status).toBe('COMPLETED');
 			expect(report.summary.byType).toEqual({
@@ -290,7 +292,7 @@ describe('reconciliation', () => {
 			const other = await processedRefund(payment, 10000);
 			await GatewayTransaction.updateOne({ refundId: other._id }, { $set: { status: GatewayTxnStatus.FAILED } });
 
-			const report = await runAndWait(admin);
+			const report = await runAndWait(superAdmin);
 
 			const found = await ReconciliationDiscrepancy.find({ reportId: report.id }).lean();
 			expect(found).toHaveLength(2);
@@ -308,24 +310,24 @@ describe('reconciliation', () => {
 		});
 
 		it('answers 409 RECONCILIATION_IN_PROGRESS for an overlapping run and accepts a disjoint one', async () => {
-			const first = await asUser(admin)
+			const first = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: [GATEWAY] });
 			expect(first.status).toBe(202);
 
-			const overlapping = await asUser(admin)
+			const overlapping = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: ['sim_charlie', GATEWAY] });
 			expect(overlapping.status).toBe(409);
 			expect(overlapping.body.error.code).toBe('RECONCILIATION_IN_PROGRESS');
 
-			const disjoint = await asUser(admin)
+			const disjoint = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: ['sim_charlie'] });
 			expect(disjoint.status).toBe(202);
 
 			await queue.runUntilIdle({ names: [JobNames.RECONCILIATION_RUN] });
-			const again = await asUser(admin)
+			const again = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: [GATEWAY] });
 			expect(again.status).toBe(202);
@@ -334,7 +336,7 @@ describe('reconciliation', () => {
 		it('lets only one of many simultaneous overlapping requests through', async () => {
 			const responses = await Promise.all(
 				Array.from({ length: 5 }, () =>
-					asUser(admin)
+					asUser(superAdmin)
 						.post('/core/reconciliation/run')
 						.send({ gatewayCodes: [GATEWAY] })
 				)
@@ -346,7 +348,7 @@ describe('reconciliation', () => {
 
 		it('a run cannot overlap another one holding the gateway lock: it waits, then completes', async () => {
 			await capturedPayment(team.merchant._id);
-			const queued = await asUser(admin)
+			const queued = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: [GATEWAY] });
 			const reportId = queued.body.data.id;
@@ -369,7 +371,7 @@ describe('reconciliation', () => {
 		});
 
 		it('marks the report FAILED when the lock is still held on the last attempt', async () => {
-			const queued = await asUser(admin)
+			const queued = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: [GATEWAY] });
 			const handle = await lockManager.acquire(lockKey.reconciliation(GATEWAY), { ttlMs: 10000 });
@@ -386,76 +388,85 @@ describe('reconciliation', () => {
 		});
 
 		it('validates the request', async () => {
-			const unknown = await asUser(admin)
+			const unknown = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ gatewayCodes: ['nowhere_sim'] });
 			expect(unknown.status).toBe(404);
 			expect(unknown.body.error.code).toBe('GATEWAY_NOT_FOUND');
 
-			const reversed = await asUser(admin)
+			const reversed = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ periodStart: '2026-02-02T00:00:00.000Z', periodEnd: '2026-02-01T00:00:00.000Z' });
 			expect(reversed.status).toBe(400);
 
-			const tooLong = await asUser(admin)
+			const tooLong = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ periodStart: '2026-01-01T00:00:00.000Z', periodEnd: '2026-03-01T00:00:00.000Z' });
 			expect(tooLong.status).toBe(400);
 
-			const onlyStart = await asUser(admin)
+			const onlyStart = await asUser(superAdmin)
 				.post('/core/reconciliation/run')
 				.send({ periodStart: new Date(Date.now() + 86400000).toISOString() });
 			expect(onlyStart.status).toBe(400);
 
-			const owner = await asUser(team.owner).post('/core/reconciliation/run').send({});
-			expect(owner.status).toBe(403);
+			for (const caller of [team.user, admin]) {
+				expect((await asUser(caller).post('/core/reconciliation/run').send({})).status).toBe(403);
+			}
 		});
 	});
 
 	describe('reports and discrepancies', () => {
 		it('lists and filters reports and discrepancies, and resolves one', async () => {
 			const { payment } = await capturedPayment(team.merchant._id);
-			await asUser(admin)
+			await asUser(superAdmin)
 				.post('/core/reconciliation/inject-discrepancy')
 				.send({ type: 'FEE_MISMATCH', paymentId: payment._id });
-			const report = await runAndWait(admin);
+			const report = await runAndWait(superAdmin);
 
-			const reports = await asUser(admin).get('/core/reconciliation/reports?status=COMPLETED&gatewayCode=sim_bravo');
+			const reports = await asUser(superAdmin).get(
+				'/core/reconciliation/reports?status=COMPLETED&gatewayCode=sim_bravo'
+			);
 			expect(reports.status).toBe(200);
 			expect(reports.body.data.map((item) => item.id)).toEqual([report.id]);
-			expect((await asUser(admin).get('/core/reconciliation/reports?gatewayCode=sim_alpha')).body.data).toEqual([]);
+			expect((await asUser(superAdmin).get('/core/reconciliation/reports?gatewayCode=sim_alpha')).body.data).toEqual(
+				[]
+			);
 
-			const ofReport = await asUser(admin).get(
+			const ofReport = await asUser(superAdmin).get(
 				`/core/reconciliation/reports/${report.id}/discrepancies?type=FEE_MISMATCH`
 			);
 			expect(ofReport.status).toBe(200);
 			expect(ofReport.body.pagination.totalItems).toBe(1);
 			const discrepancy = ofReport.body.data[0];
 
-			const all = await asUser(admin).get(`/core/reconciliation/discrepancies?paymentId=${payment._id}&severity=LOW`);
+			const all = await asUser(superAdmin).get(
+				`/core/reconciliation/discrepancies?paymentId=${payment._id}&severity=LOW`
+			);
 			expect(all.body.data.map((item) => item.id)).toEqual([discrepancy.id]);
-			expect((await asUser(admin).get('/core/reconciliation/discrepancies?type=BOGUS')).status).toBe(400);
-			expect((await asUser(admin).get('/core/reconciliation/discrepancies?sort=severity')).status).toBe(400);
+			expect((await asUser(superAdmin).get('/core/reconciliation/discrepancies?type=BOGUS')).status).toBe(400);
+			expect((await asUser(superAdmin).get('/core/reconciliation/discrepancies?sort=severity')).status).toBe(400);
 
-			const resolved = await asUser(admin)
+			const resolved = await asUser(superAdmin)
 				.patch(`/core/reconciliation/discrepancies/${discrepancy.id}`)
 				.send({ status: 'RESOLVED', resolutionNote: 'Gateway confirmed the fee change' });
 			expect(resolved.status).toBe(200);
 			expect(resolved.body.data).toMatchObject({
 				status: 'RESOLVED',
 				resolutionNote: 'Gateway confirmed the fee change',
-				resolvedBy: admin._id,
+				resolvedBy: superAdmin._id,
 			});
 			expect(resolved.body.data.resolvedAt).toBeTruthy();
 			expect(await ActivityLog.countDocuments({ action: 'discrepancy.updated', resourceId: discrepancy.id })).toBe(1);
 
-			const reopened = await asUser(admin)
+			const reopened = await asUser(superAdmin)
 				.patch(`/core/reconciliation/discrepancies/${discrepancy.id}`)
 				.send({ status: 'OPEN' });
 			expect(reopened.body.data).toMatchObject({ status: 'OPEN', resolvedBy: null, resolvedAt: null });
-			expect((await asUser(admin).get('/core/reconciliation/discrepancies?status=OPEN')).body.data).toHaveLength(1);
+			expect((await asUser(superAdmin).get('/core/reconciliation/discrepancies?status=OPEN')).body.data).toHaveLength(
+				1
+			);
 
-			const badStatus = await asUser(admin)
+			const badStatus = await asUser(superAdmin)
 				.patch(`/core/reconciliation/discrepancies/${discrepancy.id}`)
 				.send({ status: 'DONE' });
 			expect(badStatus.status).toBe(400);
@@ -463,16 +474,22 @@ describe('reconciliation', () => {
 
 		it('answers 404 for unknown reports and discrepancies and 403 for merchant users', async () => {
 			const missingReport = newId('reconciliationReport');
-			expect((await asUser(admin).get(`/core/reconciliation/reports/${missingReport}`)).status).toBe(404);
-			expect((await asUser(admin).get(`/core/reconciliation/reports/${missingReport}/discrepancies`)).status).toBe(404);
-			const patch = await asUser(admin)
+			expect((await asUser(superAdmin).get(`/core/reconciliation/reports/${missingReport}`)).status).toBe(404);
+			expect((await asUser(superAdmin).get(`/core/reconciliation/reports/${missingReport}/discrepancies`)).status).toBe(
+				404
+			);
+			const patch = await asUser(superAdmin)
 				.patch(`/core/reconciliation/discrepancies/${newId('reconciliationDiscrepancy')}`)
 				.send({ status: 'IGNORED' });
 			expect(patch.status).toBe(404);
 			expect(patch.body.error.details).toMatchObject({ resource: 'Discrepancy' });
 
-			expect((await asUser(team.owner).get('/core/reconciliation/reports')).status).toBe(403);
-			expect((await asUser(team.analyst).get('/core/reconciliation/discrepancies')).status).toBe(403);
+			expect((await asUser(team.user).get('/core/reconciliation/reports')).status).toBe(403);
+			expect((await asUser(team.user2).get('/core/reconciliation/discrepancies')).status).toBe(403);
+			expect((await asUser(admin).get('/core/reconciliation/reports')).status).toBe(200);
+			expect((await asUser(admin).patch(`/core/reconciliation/discrepancies/${missingReport}`).send({})).status).toBe(
+				403
+			);
 		});
 	});
 
@@ -480,7 +497,7 @@ describe('reconciliation', () => {
 		it('changes only the gateway side and records what it did', async () => {
 			const { payment, row } = await capturedPayment(team.merchant._id);
 
-			const res = await asUser(admin)
+			const res = await asUser(superAdmin)
 				.post('/core/reconciliation/inject-discrepancy')
 				.send({ type: 'AMOUNT_MISMATCH', paymentId: payment._id, delta: 250 });
 
@@ -496,7 +513,7 @@ describe('reconciliation', () => {
 		});
 
 		it('refuses payments that cannot carry a discrepancy', async () => {
-			const inject = (body) => asUser(admin).post('/core/reconciliation/inject-discrepancy').send(body);
+			const inject = (body) => asUser(superAdmin).post('/core/reconciliation/inject-discrepancy').send(body);
 			const authorized = await createPayment(team.merchant._id, { status: 'AUTHORIZED' });
 			expect((await inject({ type: 'FEE_MISMATCH', paymentId: authorized._id })).status).toBe(422);
 
@@ -511,14 +528,14 @@ describe('reconciliation', () => {
 			const { payment } = await capturedPayment(team.merchant._id, { amount: 1000, fee: 20 });
 			expect((await inject({ type: 'AMOUNT_MISMATCH', paymentId: payment._id, delta: 1000 })).status).toBe(422);
 			expect(
-				(await asUser(team.owner).post('/core/reconciliation/inject-discrepancy').send({ type: 'MISSING_INTERNAL' }))
+				(await asUser(team.user).post('/core/reconciliation/inject-discrepancy').send({ type: 'MISSING_INTERNAL' }))
 					.status
 			).toBe(403);
 		});
 
 		it('does not exist in production', async () => {
 			jest.replaceProperty(config, 'isProd', true);
-			const res = await asUser(admin)
+			const res = await asUser(superAdmin)
 				.post('/core/reconciliation/inject-discrepancy')
 				.send({ type: 'MISSING_INTERNAL' });
 			expect(res.status).toBe(404);

@@ -60,6 +60,14 @@ function withConfiguration(gateway) {
 	return { ...gateway, configuration };
 }
 
+/**
+ * GET /core/gateways/options - `{ code, name, enabled }` of every gateway, for pickers open to
+ * every role. Nothing else of the registry (fees, limits, health, circuit) is exposed.
+ */
+async function listGatewayOptions() {
+	return ok((await listGateways()).map(({ code, name, enabled }) => ({ code, name, enabled })));
+}
+
 /** GET /core/gateways - every gateway, ordered by priority (not paginated). */
 async function listAllGateways() {
 	return ok((await listGateways()).map(withConfiguration));
@@ -265,6 +273,7 @@ async function runHealthChecks(ctx) {
 
 Object.assign(module.exports, {
 	listAllGateways,
+	listGatewayOptions,
 	getGateway,
 	updateGateway,
 	runHealthCheck,

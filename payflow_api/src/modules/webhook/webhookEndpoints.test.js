@@ -34,7 +34,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 
 	describe('GET /event-types', () => {
 		it('lists the subscribable types with descriptions for every role', async () => {
-			const res = await asUser(team.analyst).get(`${BASE}/event-types`);
+			const res = await asUser(team.user2).get(`${BASE}/event-types`);
 			expect(res.status).toBe(200);
 			expect(res.body.status).toBe(true);
 			expect(res.body.data.map((item) => item.type)).toEqual(SubscribableWebhookEventTypes);
@@ -50,7 +50,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 
 	describe('POST /endpoints', () => {
 		it('creates an endpoint and returns the generated secret once', async () => {
-			const res = await createAs(team.owner);
+			const res = await createAs(team.user);
 
 			expect(res.status).toBe(201);
 			expect(res.body.message).toBe('Webhook endpoint created');
@@ -62,7 +62,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 				description: 'Order service',
 				status: 'ENABLED',
 				consecutiveFailures: 0,
-				createdBy: team.owner._id,
+				createdBy: team.user._id,
 			});
 			expect(endpoint.id).toMatch(/^whe_/);
 			expect(endpoint.secret).toMatch(/^whsec_/);
@@ -79,14 +79,14 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 		});
 
 		it('never returns the secret afterwards (get and list)', async () => {
-			const created = (await createAs(team.developer)).body.data;
+			const created = (await createAs(team.user2)).body.data;
 
-			const get = await asUser(team.analyst).get(`${BASE}/endpoints/${created.id}`);
+			const get = await asUser(team.user2).get(`${BASE}/endpoints/${created.id}`);
 			expect(get.status).toBe(200);
 			expect(get.body.data).not.toHaveProperty('secret');
 			expect(get.body.data.secretLast4).toBe(created.secretLast4);
 
-			const list = await asUser(team.analyst).get(`${BASE}/endpoints`);
+			const list = await asUser(team.user2).get(`${BASE}/endpoints`);
 			expect(list.status).toBe(200);
 			expect(list.body.data).toHaveLength(1);
 			expect(list.body.data[0]).not.toHaveProperty('secret');
@@ -94,15 +94,15 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 		});
 
 		it('collapses a subscription containing "*" to ["*"] and orders types canonically', async () => {
-			const all = await createAs(team.owner, { url: VALID_BODY.url, events: ['payment.failed', '*'] });
+			const all = await createAs(team.user, { url: VALID_BODY.url, events: ['payment.failed', '*'] });
 			expect(all.body.data.events).toEqual(['*']);
 
-			const some = await createAs(team.owner, { url: VALID_BODY.url, events: ['refund.failed', 'payment.pending'] });
+			const some = await createAs(team.user, { url: VALID_BODY.url, events: ['refund.failed', 'payment.pending'] });
 			expect(some.body.data.events).toEqual(['payment.pending', 'refund.failed']);
 		});
 
 		it('accepts a localhost http receiver outside production (configurable guard)', async () => {
-			const res = await createAs(team.owner, { url: 'http://127.0.0.1:9999/hook', events: ['*'] });
+			const res = await createAs(team.user, { url: 'http://127.0.0.1:9999/hook', events: ['*'] });
 			expect(res.status).toBe(201);
 		});
 
@@ -119,7 +119,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 				'https://intranet/hook',
 				'https://user:pass@merchant.example/hook',
 			]) {
-				const res = await createAs(team.owner, { url, events: ['*'] });
+				const res = await createAs(team.user, { url, events: ['*'] });
 				expect({ url, status: res.status, code: res.body.error?.code }).toEqual({
 					url,
 					status: 400,
@@ -127,7 +127,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 				});
 				expect(res.body.error.details.issues[0].path).toBe('url');
 			}
-			const okRes = await createAs(team.owner, { url: 'https://merchant.example/hook', events: ['*'] });
+			const okRes = await createAs(team.user, { url: 'https://merchant.example/hook', events: ['*'] });
 			expect(okRes.status).toBe(201);
 		});
 
@@ -139,16 +139,10 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 			['ftp url', { url: 'ftp://merchant.example/x', events: ['*'] }, 'url'],
 			['unknown field', { ...VALID_BODY, secret: 'whsec_mine' }, 'secret'],
 		])('rejects %s with 400 VALIDATION_ERROR', async (_label, body, path) => {
-			const res = await createAs(team.owner, body);
+			const res = await createAs(team.user, body);
 			expect(res.status).toBe(400);
 			expect(res.body.error.code).toBe('VALIDATION_ERROR');
 			expect(res.body.error.details.issues.map((issue) => issue.path)).toContain(path);
-		});
-
-		it('refuses the analyst role', async () => {
-			const res = await createAs(team.analyst);
-			expect(res.status).toBe(403);
-			expect(res.body.error.code).toBe('FORBIDDEN');
 		});
 
 		it('requires an admin to select a merchant', async () => {
@@ -163,7 +157,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 
 		it('enforces the per-merchant limit, also under concurrent creates', async () => {
 			const limit = config.webhooks.maxEndpointsPerMerchant;
-			const results = await Promise.all(Array.from({ length: limit + 3 }, () => createAs(team.owner)));
+			const results = await Promise.all(Array.from({ length: limit + 3 }, () => createAs(team.user)));
 
 			const statuses = results.map((res) => res.status);
 			expect(statuses.filter((status) => status === 201)).toHaveLength(limit);
@@ -176,22 +170,22 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 			expect(await WebhookEndpoint.countDocuments({ merchantId: team.merchant._id })).toBe(limit);
 
 			// Another merchant is not affected.
-			expect((await createAs(otherTeam.owner)).status).toBe(201);
+			expect((await createAs(otherTeam.user)).status).toBe(201);
 		});
 	});
 
 	describe('GET /endpoints', () => {
 		it('is merchant-scoped, filters by status and lets an admin see every merchant', async () => {
-			const mine = (await createAs(team.owner)).body.data;
-			await createAs(otherTeam.owner);
-			await asUser(team.owner).patch(`${BASE}/endpoints/${mine.id}`).send({ status: 'DISABLED' });
-			await createAs(team.owner);
+			const mine = (await createAs(team.user)).body.data;
+			await createAs(otherTeam.user);
+			await asUser(team.user).patch(`${BASE}/endpoints/${mine.id}`).send({ status: 'DISABLED' });
+			await createAs(team.user);
 
-			const list = await asUser(team.analyst).get(`${BASE}/endpoints`);
+			const list = await asUser(team.user2).get(`${BASE}/endpoints`);
 			expect(list.body.data).toHaveLength(2);
 			expect(list.body.data.every((item) => item.merchantId === team.merchant._id)).toBe(true);
 
-			const disabled = await asUser(team.analyst).get(`${BASE}/endpoints?status=DISABLED`);
+			const disabled = await asUser(team.user2).get(`${BASE}/endpoints?status=DISABLED`);
 			expect(disabled.body.data.map((item) => item.id)).toEqual([mine.id]);
 
 			const everything = await asUser(admin).get(`${BASE}/endpoints`);
@@ -203,16 +197,16 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 		});
 
 		it('rejects a sort field that is not whitelisted and an unknown status', async () => {
-			const sort = await asUser(team.owner).get(`${BASE}/endpoints?sort=-url`);
+			const sort = await asUser(team.user).get(`${BASE}/endpoints?sort=-url`);
 			expect(sort.status).toBe(400);
 			expect(sort.body.error.code).toBe('VALIDATION_ERROR');
 
-			const status = await asUser(team.owner).get(`${BASE}/endpoints?status=BROKEN`);
+			const status = await asUser(team.user).get(`${BASE}/endpoints?status=BROKEN`);
 			expect(status.status).toBe(400);
 		});
 
 		it('forbids naming another merchant', async () => {
-			const res = await asUser(team.owner, { merchantId: otherTeam.merchant._id }).get(`${BASE}/endpoints`);
+			const res = await asUser(team.user, { merchantId: otherTeam.merchant._id }).get(`${BASE}/endpoints`);
 			expect(res.status).toBe(403);
 		});
 	});
@@ -222,21 +216,21 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 		let foreign;
 
 		beforeEach(async () => {
-			endpoint = (await createAs(team.owner)).body.data;
-			foreign = (await createAs(otherTeam.owner)).body.data;
+			endpoint = (await createAs(team.user)).body.data;
+			foreign = (await createAs(otherTeam.user)).body.data;
 		});
 
 		it('GET returns 404 for another merchant and for a malformed id', async () => {
-			const res = await asUser(team.owner).get(`${BASE}/endpoints/${foreign.id}`);
+			const res = await asUser(team.user).get(`${BASE}/endpoints/${foreign.id}`);
 			expect(res.status).toBe(404);
 			expect(res.body.error).toMatchObject({ code: 'NOT_FOUND', details: { resource: 'WebhookEndpoint' } });
 
-			const bad = await asUser(team.owner).get(`${BASE}/endpoints/not-an-id`);
+			const bad = await asUser(team.user).get(`${BASE}/endpoints/not-an-id`);
 			expect(bad.status).toBe(400);
 		});
 
 		it('PATCH updates the fields and records the change', async () => {
-			const res = await asUser(team.developer)
+			const res = await asUser(team.user2)
 				.patch(`${BASE}/endpoints/${endpoint.id}`)
 				.send({
 					url: 'https://merchant.example/v2/hooks',
@@ -261,38 +255,36 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 
 		it('PATCH re-enabling an endpoint resets its failure streak', async () => {
 			await WebhookEndpoint.updateOne({ _id: endpoint.id }, { $set: { status: 'DISABLED', consecutiveFailures: 7 } });
-			const res = await asUser(team.owner).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'ENABLED' });
+			const res = await asUser(team.user).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'ENABLED' });
 			expect(res.body.data).toMatchObject({ status: 'ENABLED', consecutiveFailures: 0 });
 		});
 
-		it('PATCH validates the body, refuses analysts and other merchants', async () => {
-			const empty = await asUser(team.owner).patch(`${BASE}/endpoints/${endpoint.id}`).send({});
+		it('PATCH validates the body and refuses other merchants', async () => {
+			const empty = await asUser(team.user).patch(`${BASE}/endpoints/${endpoint.id}`).send({});
 			expect(empty.status).toBe(400);
-			const badStatus = await asUser(team.owner).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'PAUSED' });
+			const badStatus = await asUser(team.user).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'PAUSED' });
 			expect(badStatus.status).toBe(400);
-			const analyst = await asUser(team.analyst).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'DISABLED' });
-			expect(analyst.status).toBe(403);
-			const other = await asUser(team.owner).patch(`${BASE}/endpoints/${foreign.id}`).send({ status: 'DISABLED' });
+			const other = await asUser(team.user).patch(`${BASE}/endpoints/${foreign.id}`).send({ status: 'DISABLED' });
 			expect(other.status).toBe(404);
 			expect((await WebhookEndpoint.findById(foreign.id).lean()).status).toBe('ENABLED');
 		});
 
 		it('DELETE removes the endpoint and answers { id }', async () => {
-			const other = await asUser(team.owner).delete(`${BASE}/endpoints/${foreign.id}`);
+			const other = await asUser(team.user).delete(`${BASE}/endpoints/${foreign.id}`);
 			expect(other.status).toBe(404);
 
-			const res = await asUser(team.owner).delete(`${BASE}/endpoints/${endpoint.id}`);
+			const res = await asUser(team.user).delete(`${BASE}/endpoints/${endpoint.id}`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toEqual({ id: endpoint.id });
 			expect(await WebhookEndpoint.findById(endpoint.id)).toBeNull();
 
-			const again = await asUser(team.owner).delete(`${BASE}/endpoints/${endpoint.id}`);
+			const again = await asUser(team.user).delete(`${BASE}/endpoints/${endpoint.id}`);
 			expect(again.status).toBe(404);
 		});
 
 		it('rotate-secret issues a new secret once and keeps the old one for the grace period', async () => {
 			const before = Date.now();
-			const res = await asUser(team.developer).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`);
+			const res = await asUser(team.user2).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`);
 			expect(res.status).toBe(200);
 			expect(res.body.message).toBe('Webhook secret rotated');
 			const rotated = res.body.data;
@@ -312,9 +304,8 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 			expect(JSON.stringify(activity)).not.toContain(rotated.secret);
 		});
 
-		it('rotate-secret refuses analysts and other merchants', async () => {
-			expect((await asUser(team.analyst).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`)).status).toBe(403);
-			expect((await asUser(team.owner).post(`${BASE}/endpoints/${foreign.id}/rotate-secret`)).status).toBe(404);
+		it('rotate-secret refuses other merchants', async () => {
+			expect((await asUser(team.user).post(`${BASE}/endpoints/${foreign.id}/rotate-secret`)).status).toBe(404);
 		});
 	});
 });

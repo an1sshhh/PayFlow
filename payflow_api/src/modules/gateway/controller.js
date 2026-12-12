@@ -33,6 +33,15 @@ async function respond(res, resultPromise) {
 	return ApiResponse.fromResult(res, result);
 }
 
+/** GET /core/gateways/options */
+const listGatewayOptions = async (req, res, next) => {
+	try {
+		return await respond(res, service.listGatewayOptions());
+	} catch (error) {
+		return next(error);
+	}
+};
+
 /** GET /core/gateways */
 const listGateways = async (req, res, next) => {
 	try {
@@ -120,6 +129,7 @@ const listTransactions = async (req, res, next) => {
 
 module.exports = {
 	listGateways,
+	listGatewayOptions,
 	getGateway,
 	updateGateway,
 	runHealthCheck,

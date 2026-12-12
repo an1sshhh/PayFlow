@@ -654,7 +654,7 @@ describe('payments', () => {
 			});
 			await createPayment(team.merchant._id, { amount: 5000, gatewayCode: 'sim_alpha', method: 'upi' });
 			await createPayment(team.merchant._id, { amount: 9000, currency: 'USD', gatewayCode: 'sim_charlie' });
-			const client = asUser(team.analyst);
+			const client = asUser(team.user2);
 
 			const check = async (query, expected) => {
 				const res = await client.get(`/core/payments?${query}`);
@@ -679,7 +679,7 @@ describe('payments', () => {
 
 		it('returns the detail with attempts, events, refunds and the routing decision', async () => {
 			const created = await api().post('/api/v1/payments').send(CARD);
-			const res = await asUser(team.owner).get(`/core/payments/${created.body.data.id}`);
+			const res = await asUser(team.user).get(`/core/payments/${created.body.data.id}`);
 
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ id: created.body.data.id, status: 'CAPTURED', refunds: [] });
@@ -687,19 +687,19 @@ describe('payments', () => {
 			expect(res.body.data.events.map((event) => event.type)[0]).toBe(StepStatus.PAYMENT_CREATED);
 			expect(res.body.data.routing.candidates).toHaveLength(3);
 
-			const attempts = await asUser(team.owner).get(`/core/payments/${created.body.data.id}/attempts`);
+			const attempts = await asUser(team.user).get(`/core/payments/${created.body.data.id}/attempts`);
 			expect(attempts.body.data[0]).toMatchObject({ sequence: 1, gatewayCode: 'sim_bravo' });
-			const events = await asUser(team.owner).get(`/core/payments/${created.body.data.id}/events`);
+			const events = await asUser(team.user).get(`/core/payments/${created.body.data.id}/events`);
 			expect(events.body.data).toHaveLength(5);
 		});
 
 		it('creates a test payment from the panel (source panel, created by the user, activity logged)', async () => {
-			const res = await asUser(team.developer).post('/core/payments').set('Idempotency-Key', 'panel-1').send(CARD);
+			const res = await asUser(team.user2).post('/core/payments').set('Idempotency-Key', 'panel-1').send(CARD);
 			expect(res.status).toBe(201);
 			expect(res.body.data).toMatchObject({
 				status: 'CAPTURED',
 				source: 'panel',
-				createdBy: { type: 'user', id: team.developer._id },
+				createdBy: { type: 'user', id: team.user2._id },
 			});
 			const activity = await ActivityLog.findOne({ action: 'payment.created' }).lean();
 			expect(activity).toMatchObject({ resourceId: res.body.data.id, merchantId: team.merchant._id });
@@ -727,27 +727,24 @@ describe('payments', () => {
 			expect(scoped.body.pagination.totalItems).toBe(1);
 		});
 
-		it("refuses writes to an analyst and another merchant's payment to everybody", async () => {
+		it("refuses another merchant's payment to everybody", async () => {
 			const payment = await createPayment(team.merchant._id, { status: PaymentStatus.AUTHORIZED });
-			const denied = await asUser(team.analyst).post(`/core/payments/${payment._id}/capture`).send({});
-			expect(denied.status).toBe(403);
-			expect((await asUser(team.analyst).post('/core/payments').send(CARD)).status).toBe(403);
 
 			const other = await createMerchantWithTeam();
-			const foreign = await asUser(other.owner).get(`/core/payments/${payment._id}`);
+			const foreign = await asUser(other.user).get(`/core/payments/${payment._id}`);
 			expect(foreign.status).toBe(404);
-			const foreignCapture = await asUser(other.owner).post(`/core/payments/${payment._id}/capture`).send({});
+			const foreignCapture = await asUser(other.user).post(`/core/payments/${payment._id}/capture`).send({});
 			expect(foreignCapture.status).toBe(404);
-			const sneaky = await asUser(other.owner, { merchantId: team.merchant._id }).get(`/core/payments/${payment._id}`);
+			const sneaky = await asUser(other.user, { merchantId: team.merchant._id }).get(`/core/payments/${payment._id}`);
 			expect(sneaky.status).toBe(403);
-			expect((await asUser(team.owner).get('/core/payments/not-an-id')).status).toBe(400);
+			expect((await asUser(team.user).get('/core/payments/not-an-id')).status).toBe(400);
 		});
 
 		it('captures and cancels from the panel with activity entries', async () => {
 			const first = await createPayment(team.merchant._id, { status: PaymentStatus.AUTHORIZED });
 			const second = await createPayment(team.merchant._id, { status: PaymentStatus.AUTHORIZED });
-			expect((await asUser(team.owner).post(`/core/payments/${first._id}/capture`).send({})).status).toBe(200);
-			expect((await asUser(team.owner).post(`/core/payments/${second._id}/cancel`).send({})).status).toBe(200);
+			expect((await asUser(team.user).post(`/core/payments/${first._id}/capture`).send({})).status).toBe(200);
+			expect((await asUser(team.user).post(`/core/payments/${second._id}/cancel`).send({})).status).toBe(200);
 			const actions = (await ActivityLog.find({}).lean()).map((item) => item.action).sort();
 			expect(actions).toEqual(['payment.cancelled', 'payment.captured']);
 		});
@@ -763,14 +760,14 @@ describe('payments', () => {
 				gatewayRef: 'fake_sync',
 				amount: 500000,
 			});
-			const res = await asUser(team.developer).post(`/core/payments/${payment._id}/sync`).send();
+			const res = await asUser(team.user2).post(`/core/payments/${payment._id}/sync`).send();
 			expect(res.status).toBe(200);
 			expect(res.body.data.status).toBe('AUTHORIZED');
 			const synced = await PaymentEvent.findOne({ paymentId: payment._id, type: StepStatus.STATUS_SYNCED }).lean();
 			expect(synced.data).toMatchObject({ gatewayStatus: 'AUTHORIZED', changed: true });
 
 			const created = await createPayment(team.merchant._id, { status: PaymentStatus.CREATED, gatewayCode: null });
-			const refused = await asUser(team.developer).post(`/core/payments/${created._id}/sync`).send();
+			const refused = await asUser(team.user2).post(`/core/payments/${created._id}/sync`).send();
 			expect(refused.status).toBe(409);
 		});
 
@@ -785,7 +782,7 @@ describe('payments', () => {
 				retryable: false,
 				error: { code: 'INVALID_STATE', message: 'released without a capture' },
 			});
-			const res = await asUser(team.developer).post(`/core/payments/${payment._id}/sync`).send();
+			const res = await asUser(team.user2).post(`/core/payments/${payment._id}/sync`).send();
 			expect(res.status).toBe(200);
 			expect(res.body.data.status).toBe('CANCELLED');
 			expect(webhookTypes()).toEqual(['payment.cancelled']);

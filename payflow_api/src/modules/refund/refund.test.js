@@ -438,28 +438,27 @@ describe('refunds', () => {
 
 		it('serves the panel: list, detail with payment, refund from the panel with activity', async () => {
 			const payment = await createPayment(team.merchant._id);
-			const created = await asUser(team.developer)
+			const created = await asUser(team.user2)
 				.post(`/core/payments/${payment._id}/refunds`)
 				.set('Idempotency-Key', 'panel-refund-1')
 				.send({ amount: 5000, metadata: { ticket: 'T-1' } });
 			expect(created.status).toBe(201);
-			expect(created.body.data.createdBy).toEqual({ type: 'user', id: team.developer._id });
+			expect(created.body.data.createdBy).toEqual({ type: 'user', id: team.user2._id });
 			expect(await ActivityLog.countDocuments({ action: 'refund.created' })).toBe(1);
 
-			const list = await asUser(team.analyst).get('/core/refunds?gatewayCode=sim_bravo&status=PROCESSED');
+			const list = await asUser(team.user2).get('/core/refunds?gatewayCode=sim_bravo&status=PROCESSED');
 			expect(list.body.data).toHaveLength(1);
-			const detail = await asUser(team.analyst).get(`/core/refunds/${created.body.data.id}`);
+			const detail = await asUser(team.user2).get(`/core/refunds/${created.body.data.id}`);
 			expect(detail.body.data).toMatchObject({ id: created.body.data.id, payment: { id: payment._id } });
-			const ofPayment = await asUser(team.analyst).get(`/core/payments/${payment._id}/refunds`);
+			const ofPayment = await asUser(team.user2).get(`/core/payments/${payment._id}/refunds`);
 			expect(ofPayment.body.data).toHaveLength(1);
 
-			expect((await asUser(team.analyst).post(`/core/payments/${payment._id}/refunds`).send({})).status).toBe(403);
 			const other = await createMerchantWithTeam();
-			expect((await asUser(other.owner).get(`/core/refunds/${created.body.data.id}`)).status).toBe(404);
-			expect((await asUser(other.owner).get('/core/refunds')).body.data).toHaveLength(0);
+			expect((await asUser(other.user).get(`/core/refunds/${created.body.data.id}`)).status).toBe(404);
+			expect((await asUser(other.user).get('/core/refunds')).body.data).toHaveLength(0);
 			const admin = await createAdmin();
 			expect((await asUser(admin).get('/core/refunds')).body.data).toHaveLength(1);
-			expect((await asUser(team.owner).get('/core/refunds?sort=status')).status).toBe(400);
+			expect((await asUser(team.user).get('/core/refunds?sort=status')).status).toBe(400);
 		});
 	});
 });

@@ -2839,7 +2839,7 @@ Injected rows carry `anomaly`, which the acquirer sync leaves alone, so the next
 Conventions for this whole section:
 
 - Paths are complete (mount included). Routers declare them relative to their mount (section 1.1).
-- **Auth** column: `key` = API key (`validateMerchant`); `ALL` / `WRITE` / `MANAGE` / `ADMIN` = JWT + `requireRole(RoleSets.X)`; `public` = none. `+scope` = also `requireMerchantScope` (an admin must select a merchant with `X-Merchant-Id`, else `400 MERCHANT_REQUIRED`).
+- **Auth** column: `key` = API key (`validateMerchant`); `ALL` (super_admin, admin, merchant) / `STAFF` (super_admin, admin) / `SUPER` (super_admin) = JWT + `requireRole(RoleSets.X)`; `public` = none. `+scope` = also `requireMerchantScope` (staff must select a merchant with `X-Merchant-Id`, else `400 MERCHANT_REQUIRED`).
 - **Idem** = the route uses `idempotency()`.
 - Every endpoint can answer `400 VALIDATION_ERROR`, `401` (authentication), `403 FORBIDDEN` (role / other merchant), `429 RATE_LIMITED`, `500 INTERNAL_ERROR`; only the additional, endpoint-specific errors are listed.
 - A resource of another merchant is always `404 NOT_FOUND` (`details: { resource, id }`).
@@ -2874,13 +2874,13 @@ AuthSession:
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /core/merchants` | ADMIN | filters `status`, `q` (name, slug, contactEmail); sort `createdAt`, `name` | -> Merchant[] | |
-| `POST /core/merchants` | ADMIN | `{ name, contactEmail, legalName?, website?, businessType?, owner?: { email, name, password } }` | `201` -> Merchant (with `settings`) | `409 EMAIL_ALREADY_EXISTS`, `409 CONFLICT` (slug) |
+| `GET /core/merchants` | STAFF | filters `status`, `q` (name, slug, contactEmail); sort `createdAt`, `name` | -> Merchant[] | |
+| `POST /core/merchants` | STAFF | `{ name, contactEmail, legalName?, website?, businessType?, owner?: { email, name, password } }` | `201` -> Merchant (with `settings`) | `409 EMAIL_ALREADY_EXISTS`, `409 CONFLICT` (slug) |
 | `GET /core/merchants/:merchantId` | ALL, `scopeToMerchantParam` | - | -> Merchant (with `settings`) | `404` |
-| `PATCH /core/merchants/:merchantId` | MANAGE, `scopeToMerchantParam` | any of `{ name, legalName, website, businessType, contactEmail }` | -> Merchant | `404` |
-| `PATCH /core/merchants/:merchantId/status` | ADMIN | `{ status, reason? }` - `status` is `ACTIVE` or `SUSPENDED` | -> Merchant | `404` |
+| `PATCH /core/merchants/:merchantId` | STAFF, `scopeToMerchantParam` | any of `{ name, legalName, website, businessType, contactEmail }` | -> Merchant | `404` |
+| `PATCH /core/merchants/:merchantId/status` | STAFF | `{ status, reason? }` - `status` is `ACTIVE` or `SUSPENDED` | -> Merchant | `404` |
 | `GET /core/merchants/:merchantId/settings` | ALL, `scopeToMerchantParam` | - | -> MerchantSettings | `404` |
-| `PATCH /core/merchants/:merchantId/settings` | MANAGE, `scopeToMerchantParam` | partial MerchantSettings (below) | -> MerchantSettings | `404`, `422 UNPROCESSABLE` (inconsistent values) |
+| `PATCH /core/merchants/:merchantId/settings` | STAFF, `scopeToMerchantParam` | partial MerchantSettings (below) | -> MerchantSettings | `404`, `422 UNPROCESSABLE` (inconsistent values) |
 
 Settings body (every field optional; nested objects are merged field by field): `{ defaultCurrency, captureMode, routing: { defaultStrategy, weights: { successRate, cost, latency, priority }, enabledGateways: string[], fallbackEnabled, maxAttempts (1-3) }, limits: { minAmount, maxAmount }, pricing: { platformFeeBps, platformFeeFixed } }`. `pricing` may be changed by an admin only (`403` otherwise). Weights are integers 0-100 with a sum > 0. `enabledGateways` must be existing gateway codes (`[]` = all). `limits.minAmount <= limits.maxAmount`. Suspending a merchant makes its API keys and users fail authentication at once (`403 MERCHANT_SUSPENDED`).
 
@@ -2888,12 +2888,12 @@ Settings body (every field optional; nested objects are merged field by field): 
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /core/users` | MANAGE | filters `role`, `status`, `q` (name, email); sort `createdAt`, `name`, `email` | -> User[] | |
-| `POST /core/users` | MANAGE | `{ email, name, role, password, merchantId? }` | `201` -> User | `409 EMAIL_ALREADY_EXISTS`, `400 MERCHANT_REQUIRED` |
-| `GET /core/users/:userId` | MANAGE | - | -> User | `404` |
-| `PATCH /core/users/:userId` | MANAGE | any of `{ name, role, status }` | -> User | `404`, `409 LAST_OWNER`, `403` (own role / status; non-admin touching an admin) |
-| `POST /core/users/:userId/reset-password` | MANAGE | `{ newPassword }` | -> User | `404` |
-| `DELETE /core/users/:userId` | MANAGE | - | `200` -> `{ id }` | `404`, `409 LAST_OWNER`, `403` (self) |
+| `GET /core/users` | STAFF | filters `role`, `status`, `q` (name, email); sort `createdAt`, `name`, `email` | -> User[] | |
+| `POST /core/users` | STAFF | `{ email, name, role, password, merchantId? }` | `201` -> User | `409 EMAIL_ALREADY_EXISTS`, `400 MERCHANT_REQUIRED` |
+| `GET /core/users/:userId` | STAFF | - | -> User | `404` |
+| `PATCH /core/users/:userId` | STAFF | any of `{ name, role, status }` | -> User | `404`, `409 LAST_OWNER`, `403` (own role / status; non-admin touching an admin) |
+| `POST /core/users/:userId/reset-password` | STAFF | `{ newPassword }` | -> User | `404` |
+| `DELETE /core/users/:userId` | STAFF | - | `200` -> `{ id }` | `404`, `409 LAST_OWNER`, `403` (self) |
 
 An owner manages the users of their own merchant and may assign `owner`, `developer`, `analyst`. An admin manages everybody; creating a non-admin user requires `merchantId` in the body (or `X-Merchant-Id`); creating an `admin` requires an admin and no merchant. An unscoped admin's list shows all users (including admins). Changing `status` to `DISABLED`, a role change and a password reset `$inc tokenVersion`.
 
@@ -2901,10 +2901,10 @@ An owner manages the users of their own merchant and may assign `owner`, `develo
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /core/api-keys` | WRITE | filter `status`; sort `createdAt`, `name`, `lastUsedAt` | -> ApiKey[] | |
-| `POST /core/api-keys` | WRITE +scope | `{ name, expiresAt? }` | `201` -> ApiKey + `secret` | `422 API_KEY_LIMIT_REACHED` |
-| `POST /core/api-keys/:keyId/rotate` | WRITE | `{ expireOldInHours? }` (0-168, default 24) | `201` -> new ApiKey + `secret` | `404`, `409 CONFLICT` (key not active) |
-| `DELETE /core/api-keys/:keyId` | WRITE | - | `200` -> ApiKey (`REVOKED`) | `404` |
+| `GET /core/api-keys` | ALL | filter `status`; sort `createdAt`, `name`, `lastUsedAt` | -> ApiKey[] | |
+| `POST /core/api-keys` | ALL +scope | `{ name, expiresAt? }` | `201` -> ApiKey + `secret` | `422 API_KEY_LIMIT_REACHED` |
+| `POST /core/api-keys/:keyId/rotate` | ALL | `{ expireOldInHours? }` (0-168, default 24) | `201` -> new ApiKey + `secret` | `404`, `409 CONFLICT` (key not active) |
+| `DELETE /core/api-keys/:keyId` | ALL | - | `200` -> ApiKey (`REVOKED`) | `404` |
 
 `secret` (the full `pf_sk_...` value) appears **only** in the create and rotate responses; it cannot be retrieved later. At most `config.apiKeys.maxActivePerMerchant` (10) active keys per merchant. Rotate creates a new key (`rotatedFromId` = old id, same name) and sets the old key's `expiresAt = now + expireOldInHours` (0 = revoke now), so both work during the grace period. Revoke sets `status: REVOKED`, `revokedAt`, `revokedBy`; revoking twice is a no-op `200`.
 
@@ -2912,8 +2912,8 @@ An owner manages the users of their own merchant and may assign `owner`, `develo
 
 | Method + path | Auth | Request | Success |
 |---|---|---|---|
-| `GET /core/activity-logs` | MANAGE | filters `action` (csv), `resourceType`, `resourceId`, `actorId`, `q` (description); sort `createdAt` | -> ActivityLog[] |
-| `GET /core/activity-logs/:activityId` | MANAGE | - | -> ActivityLog (`404`) |
+| `GET /core/activity-logs` | STAFF | filters `action` (csv), `resourceType`, `resourceId`, `actorId`, `q` (description); sort `createdAt` | -> ActivityLog[] |
+| `GET /core/activity-logs/:activityId` | STAFF | - | -> ActivityLog (`404`) |
 
 Owners see the entries of their merchant; an unscoped admin sees everything, including entries without a merchant (gateway changes, settlements).
 
@@ -2923,14 +2923,15 @@ Gateways are platform-wide (not merchant-scoped). Everybody may read; only admin
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /core/gateways` | ALL | - (not paginated: `data` is the full array, ordered by `priority`) | -> Gateway[] | |
-| `GET /core/gateways/:gatewayCode` | ALL | - | -> Gateway | `404 GATEWAY_NOT_FOUND` |
-| `PATCH /core/gateways/:gatewayCode` | ADMIN | any of `{ name, description, enabled, priority, supportedMethods, supportedCurrencies, fees: { card, upi, netbanking, wallet }, limits: { minAmount, maxAmount } }` | -> Gateway | `404 GATEWAY_NOT_FOUND` |
-| `POST /core/gateways/:gatewayCode/health-check` | ADMIN | - | -> `{ gateway: Gateway, probe: { healthy, latencyMs, error } }` | `404` |
-| `POST /core/gateways/:gatewayCode/circuit/reset` | ADMIN | - | -> Gateway | `404` |
-| `GET /core/gateways/:gatewayCode/metrics` | ALL | `windowMinutes?` (5-1440, default 60), `method?` | -> GatewayMetrics | `404` |
-| `GET /core/gateways/:gatewayCode/downtimes` | ALL | filter `isOpen`; `from` / `to` on `startedAt`; sort `startedAt` | -> GatewayDowntime[] | `404` |
-| `GET /core/gateways/:gatewayCode/transactions` | ADMIN | filters `kind`, `status`, `paymentId`, `settled` (bool) | -> GatewayTransaction[] | `404` |
+| `GET /core/gateways/options` | ALL | - (not paginated, ordered by `priority`; registered before `/:gatewayCode`) | `200` -> `[ { code, name, enabled } ]` - exactly these three keys, for gateway pickers of every role | |
+| `GET /core/gateways` | STAFF | - (not paginated: `data` is the full array, ordered by `priority`) | -> Gateway[] | |
+| `GET /core/gateways/:gatewayCode` | STAFF | - | -> Gateway | `404 GATEWAY_NOT_FOUND` |
+| `PATCH /core/gateways/:gatewayCode` | SUPER | any of `{ name, description, enabled, priority, supportedMethods, supportedCurrencies, fees: { card, upi, netbanking, wallet }, limits: { minAmount, maxAmount } }` | -> Gateway | `404 GATEWAY_NOT_FOUND` |
+| `POST /core/gateways/:gatewayCode/health-check` | SUPER | - | -> `{ gateway: Gateway, probe: { healthy, latencyMs, error } }` | `404` |
+| `POST /core/gateways/:gatewayCode/circuit/reset` | SUPER | - | -> Gateway | `404` |
+| `GET /core/gateways/:gatewayCode/metrics` | STAFF | `windowMinutes?` (5-1440, default 60), `method?` | -> GatewayMetrics | `404` |
+| `GET /core/gateways/:gatewayCode/downtimes` | STAFF | filter `isOpen`; `from` / `to` on `startedAt`; sort `startedAt` | -> GatewayDowntime[] | `404` |
+| `GET /core/gateways/:gatewayCode/transactions` | STAFF | filters `kind`, `status`, `paymentId`, `settled` (bool) | -> GatewayTransaction[] | `404` |
 
 Validation: rates are numbers 0..1 and `pendingRate + timeoutRate <= 1`; `latencyMinMs <= latencyMaxMs` (0..60000); a fee is `{ percentBps: 0..10000, fixed: >= 0 }` or `null` (method not offered); `priority` integer >= 1; `limits.minAmount <= limits.maxAmount`. `fees` and `limits` merge per key. The manual health check runs the same probe as the job (section 12.2) and updates `health`. Every change writes an activity entry.
 
@@ -2950,13 +2951,13 @@ GatewayMetrics:
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /core/routing/rules` | ALL | filters `enabled`, `strategy`, `scope` (`merchant` / `global` / `all`, default `all`); sort `priority` (default, ascending), `createdAt`, `name` | -> RoutingRule[] | |
-| `POST /core/routing/rules` | WRITE | RoutingRuleInput | `201` -> RoutingRule | `422 INVALID_ROUTING_RULE` |
-| `GET /core/routing/rules/:ruleId` | ALL | - | -> RoutingRule | `404` |
-| `PATCH /core/routing/rules/:ruleId` | WRITE | partial RoutingRuleInput | -> RoutingRule | `404`, `422 INVALID_ROUTING_RULE` |
-| `DELETE /core/routing/rules/:ruleId` | WRITE | - | `200` -> `{ id }` | `404` |
-| `POST /core/routing/simulate` | ALL +scope | `{ amount, currency?, method, cardNetwork?, strategy?, preferredGateway?, excludeGateways? }` | `200` -> RoutingDecision (section 9.2) | |
-| `GET /core/routing/strategies` | ALL | - | `200` -> `[ { strategy, label, description } ]` (the four strategies, for form drop-downs) | |
+| `GET /core/routing/rules` | STAFF | filters `enabled`, `strategy`, `scope` (`merchant` / `global` / `all`, default `all`); sort `priority` (default, ascending), `createdAt`, `name` | -> RoutingRule[] | |
+| `POST /core/routing/rules` | STAFF | RoutingRuleInput | `201` -> RoutingRule | `422 INVALID_ROUTING_RULE` |
+| `GET /core/routing/rules/:ruleId` | STAFF | - | -> RoutingRule | `404` |
+| `PATCH /core/routing/rules/:ruleId` | STAFF | partial RoutingRuleInput | -> RoutingRule | `404`, `422 INVALID_ROUTING_RULE` |
+| `DELETE /core/routing/rules/:ruleId` | STAFF | - | `200` -> `{ id }` | `404` |
+| `POST /core/routing/simulate` | STAFF +scope | `{ amount, currency?, method, cardNetwork?, strategy?, preferredGateway?, excludeGateways? }` | `200` -> RoutingDecision (section 9.2) | |
+| `GET /core/routing/strategies` | STAFF | - | `200` -> `[ { strategy, label, description } ]` (the four strategies, for form drop-downs) | |
 
 RoutingRuleInput: `{ name (1-80), description?, enabled? (true), priority (integer 1-1000, lower = evaluated first), conditions?: { amountMin?, amountMax?, methods?: string[], currencies?: string[], cardNetworks?: string[] }, strategy, preferredGateways?: string[], forcedGateways?: string[], blockedGateways?: string[], weights?: { successRate, cost, latency, priority } }`.
 
@@ -2969,15 +2970,15 @@ RoutingRuleInput: `{ name (1-80), description?, enabled? (true), priority (integ
 | Method + path | Auth | Idem | Request | Success | Errors |
 |---|---|---|---|---|---|
 | `GET /core/payments` | ALL | | filters below | -> Payment[] | |
-| `POST /core/payments` | WRITE +scope | yes | CreatePaymentInput (section 13.15) | `201` -> Payment | as `POST /api/v1/payments` |
+| `POST /core/payments` | ALL +scope | yes | CreatePaymentInput (section 13.15) | `201` -> Payment | as `POST /api/v1/payments` |
 | `GET /core/payments/:paymentId` | ALL | | - | -> PaymentDetail | `404` |
 | `GET /core/payments/:paymentId/attempts` | ALL | | - (not paginated, by `sequence`) | -> PaymentAttempt[] | `404` |
 | `GET /core/payments/:paymentId/events` | ALL | | - (not paginated, oldest first) | -> PaymentEvent[] | `404` |
 | `GET /core/payments/:paymentId/refunds` | ALL | | - (not paginated, newest first) | -> Refund[] | `404` |
-| `POST /core/payments/:paymentId/capture` | WRITE | yes | `{ amount? }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE` (also `details.reason: AUTHORIZATION_RELEASED`: the payment is now `CANCELLED`), `409 RESOURCE_LOCKED`, `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR` |
-| `POST /core/payments/:paymentId/cancel` | WRITE | yes | `{ reason? }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED`, `502 GATEWAY_ERROR` |
-| `POST /core/payments/:paymentId/refunds` | WRITE | yes | `{ amount?, reason?, metadata?, simulate? }` | `201` -> Refund | `404`, `409 REFUND_NOT_ALLOWED`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE` |
-| `POST /core/payments/:paymentId/sync` | WRITE | | - | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED` |
+| `POST /core/payments/:paymentId/capture` | ALL | yes | `{ amount? }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE` (also `details.reason: AUTHORIZATION_RELEASED`: the payment is now `CANCELLED`), `409 RESOURCE_LOCKED`, `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR` |
+| `POST /core/payments/:paymentId/cancel` | ALL | yes | `{ reason? }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED`, `502 GATEWAY_ERROR` |
+| `POST /core/payments/:paymentId/refunds` | ALL | yes | `{ amount?, reason?, metadata?, simulate? }` | `201` -> Refund | `404`, `409 REFUND_NOT_ALLOWED`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE` |
+| `POST /core/payments/:paymentId/sync` | ALL | | - | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED` |
 
 List filters: `status` (csv of `PaymentStatus`), `method` (csv), `gatewayCode` (csv), `currency`, `source` (`api` / `panel`), `amountMin`, `amountMax`, `orderId`, `q` (exact payment id, exact `orderId`, exact `gatewayRef`, or a case-insensitive match on `customer.email`), `from` / `to`; sort `createdAt` (default `-createdAt`), `amount`, `status`. An unscoped admin lists all merchants' payments.
 
@@ -2998,16 +2999,16 @@ Refunds are created through the payment (`POST /core/payments/:paymentId/refunds
 |---|---|---|---|---|
 | `GET /core/webhooks/event-types` | ALL | - | `200` -> `[ { type, description } ]` (the subscribable types) | |
 | `GET /core/webhooks/endpoints` | ALL | filter `status`; sort `createdAt` | -> WebhookEndpoint[] | |
-| `POST /core/webhooks/endpoints` | WRITE +scope | `{ url, events: string[], description? }` | `201` -> WebhookEndpoint + `secret` | `422 WEBHOOK_ENDPOINT_LIMIT_REACHED` |
+| `POST /core/webhooks/endpoints` | ALL +scope | `{ url, events: string[], description? }` | `201` -> WebhookEndpoint + `secret` | `422 WEBHOOK_ENDPOINT_LIMIT_REACHED` |
 | `GET /core/webhooks/endpoints/:endpointId` | ALL | - | -> WebhookEndpoint | `404` |
-| `PATCH /core/webhooks/endpoints/:endpointId` | WRITE | any of `{ url, events, description, status }` | -> WebhookEndpoint | `404` |
-| `DELETE /core/webhooks/endpoints/:endpointId` | WRITE | - | `200` -> `{ id }` | `404` |
-| `POST /core/webhooks/endpoints/:endpointId/rotate-secret` | WRITE | - | `200` -> WebhookEndpoint + `secret` | `404` |
-| `POST /core/webhooks/endpoints/:endpointId/test` | WRITE | - | `201` -> WebhookDelivery | `404`, `409 CONFLICT` (endpoint disabled) |
+| `PATCH /core/webhooks/endpoints/:endpointId` | ALL | any of `{ url, events, description, status }` | -> WebhookEndpoint | `404` |
+| `DELETE /core/webhooks/endpoints/:endpointId` | ALL | - | `200` -> `{ id }` | `404` |
+| `POST /core/webhooks/endpoints/:endpointId/rotate-secret` | ALL | - | `200` -> WebhookEndpoint + `secret` | `404` |
+| `POST /core/webhooks/endpoints/:endpointId/test` | ALL | - | `201` -> WebhookDelivery | `404`, `409 CONFLICT` (endpoint disabled) |
 | `GET /core/webhooks/deliveries` | ALL | filters `status` (csv), `endpointId`, `eventType` (csv), `eventId`, `paymentId`, `refundId`, `isReplay`; sort `createdAt` | -> WebhookDelivery[] (without `attempts` and `payload`) | |
 | `GET /core/webhooks/deliveries/:deliveryId` | ALL | - | -> WebhookDelivery (with `attempts` and `payload`) | `404` |
-| `POST /core/webhooks/deliveries/:deliveryId/replay` | WRITE | - | `201` -> the new WebhookDelivery | `404`, `409 WEBHOOK_DELIVERY_NOT_REPLAYABLE` |
-| `GET /core/webhooks/inbound-events` | ADMIN | filters `gatewayCode`, `status`, `type`, `paymentId`; sort `receivedAt` (default `-receivedAt`) | -> InboundGatewayEvent[] | |
+| `POST /core/webhooks/deliveries/:deliveryId/replay` | ALL | - | `201` -> the new WebhookDelivery | `404`, `409 WEBHOOK_DELIVERY_NOT_REPLAYABLE` |
+| `GET /core/webhooks/inbound-events` | STAFF | filters `gatewayCode`, `status`, `type`, `paymentId`; sort `receivedAt` (default `-receivedAt`) | -> InboundGatewayEvent[] | |
 
 `events`: at least one entry, each a `SubscribableWebhookEventTypes` value or `"*"`. `secret` (`whsec_...`) is returned only by create and rotate-secret; other responses carry `secretLast4`. At most `config.webhooks.maxEndpointsPerMerchant` (10) endpoints per merchant. `status` is `ENABLED` or `DISABLED`. Deleting an endpoint keeps its deliveries (history); their pending jobs end as `FAILED`.
 
@@ -3023,7 +3024,7 @@ Read-only. Merchant users see their own `MERCHANT_PAYABLE` accounts and the tran
 | `GET /core/ledger/transactions` | ALL | filters `type` (csv), `paymentId`, `refundId`, `settlementId`, `gatewayCode`, `currency`, `from` / `to` on `postedAt`; sort `postedAt` (default `-postedAt`), `totalAmount` | -> LedgerTransaction[] |
 | `GET /core/ledger/transactions/:transactionId` | ALL | - | -> LedgerTransaction (`404`) |
 | `GET /core/ledger/balance` | ALL +scope | `currency?` (default INR) | `200` -> MerchantBalance (section 9.4) |
-| `GET /core/ledger/trial-balance` | ADMIN | `currency?` (default INR) | `200` -> TrialBalance |
+| `GET /core/ledger/trial-balance` | STAFF | `currency?` (default INR) | `200` -> TrialBalance |
 
 LedgerEntry = one line of a transaction seen from the account: `{ "transactionId": "ltx_...", "type": "PAYMENT_CAPTURE", "direction": "CREDIT", "amount": 500000, "currency": "INR", "description": "...", "paymentId": "pay_...", "refundId": null, "settlementId": null, "postedAt": "..." }`, newest first.
 
@@ -3033,11 +3034,11 @@ TrialBalance: `{ "currency": "INR", "totalDebits": 1011250, "totalCredits": 1011
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `GET /core/settlements` | ADMIN | filters `gatewayCode`, `status`, `currency`, `from` / `to`; sort `createdAt`, `netAmount` | -> Settlement[] | |
-| `POST /core/settlements/generate` | ADMIN | `{ gatewayCode, currency?, periodEnd? }` | `201` -> Settlement | `404 GATEWAY_NOT_FOUND`, `409 RESOURCE_LOCKED`, `422 NOTHING_TO_SETTLE` |
-| `GET /core/settlements/pending` | ADMIN | `currency?` | `200` -> `[ { gatewayCode, currency, paymentCount, refundCount, grossAmount, feeAmount, refundAmount, netAmount } ]` (what a generation would settle now, per gateway) | |
-| `GET /core/settlements/:settlementId` | ADMIN | - | -> Settlement | `404` |
-| `GET /core/settlements/:settlementId/items` | ADMIN | filter `kind`; sort `occurredAt` | -> SettlementItem[] | `404` |
+| `GET /core/settlements` | STAFF | filters `gatewayCode`, `status`, `currency`, `from` / `to`; sort `createdAt`, `netAmount` | -> Settlement[] | |
+| `POST /core/settlements/generate` | SUPER | `{ gatewayCode, currency?, periodEnd? }` | `201` -> Settlement | `404 GATEWAY_NOT_FOUND`, `409 RESOURCE_LOCKED`, `422 NOTHING_TO_SETTLE` |
+| `GET /core/settlements/pending` | STAFF | `currency?` | `200` -> `[ { gatewayCode, currency, paymentCount, refundCount, grossAmount, feeAmount, refundAmount, netAmount } ]` (what a generation would settle now, per gateway) | |
+| `GET /core/settlements/:settlementId` | STAFF | - | -> Settlement | `404` |
+| `GET /core/settlements/:settlementId/items` | STAFF | filter `kind`; sort `occurredAt` | -> SettlementItem[] | `404` |
 
 Rules: section 12.5.
 
@@ -3045,14 +3046,14 @@ Rules: section 12.5.
 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
-| `POST /core/reconciliation/run` | ADMIN | `{ gatewayCodes?: string[], periodStart?, periodEnd?, syncFirst? (true) }` | `202` -> ReconciliationReport (`QUEUED`) | `409 RECONCILIATION_IN_PROGRESS`, `404 GATEWAY_NOT_FOUND` |
-| `POST /core/reconciliation/sync` | ADMIN | `{ gatewayCodes?: string[], periodStart?, periodEnd? }` (defaults: every gateway, last 24 h, max 31 days) | `200` -> `{ periodStart, periodEnd, results: [ { gatewayCode, status: SYNCED \| SKIPPED \| FAILED, payments?, refunds?, requests?, reason? } ] }` | `404 GATEWAY_NOT_FOUND`, `400` |
-| `GET /core/reconciliation/reports` | ADMIN | filters `status`, `gatewayCode`; sort `createdAt` | -> ReconciliationReport[] |  |
-| `GET /core/reconciliation/reports/:reportId` | ADMIN | - | -> ReconciliationReport | `404` |
-| `GET /core/reconciliation/reports/:reportId/discrepancies` | ADMIN | filters `type` (csv), `severity` (csv), `status` (csv), `gatewayCode`; sort `createdAt`, `differenceAmount` | -> Discrepancy[] | `404` |
-| `GET /core/reconciliation/discrepancies` | ADMIN | same filters + `reportId`, `paymentId` | -> Discrepancy[] | |
-| `PATCH /core/reconciliation/discrepancies/:discrepancyId` | ADMIN | `{ status, resolutionNote? }` - `status` is `RESOLVED`, `IGNORED` or `OPEN` | -> Discrepancy | `404` |
-| `POST /core/reconciliation/inject-discrepancy` | ADMIN, not in production | `{ type, paymentId?, delta? }` | `201` -> GatewayTransaction | `404` (payment has no gateway transaction; route absent in production), `422 UNPROCESSABLE` |
+| `POST /core/reconciliation/run` | SUPER | `{ gatewayCodes?: string[], periodStart?, periodEnd?, syncFirst? (true) }` | `202` -> ReconciliationReport (`QUEUED`) | `409 RECONCILIATION_IN_PROGRESS`, `404 GATEWAY_NOT_FOUND` |
+| `POST /core/reconciliation/sync` | SUPER | `{ gatewayCodes?: string[], periodStart?, periodEnd? }` (defaults: every gateway, last 24 h, max 31 days) | `200` -> `{ periodStart, periodEnd, results: [ { gatewayCode, status: SYNCED \| SKIPPED \| FAILED, payments?, refunds?, requests?, reason? } ] }` | `404 GATEWAY_NOT_FOUND`, `400` |
+| `GET /core/reconciliation/reports` | STAFF | filters `status`, `gatewayCode`; sort `createdAt` | -> ReconciliationReport[] |  |
+| `GET /core/reconciliation/reports/:reportId` | STAFF | - | -> ReconciliationReport | `404` |
+| `GET /core/reconciliation/reports/:reportId/discrepancies` | STAFF | filters `type` (csv), `severity` (csv), `status` (csv), `gatewayCode`; sort `createdAt`, `differenceAmount` | -> Discrepancy[] | `404` |
+| `GET /core/reconciliation/discrepancies` | STAFF | same filters + `reportId`, `paymentId` | -> Discrepancy[] | |
+| `PATCH /core/reconciliation/discrepancies/:discrepancyId` | SUPER | `{ status, resolutionNote? }` - `status` is `RESOLVED`, `IGNORED` or `OPEN` | -> Discrepancy | `404` |
+| `POST /core/reconciliation/inject-discrepancy` | SUPER, not in production | `{ type, paymentId?, delta? }` | `201` -> GatewayTransaction | `404` (payment has no gateway transaction; route absent in production), `422 UNPROCESSABLE` |
 
 `periodStart < periodEnd`, period at most 31 days. `paymentId` is required for every injection type except `MISSING_INTERNAL`; the payment must be captured. The panel polls `GET .../reports/:reportId` while `status` is `QUEUED` or `RUNNING`. Rules: section 12.6.
 
@@ -3067,7 +3068,7 @@ All endpoints are merchant-scoped (an unscoped admin gets platform-wide numbers)
 | `GET /core/dashboard/gateways` | ALL | - | `[ { gatewayCode, name, healthStatus, circuitState, payments, captured, failed, successRate, capturedAmount, avgLatencyMs, fallbackWins } ]` |
 | `GET /core/dashboard/methods` | ALL | - | `[ { method, payments, captured, successRate, capturedAmount } ]` |
 | `GET /core/dashboard/failures` | ALL | - | `[ { code, count, share } ]` - failed payments by `failure.code`, most frequent first |
-| `GET /core/dashboard/system` | ADMIN | - | `{ jobs: queue.stats(), webhooks: { pending, retrying, failedLast24h }, openDiscrepancies, gatewaysDown: string[] }` |
+| `GET /core/dashboard/system` | STAFF | - | `{ jobs: queue.stats(), webhooks: { pending, retrying, failedLast24h }, openDiscrepancies, gatewaysDown: string[] }` |
 
 DashboardOverview:
 

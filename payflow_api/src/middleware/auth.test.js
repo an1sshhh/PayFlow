@@ -16,6 +16,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	createAdmin,
+	createSuperAdmin,
 	createApiKey,
 	createMerchant,
 	createMerchantWithTeam,
@@ -48,9 +49,9 @@ function buildApp() {
 	app.get('/api/whoami', validateMerchant, echo);
 
 	app.get('/core/whoami', authenticate, requireRole(...RoleSets.ALL), echo);
-	app.post('/core/manage', authenticate, requireRole(Roles.ADMIN, Roles.OWNER), echo);
-	app.post('/core/write', authenticate, requireRole(RoleSets.WRITE), requireMerchantScope, echo);
-	app.get('/core/admin', authenticate, requireRole(Roles.ADMIN), echo);
+	app.post('/core/manage', authenticate, requireRole(RoleSets.STAFF), echo);
+	app.post('/core/write', authenticate, requireRole(RoleSets.ALL), requireMerchantScope, echo);
+	app.get('/core/super', authenticate, requireRole(RoleSets.SUPER), echo);
 	app.get(
 		'/core/merchants/:merchantId/settings',
 		authenticate,
@@ -71,32 +72,44 @@ describe('authentication and access control middleware', () => {
 	let team;
 	let other;
 	let admin;
+	let superAdmin;
 
 	beforeEach(async () => {
 		await clearTestDb();
-		[team, other, admin] = await Promise.all([createMerchantWithTeam(), createMerchantWithTeam(), createAdmin()]);
+		[team, other, admin, superAdmin] = await Promise.all([
+			createMerchantWithTeam(),
+			createMerchantWithTeam(),
+			createAdmin(),
+			createSuperAdmin(),
+		]);
 	});
 
 	describe('authenticate (panel JWT)', () => {
 		it('accepts a valid access token and attaches user, actor and merchant scope', async () => {
-			const res = await request(app).get('/core/whoami').set('Authorization', bearer(team.owner));
+			const res = await request(app).get('/core/whoami').set('Authorization', bearer(team.user));
 
 			expect(res.status).toBe(200);
 			expect(res.body.data.user).toEqual({
-				id: team.owner._id,
-				email: team.owner.email,
-				name: team.owner.name,
-				role: 'owner',
+				id: team.user._id,
+				email: team.user.email,
+				name: team.user.name,
+				role: 'merchant',
 				merchantId: team.merchant._id,
 				status: 'ACTIVE',
 			});
-			expect(res.body.data.actor).toEqual({ type: 'user', id: team.owner._id, email: team.owner.email, role: 'owner' });
+			expect(res.body.data.actor).toEqual({
+				type: 'user',
+				id: team.user._id,
+				email: team.user.email,
+				role: 'merchant',
+			});
 			expect(res.body.data.merchantId).toBe(team.merchant._id);
 			expect(res.body.data.filter).toEqual({ merchantId: team.merchant._id });
 			expect(res.body.data.ctx).toMatchObject({
 				merchantId: team.merchant._id,
-				role: 'owner',
-				isAdmin: false,
+				role: 'merchant',
+				isStaff: false,
+				isSuperAdmin: false,
 				source: 'panel',
 				idempotencyKey: null,
 			});
@@ -126,7 +139,7 @@ describe('authentication and access control middleware', () => {
 				issuer: config.jwt.issuer,
 				subject: admin._id,
 			});
-			const tokens = ['garbage', forged, wrongIssuer, unsigned, signRefreshToken(team.owner)];
+			const tokens = ['garbage', forged, wrongIssuer, unsigned, signRefreshToken(team.user)];
 
 			for (const token of tokens) {
 				const res = await request(app).get('/core/whoami').set('Authorization', `Bearer ${token}`);
@@ -137,9 +150,9 @@ describe('authentication and access control middleware', () => {
 
 		it('rejects an expired token with 401 TOKEN_EXPIRED', async () => {
 			const expired = jwt.sign(
-				{ role: 'owner', merchantId: team.merchant._id, tv: 0, type: 'access' },
+				{ role: 'merchant', merchantId: team.merchant._id, tv: 0, type: 'access' },
 				config.jwt.accessSecret,
-				{ issuer: config.jwt.issuer, subject: team.owner._id, expiresIn: -10 }
+				{ issuer: config.jwt.issuer, subject: team.user._id, expiresIn: -10 }
 			);
 			const res = await request(app).get('/core/whoami').set('Authorization', `Bearer ${expired}`);
 			expect(res.status).toBe(401);
@@ -147,8 +160,8 @@ describe('authentication and access control middleware', () => {
 		});
 
 		it('rejects a token issued before the user tokenVersion changed (logout / password change)', async () => {
-			const token = bearer(team.owner);
-			await User.updateOne({ _id: team.owner._id }, { $inc: { tokenVersion: 1 } });
+			const token = bearer(team.user);
+			await User.updateOne({ _id: team.user._id }, { $inc: { tokenVersion: 1 } });
 
 			const res = await request(app).get('/core/whoami').set('Authorization', token);
 			expect(res.status).toBe(401);
@@ -156,16 +169,16 @@ describe('authentication and access control middleware', () => {
 		});
 
 		it('rejects a token of a deleted user', async () => {
-			const token = bearer(team.analyst);
-			await User.deleteOne({ _id: team.analyst._id });
+			const token = bearer(team.user2);
+			await User.deleteOne({ _id: team.user2._id });
 			const res = await request(app).get('/core/whoami').set('Authorization', token);
 			expect(res.status).toBe(401);
 			expect(res.body.error.code).toBe('INVALID_TOKEN');
 		});
 
 		it('rejects a disabled user with 403 USER_DISABLED', async () => {
-			await User.updateOne({ _id: team.developer._id }, { $set: { status: UserStatus.DISABLED } });
-			const res = await request(app).get('/core/whoami').set('Authorization', bearer(team.developer));
+			await User.updateOne({ _id: team.user2._id }, { $set: { status: UserStatus.DISABLED } });
+			const res = await request(app).get('/core/whoami').set('Authorization', bearer(team.user2));
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('USER_DISABLED');
 		});
@@ -173,7 +186,7 @@ describe('authentication and access control middleware', () => {
 		it('rejects users of a suspended merchant with 403 MERCHANT_SUSPENDED, but not admins', async () => {
 			await Merchant.updateOne({ _id: team.merchant._id }, { $set: { status: MerchantStatus.SUSPENDED } });
 
-			const res = await request(app).get('/core/whoami').set('Authorization', bearer(team.owner));
+			const res = await request(app).get('/core/whoami').set('Authorization', bearer(team.user));
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('MERCHANT_SUSPENDED');
 
@@ -185,11 +198,12 @@ describe('authentication and access control middleware', () => {
 		});
 
 		it('uses role and merchant from the database, not from the token claims', async () => {
-			// The token says "owner"; the user was demoted to analyst afterwards.
-			const token = bearer(team.owner);
-			await User.updateOne({ _id: team.owner._id }, { $set: { role: Roles.ANALYST } });
+			// The token says "super_admin"; the user was demoted to admin afterwards.
+			const superAdmin = await createSuperAdmin();
+			const token = bearer(superAdmin);
+			await User.updateOne({ _id: superAdmin._id }, { $set: { role: Roles.ADMIN } });
 
-			const res = await request(app).post('/core/manage').set('Authorization', token);
+			const res = await request(app).get('/core/super').set('Authorization', token);
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('FORBIDDEN');
 		});
@@ -203,18 +217,19 @@ describe('authentication and access control middleware', () => {
 
 	describe('requireRole and merchant scoping', () => {
 		it('allows listed roles and denies the others with 403 FORBIDDEN', async () => {
-			expect((await request(app).post('/core/manage').set('Authorization', bearer(team.owner))).status).toBe(200);
 			expect((await request(app).post('/core/manage').set('Authorization', bearer(admin))).status).toBe(200);
+			expect((await request(app).post('/core/manage').set('Authorization', bearer(superAdmin))).status).toBe(200);
 
-			for (const user of [team.developer, team.analyst]) {
+			for (const user of [team.user, team.user2]) {
 				const res = await request(app).post('/core/manage').set('Authorization', bearer(user));
 				expect(res.status).toBe(403);
 				expect(res.body.error).toMatchObject({ code: 'FORBIDDEN', type: 'FORBIDDEN' });
 			}
 
-			expect((await request(app).post('/core/write').set('Authorization', bearer(team.developer))).status).toBe(200);
-			expect((await request(app).post('/core/write').set('Authorization', bearer(team.analyst))).status).toBe(403);
-			expect((await request(app).get('/core/admin').set('Authorization', bearer(team.owner))).status).toBe(403);
+			expect((await request(app).post('/core/write').set('Authorization', bearer(team.user2))).status).toBe(200);
+			expect((await request(app).get('/core/super').set('Authorization', bearer(superAdmin))).status).toBe(200);
+			expect((await request(app).get('/core/super').set('Authorization', bearer(admin))).status).toBe(403);
+			expect((await request(app).get('/core/super').set('Authorization', bearer(team.user))).status).toBe(403);
 		});
 
 		it('answers 401 when used without authenticate', async () => {
@@ -225,20 +240,20 @@ describe('authentication and access control middleware', () => {
 		it('forbids a merchant user from naming another merchant by header or query', async () => {
 			const byHeader = await request(app)
 				.get('/core/whoami')
-				.set('Authorization', bearer(team.owner))
+				.set('Authorization', bearer(team.user))
 				.set('X-Merchant-Id', other.merchant._id);
 			expect(byHeader.status).toBe(403);
 			expect(byHeader.body.error.code).toBe('FORBIDDEN');
 
 			const byQuery = await request(app)
 				.get(`/core/whoami?merchantId=${other.merchant._id}`)
-				.set('Authorization', bearer(team.analyst));
+				.set('Authorization', bearer(team.user2));
 			expect(byQuery.status).toBe(403);
 
 			// Naming their own merchant is fine.
 			const own = await request(app)
 				.get(`/core/whoami?merchantId=${team.merchant._id}`)
-				.set('Authorization', bearer(team.analyst));
+				.set('Authorization', bearer(team.user2));
 			expect(own.status).toBe(200);
 			expect(own.body.data.merchantId).toBe(team.merchant._id);
 		});
@@ -248,7 +263,7 @@ describe('authentication and access control middleware', () => {
 			expect(all.status).toBe(200);
 			expect(all.body.data.merchantId).toBeNull();
 			expect(all.body.data.filter).toEqual({});
-			expect(all.body.data.ctx).toMatchObject({ isAdmin: true, role: 'admin', merchantId: null });
+			expect(all.body.data.ctx).toMatchObject({ isStaff: true, isSuperAdmin: false, role: 'admin', merchantId: null });
 
 			const byHeader = await request(app)
 				.get('/core/whoami')
@@ -263,10 +278,10 @@ describe('authentication and access control middleware', () => {
 			expect(byQuery.body.data.merchantId).toBe(team.merchant._id);
 		});
 
-		it('answers 404 MERCHANT_NOT_FOUND when an admin names an unknown merchant', async () => {
+		it('answers 404 MERCHANT_NOT_FOUND when staff name an unknown merchant', async () => {
 			const res = await request(app)
 				.get('/core/whoami')
-				.set('Authorization', bearer(admin))
+				.set('Authorization', bearer(superAdmin))
 				.set('X-Merchant-Id', 'mer_doesnotexist');
 			expect(res.status).toBe(404);
 			expect(res.body.error.code).toBe('MERCHANT_NOT_FOUND');
@@ -283,19 +298,19 @@ describe('authentication and access control middleware', () => {
 				.set('X-Merchant-Id', team.merchant._id);
 			expect(scoped.status).toBe(200);
 
-			expect((await request(app).post('/core/write').set('Authorization', bearer(team.owner))).status).toBe(200);
+			expect((await request(app).post('/core/write').set('Authorization', bearer(team.user))).status).toBe(200);
 		});
 
 		it('scopeToMerchantParam: the path merchant is the scope; other merchants are forbidden to non-admins', async () => {
 			const own = await request(app)
 				.get(`/core/merchants/${team.merchant._id}/settings`)
-				.set('Authorization', bearer(team.owner));
+				.set('Authorization', bearer(team.user));
 			expect(own.status).toBe(200);
 			expect(own.body.data.merchantId).toBe(team.merchant._id);
 
 			const foreign = await request(app)
 				.get(`/core/merchants/${other.merchant._id}/settings`)
-				.set('Authorization', bearer(team.owner));
+				.set('Authorization', bearer(team.user));
 			expect(foreign.status).toBe(403);
 
 			const asAdmin = await request(app)
@@ -328,7 +343,7 @@ describe('authentication and access control middleware', () => {
 				prefix: team.apiKey.prefix,
 			});
 			expect(res.body.data.user).toBeNull();
-			expect(res.body.data.ctx).toMatchObject({ source: 'api', role: null, isAdmin: false });
+			expect(res.body.data.ctx).toMatchObject({ source: 'api', role: null, isStaff: false });
 			// Nothing secret leaks into the request context.
 			expect(JSON.stringify(res.body)).not.toContain(team.apiKeySecret);
 		});
@@ -361,7 +376,7 @@ describe('authentication and access control middleware', () => {
 
 		it('rejects unknown and malformed keys with 401 INVALID_API_KEY', async () => {
 			const unknown = `pf_sk_${'A'.repeat(40)}`;
-			for (const key of [unknown, 'pf_sk_short', 'not-a-key', bearer(team.owner).slice(7)]) {
+			for (const key of [unknown, 'pf_sk_short', 'not-a-key', bearer(team.user).slice(7)]) {
 				const res = await request(app).get('/api/whoami').set('X-API-Key', key);
 				expect(res.status).toBe(401);
 				expect(res.body.error.code).toBe('INVALID_API_KEY');

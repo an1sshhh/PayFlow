@@ -80,8 +80,8 @@ describe('webhook delivery engine', () => {
 	});
 
 	/** Creates an endpoint through the API (so the secret is generated server-side). */
-	async function createEndpoint(url, events = ['*'], owner = team.owner) {
-		const res = await asUser(owner).post(`${BASE}/endpoints`).send({ url, events });
+	async function createEndpoint(url, events = ['*'], caller = team.user) {
+		const res = await asUser(caller).post(`${BASE}/endpoints`).send({ url, events });
 		expect(res.status).toBe(201);
 		return res.body.data;
 	}
@@ -102,7 +102,7 @@ describe('webhook delivery engine', () => {
 			await createEndpoint(receiver.url, ['refund.processed']);
 			const disabled = await createEndpoint(receiver.url, ['*']);
 			await WebhookEndpoint.updateOne({ _id: disabled.id }, { $set: { status: 'DISABLED' } });
-			await createEndpoint(receiver.url, ['*'], otherTeam.owner);
+			await createEndpoint(receiver.url, ['*'], otherTeam.user);
 
 			const result = await webhookService.dispatchEvent(paymentEvent());
 
@@ -402,7 +402,7 @@ describe('webhook delivery engine', () => {
 				return { status: 200 };
 			});
 			const endpoint = await createEndpoint(receiver.url);
-			const rotated = (await asUser(team.owner).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`)).body.data;
+			const rotated = (await asUser(team.user).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`)).body.data;
 			const { data } = await webhookService.dispatchEvent(paymentEvent());
 			await deliverUntilFinal(data.deliveryIds[0]);
 
@@ -418,8 +418,8 @@ describe('webhook delivery engine', () => {
 			const deleted = await createEndpoint(receiver.url);
 			const { data } = await webhookService.dispatchEvent(paymentEvent());
 
-			await asUser(team.owner).patch(`${BASE}/endpoints/${disabled.id}`).send({ status: 'DISABLED' });
-			await asUser(team.owner).delete(`${BASE}/endpoints/${deleted.id}`);
+			await asUser(team.user).patch(`${BASE}/endpoints/${disabled.id}`).send({ status: 'DISABLED' });
+			await asUser(team.user).delete(`${BASE}/endpoints/${deleted.id}`);
 			await queue.runUntilIdle(RUN);
 
 			const deliveries = await WebhookDelivery.find({ _id: { $in: data.deliveryIds } }).lean();
@@ -550,7 +550,7 @@ describe('webhook delivery engine', () => {
 			const { data } = await webhookService.dispatchEvent(paymentEvent());
 			const original = await deliverUntilFinal(data.deliveryIds[0]);
 
-			const res = await asUser(team.developer).post(`${BASE}/deliveries/${original._id}/replay`);
+			const res = await asUser(team.user2).post(`${BASE}/deliveries/${original._id}/replay`);
 			expect(res.status).toBe(201);
 			const replay = res.body.data;
 			expect(replay).toMatchObject({
@@ -574,22 +574,21 @@ describe('webhook delivery engine', () => {
 
 			// The original is untouched; a second replay is allowed too.
 			expect((await WebhookDelivery.findById(original._id).lean()).attempts).toHaveLength(1);
-			expect((await asUser(team.owner).post(`${BASE}/deliveries/${original._id}/replay`)).status).toBe(201);
+			expect((await asUser(team.user).post(`${BASE}/deliveries/${original._id}/replay`)).status).toBe(201);
 		});
 
-		it('refuses to replay an unfinished delivery, analysts and other merchants', async () => {
+		it('refuses to replay an unfinished delivery and other merchants', async () => {
 			await createEndpoint('http://127.0.0.1:9/a');
 			const { data } = await webhookService.dispatchEvent(paymentEvent());
 			const deliveryId = data.deliveryIds[0];
 
-			const pending = await asUser(team.owner).post(`${BASE}/deliveries/${deliveryId}/replay`);
+			const pending = await asUser(team.user).post(`${BASE}/deliveries/${deliveryId}/replay`);
 			expect(pending.status).toBe(409);
 			expect(pending.body.error.code).toBe('WEBHOOK_DELIVERY_NOT_REPLAYABLE');
 
 			await WebhookDelivery.updateOne({ _id: deliveryId }, { $set: { status: 'FAILED' } });
-			expect((await asUser(team.analyst).post(`${BASE}/deliveries/${deliveryId}/replay`)).status).toBe(403);
-			expect((await asUser(otherTeam.owner).post(`${BASE}/deliveries/${deliveryId}/replay`)).status).toBe(404);
-			expect((await asUser(team.owner).post(`${BASE}/deliveries/whd_doesnotexist0000001/replay`)).status).toBe(404);
+			expect((await asUser(otherTeam.user).post(`${BASE}/deliveries/${deliveryId}/replay`)).status).toBe(404);
+			expect((await asUser(team.user).post(`${BASE}/deliveries/whd_doesnotexist0000001/replay`)).status).toBe(404);
 		});
 
 		it('send-test queues a webhook.test event for one endpoint regardless of its subscriptions', async () => {
@@ -597,7 +596,7 @@ describe('webhook delivery engine', () => {
 			const endpoint = await createEndpoint(receiver.url, ['refund.failed']);
 			await createEndpoint(receiver.url, ['*']);
 
-			const res = await asUser(team.developer).post(`${BASE}/endpoints/${endpoint.id}/test`);
+			const res = await asUser(team.user2).post(`${BASE}/endpoints/${endpoint.id}/test`);
 			expect(res.status).toBe(201);
 			expect(res.body.data).toMatchObject({
 				endpointId: endpoint.id,
@@ -618,13 +617,12 @@ describe('webhook delivery engine', () => {
 			).toBe(true);
 		});
 
-		it('send-test refuses a disabled endpoint, analysts and other merchants', async () => {
+		it('send-test refuses a disabled endpoint and other merchants', async () => {
 			const endpoint = await createEndpoint('http://127.0.0.1:9/a');
-			expect((await asUser(team.analyst).post(`${BASE}/endpoints/${endpoint.id}/test`)).status).toBe(403);
-			expect((await asUser(otherTeam.owner).post(`${BASE}/endpoints/${endpoint.id}/test`)).status).toBe(404);
+			expect((await asUser(otherTeam.user).post(`${BASE}/endpoints/${endpoint.id}/test`)).status).toBe(404);
 
-			await asUser(team.owner).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'DISABLED' });
-			const disabled = await asUser(team.owner).post(`${BASE}/endpoints/${endpoint.id}/test`);
+			await asUser(team.user).patch(`${BASE}/endpoints/${endpoint.id}`).send({ status: 'DISABLED' });
+			const disabled = await asUser(team.user).post(`${BASE}/endpoints/${endpoint.id}/test`);
 			expect(disabled.status).toBe(409);
 			expect(disabled.body.error.code).toBe('CONFLICT');
 		});
@@ -638,7 +636,7 @@ describe('webhook delivery engine', () => {
 		beforeEach(async () => {
 			endpointA = await createEndpoint('http://127.0.0.1:9/a');
 			await createEndpoint('http://127.0.0.1:9/b', ['refund.processed']);
-			await createEndpoint('http://127.0.0.1:9/c', ['*'], otherTeam.owner);
+			await createEndpoint('http://127.0.0.1:9/c', ['*'], otherTeam.user);
 			captured = await webhookService.dispatchEvent(paymentEvent());
 			refunded = await webhookService.dispatchEvent(
 				paymentEvent({
@@ -652,7 +650,7 @@ describe('webhook delivery engine', () => {
 		});
 
 		it('lists the merchant deliveries without attempts and payload', async () => {
-			const res = await asUser(team.analyst).get(`${BASE}/deliveries`);
+			const res = await asUser(team.user2).get(`${BASE}/deliveries`);
 			expect(res.status).toBe(200);
 			expect(res.body.pagination.totalItems).toBe(3);
 			for (const item of res.body.data) {
@@ -663,7 +661,7 @@ describe('webhook delivery engine', () => {
 		});
 
 		it('filters by status, eventType, endpointId, eventId, paymentId, refundId and isReplay', async () => {
-			const get = async (query) => (await asUser(team.owner).get(`${BASE}/deliveries?${query}`)).body;
+			const get = async (query) => (await asUser(team.user).get(`${BASE}/deliveries?${query}`)).body;
 
 			expect((await get('status=FAILED')).data.map((item) => item.id)).toEqual([captured.data.deliveryIds[0]]);
 			expect((await get('status=PENDING,FAILED')).data).toHaveLength(3);
@@ -681,21 +679,21 @@ describe('webhook delivery engine', () => {
 				totalItems: 3,
 			});
 
-			const badStatus = await asUser(team.owner).get(`${BASE}/deliveries?status=LOST`);
+			const badStatus = await asUser(team.user).get(`${BASE}/deliveries?status=LOST`);
 			expect(badStatus.status).toBe(400);
-			const badSort = await asUser(team.owner).get(`${BASE}/deliveries?sort=url`);
+			const badSort = await asUser(team.user).get(`${BASE}/deliveries?sort=url`);
 			expect(badSort.status).toBe(400);
 		});
 
 		it('GET /deliveries/:id returns the attempts and payload; another merchant gets 404', async () => {
 			const id = refunded.data.deliveryIds[0];
-			const res = await asUser(team.analyst).get(`${BASE}/deliveries/${id}`);
+			const res = await asUser(team.user2).get(`${BASE}/deliveries/${id}`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ id, attempts: [], eventType: 'refund.processed' });
 			expect(res.body.data.payload.data.refund.id).toBe('ref_test000000000000000001');
 
-			expect((await asUser(otherTeam.owner).get(`${BASE}/deliveries/${id}`)).status).toBe(404);
-			expect((await asUser(team.owner).get(`${BASE}/deliveries/bad`)).status).toBe(400);
+			expect((await asUser(otherTeam.user).get(`${BASE}/deliveries/${id}`)).status).toBe(404);
+			expect((await asUser(team.user).get(`${BASE}/deliveries/bad`)).status).toBe(400);
 		});
 	});
 });

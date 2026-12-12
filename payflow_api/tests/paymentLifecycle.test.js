@@ -2,7 +2,7 @@
  * Cross-module scenario: one merchant's whole life on the platform, through the public HTTP
  * surfaces only, with the REAL modules and the REAL simulated gateways (no fakes, no spies).
  *
- *   register -> login -> API key -> webhook endpoint -> routing rule
+ *   merchant user login -> webhook endpoint -> routing rule (set by staff)
  *   -> payments (routing decision, idempotent replay, fallback on a forced-down gateway and on a
  *      timeout, a pending payment resolved by the asynchronous gateway callback)
  *   -> manual capture -> partial refund x2 -> refund of the remainder
@@ -13,7 +13,15 @@
  * The steps share state and run in order (one database for the file).
  */
 const { registerSimulatedGateways, setSimulatorSettings, SIM_CALLBACK_JOB } = require('./fixtures/simulatedGateway');
-const { api, asUser, createAdmin, createGateways, startWebhookReceiver, useTestDb } = require('./helpers');
+const {
+	api,
+	asUser,
+	createGateways,
+	createMerchantWithTeam,
+	createSuperAdmin,
+	startWebhookReceiver,
+	useTestDb,
+} = require('./helpers');
 const GatewayTransaction = require('../src/database/models/gatewayTransaction.js');
 const InboundGatewayEvent = require('../src/database/models/inboundGatewayEvent.js');
 const LedgerTransaction = require('../src/database/models/ledgerTransaction.js');
@@ -25,8 +33,6 @@ const { verifySignature } = require('../src/shared/utils/crypto.js');
 const { sleep } = require('../src/shared/utils/sleep.js');
 const { JobNames } = require('../src/types/jobNames.js');
 
-const PASSWORD = 'Flow@Test123';
-const EMAIL = 'founder@lifecycle.example';
 const CARD = { method: 'card', methodDetails: { cardNetwork: 'visa', cardLast4: '4242' } };
 
 /** Runs webhook.deliver jobs (waiting out the short test retry delays) until no delivery is open. */
@@ -45,22 +51,28 @@ describe('payment lifecycle across every module', () => {
 	useTestDb('lifecycle');
 	beforeAll(() => registerSimulatedGateways());
 
-	let admin;
+	let admin; // super admin: settlements and reconciliation runs are super-admin-only
+	let team;
 	let receiver;
 	const state = {};
 
-	/** Panel client with the merchant owner's access token. */
-	const owner = () => ({
+	/** Panel client with the merchant user's access token. */
+	const merchantUser = () => ({
 		get: (url) => api().get(url).set('Authorization', `Bearer ${state.accessToken}`),
 		post: (url) => api().post(url).set('Authorization', `Bearer ${state.accessToken}`),
 		patch: (url) => api().patch(url).set('Authorization', `Bearer ${state.accessToken}`),
 	});
+	/** Staff client acting on the merchant (routing is a staff tool). */
+	const staff = () => asUser(admin, { merchantId: state.merchantId });
 	/** Merchant server client with the API key created in the flow. */
 	const merchantApi = (method, url) => api()[method](url).set('X-API-Key', state.apiKeySecret);
 
 	beforeAll(async () => {
 		await createGateways();
-		admin = await createAdmin();
+		admin = await createSuperAdmin();
+		team = await createMerchantWithTeam({ name: 'Lifecycle Traders' });
+		state.merchantId = team.merchant._id;
+		state.apiKeySecret = team.apiKeySecret;
 		// The merchant's endpoint refuses the first delivery of every event, then accepts it.
 		const seenEvents = new Set();
 		receiver = await startWebhookReceiver((request) => {
@@ -77,38 +89,20 @@ describe('payment lifecycle across every module', () => {
 		if (receiver) await receiver.close();
 	});
 
-	it('registers a merchant and signs its owner in', async () => {
-		const register = await api()
-			.post('/core/auth/register')
-			.send({ merchantName: 'Lifecycle Traders', email: EMAIL, password: PASSWORD, name: 'Lifecycle Founder' });
-		expect(register.status).toBe(201);
-		expect(register.body.data.user.role).toBe('owner');
-		state.merchantId = register.body.data.user.merchantId;
-		expect(state.merchantId).toMatch(/^mer_/);
-
-		const login = await api().post('/core/auth/login').send({ email: EMAIL, password: PASSWORD });
+	it('signs a merchant user in', async () => {
+		const login = await api().post('/core/auth/login').send({ email: team.user.email, password: team.user.password });
 		expect(login.status).toBe(200);
+		expect(login.body.data.user.role).toBe('merchant');
 		expect(login.body.data.merchant.id).toBe(state.merchantId);
 		state.accessToken = login.body.data.tokens.accessToken;
 
-		const me = await owner().get('/core/auth/me');
+		const me = await merchantUser().get('/core/auth/me');
 		expect(me.status).toBe(200);
-		expect(me.body.data.user.email).toBe(EMAIL);
-	});
-
-	it('creates an API key whose secret is shown once', async () => {
-		const res = await owner().post('/core/api-keys').send({ name: 'Checkout backend' });
-		expect(res.status).toBe(201);
-		expect(res.body.data.secret).toMatch(/^pf_sk_/);
-		state.apiKeySecret = res.body.data.secret;
-
-		const list = await owner().get('/core/api-keys');
-		expect(list.body.data).toHaveLength(1);
-		expect(list.body.data[0].secret).toBeUndefined();
+		expect(me.body.data.user.email).toBe(team.user.email);
 	});
 
 	it('registers a webhook endpoint for every event', async () => {
-		const res = await owner()
+		const res = await merchantUser()
 			.post('/core/webhooks/endpoints')
 			.send({ url: receiver.url, events: ['*'] });
 		expect(res.status).toBe(201);
@@ -117,7 +111,7 @@ describe('payment lifecycle across every module', () => {
 	});
 
 	it('configures a routing rule and previews it in the simulator', async () => {
-		const res = await owner()
+		const res = await staff()
 			.post('/core/routing/rules')
 			.send({
 				name: 'Cards prefer sim_charlie',
@@ -129,7 +123,7 @@ describe('payment lifecycle across every module', () => {
 		expect(res.status).toBe(201);
 		state.ruleId = res.body.data.id;
 
-		const simulate = await owner().post('/core/routing/simulate').send({ amount: 500000, method: 'card' });
+		const simulate = await staff().post('/core/routing/simulate').send({ amount: 500000, method: 'card' });
 		expect(simulate.status).toBe(200);
 		expect(simulate.body.data).toMatchObject({ strategy: 'PRIORITY', source: 'RULE', selected: 'sim_charlie' });
 		expect(simulate.body.data.candidates.map((candidate) => candidate.gatewayCode)).toEqual([
@@ -165,7 +159,7 @@ describe('payment lifecycle across every module', () => {
 		expect(replay.body.data.id).toBe(state.manualPaymentId);
 		expect(await Payment.countDocuments({ orderId: 'order-1' })).toBe(1);
 
-		const events = await owner().get(`/core/payments/${state.manualPaymentId}/events`);
+		const events = await merchantUser().get(`/core/payments/${state.manualPaymentId}/events`);
 		expect(events.body.data.map((event) => event.type)).toEqual(
 			expect.arrayContaining(['PAYMENT_CREATED', 'ROUTING_DECIDED', 'ATTEMPT_STARTED', 'PAYMENT_AUTHORIZED'])
 		);
@@ -315,7 +309,7 @@ describe('payment lifecycle across every module', () => {
 			(sum, payment) => sum + payment.amountCaptured - payment.fees.totalFee - payment.amountRefunded,
 			0
 		);
-		const balance = await owner().get('/core/ledger/balance');
+		const balance = await merchantUser().get('/core/ledger/balance');
 		expect(balance.status).toBe(200);
 		expect(balance.body.data.balance).toBe(expected);
 		expect(expected).toBeGreaterThan(0);
@@ -383,7 +377,7 @@ describe('payment lifecycle across every module', () => {
 	});
 
 	it('shows the activity on the dashboard', async () => {
-		const overview = await owner().get('/core/dashboard/overview');
+		const overview = await merchantUser().get('/core/dashboard/overview');
 		expect(overview.status).toBe(200);
 		expect(overview.body.data.payments).toMatchObject({ total: 4 });
 		expect(overview.body.data.routing.fallbackPayments).toBe(2);

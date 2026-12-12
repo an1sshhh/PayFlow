@@ -20,7 +20,7 @@ function toPublicEntry(entry) {
 /**
  * GET /core/activity-logs - the audit trail, newest first.
  *
- * An owner sees the entries of their merchant. An admin sees the entries of the selected
+ * Staff only (the route refuses merchant users). Staff see the entries of the selected
  * merchant, or - without a selection - everything, including platform-level entries that
  * belong to no merchant (gateway changes, settlements).
  *

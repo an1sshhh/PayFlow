@@ -152,7 +152,7 @@ function findSettingsIssues(merged) {
 
 /**
  * Creates a merchant, its payment configuration (defaults) and, when `input.owner` is given, its
- * first user (role `owner`) - in one transaction, with the activity log entries.
+ * first user (role `merchant`) - in one transaction, with the activity log entries.
  *
  * Used by POST /core/merchants (an admin creates the merchant) and by the auth module's register
  * (`options.selfService`: the new owner is the actor and the entry reads `auth.registered`).
@@ -200,7 +200,7 @@ async function provisionMerchant(input, ctx, options = {}) {
 								{
 									email: ownerInput.email,
 									name: ownerInput.name,
-									role: Roles.OWNER,
+									role: Roles.MERCHANT,
 									merchantId: merchant._id,
 									passwordHash,
 									createdBy: options.selfService ? null : (ctx?.actor?.id ?? null),

@@ -9,7 +9,7 @@ const { RoleSets } = require('../../types/roles.js');
  * Merchants and their payment configuration. Mounted at `/core/merchants` (src/app.js).
  *
  * Routes with `:merchantId` use scopeToMerchantParam(): the path names the merchant, and an
- * owner / developer / analyst may only name their own (403 otherwise).
+ * merchant user may only name their own (403 otherwise).
  */
 const router = Router();
 router.use(authenticate);

@@ -715,7 +715,7 @@ describe('ledger', () => {
 		});
 
 		it('lists only the merchant payable account to a merchant user and everything to an admin', async () => {
-			const own = await asUser(team.analyst).get('/core/ledger/accounts');
+			const own = await asUser(team.user2).get('/core/ledger/accounts');
 			expect(own.status).toBe(200);
 			expect(own.body.pagination).toMatchObject({ currentPage: 1, totalItems: 1 });
 			expect(own.body.data).toEqual([
@@ -737,7 +737,7 @@ describe('ledger', () => {
 			const scopedAdmin = await asUser(admin, { merchantId: other.merchant._id }).get('/core/ledger/accounts');
 			expect(scopedAdmin.body.data.map((account) => account.ownerId)).toEqual([other.merchant._id]);
 
-			const platformOnly = await asUser(team.owner).get('/core/ledger/accounts?ownerType=PLATFORM');
+			const platformOnly = await asUser(team.user).get('/core/ledger/accounts?ownerType=PLATFORM');
 			expect(platformOnly.body.data).toEqual([]);
 		});
 
@@ -763,11 +763,11 @@ describe('ledger', () => {
 			const foreign = await LedgerAccount.findOne({ code: `merchant_payable:${other.merchant._id}:INR` }).lean();
 			const platform = await LedgerAccount.findOne({ code: 'platform_revenue:INR' }).lean();
 
-			const detail = await asUser(team.developer).get(`/core/ledger/accounts/${account._id}`);
+			const detail = await asUser(team.user2).get(`/core/ledger/accounts/${account._id}`);
 			expect(detail.status).toBe(200);
 			expect(detail.body.data).toMatchObject({ id: account._id, balance: 488750, entryCount: 2 });
 
-			const entries = await asUser(team.developer).get(`/core/ledger/accounts/${account._id}/entries`);
+			const entries = await asUser(team.user2).get(`/core/ledger/accounts/${account._id}/entries`);
 			expect(entries.status).toBe(200);
 			expect(entries.body.pagination.totalItems).toBe(2);
 			expect(entries.body.data.map((entry) => [entry.type, entry.direction, entry.amount]).sort()).toEqual(
@@ -790,15 +790,15 @@ describe('ledger', () => {
 			});
 
 			const future = new Date(Date.now() + 3600_000).toISOString();
-			const none = await asUser(team.developer).get(`/core/ledger/accounts/${account._id}/entries?from=${future}`);
+			const none = await asUser(team.user2).get(`/core/ledger/accounts/${account._id}/entries?from=${future}`);
 			expect(none.body.data).toEqual([]);
 			expect(none.body.pagination.totalItems).toBe(0);
 
 			for (const hidden of [foreign, platform]) {
-				const res = await asUser(team.developer).get(`/core/ledger/accounts/${hidden._id}`);
+				const res = await asUser(team.user2).get(`/core/ledger/accounts/${hidden._id}`);
 				expect(res.status).toBe(404);
 				expect(res.body.error).toMatchObject({ code: 'NOT_FOUND', details: { resource: 'LedgerAccount' } });
-				const statement = await asUser(team.developer).get(`/core/ledger/accounts/${hidden._id}/entries`);
+				const statement = await asUser(team.user2).get(`/core/ledger/accounts/${hidden._id}/entries`);
 				expect(statement.status).toBe(404);
 			}
 
@@ -811,7 +811,7 @@ describe('ledger', () => {
 		});
 
 		it('lists ledger transactions scoped to the merchant, with filters', async () => {
-			const own = await asUser(team.owner).get('/core/ledger/transactions');
+			const own = await asUser(team.user).get('/core/ledger/transactions');
 			expect(own.status).toBe(200);
 			expect(own.body.pagination.totalItems).toBe(2);
 			expect(own.body.data.every((transaction) => transaction.merchantId === team.merchant._id)).toBe(true);
@@ -830,7 +830,7 @@ describe('ledger', () => {
 				'PAYMENT_FEE',
 			]);
 
-			const foreignFilter = await asUser(team.owner).get(`/core/ledger/transactions?paymentId=${theirs.paymentId}`);
+			const foreignFilter = await asUser(team.user).get(`/core/ledger/transactions?paymentId=${theirs.paymentId}`);
 			expect(foreignFilter.body.data).toEqual([]);
 
 			const usd = await asUser(admin).get('/core/ledger/transactions?currency=USD');
@@ -839,7 +839,7 @@ describe('ledger', () => {
 			const badType = await asUser(admin).get('/core/ledger/transactions?type=PAYMENT_CAPTURE,NOPE');
 			expect(badType.status).toBe(400);
 
-			const crossMerchant = await asUser(team.owner).get(`/core/ledger/transactions?merchantId=${other.merchant._id}`);
+			const crossMerchant = await asUser(team.user).get(`/core/ledger/transactions?merchantId=${other.merchant._id}`);
 			expect(crossMerchant.status).toBe(403);
 		});
 
@@ -848,7 +848,7 @@ describe('ledger', () => {
 			const foreignTxn = await LedgerTransaction.findOne({ paymentId: theirs.paymentId }).lean();
 			const settlementTxn = await LedgerTransaction.findOne({ type: 'GATEWAY_SETTLEMENT' }).lean();
 
-			const res = await asUser(team.analyst).get(`/core/ledger/transactions/${ownTxn._id}`);
+			const res = await asUser(team.user2).get(`/core/ledger/transactions/${ownTxn._id}`);
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				id: ownTxn._id,
@@ -863,7 +863,7 @@ describe('ledger', () => {
 			});
 
 			for (const hidden of [foreignTxn, settlementTxn]) {
-				const denied = await asUser(team.analyst).get(`/core/ledger/transactions/${hidden._id}`);
+				const denied = await asUser(team.user2).get(`/core/ledger/transactions/${hidden._id}`);
 				expect(denied.status).toBe(404);
 				expect(denied.body.error).toMatchObject({ code: 'NOT_FOUND', details: { resource: 'LedgerTransaction' } });
 			}
@@ -897,7 +897,7 @@ describe('ledger', () => {
 				createdBy: { type: 'system', id: 'test' },
 			});
 
-			const pending = await asUser(team.owner).get('/core/ledger/balance');
+			const pending = await asUser(team.user).get('/core/ledger/balance');
 			expect(pending.status).toBe(200);
 			expect(pending.body.data).toMatchObject({
 				merchantId: team.merchant._id,
@@ -913,7 +913,7 @@ describe('ledger', () => {
 				{ paymentId: mine.paymentId },
 				{ $set: { settlementId: 'stl_done', settledAt: new Date() } }
 			);
-			const available = await asUser(team.owner).get('/core/ledger/balance?currency=INR');
+			const available = await asUser(team.user).get('/core/ledger/balance?currency=INR');
 			expect(available.body.data).toMatchObject({ balance: 488750, pendingBalance: 0, availableBalance: 488750 });
 
 			const unscoped = await asUser(admin).get('/core/ledger/balance');
@@ -923,7 +923,7 @@ describe('ledger', () => {
 			const scoped = await asUser(admin, { merchantId: other.merchant._id }).get('/core/ledger/balance');
 			expect(scoped.body.data).toMatchObject({ merchantId: other.merchant._id, balance: 195500 });
 
-			const usd = await asUser(team.owner).get('/core/ledger/balance?currency=usd');
+			const usd = await asUser(team.user).get('/core/ledger/balance?currency=usd');
 			expect(usd.body.data).toMatchObject({ currency: 'USD', balance: 0, accountId: null });
 		});
 
@@ -954,7 +954,7 @@ describe('ledger', () => {
 				accounts: [],
 			});
 
-			for (const user of [team.owner, team.developer, team.analyst]) {
+			for (const user of [team.user, team.user2, team.user2]) {
 				const denied = await asUser(user).get('/core/ledger/trial-balance');
 				expect(denied.status).toBe(403);
 				expect(denied.body.error.code).toBe('FORBIDDEN');

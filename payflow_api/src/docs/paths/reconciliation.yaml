@@ -1,4 +1,4 @@
-# Reconciliation - /core/reconciliation (docs/CONTRACT.md sections 12.6, 13.13). Admin only.
+# Reconciliation - /core/reconciliation (docs/CONTRACT.md sections 12.6, 13.13). Staff read; only super admins run, sync or resolve discrepancies.
 tags:
   - name: Reconciliation
     description: Compares the gateways' books with PayFlow's payments, refunds and ledger
@@ -6,7 +6,7 @@ paths:
   /core/reconciliation/run:
     post:
       tags: [Reconciliation]
-      summary: Queue a reconciliation run
+      summary: Queue a reconciliation run (super admin)
       description: |
         Inserts a QUEUED report and enqueues the `reconciliation.run` job (202). The job holds the reconciliation lock of
         every gateway of the report, so two runs touching the same gateway never overlap. Poll the report while it is
@@ -49,7 +49,7 @@ paths:
   /core/reconciliation/sync:
     post:
       tags: [Reconciliation]
-      summary: Pull the acquirers' transactions of a period into gateway_transactions (admin)
+      summary: Pull the acquirers' transactions of a period into gateway_transactions (super admin)
       description: |
         Refreshes the external side of reconciliation from the acquirers themselves (Razorpay:
         GET /payments and GET /refunds of the period, 100 per page): statuses, fees, taxes and
@@ -213,7 +213,7 @@ paths:
   /core/reconciliation/discrepancies/{discrepancyId}:
     patch:
       tags: [Reconciliation]
-      summary: Resolve, ignore or reopen a discrepancy
+      summary: Resolve, ignore or reopen a discrepancy (super admin)
       security: [{ BearerAuth: [] }]
       parameters:
         - {
@@ -250,7 +250,7 @@ paths:
   /core/reconciliation/inject-discrepancy:
     post:
       tags: [Reconciliation]
-      summary: Inject a discrepancy on the gateway side (development only)
+      summary: Inject a discrepancy on the gateway side (development only, super admin)
       description: |
         Changes the GATEWAY's record of a captured payment so that the next run has something to find. Absent in
         production (404 ROUTE_NOT_FOUND). `paymentId` is required for every type except MISSING_INTERNAL; `gatewayCode`

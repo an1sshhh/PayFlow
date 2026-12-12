@@ -317,7 +317,7 @@ describe('inbound gateway callbacks (/webhooks/gateways/:gatewayCode)', () => {
 			const byPayment = await asUser(admin).get(`/core/webhooks/inbound-events?paymentId=${payment._id}`);
 			expect(byPayment.body.data).toHaveLength(2);
 
-			expect((await asUser(team.owner).get('/core/webhooks/inbound-events')).status).toBe(403);
+			expect((await asUser(team.user).get('/core/webhooks/inbound-events')).status).toBe(403);
 			expect((await asUser(admin).get('/core/webhooks/inbound-events?sort=eventId')).status).toBe(400);
 		});
 	});

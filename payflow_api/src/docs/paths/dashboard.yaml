@@ -1,4 +1,4 @@
-# Dashboard - /core/dashboard (docs/CONTRACT.md section 13.14). Merchant-scoped analytics; an unscoped admin
+# Dashboard - /core/dashboard (docs/CONTRACT.md section 13.14). Merchant-scoped analytics; an unscoped staff user
 # gets platform-wide numbers. `from` / `to` default to the last 24 hours (at most 92 days), `currency` to INR.
 tags:
   - name: Dashboard
@@ -136,7 +136,7 @@ paths:
   /core/dashboard/system:
     get:
       tags: [Dashboard]
-      summary: Job queue, webhook backlog, open discrepancies and unavailable gateways (admin)
+      summary: Job queue, webhook backlog, open discrepancies and unavailable gateways (staff)
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/MerchantIdHeader'

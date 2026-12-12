@@ -82,8 +82,8 @@ describe('merchants', () => {
 			expect(status.body.error.code).toBe('VALIDATION_ERROR');
 		});
 
-		it.each([['owner'], ['developer'], ['analyst']])('is forbidden for the %s role', async (role) => {
-			const res = await asUser(team[role]).get('/core/merchants');
+		it.each([['user'], ['user2']])('is forbidden for merchant user %s', async (who) => {
+			const res = await asUser(team[who]).get('/core/merchants');
 			expect(res.status).toBe(403);
 			expect(res.body.error.code).toBe('FORBIDDEN');
 		});
@@ -98,7 +98,7 @@ describe('merchants', () => {
 			owner: { email: 'chef@delta.example', name: 'Dev Mehta', password: 'Str0ng!Passw0rd' },
 		};
 
-		it('creates the merchant with settings and its first owner', async () => {
+		it('creates the merchant with settings and its first user', async () => {
 			const res = await asUser(admin).post('/core/merchants').send(BODY);
 
 			expect(res.status).toBe(201);
@@ -114,7 +114,7 @@ describe('merchants', () => {
 			});
 
 			const owner = await User.findOne({ email: 'chef@delta.example' }).lean();
-			expect(owner).toMatchObject({ role: Roles.OWNER, merchantId: res.body.data.id, createdBy: admin._id });
+			expect(owner).toMatchObject({ role: Roles.MERCHANT, merchantId: res.body.data.id, createdBy: admin._id });
 			const login = await api()
 				.post('/core/auth/login')
 				.send({ email: 'chef@delta.example', password: 'Str0ng!Passw0rd' });
@@ -125,7 +125,7 @@ describe('merchants', () => {
 			expect(JSON.stringify(await ActivityLog.find().lean())).not.toContain('Str0ng!Passw0rd');
 		});
 
-		it('creates a merchant without an owner and suffixes a slug that is taken', async () => {
+		it('creates a merchant without a user and suffixes a slug that is taken', async () => {
 			const res = await asUser(admin)
 				.post('/core/merchants')
 				.send({ name: 'Alpha Traders', contactEmail: 'second@alpha.example' });
@@ -135,12 +135,12 @@ describe('merchants', () => {
 			expect(await User.countDocuments({ merchantId: res.body.data.id })).toBe(0);
 		});
 
-		it('answers 409 EMAIL_ALREADY_EXISTS when the owner email is taken and creates nothing', async () => {
+		it('answers 409 EMAIL_ALREADY_EXISTS when the user email is taken and creates nothing', async () => {
 			const before = await Merchant.countDocuments();
 
 			const res = await asUser(admin)
 				.post('/core/merchants')
-				.send({ ...BODY, owner: { ...BODY.owner, email: team.owner.email } });
+				.send({ ...BODY, owner: { ...BODY.owner, email: team.user.email } });
 
 			expect(res.status).toBe(409);
 			expect(res.body.error.code).toBe('EMAIL_ALREADY_EXISTS');
@@ -159,30 +159,27 @@ describe('merchants', () => {
 			);
 		});
 
-		it('is forbidden for an owner', async () => {
-			const res = await asUser(team.owner).post('/core/merchants').send(BODY);
+		it('is forbidden for a merchant user', async () => {
+			const res = await asUser(team.user).post('/core/merchants').send(BODY);
 			expect(res.status).toBe(403);
 			expect(await Merchant.countDocuments({ slug: 'delta-diner' })).toBe(0);
 		});
 	});
 
 	describe('GET /core/merchants/:merchantId', () => {
-		it.each([['owner'], ['developer'], ['analyst']])(
-			'returns the own merchant with settings to the %s',
-			async (role) => {
-				const res = await asUser(team[role]).get(`/core/merchants/${team.merchant._id}`);
+		it.each([['user'], ['user2']])('returns the own merchant with settings to merchant user %s', async (role) => {
+			const res = await asUser(team[role]).get(`/core/merchants/${team.merchant._id}`);
 
-				expect(res.status).toBe(200);
-				expect(res.body.data).toMatchObject({
-					id: team.merchant._id,
-					slug: 'alpha-traders',
-					settings: { merchantId: team.merchant._id, routing: { defaultStrategy: 'SUCCESS_RATE' } },
-				});
-			}
-		);
+			expect(res.status).toBe(200);
+			expect(res.body.data).toMatchObject({
+				id: team.merchant._id,
+				slug: 'alpha-traders',
+				settings: { merchantId: team.merchant._id, routing: { defaultStrategy: 'SUCCESS_RATE' } },
+			});
+		});
 
 		it('never shows another merchant to a merchant user', async () => {
-			for (const role of ['owner', 'developer', 'analyst']) {
+			for (const role of ['user', 'user2']) {
 				const res = await asUser(team[role]).get(`/core/merchants/${other.merchant._id}`);
 				expect(res.status).toBe(403);
 				expect(res.body.data).toBeNull();
@@ -204,8 +201,8 @@ describe('merchants', () => {
 	});
 
 	describe('PATCH /core/merchants/:merchantId', () => {
-		it('lets the owner update the profile and records the change', async () => {
-			const res = await asUser(team.owner)
+		it('lets an admin update the profile and records the change', async () => {
+			const res = await asUser(admin)
 				.patch(`/core/merchants/${team.merchant._id}`)
 				.send({ name: 'Alpha Traders Ltd', website: 'https://alpha.example', businessType: 'retail' });
 
@@ -221,7 +218,7 @@ describe('merchants', () => {
 			expect(entry).toMatchObject({
 				merchantId: team.merchant._id,
 				resourceId: team.merchant._id,
-				actor: { id: team.owner._id, role: 'owner' },
+				actor: { id: admin._id, role: 'admin' },
 				changes: {
 					before: { name: 'Alpha Traders', website: null, businessType: null },
 					after: { name: 'Alpha Traders Ltd', website: 'https://alpha.example', businessType: 'retail' },
@@ -232,31 +229,31 @@ describe('merchants', () => {
 		it('clears an optional field with an empty string', async () => {
 			await Merchant.updateOne({ _id: team.merchant._id }, { $set: { website: 'https://alpha.example' } });
 
-			const res = await asUser(team.owner).patch(`/core/merchants/${team.merchant._id}`).send({ website: '' });
+			const res = await asUser(admin).patch(`/core/merchants/${team.merchant._id}`).send({ website: '' });
 
 			expect(res.status).toBe(200);
 			expect(res.body.data.website).toBeNull();
 		});
 
-		it.each([['developer'], ['analyst']])('is forbidden for the %s role', async (role) => {
-			const res = await asUser(team[role]).patch(`/core/merchants/${team.merchant._id}`).send({ name: 'Hacked' });
+		it.each([['user'], ['user2']])('is forbidden for merchant user %s, also on the own merchant', async (who) => {
+			const res = await asUser(team[who]).patch(`/core/merchants/${team.merchant._id}`).send({ name: 'Hacked' });
 
 			expect(res.status).toBe(403);
 			expect((await Merchant.findById(team.merchant._id).lean()).name).toBe('Alpha Traders');
 		});
 
-		it('never lets an owner change another merchant', async () => {
-			const res = await asUser(team.owner).patch(`/core/merchants/${other.merchant._id}`).send({ name: 'Hacked' });
+		it('never lets a merchant user change another merchant', async () => {
+			const res = await asUser(team.user).patch(`/core/merchants/${other.merchant._id}`).send({ name: 'Hacked' });
 
 			expect(res.status).toBe(403);
 			expect((await Merchant.findById(other.merchant._id).lean()).name).toBe('Beta Books');
 		});
 
 		it('rejects an empty body, unknown fields and fields that cannot be changed', async () => {
-			const empty = await asUser(team.owner).patch(`/core/merchants/${team.merchant._id}`).send({});
+			const empty = await asUser(admin).patch(`/core/merchants/${team.merchant._id}`).send({});
 			expect(empty.status).toBe(400);
 
-			const forbiddenFields = await asUser(team.owner)
+			const forbiddenFields = await asUser(admin)
 				.patch(`/core/merchants/${team.merchant._id}`)
 				.send({ status: 'SUSPENDED', slug: 'new-slug' });
 			expect(forbiddenFields.status).toBe(400);
@@ -272,7 +269,7 @@ describe('merchants', () => {
 
 	describe('PATCH /core/merchants/:merchantId/status', () => {
 		it('suspends a merchant: its users are refused at once, and activating restores them', async () => {
-			const before = await asUser(team.owner).get('/core/auth/me');
+			const before = await asUser(team.user).get('/core/auth/me');
 			expect(before.status).toBe(200);
 
 			const suspend = await asUser(admin)
@@ -281,19 +278,19 @@ describe('merchants', () => {
 			expect(suspend.status).toBe(200);
 			expect(suspend.body.data.status).toBe('SUSPENDED');
 
-			const during = await asUser(team.owner).get('/core/auth/me');
+			const during = await asUser(team.user).get('/core/auth/me');
 			expect(during.status).toBe(403);
 			expect(during.body.error.code).toBe('MERCHANT_SUSPENDED');
-			const login = await api().post('/core/auth/login').send({ email: team.owner.email, password: DEFAULT_PASSWORD });
+			const login = await api().post('/core/auth/login').send({ email: team.user.email, password: DEFAULT_PASSWORD });
 			expect(login.status).toBe(403);
 			// The other merchant is not affected.
-			expect((await asUser(other.owner).get('/core/auth/me')).status).toBe(200);
+			expect((await asUser(other.user).get('/core/auth/me')).status).toBe(200);
 
 			const activate = await asUser(admin)
 				.patch(`/core/merchants/${team.merchant._id}/status`)
 				.send({ status: 'ACTIVE' });
 			expect(activate.body.data.status).toBe('ACTIVE');
-			expect((await asUser(team.owner).get('/core/auth/me')).status).toBe(200);
+			expect((await asUser(team.user).get('/core/auth/me')).status).toBe(200);
 
 			const entries = await ActivityLog.find({ action: ActivityActions.MERCHANT_STATUS_CHANGED })
 				.sort({ createdAt: 1, _id: 1 })
@@ -313,8 +310,8 @@ describe('merchants', () => {
 			expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_STATUS_CHANGED })).toBe(0);
 		});
 
-		it('is forbidden for an owner, also on the own merchant', async () => {
-			const res = await asUser(team.owner)
+		it('is forbidden for a merchant user, also on the own merchant', async () => {
+			const res = await asUser(team.user)
 				.patch(`/core/merchants/${team.merchant._id}/status`)
 				.send({ status: 'SUSPENDED' });
 
@@ -336,8 +333,8 @@ describe('merchants', () => {
 	});
 
 	describe('GET /core/merchants/:merchantId/settings', () => {
-		it('returns the payment configuration to every role of the merchant', async () => {
-			for (const role of ['owner', 'developer', 'analyst']) {
+		it('returns the payment configuration to every user of the merchant', async () => {
+			for (const role of ['user', 'user2']) {
 				const res = await asUser(team[role]).get(`/core/merchants/${team.merchant._id}/settings`);
 				expect(res.status).toBe(200);
 				expect(res.body.data).toMatchObject({
@@ -361,7 +358,7 @@ describe('merchants', () => {
 		it('creates the defaults for a merchant that has no settings document yet', async () => {
 			await MerchantSettings.deleteOne({ merchantId: team.merchant._id });
 
-			const res = await asUser(team.owner).get(`/core/merchants/${team.merchant._id}/settings`);
+			const res = await asUser(team.user).get(`/core/merchants/${team.merchant._id}/settings`);
 
 			expect(res.status).toBe(200);
 			expect(res.body.data.merchantId).toBe(team.merchant._id);
@@ -369,7 +366,7 @@ describe('merchants', () => {
 		});
 
 		it('is closed to users of another merchant and 404 for an unknown merchant', async () => {
-			const foreign = await asUser(team.analyst).get(`/core/merchants/${other.merchant._id}/settings`);
+			const foreign = await asUser(team.user2).get(`/core/merchants/${other.merchant._id}/settings`);
 			expect(foreign.status).toBe(403);
 
 			const missing = await asUser(admin).get('/core/merchants/mer_doesNotExist0000000001/settings');
@@ -380,10 +377,10 @@ describe('merchants', () => {
 	describe('PATCH /core/merchants/:merchantId/settings', () => {
 		const settingsUrl = (merchantId) => `/core/merchants/${merchantId}/settings`;
 
-		it('lets the owner change the payment configuration, merging nested objects', async () => {
+		it('lets an admin change the payment configuration, merging nested objects', async () => {
 			await createGateways();
 
-			const res = await asUser(team.owner)
+			const res = await asUser(admin)
 				.patch(settingsUrl(team.merchant._id))
 				.send({
 					captureMode: 'manual',
@@ -409,7 +406,7 @@ describe('merchants', () => {
 				},
 				limits: { minAmount: 100, maxAmount: 2500000 },
 				pricing: { platformFeeBps: 25 },
-				updatedBy: team.owner._id,
+				updatedBy: admin._id,
 			});
 
 			const stored = await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean();
@@ -438,25 +435,25 @@ describe('merchants', () => {
 			expect(foreign.captureMode).toBe('auto');
 		});
 
-		it.each([['developer'], ['analyst']])('is forbidden for the %s role', async (role) => {
-			const res = await asUser(team[role]).patch(settingsUrl(team.merchant._id)).send({ captureMode: 'manual' });
+		it.each([['user'], ['user2']])('is forbidden for merchant user %s, also on the own merchant', async (who) => {
+			const res = await asUser(team[who]).patch(settingsUrl(team.merchant._id)).send({ captureMode: 'manual' });
 
 			expect(res.status).toBe(403);
 			expect((await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean()).captureMode).toBe('auto');
 		});
 
-		it('never lets an owner change the configuration of another merchant', async () => {
-			const res = await asUser(team.owner).patch(settingsUrl(other.merchant._id)).send({ captureMode: 'manual' });
+		it('never lets a merchant user change the configuration of another merchant', async () => {
+			const res = await asUser(team.user).patch(settingsUrl(other.merchant._id)).send({ captureMode: 'manual' });
 
 			expect(res.status).toBe(403);
 			expect((await MerchantSettings.findOne({ merchantId: other.merchant._id }).lean()).captureMode).toBe('auto');
 		});
 
-		it('reserves pricing for platform admins', async () => {
-			const byOwner = await asUser(team.owner)
+		it('reserves pricing for staff', async () => {
+			const byMerchantUser = await asUser(team.user)
 				.patch(settingsUrl(team.merchant._id))
 				.send({ pricing: { platformFeeBps: 0 } });
-			expect(byOwner.status).toBe(403);
+			expect(byMerchantUser.status).toBe(403);
 			expect((await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean()).pricing.platformFeeBps).toBe(
 				25
 			);
@@ -469,7 +466,7 @@ describe('merchants', () => {
 		});
 
 		it('refuses values that are inconsistent once merged (422 UNPROCESSABLE)', async () => {
-			const limits = await asUser(team.owner)
+			const limits = await asUser(admin)
 				.patch(settingsUrl(team.merchant._id))
 				.send({ limits: { minAmount: 60000000 } });
 			expect(limits.status).toBe(422);
@@ -478,7 +475,7 @@ describe('merchants', () => {
 				details: { issues: [{ path: 'limits.minAmount' }] },
 			});
 
-			const weights = await asUser(team.owner)
+			const weights = await asUser(admin)
 				.patch(settingsUrl(team.merchant._id))
 				.send({ routing: { weights: { successRate: 0, cost: 0, latency: 0, priority: 0 } } });
 			expect(weights.status).toBe(422);
@@ -490,13 +487,13 @@ describe('merchants', () => {
 		});
 
 		it('refuses gateways that do not exist', async () => {
-			const invalidCode = await asUser(team.owner)
+			const invalidCode = await asUser(admin)
 				.patch(settingsUrl(team.merchant._id))
 				.send({ routing: { enabledGateways: ['paypal'] } });
 			expect(invalidCode.status).toBe(400);
 
 			// A valid code whose gateway document is missing.
-			const missingGateway = await asUser(team.owner)
+			const missingGateway = await asUser(admin)
 				.patch(settingsUrl(team.merchant._id))
 				.send({ routing: { enabledGateways: ['sim_charlie'] } });
 			expect(missingGateway.status).toBe(422);
@@ -516,7 +513,7 @@ describe('merchants', () => {
 				{},
 			];
 			for (const body of cases) {
-				const res = await asUser(team.owner).patch(settingsUrl(team.merchant._id)).send(body);
+				const res = await asUser(admin).patch(settingsUrl(team.merchant._id)).send(body);
 				expect(res.status).toBe(400);
 				expect(res.body.error.code).toBe('VALIDATION_ERROR');
 			}
@@ -525,7 +522,7 @@ describe('merchants', () => {
 		it('keeps the configuration consistent under concurrent partial updates', async () => {
 			// Each change is valid on its own; together they would leave minAmount > maxAmount.
 			const [raiseMin, lowerMax] = await Promise.all([
-				asUser(team.owner)
+				asUser(admin)
 					.patch(settingsUrl(team.merchant._id))
 					.send({ limits: { minAmount: 4000000 } }),
 				asUser(admin)

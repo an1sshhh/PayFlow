@@ -9,7 +9,7 @@ const {
 	api,
 	asApiKey,
 	asUser,
-	createAdmin,
+	createSuperAdmin,
 	createMerchantWithTeam,
 	createRazorpayGateway,
 } = require('./helpers');
@@ -29,7 +29,7 @@ describe('Razorpay not configured', () => {
 
 	beforeEach(async () => {
 		await clearTestDb();
-		[team, admin] = await Promise.all([createMerchantWithTeam(), createAdmin()]);
+		[team, admin] = await Promise.all([createMerchantWithTeam(), createSuperAdmin()]);
 		await createRazorpayGateway();
 		fetchSpy = jest.spyOn(global, 'fetch');
 	});
@@ -76,7 +76,7 @@ describe('Razorpay not configured', () => {
 		expect(await PaymentAttempt.countDocuments()).toBe(0);
 		expect(fetchSpy).not.toHaveBeenCalled();
 
-		const panel = await asUser(team.developer).post('/core/payments').send({ amount: 50000, method: 'card' });
+		const panel = await asUser(team.user2).post('/core/payments').send({ amount: 50000, method: 'card' });
 		expect(panel.status).toBe(503);
 	});
 
@@ -89,7 +89,9 @@ describe('Razorpay not configured', () => {
 		expect(decision.data.rejected).toEqual([
 			{ gatewayCode: 'razorpay', reason: 'GATEWAY_NOT_CONFIGURED', detail: 'Not usable: not configured' },
 		]);
-		const simulate = await asUser(team.owner).post('/core/routing/simulate').send({ amount: 50000, method: 'card' });
+		const simulate = await asUser(admin, { merchantId: team.merchant._id })
+			.post('/core/routing/simulate')
+			.send({ amount: 50000, method: 'card' });
 		expect(simulate.body.data.rejected[0]).toMatchObject({ gatewayCode: 'razorpay', reason: 'GATEWAY_NOT_CONFIGURED' });
 	});
 

@@ -8,6 +8,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	createAdmin,
+	createSuperAdmin,
 	createGateways,
 	createRazorpayGateway,
 	createMerchantWithTeam,
@@ -51,6 +52,7 @@ describe('gateway module', () => {
 	useTestDb();
 	let team;
 	let admin;
+	let superAdmin;
 
 	beforeAll(() => {
 		registerGateways();
@@ -60,13 +62,13 @@ describe('gateway module', () => {
 
 	beforeEach(async () => {
 		await clearTestDb();
-		[team, admin] = await Promise.all([createMerchantWithTeam(), createAdmin()]);
+		[team, admin, superAdmin] = await Promise.all([createMerchantWithTeam(), createAdmin(), createSuperAdmin()]);
 		await createGateways();
 	});
 
 	describe('read endpoints', () => {
-		it('GET /core/gateways lists every gateway by priority for any role', async () => {
-			const res = await asUser(team.analyst).get('/core/gateways');
+		it('GET /core/gateways lists every gateway by priority for staff', async () => {
+			const res = await asUser(admin).get('/core/gateways');
 			expect(res.status).toBe(200);
 			expect(res.body.pagination).toBeUndefined();
 			expect(res.body.data.map((gateway) => gateway.code)).toEqual(['sim_bravo', 'sim_charlie', 'sim_alpha']);
@@ -83,14 +85,24 @@ describe('gateway module', () => {
 		});
 
 		it('GET /core/gateways/:code returns one gateway; an unknown code is 404 GATEWAY_NOT_FOUND', async () => {
-			const res = await asUser(team.owner).get('/core/gateways/sim_alpha');
+			const res = await asUser(admin).get('/core/gateways/sim_alpha');
 			expect(res.status).toBe(200);
 			expect(res.body.data.code).toBe('sim_alpha');
-			const missing = await asUser(team.owner).get('/core/gateways/nope_sim');
+			const missing = await asUser(admin).get('/core/gateways/nope_sim');
 			expect(missing.status).toBe(404);
 			expect(missing.body.error.code).toBe('GATEWAY_NOT_FOUND');
-			const bad = await asUser(team.owner).get('/core/gateways/Bad%20Code');
+			const bad = await asUser(admin).get('/core/gateways/Bad%20Code');
 			expect(bad.status).toBe(400);
+		});
+
+		it('keeps the registry from merchant users, who only get the options list', async () => {
+			for (const url of ['/core/gateways', '/core/gateways/sim_alpha', '/core/gateways/sim_alpha/metrics']) {
+				expect((await asUser(team.user).get(url)).status).toBe(403);
+			}
+			const options = await asUser(team.user).get('/core/gateways/options');
+			expect(options.status).toBe(200);
+			expect(options.body.data.map((gateway) => gateway.code)).toEqual(['sim_bravo', 'sim_charlie', 'sim_alpha']);
+			for (const item of options.body.data) expect(Object.keys(item).sort()).toEqual(['code', 'enabled', 'name']);
 		});
 
 		it('requires authentication', async () => {
@@ -100,7 +112,7 @@ describe('gateway module', () => {
 
 	describe('PATCH /core/gateways/:code', () => {
 		it('an admin updates settings; fees and limits merge per key; the change is audited', async () => {
-			const res = await asUser(admin)
+			const res = await asUser(superAdmin)
 				.patch('/core/gateways/sim_bravo')
 				.send({
 					priority: 4,
@@ -114,7 +126,7 @@ describe('gateway module', () => {
 				limits: { minAmount: 100, maxAmount: 9000000 },
 			});
 			const activity = await ActivityLog.findOne({ action: 'gateway.updated' }).lean();
-			expect(activity).toMatchObject({ merchantId: null, resourceType: 'Gateway', actor: { id: admin._id } });
+			expect(activity).toMatchObject({ merchantId: null, resourceType: 'Gateway', actor: { id: superAdmin._id } });
 			expect(activity.changes.after).toMatchObject({ priority: 4 });
 
 			// Routing sees the change at once.
@@ -132,7 +144,7 @@ describe('gateway module', () => {
 		});
 
 		it('disabling a gateway removes it from routing without recording a downtime', async () => {
-			const res = await asUser(admin).patch('/core/gateways/sim_alpha').send({ enabled: false });
+			const res = await asUser(superAdmin).patch('/core/gateways/sim_alpha').send({ enabled: false });
 			expect(res.body.data.enabled).toBe(false);
 			const decision = await routingService.rankGateways(
 				{ merchantId: team.merchant._id, amount: 100000, method: 'upi', dryRun: true },
@@ -144,36 +156,38 @@ describe('gateway module', () => {
 			expect(await GatewayDowntime.countDocuments()).toBe(0);
 		});
 
-		it('refuses non-admins (403), invalid bodies (400) and inconsistent limits (422)', async () => {
-			const owner = await asUser(team.owner).patch('/core/gateways/sim_alpha').send({ priority: 2 });
-			expect(owner.status).toBe(403);
-			const invalid = await asUser(admin)
+		it('refuses admins and merchant users (403), invalid bodies (400) and inconsistent limits (422)', async () => {
+			for (const caller of [team.user, admin]) {
+				const refused = await asUser(caller).patch('/core/gateways/sim_alpha').send({ priority: 2 });
+				expect(refused.status).toBe(403);
+			}
+			const invalid = await asUser(superAdmin)
 				.patch('/core/gateways/sim_alpha')
 				.send({ fees: { card: { percentBps: 20000 } } });
 			expect(invalid.status).toBe(400);
 			expect(invalid.body.error.details.issues[0].path).toBe('fees.card.percentBps');
-			const empty = await asUser(admin).patch('/core/gateways/sim_alpha').send({});
+			const empty = await asUser(superAdmin).patch('/core/gateways/sim_alpha').send({});
 			expect(empty.status).toBe(400);
-			const both = await asUser(admin)
+			const both = await asUser(superAdmin)
 				.patch('/core/gateways/sim_alpha')
 				.send({ limits: { minAmount: 900, maxAmount: 800 } });
 			expect(both.status).toBe(400);
-			const merged = await asUser(admin)
+			const merged = await asUser(superAdmin)
 				.patch('/core/gateways/sim_alpha')
 				.send({ limits: { minAmount: 60000000 } });
 			expect(merged.status).toBe(422);
 			expect(merged.body.error.code).toBe('UNPROCESSABLE');
-			const missing = await asUser(admin).patch('/core/gateways/nope_sim').send({ priority: 2 });
+			const missing = await asUser(superAdmin).patch('/core/gateways/nope_sim').send({ priority: 2 });
 			expect(missing.status).toBe(404);
 		});
 	});
 
 	describe('acquirer configuration and the removed simulator controls', () => {
 		it('the simulator-control endpoints no longer exist (simulated gateways are a test fixture)', async () => {
-			const patch = await asUser(admin).patch('/core/gateways/sim_charlie/simulator').send({ forcedDown: true });
+			const patch = await asUser(superAdmin).patch('/core/gateways/sim_charlie/simulator').send({ forcedDown: true });
 			expect(patch.status).toBe(404);
 			expect(patch.body.error.code).toBe('ROUTE_NOT_FOUND');
-			const reset = await asUser(admin).post('/core/gateways/sim_bravo/simulator/reset');
+			const reset = await asUser(superAdmin).post('/core/gateways/sim_bravo/simulator/reset');
 			expect(reset.status).toBe(404);
 		});
 
@@ -187,7 +201,7 @@ describe('gateway module', () => {
 
 		it('every gateway shows whether its client is configured; Razorpay without keys is "not configured"', async () => {
 			await createRazorpayGateway();
-			const list = await asUser(team.analyst).get('/core/gateways');
+			const list = await asUser(admin).get('/core/gateways');
 			expect(list.status).toBe(200);
 			const byCode = Object.fromEntries(list.body.data.map((gateway) => [gateway.code, gateway]));
 			expect(byCode.razorpay).toMatchObject({
@@ -197,7 +211,7 @@ describe('gateway module', () => {
 			});
 			expect(byCode.razorpay.simulator).toBeUndefined();
 			expect(byCode.sim_bravo.configuration).toMatchObject({ configured: true });
-			const one = await asUser(team.owner).get('/core/gateways/razorpay');
+			const one = await asUser(admin).get('/core/gateways/razorpay');
 			expect(one.body.data.configuration.status).toBe('not configured');
 			expect(JSON.stringify(one.body)).not.toMatch(/keySecret|webhookSecret"/);
 		});
@@ -215,7 +229,7 @@ describe('gateway module', () => {
 
 	describe('health checks and downtime', () => {
 		it('manual health check: healthy probe updates the health block', async () => {
-			const res = await asUser(admin).post('/core/gateways/sim_bravo/health-check');
+			const res = await asUser(superAdmin).post('/core/gateways/sim_bravo/health-check');
 			expect(res.status).toBe(200);
 			expect(res.body.data.probe).toEqual({ healthy: true, latencyMs: expect.any(Number), error: null });
 			expect(res.body.data.gateway.health).toMatchObject({
@@ -225,21 +239,22 @@ describe('gateway module', () => {
 			});
 			expect(res.body.data.gateway.health.lastCheckedAt).toEqual(expect.any(String));
 			expect(await ActivityLog.countDocuments({ action: 'gateway.health_checked' })).toBe(1);
-			const owner = await asUser(team.owner).post('/core/gateways/sim_bravo/health-check');
-			expect(owner.status).toBe(403);
+			for (const caller of [team.user, admin]) {
+				expect((await asUser(caller).post('/core/gateways/sim_bravo/health-check')).status).toBe(403);
+			}
 		});
 
 		it('two failed probes take a gateway DOWN with a downtime; two healthy probes bring it back', async () => {
 			await Gateway.collection.updateOne({ code: 'sim_alpha' }, { $set: { 'simulator.forcedDown': true } });
-			const first = await asUser(admin).post('/core/gateways/sim_alpha/health-check');
+			const first = await asUser(superAdmin).post('/core/gateways/sim_alpha/health-check');
 			expect(first.body.data.probe).toMatchObject({ healthy: false, error: 'gateway unavailable' });
 			expect(first.body.data.gateway.health).toMatchObject({ status: 'UP', consecutiveFailures: 1 });
-			const second = await asUser(admin).post('/core/gateways/sim_alpha/health-check');
+			const second = await asUser(superAdmin).post('/core/gateways/sim_alpha/health-check');
 			expect(second.body.data.gateway.health.status).toBe('DOWN');
 			expect(second.body.data.gateway.health.lastDownAt).toEqual(expect.any(String));
 			let downtime = await GatewayDowntime.findOne({ gatewayCode: 'sim_alpha' }).lean();
 			expect(downtime).toMatchObject({ isOpen: true, detectedBy: 'HEALTH_CHECK', lastError: 'gateway unavailable' });
-			await asUser(admin).post('/core/gateways/sim_alpha/health-check');
+			await asUser(superAdmin).post('/core/gateways/sim_alpha/health-check');
 			expect((await GatewayDowntime.findById(downtime._id).lean()).failureCount).toBe(2);
 
 			// DOWN gateways are not routed to.
@@ -252,9 +267,9 @@ describe('gateway module', () => {
 			);
 
 			await Gateway.collection.updateOne({ code: 'sim_alpha' }, { $set: { 'simulator.forcedDown': false } });
-			const once = await asUser(admin).post('/core/gateways/sim_alpha/health-check');
+			const once = await asUser(superAdmin).post('/core/gateways/sim_alpha/health-check');
 			expect(once.body.data.gateway.health.status).toBe('DOWN');
-			const twice = await asUser(admin).post('/core/gateways/sim_alpha/health-check');
+			const twice = await asUser(superAdmin).post('/core/gateways/sim_alpha/health-check');
 			expect(twice.body.data.gateway.health.status).toBe('UP');
 			downtime = await GatewayDowntime.findById(downtime._id).lean();
 			expect(downtime.isOpen).toBe(false);
@@ -345,13 +360,14 @@ describe('gateway module', () => {
 				startedAt: new Date(),
 				detectedBy: 'CIRCUIT_BREAKER',
 			});
-			const res = await asUser(admin).post('/core/gateways/sim_bravo/circuit/reset');
+			const res = await asUser(superAdmin).post('/core/gateways/sim_bravo/circuit/reset');
 			expect(res.status).toBe(200);
 			expect(res.body.data.circuit).toMatchObject({ state: 'CLOSED', consecutiveFailures: 0, nextProbeAt: null });
 			expect(await GatewayDowntime.countDocuments({ isOpen: true })).toBe(0);
 			expect(await ActivityLog.countDocuments({ action: 'gateway.circuit_reset' })).toBe(1);
-			const analyst = await asUser(team.analyst).post('/core/gateways/sim_bravo/circuit/reset');
-			expect(analyst.status).toBe(403);
+			for (const caller of [team.user, admin]) {
+				expect((await asUser(caller).post('/core/gateways/sim_bravo/circuit/reset')).status).toBe(403);
+			}
 		});
 	});
 
@@ -374,7 +390,7 @@ describe('gateway module', () => {
 					...extra,
 				});
 			}
-			const res = await asUser(team.analyst).get('/core/gateways/sim_bravo/metrics');
+			const res = await asUser(admin).get('/core/gateways/sim_bravo/metrics');
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				gatewayCode: 'sim_bravo',
@@ -402,11 +418,11 @@ describe('gateway module', () => {
 			expect(series.reduce((sum, bucket) => sum + bucket.attempts, 0)).toBe(5);
 			expect(new Date(series[0].bucketStart).getTime() % config.gateways.metricBucketMs).toBe(0);
 
-			const card = await asUser(team.analyst).get('/core/gateways/sim_bravo/metrics?method=card&windowMinutes=5');
+			const card = await asUser(admin).get('/core/gateways/sim_bravo/metrics?method=card&windowMinutes=5');
 			expect(card.body.data).toMatchObject({ method: 'card', windowMinutes: 5, totals: { attempts: 3 } });
-			const bad = await asUser(team.analyst).get('/core/gateways/sim_bravo/metrics?windowMinutes=2');
+			const bad = await asUser(admin).get('/core/gateways/sim_bravo/metrics?windowMinutes=2');
 			expect(bad.status).toBe(400);
-			const empty = await asUser(team.analyst).get('/core/gateways/sim_charlie/metrics');
+			const empty = await asUser(admin).get('/core/gateways/sim_charlie/metrics');
 			expect(empty.body.data.totals).toMatchObject({
 				attempts: 0,
 				successRate: 0,
@@ -427,18 +443,18 @@ describe('gateway module', () => {
 				{ gatewayCode: 'sim_alpha', startedAt: new Date(now - 1000), detectedBy: 'HEALTH_CHECK' },
 				{ gatewayCode: 'sim_bravo', startedAt: new Date(now), detectedBy: 'HEALTH_CHECK' },
 			]);
-			const res = await asUser(team.analyst).get('/core/gateways/sim_alpha/downtimes?limit=1');
+			const res = await asUser(admin).get('/core/gateways/sim_alpha/downtimes?limit=1');
 			expect(res.status).toBe(200);
 			expect(res.body.data).toHaveLength(1);
 			expect(res.body.data[0].isOpen).toBe(true);
 			expect(res.body.pagination).toEqual({ currentPage: 1, limit: 1, totalPages: 2, totalItems: 2 });
-			const closed = await asUser(team.analyst).get('/core/gateways/sim_alpha/downtimes?isOpen=false&sort=startedAt');
+			const closed = await asUser(admin).get('/core/gateways/sim_alpha/downtimes?isOpen=false&sort=startedAt');
 			expect(closed.body.data.map((entry) => entry.detectedBy)).toEqual(['MANUAL']);
-			const badSort = await asUser(team.analyst).get('/core/gateways/sim_alpha/downtimes?sort=reason');
+			const badSort = await asUser(admin).get('/core/gateways/sim_alpha/downtimes?sort=reason');
 			expect(badSort.status).toBe(400);
 		});
 
-		it("GET /transactions shows the gateway's own records to admins only", async () => {
+		it("GET /transactions shows the gateway's own records to staff only", async () => {
 			await authorize('sim_alpha', { outcome: 'SUCCESS' });
 			await authorize('sim_alpha', { outcome: 'FAILED', errorCode: 'CARD_DECLINED' });
 			await authorize('sim_bravo', { outcome: 'SUCCESS' });
@@ -447,19 +463,19 @@ describe('gateway module', () => {
 				{ $set: { settlementId: 'stl_x' } }
 			);
 
-			const res = await asUser(admin).get('/core/gateways/sim_alpha/transactions');
+			const res = await asUser(superAdmin).get('/core/gateways/sim_alpha/transactions');
 			expect(res.status).toBe(200);
 			expect(res.body.data).toHaveLength(2);
 			expect(res.body.data[0].id).toMatch(/^gtx_/);
-			const captured = await asUser(admin).get(
+			const captured = await asUser(superAdmin).get(
 				'/core/gateways/sim_alpha/transactions?status=CAPTURED&kind=PAYMENT&settled=true'
 			);
 			expect(captured.body.data).toHaveLength(1);
-			const unsettled = await asUser(admin).get('/core/gateways/sim_alpha/transactions?settled=false');
+			const unsettled = await asUser(superAdmin).get('/core/gateways/sim_alpha/transactions?settled=false');
 			expect(unsettled.body.data.map((row) => row.status)).toEqual(['FAILED']);
-			const owner = await asUser(team.owner).get('/core/gateways/sim_alpha/transactions');
-			expect(owner.status).toBe(403);
-			const badStatus = await asUser(admin).get('/core/gateways/sim_alpha/transactions?status=WEIRD');
+			expect((await asUser(admin).get('/core/gateways/sim_alpha/transactions')).status).toBe(200);
+			expect((await asUser(team.user).get('/core/gateways/sim_alpha/transactions')).status).toBe(403);
+			const badStatus = await asUser(superAdmin).get('/core/gateways/sim_alpha/transactions?status=WEIRD');
 			expect(badStatus.status).toBe(400);
 		});
 	});

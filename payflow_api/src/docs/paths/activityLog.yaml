@@ -1,14 +1,14 @@
 # Activity log (docs/CONTRACT.md sections 4.11 and 13.5). Owner: ENG-A.
 tags:
   - name: Activity Log
-    description: Who did what - the audit trail of panel actions (admins and owners)
+    description: Who did what - the audit trail of panel actions (staff only)
 paths:
   /core/activity-logs:
     get:
       tags: [Activity Log]
       summary: List activity log entries
       description: |
-        Owners see the entries of their merchant. An admin sees the selected merchant, or everything -
+        Staff only (merchant users get `403`). Staff see the selected merchant (`X-Merchant-Id`), or everything -
         including platform entries without a merchant - when none is selected. Actor emails are shortened.
       security:
         - BearerAuth: []

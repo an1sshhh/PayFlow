@@ -1,4 +1,4 @@
-# Settlements - /core/settlements (docs/CONTRACT.md sections 12.5, 13.12). Admin only.
+# Settlements - /core/settlements (docs/CONTRACT.md sections 12.5, 13.12). Staff read; only super admins generate (`POST /core/settlements/generate`).
 tags:
   - name: Settlements
     description: Gateway payouts to PayFlow, generated from the gateways' own records and posted to the ledger
@@ -39,7 +39,7 @@ paths:
   /core/settlements/generate:
     post:
       tags: [Settlements]
-      summary: Generate and post the settlement of one gateway
+      summary: Generate and post the settlement of one gateway (super admin)
       description: |
         Settles every captured payment and processed refund of the gateway (and currency) that is not settled yet and
         happened before `periodEnd` (default now): net = captured - gateway fees - refunds. Posts

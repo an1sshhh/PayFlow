@@ -7,8 +7,8 @@ const { RoleSets } = require('../../types/roles.js');
 
 /**
  * Panel API of the webhook module, mounted at `/core/webhooks` (docs/CONTRACT.md section 13.10).
- * Reads are open to every role; changes need admin / owner / developer; the gateway callback log
- * is for admins.
+ * Every role uses them (merchant users only for their own merchant); the gateway callback log
+ * is for staff.
  */
 const router = Router();
 router.use(authenticate);

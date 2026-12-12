@@ -9,7 +9,7 @@ const refundController = require('../refund/controller.js');
 
 /**
  * Panel API of payments (docs/CONTRACT.md 13.8), mounted at `/core/payments`.
- * JWT + role check; owner / developer / analyst are always scoped to their own merchant.
+ * JWT + role check; merchant users are always scoped to their own merchant.
  */
 const router = Router();
 router.use(authenticate);

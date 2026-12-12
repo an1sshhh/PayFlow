@@ -12,13 +12,13 @@ const { RoleSets } = require('../../types/roles.js');
 const router = Router();
 router.use(authenticate);
 
-router.get('/strategies', requireRole(RoleSets.ALL), controller.listRoutingStrategies);
-router.post('/simulate', requireRole(RoleSets.ALL), requireMerchantScope, controller.simulateRouting);
+router.get('/strategies', requireRole(RoleSets.STAFF), controller.listRoutingStrategies);
+router.post('/simulate', requireRole(RoleSets.STAFF), requireMerchantScope, controller.simulateRouting);
 
-router.get('/rules', requireRole(RoleSets.ALL), controller.listRoutingRules);
-router.post('/rules', requireRole(RoleSets.ALL), controller.createRoutingRule);
-router.get('/rules/:ruleId', requireRole(RoleSets.ALL), controller.getRoutingRule);
-router.patch('/rules/:ruleId', requireRole(RoleSets.ALL), controller.updateRoutingRule);
-router.delete('/rules/:ruleId', requireRole(RoleSets.ALL), controller.deleteRoutingRule);
+router.get('/rules', requireRole(RoleSets.STAFF), controller.listRoutingRules);
+router.post('/rules', requireRole(RoleSets.STAFF), controller.createRoutingRule);
+router.get('/rules/:ruleId', requireRole(RoleSets.STAFF), controller.getRoutingRule);
+router.patch('/rules/:ruleId', requireRole(RoleSets.STAFF), controller.updateRoutingRule);
+router.delete('/rules/:ruleId', requireRole(RoleSets.STAFF), controller.deleteRoutingRule);
 
 module.exports = router;

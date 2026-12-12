@@ -4,15 +4,43 @@ tags:
   - name: Gateways
     description: |
       The acquirers PayFlow routes payments to. PayFlow ships one real acquirer, `razorpay` (test
-      mode); the owner onboards others (docs/ACQUIRERS.md). Platform-wide: every panel role may
-      read, only admins change. `configuration` says whether the acquirer's client has its keys.
+      mode); the owner onboards others (docs/ACQUIRERS.md). Platform-wide: staff read
+      (`GET /core/gateways/options` is open to every role), only super admins change. `configuration` says whether the acquirer's client has its keys.
       Health is maintained by a recurring probe; the circuit breaker by the outcome of every
       authorize call.
 paths:
+  /core/gateways/options:
+    get:
+      tags: [Gateways]
+      summary: Gateway options for pickers (every role)
+      description: |
+        `code`, `name` and `enabled` of every gateway, ordered by priority; nothing else (no fees, limits,
+        health or circuit). Open to every panel role, merchant users included. Not paginated.
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: One option per gateway.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          required: [code, name, enabled]
+                          properties:
+                            code: { type: string, example: razorpay }
+                            name: { type: string, example: Razorpay }
+                            enabled: { type: boolean }
+        '401': { $ref: '#/components/responses/Unauthorized' }
   /core/gateways:
     get:
       tags: [Gateways]
-      summary: List every gateway
+      summary: List every gateway (staff)
       description: Not paginated - `data` is the full array, ordered by priority.
       security: [{ BearerAuth: [] }]
       responses:
@@ -32,7 +60,7 @@ paths:
       - $ref: '#/components/parameters/GatewayCodePath'
     get:
       tags: [Gateways]
-      summary: Get one gateway
+      summary: Get one gateway (staff)
       security: [{ BearerAuth: [] }]
       responses:
         '200':
@@ -48,7 +76,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     patch:
       tags: [Gateways]
-      summary: Update a gateway (admin)
+      summary: Update a gateway (super admin)
       description: |
         Any of the fields below. `fees` and `limits` merge per key; a fee of `null` means the gateway
         does not offer that method. Disabling a gateway removes it from routing but is not a downtime.
@@ -81,7 +109,7 @@ paths:
       - $ref: '#/components/parameters/GatewayCodePath'
     post:
       tags: [Gateways]
-      summary: Probe the gateway now (admin)
+      summary: Probe the gateway now (super admin)
       description: |
         Runs the probe of the recurring health-check job and updates `health`: 2 failed probes in a row
         take the gateway `DOWN` (and open a downtime), 2 healthy probes bring it back. A healthy probe
@@ -106,7 +134,7 @@ paths:
       - $ref: '#/components/parameters/GatewayCodePath'
     post:
       tags: [Gateways]
-      summary: Close the circuit breaker (admin)
+      summary: Close the circuit breaker (super admin)
       description: Sets the circuit `CLOSED`, zeroes its counters and closes the open downtime (unless health is `DOWN`).
       security: [{ BearerAuth: [] }]
       responses:
@@ -177,7 +205,7 @@ paths:
       - $ref: '#/components/parameters/GatewayCodePath'
     get:
       tags: [Gateways]
-      summary: The gateway's own records (admin)
+      summary: The gateway's own records (staff)
       description: What the gateway says happened - the source of settlements and of reconciliation. Sort `createdAt` (default `-createdAt`), `amount`.
       security: [{ BearerAuth: [] }]
       parameters:
