@@ -52,7 +52,7 @@ export class LedgerComponent implements OnInit {
   private readonly service = inject(LedgerService);
   private readonly userService = inject(UserService);
 
-  protected readonly isAdmin = this.userService.isAdmin;
+  protected readonly isStaff = this.userService.isStaff;
   protected readonly isAllMerchants = this.userService.isAllMerchants;
   protected readonly merchantName = this.userService.activeMerchantName;
   protected readonly canViewTransactions = this.userService.canViewPage(
@@ -71,7 +71,7 @@ export class LedgerComponent implements OnInit {
       ? [{ id: 'transactions', label: 'Journal entries', icon: 'file-text' } satisfies PfTab]
       : []),
     { id: 'accounts', label: 'Accounts', icon: 'wallet' },
-    ...(this.isAdmin()
+    ...(this.isStaff()
       ? [{ id: 'trial-balance', label: 'Trial balance', icon: 'ledger' } satisfies PfTab]
       : []),
   ]);

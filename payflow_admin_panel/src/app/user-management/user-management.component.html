@@ -1,7 +1,7 @@
 <div class="page-container">
   <pf-page-header
     title="User Management"
-    [subtitle]="isAdmin() && allMerchants() ? 'Every user of the platform' : 'People who can sign in to this merchant'"
+    [subtitle]="isStaff() && allMerchants() ? 'Every user of the platform' : 'People who can sign in to this merchant'"
   >
     @if (canWrite) {
       <pf-button page-actions label="Add user" icon="plus" (clicked)="invite()"></pf-button>

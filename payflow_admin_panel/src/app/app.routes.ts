@@ -35,7 +35,6 @@ export const routes: Routes = [
       { path: 'routing-simulator', canActivate: [AuthGuard, adminPermissionGuard], data: { permission: PAGE_PERMISSIONS.routingSimulator }, title: 'Routing Simulator - PayFlow',     loadComponent: () => import('./routing-simulator/routing-simulator.component').then((c) => c.RoutingSimulatorComponent) },
 
       // Developers
-      { path: 'api-keys',          canActivate: [AuthGuard, adminPermissionGuard], data: { permission: PAGE_PERMISSIONS.apiKeys },          title: 'API Keys - PayFlow',              loadComponent: () => import('./api-keys/api-keys.component').then((c) => c.ApiKeysComponent) },
       { path: 'webhooks',          canActivate: [AuthGuard, adminPermissionGuard], data: { permission: PAGE_PERMISSIONS.webhooks },         loadChildren: () => import('./webhooks/webhooks.routes').then((m) => m.WEBHOOKS_ROUTES) },
 
       // Administration

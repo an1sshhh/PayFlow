@@ -22,7 +22,7 @@ Only create or edit files inside the folders you own. Everything else is FE-LEAD
 | Engineer | Owns (create everything inside; replace the placeholder components) |
 |---|---|
 | **FE-1** | `src/app/modules/dashboard/` (DashboardComponent), `src/app/transactions/` (list `transactions.component`, `transaction-view/`, `refund-amount/` (create it: refund drawer / form used by transaction-view), `new-test-payment/`, `transactions.routes.ts`, optional `transactions.service.ts`), `src/app/refunds/` |
-| **FE-2** | `src/app/gateway-config/`, `src/app/routing-rules/`, `src/app/routing-simulator/`, `src/app/merchant/`, `src/app/api-keys/`, `src/app/user-management/`, `src/app/settings/`, `src/app/activity-list/` |
+| **FE-2** | `src/app/gateway-config/`, `src/app/routing-rules/`, `src/app/routing-simulator/`, `src/app/merchant/`, `src/app/user-management/`, `src/app/settings/`, `src/app/activity-list/` |
 | **FE-3** | `src/app/webhooks/`, `src/app/ledger/`, `src/app/settlements/`, `src/app/reconciliation/` |
 | **FE-LEAD** | everything else: `app.*`, `app.permissions.ts`, `layouts/`, `modules/auth/`, `shared/**`, `styles.scss`, `styles/`, `environments/`, configs |
 
@@ -52,7 +52,6 @@ src/app/<feature>/
 | `/gateway-config` | `gateway-config` | `GatewayConfigComponent` | `gatewayConfig` | 13.6 |
 | `/routing-rules` | `routing-rules` | `RoutingRulesComponent` | `routingRules` | 13.7 |
 | `/routing-simulator` | `routing-simulator` | `RoutingSimulatorComponent` | `routingSimulator` | 13.7 `POST /routing/simulate` |
-| `/api-keys` | `api-keys` | `ApiKeysComponent` | `apiKeys` | 13.4 |
 | `/webhooks` | `webhooks` | `WebhooksComponent` | `webhooks` | 13.10 |
 | `/merchant` | `merchant` | `MerchantComponent` | `merchants` (admin only) | 13.2 |
 | `/user-management` | `user-management` | `UserManagementComponent` | `users` | 13.3 |
@@ -206,7 +205,6 @@ Polling (payment detail while `PENDING`, reconciliation report while `QUEUED` / 
 | settlements, reconciliation | Reconciliation / Settlements, Reports | admin | admin |
 | settings, paymentConfiguration | Settings / Merchant Profile, Payment Configuration | all | admin, owner |
 | users | Settings / Users | admin, owner | admin, owner |
-| apiKeys | Settings / API Keys | admin, owner, developer | same |
 | merchants | Admin / Merchants | admin | admin |
 | activityLog | Admin / Activity Log | admin, owner | - |
 
@@ -244,7 +242,7 @@ Adds `Authorization: Bearer`, adds `X-Merchant-Id` for an admin with a selected 
 
 ### UserService (`user.service.ts`) - who is signed in
 
-Signals: `user`, `role`, `isAdmin`, `isLoggedIn`, `permissions`, `merchant` (own merchant, null for admins), `selectedMerchantId` (admin selection), `activeMerchantId` (scope of every request; null = admin on all merchants), `isAllMerchants`, `activeMerchantName`, `merchants`, `merchantOptions`, `merchantsLoading`.
+Signals: `user`, `role`, `isStaff` (super_admin + admin), `isSuperAdmin`, `isLoggedIn`, `permissions`, `merchant` (own merchant, null for staff), `selectedMerchantId` (staff selection), `activeMerchantId` (scope of every request; null = staff on all merchants), `isAllMerchants`, `activeMerchantName`, `merchants`, `merchantOptions`, `merchantsLoading`.
 Methods: `canView(parent, child)`, `canWrite(parent, child)`, `canViewPage(PAGE_PERMISSIONS.x)`, `canWritePage(PAGE_PERMISSIONS.x)`, `hasRole(...roles)`, `selectMerchant(id | null)`, `loadMerchants()`.
 
 ### ToasterService (`toaster.service.ts`)
@@ -473,7 +471,7 @@ Icons (`pf-icon.registry.ts`, `PF_ICON_NAMES`): dashboard, payments, refund, set
 
 - `src/app/shared/layout/layout.component.*` - route component of the protected area; loads the admin's merchant list; re-creates the page on merchant switch.
 - `src/app/layouts/main-layout.component.*` - sidebar + top bar + content, global progress bar, skip link; sidebar collapses to an icon rail (remembered) and becomes off-canvas below 992px.
-- `src/app/layouts/sidebar/` - grouped menu (`menu.config.ts`): Dashboard; Payments (Transactions, Refunds, Settlements, Reconciliation, Ledger); Routing (Gateway Configuration, Routing Rules, Routing Simulator); Developers (API Keys, Webhooks); Administration (Merchant List, User Management, Activity Log, Settings). Items the role may not view are hidden.
+- `src/app/layouts/sidebar/` - grouped menu (`menu.config.ts`): Dashboard; Payments (Transactions, Refunds, Settlements, Reconciliation, Ledger); Routing (Gateway Configuration, Routing Rules, Routing Simulator); Developers (Webhooks); Administration (Merchant List, User Management, Activity Log, Settings). Items the role may not view are hidden.
 - `src/app/layouts/topbar/` - merchant context (admin selector / merchant name), "Test mode" marker (the acquirer runs in test mode), user menu with Change password (drawer) and Sign out.
 - `src/app/modules/auth/` - `login`, `register` (merchant self-registration), shared `auth-layout`, `auth.routes.ts` (`AUTH_ROUTES`, `guestGuard`).
 - Theme: `src/styles.scss` (CSS variables, global layout classes, form-field shell), `src/styles/_variables.scss` (4px spacing scale, breakpoints 576 / 768 / 992 / 1200, shell sizes), `src/styles/_mixins.scss` (`mobile`, `tablet`, `desktop`, `below-desktop`, `wide`, `focus-ring`, `truncate`, `visually-hidden`, `button-reset`, `card-surface`, `field-*`).

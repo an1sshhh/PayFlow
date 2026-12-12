@@ -1,6 +1,6 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { PfButtonComponent } from '../../../shared/components/forms-components/pf-button/pf-button.component';
 import { PfInputComponent } from '../../../shared/components/forms-components/pf-input/pf-input.component';
@@ -32,7 +32,6 @@ const REASON_NOTICES: Record<string, Notice> = {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
     AuthLayoutComponent,
     PfButtonComponent,
     PfInputComponent,

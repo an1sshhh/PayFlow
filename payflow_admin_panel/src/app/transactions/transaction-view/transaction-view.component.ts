@@ -136,7 +136,7 @@ export class TransactionViewComponent implements OnInit {
 
   protected readonly detailItems = computed(() => {
     const payment = this.detail();
-    return payment ? this.service.detailItems(payment, this.userService.isAdmin()) : [];
+    return payment ? this.service.detailItems(payment, this.userService.isStaff()) : [];
   });
   protected readonly amountItems = computed(() => {
     const payment = this.detail();

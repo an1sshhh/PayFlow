@@ -56,8 +56,8 @@ export class UserFormComponent {
 
   protected readonly formId = 'user-form';
   protected readonly passwordHint = PASSWORD_HINT;
-  protected readonly isAdmin = this.userService.isAdmin;
-  protected readonly roleOptions = computed(() => this.service.roleOptions(this.isAdmin()));
+  protected readonly isSuperAdmin = this.userService.isSuperAdmin;
+  protected readonly roleOptions = computed(() => this.service.roleOptions(this.isSuperAdmin()));
   protected readonly merchantOptions = this.userService.merchantOptions;
   protected readonly saving = signal(false);
   protected readonly formError = signal<string | null>(null);
@@ -73,7 +73,7 @@ export class UserFormComponent {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
-    role: new FormControl<UserRole>('developer', { nonNullable: true }),
+    role: new FormControl<UserRole>('merchant', { nonNullable: true }),
     merchantId: new FormControl<string | null>(null),
     password: new FormControl('', {
       nonNullable: true,
@@ -86,9 +86,9 @@ export class UserFormComponent {
     { initialValue: this.form.controls.role.value },
   );
   protected readonly roleDescription = computed(() => ROLE_DESCRIPTIONS[this.role()] ?? '');
-  /** An admin creating a merchant user picks the merchant; admins have none. */
+  /** Staff creating a merchant user pick the merchant; staff users have none. */
   protected readonly showMerchant = computed(
-    () => this.mode() === 'create' && this.isAdmin() && this.role() !== 'admin',
+    () => this.mode() === 'create' && this.userService.isStaff() && this.role() === 'merchant',
   );
 
   protected readonly title = computed(() => {
@@ -196,7 +196,7 @@ export class UserFormComponent {
     this.form.reset({
       name: user?.name ?? '',
       email: user?.email ?? '',
-      role: user?.role ?? 'developer',
+      role: user?.role ?? 'merchant',
       merchantId: this.userService.selectedMerchantId(),
       password: '',
     });

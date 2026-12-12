@@ -2,7 +2,6 @@ import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
-import { ApiKeysService } from '../api-keys/api-keys.service';
 import { MerchantSettings, PASSWORD_PATTERN } from '../shared/models';
 import { UserManagementService } from '../user-management/user-management.service';
 import { SettingsService } from './settings.service';
@@ -70,42 +69,16 @@ describe('FE-2 form services', () => {
     });
   });
 
-  it('ApiKeysService derives the display status and the expiry', () => {
-    const service = TestBed.inject(ApiKeysService);
-    const base = {
-      id: 'key_1',
-      merchantId: 'mer_1',
-      name: 'Server',
-      prefix: 'pf_sk_DemoKe',
-      last4: '0001',
-      status: 'ACTIVE' as const,
-      expiresAt: null,
-      lastUsedAt: null,
-      createdBy: null,
-      revokedBy: null,
-      revokedAt: null,
-      rotatedFromId: null,
-      createdAt: '2026-01-01T00:00:00.000Z',
-      updatedAt: '2026-01-01T00:00:00.000Z',
-    };
-    expect(service.displayStatus(base)).toBe('ACTIVE');
-    expect(service.displayStatus({ ...base, expiresAt: '2020-01-01T00:00:00.000Z' })).toBe('EXPIRED');
-    expect(service.displayStatus({ ...base, status: 'REVOKED' })).toBe('REVOKED');
-    expect(service.maskedKey(base)).toBe('pf_sk_DemoKe...0001');
-    expect(service.buildCreateRequest(' Server ', null)).toEqual({ name: 'Server' });
-    const body = service.buildCreateRequest('Server', '2030-01-31');
-    expect(new Date(body.expiresAt ?? '').getTime()).toBe(new Date(2030, 1, 1).getTime());
-  });
-
   it('UserManagementService generates passwords that satisfy the API rule', () => {
     const service = TestBed.inject(UserManagementService);
     for (let index = 0; index < 50; index += 1) {
       expect(service.generatePassword()).toMatch(PASSWORD_PATTERN);
     }
-    expect(service.roleOptions(false).map((option) => option.value)).toEqual([
-      'owner',
-      'developer',
-      'analyst',
+    expect(service.roleOptions(false).map((option) => option.value)).toEqual(['merchant']);
+    expect(service.roleOptions(true).map((option) => option.value)).toEqual([
+      'super_admin',
+      'admin',
+      'merchant',
     ]);
   });
 });

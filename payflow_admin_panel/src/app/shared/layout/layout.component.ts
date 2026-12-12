@@ -54,7 +54,7 @@ export class LayoutComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    if (this.userService.isAdmin()) {
+    if (this.userService.isStaff()) {
       this.userService.loadMerchants().subscribe();
     }
   }

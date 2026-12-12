@@ -22,7 +22,6 @@ export const PAGE_PERMISSIONS = {
   gatewayPerformance: { parentLabel: 'Gateways', childLabel: 'Performance' },
   routingRules: { parentLabel: 'Routing', childLabel: 'Rules' },
   routingSimulator: { parentLabel: 'Routing', childLabel: 'Simulator' },
-  apiKeys: { parentLabel: 'Settings', childLabel: 'API Keys' },
   webhooks: { parentLabel: 'Webhooks', childLabel: 'Endpoints' },
   webhookDeliveries: { parentLabel: 'Webhooks', childLabel: 'Deliveries' },
   merchants: { parentLabel: 'Admin', childLabel: 'Merchants' },

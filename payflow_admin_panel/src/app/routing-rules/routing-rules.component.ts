@@ -72,7 +72,7 @@ export class RoutingRulesComponent implements OnInit {
   private readonly router = inject(Router);
 
   protected readonly canWrite = this.userService.canWritePage(PAGE_PERMISSIONS.routingRules);
-  protected readonly isAdmin = this.userService.isAdmin;
+  protected readonly isStaff = this.userService.isStaff;
   protected readonly allMerchants = this.userService.isAllMerchants;
 
   protected readonly loading = signal(false);
@@ -226,7 +226,7 @@ export class RoutingRulesComponent implements OnInit {
 
   /** Merchant users may change their own rules only; global rules belong to the platform admin. */
   protected canEdit(rule: RoutingRule): boolean {
-    return this.canWrite && (this.isAdmin() || rule.merchantId !== null);
+    return this.canWrite && (this.isStaff() || rule.merchantId !== null);
   }
 
   protected create(): void {

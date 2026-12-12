@@ -79,7 +79,6 @@ export const MENU: readonly MenuGroup[] = [
   {
     label: 'Developers',
     items: [
-      { label: 'API Keys', route: '/api-keys', icon: 'key', permission: PAGE_PERMISSIONS.apiKeys },
       {
         label: 'Webhooks',
         route: '/webhooks',

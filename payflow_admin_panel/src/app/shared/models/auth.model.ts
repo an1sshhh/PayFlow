@@ -1,16 +1,17 @@
 /** Authentication and identity types (docs/CONTRACT.md sections 10, 13.1, 13.3). */
 
-export type UserRole = 'admin' | 'owner' | 'developer' | 'analyst';
+export type UserRole = 'super_admin' | 'admin' | 'merchant';
 export type UserStatus = 'ACTIVE' | 'DISABLED';
 
-export const USER_ROLES: readonly UserRole[] = ['admin', 'owner', 'developer', 'analyst'];
-export const MERCHANT_ROLES: readonly UserRole[] = ['owner', 'developer', 'analyst'];
+export const USER_ROLES: readonly UserRole[] = ['super_admin', 'admin', 'merchant'];
+/** Staff work across merchants (top-bar picker); merchant users are pinned to their own merchant. */
+export const STAFF_ROLES: readonly UserRole[] = ['super_admin', 'admin'];
+export const MERCHANT_ROLES: readonly UserRole[] = ['merchant'];
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  admin: 'Platform admin',
-  owner: 'Owner',
-  developer: 'Developer',
-  analyst: 'Analyst',
+  super_admin: 'Super Admin',
+  admin: 'Admin',
+  merchant: 'Merchant user',
 };
 
 export interface User {
@@ -18,7 +19,7 @@ export interface User {
   email: string;
   name: string;
   role: UserRole;
-  /** `null` for platform admins. */
+  /** `null` for staff (Super Admin, Admin). */
   merchantId: string | null;
   status: UserStatus;
   tokenVersion?: number;
@@ -59,7 +60,7 @@ export interface RoutePermission {
   childLabel: string;
 }
 
-/** Response of register, login and refresh. */
+/** Response of login and refresh. */
 export interface AuthSession {
   user: User;
   merchant: SessionMerchant | null;
@@ -75,13 +76,6 @@ export interface AuthProfile {
 }
 
 export interface LoginRequest {
-  email: string;
-  password: string;
-}
-
-export interface RegisterRequest {
-  merchantName: string;
-  name: string;
   email: string;
   password: string;
 }

@@ -10,7 +10,6 @@ import {
   ChangePasswordRequest,
   ChangePasswordResponse,
   LoginRequest,
-  RegisterRequest,
 } from '../models/auth.model';
 import { ApiError, ApiService } from './api.service';
 import { StorageKeys, StorageService } from './storage.service';
@@ -34,20 +33,6 @@ export class AuthService {
   login(credentials: LoginRequest): Observable<AuthSession> {
     return this.api
       .post<AuthSession>('auth/login', credentials, {
-        skipAuth: true,
-        skipAuthRefresh: true,
-        skipErrorToast: true,
-      })
-      .pipe(
-        map((response) => response.data),
-        tap((session) => this.startSession(session)),
-      );
-  }
-
-  /** Creates a merchant with its first user (role owner) and signs that user in. */
-  register(payload: RegisterRequest): Observable<AuthSession> {
-    return this.api
-      .post<AuthSession>('auth/register', payload, {
         skipAuth: true,
         skipAuthRefresh: true,
         skipErrorToast: true,

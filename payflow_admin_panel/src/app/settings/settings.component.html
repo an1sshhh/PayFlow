@@ -40,7 +40,7 @@
           [settings]="settings()"
           [loading]="loading()"
           [canWrite]="canWritePayment"
-          [canEditPricing]="isAdmin()"
+          [canEditPricing]="isStaff()"
           (saved)="onSettingsSaved($event)"
         ></app-payment-configuration>
       }

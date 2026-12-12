@@ -98,50 +98,6 @@ export interface MerchantListQuery {
   q?: string;
 }
 
-// ── API keys ───────────────────────────────────────────────────────────────
-
-export type ApiKeyStatus = 'ACTIVE' | 'REVOKED';
-
-export interface ApiKey {
-  id: string;
-  merchantId: string;
-  name: string;
-  /** First 12 characters of the secret, e.g. `pf_sk_DemoKe`. */
-  prefix: string;
-  last4: string;
-  status: ApiKeyStatus;
-  expiresAt: string | null;
-  lastUsedAt: string | null;
-  createdBy: string | null;
-  revokedBy: string | null;
-  revokedAt: string | null;
-  rotatedFromId: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-/** Create and rotate responses: the only time the full secret is returned. */
-export interface ApiKeyWithSecret extends ApiKey {
-  secret: string;
-}
-
-export interface CreateApiKeyRequest {
-  name: string;
-  expiresAt?: string;
-}
-
-export interface RotateApiKeyRequest {
-  /** 0-168, default 24; 0 revokes the old key at once. */
-  expireOldInHours?: number;
-}
-
-export interface ApiKeyListQuery {
-  page?: number;
-  limit?: number;
-  sort?: string;
-  status?: ApiKeyStatus;
-}
-
 // ── Activity log ───────────────────────────────────────────────────────────
 
 export type ActivityResourceType =

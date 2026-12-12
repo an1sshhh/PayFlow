@@ -92,7 +92,7 @@
         </span>
       }
       @if (row.settlementId) {
-        @if (userService.isAdmin()) {
+        @if (userService.isStaff()) {
           <a
             class="mono"
             [routerLink]="['/settlements', row.settlementId]"

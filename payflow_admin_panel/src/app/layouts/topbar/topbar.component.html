@@ -11,7 +11,7 @@
     </button>
 
     <div class="topbar__context">
-      @if (userService.isAdmin()) {
+      @if (userService.isStaff()) {
         <pf-icon class="topbar__context-icon" name="merchant" [size]="16"></pf-icon>
         <pf-select
           class="topbar__merchant-select"

@@ -57,10 +57,10 @@ npx ng test --watch=false   # Vitest
   Sorting uses one field with an optional `-` prefix (`-createdAt`).
 - Create payment, capture, cancel and refund send an `idempotencyKey` generated when the form
   or dialog opens.
-- `AuthInterceptor` adds the bearer token, sends the admin's selected merchant as
+- `AuthInterceptor` adds the bearer token, sends the staff user's selected merchant as
   `X-Merchant-Id`, refreshes an expired session once, and signs out on a disabled user or a
   suspended merchant.
-- Roles: `admin` (platform, every merchant), `owner`, `developer`, `analyst` (read-only). Hide
+- Roles: `super_admin` and `admin` (staff, every merchant), `merchant` (one merchant). Hide
   write actions with `userService.canWritePage(PAGE_PERMISSIONS.x)`; the API enforces the same
   rules.
 

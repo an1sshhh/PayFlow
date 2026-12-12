@@ -41,7 +41,7 @@ export class SettingsComponent implements OnInit {
   private readonly userService = inject(UserService);
 
   protected readonly merchantId = this.userService.activeMerchantId;
-  protected readonly isAdmin = this.userService.isAdmin;
+  protected readonly isStaff = this.userService.isStaff;
   protected readonly canWriteProfile = this.userService.canWritePage(PAGE_PERMISSIONS.settings);
   protected readonly canWritePayment = this.userService.canWritePage(
     PAGE_PERMISSIONS.paymentConfiguration,
@@ -91,7 +91,7 @@ export class SettingsComponent implements OnInit {
 
   protected onProfileSaved(merchant: Merchant): void {
     this.merchant.update((current) => ({ ...merchant, settings: current?.settings }));
-    if (this.isAdmin()) {
+    if (this.isStaff()) {
       this.userService.loadMerchants().subscribe();
     }
   }

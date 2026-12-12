@@ -18,10 +18,9 @@ import {
 import { ApiService } from '../shared/services';
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
-  admin: 'Runs the whole platform: every merchant, gateways and reconciliation.',
-  owner: 'Full access to the merchant, including users, API keys and settings.',
-  developer: 'Payments, refunds, routing rules, webhooks and API keys.',
-  analyst: 'Read-only access to payments, routing and reports.',
+  super_admin: 'Runs the whole platform: every merchant, gateways, reconciliation and staff users.',
+  admin: 'Works across every merchant: payments, routing, merchants and merchant users.',
+  merchant: 'Works inside one merchant: payments, refunds, webhooks and ledger.',
 };
 
 /** Users of the panel (CONTRACT 13.3). */
@@ -57,9 +56,9 @@ export class UserManagementService {
     return this.api.delete<IdOnly>(`users/${id}`);
   }
 
-  /** Roles the signed-in user may assign: owners manage merchant roles, admins everything. */
-  roleOptions(isAdmin: boolean): SelectOption<UserRole>[] {
-    const roles = isAdmin ? USER_ROLES : MERCHANT_ROLES;
+  /** Roles the signed-in user may assign: a Super Admin assigns any role, others only merchant users. */
+  roleOptions(allRoles: boolean): SelectOption<UserRole>[] {
+    const roles = allRoles ? USER_ROLES : MERCHANT_ROLES;
     return roles.map((role) => ({
       value: role,
       label: ROLE_LABELS[role],

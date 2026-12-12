@@ -55,7 +55,8 @@ export class UserManagementComponent implements OnInit {
   private readonly toaster = inject(ToasterService);
 
   protected readonly canWrite = this.userService.canWritePage(PAGE_PERMISSIONS.users);
-  protected readonly isAdmin = this.userService.isAdmin;
+  protected readonly isStaff = this.userService.isStaff;
+  protected readonly isSuperAdmin = this.userService.isSuperAdmin;
   protected readonly allMerchants = this.userService.isAllMerchants;
   protected readonly currentUserId = computed(() => this.userService.user()?.id ?? null);
 
@@ -78,7 +79,7 @@ export class UserManagementComponent implements OnInit {
     role: new FormControl<UserRole | null>(null),
     status: new FormControl<UserStatus | null>(null),
   });
-  protected readonly roleOptions = this.service.roleOptions(this.userService.isAdmin());
+  protected readonly roleOptions = this.service.roleOptions(true);
   protected readonly statusOptions = this.service.statusOptions();
 
   protected readonly columns = computed<PfTableColumn<User>[]>(() => [
@@ -204,12 +205,12 @@ export class UserManagementComponent implements OnInit {
     }
   }
 
-  /** Nobody changes themselves; only an admin touches admins. */
+  /** Nobody changes themselves; only a Super Admin touches staff users. */
   protected canManage(user: User): boolean {
     if (!this.canWrite || user.id === this.currentUserId()) {
       return false;
     }
-    return user.role !== 'admin' || this.isAdmin();
+    return user.role === 'merchant' || this.isSuperAdmin();
   }
 
   protected isSelf(user: User): boolean {

@@ -7,6 +7,7 @@ import {
   AuthSession,
   Permission,
   RoutePermission,
+  STAFF_ROLES,
   SessionMerchant,
   User,
   UserRole,
@@ -20,8 +21,8 @@ import { StorageKeys, StorageService } from './storage.service';
  * Who is signed in and what they may do.
  *
  * - `user`, `role`, `merchant`, `permissions` come from the auth session.
- * - Merchant context: owners, developers and analysts always work inside their own merchant.
- *   A platform admin picks a merchant in the top bar (`selectMerchant`); `null` means
+ * - Merchant context: merchant users always work inside their own merchant.
+ *   Staff (Super Admin, Admin) pick a merchant in the top bar (`selectMerchant`); `null` means
  *   "all merchants". AuthInterceptor sends the selection as `X-Merchant-Id`.
  * - Permissions: `canView(parent, child)` / `canWrite(parent, child)` with the labels used in
  *   the route data (`data.permission`). Hide write actions when `canWrite` is false.
@@ -38,27 +39,33 @@ export class UserService {
   readonly user = this.currentUser.asReadonly();
   readonly permissions = this.grantedPermissions.asReadonly();
   readonly role = computed<UserRole | null>(() => this.currentUser()?.role ?? null);
-  readonly isAdmin = computed(() => this.currentUser()?.role === 'admin');
+  /** Super Admin or Admin: unscoped, may pick any merchant in the top bar. */
+  readonly isStaff = computed(() => {
+    const role = this.currentUser()?.role;
+    return role !== undefined && STAFF_ROLES.includes(role);
+  });
+  /** Super Staff only (gateway writes, settlements, staff users). */
+  readonly isSuperAdmin = computed(() => this.currentUser()?.role === 'super_admin');
   readonly isLoggedIn = computed(() => this.currentUser() !== null);
 
-  /** The signed-in user's own merchant (`null` for admins). */
+  /** The signed-in user's own merchant (`null` for staff). */
   readonly merchant = this.ownMerchant.asReadonly();
 
-  /** Admin only: the merchant picked in the top bar, `null` = all merchants. */
+  /** Staff only: the merchant picked in the top bar, `null` = all merchants. */
   readonly selectedMerchantId = this.selectedMerchant.asReadonly();
 
   /**
-   * The merchant every request is scoped to: the user's own merchant, or the admin's
-   * selection. `null` = an admin looking at all merchants.
+   * The merchant every request is scoped to: the user's own merchant, or the staff
+   * selection. `null` = staff looking at all merchants.
    */
   readonly activeMerchantId = computed<string | null>(() =>
-    this.isAdmin() ? this.selectedMerchant() : (this.currentUser()?.merchantId ?? null),
+    this.isStaff() ? this.selectedMerchant() : (this.currentUser()?.merchantId ?? null),
   );
 
-  /** True when an admin has not picked a merchant: lists should show a merchant column. */
-  readonly isAllMerchants = computed(() => this.isAdmin() && this.selectedMerchant() === null);
+  /** True when staff have not picked a merchant: lists should show a merchant column. */
+  readonly isAllMerchants = computed(() => this.isStaff() && this.selectedMerchant() === null);
 
-  /** Admin only: merchants for the top bar selector. */
+  /** Staff only: merchants for the top bar selector. */
   readonly merchants = this.merchantList.asReadonly();
   readonly merchantsLoading = this.merchantsBusy.asReadonly();
   readonly merchantOptions = computed<SelectOption[]>(() =>
@@ -70,7 +77,7 @@ export class UserService {
 
   /** Display name of the active merchant context. */
   readonly activeMerchantName = computed(() => {
-    if (!this.isAdmin()) {
+    if (!this.isStaff()) {
       return this.ownMerchant()?.name ?? '';
     }
     const id = this.selectedMerchant();
@@ -85,12 +92,12 @@ export class UserService {
     private readonly api: ApiService,
   ) {}
 
-  /** Called by AuthService after login, register, refresh and `GET /auth/me`. */
+  /** Called by AuthService after login, refresh and `GET /auth/me`. */
   setSession(session: AuthSession | AuthProfile): void {
     this.currentUser.set(session.user);
     this.ownMerchant.set(session.merchant);
     this.grantedPermissions.set(session.permissions ?? []);
-    if (session.user.role === 'admin') {
+    if (STAFF_ROLES.includes(session.user.role)) {
       this.selectedMerchant.set(this.storage.get<string>(StorageKeys.SELECTED_MERCHANT));
     } else {
       this.selectedMerchant.set(null);
@@ -107,9 +114,9 @@ export class UserService {
     this.merchantList.set([]);
   }
 
-  /** Admin only: switch the merchant context (`null` = all merchants). */
+  /** Staff only: switch the merchant context (`null` = all merchants). */
   selectMerchant(merchantId: string | null): void {
-    if (!this.isAdmin()) {
+    if (!this.isStaff()) {
       return;
     }
     const next = merchantId || null;
@@ -121,9 +128,9 @@ export class UserService {
     }
   }
 
-  /** Admin only: loads the merchants offered by the top bar selector. */
+  /** Staff only: loads the merchants offered by the top bar selector. */
   loadMerchants(): Observable<Merchant[]> {
-    if (!this.isAdmin()) {
+    if (!this.isStaff()) {
       return of([]);
     }
     this.merchantsBusy.set(true);

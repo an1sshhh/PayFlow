@@ -8,24 +8,52 @@ import {
 } from '@angular/router';
 import { Observable, firstValueFrom, isObservable, of } from 'rxjs';
 
-import { User } from '../models/auth.model';
+import { Permission, User, UserRole } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 import { UserService } from '../services/user.service';
 import { adminPermissionGuard } from './admin-permission.guard';
 
-const analyst: User = {
-  id: 'usr_1',
-  email: 'analyst@example.test',
-  name: 'Analyst',
-  role: 'analyst',
-  merchantId: 'mer_1',
-  status: 'ACTIVE',
-  lastLoginAt: null,
-  createdAt: '2026-01-01T00:00:00.000Z',
-  updatedAt: '2026-01-01T00:00:00.000Z',
-};
+function userWith(role: UserRole): User {
+  return {
+    id: 'usr_1',
+    email: `${role}@example.test`,
+    name: role,
+    role,
+    merchantId: role === 'merchant' ? 'mer_1' : null,
+    status: 'ACTIVE',
+    lastLoginAt: null,
+    createdAt: '2026-01-01T00:00:00.000Z',
+    updatedAt: '2026-01-01T00:00:00.000Z',
+  };
+}
+
+const merchantPermissions: Permission[] = [
+  { parentLabel: 'Dashboard', childLabel: 'Overview', canView: true, canWrite: false },
+  { parentLabel: 'Payments', childLabel: 'Transactions', canView: true, canWrite: true },
+  { parentLabel: 'Routing', childLabel: 'Rules', canView: false, canWrite: false },
+  { parentLabel: 'Admin', childLabel: 'Merchants', canView: false, canWrite: false },
+  { parentLabel: 'Gateways', childLabel: 'Gateways', canView: false, canWrite: false },
+];
+const adminPermissions: Permission[] = [
+  ...merchantPermissions.slice(0, 2),
+  { parentLabel: 'Routing', childLabel: 'Rules', canView: true, canWrite: true },
+  { parentLabel: 'Admin', childLabel: 'Merchants', canView: true, canWrite: true },
+  { parentLabel: 'Gateways', childLabel: 'Gateways', canView: true, canWrite: false },
+];
+const superAdminPermissions: Permission[] = adminPermissions.map((p) =>
+  p.childLabel === 'Gateways' ? { ...p, canWrite: true } : p,
+);
 
 describe('adminPermissionGuard', () => {
+  function signIn(role: UserRole, permissions: Permission[]): void {
+    TestBed.inject(UserService).setSession({
+      user: userWith(role),
+      merchant:
+        role === 'merchant' ? { id: 'mer_1', name: 'Demo', slug: 'demo', status: 'ACTIVE' } : null,
+      permissions,
+    });
+  }
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       providers: [
@@ -33,14 +61,7 @@ describe('adminPermissionGuard', () => {
         { provide: AuthService, useValue: { ensureSession: () => of(true) } },
       ],
     });
-    TestBed.inject(UserService).setSession({
-      user: analyst,
-      merchant: { id: 'mer_1', name: 'Demo', slug: 'demo', status: 'ACTIVE' },
-      permissions: [
-        { parentLabel: 'Dashboard', childLabel: 'Overview', canView: true, canWrite: false },
-        { parentLabel: 'Payments', childLabel: 'Transactions', canView: true, canWrite: false },
-      ],
-    });
+    signIn('merchant', merchantPermissions);
   });
 
   async function run(data: Record<string, unknown>): Promise<boolean | UrlTree> {
@@ -68,5 +89,34 @@ describe('adminPermissionGuard', () => {
   it('honours data.roles', async () => {
     const result = await run({ roles: ['admin'] });
     expect(result instanceof UrlTree).toBe(true);
+  });
+
+  it('refuses a merchant user the routing rules page', async () => {
+    const result = await run({ permission: { parentLabel: 'Routing', childLabel: 'Rules' } });
+    expect(result instanceof UrlTree).toBe(true);
+  });
+
+  it('refuses a merchant user the merchant list', async () => {
+    const result = await run({ permission: { parentLabel: 'Admin', childLabel: 'Merchants' } });
+    expect(result instanceof UrlTree).toBe(true);
+  });
+
+  it('allows an admin the merchant list', async () => {
+    signIn('admin', adminPermissions);
+    expect(await run({ permission: { parentLabel: 'Admin', childLabel: 'Merchants' } })).toBe(true);
+  });
+
+  it('allows a super admin the gateway configuration', async () => {
+    signIn('super_admin', superAdminPermissions);
+    expect(await run({ permission: { parentLabel: 'Gateways', childLabel: 'Gateways' } })).toBe(
+      true,
+    );
+  });
+
+  it('allows data.roles for a super admin and refuses a merchant user', async () => {
+    signIn('super_admin', superAdminPermissions);
+    expect(await run({ roles: ['super_admin'] })).toBe(true);
+    signIn('merchant', merchantPermissions);
+    expect((await run({ roles: ['super_admin'] })) instanceof UrlTree).toBe(true);
   });
 });

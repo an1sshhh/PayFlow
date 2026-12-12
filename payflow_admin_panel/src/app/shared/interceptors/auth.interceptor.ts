@@ -74,7 +74,7 @@ export class AuthInterceptor implements HttpInterceptor {
     const merchantId = this.userService.selectedMerchantId();
     if (
       merchantId &&
-      this.userService.isAdmin() &&
+      this.userService.isStaff() &&
       !request.context.get(SKIP_MERCHANT_SCOPE) &&
       !this.isAuthEndpoint(request.url) &&
       !request.headers.has(MERCHANT_HEADER)
