@@ -1,0 +1,210 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.read-only-note {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin: 0;
+  font-size: var(--font_size_13);
+}
+
+.gateway-card {
+  display: block;
+  height: 100%;
+
+  &.is-disabled {
+    opacity: 0.78;
+  }
+}
+
+.gateway-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-12);
+
+  h3 {
+    margin: 0;
+    font-size: var(--font_size_16);
+    font-weight: var(--font_weight_700);
+    color: var(--font_color_title);
+  }
+
+  .mono {
+    font-size: var(--font_size_12);
+  }
+}
+
+.gateway-card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+}
+
+.gateway-card__priority {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius_pill);
+  background: var(--color_light_background);
+  color: var(--color_primary);
+  font-weight: var(--font_weight_700);
+  font-size: var(--font_size_14);
+  flex-shrink: 0;
+}
+
+.gateway-card__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin-bottom: var(--spacing-md);
+}
+
+.gateway-card__metric {
+  margin-bottom: var(--spacing-md);
+}
+
+.gateway-card__metric-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+  font-size: var(--font_size_13);
+  color: var(--font_color_secondary);
+
+  strong {
+    font-size: var(--font_size_18);
+    color: var(--font_color_title);
+  }
+}
+
+.gateway-card__figures {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--spacing-xs);
+  font-size: var(--font_size_12);
+}
+
+.gateway-card__fees {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-xs) var(--spacing-md);
+  margin: 0 0 var(--spacing-12);
+  padding: var(--spacing-12);
+  border-radius: var(--radius_md);
+  background: var(--color_neutral_background);
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+    font-size: var(--font_size_13);
+  }
+
+  dt {
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--font_color_title);
+    font-weight: var(--font_weight_600);
+    text-align: right;
+  }
+
+  .is-muted dd {
+    color: var(--font_color_muted);
+    font-weight: var(--font_weight_400);
+  }
+
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gateway-card__config {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  padding: var(--spacing-12);
+  border-radius: var(--radius_md);
+  border: 1px solid var(--card_border_color);
+  font-size: var(--font_size_13);
+
+  &.is-missing {
+    border-color: var(--color_warning_border);
+    background: var(--color_warning_background);
+  }
+
+  dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-xs) var(--spacing-md);
+    margin: 0;
+
+    @include mobile {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  dl div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-xs);
+  }
+
+  dt {
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--font_color_title);
+    font-weight: var(--font_weight_600);
+  }
+}
+
+.gateway-card__config-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  margin: 0;
+  color: var(--font_color_title);
+
+  pf-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+}
+
+.gateway-card__config-reason {
+  margin: 0;
+  font-size: var(--font_size_12);
+}
+
+.onboarding-doc {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font_size_13);
+  color: var(--font_color_title);
+}
+
+.gateway-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.last-updated {
+  margin: 0;
+  font-size: var(--font_size_12);
+}

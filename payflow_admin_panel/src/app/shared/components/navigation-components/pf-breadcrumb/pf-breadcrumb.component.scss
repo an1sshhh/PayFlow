@@ -1,0 +1,38 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+ol {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--font_size_13);
+}
+
+li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+a {
+  color: var(--color_primary);
+}
+
+.pf-breadcrumb__current {
+  @include truncate;
+  max-width: 320px;
+  color: var(--font_color_muted);
+}
+
+.pf-breadcrumb__separator {
+  color: var(--font_color_placeholder);
+}

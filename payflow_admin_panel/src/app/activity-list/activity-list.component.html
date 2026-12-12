@@ -1,0 +1,85 @@
+<div class="page-container">
+  <pf-page-header
+    title="Activity Log"
+    [subtitle]="allMerchants() ? 'Every change on the platform, newest first' : 'Every change made in this merchant, newest first'"
+  >
+    <pf-button page-actions icon="refresh" variant="ghost" ariaLabel="Refresh" [loading]="loading()" (clicked)="load()"></pf-button>
+  </pf-page-header>
+
+  @if (loadError()) {
+    <pf-notification-banner tone="warning" title="The activity log could not be loaded" [message]="loadError()!">
+      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+    <pf-search-bar class="filter-grow" formControlName="q" placeholder="Search descriptions" (search)="apply()"></pf-search-bar>
+    <pf-multi-select formControlName="action" size="sm" placeholder="All actions" [options]="actionOptions"></pf-multi-select>
+    <pf-select formControlName="resourceType" size="sm" placeholder="All resources" [options]="resourceOptions"></pf-select>
+    <pf-input formControlName="resourceId" size="sm" placeholder="Resource id" [monospace]="true"></pf-input>
+    <pf-date-picker formControlName="from" size="sm" placeholder="From"></pf-date-picker>
+    <pf-date-picker formControlName="to" size="sm" placeholder="To"></pf-date-picker>
+    <div class="filter-actions">
+      <pf-button label="Apply" size="sm" type="submit"></pf-button>
+      <pf-button label="Reset" size="sm" variant="ghost" [disabled]="activeFilterCount() === 0" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Activity log"
+    [columns]="columns()"
+    [data]="entries()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [sort]="query().sort"
+    [expandable]="true"
+    [emptyMessage]="activeFilterCount() ? 'No activity matches these filters' : 'No activity recorded yet'"
+    emptyIcon="activity"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  >
+    <ng-template pfTableCell="action" [pfTableCellOf]="entries()" let-row>
+      <span class="action-label">{{ actionLabel(row.action) }}</span>
+      <small class="mono text-muted">{{ row.action }}</small>
+    </ng-template>
+
+    <ng-template pfTableCell="actor" [pfTableCellOf]="entries()" let-row>
+      <span class="actor">{{ service.actorLabel(row) }}</span>
+      @if (row.actor.role) {
+        <small class="text-muted">{{ row.actor.role }}</small>
+      }
+    </ng-template>
+
+    <ng-template pfTableCell="resourceType" [pfTableCellOf]="entries()" let-row>
+      <span>{{ service.resourceLabel(row.resourceType) }}</span>
+      @if (row.resourceId) {
+        @if (service.resourceLink(row); as link) {
+          <a class="mono resource-id" [routerLink]="link">{{ row.resourceId }}</a>
+        } @else {
+          <small class="mono text-muted resource-id">{{ row.resourceId }}</small>
+        }
+      }
+    </ng-template>
+
+    <ng-template pfTableExpand [pfTableExpandOf]="entries()" let-row>
+      <div class="activity-detail">
+        <p class="activity-detail__description">{{ row.description }}</p>
+        <pf-list-view [items]="service.detailItems(row)" [columns]="3" [dense]="true"></pf-list-view>
+        @if (service.hasChanges(row)) {
+          <div class="activity-detail__changes">
+            <pf-json-viewer title="Before" [data]="row.changes!.before" [maxHeight]="260"></pf-json-viewer>
+            <pf-json-viewer title="After" [data]="row.changes!.after" [maxHeight]="260"></pf-json-viewer>
+          </div>
+        }
+        @if (service.hasMetadata(row)) {
+          <pf-json-viewer title="Metadata" [data]="row.metadata" [maxHeight]="200"></pf-json-viewer>
+        }
+        @if (row.resourceId) {
+          <div>
+            <pf-chip icon="filter" [label]="'Show all activity for ' + row.resourceId" [selectable]="true" (toggled)="filterResource(row)"></pf-chip>
+          </div>
+        }
+      </div>
+    </ng-template>
+  </pf-table>
+</div>

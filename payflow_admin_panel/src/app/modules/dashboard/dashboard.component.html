@@ -1,0 +1,143 @@
+<div class="page-container dashboard">
+  <pf-page-header title="Dashboard" [subtitle]="subtitle()">
+    <div page-actions class="range-switch" role="group" aria-label="Dashboard period">
+      @for (item of ranges; track item.id) {
+        <pf-button
+          size="sm"
+          [label]="item.shortLabel"
+          [title]="item.label"
+          [variant]="range().id === item.id ? 'primary' : 'outline'"
+          [pressed]="range().id === item.id"
+          (clicked)="selectRange(item.id)"
+        ></pf-button>
+      }
+    </div>
+    <pf-select
+      page-actions
+      class="currency-select"
+      size="sm"
+      fieldId="dashboard-currency"
+      [value]="currency()"
+      [options]="currencyOptions"
+      (valueChange)="selectCurrency($event)"
+    ></pf-select>
+    @if (canTestPayment) {
+      <pf-button
+        page-actions
+        size="sm"
+        label="Test payment"
+        icon="plus"
+        variant="secondary"
+        (clicked)="newTestPayment()"
+      ></pf-button>
+    }
+    <pf-button
+      page-actions
+      size="sm"
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh dashboard"
+      title="Refresh"
+      [loading]="loading()"
+      (clicked)="load()"
+    ></pf-button>
+  </pf-page-header>
+
+  <div class="dashboard__status">
+    <pf-switch
+      size="sm"
+      label="Live"
+      [labelFirst]="false"
+      [value]="live()"
+      (valueChange)="toggleLive($event)"
+    ></pf-switch>
+    <span class="text-muted">
+      @if (live()) {
+        Refreshes every {{ refreshSeconds }} s
+      } @else {
+        Auto refresh paused
+      }
+      @if (lastUpdated(); as updated) {
+        | updated {{ updated | pfDate: 'HH:mm:ss' }}
+      }
+      @if (refreshing()) {
+        | refreshing...
+      }
+    </span>
+  </div>
+
+  @if (allFailed()) {
+    <pf-notification-banner
+      tone="warning"
+      title="The dashboard could not be loaded"
+      [message]="overviewError() ?? 'The PayFlow API did not answer.'"
+    >
+      <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  } @else if (overviewError() && !overview()) {
+    <pf-notification-banner
+      tone="warning"
+      title="Key figures not available"
+      [message]="overviewError()!"
+    ></pf-notification-banner>
+  }
+
+  @if (gatewaysDown().length) {
+    <pf-notification-banner
+      tone="navy"
+      icon="alert-circle"
+      title="Gateway attention needed"
+      [message]="
+        gatewaysDown().length +
+        ' gateway(s) down or with an open circuit; new payments are routed to the remaining gateways.'
+      "
+    ></pf-notification-banner>
+  }
+
+  <app-gateway-health-strip
+    [rows]="gatewayRows()"
+    [loading]="initialLoading()"
+    [error]="data()?.gateways?.error ?? null"
+    [linkToConfig]="canSeeGatewayConfig"
+  ></app-gateway-health-strip>
+
+  <app-dashboard-kpis
+    [tiles]="kpis()"
+    [currency]="currency()"
+    [loading]="initialLoading()"
+  ></app-dashboard-kpis>
+
+  <app-dashboard-trend
+    [trend]="trend()"
+    [currency]="currency()"
+    [rangeLabel]="range().label + (range().interval === 'hour' ? ', per hour' : ', per day')"
+    [loading]="initialLoading()"
+    [error]="data()?.timeseries?.error ?? null"
+  ></app-dashboard-trend>
+
+  <app-gateway-performance
+    [rows]="gatewayRows()"
+    [currency]="currency()"
+    [rangeLabel]="range().label"
+    [loading]="initialLoading()"
+    [error]="data()?.gateways?.error ?? null"
+  ></app-gateway-performance>
+
+  <app-dashboard-status-mix
+    [statusSlices]="statusSlices()"
+    [methodCategories]="methodCategories()"
+    [methodSeries]="methodSeries()"
+    [failures]="failures()"
+    [loading]="initialLoading()"
+    [statusError]="overviewError()"
+    [methodError]="data()?.methods?.error ?? null"
+    [failureError]="data()?.failures?.error ?? null"
+  ></app-dashboard-status-mix>
+
+  <app-recent-payments
+    [payments]="recent()"
+    [loading]="initialLoading()"
+    [error]="data()?.recent?.error ?? null"
+    [showMerchant]="showMerchant"
+  ></app-recent-payments>
+</div>

@@ -1,0 +1,34 @@
+:host {
+  display: block;
+}
+
+.usage-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--spacing-xs);
+  font-size: var(--font_size_13);
+
+  code {
+    padding: 1px var(--spacing-xs);
+    border-radius: var(--radius_sm);
+    background: var(--color_neutral_background);
+    color: var(--font_color_title);
+  }
+}
+
+.key-count {
+  align-self: center;
+  font-size: var(--font_size_13);
+}
+
+.masked-key {
+  font-size: var(--font_size_13);
+  color: var(--font_color_title);
+}
+
+.rotated,
+.revoked {
+  display: block;
+  font-size: var(--font_size_11);
+}

@@ -1,0 +1,86 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.pf-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-12);
+  flex-wrap: wrap;
+}
+
+.pf-pagination__summary {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  margin-left: auto;
+}
+
+.pf-pagination__size {
+  width: 118px;
+  margin-right: var(--spacing-sm);
+}
+
+.pf-pagination__pages {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @include mobile {
+    display: none;
+  }
+}
+
+.pf-pagination__button {
+  @include button-reset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: var(--radius_sm);
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_13);
+  font-variant-numeric: tabular-nums;
+
+  &:hover:not(:disabled) {
+    background: var(--color_light_background);
+    color: var(--color_primary);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.pf-pagination__page--active,
+.pf-pagination__page--active:hover:not(:disabled) {
+  background: var(--color_primary);
+  color: var(--font_color_inverse);
+  font-weight: var(--font_weight_700);
+}
+
+.pf-pagination__gap {
+  padding: 0 4px;
+  color: var(--font_color_muted);
+}

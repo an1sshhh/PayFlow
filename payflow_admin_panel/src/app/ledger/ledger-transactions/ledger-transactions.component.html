@@ -1,0 +1,165 @@
+<form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+  <pf-search-bar
+    class="filter-grow"
+    formControlName="q"
+    placeholder="Payment, refund or settlement id"
+    ariaLabel="Search journal entries"
+    (search)="apply()"
+  ></pf-search-bar>
+  <pf-multi-select
+    formControlName="type"
+    placeholder="All types"
+    size="sm"
+    [options]="typeOptions"
+  ></pf-multi-select>
+  <pf-select
+    formControlName="gatewayCode"
+    placeholder="All gateways"
+    size="sm"
+    [options]="gatewayOptions"
+  ></pf-select>
+  <pf-select
+    formControlName="currency"
+    placeholder="All currencies"
+    size="sm"
+    [options]="currencyOptions"
+  ></pf-select>
+  <pf-date-picker
+    formControlName="from"
+    placeholder="Posted from"
+    size="sm"
+    [max]="filters.controls.to.value"
+  ></pf-date-picker>
+  <pf-date-picker
+    formControlName="to"
+    placeholder="Posted to"
+    size="sm"
+    [min]="filters.controls.from.value"
+  ></pf-date-picker>
+  <div class="filter-actions">
+    <pf-button label="Apply" size="sm" type="submit"></pf-button>
+    <pf-button label="Reset" size="sm" variant="ghost" (clicked)="reset()"></pf-button>
+    <pf-button
+      icon="refresh"
+      size="sm"
+      variant="ghost"
+      ariaLabel="Refresh journal entries"
+      [loading]="loading()"
+      (clicked)="load()"
+    ></pf-button>
+  </div>
+</form>
+
+@if (searchHint(); as hint) {
+  <p class="search-hint text-muted" role="status">{{ hint }}</p>
+}
+
+@if (loadError(); as message) {
+  <pf-notification-banner
+    tone="warning"
+    title="Journal entries could not be loaded"
+    [message]="message"
+  >
+    <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+  </pf-notification-banner>
+}
+
+<pf-table
+  caption="Ledger journal entries"
+  [columns]="columns()"
+  [data]="rows()"
+  [loading]="loading()"
+  [pagination]="pagination()"
+  [sort]="query().sort"
+  [expandable]="true"
+  emptyIcon="ledger"
+  emptyMessage="No journal entries match these filters"
+  emptyDescription="Entries are posted when payments are captured, refunds processed and settlements generated."
+  (pageChange)="onPage($event)"
+  (sortChange)="onSort($event)"
+>
+  <ng-template pfTableCell="reference" [pfTableCellOf]="rows()" let-row>
+    <div class="refs">
+      @if (row.paymentId) {
+        <a class="mono" [routerLink]="['/transactions', row.paymentId]" title="Open payment">{{
+          row.paymentId
+        }}</a>
+      }
+      @if (row.refundId) {
+        <span class="ref-line">
+          <span class="mono">{{ row.refundId }}</span>
+          <pf-copy-button [value]="row.refundId" subject="Refund id"></pf-copy-button>
+        </span>
+      }
+      @if (row.settlementId) {
+        @if (userService.isAdmin()) {
+          <a
+            class="mono"
+            [routerLink]="['/settlements', row.settlementId]"
+            title="Open settlement"
+            >{{ row.settlementId }}</a
+          >
+        } @else {
+          <span class="mono">{{ row.settlementId }}</span>
+        }
+      }
+      @if (!row.paymentId && !row.refundId && !row.settlementId) {
+        <span class="text-muted">-</span>
+      }
+    </div>
+  </ng-template>
+
+  <ng-template pfTableExpand [pfTableExpandOf]="rows()" let-row>
+    <div class="journal">
+      <div class="journal__head">
+        <span class="text-strong"
+          >Journal entry <span class="mono">{{ row.id }}</span></span
+        >
+        <span class="text-muted mono">{{ row.idempotencyKey }}</span>
+      </div>
+      <div class="journal__lines" role="table" [attr.aria-label]="'Lines of ' + row.id">
+        <div class="journal__row journal__row--header" role="row">
+          <span role="columnheader">Account</span>
+          <span role="columnheader" class="text-right">Debit</span>
+          <span role="columnheader" class="text-right">Credit</span>
+        </div>
+        @for (line of lines(row); track line.id) {
+          <div
+            class="journal__row"
+            role="row"
+            [class.journal__row--credit]="line.direction === 'CREDIT'"
+          >
+            <span role="cell" class="journal__account">
+              <span>{{ line.accountLabel }}</span>
+              <small class="mono text-muted">{{ line.accountCode }}</small>
+            </span>
+            <span role="cell" class="text-right tabular-nums">{{
+              line.debit !== null ? (line.debit | pfMoney: line.currency) : ''
+            }}</span>
+            <span role="cell" class="text-right tabular-nums">{{
+              line.credit !== null ? (line.credit | pfMoney: line.currency) : ''
+            }}</span>
+          </div>
+        }
+        @let sums = totals(row);
+        <div class="journal__row journal__row--total" role="row">
+          <span role="cell" class="journal__account">
+            <span class="text-strong">Total</span>
+            <pf-badge
+              size="sm"
+              [label]="sums.balanced ? 'Debits = credits' : 'Unbalanced'"
+              [tone]="sums.balanced ? 'success' : 'warning'"
+              [icon]="sums.balanced ? 'check-circle' : 'alert-triangle'"
+            ></pf-badge>
+          </span>
+          <span role="cell" class="text-right tabular-nums text-strong">{{
+            sums.debits | pfMoney: row.currency
+          }}</span>
+          <span role="cell" class="text-right tabular-nums text-strong">{{
+            sums.credits | pfMoney: row.currency
+          }}</span>
+        </div>
+      </div>
+    </div>
+  </ng-template>
+</pf-table>

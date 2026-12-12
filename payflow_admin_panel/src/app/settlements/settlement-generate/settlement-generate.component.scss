@@ -1,0 +1,29 @@
+:host {
+  display: contents;
+}
+
+.generate-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+pf-notification-banner {
+  display: block;
+  margin-bottom: var(--spacing-md);
+}
+
+.preview {
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--divider_color);
+
+  .section-title {
+    margin-top: 0;
+  }
+
+  p {
+    margin: 0;
+    font-size: var(--font_size_13);
+  }
+}

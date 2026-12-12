@@ -1,0 +1,48 @@
+<pf-card
+  title="How to verify a webhook signature"
+  icon="shield"
+  subtitle="Reject any request whose signature does not match before you act on it"
+>
+  <ol class="steps">
+    <li>
+      Read the <code class="mono">{{ headers.signature }}</code> header. It looks like
+      <code class="mono">t=1769851800,v1=5f2b...</code>: <code class="mono">t</code> is the signing
+      time in Unix seconds, each <code class="mono">v1</code> is a hex HMAC-SHA256 (two of them
+      while a rotated secret is in its grace period).
+    </li>
+    <li>
+      Compute <code class="mono">HMAC-SHA256(secret, t + "." + rawBody)</code> with your endpoint
+      secret (<code class="mono">whsec_...</code>) over the <strong>raw request body</strong>,
+      exactly as received, before any JSON parsing.
+    </li>
+    <li>
+      Compare your value with every <code class="mono">v1</code> in constant time; accept when one
+      matches.
+    </li>
+    <li>
+      Reject timestamps more than {{ tolerance }} seconds old, so a captured request cannot be
+      replayed later.
+    </li>
+    <li>
+      Answer with any 2xx quickly. Anything else is retried with backoff (about 5 s, 10 s, 20 s, 40
+      s, 80 s). Deduplicate on <code class="mono">{{ headers.eventId }}</code>: retries and replays
+      reuse the same event id.
+    </li>
+  </ol>
+
+  @if (!compact()) {
+    <div class="sample">
+      <pf-json-viewer
+        title="Node.js (Express) receiver"
+        [data]="sample"
+        [maxHeight]="420"
+      ></pf-json-viewer>
+    </div>
+    <p class="note text-muted">
+      <pf-icon name="info" [size]="16"></pf-icon>
+      Each delivery also carries <code class="mono">{{ headers.eventType }}</code>,
+      <code class="mono">{{ headers.deliveryId }}</code> and
+      <code class="mono">{{ headers.attempt }}</code> (1 for the first attempt).
+    </p>
+  }
+</pf-card>

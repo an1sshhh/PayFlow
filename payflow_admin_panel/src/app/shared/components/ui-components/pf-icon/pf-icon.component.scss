@@ -1,0 +1,17 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  line-height: 0;
+  color: inherit;
+  vertical-align: middle;
+}
+
+svg {
+  display: block;
+}
+
+:host(.pf-icon--spin) svg {
+  animation: pf-spin 0.9s linear infinite;
+}

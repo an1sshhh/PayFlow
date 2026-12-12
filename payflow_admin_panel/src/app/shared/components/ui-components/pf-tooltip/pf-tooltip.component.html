@@ -1,0 +1,20 @@
+<span
+  class="pf-tooltip"
+  [attr.tabindex]="focusable() ? 0 : null"
+  [attr.aria-describedby]="tooltipId"
+  (mouseenter)="show()"
+  (mouseleave)="hide()"
+  (focusin)="show()"
+  (focusout)="hide()"
+  (keydown.escape)="hide()"
+>
+  <ng-content></ng-content>
+  <span
+    class="pf-tooltip__bubble pf-tooltip__bubble--{{ position() }}"
+    [class.pf-tooltip__bubble--visible]="visible()"
+    role="tooltip"
+    [id]="tooltipId"
+  >
+    {{ text() }}
+  </span>
+</span>

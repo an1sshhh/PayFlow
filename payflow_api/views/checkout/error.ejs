@@ -1,0 +1,10 @@
+<%- include('_head', { title, nonce }) %>
+	<section class="pf-card" aria-labelledby="error-title">
+		<div class="pf-status">
+			<span class="pf-icon failed" aria-hidden="true">!</span>
+			<h1 id="error-title"><%= title %></h1>
+		</div>
+		<p><%= message %></p>
+		<p class="pf-note">Reference: <code><%= code %></code></p>
+	</section>
+<%- include('_foot') %>

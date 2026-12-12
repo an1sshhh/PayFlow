@@ -1,0 +1,14 @@
+<%- include('_head', { title, nonce }) %>
+	<section class="pf-card" aria-labelledby="result-title">
+		<div class="pf-status">
+			<span class="pf-icon <%= tone %>" aria-hidden="true"><%= tone === 'success' ? '✓' : tone === 'failed' ? '!' : 'i' %></span>
+			<h1 id="result-title"><%= title %></h1>
+		</div>
+		<p class="pf-label">Amount</p>
+		<p class="pf-amount"><%= amount %></p>
+		<p>Paid to <%= merchantName %>. Status: <strong><%= status %></strong></p>
+		<% if (message) { %><p class="pf-panel"><%= message %></p><% } %>
+		<p class="pf-note">Payment reference: <code><%= paymentId %></code></p>
+		<% if (returnUrl) { %><a class="pf-button" href="<%= returnUrl %>">Return to <%= merchantName %></a><% } %>
+	</section>
+<%- include('_foot') %>

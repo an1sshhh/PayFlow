@@ -1,0 +1,72 @@
+<pf-drawer
+  [(open)]="open"
+  title="Update discrepancy"
+  [subtitle]="typeLabel()"
+  size="md"
+  [busy]="saving()"
+>
+  @if (discrepancy(); as current) {
+    <div class="summary">
+      <div class="summary__badges">
+        <pf-badge [status]="current.severity" domain="severity"></pf-badge>
+        <pf-badge [status]="current.status" domain="discrepancy"></pf-badge>
+      </div>
+      <p class="summary__text">{{ current.description }}</p>
+      <div class="compare" role="table" aria-label="PayFlow and gateway values">
+        <div class="compare__row compare__row--header" role="row">
+          <span role="columnheader"></span>
+          <span role="columnheader">PayFlow</span>
+          <span role="columnheader">Gateway</span>
+        </div>
+        @for (row of comparison(); track row.id) {
+          <div class="compare__row" role="row" [class.compare__row--differs]="row.differs">
+            <span role="rowheader" class="text-strong">{{ row.label }}</span>
+            <span role="cell" class="tabular-nums">{{ row.internal }}</span>
+            <span role="cell" class="tabular-nums">{{ row.gateway }}</span>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (formError(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="Could not update the discrepancy"
+      [message]="message"
+    ></pf-notification-banner>
+  }
+
+  <form id="discrepancy-resolve-form" class="resolve-form" [formGroup]="form" (ngSubmit)="submit()">
+    <pf-select
+      formControlName="status"
+      label="New status"
+      [options]="statusOptions()"
+      [errorMessages]="{ required: 'Choose a status' }"
+    ></pf-select>
+    <pf-text-area
+      formControlName="resolutionNote"
+      label="Note"
+      placeholder="What was found and what was done (kept with the discrepancy)"
+      [rows]="4"
+      [maxLength]="500"
+      [showCount]="true"
+    ></pf-text-area>
+  </form>
+
+  <div drawer-footer>
+    <pf-button
+      label="Cancel"
+      variant="ghost"
+      [disabled]="saving()"
+      (clicked)="open.set(false)"
+    ></pf-button>
+    <pf-button
+      type="submit"
+      form="discrepancy-resolve-form"
+      label="Save"
+      icon="check"
+      [loading]="saving()"
+    ></pf-button>
+  </div>
+</pf-drawer>

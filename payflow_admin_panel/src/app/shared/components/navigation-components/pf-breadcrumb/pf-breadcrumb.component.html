@@ -1,0 +1,18 @@
+<nav class="pf-breadcrumb" aria-label="Breadcrumb">
+  <ol>
+    @for (item of items(); track $index; let last = $last) {
+      <li>
+        @if (item.link && !last) {
+          <a [routerLink]="item.link">{{ item.label }}</a>
+        } @else {
+          <span [attr.aria-current]="last ? 'page' : null" [class.pf-breadcrumb__current]="last">{{
+            item.label
+          }}</span>
+        }
+        @if (!last) {
+          <pf-icon name="chevron-right" [size]="12" class="pf-breadcrumb__separator"></pf-icon>
+        }
+      </li>
+    }
+  </ol>
+</nav>

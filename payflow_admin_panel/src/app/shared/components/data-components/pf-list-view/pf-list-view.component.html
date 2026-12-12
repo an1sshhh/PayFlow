@@ -1,0 +1,52 @@
+<dl class="pf-list" [attr.data-columns]="columns()" [class.pf-list--dense]="dense()">
+  @for (item of items(); track item.label) {
+    <div class="pf-list__item" [class.pf-list__item--full]="item.fullWidth">
+      <dt class="pf-list__label">{{ item.label }}</dt>
+      <dd class="pf-list__value">
+        @if (loading()) {
+          <span class="pf-skeleton pf-list__skeleton"></span>
+        } @else if (isEmpty(item)) {
+          <span class="pf-list__empty">-</span>
+        } @else {
+          @switch (item.type ?? 'text') {
+            @case ('money') {
+              <span class="tabular-nums">{{
+                asNumber(item) | pfMoney: item.currency ?? 'INR'
+              }}</span>
+            }
+            @case ('date') {
+              <span class="tabular-nums">{{ asString(item) | pfDate: 'precise' }}</span>
+            }
+            @case ('badge') {
+              <pf-badge [status]="asString(item)" [domain]="item.badgeDomain ?? null"></pf-badge>
+            }
+            @case ('boolean') {
+              <span>{{ item.value ? 'Yes' : 'No' }}</span>
+            }
+            @case ('number') {
+              <span class="tabular-nums">{{ numberText(item) }}</span>
+            }
+            @case ('percent') {
+              <span class="tabular-nums">{{ numberText(item) }}</span>
+            }
+            @default {
+              @if (item.link) {
+                <a [routerLink]="item.link" [class.mono]="item.type === 'code'">{{ item.value }}</a>
+              } @else {
+                <span [class.mono]="item.type === 'code'" class="pf-list__text">{{
+                  item.value
+                }}</span>
+              }
+            }
+          }
+          @if (item.copyable) {
+            <pf-copy-button [value]="asString(item)" [subject]="item.label"></pf-copy-button>
+          }
+        }
+        @if (item.hint) {
+          <span class="pf-list__hint">{{ item.hint }}</span>
+        }
+      </dd>
+    </div>
+  }
+</dl>

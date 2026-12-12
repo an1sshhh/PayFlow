@@ -1,0 +1,120 @@
+<div class="page-container">
+  <pf-page-header
+    [title]="title()"
+    [subtitle]="subtitle()"
+    backLink="/settlements"
+    backLabel="Back to settlements"
+    [breadcrumbs]="breadcrumbs()"
+  >
+    @if (settlement(); as current) {
+      <pf-badge page-title-extra [status]="current.status" domain="settlement"></pf-badge>
+    }
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh settlement"
+      [loading]="loading() || itemsLoading()"
+      (clicked)="reload()"
+    ></pf-button>
+  </pf-page-header>
+
+  @if (notFound()) {
+    <pf-card>
+      <pf-empty-state
+        icon="settlement"
+        title="Settlement not found"
+        description="Check the link, or open it from the settlements list."
+      ></pf-empty-state>
+    </pf-card>
+  } @else if (loadError(); as message) {
+    <pf-card>
+      <pf-empty-state
+        icon="alert-triangle"
+        tone="warning"
+        title="The settlement could not be loaded"
+        [description]="message"
+      >
+        <pf-button label="Try again" variant="outline" (clicked)="load()"></pf-button>
+      </pf-empty-state>
+    </pf-card>
+  } @else {
+    <div class="stats-grid">
+      <pf-stats-widget
+        label="Gross captured"
+        format="money"
+        icon="payments"
+        tone="primary"
+        [currency]="settlement()?.currency ?? 'INR'"
+        [value]="settlement()?.grossAmount ?? null"
+        [hint]="settlement() ? settlement()!.paymentCount + ' payments' : ''"
+        [loading]="loading()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Gateway fees"
+        format="money"
+        icon="percent"
+        tone="neutral"
+        [currency]="settlement()?.currency ?? 'INR'"
+        [value]="settlement()?.feeAmount ?? null"
+        [loading]="loading()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Refunds"
+        format="money"
+        icon="refund"
+        tone="warning"
+        [currency]="settlement()?.currency ?? 'INR'"
+        [value]="settlement()?.refundAmount ?? null"
+        [hint]="settlement() ? settlement()!.refundCount + ' refunds' : ''"
+        [loading]="loading()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Net payout"
+        format="money"
+        icon="bank"
+        tone="success"
+        hint="Gross - fees - refunds"
+        [currency]="settlement()?.currency ?? 'INR'"
+        [value]="settlement()?.netAmount ?? null"
+        [loading]="loading()"
+      ></pf-stats-widget>
+    </div>
+
+    <pf-card title="Details" [loading]="loading() && !settlement()">
+      <pf-list-view
+        [items]="summary()"
+        [columns]="3"
+        [loading]="loading() && !settlement()"
+      ></pf-list-view>
+    </pf-card>
+
+    <pf-card
+      title="Line items"
+      subtitle="Every gateway transaction this settlement covers"
+      padding="none"
+    >
+      <pf-select
+        card-actions
+        class="kind-filter"
+        size="sm"
+        placeholder="Payments and refunds"
+        [options]="kindOptions"
+        [value]="itemsQuery().kind ?? null"
+        (valueChange)="onKind($event)"
+      ></pf-select>
+      <pf-table
+        caption="Settlement line items"
+        [columns]="itemColumns"
+        [data]="items()"
+        [loading]="itemsLoading()"
+        [pagination]="itemsPagination()"
+        [sort]="itemsQuery().sort"
+        emptyIcon="file-text"
+        emptyMessage="No line items"
+        (pageChange)="onItemsPage($event)"
+        (sortChange)="onItemsSort($event)"
+      ></pf-table>
+    </pf-card>
+  }
+</div>

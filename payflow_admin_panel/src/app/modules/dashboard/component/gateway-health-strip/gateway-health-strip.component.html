@@ -1,0 +1,50 @@
+<section class="strip" aria-label="Gateway health">
+  @if (loading() && !rows().length) {
+    @for (placeholder of [1, 2, 3]; track placeholder) {
+      <div class="strip__tile strip__tile--skeleton" aria-hidden="true">
+        <div class="pf-skeleton"></div>
+        <div class="pf-skeleton"></div>
+      </div>
+    }
+  } @else if (error() && !rows().length) {
+    <div class="strip__notice">
+      <pf-icon name="alert-triangle" [size]="16"></pf-icon>
+      Gateway health is not available: {{ error() }}
+    </div>
+  } @else {
+    @for (row of rows(); track row.gatewayCode) {
+      <a
+        class="strip__tile"
+        [class.strip__tile--down]="row.healthStatus === 'DOWN' || row.circuitState === 'OPEN'"
+        [class.strip__tile--degraded]="
+          row.healthStatus === 'DEGRADED' || row.circuitState === 'HALF_OPEN'
+        "
+        [routerLink]="linkToConfig() ? '/gateway-config' : null"
+        [attr.aria-label]="row.name + ': ' + row.healthStatus + ', circuit ' + row.circuitState"
+      >
+        <div class="strip__head">
+          <pf-icon name="gateway" [size]="18"></pf-icon>
+          <span class="strip__name">{{ row.name }}</span>
+        </div>
+        <div class="strip__badges">
+          <pf-badge size="sm" domain="gateway-health" [status]="row.healthStatus"></pf-badge>
+          <pf-badge
+            size="sm"
+            domain="circuit"
+            [status]="row.circuitState"
+            [label]="
+              'Circuit ' +
+              (row.circuitState === 'HALF_OPEN' ? 'half open' : row.circuitState.toLowerCase())
+            "
+          ></pf-badge>
+        </div>
+        <div class="strip__metrics tabular-nums">
+          <span><span class="text-muted">Success</span> {{ rate(row) }}</span>
+          <span><span class="text-muted">Latency</span> {{ latency(row) }}</span>
+        </div>
+      </a>
+    } @empty {
+      <div class="strip__notice">No gateways configured.</div>
+    }
+  }
+</section>

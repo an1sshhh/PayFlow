@@ -1,0 +1,24 @@
+:host {
+  display: contents;
+}
+
+.refund-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.refund-form__full {
+  margin: 0;
+  padding: var(--spacing-12) var(--spacing-md);
+  border-radius: var(--radius_sm);
+  background: var(--color_light_background);
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+}
+
+.refund-form__note {
+  margin: 0;
+  font-size: var(--font_size_13);
+  line-height: 1.5;
+}

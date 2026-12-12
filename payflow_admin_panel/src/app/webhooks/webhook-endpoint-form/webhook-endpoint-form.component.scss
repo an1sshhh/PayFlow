@@ -1,0 +1,14 @@
+:host {
+  display: contents;
+}
+
+.endpoint-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+pf-notification-banner {
+  display: block;
+  margin-bottom: var(--spacing-md);
+}

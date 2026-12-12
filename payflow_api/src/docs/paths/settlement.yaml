@@ -1,0 +1,205 @@
+# Settlements - /core/settlements (docs/CONTRACT.md sections 12.5, 13.12). Admin only.
+tags:
+  - name: Settlements
+    description: Gateway payouts to PayFlow, generated from the gateways' own records and posted to the ledger
+paths:
+  /core/settlements:
+    get:
+      tags: [Settlements]
+      summary: List settlements
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - {
+            name: sort,
+            in: query,
+            schema: { type: string, enum: [createdAt, -createdAt, netAmount, -netAmount], default: -createdAt },
+          }
+        - { name: gatewayCode, in: query, schema: { type: string, example: razorpay } }
+        - { name: status, in: query, description: Comma separated, schema: { type: string, example: POSTED } }
+        - { name: currency, in: query, schema: { type: string, enum: [INR, USD, AED] } }
+      responses:
+        '200':
+          description: A page of settlements
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Settlement' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /core/settlements/generate:
+    post:
+      tags: [Settlements]
+      summary: Generate and post the settlement of one gateway
+      description: |
+        Settles every captured payment and processed refund of the gateway (and currency) that is not settled yet and
+        happened before `periodEnd` (default now): net = captured - gateway fees - refunds. Posts
+        `GATEWAY_SETTLEMENT` to the ledger in the same transaction. A gateway transaction is settled exactly once.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [gatewayCode]
+              additionalProperties: false
+              properties:
+                gatewayCode: { type: string, example: razorpay }
+                currency: { type: string, enum: [INR, USD, AED], default: INR }
+                periodEnd: { type: string, format: date-time, description: Cut-off, not in the future }
+            example: { gatewayCode: razorpay }
+      responses:
+        '201':
+          description: The posted settlement
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Settlement' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /core/settlements/pending:
+    get:
+      tags: [Settlements]
+      summary: What a generation would settle now, per gateway
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - { name: currency, in: query, schema: { type: string, enum: [INR, USD, AED], default: INR } }
+      responses:
+        '200':
+          description: Pending amounts per gateway (gateways with nothing pending are omitted)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/PendingSettlement' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /core/settlements/{settlementId}:
+    get:
+      tags: [Settlements]
+      summary: Get a settlement
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/SettlementIdPath'
+      responses:
+        '200':
+          description: The settlement
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Settlement' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/settlements/{settlementId}/items:
+    get:
+      tags: [Settlements]
+      summary: Line items of a settlement
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/SettlementIdPath'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - { name: sort, in: query, schema: { type: string, enum: [occurredAt, -occurredAt], default: occurredAt } }
+        - { name: kind, in: query, schema: { type: string, enum: [PAYMENT, REFUND] } }
+      responses:
+        '200':
+          description: A page of items
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/SettlementItem' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    SettlementIdPath:
+      name: settlementId
+      in: path
+      required: true
+      schema: { type: string, example: stl_8fK2mQ0vXc1LrT5yB9nHaZ }
+  schemas:
+    Settlement:
+      type: object
+      properties:
+        id: { type: string, example: stl_8fK2mQ0vXc1LrT5yB9nHaZ }
+        gatewayCode: { type: string, example: razorpay }
+        currency: { type: string, example: INR }
+        reference: { type: string, example: STL-RAZORPAY-20260131-4821 }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        status: { type: string, enum: [GENERATED, POSTED] }
+        grossAmount: { type: integer, example: 500000 }
+        feeAmount: { type: integer, example: 10000 }
+        refundAmount: { type: integer, example: 100000 }
+        netAmount: { type: integer, description: May be negative, example: 390000 }
+        absorbedFeeAmount:
+          type: integer
+          description: Part of feeAmount the gateway kept on late charges PayFlow reversed (posted to platform_expense)
+          example: 0
+        paymentCount: { type: integer, example: 1 }
+        refundCount: { type: integer, example: 1 }
+        ledgerTransactionId: { type: string, nullable: true, description: null when the net is 0 }
+        createdBy: { type: string, nullable: true }
+        postedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    SettlementItem:
+      type: object
+      properties:
+        id: { type: string, example: sti_8fK2mQ0vXc1LrT5yB9nHaZ }
+        settlementId: { type: string }
+        gatewayCode: { type: string }
+        kind: { type: string, enum: [PAYMENT, REFUND] }
+        gatewayTransactionId: { type: string, example: gtx_8fK2mQ0vXc1LrT5yB9nHaZ }
+        gatewayRef: { type: string }
+        gatewayRefundRef: { type: string, nullable: true }
+        paymentId: { type: string }
+        refundId: { type: string, nullable: true }
+        merchantId: { type: string, nullable: true }
+        currency: { type: string }
+        amount: { type: integer, example: 500000 }
+        fee: { type: integer, example: 10000 }
+        net: { type: integer, description: 'payment: amount - fee; refund: -amount', example: 490000 }
+        occurredAt: { type: string, format: date-time }
+        createdAt: { type: string, format: date-time }
+    PendingSettlement:
+      type: object
+      properties:
+        gatewayCode: { type: string, example: razorpay }
+        currency: { type: string, example: INR }
+        paymentCount: { type: integer, example: 12 }
+        refundCount: { type: integer, example: 1 }
+        grossAmount: { type: integer, example: 6000000 }
+        feeAmount: { type: integer, example: 120000 }
+        refundAmount: { type: integer, example: 100000 }
+        netAmount: { type: integer, example: 5780000 }

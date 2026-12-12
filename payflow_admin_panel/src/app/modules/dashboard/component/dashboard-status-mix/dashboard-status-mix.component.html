@@ -1,0 +1,87 @@
+<div class="mix-grid">
+  <pf-card title="Status mix" icon="activity">
+    @if (statusError() && !statusSlices().length) {
+      <pf-notification-banner
+        tone="warning"
+        title="Status mix not available"
+        [message]="statusError()!"
+      ></pf-notification-banner>
+    } @else {
+      <pf-chart
+        type="donut"
+        ariaLabel="Payments by status"
+        [slices]="statusSlices()"
+        [loading]="loading()"
+        [height]="260"
+        emptyMessage="No payments in this period"
+      ></pf-chart>
+    }
+  </pf-card>
+
+  <pf-card title="Payment methods" icon="wallet">
+    @if (methodError() && !methodCategories().length) {
+      <pf-notification-banner
+        tone="warning"
+        title="Method breakdown not available"
+        [message]="methodError()!"
+      ></pf-notification-banner>
+    } @else {
+      <pf-chart
+        type="bar"
+        ariaLabel="Payments and captured payments by method"
+        valueFormat="number"
+        [categories]="methodCategories()"
+        [series]="methodSeries()"
+        [loading]="loading()"
+        [height]="260"
+        emptyMessage="No payments in this period"
+      ></pf-chart>
+    }
+  </pf-card>
+
+  <pf-card title="Top failure reasons" icon="alert-circle">
+    @if (failureError() && !failures().length) {
+      <pf-notification-banner
+        tone="warning"
+        title="Failure reasons not available"
+        [message]="failureError()!"
+      ></pf-notification-banner>
+    } @else if (loading() && !failures().length) {
+      <div class="failures-skeleton" aria-hidden="true">
+        <div class="pf-skeleton"></div>
+        <div class="pf-skeleton"></div>
+        <div class="pf-skeleton"></div>
+      </div>
+    } @else if (!failures().length) {
+      <pf-empty-state
+        [compact]="true"
+        icon="check-circle"
+        title="No failed payments"
+        description="Nothing failed in this period."
+      ></pf-empty-state>
+    } @else {
+      <ul class="failures">
+        @for (stat of failures().slice(0, 6); track stat.code) {
+          <li>
+            <div class="failures__row">
+              <a
+                class="failures__label"
+                [routerLink]="['/transactions']"
+                [queryParams]="{ status: 'FAILED' }"
+              >
+                {{ failureLabel(stat.code) }}
+              </a>
+              <span class="text-muted tabular-nums">{{ failureCount(stat) }}</span>
+            </div>
+            <pf-progress-bar
+              size="sm"
+              tone="navy"
+              [value]="sharePercent(stat)"
+              [ariaLabel]="failureLabel(stat.code) + ' share of failures'"
+            ></pf-progress-bar>
+          </li>
+        }
+      </ul>
+    }
+  </pf-card>
+</div>

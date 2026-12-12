@@ -1,0 +1,128 @@
+/** Authentication and identity types (docs/CONTRACT.md sections 10, 13.1, 13.3). */
+
+export type UserRole = 'admin' | 'owner' | 'developer' | 'analyst';
+export type UserStatus = 'ACTIVE' | 'DISABLED';
+
+export const USER_ROLES: readonly UserRole[] = ['admin', 'owner', 'developer', 'analyst'];
+export const MERCHANT_ROLES: readonly UserRole[] = ['owner', 'developer', 'analyst'];
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  admin: 'Platform admin',
+  owner: 'Owner',
+  developer: 'Developer',
+  analyst: 'Analyst',
+};
+
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  /** `null` for platform admins. */
+  merchantId: string | null;
+  status: UserStatus;
+  tokenVersion?: number;
+  lastLoginAt: string | null;
+  createdBy?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** The merchant summary returned inside an auth session. */
+export interface SessionMerchant {
+  id: string;
+  name: string;
+  slug: string;
+  status: 'ACTIVE' | 'SUSPENDED';
+}
+
+export interface AuthTokens {
+  tokenType: 'Bearer';
+  accessToken: string;
+  refreshToken: string;
+  /** Seconds until the access token expires. */
+  expiresIn: number;
+  refreshExpiresIn: number;
+}
+
+/** One entry of the role's navigation permissions. */
+export interface Permission {
+  parentLabel: string;
+  childLabel: string;
+  canView: boolean;
+  canWrite: boolean;
+}
+
+/** Route metadata read by adminPermissionGuard: `data: { permission: { parentLabel, childLabel } }`. */
+export interface RoutePermission {
+  parentLabel: string;
+  childLabel: string;
+}
+
+/** Response of register, login and refresh. */
+export interface AuthSession {
+  user: User;
+  merchant: SessionMerchant | null;
+  tokens: AuthTokens;
+  permissions: Permission[];
+}
+
+/** Response of `GET /auth/me`. */
+export interface AuthProfile {
+  user: User;
+  merchant: SessionMerchant | null;
+  permissions: Permission[];
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  merchantName: string;
+  name: string;
+  email: string;
+  password: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResponse {
+  tokens: AuthTokens;
+}
+
+export interface CreateUserRequest {
+  email: string;
+  name: string;
+  role: UserRole;
+  password: string;
+  merchantId?: string;
+}
+
+export interface UpdateUserRequest {
+  name?: string;
+  role?: UserRole;
+  status?: UserStatus;
+}
+
+export interface ResetUserPasswordRequest {
+  newPassword: string;
+}
+
+export interface UserListQuery {
+  page?: number;
+  limit?: number;
+  sort?: string;
+  role?: UserRole;
+  status?: UserStatus;
+  q?: string;
+}
+
+/** Password rule of the API: 8-72 characters, lower + upper case letter, digit and symbol. */
+export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,72}$/;
+export const PASSWORD_HINT =
+  '8-72 characters with an uppercase letter, a lowercase letter, a digit and a symbol.';

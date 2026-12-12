@@ -1,0 +1,56 @@
+<pf-card title="Volume and success rate" [subtitle]="rangeLabel()" icon="trending-up">
+  <div card-actions class="metric-switch" role="group" aria-label="Trend metric">
+    <pf-button
+      label="Volume"
+      size="sm"
+      [variant]="metric() === 'volume' ? 'primary' : 'ghost'"
+      [pressed]="metric() === 'volume'"
+      (clicked)="setMetric('volume')"
+    ></pf-button>
+    <pf-button
+      label="Payments"
+      size="sm"
+      [variant]="metric() === 'count' ? 'primary' : 'ghost'"
+      [pressed]="metric() === 'count'"
+      (clicked)="setMetric('count')"
+    ></pf-button>
+  </div>
+
+  @if (error() && !trend()) {
+    <pf-notification-banner
+      tone="warning"
+      title="Trend not available"
+      [message]="error()!"
+    ></pf-notification-banner>
+  } @else if (!loading() && trend() && !trend()!.hasData) {
+    <pf-empty-state
+      [compact]="true"
+      icon="trending-up"
+      title="No payments in this period"
+      description="Create a test payment or run the traffic simulator to see the trend."
+    ></pf-empty-state>
+  } @else if (metric() === 'volume') {
+    <pf-chart
+      type="area"
+      ariaLabel="Captured and refunded volume with success rate"
+      valueFormat="money"
+      secondaryFormat="percent"
+      [currency]="currency()"
+      [categories]="trend()?.categories ?? []"
+      [series]="trend()?.volume ?? []"
+      [loading]="loading()"
+      [height]="300"
+    ></pf-chart>
+  } @else {
+    <pf-chart
+      type="bar"
+      ariaLabel="Payments per period by outcome"
+      valueFormat="number"
+      [stacked]="true"
+      [categories]="trend()?.categories ?? []"
+      [series]="trend()?.counts ?? []"
+      [loading]="loading()"
+      [height]="300"
+    ></pf-chart>
+  }
+</pf-card>

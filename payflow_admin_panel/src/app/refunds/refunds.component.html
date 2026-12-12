@@ -1,0 +1,116 @@
+<div class="page-container">
+  <pf-page-header
+    title="Refunds"
+    subtitle="Refunds across all payments; create one from the payment page"
+  >
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh"
+      title="Refresh"
+      [loading]="loading()"
+      (clicked)="load()"
+    ></pf-button>
+  </pf-page-header>
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+    <pf-input
+      class="filter-grow"
+      formControlName="paymentId"
+      placeholder="Payment id (pay_...)"
+      prefixIcon="search"
+      [monospace]="true"
+      (enterPressed)="apply()"
+    ></pf-input>
+    <pf-multi-select
+      formControlName="status"
+      placeholder="All statuses"
+      [options]="statusOptions"
+    ></pf-multi-select>
+    <pf-select
+      formControlName="gatewayCode"
+      placeholder="All gateways"
+      [options]="gatewayOptions"
+    ></pf-select>
+    <pf-date-picker
+      formControlName="from"
+      placeholder="From"
+      [max]="filters.controls.to.value"
+    ></pf-date-picker>
+    <pf-date-picker
+      formControlName="to"
+      placeholder="To"
+      [min]="filters.controls.from.value"
+    ></pf-date-picker>
+    <div class="filter-actions">
+      <pf-button label="Apply" size="sm" type="submit"></pf-button>
+      <pf-button
+        [label]="activeFilters() ? 'Reset (' + activeFilters() + ')' : 'Reset'"
+        size="sm"
+        variant="ghost"
+        (clicked)="reset()"
+      ></pf-button>
+    </div>
+  </form>
+
+  @if (error(); as message) {
+    <pf-notification-banner tone="warning" title="Refunds could not be loaded" [message]="message">
+      <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  <pf-table
+    caption="Refunds"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [sort]="paging().sort"
+    [rowClickable]="true"
+    [expandable]="true"
+    emptyIcon="refund"
+    [emptyMessage]="activeFilters() ? 'No refunds match these filters' : 'No refunds yet'"
+    [emptyDescription]="
+      activeFilters()
+        ? 'Change or reset the filters to see more refunds.'
+        : 'Refund a captured payment from its payment page.'
+    "
+    (rowSelected)="openPayment($event)"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  >
+    <ng-template pfTableExpand [pfTableExpandOf]="rows()" let-row>
+      <dl class="refund-detail">
+        <div>
+          <dt>Gateway reference</dt>
+          <dd class="mono">{{ row.gatewayRef }}</dd>
+        </div>
+        <div>
+          <dt>Refund reference</dt>
+          <dd class="mono">{{ row.gatewayRefundRef ?? '-' }}</dd>
+        </div>
+        <div>
+          <dt>Created by</dt>
+          <dd>{{ row.createdBy.type }} {{ row.createdBy.id }}</dd>
+        </div>
+        <div>
+          <dt>Processed</dt>
+          <dd>{{ row.processedAt | pfDate: 'precise' }}</dd>
+        </div>
+        @if (row.failure) {
+          <div class="refund-detail__full">
+            <dt>Failure</dt>
+            <dd>
+              <span class="text-strong">{{ failureLabel(row.failure.code) }}</span>
+              {{ row.failure.message }}
+              <span class="text-muted">({{ row.failedAt | pfDate: 'precise' }})</span>
+            </dd>
+          </div>
+        }
+      </dl>
+    </ng-template>
+  </pf-table>
+</div>

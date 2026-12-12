@@ -1,0 +1,71 @@
+<pf-drawer
+  [(open)]="open"
+  size="md"
+  [title]="title()"
+  [subtitle]="mode() === 'create' ? 'The user signs in with this email and the temporary password' : (user()?.email ?? '')"
+  [busy]="saving()"
+>
+  @if (formError()) {
+    <pf-notification-banner tone="warning" title="Not saved" [message]="formError()!"></pf-notification-banner>
+  }
+
+  <form class="user-form" [id]="formId" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (mode() !== 'password') {
+      <pf-field-group [columns]="1">
+        <pf-input formControlName="name" label="Full name" [maxLength]="120" autocomplete="off"></pf-input>
+        @if (mode() === 'create') {
+          <pf-input formControlName="email" label="Email" type="email" autocomplete="off"></pf-input>
+        }
+        <pf-select formControlName="role" label="Role" [options]="roleOptions()" [hint]="roleDescription()"></pf-select>
+        @if (showMerchant()) {
+          <pf-select
+            formControlName="merchantId"
+            label="Merchant"
+            placeholder="Select a merchant"
+            [options]="merchantOptions()"
+          ></pf-select>
+        }
+      </pf-field-group>
+      @if (mode() === 'edit') {
+        <p class="text-muted note">Changing the role signs the user out of their open sessions.</p>
+      }
+    }
+
+    @if (mode() !== 'edit') {
+      <pf-field-group [legend]="mode() === 'create' ? 'Temporary password' : 'New password'" [columns]="1">
+        <pf-input
+          formControlName="password"
+          label="Password"
+          type="password"
+          autocomplete="new-password"
+          [hint]="passwordHint"
+          [errorMessages]="{ pattern: passwordHint }"
+        ></pf-input>
+        <div class="password-tools">
+          <pf-button label="Generate strong password" icon="zap" variant="outline" size="sm" (clicked)="generatePassword()"></pf-button>
+        </div>
+        @if (generated(); as password) {
+          <div class="generated">
+            <code class="mono">{{ password }}</code>
+            <pf-copy-button [value]="password" subject="password" [toast]="true"></pf-copy-button>
+          </div>
+          <p class="text-muted note">Share it through a secure channel; the user can change it from the user menu.</p>
+        }
+      </pf-field-group>
+      @if (mode() === 'password') {
+        <p class="text-muted note">The user is signed out everywhere and must use the new password.</p>
+      }
+    }
+  </form>
+
+  <div drawer-footer>
+    <pf-button label="Cancel" variant="ghost" (clicked)="open.set(false)"></pf-button>
+    <pf-button
+      [label]="mode() === 'create' ? 'Add user' : mode() === 'edit' ? 'Save changes' : 'Set password'"
+      icon="check"
+      type="submit"
+      [form]="formId"
+      [loading]="saving()"
+    ></pf-button>
+  </div>
+</pf-drawer>

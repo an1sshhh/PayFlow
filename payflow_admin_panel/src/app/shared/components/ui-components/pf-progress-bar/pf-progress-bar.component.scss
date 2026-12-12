@@ -1,0 +1,76 @@
+:host {
+  display: block;
+}
+
+.pf-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.pf-progress__header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  font-size: var(--font_size_12);
+}
+
+.pf-progress__label {
+  color: var(--font_color_muted);
+}
+
+.pf-progress__value {
+  color: var(--font_color_tertiary);
+  font-weight: var(--font_weight_600);
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-progress__track {
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius_pill);
+  background: var(--color_neutral_background);
+
+  .pf-progress--sm & {
+    height: 5px;
+  }
+}
+
+.pf-progress__fill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width var(--transition_base);
+
+  &--primary {
+    background: var(--color_primary);
+  }
+
+  &--success {
+    background: var(--color_accent_green);
+  }
+
+  &--warning {
+    background: var(--color_warning);
+  }
+
+  &--navy {
+    background: var(--color_primary_navy);
+  }
+
+  &--indeterminate {
+    position: absolute;
+    animation: pf-progress-slide 1.2s ease-in-out infinite;
+  }
+}
+
+@keyframes pf-progress-slide {
+  0% {
+    left: -35%;
+  }
+
+  100% {
+    left: 100%;
+  }
+}

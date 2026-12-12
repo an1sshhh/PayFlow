@@ -1,0 +1,38 @@
+:host {
+  display: contents;
+}
+
+.run-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+pf-notification-banner {
+  display: block;
+  margin-bottom: var(--spacing-md);
+}
+
+.range {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.range__label {
+  color: var(--font_color_secondary);
+  font-size: var(--font_size_13);
+  font-weight: var(--font_weight_500);
+}
+
+.range__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.note {
+  margin: var(--spacing-lg) 0 0;
+  font-size: var(--font_size_13);
+  line-height: 1.5;
+}

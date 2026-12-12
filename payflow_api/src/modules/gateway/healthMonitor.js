@@ -1,0 +1,180 @@
+const { closeIfProbeDue } = require('./circuitBreaker.js');
+const { closeDowntimeIfRecovered, noteDowntimeFailure, openDowntime } = require('./downtime.js');
+const { rawSuccessRate, resolvedCount, windowStats } = require('./metrics.js');
+const config = require('../../config.js');
+const Gateway = require('../../database/models/gateway.js');
+const { lockManager, lockKey } = require('../../shared/lock/index.js');
+const { logType } = require('../../shared/loggers/types.js');
+const { extraLogger } = require('../../shared/utils/logger.js');
+const { DowntimeSource, HealthStatus } = require('../../types/gatewayOutcome.js');
+const { StepStatus } = require('../../types/stepStatus.js');
+const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
+
+/** Consecutive failed probes that take a gateway DOWN, and successes that bring it back. */
+const DOWN_AFTER_FAILURES = 2;
+const UP_AFTER_SUCCESSES = 2;
+
+/**
+ * @typedef {object} ProbeOutcome
+ * @property {string} gatewayCode
+ * @property {{ healthy: boolean, latencyMs: number, error: string|null }} probe
+ * @property {string} previousStatus HealthStatus before the probe
+ * @property {string} status         HealthStatus after the probe
+ */
+
+/** @private */
+function logHealthChange(reqId, gatewayCode, from, to, probe) {
+	extraLogger(
+		reqId,
+		{ gatewayCode },
+		{ gatewayCode, from, to, latencyMs: probe.latencyMs, error: probe.error },
+		StepStatus.GATEWAY_HEALTH_CHANGED,
+		to === HealthStatus.UP ? logType.info : logType.warn
+	);
+}
+
+/**
+ * Status of a gateway that answered its probe: DEGRADED when the routing window holds enough
+ * resolved attempts and their raw success rate is below config.routing.degradedBelowSuccessRate.
+ * @private
+ */
+async function statusFromTraffic(gatewayCode, now) {
+	const stats = (await windowStats([gatewayCode], { now })).get(gatewayCode);
+	const rate = rawSuccessRate(stats);
+	if (
+		resolvedCount(stats) >= config.routing.minSamples &&
+		rate !== null &&
+		rate < config.routing.degradedBelowSuccessRate
+	) {
+		return HealthStatus.DEGRADED;
+	}
+	return HealthStatus.UP;
+}
+
+/** @private applies a healthy probe */
+async function applyHealthy(gatewayCode, probe, now, reqId) {
+	const after = await Gateway.findOneAndUpdate(
+		{ code: gatewayCode },
+		{
+			$inc: { 'health.consecutiveSuccesses': 1 },
+			$set: {
+				'health.consecutiveFailures': 0,
+				'health.lastCheckedAt': now,
+				'health.lastUpAt': now,
+				'health.lastLatencyMs': probe.latencyMs,
+				'health.lastError': null,
+			},
+		},
+		{ returnDocument: 'after' }
+	)
+		.select('health')
+		.lean()
+		.exec();
+	if (!after) return null;
+
+	const previous = after.health.status ?? HealthStatus.UP;
+	const next =
+		previous === HealthStatus.DOWN && after.health.consecutiveSuccesses < UP_AFTER_SUCCESSES
+			? HealthStatus.DOWN
+			: await statusFromTraffic(gatewayCode, now);
+
+	let status = previous;
+	if (next !== previous) {
+		const changed = await Gateway.updateOne(
+			{ code: gatewayCode, 'health.status': previous },
+			{ $set: { 'health.status': next } }
+		).exec();
+		if (changed.modifiedCount === 1) {
+			status = next;
+			logHealthChange(reqId, gatewayCode, previous, next, probe);
+		}
+	}
+	// A healthy answer is also the probe an open circuit is waiting for.
+	await closeIfProbeDue(gatewayCode, { now, reqId, reason: 'healthy health-check probe' });
+	if (previous === HealthStatus.DOWN && status !== HealthStatus.DOWN) {
+		await closeDowntimeIfRecovered(gatewayCode, { now, reqId });
+	}
+	return { previousStatus: previous, status };
+}
+
+/** @private applies a failed probe */
+async function applyUnhealthy(gatewayCode, probe, now, reqId) {
+	const error = probe.error ?? 'health check failed';
+	const after = await Gateway.findOneAndUpdate(
+		{ code: gatewayCode },
+		{
+			$inc: { 'health.consecutiveFailures': 1 },
+			$set: {
+				'health.consecutiveSuccesses': 0,
+				'health.lastCheckedAt': now,
+				'health.lastLatencyMs': probe.latencyMs ?? null,
+				'health.lastError': error,
+			},
+		},
+		{ returnDocument: 'after' }
+	)
+		.select('health')
+		.lean()
+		.exec();
+	if (!after) return null;
+
+	const previous = after.health.status ?? HealthStatus.UP;
+	if (previous === HealthStatus.DOWN) {
+		await noteDowntimeFailure(gatewayCode, error);
+		return { previousStatus: previous, status: previous };
+	}
+	if (after.health.consecutiveFailures < DOWN_AFTER_FAILURES) return { previousStatus: previous, status: previous };
+
+	const changed = await Gateway.updateOne(
+		{ code: gatewayCode, 'health.status': previous },
+		{ $set: { 'health.status': HealthStatus.DOWN, 'health.lastDownAt': now } }
+	).exec();
+	if (changed.modifiedCount !== 1) return { previousStatus: previous, status: previous };
+	logHealthChange(reqId, gatewayCode, previous, HealthStatus.DOWN, probe);
+	await openDowntime(gatewayCode, {
+		detectedBy: DowntimeSource.HEALTH_CHECK,
+		reason: `${after.health.consecutiveFailures} consecutive failed health checks`,
+		lastError: error,
+		now,
+		reqId,
+	});
+	return { previousStatus: previous, status: HealthStatus.DOWN };
+}
+
+/**
+ * Probes one gateway with its client's healthCheck() and updates `health` (docs/CONTRACT.md
+ * 12.2). One probe per gateway at a time (`lockKey.gatewayProbe`); a busy lock throws
+ * 409 RESOURCE_LOCKED.
+ * @param {string} gatewayCode
+ * @param {{ reqId?: string, now?: () => Date }} [options]
+ * @returns {Promise<ProbeOutcome|null>} null when the gateway does not exist
+ */
+async function probeGateway(gatewayCode, options = {}) {
+	const reqId = options.reqId ?? '';
+	const clock = options.now ?? (() => new Date());
+	return lockManager.withLock(
+		lockKey.gatewayProbe(gatewayCode),
+		async () => {
+			let probe;
+			try {
+				const answer = await GatewayFactory.getClient(gatewayCode).healthCheck(reqId);
+				probe = {
+					healthy: answer?.healthy === true,
+					latencyMs: Number.isFinite(answer?.latencyMs) ? answer.latencyMs : 0,
+					error: answer?.healthy === true ? null : (answer?.error ?? 'health check failed'),
+				};
+			} catch (error) {
+				probe = { healthy: false, latencyMs: 0, error: error?.message ?? 'health check failed' };
+			}
+			const now = clock();
+			const applied = probe.healthy
+				? await applyHealthy(gatewayCode, probe, now, reqId)
+				: await applyUnhealthy(gatewayCode, probe, now, reqId);
+			if (!applied) return null;
+			return { gatewayCode, probe, ...applied };
+		},
+		{ ttlMs: config.gateways.timeoutMs + 5000, waitMs: 0 }
+	);
+}
+
+module.exports = { DOWN_AFTER_FAILURES, UP_AFTER_SUCCESSES, probeGateway };

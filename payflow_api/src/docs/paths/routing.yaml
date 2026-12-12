@@ -1,0 +1,316 @@
+# Smart routing (ENG-B): merchant routing rules, the routing simulator and the strategy catalogue.
+tags:
+  - name: Routing
+    description: |
+      Smart routing ranks the eligible gateways for every payment (primary + fallbacks). The strategy
+      comes from the request override, else the first matching rule (by priority), else the merchant
+      default, else the platform default. Strategies: SUCCESS_RATE, LOWEST_COST, PRIORITY, WEIGHTED.
+paths:
+  /core/routing/rules:
+    get:
+      tags: [Routing]
+      summary: List routing rules
+      description: |
+        Merchant users see their own rules and the global ones (`merchantId: null`); an unscoped admin
+        sees every rule. Sort `priority` (default, ascending), `createdAt`, `name`.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/MerchantIdHeader'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Sort'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - { name: enabled, in: query, schema: { type: boolean } }
+        - { name: strategy, in: query, description: Comma separated strategies, schema: { type: string } }
+        - { name: scope, in: query, schema: { type: string, enum: [merchant, global, all], default: all } }
+      responses:
+        '200':
+          description: A page of rules.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/RoutingRule' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Routing]
+      summary: Create a routing rule (admin, owner, developer)
+      description: |
+        The rule belongs to the caller's merchant; an admin without a selected merchant creates a
+        global rule. `422 INVALID_ROUTING_RULE` (`details.issues`) when `amountMin > amountMax`, a
+        gateway is unknown, a gateway is both forced and blocked, a preferred gateway is blocked,
+        `WEIGHTED` has no weights (or they sum to 0), or `cardNetworks` is set while `methods`
+        excludes `card`.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/MerchantIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoutingRuleInput' }
+            example:
+              name: UPI to the cheapest gateway
+              priority: 10
+              conditions: { methods: [upi] }
+              strategy: LOWEST_COST
+              blockedGateways: [razorpay]
+      responses:
+        '201':
+          description: The created rule.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RoutingRule' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+  /core/routing/rules/{ruleId}:
+    parameters:
+      - $ref: '#/components/parameters/RuleIdPath'
+    get:
+      tags: [Routing]
+      summary: Get a routing rule
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The rule.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RoutingRule' } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Routing]
+      summary: Update a routing rule (admin, owner, developer)
+      description: Partial RoutingRuleInput; `conditions` merge per key. Merchant users cannot change global rules (`403`).
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoutingRuleUpdate' }
+            example: { enabled: false }
+      responses:
+        '200':
+          description: The updated rule.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RoutingRule' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+    delete:
+      tags: [Routing]
+      summary: Delete a routing rule (admin, owner, developer)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: '`data` is `{ id }`.'
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { type: object, properties: { id: { type: string } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/routing/simulate:
+    post:
+      tags: [Routing]
+      summary: Dry run of smart routing for the selected merchant
+      description: |
+        Ranks the gateways exactly as a real payment would be routed, without storing anything: no
+        rule counter moves, no circuit changes. "No gateway available" is a `200` with an empty
+        `candidates` array, the reason of every gateway in `rejected`, and a message that says so.
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/MerchantIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoutingSimulateRequest' }
+            example: { amount: 500000, method: card, cardNetwork: visa }
+      responses:
+        '200':
+          description: The routing decision.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/RoutingDecision' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /core/routing/strategies:
+    get:
+      tags: [Routing]
+      summary: The four routing strategies (for form drop-downs)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The strategies.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/RoutingStrategyInfo' } }
+components:
+  parameters:
+    RuleIdPath:
+      name: ruleId
+      in: path
+      required: true
+      schema: { type: string, example: rule_8fK2mQ0vXc1LrT5yB9nHaZ }
+  schemas:
+    RoutingConditions:
+      type: object
+      description: Every condition that is set must hold; an empty list or a null bound means "any".
+      properties:
+        amountMin: { type: integer, nullable: true, description: Inclusive, minor units }
+        amountMax: { type: integer, nullable: true, description: Inclusive, minor units }
+        methods: { type: array, items: { type: string, enum: [card, upi, netbanking, wallet] } }
+        currencies: { type: array, items: { type: string, enum: [INR, USD, AED] } }
+        cardNetworks: { type: array, items: { type: string, enum: [visa, mastercard, rupay, amex] } }
+    RoutingWeights:
+      type: object
+      nullable: true
+      properties:
+        successRate: { type: integer, minimum: 0, maximum: 100, example: 50 }
+        cost: { type: integer, minimum: 0, maximum: 100, example: 30 }
+        latency: { type: integer, minimum: 0, maximum: 100, example: 10 }
+        priority: { type: integer, minimum: 0, maximum: 100, example: 10 }
+    RoutingRuleUpdate:
+      type: object
+      minProperties: 1
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+        description: { type: string, maxLength: 500, nullable: true }
+        enabled: { type: boolean, default: true }
+        priority: { type: integer, minimum: 1, maximum: 1000, description: Lower is evaluated first }
+        conditions: { $ref: '#/components/schemas/RoutingConditions' }
+        strategy: { type: string, enum: [SUCCESS_RATE, LOWEST_COST, PRIORITY, WEIGHTED] }
+        preferredGateways: { type: array, items: { type: string }, description: Ordered; defines the PRIORITY order }
+        forcedGateways: { type: array, items: { type: string }, description: Only these may be used }
+        blockedGateways: { type: array, items: { type: string }, description: Never used }
+        weights: { $ref: '#/components/schemas/RoutingWeights' }
+    RoutingRuleInput:
+      allOf:
+        - $ref: '#/components/schemas/RoutingRuleUpdate'
+        - type: object
+          required: [name, priority, strategy]
+    RoutingRule:
+      type: object
+      properties:
+        id: { type: string, example: rule_8fK2mQ0vXc1LrT5yB9nHaZ }
+        merchantId: { type: string, nullable: true, description: null = global rule }
+        name: { type: string, example: UPI to the cheapest gateway }
+        description: { type: string }
+        enabled: { type: boolean }
+        priority: { type: integer, example: 10 }
+        conditions: { $ref: '#/components/schemas/RoutingConditions' }
+        strategy: { type: string, example: LOWEST_COST }
+        preferredGateways: { type: array, items: { type: string } }
+        forcedGateways: { type: array, items: { type: string } }
+        blockedGateways: { type: array, items: { type: string }, example: [razorpay] }
+        weights: { $ref: '#/components/schemas/RoutingWeights' }
+        matchCount: { type: integer, example: 42 }
+        lastMatchedAt: { type: string, format: date-time, nullable: true }
+        createdBy: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    RoutingSimulateRequest:
+      type: object
+      required: [amount, method]
+      properties:
+        amount: { type: integer, minimum: 1, description: Minor units, example: 500000 }
+        currency: { type: string, enum: [INR, USD, AED], description: Default = the merchant's default currency }
+        method: { type: string, enum: [card, upi, netbanking, wallet] }
+        cardNetwork: { type: string, enum: [visa, mastercard, rupay, amex], nullable: true }
+        strategy: { type: string, enum: [SUCCESS_RATE, LOWEST_COST, PRIORITY, WEIGHTED], nullable: true }
+        preferredGateway: { type: string, nullable: true, description: Moved to rank 1 when eligible }
+        excludeGateways: { type: array, items: { type: string } }
+    RoutingCandidate:
+      type: object
+      properties:
+        gatewayCode: { type: string, example: razorpay }
+        rank: { type: integer, description: 1-based fallback order, example: 1 }
+        score: { type: number, description: 0-1, higher is better, example: 0.9412 }
+        successRate: { type: number, description: 'Smoothed: (success + 0.9 * K) / (n + K)', example: 0.9412 }
+        sampleSize: { type: integer, example: 120 }
+        avgLatencyMs: { type: integer, example: 231 }
+        estimatedFee: { type: integer, description: Minor units, example: 10000 }
+        costBps: { type: integer, example: 200 }
+        priority: { type: integer, description: Effective priority (1 = most preferred), example: 1 }
+        healthStatus: { type: string, enum: [UP, DEGRADED, DOWN] }
+        circuitState: { type: string, enum: [CLOSED, OPEN, HALF_OPEN] }
+        reasons:
+          type: array
+          items: { type: string }
+          example:
+            - 'SUCCESS_RATE: score = smoothed success rate 0.9412'
+            - Success rate 94.12% (smoothed over 120 resolved attempts in the last 60 min)
+            - Estimated fee INR 100.00 (200 bps)
+            - Average latency 231 ms
+            - Priority 1
+    RoutingRejection:
+      type: object
+      properties:
+        gatewayCode: { type: string, example: razorpay }
+        reason:
+          type: string
+          enum:
+            [
+              EXCLUDED_BY_REQUEST,
+              GATEWAY_DISABLED,
+              NOT_ENABLED_FOR_MERCHANT,
+              BLOCKED_BY_RULE,
+              NOT_ALLOWED_BY_RULE,
+              METHOD_NOT_SUPPORTED,
+              CURRENCY_NOT_SUPPORTED,
+              AMOUNT_OUT_OF_RANGE,
+              GATEWAY_DOWN,
+              CIRCUIT_OPEN,
+            ]
+        detail: { type: string, example: Does not support upi payments }
+    RoutingDecision:
+      type: object
+      properties:
+        strategy: { type: string, example: SUCCESS_RATE }
+        source: { type: string, enum: [REQUEST_OVERRIDE, RULE, MERCHANT_DEFAULT, PLATFORM_DEFAULT] }
+        ruleId: { type: string, nullable: true }
+        ruleName: { type: string, nullable: true }
+        weights: { $ref: '#/components/schemas/RoutingWeights' }
+        selected: { type: string, nullable: true, example: razorpay }
+        candidates: { type: array, items: { $ref: '#/components/schemas/RoutingCandidate' } }
+        rejected: { type: array, items: { $ref: '#/components/schemas/RoutingRejection' } }
+        decidedAt: { type: string, format: date-time }
+        evaluationMs: { type: integer, example: 4 }
+    RoutingStrategyInfo:
+      type: object
+      properties:
+        strategy: { type: string, example: LOWEST_COST }
+        label: { type: string, example: Lowest cost }
+        description: { type: string }

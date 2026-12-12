@@ -1,0 +1,44 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pf-select {
+  position: relative;
+  width: 100%;
+}
+
+.pf-select__control {
+  @include field-control;
+  appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+
+  &--empty {
+    color: var(--font_color_placeholder);
+  }
+
+  &--invalid {
+    @include field-invalid;
+  }
+
+  option {
+    color: var(--font_color_tertiary);
+  }
+}
+
+.pf-select--sm .pf-select__control {
+  min-height: var(--control_height_sm);
+}
+
+.pf-select__chevron {
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-12);
+  transform: translateY(-50%);
+  color: var(--font_color_muted);
+  pointer-events: none;
+}

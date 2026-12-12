@@ -1,0 +1,72 @@
+:host {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.pf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius_pill);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+  line-height: 1.2;
+  white-space: nowrap;
+
+  &--sm {
+    padding: 1px 7px;
+    font-size: var(--font_size_11);
+  }
+
+  &--success {
+    background: var(--color_success_background);
+    border-color: var(--color_success_border);
+    color: var(--color_success_dark);
+  }
+
+  &--primary {
+    background: var(--color_light_background);
+    border-color: var(--color_primary_border);
+    color: var(--color_primary_dark);
+  }
+
+  &--info {
+    background: var(--color_secondary);
+    border-color: var(--color_primary_border);
+    color: var(--color_primary);
+  }
+
+  &--warning {
+    background: var(--color_warning_background);
+    border-color: var(--color_warning_border);
+    color: var(--color_warning_dark);
+  }
+
+  &--navy {
+    background: var(--color_primary_navy);
+    border-color: var(--color_primary_navy);
+    color: var(--font_color_inverse);
+  }
+
+  &--neutral {
+    background: var(--color_neutral_background);
+    border-color: var(--color_neutral_border);
+    color: var(--color_neutral);
+  }
+}
+
+.pf-badge__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.pf-badge__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

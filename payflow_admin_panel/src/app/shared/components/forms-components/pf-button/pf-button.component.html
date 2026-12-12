@@ -1,0 +1,28 @@
+<button
+  class="pf-button"
+  [class]="'pf-button pf-button--' + variant() + ' pf-button--' + size()"
+  [class.pf-button--icon-only]="iconOnly()"
+  [class.pf-button--loading]="loading()"
+  [class.pf-button--full]="fullWidth()"
+  [attr.type]="type()"
+  [attr.form]="form()"
+  [disabled]="isDisabled()"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.aria-busy]="loading() ? 'true' : null"
+  [attr.aria-pressed]="pressed()"
+  [attr.title]="title() || (iconOnly() ? ariaLabel() : null) || null"
+  (click)="onClick($event)"
+>
+  @if (loading()) {
+    <span class="pf-button__spinner" aria-hidden="true"></span>
+  } @else if (icon() && iconPosition() === 'start') {
+    <pf-icon [name]="icon()!" [size]="iconSize()"></pf-icon>
+  }
+  @if (label()) {
+    <span class="pf-button__label">{{ label() }}</span>
+  }
+  <ng-content></ng-content>
+  @if (!loading() && icon() && iconPosition() === 'end') {
+    <pf-icon [name]="icon()!" [size]="iconSize()"></pf-icon>
+  }
+</button>

@@ -1,0 +1,37 @@
+<div class="profile-layout">
+  <pf-card title="Business details" icon="merchant" [loading]="loading() && !merchant()">
+    @if (merchant(); as current) {
+      <div card-actions>
+        <pf-badge [status]="current.status" domain="merchant"></pf-badge>
+      </div>
+    }
+
+    @if (formError()) {
+      <pf-notification-banner tone="warning" title="Profile not saved" [message]="formError()!"></pf-notification-banner>
+    }
+    @if (!canWrite()) {
+      <p class="text-muted read-only">Only owners and platform admins can change the profile.</p>
+    }
+
+    <form id="merchant-profile-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <pf-field-group [columns]="2">
+        <pf-input formControlName="name" label="Display name" [maxLength]="120"></pf-input>
+        <pf-input formControlName="contactEmail" label="Contact email" type="email"></pf-input>
+        <pf-input formControlName="legalName" label="Legal name" [maxLength]="200"></pf-input>
+        <pf-input formControlName="businessType" label="Business type" [maxLength]="80"></pf-input>
+        <pf-input class="form-grid-full" formControlName="website" label="Website" type="url" [maxLength]="300" placeholder="https://"></pf-input>
+      </pf-field-group>
+
+      @if (canWrite()) {
+        <div class="form-actions">
+          <pf-button label="Discard" variant="ghost" [disabled]="form.pristine || saving()" (clicked)="reset()"></pf-button>
+          <pf-button label="Save profile" icon="check" type="submit" [disabled]="form.pristine" [loading]="saving()"></pf-button>
+        </div>
+      }
+    </form>
+  </pf-card>
+
+  <pf-card title="Identifiers" icon="code" [loading]="loading() && !merchant()">
+    <pf-list-view [items]="identityItems()" [columns]="1"></pf-list-view>
+  </pf-card>
+</div>

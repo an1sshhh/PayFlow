@@ -1,0 +1,27 @@
+<div class="pf-snackbar" aria-live="polite" aria-relevant="additions">
+  @for (toast of toaster.toasts(); track toast.id) {
+    <div
+      class="pf-snackbar__toast pf-snackbar__toast--{{ toast.type }}"
+      [attr.role]="toast.type === 'error' || toast.type === 'warning' ? 'alert' : 'status'"
+    >
+      <pf-icon class="pf-snackbar__icon" [name]="icons[toast.type]" [size]="18"></pf-icon>
+      <div class="pf-snackbar__content">
+        @if (toast.title) {
+          <p class="pf-snackbar__title">{{ toast.title }}</p>
+        }
+        <p class="pf-snackbar__message">{{ toast.message }}</p>
+        @if (toast.detail) {
+          <p class="pf-snackbar__detail">{{ toast.detail }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="pf-snackbar__close"
+        aria-label="Dismiss notification"
+        (click)="toaster.dismiss(toast.id)"
+      >
+        <pf-icon name="close" [size]="14"></pf-icon>
+      </button>
+    </div>
+  }
+</div>

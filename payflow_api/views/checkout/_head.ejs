@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<meta name="robots" content="noindex, nofollow">
+	<title><%= title %> - PayFlow</title>
+	<style nonce="<%= nonce %>">
+		:root {
+			--pf-blue: #1A5FBE;
+			--pf-navy: #0D1B2A;
+			--pf-green: #3CB371;
+			--pf-white: #FFFFFF;
+			--pf-line: #D5DEEA;
+			--pf-soft: #F3F6FB;
+		}
+		* { box-sizing: border-box; }
+		body {
+			margin: 0;
+			background: var(--pf-white);
+			color: var(--pf-navy);
+			font-family: Arial, Helvetica, sans-serif;
+			font-size: 15px;
+			line-height: 1.5;
+		}
+		.pf-page { max-width: 440px; margin: 48px auto; padding: 0 16px; }
+		.pf-brand { color: var(--pf-blue); font-weight: bold; font-size: 20px; letter-spacing: 0.2px; }
+		.pf-card { border: 1px solid var(--pf-line); border-radius: 8px; padding: 24px; margin-top: 16px; }
+		.pf-label { font-size: 13px; color: var(--pf-navy); opacity: 0.75; margin: 0; }
+		.pf-amount { font-size: 28px; font-weight: bold; color: var(--pf-navy); margin: 4px 0 12px; }
+		h1 { font-size: 20px; margin: 0 0 8px; color: var(--pf-blue); }
+		.pf-button {
+			display: inline-block; width: 100%; padding: 12px 16px; border: 0; border-radius: 6px;
+			background: var(--pf-blue); color: var(--pf-white); font: bold 15px Arial, Helvetica, sans-serif;
+			cursor: pointer; text-align: center; text-decoration: none;
+		}
+		.pf-button[disabled] { opacity: 0.6; cursor: default; }
+		.pf-button.pf-secondary { background: var(--pf-white); color: var(--pf-navy); border: 1px solid var(--pf-navy); margin-top: 8px; }
+		.pf-note { font-size: 13px; margin-top: 16px; }
+		.pf-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 12px; background: var(--pf-soft); color: var(--pf-blue); border: 1px solid var(--pf-blue); }
+		.pf-status { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+		.pf-icon { width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: var(--pf-white); font-weight: bold; }
+		.pf-icon.success { background: var(--pf-green); }
+		.pf-icon.failed { background: var(--pf-navy); }
+		.pf-icon.neutral { background: var(--pf-blue); }
+		.pf-panel { background: var(--pf-soft); border-radius: 6px; padding: 12px; margin-top: 16px; }
+		.pf-footer { font-size: 12px; margin-top: 24px; opacity: 0.7; }
+		code { font-size: 12px; }
+	</style>
+</head>
+<body>
+<main class="pf-page">
+	<div class="pf-brand">PayFlow</div>

@@ -1,0 +1,15 @@
+:host {
+  display: block;
+}
+
+.card-notice {
+  padding: var(--spacing-md);
+}
+
+.bar-cell {
+  display: grid;
+  grid-template-columns: minmax(56px, 1fr) auto;
+  align-items: center;
+  gap: var(--spacing-sm);
+  font-size: var(--font_size_12);
+}

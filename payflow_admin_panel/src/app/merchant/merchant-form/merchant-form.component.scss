@@ -1,0 +1,9 @@
+:host {
+  display: contents;
+}
+
+.merchant-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}

@@ -1,0 +1,113 @@
+@use 'mixins' as *;
+
+:host {
+  display: contents;
+}
+
+.pf-snackbar {
+  position: fixed;
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  z-index: var(--z_snackbar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: min(420px, calc(100vw - 2 * var(--spacing-md)));
+  pointer-events: none;
+
+  @include mobile {
+    right: var(--spacing-md);
+    bottom: var(--spacing-md);
+  }
+}
+
+.pf-snackbar__toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-md);
+  border-radius: var(--radius_md);
+  background: var(--color_primary_navy);
+  color: var(--font_color_inverse);
+  box-shadow: var(--shadow_lg);
+  border-left: 4px solid var(--color_primary);
+  pointer-events: auto;
+  animation: pf-toast-in 180ms ease;
+
+  &--success {
+    border-left-color: var(--color_accent_green);
+
+    .pf-snackbar__icon {
+      color: var(--color_accent_green);
+    }
+  }
+
+  &--info .pf-snackbar__icon {
+    color: var(--color_primary_border);
+  }
+
+  &--warning,
+  &--error {
+    border-left-color: var(--color_warning);
+
+    .pf-snackbar__icon {
+      color: var(--color_warning_border);
+    }
+  }
+}
+
+.pf-snackbar__icon {
+  margin-top: 1px;
+}
+
+.pf-snackbar__content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pf-snackbar__title {
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_700);
+}
+
+.pf-snackbar__message {
+  font-size: var(--font_size_13);
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.pf-snackbar__detail {
+  margin-top: 2px;
+  color: var(--color_navy_text_muted);
+  font-family: var(--font_family_mono);
+  font-size: var(--font_size_11);
+}
+
+.pf-snackbar__close {
+  @include button-reset;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius_sm);
+  color: var(--color_navy_text_muted);
+
+  &:hover {
+    color: var(--font_color_inverse);
+  }
+
+  &:focus-visible {
+    box-shadow: var(--focus_ring_inverse);
+    outline: none;
+  }
+}
+
+@keyframes pf-toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

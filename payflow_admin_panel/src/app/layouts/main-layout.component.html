@@ -1,0 +1,28 @@
+<div class="shell" [class.shell--collapsed]="collapsed()" [class.shell--mobile-open]="mobileOpen()">
+  <a class="shell__skip" href="#main-content">Skip to content</a>
+
+  <aside class="shell__sidebar">
+    <app-sidebar
+      [collapsed]="collapsed() && !mobileOpen()"
+      (navigated)="closeMobile()"
+      (collapseToggled)="toggleCollapsed()"
+    ></app-sidebar>
+  </aside>
+  @if (mobileOpen()) {
+    <div class="shell__backdrop" aria-hidden="true" (click)="closeMobile()"></div>
+  }
+
+  <div class="shell__main">
+    <app-topbar
+      class="shell__topbar"
+      [menuOpen]="mobileOpen()"
+      (menuToggled)="toggleMobile()"
+    ></app-topbar>
+    @if (api.loading()) {
+      <div class="shell__progress" role="progressbar" aria-label="Loading"><span></span></div>
+    }
+    <main id="main-content" class="shell__content" tabindex="-1">
+      <ng-content></ng-content>
+    </main>
+  </div>
+</div>

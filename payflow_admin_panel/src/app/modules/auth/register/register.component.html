@@ -1,0 +1,64 @@
+<app-auth-layout
+  heading="Create a merchant account"
+  subheading="You become the owner of the new merchant."
+>
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (errorMessage()) {
+      <pf-notification-banner tone="warning" [message]="errorMessage()"></pf-notification-banner>
+    }
+
+    <pf-input
+      formControlName="merchantName"
+      label="Business name"
+      autocomplete="organization"
+      placeholder="Acme Retail"
+      prefixIcon="merchant"
+      [maxLength]="120"
+      [autofocus]="true"
+    ></pf-input>
+    <pf-input
+      formControlName="name"
+      label="Your name"
+      autocomplete="name"
+      prefixIcon="user"
+      [maxLength]="120"
+    ></pf-input>
+    <pf-input
+      formControlName="email"
+      label="Work email"
+      type="email"
+      autocomplete="email"
+      prefixIcon="mail"
+    ></pf-input>
+    <pf-input
+      formControlName="password"
+      label="Password"
+      type="password"
+      autocomplete="new-password"
+      prefixIcon="lock"
+      [hint]="passwordHint"
+      [errorMessages]="{ pattern: passwordHint }"
+    ></pf-input>
+    <pf-input
+      formControlName="confirmPassword"
+      label="Confirm password"
+      type="password"
+      autocomplete="new-password"
+      prefixIcon="lock"
+      [errorMessages]="{ mismatch: 'The passwords do not match.' }"
+    ></pf-input>
+
+    <pf-button
+      label="Create account"
+      type="submit"
+      size="lg"
+      [fullWidth]="true"
+      [loading]="submitting()"
+    ></pf-button>
+  </form>
+
+  <p class="auth-switch">
+    Already have an account?
+    <a routerLink="/auth/login">Sign in</a>
+  </p>
+</app-auth-layout>

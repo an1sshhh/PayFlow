@@ -1,0 +1,94 @@
+<header class="topbar">
+  <div class="topbar__left">
+    <button
+      type="button"
+      class="topbar__icon-button topbar__menu"
+      [attr.aria-label]="menuOpen() ? 'Close navigation' : 'Open navigation'"
+      [attr.aria-expanded]="menuOpen()"
+      (click)="menuToggled.emit()"
+    >
+      <pf-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20"></pf-icon>
+    </button>
+
+    <div class="topbar__context">
+      @if (userService.isAdmin()) {
+        <pf-icon class="topbar__context-icon" name="merchant" [size]="16"></pf-icon>
+        <pf-select
+          class="topbar__merchant-select"
+          size="sm"
+          fieldId="merchant-context"
+          placeholder="All merchants"
+          [options]="userService.merchantOptions()"
+          [value]="userService.selectedMerchantId()"
+          [disabled]="userService.merchantsLoading()"
+          (valueChange)="onMerchantChange($event)"
+        ></pf-select>
+        <label class="visually-hidden" for="merchant-context">Merchant context</label>
+      } @else if (userService.merchant(); as merchant) {
+        <pf-icon class="topbar__context-icon" name="merchant" [size]="16"></pf-icon>
+        <span class="topbar__merchant-name">{{ merchant.name }}</span>
+        @if (merchant.status === 'SUSPENDED') {
+          <pf-badge status="SUSPENDED" domain="merchant" size="sm"></pf-badge>
+        }
+      }
+    </div>
+  </div>
+
+  <div class="topbar__right">
+    <span class="topbar__mode" title="The acquirer runs in test mode: no real money moves">
+      <pf-icon name="shield" [size]="14"></pf-icon>
+      <span class="hide-on-mobile">Test mode</span>
+    </span>
+
+    <div class="topbar__user">
+      <button
+        type="button"
+        class="topbar__user-button"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="userMenuOpen()"
+        aria-label="Account menu"
+        (click)="toggleUserMenu()"
+      >
+        <span class="topbar__avatar" aria-hidden="true">{{ initials() }}</span>
+        <span class="topbar__user-text hide-on-mobile">
+          <span class="topbar__user-name">{{ user()?.name }}</span>
+          <span class="topbar__user-role">{{ roleLabel() }}</span>
+        </span>
+        <pf-icon name="chevron-down" [size]="14" class="hide-on-mobile"></pf-icon>
+      </button>
+
+      @if (userMenuOpen()) {
+        <div class="topbar__dropdown" role="menu">
+          <div class="topbar__dropdown-header">
+            <span class="topbar__user-name">{{ user()?.name }}</span>
+            <span class="topbar__user-email">{{ user()?.email }}</span>
+            @if (userService.role(); as role) {
+              <pf-badge [status]="role" domain="role" [label]="roleLabel()" size="sm"></pf-badge>
+            }
+          </div>
+          <button
+            type="button"
+            role="menuitem"
+            class="topbar__dropdown-item"
+            (click)="openChangePassword()"
+          >
+            <pf-icon name="lock" [size]="16"></pf-icon>
+            Change password
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            class="topbar__dropdown-item"
+            [disabled]="signingOut()"
+            (click)="signOut()"
+          >
+            <pf-icon name="log-out" [size]="16"></pf-icon>
+            Sign out
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</header>
+
+<app-change-password [(open)]="changePasswordOpen"></app-change-password>

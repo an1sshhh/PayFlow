@@ -1,0 +1,40 @@
+<div class="pf-field">
+  @if (label()) {
+    <label class="pf-field__label" [for]="controlId()">
+      {{ label() }}
+      @if (isRequired) {
+        <span class="pf-field__required" aria-hidden="true">*</span>
+      }
+    </label>
+  }
+  <div class="pf-date" [class.pf-date--sm]="size() === 'sm'">
+    <pf-icon class="pf-date__icon" name="calendar" [size]="16"></pf-icon>
+    <input
+      class="pf-date__control"
+      [class.pf-date__control--invalid]="!!errorText"
+      [id]="controlId()"
+      [attr.type]="nativeType()"
+      [value]="current()"
+      [attr.min]="min() || null"
+      [attr.max]="max() || null"
+      [disabled]="isDisabled()"
+      [readOnly]="readonly()"
+      [attr.aria-invalid]="errorText ? 'true' : null"
+      [attr.aria-required]="isRequired ? 'true' : null"
+      [attr.aria-describedby]="describedBy"
+      (input)="onInput($event)"
+      (change)="onInput($event)"
+      (blur)="onBlur()"
+    />
+    @if (clearable() && current() && !isDisabled()) {
+      <button type="button" class="pf-date__clear" aria-label="Clear date" (click)="clear()">
+        <pf-icon name="close" [size]="14"></pf-icon>
+      </button>
+    }
+  </div>
+  @if (errorText) {
+    <pf-validation-message [attr.id]="errorId()" [message]="errorText"></pf-validation-message>
+  } @else if (hint()) {
+    <p class="pf-field__hint" [id]="hintId()">{{ hint() }}</p>
+  }
+</div>

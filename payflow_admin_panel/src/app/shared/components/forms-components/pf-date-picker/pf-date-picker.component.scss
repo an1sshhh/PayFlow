@@ -1,0 +1,59 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pf-date {
+  position: relative;
+}
+
+.pf-date__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--spacing-12);
+  transform: translateY(-50%);
+  color: var(--font_color_muted);
+  pointer-events: none;
+}
+
+.pf-date__control {
+  @include field-control;
+  padding-left: 36px;
+  padding-right: 32px;
+  font-variant-numeric: tabular-nums;
+
+  &--invalid {
+    @include field-invalid;
+  }
+
+  &::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+    opacity: 0.6;
+  }
+}
+
+.pf-date--sm .pf-date__control {
+  min-height: var(--control_height_sm);
+}
+
+.pf-date__clear {
+  @include button-reset;
+  position: absolute;
+  top: 50%;
+  right: 30px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--radius_sm);
+  color: var(--font_color_muted);
+
+  &:hover {
+    color: var(--color_primary);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

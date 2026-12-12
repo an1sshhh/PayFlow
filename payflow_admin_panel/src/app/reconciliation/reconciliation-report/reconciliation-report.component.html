@@ -1,0 +1,332 @@
+<div class="page-container">
+  <pf-page-header
+    title="Reconciliation report"
+    [subtitle]="
+      report() ? service.gatewaysLabel(report()!) + ' - ' + service.periodLabel(report()!) : ''
+    "
+    backLink="/reconciliation"
+    backLabel="Back to reports"
+    [breadcrumbs]="breadcrumbs"
+  >
+    @if (report(); as current) {
+      <pf-badge page-title-extra [status]="current.status" domain="reconciliation"></pf-badge>
+    }
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh report"
+      [loading]="loading() || discrepanciesLoading()"
+      (clicked)="load()"
+    ></pf-button>
+  </pf-page-header>
+
+  @if (notFound()) {
+    <pf-card>
+      <pf-empty-state
+        icon="reconciliation"
+        title="Report not found"
+        description="Check the link, or open it from the reports list."
+      ></pf-empty-state>
+    </pf-card>
+  } @else if (loadError() && !report()) {
+    <pf-card>
+      <pf-empty-state
+        icon="alert-triangle"
+        tone="warning"
+        title="The report could not be loaded"
+        [description]="loadError() ?? ''"
+      >
+        <pf-button label="Try again" variant="outline" (clicked)="load()"></pf-button>
+      </pf-empty-state>
+    </pf-card>
+  } @else {
+    @if (isActive()) {
+      <pf-notification-banner
+        tone="info"
+        icon="loader"
+        [title]="report()?.status === 'QUEUED' ? 'Waiting to start' : 'Comparing records'"
+        message="This page refreshes automatically; results appear as soon as the run completes."
+      ></pf-notification-banner>
+    }
+    @if (report()?.status === 'FAILED') {
+      <pf-notification-banner
+        tone="navy"
+        icon="x-circle"
+        title="The run failed"
+        [message]="report()?.error ?? 'No error message was recorded.'"
+      ></pf-notification-banner>
+    }
+    @if (syncLines(); as lines) {
+      <pf-notification-banner
+        [tone]="service.syncTone(report()?.summary?.sync ?? [])"
+        icon="download"
+        title="Acquirer sync before the comparison"
+      >
+        <ul class="sync-results">
+          @for (line of lines; track line.gatewayCode) {
+            <li>
+              <pf-badge [status]="line.status" domain="acquirer-sync" size="sm"></pf-badge>
+              <strong>{{ line.name }}</strong>
+              <span class="text-muted">{{ line.text }}</span>
+            </li>
+          } @empty {
+            <li class="text-muted">No gateway was synchronized.</li>
+          }
+        </ul>
+      </pf-notification-banner>
+    }
+    @if (ledger(); as ledgerCheck) {
+      @if (!ledgerCheck.balanced) {
+        <pf-notification-banner
+          tone="warning"
+          title="Ledger out of balance"
+          message="Total debits and credits differ: review the ledger's trial balance."
+        ></pf-notification-banner>
+      }
+    }
+
+    <div class="stats-grid">
+      <pf-stats-widget
+        label="Gateway records"
+        icon="gateway"
+        tone="primary"
+        [value]="totals()?.gatewayTransactions ?? null"
+        [loading]="loading() || isActive()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="PayFlow records"
+        icon="payments"
+        tone="navy"
+        [value]="totals()?.internalRecords ?? null"
+        [loading]="loading() || isActive()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Matched"
+        icon="check-circle"
+        tone="success"
+        [value]="totals()?.matched ?? null"
+        [loading]="loading() || isActive()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Discrepancies"
+        icon="alert-triangle"
+        [tone]="(totals()?.discrepancies ?? 0) > 0 ? 'warning' : 'success'"
+        format="number"
+        [value]="totals()?.discrepancies ?? null"
+        [loading]="loading() || isActive()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Difference amount"
+        icon="percent"
+        tone="neutral"
+        format="money"
+        [currency]="currency"
+        [value]="totals()?.discrepancyAmount ?? null"
+        [loading]="loading() || isActive()"
+      ></pf-stats-widget>
+      <pf-stats-widget
+        label="Ledger"
+        format="text"
+        [icon]="ledger()?.balanced === false ? 'alert-triangle' : 'ledger'"
+        [tone]="ledger()?.balanced === false ? 'warning' : 'success'"
+        [value]="ledger() ? (ledger()!.balanced ? 'Balanced' : 'Out of balance') : null"
+        [loading]="loading() || isActive()"
+      ></pf-stats-widget>
+    </div>
+
+    <pf-card title="Run" [loading]="loading() && !report()">
+      <pf-list-view
+        [items]="reportItems()"
+        [columns]="4"
+        [dense]="true"
+        [loading]="loading() && !report()"
+      ></pf-list-view>
+    </pf-card>
+    <pf-card title="By gateway" subtitle="Records compared per gateway" padding="none">
+      <pf-table
+        caption="Results by gateway"
+        rowKey="gatewayCode"
+        [columns]="gatewayColumns"
+        [data]="byGateway()"
+        [loading]="loading() || isActive()"
+        [dense]="true"
+        emptyIcon="gateway"
+        [emptyMessage]="
+          report()?.status === 'FAILED'
+            ? 'The run failed before producing results'
+            : 'No results yet'
+        "
+      ></pf-table>
+    </pf-card>
+
+    <pf-card
+      title="Discrepancies"
+      subtitle="Grouped by type, PayFlow's values next to the gateway's"
+      padding="none"
+    >
+      <div class="discrepancies">
+        <pf-tabs
+          ariaLabel="Discrepancy types"
+          [tabs]="typeTabs()"
+          [activeTab]="typeTab()"
+          (activeTabChange)="selectType($event)"
+        ></pf-tabs>
+
+        @if (activeTypeInfo(); as info) {
+          <p class="type-description text-muted">{{ info.description }}.</p>
+        }
+
+        <form class="filters-section" [formGroup]="filters" (ngSubmit)="applyFilters()">
+          <pf-multi-select
+            formControlName="status"
+            placeholder="All statuses"
+            size="sm"
+            [options]="statusOptions"
+          ></pf-multi-select>
+          <pf-multi-select
+            formControlName="severity"
+            placeholder="All severities"
+            size="sm"
+            [options]="severityOptions"
+          ></pf-multi-select>
+          <div class="filter-actions">
+            <pf-button label="Apply" size="sm" type="submit"></pf-button>
+            <pf-button
+              label="Reset"
+              size="sm"
+              variant="ghost"
+              (clicked)="resetFilters()"
+            ></pf-button>
+          </div>
+        </form>
+
+        @if (discrepanciesError(); as message) {
+          <pf-notification-banner
+            tone="warning"
+            title="Discrepancies could not be loaded"
+            [message]="message"
+          >
+            <pf-button
+              label="Try again"
+              size="sm"
+              variant="outline"
+              (clicked)="loadDiscrepancies()"
+            ></pf-button>
+          </pf-notification-banner>
+        }
+      </div>
+
+      <pf-table
+        caption="Discrepancies"
+        [columns]="discrepancyColumns()"
+        [data]="discrepancies()"
+        [actions]="discrepancyActions"
+        [loading]="discrepanciesLoading() || isActive()"
+        [pagination]="discrepanciesPagination()"
+        [sort]="discrepancyQuery().sort"
+        [expandable]="true"
+        emptyIcon="check-circle"
+        [emptyMessage]="
+          report()?.status === 'COMPLETED'
+            ? 'No discrepancies match these filters'
+            : 'No discrepancies yet'
+        "
+        [emptyDescription]="
+          report()?.status === 'COMPLETED' && totals()?.discrepancies === 0
+            ? 'Every record matched for this period.'
+            : ''
+        "
+        (actionClicked)="onDiscrepancyAction($event)"
+        (pageChange)="onDiscrepancyPage($event)"
+        (sortChange)="onDiscrepancySort($event)"
+      >
+        <ng-template pfTableCell="reference" [pfTableCellOf]="discrepancies()" let-row>
+          <span class="record">
+            @if (row.paymentId) {
+              <a class="mono" [routerLink]="['/transactions', row.paymentId]">{{
+                row.paymentId
+              }}</a>
+            } @else {
+              <span class="mono text-muted">No PayFlow payment</span>
+            }
+            @if (row.refundId) {
+              <small class="mono">{{ row.refundId }}</small>
+            }
+            <small class="mono text-muted"
+              >{{ row.gatewayRefundRef ?? row.gatewayRef ?? '' }} - {{ row.gatewayCode }}</small
+            >
+          </span>
+        </ng-template>
+        <ng-template pfTableCell="internal" [pfTableCellOf]="discrepancies()" let-row>
+          <span class="side">{{ service.sideSummary(row.internal) }}</span>
+        </ng-template>
+        <ng-template pfTableCell="gateway" [pfTableCellOf]="discrepancies()" let-row>
+          <span class="side">{{ service.sideSummary(row.gateway) }}</span>
+        </ng-template>
+
+        <ng-template pfTableExpand [pfTableExpandOf]="discrepancies()" let-row>
+          <div class="expanded">
+            <p class="expanded__description">{{ row.description }}</p>
+            <div
+              class="compare"
+              role="table"
+              [attr.aria-label]="'PayFlow and gateway values of ' + row.id"
+            >
+              <div class="compare__row compare__row--header" role="row">
+                <span role="columnheader">Field</span>
+                <span role="columnheader">PayFlow</span>
+                <span role="columnheader">Gateway</span>
+              </div>
+              @for (field of comparison(row); track field.id) {
+                <div class="compare__row" role="row" [class.compare__row--differs]="field.differs">
+                  <span role="rowheader" class="text-strong">{{ field.label }}</span>
+                  <span role="cell" class="tabular-nums">{{ field.internal }}</span>
+                  <span role="cell" class="tabular-nums">{{ field.gateway }}</span>
+                </div>
+              }
+            </div>
+            <dl class="expanded__meta">
+              <div>
+                <dt>Discrepancy</dt>
+                <dd class="mono">{{ row.id }}</dd>
+              </div>
+              <div>
+                <dt>Gateway transaction</dt>
+                <dd class="mono">{{ row.gatewayTransactionId ?? '-' }}</dd>
+              </div>
+              <div>
+                <dt>Merchant</dt>
+                <dd class="mono">{{ row.merchantId ?? '-' }}</dd>
+              </div>
+              @if (row.status !== 'OPEN') {
+                <div>
+                  <dt>{{ row.status === 'RESOLVED' ? 'Resolved' : 'Ignored' }}</dt>
+                  <dd>
+                    {{ row.resolvedAt | pfDate }} by
+                    <span class="mono">{{ row.resolvedBy ?? '-' }}</span>
+                  </dd>
+                </div>
+              }
+              @if (row.resolutionNote) {
+                <div class="expanded__note">
+                  <dt>Note</dt>
+                  <dd>{{ row.resolutionNote }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        </ng-template>
+      </pf-table>
+    </pf-card>
+  }
+</div>
+
+@if (canWrite) {
+  <app-discrepancy-resolve
+    [(open)]="resolveOpen"
+    [discrepancy]="resolving()"
+    [initialStatus]="resolveStatus()"
+    (updated)="onDiscrepancyUpdated($event)"
+  ></app-discrepancy-resolve>
+}

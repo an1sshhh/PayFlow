@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.localdb/
+.env
+.env.local
+logs/
+coverage/
+.angular/
+*.log
+.DS_Store
+graphify-out/

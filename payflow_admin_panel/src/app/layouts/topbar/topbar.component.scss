@@ -1,0 +1,195 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  height: var(--topbar_height);
+  padding: 0 var(--spacing-lg);
+  background: var(--color_secondary);
+  border-bottom: 1px solid var(--card_border_color);
+
+  @include mobile {
+    padding: 0 var(--spacing-sm);
+    gap: var(--spacing-sm);
+  }
+}
+
+.topbar__left,
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  min-width: 0;
+}
+
+.topbar__icon-button {
+  @include button-reset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius_sm);
+  color: var(--font_color_tertiary);
+
+  &:hover {
+    background: var(--color_light_background);
+    color: var(--color_primary);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.topbar__menu {
+  @include desktop {
+    display: none;
+  }
+}
+
+.topbar__context {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.topbar__context-icon {
+  color: var(--color_primary);
+}
+
+.topbar__merchant-select {
+  width: 240px;
+
+  @include mobile {
+    width: 160px;
+  }
+}
+
+.topbar__merchant-name {
+  @include truncate;
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_700);
+}
+
+.topbar__mode {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  padding: 3px 10px;
+  border: 1px solid var(--color_primary_border);
+  border-radius: var(--radius_pill);
+  background: var(--color_light_background);
+  color: var(--color_primary_dark);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+  white-space: nowrap;
+}
+
+.topbar__user {
+  position: relative;
+}
+
+.topbar__user-button {
+  @include button-reset;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: 4px 6px;
+  border-radius: var(--radius_md);
+  color: var(--font_color_tertiary);
+
+  &:hover {
+    background: var(--color_light_background);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.topbar__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--color_primary);
+  color: var(--font_color_inverse);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_700);
+}
+
+.topbar__user-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.topbar__user-name {
+  color: var(--font_color_title);
+  font-size: var(--font_size_13);
+  font-weight: var(--font_weight_700);
+}
+
+.topbar__user-role,
+.topbar__user-email {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_12);
+}
+
+.topbar__dropdown {
+  position: absolute;
+  z-index: var(--z_dropdown);
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 240px;
+  padding: var(--spacing-xs) 0;
+  background: var(--card_background);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+  box-shadow: var(--shadow_md);
+}
+
+.topbar__dropdown-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--spacing-sm) var(--spacing-md) var(--spacing-12);
+  border-bottom: 1px solid var(--divider_color);
+  margin-bottom: var(--spacing-xs);
+}
+
+.topbar__dropdown-item {
+  @include button-reset;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  padding: 9px var(--spacing-md);
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+
+  &:hover:not(:disabled),
+  &:focus-visible {
+    outline: none;
+    background: var(--row_hover_background);
+    color: var(--color_primary);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: progress;
+  }
+}

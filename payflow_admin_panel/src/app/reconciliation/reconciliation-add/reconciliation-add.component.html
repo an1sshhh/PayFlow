@@ -1,0 +1,94 @@
+<pf-drawer
+  [(open)]="open"
+  title="Run reconciliation"
+  subtitle="Compare the gateways' records with PayFlow's payments, refunds and ledger"
+  size="md"
+  [busy]="saving()"
+>
+  @if (formError(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="The run was not started"
+      [message]="message"
+    ></pf-notification-banner>
+  }
+
+  <form id="reconciliation-add-form" class="run-form" [formGroup]="form" (ngSubmit)="submit()">
+    <pf-multi-select
+      formControlName="gatewayCodes"
+      label="Gateways"
+      placeholder="All gateways"
+      hint="Leave empty to reconcile every gateway."
+      [options]="gatewayOptions"
+    ></pf-multi-select>
+
+    <div class="range">
+      <span class="range__label">Quick range</span>
+      <div class="range__buttons">
+        <pf-button
+          label="Last 24 hours"
+          size="sm"
+          variant="outline"
+          (clicked)="setRange(24)"
+        ></pf-button>
+        <pf-button
+          label="Last 7 days"
+          size="sm"
+          variant="outline"
+          (clicked)="setRange(24 * 7)"
+        ></pf-button>
+        <pf-button
+          label="Last 30 days"
+          size="sm"
+          variant="outline"
+          (clicked)="setRange(24 * 30)"
+        ></pf-button>
+      </div>
+    </div>
+
+    <div class="form-grid">
+      <pf-date-picker
+        formControlName="periodStart"
+        label="Period start"
+        mode="datetime"
+        [clearable]="false"
+        [max]="form.controls.periodEnd.value"
+      ></pf-date-picker>
+      <pf-date-picker
+        formControlName="periodEnd"
+        label="Period end"
+        mode="datetime"
+        [clearable]="false"
+        [min]="form.controls.periodStart.value"
+        [hint]="'Exclusive. At most ' + maxDays + ' days after the start.'"
+      ></pf-date-picker>
+    </div>
+
+    <pf-checkbox
+      formControlName="syncFirst"
+      label="Sync acquirer transactions first"
+      description="Pull the acquirers' own records of the period before comparing. Turn off to compare the gateway side as it is now (for example to keep an injected test discrepancy)."
+    ></pf-checkbox>
+  </form>
+
+  <p class="note text-muted">
+    The run is queued and takes a few seconds. Gateway transactions and PayFlow records created in
+    the period are matched; every difference becomes a discrepancy you can resolve or ignore.
+  </p>
+
+  <div drawer-footer>
+    <pf-button
+      label="Cancel"
+      variant="ghost"
+      [disabled]="saving()"
+      (clicked)="open.set(false)"
+    ></pf-button>
+    <pf-button
+      type="submit"
+      form="reconciliation-add-form"
+      label="Start run"
+      icon="play"
+      [loading]="saving()"
+    ></pf-button>
+  </div>
+</pf-drawer>

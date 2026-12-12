@@ -1,0 +1,132 @@
+<pf-drawer
+  [(open)]="open"
+  size="lg"
+  [title]="title()"
+  [subtitle]="readOnly() ? 'Global rule managed by the platform admin (read-only)' : 'Rules are evaluated by priority; the first match wins'"
+  [busy]="saving()"
+>
+  @if (formError()) {
+    <pf-notification-banner tone="warning" title="The rule was not saved" [message]="formError()!"></pf-notification-banner>
+  }
+
+  <form class="rule-form" [id]="formId" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <pf-field-group legend="Rule" [columns]="2">
+      <pf-input formControlName="name" label="Name" [maxLength]="80" placeholder="UPI to the cheapest gateway"></pf-input>
+      <pf-input
+        formControlName="priority"
+        label="Priority"
+        type="number"
+        [min]="1"
+        [max]="1000"
+        [step]="1"
+        hint="1-1000; lower numbers are evaluated first"
+      ></pf-input>
+      <pf-text-area class="form-grid-full" formControlName="description" label="Description" [rows]="2" [maxLength]="500"></pf-text-area>
+      <pf-switch formControlName="enabled" label="Enabled" description="Evaluate this rule for new payments"></pf-switch>
+    </pf-field-group>
+
+    <pf-field-group
+      legend="When"
+      description="Leave a condition empty to match any value. Amounts are in major units (5000 = ₹5,000.00)."
+      [columns]="2"
+      formGroupName="conditions"
+    >
+      <pf-input formControlName="amountMin" label="Minimum amount" inputmode="decimal" placeholder="No minimum"></pf-input>
+      <pf-input formControlName="amountMax" label="Maximum amount" inputmode="decimal" placeholder="No maximum"></pf-input>
+      <pf-multi-select formControlName="methods" label="Payment methods" placeholder="Any method" [options]="methodOptions"></pf-multi-select>
+      <pf-multi-select formControlName="currencies" label="Currencies" placeholder="Any currency" [options]="currencyOptions"></pf-multi-select>
+      @if (showCardNetworks()) {
+        <pf-multi-select
+          formControlName="cardNetworks"
+          label="Card networks"
+          placeholder="Any network"
+          hint="A rule with networks only matches card payments"
+          [options]="networkOptions"
+        ></pf-multi-select>
+      }
+    </pf-field-group>
+
+    <pf-field-group legend="Then" [columns]="1">
+      <pf-select formControlName="strategy" label="Strategy" [options]="strategyOptions()"></pf-select>
+      @if (strategyDescription()) {
+        <p class="strategy-help text-muted">{{ strategyDescription() }}</p>
+      }
+
+      @if (strategy() === 'WEIGHTED') {
+        <div class="weights" formGroupName="weights">
+          <div class="weights__inputs">
+            @for (key of weightKeys; track key) {
+              <pf-input [formControlName]="key" [label]="weightLabels[key]" type="number" [min]="0" [max]="100" [step]="5"></pf-input>
+            }
+          </div>
+          <div class="weights__shares" aria-label="Share of each factor in the score">
+            @for (item of weightShares(); track item.key) {
+              <div class="weights__share" [style.flex-grow]="item.share || 0.0001">
+                <span>{{ item.label }}</span>
+                <strong>{{ item.share }}%</strong>
+              </div>
+            }
+          </div>
+          @if (weightTotal() === 0) {
+            <p class="weights__warning">Give at least one factor a weight above 0.</p>
+          }
+        </div>
+      }
+    </pf-field-group>
+
+    <pf-field-group
+      legend="Gateways"
+      description="Optional constraints applied on top of the strategy."
+      [columns]="1"
+    >
+      <pf-multi-select
+        formControlName="forcedGateways"
+        label="Only use"
+        placeholder="Any eligible gateway"
+        hint="When set, gateways outside this list are not allowed"
+        [options]="gatewayOptions()"
+      ></pf-multi-select>
+      <pf-multi-select
+        formControlName="blockedGateways"
+        label="Never use"
+        placeholder="No blocked gateway"
+        [options]="gatewayOptions()"
+      ></pf-multi-select>
+      <pf-multi-select
+        formControlName="preferredGateways"
+        label="Preferred order"
+        placeholder="No preference"
+        hint="Defines the priority position used by the Priority and Weighted strategies"
+        [options]="gatewayOptions()"
+        (valueChange)="onPreferredChange($event)"
+      ></pf-multi-select>
+      @if (preferredOrder().length > 1) {
+        <ol class="preferred-order">
+          @for (code of preferredOrder(); track code; let index = $index; let last = $last) {
+            <li>
+              <span class="preferred-order__rank">{{ index + 1 }}</span>
+              <span class="preferred-order__name">{{ gatewayName(code) }}</span>
+              @if (!readOnly()) {
+                <pf-button icon="arrow-up" variant="ghost" size="sm" [ariaLabel]="'Move ' + gatewayName(code) + ' up'" [disabled]="index === 0" (clicked)="movePreferred(index, -1)"></pf-button>
+                <pf-button icon="arrow-down" variant="ghost" size="sm" [ariaLabel]="'Move ' + gatewayName(code) + ' down'" [disabled]="last" (clicked)="movePreferred(index, 1)"></pf-button>
+              }
+            </li>
+          }
+        </ol>
+      }
+    </pf-field-group>
+  </form>
+
+  <div drawer-footer>
+    <pf-button [label]="readOnly() ? 'Close' : 'Cancel'" variant="ghost" (clicked)="close()"></pf-button>
+    @if (!readOnly()) {
+      <pf-button
+        [label]="rule() ? 'Save rule' : 'Create rule'"
+        type="submit"
+        icon="check"
+        [form]="formId"
+        [loading]="saving()"
+      ></pf-button>
+    }
+  </div>
+</pf-drawer>

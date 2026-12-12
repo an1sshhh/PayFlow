@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info:
+  title: PayFlow API
+  version: 1.0.0
+  description: |
+    Payment orchestration and smart routing. A merchant integrates once; PayFlow decides which
+    payment gateway processes each transaction.
+
+    **Surfaces**
+    - `/api/v1` - merchant-facing server API, authenticated with an API key (`X-API-Key`).
+    - `/core` - panel-facing API, authenticated with a JWT (`Authorization: Bearer`), role based.
+    - `/webhooks` - inbound callbacks from payment gateways (signature verified).
+
+    **Conventions**
+    - Money is always an integer number of minor units (`500000` = INR 5,000.00).
+    - Every response uses the envelope `{ status, message, data, error, pagination? }`.
+    - Mutating payment endpoints accept an `Idempotency-Key` header.
+servers:
+  - url: http://localhost:4000
+    description: Local development
+tags:
+  - name: Health
+    description: Liveness, readiness and status
+paths: {}
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Merchant API key (`pf_sk_...`). Used on `/api/v1`.
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Panel access token from `POST /core/auth/login`. Used on `/core`.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: false
+      description: 1-255 printable ASCII characters. The same key with the same request replays the first response.
+      schema:
+        type: string
+        maxLength: 255
+    MerchantIdHeader:
+      name: X-Merchant-Id
+      in: header
+      required: false
+      description: Admins only - the merchant the request acts on.
+      schema:
+        type: string
+        example: mer_demo000000000000000001
+    Page:
+      name: page
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        default: 1
+    Limit:
+      name: limit
+      in: query
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    Sort:
+      name: sort
+      in: query
+      description: One whitelisted field; prefix with `-` for descending.
+      schema:
+        type: string
+        example: -createdAt
+    From:
+      name: from
+      in: query
+      description: Inclusive lower bound (ISO-8601) on createdAt.
+      schema:
+        type: string
+        format: date-time
+    To:
+      name: to
+      in: query
+      description: Exclusive upper bound (ISO-8601) on createdAt.
+      schema:
+        type: string
+        format: date-time
+  schemas:
+    ErrorBody:
+      type: object
+      required: [code, type]
+      properties:
+        code:
+          type: string
+          description: Specific machine readable reason.
+          example: VALIDATION_ERROR
+        type:
+          type: string
+          description: Category derived from the HTTP status.
+          example: BAD_REQUEST
+        details:
+          type: object
+          nullable: true
+          additionalProperties: true
+    Pagination:
+      type: object
+      required: [currentPage, limit, totalPages, totalItems]
+      properties:
+        currentPage:
+          type: integer
+          example: 1
+        limit:
+          type: integer
+          example: 20
+        totalPages:
+          type: integer
+          example: 7
+        totalItems:
+          type: integer
+          example: 137
+    SuccessEnvelope:
+      type: object
+      required: [status, message, data, error]
+      properties:
+        status:
+          type: boolean
+          example: true
+        message:
+          type: string
+          example: OK
+        data:
+          nullable: true
+        error:
+          nullable: true
+          example: null
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+    ErrorEnvelope:
+      type: object
+      required: [status, message, data, error]
+      properties:
+        status:
+          type: boolean
+          example: false
+        message:
+          type: string
+          example: Request validation failed
+        data:
+          nullable: true
+          example: null
+        error:
+          $ref: '#/components/schemas/ErrorBody'
+  responses:
+    BadRequest:
+      description: The request failed validation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: The caller is not allowed to perform this action.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: The resource does not exist (or belongs to another merchant).
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: The action conflicts with the current state of the resource.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unprocessable:
+      description: The request is well formed but cannot be processed.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

@@ -1,0 +1,98 @@
+<form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+  <pf-search-bar
+    class="filter-grow"
+    formControlName="q"
+    placeholder="Event id, payment id or refund id"
+    ariaLabel="Search deliveries"
+    (search)="apply()"
+  ></pf-search-bar>
+  <pf-select
+    formControlName="endpointId"
+    placeholder="All endpoints"
+    size="sm"
+    [options]="endpointOptions()"
+  ></pf-select>
+  <pf-multi-select
+    formControlName="eventType"
+    placeholder="All event types"
+    size="sm"
+    [options]="eventTypeOptions"
+  ></pf-multi-select>
+  <pf-multi-select
+    formControlName="status"
+    placeholder="All statuses"
+    size="sm"
+    [options]="statusOptions"
+  ></pf-multi-select>
+  <pf-date-picker
+    formControlName="from"
+    placeholder="From"
+    size="sm"
+    [max]="filters.controls.to.value"
+  ></pf-date-picker>
+  <pf-date-picker
+    formControlName="to"
+    placeholder="To"
+    size="sm"
+    [min]="filters.controls.from.value"
+  ></pf-date-picker>
+  <div class="filter-actions">
+    <pf-button label="Apply" size="sm" type="submit"></pf-button>
+    <pf-button label="Reset" size="sm" variant="ghost" (clicked)="reset()"></pf-button>
+    <pf-button
+      icon="refresh"
+      size="sm"
+      variant="ghost"
+      ariaLabel="Refresh deliveries"
+      [loading]="loading()"
+      (clicked)="load()"
+    ></pf-button>
+  </div>
+</form>
+
+@if (autoRefreshing()) {
+  <p class="auto-refresh text-muted" role="status">
+    Some deliveries are still in flight; this list refreshes automatically.
+  </p>
+}
+
+@if (loadError(); as message) {
+  <pf-notification-banner tone="warning" title="Deliveries could not be loaded" [message]="message">
+    <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+  </pf-notification-banner>
+}
+
+<pf-table
+  caption="Webhook deliveries"
+  [columns]="columns()"
+  [data]="rows()"
+  [actions]="actions"
+  [loading]="loading()"
+  [pagination]="pagination()"
+  [sort]="query().sort"
+  [rowClickable]="true"
+  emptyIcon="send"
+  emptyMessage="No deliveries match these filters"
+  emptyDescription="Deliveries appear when a subscribed event happens or a test event is sent."
+  (rowSelected)="open($event)"
+  (actionClicked)="onAction($event)"
+  (pageChange)="onPage($event)"
+  (sortChange)="onSort($event)"
+>
+  <ng-template pfTableCell="attemptCount" [pfTableCellOf]="rows()" let-row>
+    <span class="tabular-nums">{{ row.attemptCount }} / {{ row.maxAttempts }}</span>
+    @if (row.status === 'RETRYING' && row.nextAttemptAt) {
+      <small class="cell-sub text-muted">next {{ row.nextAttemptAt | pfDate: 'relative' }}</small>
+    }
+    @if (row.isReplay) {
+      <small class="cell-sub text-muted">replay</small>
+    }
+  </ng-template>
+  <ng-template pfTableCell="lastStatusCode" [pfTableCellOf]="rows()" let-row>
+    @if (row.lastStatusCode) {
+      <span class="tabular-nums">{{ row.lastStatusCode }}</span>
+    } @else {
+      <span class="text-muted">{{ row.lastError ? 'no response' : '-' }}</span>
+    }
+  </ng-template>
+</pf-table>

@@ -1,0 +1,50 @@
+@use 'mixins' as *;
+
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.pf-copy {
+  @include button-reset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border-radius: var(--radius_sm);
+  color: var(--font_color_muted);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+
+  &:hover:not(:disabled) {
+    color: var(--color_primary);
+    background: var(--color_light_background);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+
+  &--md {
+    min-width: 32px;
+    height: 32px;
+  }
+
+  &--labelled {
+    padding: 0 var(--spacing-sm);
+    border: 1px solid var(--color_primary_border);
+    color: var(--color_primary);
+  }
+
+  &--done {
+    color: var(--color_success_dark);
+  }
+}

@@ -1,0 +1,19 @@
+<div class="pf-banner pf-banner--{{ tone() }}" [attr.role]="role()">
+  <pf-icon class="pf-banner__icon" [name]="resolvedIcon()" [size]="18"></pf-icon>
+  <div class="pf-banner__content">
+    @if (title()) {
+      <p class="pf-banner__title">{{ title() }}</p>
+    }
+    @if (message()) {
+      <p class="pf-banner__message">{{ message() }}</p>
+    }
+    <div class="pf-banner__extra">
+      <ng-content></ng-content>
+    </div>
+  </div>
+  @if (dismissible()) {
+    <button type="button" class="pf-banner__close" aria-label="Dismiss" (click)="dismissed.emit()">
+      <pf-icon name="close" [size]="16"></pf-icon>
+    </button>
+  }
+</div>

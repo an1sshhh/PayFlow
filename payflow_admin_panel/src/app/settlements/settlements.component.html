@@ -1,0 +1,170 @@
+<div class="page-container">
+  <pf-page-header
+    title="Settlements"
+    subtitle="Payouts from each gateway to PayFlow: captures minus gateway fees minus refunds"
+  >
+    <ng-container page-actions>
+      @if (canWrite) {
+        <pf-button label="Generate settlement" icon="plus" (clicked)="openGenerate()"></pf-button>
+      }
+      <pf-button
+        icon="refresh"
+        variant="ghost"
+        ariaLabel="Refresh settlements"
+        [loading]="loading() || pendingLoading()"
+        (clicked)="reload()"
+      ></pf-button>
+    </ng-container>
+  </pf-page-header>
+
+  <section class="pending" aria-labelledby="pending-title">
+    <div class="pending__head">
+      <h3 class="section-title" id="pending-title">Ready to settle</h3>
+      <pf-select
+        class="pending__currency"
+        size="sm"
+        [options]="currencyOptions"
+        [value]="pendingCurrency()"
+        (valueChange)="onPendingCurrency($event)"
+      ></pf-select>
+    </div>
+
+    @if (pendingError(); as message) {
+      <pf-notification-banner
+        tone="warning"
+        title="Pending amounts could not be loaded"
+        [message]="message"
+      >
+        <pf-button
+          label="Try again"
+          size="sm"
+          variant="outline"
+          (clicked)="loadPending()"
+        ></pf-button>
+      </pf-notification-banner>
+    } @else if (pendingLoading() && pending().length === 0) {
+      <div class="card-grid">
+        @for (placeholder of [1, 2, 3]; track placeholder) {
+          <pf-card [loading]="true"><div class="pending__skeleton"></div></pf-card>
+        }
+      </div>
+    } @else if (pending().length === 0) {
+      <pf-card>
+        <pf-empty-state
+          icon="settlement"
+          [compact]="true"
+          title="Nothing waiting for settlement"
+          [description]="'No gateway holds unsettled ' + pendingCurrency() + ' transactions.'"
+        ></pf-empty-state>
+      </pf-card>
+    } @else {
+      <div class="card-grid">
+        @for (row of pending(); track row.gatewayCode) {
+          <pf-card
+            [title]="gatewayLabel(row.gatewayCode)"
+            [subtitle]="row.gatewayCode"
+            icon="gateway"
+            [highlighted]="row.netAmount !== 0"
+          >
+            @if (canWrite) {
+              <pf-button
+                card-actions
+                label="Settle"
+                size="sm"
+                variant="outline"
+                [disabled]="row.paymentCount + row.refundCount === 0"
+                (clicked)="openGenerate(row.gatewayCode)"
+              ></pf-button>
+            }
+            <pf-list-view
+              [items]="service.pendingItems(row)"
+              [columns]="2"
+              [dense]="true"
+            ></pf-list-view>
+          </pf-card>
+        }
+      </div>
+    }
+  </section>
+
+  <h3 class="section-title">History</h3>
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+    <pf-select
+      formControlName="gatewayCode"
+      placeholder="All gateways"
+      size="sm"
+      [options]="gatewayOptions"
+    ></pf-select>
+    <pf-select
+      formControlName="status"
+      placeholder="All statuses"
+      size="sm"
+      [options]="statusOptions"
+    ></pf-select>
+    <pf-select
+      formControlName="currency"
+      placeholder="All currencies"
+      size="sm"
+      [options]="currencyOptions"
+    ></pf-select>
+    <pf-date-picker
+      formControlName="from"
+      placeholder="Generated from"
+      size="sm"
+      [max]="filters.controls.to.value"
+    ></pf-date-picker>
+    <pf-date-picker
+      formControlName="to"
+      placeholder="Generated to"
+      size="sm"
+      [min]="filters.controls.from.value"
+    ></pf-date-picker>
+    <div class="filter-actions">
+      <pf-button label="Apply" size="sm" type="submit"></pf-button>
+      <pf-button label="Reset" size="sm" variant="ghost" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  @if (loadError(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="Settlements could not be loaded"
+      [message]="message"
+    >
+      <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  <pf-table
+    caption="Settlements"
+    [columns]="columns"
+    [data]="rows()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [sort]="query().sort"
+    [rowClickable]="true"
+    emptyIcon="settlement"
+    emptyMessage="No settlements match these filters"
+    [emptyDescription]="canWrite ? 'Generate one from a gateway that holds captured payments.' : ''"
+    (rowSelected)="open($event)"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  >
+    <ng-template pfTableCell="period" [pfTableCellOf]="rows()" let-row>
+      <span class="period">
+        <span>{{ row.periodStart | pfDate }}</span>
+        <small class="text-muted">to {{ row.periodEnd | pfDate }}</small>
+      </span>
+    </ng-template>
+  </pf-table>
+</div>
+
+@if (canWrite) {
+  <app-settlement-generate
+    [(open)]="generateOpen"
+    [gatewayCode]="generateGateway()"
+    [currency]="pendingCurrency()"
+    (generated)="onGenerated($event)"
+  ></app-settlement-generate>
+}

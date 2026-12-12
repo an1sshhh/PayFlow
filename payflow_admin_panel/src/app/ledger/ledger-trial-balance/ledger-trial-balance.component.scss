@@ -1,0 +1,32 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.totals {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-xl);
+  padding: var(--spacing-md) var(--spacing-lg);
+  border-top: 1px solid var(--divider_color);
+  background: var(--color_light_background);
+  font-size: var(--font_size_14);
+
+  @include mobile {
+    justify-content: space-between;
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+  }
+}
+
+.totals__value {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}

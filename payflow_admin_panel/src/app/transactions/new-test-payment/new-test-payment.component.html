@@ -1,0 +1,315 @@
+<div class="page-container">
+  <pf-page-header
+    title="New test payment"
+    subtitle="Send a test payment through smart routing, then pay it on the hosted checkout page"
+    [breadcrumbs]="breadcrumbs"
+    backLink="/transactions"
+    backLabel="Back to transactions"
+  ></pf-page-header>
+
+  @if (needsMerchant) {
+    <pf-notification-banner
+      tone="info"
+      title="Select a merchant"
+      message="A test payment belongs to one merchant. Pick a merchant in the top bar to enable this form."
+    ></pf-notification-banner>
+  }
+
+  @if (noUsableGateway()) {
+    <pf-notification-banner
+      tone="warning"
+      icon="key"
+      title="No acquirer can take payments yet"
+      message="No enabled gateway has its credentials configured on the API server, so a new payment would be refused. Test keys are added to the API's environment by the platform owner; the Gateway Configuration page shows the current state."
+    >
+      <pf-button
+        label="Gateway configuration"
+        icon="gateway"
+        size="sm"
+        variant="outline"
+        (clicked)="openGatewayConfig()"
+      ></pf-button>
+    </pf-notification-banner>
+  }
+
+  <div class="test-layout">
+    <pf-card title="Payment" icon="payments">
+      <form id="test-payment-form" class="test-form" [formGroup]="form" (ngSubmit)="submit()">
+        @if (notConfigured(); as gateways) {
+          <pf-notification-banner
+            tone="warning"
+            icon="key"
+            title="No acquirer is configured"
+            message="The API refused the payment because no gateway has credentials (nothing was stored). Ask the platform owner to add the test keys to the API's environment, then create the payment again."
+          >
+            @if (gateways.length) {
+              <ul class="not-configured-list">
+                @for (line of gateways; track line) {
+                  <li>{{ line }}</li>
+                }
+              </ul>
+            }
+            <pf-button
+              label="Gateway configuration"
+              icon="gateway"
+              size="sm"
+              variant="outline"
+              (clicked)="openGatewayConfig()"
+            ></pf-button>
+          </pf-notification-banner>
+        }
+
+        @if (formError(); as message) {
+          <pf-notification-banner
+            tone="warning"
+            title="The payment was not created"
+            [message]="message"
+          ></pf-notification-banner>
+        }
+
+        <pf-field-group legend="Amount and method" [columns]="2">
+          <pf-input
+            formControlName="amount"
+            label="Amount"
+            inputmode="decimal"
+            [prefixText]="form.controls.currency.value"
+            hint="Major units, e.g. 1250.50"
+          ></pf-input>
+          <pf-select
+            formControlName="currency"
+            label="Currency"
+            [options]="currencyOptions"
+          ></pf-select>
+          <pf-select formControlName="method" label="Method" [options]="methodOptions"></pf-select>
+          <pf-select
+            formControlName="captureMode"
+            label="Capture mode"
+            [options]="captureOptions"
+          ></pf-select>
+          @switch (method()) {
+            @case ('card') {
+              <pf-select
+                formControlName="cardNetwork"
+                label="Card network"
+                placeholder="Any network"
+                [options]="cardNetworkOptions"
+              ></pf-select>
+              <pf-input
+                formControlName="cardLast4"
+                label="Card last 4 digits"
+                inputmode="numeric"
+                [maxLength]="4"
+                [errorMessages]="{ pattern: 'Enter exactly 4 digits.' }"
+              ></pf-input>
+            }
+            @case ('upi') {
+              <pf-input
+                class="form-grid-full"
+                formControlName="upiVpa"
+                label="UPI id"
+                placeholder="name@bank"
+              ></pf-input>
+            }
+            @case ('netbanking') {
+              <pf-input
+                class="form-grid-full"
+                formControlName="bankCode"
+                label="Bank code"
+                placeholder="HDFC"
+              ></pf-input>
+            }
+            @case ('wallet') {
+              <pf-input
+                class="form-grid-full"
+                formControlName="walletProvider"
+                label="Wallet provider"
+                placeholder="paytm"
+              ></pf-input>
+            }
+          }
+        </pf-field-group>
+
+        <pf-field-group legend="Reference and customer" [columns]="2">
+          <pf-input
+            formControlName="orderId"
+            label="Order reference"
+            placeholder="order-1001"
+            [maxLength]="80"
+          ></pf-input>
+          <pf-input
+            formControlName="customerName"
+            label="Customer name"
+            placeholder="Optional"
+          ></pf-input>
+          <pf-input
+            formControlName="customerEmail"
+            label="Customer email"
+            type="email"
+            placeholder="Optional"
+          ></pf-input>
+          <pf-text-area
+            class="form-grid-full"
+            formControlName="description"
+            label="Description"
+            [rows]="2"
+            [maxLength]="500"
+          ></pf-text-area>
+          <pf-input
+            class="form-grid-full"
+            formControlName="returnUrl"
+            label="Return URL"
+            type="url"
+            placeholder="Optional: https://shop.example/orders/1001"
+            hint="Where the checkout page sends the customer afterwards. Empty = PayFlow's result page."
+            [maxLength]="2048"
+          ></pf-input>
+        </pf-field-group>
+
+        <pf-field-group
+          legend="Routing overrides"
+          description="Leave empty to let the routing rules and the merchant settings decide."
+          [columns]="multipleGateways() ? 3 : 1"
+        >
+          <pf-select
+            formControlName="strategy"
+            label="Strategy"
+            placeholder="Rules / default"
+            [options]="strategyOptions"
+          ></pf-select>
+          @if (multipleGateways()) {
+            <pf-select
+              formControlName="preferredGateway"
+              label="Preferred gateway"
+              placeholder="None"
+              [options]="gatewayOptions()"
+            ></pf-select>
+            <pf-multi-select
+              formControlName="excludeGateways"
+              label="Exclude gateways"
+              placeholder="None"
+              [options]="gatewayOptions()"
+            ></pf-multi-select>
+          } @else if (gateways().length === 1) {
+            <p class="routing-note text-muted">
+              One acquirer is registered ({{ gateways()[0].name }}), so every payment is routed to it
+              when it is eligible.
+            </p>
+          }
+        </pf-field-group>
+
+        <div class="form-actions">
+          <pf-button
+            type="submit"
+            label="Create payment"
+            icon="send"
+            [loading]="submitting()"
+            [disabled]="needsMerchant"
+          ></pf-button>
+        </div>
+      </form>
+    </pf-card>
+
+    <pf-card title="Result" icon="routing" class="result-card" [loading]="submitting()">
+      @if (created(); as payment) {
+        <div class="result">
+          <div class="result__head">
+            <pf-badge domain="payment" [status]="payment.status"></pf-badge>
+            <span class="text-strong">{{ createdMessage() }}</span>
+          </div>
+          <p class="result__summary">{{ resultSummary() }}</p>
+          @if (checkout(); as link) {
+            <div class="checkout" role="group" aria-label="Hosted checkout">
+              @if (link.expired) {
+                <p class="checkout__text">
+                  <pf-icon name="clock" [size]="14"></pf-icon>
+                  The checkout link has expired. Open the payment to see its current status.
+                </p>
+              } @else {
+                <p class="checkout__text">
+                  <pf-icon name="external-link" [size]="14"></pf-icon>
+                  The payment waits for the customer on the PayFlow-hosted checkout page. Open it in
+                  a new tab, pay with the acquirer's test credentials, then refresh the status here.
+                </p>
+              }
+              <div class="checkout__actions">
+                <pf-button
+                  label="Open checkout page"
+                  icon="external-link"
+                  size="sm"
+                  [disabled]="link.expired"
+                  (clicked)="openCheckout()"
+                ></pf-button>
+                <pf-button
+                  label="Refresh status"
+                  icon="refresh"
+                  size="sm"
+                  [variant]="checkoutOpened() ? 'primary' : 'outline'"
+                  [loading]="resultLoading()"
+                  (clicked)="refreshStatus()"
+                ></pf-button>
+              </div>
+              @if (link.expiresAt) {
+                <small class="text-muted">Link valid until {{ link.expiresAt | pfDate: 'HH:mm:ss' }}</small>
+              }
+            </div>
+          } @else if (checkoutOpened()) {
+            <div class="checkout__actions">
+              <pf-button
+                label="Refresh status"
+                icon="refresh"
+                size="sm"
+                variant="outline"
+                [loading]="resultLoading()"
+                (clicked)="refreshStatus()"
+              ></pf-button>
+            </div>
+          }
+          @if (lastChecked(); as checked) {
+            <small class="text-muted">Status read at {{ checked | pfDate: 'HH:mm:ss' }}</small>
+          }
+          <pf-list-view [items]="resultItems()" [columns]="2" [dense]="true"></pf-list-view>
+          <div class="result__actions">
+            <pf-button
+              label="Open payment"
+              icon="external-link"
+              variant="outline"
+              size="sm"
+              (clicked)="openPayment()"
+            ></pf-button>
+            <pf-button
+              label="New payment"
+              icon="plus"
+              variant="ghost"
+              size="sm"
+              (clicked)="newPayment()"
+            ></pf-button>
+          </div>
+        </div>
+      } @else {
+        <pf-empty-state
+          [compact]="true"
+          icon="send"
+          title="No payment yet"
+          description="Create a payment to see the routing decision and every gateway attempt."
+        ></pf-empty-state>
+      }
+    </pf-card>
+  </div>
+
+  @if (created()) {
+    <pf-card
+      title="Routing decision"
+      subtitle="Ranked candidates and why the gateway was chosen"
+      icon="routing"
+    >
+      <app-routing-decision
+        [view]="routingView()"
+        [currency]="created()!.currency"
+        [loading]="resultLoading()"
+      ></app-routing-decision>
+    </pf-card>
+    <pf-card title="Attempts and fallback" icon="gateway">
+      <app-attempt-chain [steps]="attemptSteps()" [loading]="resultLoading()"></app-attempt-chain>
+    </pf-card>
+  }
+</div>

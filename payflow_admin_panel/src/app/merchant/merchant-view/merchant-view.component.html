@@ -1,0 +1,69 @@
+<pf-drawer
+  [(open)]="open"
+  size="lg"
+  [title]="merchant()?.name ?? 'Merchant'"
+  [subtitle]="merchant()?.slug ?? ''"
+  [busy]="updating()"
+>
+  @if (loadError()) {
+    <pf-notification-banner tone="warning" title="Merchant could not be loaded" [message]="loadError()!">
+      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  <div class="merchant-view">
+    @if (merchant(); as current) {
+      <div class="merchant-view__status">
+        <pf-badge [status]="current.status" domain="merchant"></pf-badge>
+        @if (isCurrentContext()) {
+          <pf-badge tone="primary" icon="check" label="Current working context"></pf-badge>
+        }
+      </div>
+    }
+
+    <pf-card title="Profile" icon="merchant" [loading]="loading() && !merchant()">
+      <pf-list-view [items]="profileItems()" [columns]="2" [loading]="loading() && !merchant()"></pf-list-view>
+    </pf-card>
+
+    <pf-card title="Payment configuration" icon="settings" [loading]="loading() && !merchant()">
+      @if (settingsItems().length) {
+        <pf-list-view [items]="settingsItems()" [columns]="2"></pf-list-view>
+      } @else if (!loading()) {
+        <p class="text-muted">No settings stored for this merchant.</p>
+      }
+    </pf-card>
+
+    @if (merchant(); as current) {
+      <pf-card title="Status" icon="shield">
+        @if (current.status === 'ACTIVE') {
+          <p class="text-muted">
+            Suspending signs out every user of this merchant and makes its API keys fail with
+            MERCHANT_SUSPENDED until it is activated again.
+          </p>
+          <pf-text-area
+            label="Reason (optional)"
+            [rows]="2"
+            [maxLength]="300"
+            [value]="reason()"
+            (valueChange)="reason.set($event)"
+          ></pf-text-area>
+          <div class="form-actions">
+            <pf-button label="Suspend merchant" icon="pause" variant="warning" [loading]="updating()" (clicked)="setStatus('SUSPENDED')"></pf-button>
+          </div>
+        } @else {
+          <p class="text-muted">This merchant is suspended: its users cannot sign in and its API keys are refused.</p>
+          <div class="form-actions">
+            <pf-button label="Activate merchant" icon="play" [loading]="updating()" (clicked)="setStatus('ACTIVE')"></pf-button>
+          </div>
+        }
+      </pf-card>
+    }
+  </div>
+
+  <div drawer-footer>
+    <pf-button label="Close" variant="ghost" (clicked)="open.set(false)"></pf-button>
+    @if (merchant() && !isCurrentContext()) {
+      <pf-button label="Work as this merchant" icon="log-out" (clicked)="work()"></pf-button>
+    }
+  </div>
+</pf-drawer>

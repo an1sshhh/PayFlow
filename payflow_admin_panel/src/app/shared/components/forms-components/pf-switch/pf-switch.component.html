@@ -1,0 +1,35 @@
+<div class="pf-switch-field" [class.pf-switch-field--reverse]="labelFirst()">
+  <button
+    type="button"
+    role="switch"
+    class="pf-switch"
+    [class.pf-switch--on]="current()"
+    [class.pf-switch--sm]="size() === 'sm'"
+    [id]="controlId()"
+    [attr.aria-checked]="current()"
+    [attr.aria-label]="label() ? null : 'Toggle'"
+    [attr.aria-labelledby]="label() ? controlId() + '-label' : null"
+    [attr.aria-describedby]="description() ? controlId() + '-description' : describedBy"
+    [disabled]="isDisabled() || readonly()"
+    (click)="toggle()"
+  >
+    <span class="pf-switch__thumb" aria-hidden="true"></span>
+  </button>
+  @if (label() || description()) {
+    <span class="pf-switch__text">
+      @if (label()) {
+        <label class="pf-switch__label" [id]="controlId() + '-label'" [for]="controlId()">{{
+          label()
+        }}</label>
+      }
+      @if (description()) {
+        <span class="pf-switch__description" [id]="controlId() + '-description'">{{
+          description()
+        }}</span>
+      }
+    </span>
+  }
+</div>
+@if (errorText) {
+  <pf-validation-message [attr.id]="errorId()" [message]="errorText"></pf-validation-message>
+}

@@ -1,0 +1,47 @@
+<pf-drawer
+  [(open)]="open"
+  size="md"
+  title="New merchant"
+  subtitle="Created with the default payment configuration"
+  [busy]="saving()"
+>
+  @if (formError()) {
+    <pf-notification-banner tone="warning" title="The merchant was not created" [message]="formError()!"></pf-notification-banner>
+  }
+
+  <form class="merchant-form" [id]="formId" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <pf-field-group legend="Merchant" [columns]="1">
+      <pf-input formControlName="name" label="Name" [maxLength]="120" hint="A unique URL slug is derived from it"></pf-input>
+      <pf-input formControlName="contactEmail" label="Contact email" type="email" autocomplete="off"></pf-input>
+      <pf-input formControlName="legalName" label="Legal name" [maxLength]="200"></pf-input>
+      <pf-input formControlName="website" label="Website" type="url" [maxLength]="300"></pf-input>
+      <pf-input formControlName="businessType" label="Business type" [maxLength]="80" placeholder="E-commerce, travel, education..."></pf-input>
+    </pf-field-group>
+
+    <pf-field-group legend="Owner" [columns]="1">
+      <pf-switch
+        formControlName="createOwner"
+        label="Create the owner account"
+        description="The owner signs in to the panel and manages users, API keys and settings."
+        (valueChange)="setOwner($event)"
+      ></pf-switch>
+      @if (withOwner()) {
+        <pf-input formControlName="ownerName" label="Owner name" [maxLength]="120"></pf-input>
+        <pf-input formControlName="ownerEmail" label="Owner email" type="email" autocomplete="off"></pf-input>
+        <pf-input
+          formControlName="ownerPassword"
+          label="Temporary password"
+          type="password"
+          autocomplete="new-password"
+          [hint]="passwordHint"
+          [errorMessages]="{ pattern: passwordHint }"
+        ></pf-input>
+      }
+    </pf-field-group>
+  </form>
+
+  <div drawer-footer>
+    <pf-button label="Cancel" variant="ghost" (clicked)="open.set(false)"></pf-button>
+    <pf-button label="Create merchant" icon="check" type="submit" [form]="formId" [loading]="saving()"></pf-button>
+  </div>
+</pf-drawer>

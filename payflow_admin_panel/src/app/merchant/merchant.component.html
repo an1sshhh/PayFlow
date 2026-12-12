@@ -1,0 +1,58 @@
+<div class="page-container">
+  <pf-page-header title="Merchant List" subtitle="Every merchant on the platform">
+    <pf-button page-actions label="New merchant" icon="plus" (clicked)="createOpen.set(true)"></pf-button>
+    <pf-button page-actions icon="refresh" variant="ghost" ariaLabel="Refresh" [loading]="loading()" (clicked)="load()"></pf-button>
+  </pf-page-header>
+
+  <pf-notification-banner
+    tone="info"
+    [title]="userService.selectedMerchantId() ? 'Working as ' + userService.activeMerchantName() : 'Viewing all merchants'"
+    message="Use &quot;Work as this merchant&quot; to scope every page of the panel to one merchant, or pick one in the top bar."
+  >
+    @if (userService.selectedMerchantId()) {
+      <pf-button label="Back to all merchants" size="sm" variant="outline" (clicked)="userService.selectMerchant(null)"></pf-button>
+    }
+  </pf-notification-banner>
+
+  @if (loadError()) {
+    <pf-notification-banner tone="warning" title="Merchants could not be loaded" [message]="loadError()!">
+      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+    <pf-search-bar class="filter-grow" formControlName="q" placeholder="Name, slug or contact email" (search)="apply()"></pf-search-bar>
+    <pf-select formControlName="status" size="sm" placeholder="All statuses" [options]="statusOptions"></pf-select>
+    <div class="filter-actions">
+      <pf-button label="Apply" size="sm" type="submit"></pf-button>
+      <pf-button label="Reset" size="sm" variant="ghost" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Merchants"
+    [columns]="columns"
+    [data]="merchants()"
+    [actions]="actions"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [sort]="query().sort"
+    [rowClickable]="true"
+    [activeRowKey]="userService.selectedMerchantId()"
+    emptyMessage="No merchants match these filters"
+    emptyIcon="merchant"
+    (rowSelected)="open($event)"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  ></pf-table>
+</div>
+
+<app-merchant-view
+  [(open)]="viewOpen"
+  [merchantId]="selectedId()"
+  (changed)="onChanged($event)"
+  (switchTo)="switchTo($event)"
+></app-merchant-view>
+
+<app-merchant-form [(open)]="createOpen" (created)="onCreated($event)"></app-merchant-form>

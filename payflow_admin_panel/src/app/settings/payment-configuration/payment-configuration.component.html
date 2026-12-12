@@ -1,0 +1,89 @@
+@if (formError()) {
+  <pf-notification-banner tone="warning" title="Configuration not saved" [message]="formError()!"></pf-notification-banner>
+}
+@if (!canWrite()) {
+  <pf-notification-banner tone="info" message="Only owners and platform admins can change the payment configuration."></pf-notification-banner>
+}
+
+<form class="config-form" id="payment-configuration-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <div class="config-grid">
+    <pf-card title="Smart routing" icon="routing" [loading]="loading() && !settings()">
+      <div class="card-body" formGroupName="routing">
+        <pf-select
+          formControlName="defaultStrategy"
+          label="Default strategy"
+          hint="Used when no routing rule matches a payment"
+          [options]="strategyOptions"
+        ></pf-select>
+
+        <pf-field-group
+          legend="Weights"
+          [description]="strategy() === 'WEIGHTED' ? 'How much each factor counts in the weighted score (0-100).' : 'Used by the Weighted strategy and by weighted rules without their own weights.'"
+          [error]="form.hasError('weights') ? 'At least one weight must be greater than 0.' : ''"
+          [columns]="2"
+          formGroupName="weights"
+        >
+          @for (key of weightKeys; track key) {
+            <pf-input [formControlName]="key" [label]="weightLabels[key]" type="number" [min]="0" [max]="100" [step]="5"></pf-input>
+          }
+        </pf-field-group>
+
+        <pf-multi-select
+          formControlName="enabledGateways"
+          label="Enabled gateways"
+          placeholder="All gateways"
+          hint="Leave empty to let routing use every enabled gateway"
+          [options]="gatewayOptions()"
+        ></pf-multi-select>
+
+        <pf-switch
+          formControlName="fallbackEnabled"
+          label="Automatic fallback"
+          description="Retry on the next ranked gateway after a retryable failure (gateway error or timeout)"
+        ></pf-switch>
+        @if (fallbackEnabled()) {
+          <pf-select formControlName="maxAttempts" label="Attempts per payment" [options]="attemptOptions"></pf-select>
+        }
+      </div>
+    </pf-card>
+
+    <div class="config-side">
+      <pf-card title="Payments" icon="payments" [loading]="loading() && !settings()">
+        <div class="card-body">
+          <pf-select formControlName="defaultCurrency" label="Default currency" [options]="currencyOptions"></pf-select>
+          <pf-select formControlName="captureMode" label="Capture mode" [options]="captureOptions"></pf-select>
+        </div>
+      </pf-card>
+
+      <pf-card title="Amount limits" icon="shield" [loading]="loading() && !settings()">
+        <pf-field-group
+          [error]="form.hasError('limits') ? 'The minimum must not exceed the maximum.' : ''"
+          [columns]="2"
+          formGroupName="limits"
+          description="Major units of the payment currency. Payments outside the range are refused with AMOUNT_OUT_OF_RANGE."
+        >
+          <pf-input formControlName="minAmount" label="Minimum" inputmode="decimal"></pf-input>
+          <pf-input formControlName="maxAmount" label="Maximum" inputmode="decimal"></pf-input>
+        </pf-field-group>
+      </pf-card>
+
+      <pf-card title="Platform pricing" icon="percent" [loading]="loading() && !settings()">
+        <pf-field-group
+          [columns]="2"
+          formGroupName="pricing"
+          [description]="canEditPricing() ? 'PayFlow fee charged on every captured payment.' : 'Set by the platform admin.'"
+        >
+          <pf-input formControlName="platformFeePercent" label="Percentage" suffixText="%" inputmode="decimal"></pf-input>
+          <pf-input formControlName="platformFeeFixed" label="Fixed per payment" inputmode="decimal"></pf-input>
+        </pf-field-group>
+      </pf-card>
+    </div>
+  </div>
+
+  @if (canWrite()) {
+    <div class="form-actions sticky-actions">
+      <pf-button label="Discard" variant="ghost" [disabled]="form.pristine || saving()" (clicked)="reset()"></pf-button>
+      <pf-button label="Save configuration" icon="check" type="submit" [disabled]="form.pristine" [loading]="saving()"></pf-button>
+    </div>
+  }
+</form>

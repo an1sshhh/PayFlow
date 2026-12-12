@@ -1,0 +1,243 @@
+# API keys of the merchant server API (docs/CONTRACT.md section 13.4). Owner: ENG-A.
+tags:
+  - name: API Keys
+    description: Credentials of the merchant server API (admins, owners, developers)
+paths:
+  /core/api-keys:
+    get:
+      tags: [API Keys]
+      summary: List API keys
+      description: Only the prefix and the last 4 characters identify a key; the secret is never listed.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MerchantIdHeader'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - name: sort
+          in: query
+          schema:
+            type: string
+            enum: [createdAt, -createdAt, name, -name, lastUsedAt, -lastUsedAt]
+            default: -createdAt
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - name: status
+          in: query
+          schema:
+            type: string
+            example: ACTIVE
+      responses:
+        '200':
+          description: A page of API keys.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ApiKey'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [API Keys]
+      summary: Generate an API key
+      description: |
+        The response is the only time the full `secret` is shown: only its SHA-256 is stored. At most 10 active
+        keys per merchant. An admin must select a merchant (`X-Merchant-Id`).
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MerchantIdHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  maxLength: 80
+                expiresAt:
+                  type: string
+                  format: date-time
+                  nullable: true
+                  description: Must be in the future.
+            example:
+              name: Production server
+      responses:
+        '201':
+          description: Key created.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ApiKeyWithSecret'
+        '400':
+          description: '`VALIDATION_ERROR` or `MERCHANT_REQUIRED`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: '`API_KEY_LIMIT_REACHED`'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /core/api-keys/{keyId}/rotate:
+    post:
+      tags: [API Keys]
+      summary: Rotate an API key
+      description: |
+        Creates a new key (same name, `rotatedFromId` = the old key). The old key keeps working for
+        `expireOldInHours` (default 24, 0 = revoked at once); an earlier expiry it already had is kept.
+        A key is rotated once.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyIdPath'
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                expireOldInHours:
+                  type: integer
+                  minimum: 0
+                  maximum: 168
+                  default: 24
+            example:
+              expireOldInHours: 24
+      responses:
+        '201':
+          description: The new key, with its secret.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ApiKeyWithSecret'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: '`CONFLICT` - the key is revoked, expired or already rotated.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+  /core/api-keys/{keyId}:
+    delete:
+      tags: [API Keys]
+      summary: Revoke an API key
+      description: The key stops authenticating at once. Revoking a revoked key changes nothing.
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ApiKeyIdPath'
+      responses:
+        '200':
+          description: The key (`REVOKED`).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ApiKey'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  parameters:
+    ApiKeyIdPath:
+      name: keyId
+      in: path
+      required: true
+      schema:
+        type: string
+        example: key_8fK2mQ0vXc1LrT5yB9nHaZ
+  schemas:
+    ApiKey:
+      type: object
+      description: '`keyHash` is never returned.'
+      properties:
+        id:
+          type: string
+          example: key_8fK2mQ0vXc1LrT5yB9nHaZ
+        merchantId:
+          type: string
+          example: mer_demo000000000000000001
+        name:
+          type: string
+          example: Production server
+        prefix:
+          type: string
+          example: pf_sk_DemoKe
+        last4:
+          type: string
+          example: '0001'
+        status:
+          type: string
+          enum: [ACTIVE, REVOKED]
+        expiresAt:
+          type: string
+          format: date-time
+          nullable: true
+        lastUsedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Updated at most once a minute.
+        createdBy:
+          type: string
+          nullable: true
+        revokedBy:
+          type: string
+          nullable: true
+        revokedAt:
+          type: string
+          format: date-time
+          nullable: true
+        rotatedFromId:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ApiKeyWithSecret:
+      allOf:
+        - $ref: '#/components/schemas/ApiKey'
+        - type: object
+          properties:
+            secret:
+              type: string
+              description: The full key. Shown in this response only.
+              example: pf_sk_8fK2mQ0vXc1LrT5yB9nHaZ8fK2mQ0vXc1LrT5yB9

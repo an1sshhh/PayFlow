@@ -1,0 +1,437 @@
+# Reconciliation - /core/reconciliation (docs/CONTRACT.md sections 12.6, 13.13). Admin only.
+tags:
+  - name: Reconciliation
+    description: Compares the gateways' books with PayFlow's payments, refunds and ledger
+paths:
+  /core/reconciliation/run:
+    post:
+      tags: [Reconciliation]
+      summary: Queue a reconciliation run
+      description: |
+        Inserts a QUEUED report and enqueues the `reconciliation.run` job (202). The job holds the reconciliation lock of
+        every gateway of the report, so two runs touching the same gateway never overlap. Poll the report while it is
+        QUEUED or RUNNING. Defaults: every gateway, the 24 hours before `periodEnd`, `periodEnd` = now. At most 31 days.
+        Unless `syncFirst` is false the run first pulls the acquirers' transactions of the period
+        (same as POST /core/reconciliation/sync); the outcome is in `summary.sync`.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                gatewayCodes: { type: array, items: { type: string }, example: [razorpay] }
+                periodStart: { type: string, format: date-time }
+                periodEnd: { type: string, format: date-time }
+                syncFirst: { type: boolean, default: true }
+            example:
+              {
+                gatewayCodes: [razorpay],
+                periodStart: '2026-01-30T00:00:00.000Z',
+                periodEnd: '2026-01-31T00:00:00.000Z',
+              }
+      responses:
+        '202':
+          description: The queued report
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ReconciliationReport' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /core/reconciliation/sync:
+    post:
+      tags: [Reconciliation]
+      summary: Pull the acquirers' transactions of a period into gateway_transactions (admin)
+      description: |
+        Refreshes the external side of reconciliation from the acquirers themselves (Razorpay:
+        GET /payments and GET /refunds of the period, 100 per page): statuses, fees, taxes and
+        refunds as Razorpay reports them. A reconciliation run does the same first unless
+        `syncFirst: false`; a recurring job (`reconciliation.sync_transactions`) keeps the last 48
+        hours fresh. A gateway that is not configured or cannot be read is reported per gateway
+        (SKIPPED / FAILED) - it never fails the request. Rows carrying a dev-injected anomaly are
+        left alone.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                gatewayCodes: { type: array, items: { type: string }, example: [razorpay] }
+                periodStart: { type: string, format: date-time }
+                periodEnd: { type: string, format: date-time }
+            example:
+              {
+                gatewayCodes: [razorpay],
+                periodStart: '2026-01-30T00:00:00.000Z',
+                periodEnd: '2026-01-31T00:00:00.000Z',
+              }
+      responses:
+        '200':
+          description: What was synchronized, per gateway
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          periodStart: { type: string, format: date-time }
+                          periodEnd: { type: string, format: date-time }
+                          results:
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                gatewayCode: { type: string, example: razorpay }
+                                status: { type: string, enum: [SYNCED, SKIPPED, FAILED] }
+                                payments: { type: integer, example: 42 }
+                                refunds: { type: integer, example: 3 }
+                                requests: { type: integer, example: 2 }
+                                reason: { type: string, nullable: true, example: not configured }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/reconciliation/reports:
+    get:
+      tags: [Reconciliation]
+      summary: List reconciliation reports
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - { name: sort, in: query, schema: { type: string, enum: [createdAt, -createdAt], default: -createdAt } }
+        - { name: status, in: query, description: Comma separated, schema: { type: string, example: 'QUEUED,RUNNING' } }
+        - { name: gatewayCode, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: A page of reports
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/ReconciliationReport' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /core/reconciliation/reports/{reportId}:
+    get:
+      tags: [Reconciliation]
+      summary: Get a reconciliation report
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ReconciliationReportIdPath'
+      responses:
+        '200':
+          description: The report (summary is null until COMPLETED)
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ReconciliationReport' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/reconciliation/reports/{reportId}/discrepancies:
+    get:
+      tags: [Reconciliation]
+      summary: Discrepancies found by one report
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/ReconciliationReportIdPath'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/DiscrepancySort'
+        - $ref: '#/components/parameters/DiscrepancyTypeFilter'
+        - $ref: '#/components/parameters/DiscrepancySeverityFilter'
+        - $ref: '#/components/parameters/DiscrepancyStatusFilter'
+        - { name: gatewayCode, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: A page of discrepancies
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Discrepancy' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/reconciliation/discrepancies:
+    get:
+      tags: [Reconciliation]
+      summary: Discrepancies across reports
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/From'
+        - $ref: '#/components/parameters/To'
+        - $ref: '#/components/parameters/DiscrepancySort'
+        - $ref: '#/components/parameters/DiscrepancyTypeFilter'
+        - $ref: '#/components/parameters/DiscrepancySeverityFilter'
+        - $ref: '#/components/parameters/DiscrepancyStatusFilter'
+        - { name: gatewayCode, in: query, schema: { type: string } }
+        - { name: reportId, in: query, schema: { type: string } }
+        - { name: paymentId, in: query, schema: { type: string } }
+      responses:
+        '200':
+          description: A page of discrepancies
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/Discrepancy' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /core/reconciliation/discrepancies/{discrepancyId}:
+    patch:
+      tags: [Reconciliation]
+      summary: Resolve, ignore or reopen a discrepancy
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - {
+            name: discrepancyId,
+            in: path,
+            required: true,
+            schema: { type: string, example: dsc_8fK2mQ0vXc1LrT5yB9nHaZ },
+          }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              additionalProperties: false
+              properties:
+                status: { type: string, enum: [RESOLVED, IGNORED, OPEN] }
+                resolutionNote: { type: string, maxLength: 500, nullable: true }
+            example: { status: RESOLVED, resolutionNote: Gateway confirmed the corrected fee }
+      responses:
+        '200':
+          description: The updated discrepancy
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Discrepancy' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /core/reconciliation/inject-discrepancy:
+    post:
+      tags: [Reconciliation]
+      summary: Inject a discrepancy on the gateway side (development only)
+      description: |
+        Changes the GATEWAY's record of a captured payment so that the next run has something to find. Absent in
+        production (404 ROUTE_NOT_FOUND). `paymentId` is required for every type except MISSING_INTERNAL; `gatewayCode`
+        is accepted for MISSING_INTERNAL only (default: the first enabled gateway). `delta`: AMOUNT_MISMATCH subtracts
+        it (default 100), FEE_MISMATCH adds it (default 50), MISSING_INTERNAL uses it as the amount (default 100000).
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              additionalProperties: false
+              properties:
+                type:
+                  {
+                    type: string,
+                    enum:
+                      [AMOUNT_MISMATCH, FEE_MISMATCH, STATUS_MISMATCH, DUPLICATE, MISSING_GATEWAY, MISSING_INTERNAL],
+                  }
+                paymentId: { type: string }
+                delta: { type: integer, minimum: 1 }
+                gatewayCode: { type: string }
+            example: { type: AMOUNT_MISMATCH, paymentId: pay_8fK2mQ0vXc1LrT5yB9nHaZ, delta: 100 }
+      responses:
+        '201':
+          description: The changed, inserted or deleted gateway transaction
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/ReconciliationGatewayTransaction' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/Unprocessable' }
+components:
+  parameters:
+    ReconciliationReportIdPath:
+      name: reportId
+      in: path
+      required: true
+      schema: { type: string, example: rec_8fK2mQ0vXc1LrT5yB9nHaZ }
+    DiscrepancySort:
+      name: sort
+      in: query
+      schema: { type: string, enum: [createdAt, -createdAt, differenceAmount, -differenceAmount], default: -createdAt }
+    DiscrepancyTypeFilter:
+      name: type
+      in: query
+      description: Comma separated DiscrepancyType values
+      schema: { type: string, example: 'AMOUNT_MISMATCH,FEE_MISMATCH' }
+    DiscrepancySeverityFilter:
+      name: severity
+      in: query
+      description: Comma separated
+      schema: { type: string, example: HIGH }
+    DiscrepancyStatusFilter:
+      name: status
+      in: query
+      description: Comma separated
+      schema: { type: string, example: OPEN }
+  schemas:
+    ReconciliationReport:
+      type: object
+      properties:
+        id: { type: string, example: rec_8fK2mQ0vXc1LrT5yB9nHaZ }
+        gatewayCodes: { type: array, items: { type: string }, example: [razorpay] }
+        periodStart: { type: string, format: date-time }
+        periodEnd: { type: string, format: date-time }
+        status: { type: string, enum: [QUEUED, RUNNING, COMPLETED, FAILED] }
+        summary: { allOf: [{ $ref: '#/components/schemas/ReconciliationSummary' }], nullable: true }
+        error: { type: string, nullable: true }
+        triggeredBy: { type: string, nullable: true }
+        jobId: { type: string, nullable: true }
+        startedAt: { type: string, format: date-time, nullable: true }
+        completedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ReconciliationSummary:
+      type: object
+      properties:
+        totals:
+          type: object
+          properties:
+            gatewayTransactions: { type: integer, example: 128 }
+            internalRecords: { type: integer, example: 127 }
+            matched: { type: integer, description: Gateway records reconciled without a discrepancy, example: 124 }
+            discrepancies: { type: integer, example: 5 }
+            discrepancyAmount: { type: integer, description: Sum of absolute differences, example: 15000 }
+        byType:
+          { type: object, additionalProperties: { type: integer }, example: { AMOUNT_MISMATCH: 2, FEE_MISMATCH: 1 } }
+        bySeverity: { type: object, additionalProperties: { type: integer }, example: { LOW: 1, MEDIUM: 2, HIGH: 2 } }
+        byGateway:
+          type: array
+          items:
+            type: object
+            properties:
+              gatewayCode: { type: string }
+              gatewayTransactions: { type: integer }
+              internalRecords: { type: integer }
+              matched: { type: integer }
+              discrepancies: { type: integer }
+              gatewayAmount: { type: integer, description: Captured minus refunded according to the gateway }
+              internalAmount: { type: integer, description: Captured minus refunded according to PayFlow }
+              differenceAmount: { type: integer, description: gatewayAmount - internalAmount }
+        ledger:
+          type: object
+          properties:
+            balanced: { type: boolean }
+            totalDebits: { type: integer }
+            totalCredits: { type: integer }
+    DiscrepancySide:
+      type: object
+      properties:
+        amount: { type: integer, nullable: true }
+        status: { type: string, nullable: true }
+        fee: { type: integer, nullable: true }
+    Discrepancy:
+      type: object
+      properties:
+        id: { type: string, example: dsc_8fK2mQ0vXc1LrT5yB9nHaZ }
+        reportId: { type: string }
+        gatewayCode: { type: string }
+        type:
+          {
+            type: string,
+            enum:
+              [
+                MISSING_INTERNAL,
+                MISSING_GATEWAY,
+                AMOUNT_MISMATCH,
+                STATUS_MISMATCH,
+                FEE_MISMATCH,
+                DUPLICATE_GATEWAY,
+                LEDGER_MISMATCH,
+              ],
+          }
+        severity: { type: string, enum: [LOW, MEDIUM, HIGH] }
+        status: { type: string, enum: [OPEN, RESOLVED, IGNORED] }
+        entityType: { type: string, enum: [PAYMENT, REFUND] }
+        paymentId: { type: string, nullable: true }
+        refundId: { type: string, nullable: true }
+        merchantId: { type: string, nullable: true }
+        gatewayTransactionId: { type: string, nullable: true }
+        gatewayRef: { type: string, nullable: true }
+        gatewayRefundRef: { type: string, nullable: true }
+        internal: { $ref: '#/components/schemas/DiscrepancySide' }
+        gateway: { $ref: '#/components/schemas/DiscrepancySide' }
+        differenceAmount:
+          {
+            type: integer,
+            description: 'gateway - internal (MISSING_*: the amount of the side that exists; LEDGER_MISMATCH: payment - ledger)',
+            example: -100,
+          }
+        description: { type: string, example: Gateway captured INR 4999.00 but PayFlow recorded INR 5000.00 }
+        resolutionNote: { type: string, nullable: true }
+        resolvedBy: { type: string, nullable: true }
+        resolvedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ReconciliationGatewayTransaction:
+      type: object
+      description: The gateway's own record of a transaction (`gateway_transactions`).
+      properties:
+        id: { type: string, example: gtx_8fK2mQ0vXc1LrT5yB9nHaZ }
+        gatewayCode: { type: string }
+        kind: { type: string, enum: [PAYMENT, REFUND] }
+        gatewayRef: { type: string }
+        paymentId: { type: string }
+        attemptId: { type: string, nullable: true }
+        merchantId: { type: string, nullable: true }
+        currency: { type: string }
+        amount: { type: integer }
+        amountCaptured: { type: integer }
+        fee: { type: integer }
+        status: { type: string }
+        anomaly: { type: string, nullable: true, description: The injected SimulatorAnomalyType }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }

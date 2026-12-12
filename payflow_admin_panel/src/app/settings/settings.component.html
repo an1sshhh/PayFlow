@@ -1,0 +1,49 @@
+<div class="page-container">
+  <pf-page-header
+    title="Settings"
+    [subtitle]="merchant() ? merchant()!.name + ' - profile and payment configuration' : 'Merchant profile and payment configuration'"
+  >
+    @if (merchantId()) {
+      <pf-button page-actions icon="refresh" variant="ghost" ariaLabel="Reload" [loading]="loading()" (clicked)="load()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (!merchantId()) {
+    <pf-card>
+      <pf-empty-state
+        icon="merchant"
+        title="Select a merchant"
+        description="Settings belong to one merchant. Pick a merchant in the top bar to see and change its profile and payment configuration."
+      ></pf-empty-state>
+    </pf-card>
+  } @else {
+    @if (loadError()) {
+      <pf-notification-banner tone="warning" title="Settings could not be loaded" [message]="loadError()!">
+        <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
+      </pf-notification-banner>
+    }
+
+    <pf-tabs ariaLabel="Settings sections" [tabs]="tabs()" [activeTab]="activeTab()" (activeTabChange)="selectTab($event)"></pf-tabs>
+
+    @switch (activeTab()) {
+      @case ('profile') {
+        <app-merchant-profile
+          [merchant]="merchant()"
+          [loading]="loading()"
+          [canWrite]="canWriteProfile"
+          (saved)="onProfileSaved($event)"
+        ></app-merchant-profile>
+      }
+      @case ('payment') {
+        <app-payment-configuration
+          [merchantId]="merchantId()!"
+          [settings]="settings()"
+          [loading]="loading()"
+          [canWrite]="canWritePayment"
+          [canEditPricing]="isAdmin()"
+          (saved)="onSettingsSaved($event)"
+        ></app-payment-configuration>
+      }
+    }
+  }
+</div>

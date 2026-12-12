@@ -1,0 +1,159 @@
+<div class="page-container">
+  <pf-page-header
+    title="Reconciliation"
+    subtitle="What the gateways recorded compared with PayFlow's payments, refunds and ledger"
+  >
+    <ng-container page-actions>
+      @if (canWrite) {
+        <pf-button label="Run reconciliation" icon="play" (clicked)="runOpen.set(true)"></pf-button>
+      }
+      <pf-button
+        icon="refresh"
+        variant="ghost"
+        ariaLabel="Refresh reports"
+        [loading]="loading()"
+        (clicked)="load()"
+      ></pf-button>
+    </ng-container>
+  </pf-page-header>
+
+  @if (canWrite) {
+    <pf-card
+      title="Acquirer sync"
+      subtitle="Refresh the gateway side from the acquirers before you run a reconciliation"
+      icon="download"
+    >
+      <div class="sync">
+        <p class="sync__text text-muted">
+          Reconciliation compares PayFlow's records with what each acquirer reports. A run pulls the
+          acquirer's transactions of its period first (unless you turn that off); this pulls them on
+          its own. Acquirers without credentials are skipped.
+        </p>
+        <form class="sync__form" [formGroup]="syncForm" (ngSubmit)="syncNow()">
+          <pf-select
+            formControlName="hours"
+            label="Period"
+            size="sm"
+            [options]="syncPeriodOptions"
+          ></pf-select>
+          <pf-button
+            type="submit"
+            label="Sync now"
+            icon="download"
+            size="sm"
+            variant="outline"
+            [loading]="syncing()"
+          ></pf-button>
+        </form>
+
+        @if (syncError(); as message) {
+          <pf-notification-banner
+            tone="warning"
+            title="The sync did not run"
+            [message]="message"
+            [dismissible]="true"
+            (dismissed)="syncError.set(null)"
+          ></pf-notification-banner>
+        }
+
+        @if (syncResult(); as result) {
+          <pf-notification-banner
+            [tone]="service.syncTone(result.results)"
+            title="Acquirer sync finished"
+            [message]="'Period ' + (result.periodStart | pfDate) + ' to ' + (result.periodEnd | pfDate)"
+            [dismissible]="true"
+            (dismissed)="syncResult.set(null)"
+          >
+            <ul class="sync__results">
+              @for (line of service.syncLines(result.results); track line.gatewayCode) {
+                <li>
+                  <pf-badge [status]="line.status" domain="acquirer-sync" size="sm"></pf-badge>
+                  <strong>{{ line.name }}</strong>
+                  <span class="text-muted">{{ line.text }}</span>
+                </li>
+              } @empty {
+                <li class="text-muted">No gateway to synchronize.</li>
+              }
+            </ul>
+          </pf-notification-banner>
+        }
+      </div>
+    </pf-card>
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+    <pf-select
+      formControlName="status"
+      placeholder="All statuses"
+      size="sm"
+      [options]="statusOptions"
+    ></pf-select>
+    <pf-select
+      formControlName="gatewayCode"
+      placeholder="All gateways"
+      size="sm"
+      [options]="gatewayOptions"
+    ></pf-select>
+    <div class="filter-actions">
+      <pf-button label="Apply" size="sm" type="submit"></pf-button>
+      <pf-button label="Reset" size="sm" variant="ghost" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  @if (autoRefreshing()) {
+    <p class="auto-refresh text-muted" role="status">
+      A run is in progress; this list refreshes automatically.
+    </p>
+  }
+
+  @if (loadError(); as message) {
+    <pf-notification-banner tone="warning" title="Reports could not be loaded" [message]="message">
+      <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  <pf-table
+    caption="Reconciliation reports"
+    [columns]="columns"
+    [data]="rows()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [sort]="query().sort"
+    [rowClickable]="true"
+    emptyIcon="reconciliation"
+    emptyMessage="No reconciliation reports yet"
+    [emptyDescription]="
+      canWrite ? 'Run one to compare a period of gateway records with PayFlow.' : ''
+    "
+    (rowSelected)="open($event)"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  >
+    <ng-template pfTableCell="period" [pfTableCellOf]="rows()" let-row>
+      <span class="stacked">
+        <span>{{ row.periodStart | pfDate }}</span>
+        <small class="text-muted">to {{ row.periodEnd | pfDate }}</small>
+      </span>
+    </ng-template>
+    <ng-template pfTableCell="discrepancies" [pfTableCellOf]="rows()" let-row>
+      @if (row.summary; as summary) {
+        <span class="stacked stacked--right">
+          <span class="tabular-nums" [class.text-strong]="summary.totals.discrepancies > 0">{{
+            summary.totals.discrepancies
+          }}</span>
+          @if (summary.totals.discrepancies > 0) {
+            <small class="text-muted tabular-nums">{{
+              summary.totals.discrepancyAmount | pfMoney: currency
+            }}</small>
+          }
+        </span>
+      } @else {
+        <span class="text-muted">{{ row.status === 'FAILED' ? 'n/a' : '...' }}</span>
+      }
+    </ng-template>
+  </pf-table>
+</div>
+
+@if (canWrite) {
+  <app-reconciliation-add [(open)]="runOpen" (queued)="onQueued($event)"></app-reconciliation-add>
+}
