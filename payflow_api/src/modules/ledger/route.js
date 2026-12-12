@@ -15,6 +15,6 @@ router.get('/accounts/:accountId/entries', requireRole(RoleSets.ALL), controller
 router.get('/transactions', requireRole(RoleSets.ALL), controller.listTransactions);
 router.get('/transactions/:transactionId', requireRole(RoleSets.ALL), controller.getTransaction);
 router.get('/balance', requireRole(RoleSets.ALL), requireMerchantScope, controller.getBalance);
-router.get('/trial-balance', requireRole(RoleSets.ADMIN), controller.getTrialBalance);
+router.get('/trial-balance', requireRole(RoleSets.STAFF), controller.getTrialBalance);
 
 module.exports = router;

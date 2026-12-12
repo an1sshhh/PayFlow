@@ -16,17 +16,17 @@ router.use(authenticate);
 router.get('/event-types', requireRole(RoleSets.ALL), controller.listEventTypes);
 
 router.get('/endpoints', requireRole(RoleSets.ALL), controller.listEndpoints);
-router.post('/endpoints', requireRole(RoleSets.WRITE), requireMerchantScope, controller.createEndpoint);
+router.post('/endpoints', requireRole(RoleSets.ALL), requireMerchantScope, controller.createEndpoint);
 router.get('/endpoints/:endpointId', requireRole(RoleSets.ALL), controller.getEndpoint);
-router.patch('/endpoints/:endpointId', requireRole(RoleSets.WRITE), controller.updateEndpoint);
-router.delete('/endpoints/:endpointId', requireRole(RoleSets.WRITE), controller.deleteEndpoint);
-router.post('/endpoints/:endpointId/rotate-secret', requireRole(RoleSets.WRITE), controller.rotateEndpointSecret);
-router.post('/endpoints/:endpointId/test', requireRole(RoleSets.WRITE), controller.sendTestEvent);
+router.patch('/endpoints/:endpointId', requireRole(RoleSets.ALL), controller.updateEndpoint);
+router.delete('/endpoints/:endpointId', requireRole(RoleSets.ALL), controller.deleteEndpoint);
+router.post('/endpoints/:endpointId/rotate-secret', requireRole(RoleSets.ALL), controller.rotateEndpointSecret);
+router.post('/endpoints/:endpointId/test', requireRole(RoleSets.ALL), controller.sendTestEvent);
 
 router.get('/deliveries', requireRole(RoleSets.ALL), controller.listDeliveries);
 router.get('/deliveries/:deliveryId', requireRole(RoleSets.ALL), controller.getDelivery);
-router.post('/deliveries/:deliveryId/replay', requireRole(RoleSets.WRITE), controller.replayDelivery);
+router.post('/deliveries/:deliveryId/replay', requireRole(RoleSets.ALL), controller.replayDelivery);
 
-router.get('/inbound-events', requireRole(RoleSets.ADMIN), controller.listInboundEvents);
+router.get('/inbound-events', requireRole(RoleSets.STAFF), controller.listInboundEvents);
 
 module.exports = router;

@@ -326,7 +326,7 @@ async function loadVisibleRule(ruleId, ctx) {
 async function loadWritableRule(ruleId, ctx) {
 	const loaded = await loadVisibleRule(ruleId, ctx);
 	if (loaded.failure) return loaded;
-	if (loaded.rule.merchantId === null && !ctx?.isAdmin) {
+	if (loaded.rule.merchantId === null && !ctx?.isStaff) {
 		return {
 			failure: fail(
 				HttpStatus.FORBIDDEN,
@@ -457,7 +457,7 @@ async function getRoutingRule(ruleId, ctx) {
  */
 async function createRoutingRule(input, ctx) {
 	const merchantId = ctx.merchantId ?? null;
-	if (!merchantId && !ctx.isAdmin) {
+	if (!merchantId && !ctx.isStaff) {
 		return fail(
 			HttpStatus.BAD_REQUEST,
 			'A merchant is required to create a routing rule',

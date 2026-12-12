@@ -8,7 +8,7 @@ const User = require('../../src/database/models/user.js');
 const { generateApiKey, hashPassword } = require('../../src/shared/utils/crypto.js');
 const { randomString } = require('../../src/shared/utils/ids.js');
 const { PaymentStatus } = require('../../src/types/paymentStatus.js');
-const { ActorType, ApiKeyStatus, Roles } = require('../../src/types/roles.js');
+const { ActorType, ApiKeyStatus, Roles, isStaffRole } = require('../../src/types/roles.js');
 const { insertSimulatedGatewayRows } = require('../fixtures/simulatedGateway/index.js');
 
 /** Password of every user made by createUser() unless one is given. */
@@ -35,21 +35,23 @@ async function createMerchant(overrides = {}) {
 
 /**
  * @param {object} [overrides] any User field; `password` (plain) instead of passwordHash;
- *        `merchantId` is required for every role except admin
+ *        `role` defaults to merchant;
+ *        `merchantId` is required unless the role is staff (super_admin / admin)
  * @returns {Promise<object>} the user (plain object) plus `password` (plain text)
  */
 async function createUser(overrides = {}) {
 	const { password = DEFAULT_PASSWORD, ...userOverrides } = overrides;
-	const role = userOverrides.role ?? Roles.OWNER;
-	if (role !== Roles.ADMIN && !userOverrides.merchantId) {
-		throw new Error('createUser: merchantId is required for non-admin users');
+	const role = userOverrides.role ?? Roles.MERCHANT;
+	const staff = isStaffRole(role);
+	if (!staff && !userOverrides.merchantId) {
+		throw new Error('createUser: merchantId is required for merchant users');
 	}
 	const suffix = unique();
 	const user = await User.create({
 		email: `${role}-${suffix}@example.test`,
 		name: `Test ${role}`,
 		role,
-		merchantId: role === Roles.ADMIN ? null : userOverrides.merchantId,
+		merchantId: staff ? null : userOverrides.merchantId,
 		passwordHash: await hashPassword(password),
 		...userOverrides,
 	});
@@ -58,9 +60,14 @@ async function createUser(overrides = {}) {
 	return { ...plain, password };
 }
 
-/** @returns {Promise<object>} a platform admin user */
+/** @returns {Promise<object>} an admin (staff) user */
 async function createAdmin(overrides = {}) {
 	return createUser({ ...overrides, role: Roles.ADMIN, merchantId: null });
+}
+
+/** @returns {Promise<object>} a super admin (staff) user */
+async function createSuperAdmin(overrides = {}) {
+	return createUser({ ...overrides, role: Roles.SUPER_ADMIN, merchantId: null });
 }
 
 /**
@@ -111,19 +118,17 @@ async function createRazorpayGateway(set = {}) {
 }
 
 /**
- * One merchant with an owner, a developer, an analyst and an API key - the usual starting point.
- * @returns {Promise<{ merchant: object, owner: object, developer: object, analyst: object,
- *           apiKey: object, apiKeySecret: string }>}
+ * One merchant with two merchant users and an API key (its secret) - the usual starting point.
+ * @returns {Promise<{ merchant: object, user: object, user2: object, apiKey: object, apiKeySecret: string }>}
  */
 async function createMerchantWithTeam(overrides = {}) {
 	const merchant = await createMerchant(overrides);
-	const [owner, developer, analyst, key] = await Promise.all([
-		createUser({ merchantId: merchant._id, role: Roles.OWNER }),
-		createUser({ merchantId: merchant._id, role: Roles.DEVELOPER }),
-		createUser({ merchantId: merchant._id, role: Roles.ANALYST }),
+	const [user, user2, key] = await Promise.all([
+		createUser({ merchantId: merchant._id, role: Roles.MERCHANT }),
+		createUser({ merchantId: merchant._id, role: Roles.MERCHANT }),
 		createApiKey(merchant._id),
 	]);
-	return { merchant, owner, developer, analyst, apiKey: key.apiKey, apiKeySecret: key.secret };
+	return { merchant, user, user2, apiKey: key.apiKey, apiKeySecret: key.secret };
 }
 
 /**
@@ -162,6 +167,7 @@ module.exports = {
 	createMerchant,
 	createUser,
 	createAdmin,
+	createSuperAdmin,
 	createApiKey,
 	createGateways,
 	createRazorpayGateway,

@@ -16,9 +16,9 @@ router.get('/strategies', requireRole(RoleSets.ALL), controller.listRoutingStrat
 router.post('/simulate', requireRole(RoleSets.ALL), requireMerchantScope, controller.simulateRouting);
 
 router.get('/rules', requireRole(RoleSets.ALL), controller.listRoutingRules);
-router.post('/rules', requireRole(RoleSets.WRITE), controller.createRoutingRule);
+router.post('/rules', requireRole(RoleSets.ALL), controller.createRoutingRule);
 router.get('/rules/:ruleId', requireRole(RoleSets.ALL), controller.getRoutingRule);
-router.patch('/rules/:ruleId', requireRole(RoleSets.WRITE), controller.updateRoutingRule);
-router.delete('/rules/:ruleId', requireRole(RoleSets.WRITE), controller.deleteRoutingRule);
+router.patch('/rules/:ruleId', requireRole(RoleSets.ALL), controller.updateRoutingRule);
+router.delete('/rules/:ruleId', requireRole(RoleSets.ALL), controller.deleteRoutingRule);
 
 module.exports = router;

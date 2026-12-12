@@ -412,7 +412,7 @@ async function getSettings(merchantId, ctx) {
  */
 async function updateSettings(merchantId, input, ctx) {
 	if (outOfScope(ctx, merchantId)) return merchantNotFound(merchantId);
-	if (input.pricing && !ctx?.isAdmin) {
+	if (input.pricing && !ctx?.isStaff) {
 		return fail(HttpStatus.FORBIDDEN, 'Only a platform admin can change the pricing', ErrorCodes.FORBIDDEN);
 	}
 	const merchant = await findMerchantById(merchantId);

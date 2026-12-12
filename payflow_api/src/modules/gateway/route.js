@@ -15,11 +15,11 @@ router.use(authenticate);
 
 router.get('/', requireRole(RoleSets.ALL), controller.listGateways);
 router.get('/:gatewayCode', requireRole(RoleSets.ALL), controller.getGateway);
-router.patch('/:gatewayCode', requireRole(RoleSets.ADMIN), controller.updateGateway);
-router.post('/:gatewayCode/health-check', requireRole(RoleSets.ADMIN), controller.runHealthCheck);
-router.post('/:gatewayCode/circuit/reset', requireRole(RoleSets.ADMIN), controller.resetCircuit);
+router.patch('/:gatewayCode', requireRole(RoleSets.STAFF), controller.updateGateway);
+router.post('/:gatewayCode/health-check', requireRole(RoleSets.STAFF), controller.runHealthCheck);
+router.post('/:gatewayCode/circuit/reset', requireRole(RoleSets.STAFF), controller.resetCircuit);
 router.get('/:gatewayCode/metrics', requireRole(RoleSets.ALL), controller.getMetrics);
 router.get('/:gatewayCode/downtimes', requireRole(RoleSets.ALL), controller.listDowntimes);
-router.get('/:gatewayCode/transactions', requireRole(RoleSets.ADMIN), controller.listTransactions);
+router.get('/:gatewayCode/transactions', requireRole(RoleSets.STAFF), controller.listTransactions);
 
 module.exports = router;

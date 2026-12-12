@@ -14,19 +14,19 @@ const { RoleSets } = require('../../types/roles.js');
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requireRole(RoleSets.ADMIN), controller.listMerchants);
-router.post('/', requireRole(RoleSets.ADMIN), controller.createMerchant);
+router.get('/', requireRole(RoleSets.STAFF), controller.listMerchants);
+router.post('/', requireRole(RoleSets.STAFF), controller.createMerchant);
 
 router.get('/:merchantId', requireRole(RoleSets.ALL), scopeToMerchantParam('merchantId'), controller.getMerchant);
 router.patch(
 	'/:merchantId',
-	requireRole(RoleSets.MANAGE),
+	requireRole(RoleSets.STAFF),
 	scopeToMerchantParam('merchantId'),
 	controller.updateMerchant
 );
 router.patch(
 	'/:merchantId/status',
-	requireRole(RoleSets.ADMIN),
+	requireRole(RoleSets.STAFF),
 	scopeToMerchantParam('merchantId'),
 	controller.updateMerchantStatus
 );
@@ -39,7 +39,7 @@ router.get(
 );
 router.patch(
 	'/:merchantId/settings',
-	requireRole(RoleSets.MANAGE),
+	requireRole(RoleSets.STAFF),
 	scopeToMerchantParam('merchantId'),
 	controller.updateSettings
 );

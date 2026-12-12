@@ -12,9 +12,9 @@ const { RoleSets } = require('../../types/roles.js');
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requireRole(RoleSets.WRITE), controller.listApiKeys);
-router.post('/', requireRole(RoleSets.WRITE), requireMerchantScope, controller.createApiKey);
-router.post('/:keyId/rotate', requireRole(RoleSets.WRITE), controller.rotateApiKey);
-router.delete('/:keyId', requireRole(RoleSets.WRITE), controller.revokeApiKey);
+router.get('/', requireRole(RoleSets.ALL), controller.listApiKeys);
+router.post('/', requireRole(RoleSets.ALL), requireMerchantScope, controller.createApiKey);
+router.post('/:keyId/rotate', requireRole(RoleSets.ALL), controller.rotateApiKey);
+router.delete('/:keyId', requireRole(RoleSets.ALL), controller.revokeApiKey);
 
 module.exports = router;

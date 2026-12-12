@@ -30,7 +30,7 @@ function toPublicEntry(entry) {
  * @returns {Promise<object>} ServiceResult page of ActivityLog
  */
 async function listActivityLogs(query, ctx) {
-	if (!ctx.isAdmin && !ctx.merchantId) {
+	if (!ctx.isStaff && !ctx.merchantId) {
 		return fail(HttpStatus.FORBIDDEN, 'You do not have access to this merchant', ErrorCodes.FORBIDDEN);
 	}
 
@@ -63,7 +63,7 @@ async function listActivityLogs(query, ctx) {
 async function getActivityLog(activityId, ctx) {
 	const entry = await ActivityLog.findById(activityId).lean().exec();
 	const reachable =
-		entry && (ctx.isAdmin || Boolean(ctx.merchantId)) && (!ctx.merchantId || entry.merchantId === ctx.merchantId);
+		entry && (ctx.isStaff || Boolean(ctx.merchantId)) && (!ctx.merchantId || entry.merchantId === ctx.merchantId);
 	if (!reachable) {
 		return fail(HttpStatus.NOT_FOUND, 'Activity log entry not found', ErrorCodes.NOT_FOUND, {
 			resource: 'ActivityLog',

@@ -2,7 +2,7 @@ const ApiError = require('../core/ApiError.js');
 const Merchant = require('../database/models/merchant.js');
 const AppLogger = require('../shared/loggers/AppLogger.js');
 const { ErrorCodes } = require('../types/errorCodes.js');
-const { Roles } = require('../types/roles.js');
+const { isStaffRole } = require('../types/roles.js');
 const { StepStatus } = require('../types/stepStatus.js');
 
 const MERCHANT_HEADER = 'x-merchant-id';
@@ -31,9 +31,9 @@ function denied(req, message, details) {
  *
  * 1. The user's role must be one of `roles` (else 403 FORBIDDEN).
  * 2. `req.merchantId` is set to the merchant the request may touch:
- *      owner / developer / analyst -> always their own merchant. Naming another one through
+ *      merchant                    -> always their own merchant. Naming another one through
  *                                     `X-Merchant-Id` or `?merchantId=` is a 403 FORBIDDEN.
- *      admin                       -> the merchant named by `X-Merchant-Id` / `?merchantId=`
+ *      super_admin / admin         -> the merchant named by `X-Merchant-Id` / `?merchantId=`
  *                                     (404 MERCHANT_NOT_FOUND when it does not exist), or
  *                                     null = all merchants.
  *
@@ -54,7 +54,7 @@ function requireRole(...roles) {
 			}
 
 			const requested = requestedMerchantId(req);
-			if (req.user.role === Roles.ADMIN) {
+			if (isStaffRole(req.user.role)) {
 				if (requested) {
 					const exists = await Merchant.exists({ _id: requested });
 					if (!exists) {
@@ -80,7 +80,7 @@ function requireRole(...roles) {
 
 /**
  * For endpoints that cannot work without a merchant (create payment, create rule, create API
- * key ...): an admin who did not name one gets 400 MERCHANT_REQUIRED. Use after requireRole.
+ * key ...): a staff user who did not name one gets 400 MERCHANT_REQUIRED. Use after requireRole.
  */
 function requireMerchantScope(req, res, next) {
 	if (!req.merchantId) {
@@ -96,7 +96,7 @@ function requireMerchantScope(req, res, next) {
 
 /**
  * For routes with the merchant in the path (`/core/merchants/:merchantId/...`): the path
- * parameter becomes the scope. Non-admins may only name their own merchant (403 otherwise).
+ * parameter becomes the scope. Merchant users may only name their own merchant (403 otherwise).
  * Use after requireRole.
  * @param {string} [param] name of the path parameter
  */
@@ -104,7 +104,7 @@ function scopeToMerchantParam(param = 'merchantId') {
 	return function merchantParamScope(req, res, next) {
 		const merchantId = req.params?.[param];
 		if (!req.user) return next(ApiError.unauthorized('Authentication is required', ErrorCodes.UNAUTHENTICATED));
-		if (req.user.role !== Roles.ADMIN && merchantId !== req.user.merchantId) {
+		if (!isStaffRole(req.user.role) && merchantId !== req.user.merchantId) {
 			return next(denied(req, 'You do not have access to this merchant', { requested: merchantId }));
 		}
 		req.merchantId = merchantId;
@@ -112,12 +112,12 @@ function scopeToMerchantParam(param = 'merchantId') {
 	};
 }
 
-/** @returns {boolean} true for platform admins */
-function isAdmin(req) {
-	return req.user?.role === Roles.ADMIN;
+/** @returns {boolean} true for staff (super_admin or admin) */
+function isStaff(req) {
+	return isStaffRole(req.user?.role);
 }
 
-/** @returns {object} Mongo filter for the request's scope: `{ merchantId }`, or `{}` for an unscoped admin */
+/** @returns {object} Mongo filter for the request's scope: `{ merchantId }`, or `{}` for unscoped staff */
 function merchantFilter(req) {
 	return req.merchantId ? { merchantId: req.merchantId } : {};
 }
@@ -141,7 +141,7 @@ module.exports = {
 	requireRole,
 	requireMerchantScope,
 	scopeToMerchantParam,
-	isAdmin,
+	isStaff,
 	merchantFilter,
 	assertMerchantAccess,
 	requestedMerchantId,

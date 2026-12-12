@@ -12,7 +12,7 @@ const { RoleSets } = require('../../types/roles.js');
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requireRole(RoleSets.MANAGE), controller.listActivityLogs);
-router.get('/:activityId', requireRole(RoleSets.MANAGE), controller.getActivityLog);
+router.get('/', requireRole(RoleSets.STAFF), controller.listActivityLogs);
+router.get('/:activityId', requireRole(RoleSets.STAFF), controller.getActivityLog);
 
 module.exports = router;

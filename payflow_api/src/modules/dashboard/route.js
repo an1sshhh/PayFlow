@@ -14,6 +14,6 @@ router.get('/timeseries', requireRole(RoleSets.ALL), controller.getTimeseries);
 router.get('/gateways', requireRole(RoleSets.ALL), controller.getGatewayPerformance);
 router.get('/methods', requireRole(RoleSets.ALL), controller.getMethodBreakdown);
 router.get('/failures', requireRole(RoleSets.ALL), controller.getFailureBreakdown);
-router.get('/system', requireRole(RoleSets.ADMIN), controller.getSystemStatus);
+router.get('/system', requireRole(RoleSets.STAFF), controller.getSystemStatus);
 
 module.exports = router;

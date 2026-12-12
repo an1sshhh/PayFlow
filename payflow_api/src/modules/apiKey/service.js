@@ -51,7 +51,7 @@ function toPublicKey(apiKey) {
  * @returns {Promise<object>} ServiceResult page of ApiKey
  */
 async function listApiKeys(query, ctx) {
-	if (!ctx.isAdmin && !ctx.merchantId) {
+	if (!ctx.isStaff && !ctx.merchantId) {
 		return fail(HttpStatus.FORBIDDEN, 'You do not have access to this merchant', ErrorCodes.FORBIDDEN);
 	}
 

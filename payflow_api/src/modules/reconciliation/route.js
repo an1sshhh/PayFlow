@@ -23,17 +23,17 @@ router.post(
 	'/inject-discrepancy',
 	developmentOnly,
 	authenticate,
-	requireRole(RoleSets.ADMIN),
+	requireRole(RoleSets.STAFF),
 	controller.injectDiscrepancy
 );
 
 router.use(authenticate);
-router.post('/run', requireRole(RoleSets.ADMIN), controller.startRun);
-router.post('/sync', requireRole(RoleSets.ADMIN), controller.syncTransactions);
-router.get('/reports', requireRole(RoleSets.ADMIN), controller.listReports);
-router.get('/reports/:reportId', requireRole(RoleSets.ADMIN), controller.getReport);
-router.get('/reports/:reportId/discrepancies', requireRole(RoleSets.ADMIN), controller.listReportDiscrepancies);
-router.get('/discrepancies', requireRole(RoleSets.ADMIN), controller.listDiscrepancies);
-router.patch('/discrepancies/:discrepancyId', requireRole(RoleSets.ADMIN), controller.updateDiscrepancy);
+router.post('/run', requireRole(RoleSets.STAFF), controller.startRun);
+router.post('/sync', requireRole(RoleSets.STAFF), controller.syncTransactions);
+router.get('/reports', requireRole(RoleSets.STAFF), controller.listReports);
+router.get('/reports/:reportId', requireRole(RoleSets.STAFF), controller.getReport);
+router.get('/reports/:reportId/discrepancies', requireRole(RoleSets.STAFF), controller.listReportDiscrepancies);
+router.get('/discrepancies', requireRole(RoleSets.STAFF), controller.listDiscrepancies);
+router.patch('/discrepancies/:discrepancyId', requireRole(RoleSets.STAFF), controller.updateDiscrepancy);
 
 module.exports = router;

@@ -4,7 +4,7 @@
  */
 const { randomString } = require('../../src/shared/utils/ids.js');
 const { PaymentSource } = require('../../src/types/paymentMethods.js');
-const { ActorType, Roles } = require('../../src/types/roles.js');
+const { ActorType, Roles, isStaffRole } = require('../../src/types/roles.js');
 
 const base = () => ({
 	requestId: `seed_${randomString(16)}`,
@@ -21,7 +21,8 @@ const seedContext = {
 			actor: { type: ActorType.API_KEY, id: apiKey._id },
 			merchantId: apiKey.merchantId,
 			role: null,
-			isAdmin: false,
+			isStaff: false,
+			isSuperAdmin: false,
 			source: PaymentSource.API,
 		};
 	},
@@ -33,7 +34,8 @@ const seedContext = {
 			actor: { type: ActorType.USER, id: user._id, email: user.email, role: user.role },
 			merchantId,
 			role: user.role,
-			isAdmin: user.role === Roles.ADMIN,
+			isStaff: isStaffRole(user.role),
+			isSuperAdmin: user.role === Roles.SUPER_ADMIN,
 			source: PaymentSource.PANEL,
 		};
 	},

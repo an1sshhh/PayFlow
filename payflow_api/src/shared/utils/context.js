@@ -1,13 +1,14 @@
 const { PaymentSource } = require('../../types/paymentMethods.js');
-const { ActorType, Roles } = require('../../types/roles.js');
+const { ActorType, Roles, isStaffRole } = require('../../types/roles.js');
 
 /**
  * @typedef {object} RequestContext
  * @property {string} requestId          req.requestId - pass it to extraLogger / gateway clients
  * @property {{ type: string, id: string, email?: string|null, role?: string|null }} actor who is acting
- * @property {string|null} merchantId    effective merchant scope (null = admin without a merchant)
+ * @property {string|null} merchantId    effective merchant scope (null = staff without a merchant)
  * @property {string|null} role          panel role, or null for API key callers
- * @property {boolean} isAdmin
+ * @property {boolean} isStaff           super_admin or admin
+ * @property {boolean} isSuperAdmin
  * @property {string} source             PaymentSource: 'api' (API key) or 'panel' (JWT)
  * @property {string|null} idempotencyKey value of the Idempotency-Key header, when accepted
  * @property {string|null} ip
@@ -31,7 +32,8 @@ function buildContext(req) {
 		actor,
 		merchantId: req.merchantId ?? null,
 		role,
-		isAdmin: role === Roles.ADMIN,
+		isStaff: isStaffRole(role),
+		isSuperAdmin: role === Roles.SUPER_ADMIN,
 		source: actor.type === ActorType.API_KEY ? PaymentSource.API : PaymentSource.PANEL,
 		idempotencyKey: req.idempotencyKey ?? null,
 		ip: req.ip ?? null,
@@ -51,7 +53,8 @@ function systemContext(requestId = '', name = 'system') {
 		actor: { type: ActorType.SYSTEM, id: name },
 		merchantId: null,
 		role: null,
-		isAdmin: false,
+		isStaff: false,
+		isSuperAdmin: false,
 		source: PaymentSource.API,
 		idempotencyKey: null,
 		ip: null,

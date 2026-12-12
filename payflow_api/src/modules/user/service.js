@@ -43,7 +43,7 @@ function forbidden(message) {
 function withinReach(user, ctx) {
 	if (!user) return false;
 	if (ctx.merchantId && user.merchantId !== ctx.merchantId) return false;
-	if (!ctx.isAdmin && (user.role === Roles.ADMIN || !ctx.merchantId)) return false;
+	if (!ctx.isStaff && (user.role === Roles.ADMIN || !ctx.merchantId)) return false;
 	return true;
 }
 
@@ -63,7 +63,7 @@ function withTeamLock(merchantId, fn) {
  * @returns {Promise<object>} ServiceResult page of User
  */
 async function listUsers(query, ctx) {
-	if (!ctx.isAdmin && !ctx.merchantId) return forbidden('You do not have access to this merchant');
+	if (!ctx.isStaff && !ctx.merchantId) return forbidden('You do not have access to this merchant');
 
 	const { page, limit } = parsePagination(query);
 	const { sort } = parseSort(query.sort, SORT_FIELDS);
@@ -102,9 +102,9 @@ async function listUsers(query, ctx) {
 async function createUser(input, ctx) {
 	let merchantId = null;
 	if (input.role === Roles.ADMIN) {
-		if (!ctx.isAdmin) return forbidden('Only a platform admin can create admin users');
+		if (!ctx.isStaff) return forbidden('Only a platform admin can create admin users');
 	} else {
-		if (!ctx.isAdmin && (!ctx.merchantId || (input.merchantId && input.merchantId !== ctx.merchantId))) {
+		if (!ctx.isStaff && (!ctx.merchantId || (input.merchantId && input.merchantId !== ctx.merchantId))) {
 			return forbidden('You do not have access to this merchant');
 		}
 		merchantId = input.merchantId ?? ctx.merchantId;
@@ -193,7 +193,7 @@ async function updateUser(userId, input, ctx) {
 			return forbidden('You cannot change your own role or status');
 		}
 		if (roleChanges && (input.role === Roles.ADMIN || user.role === Roles.ADMIN)) {
-			if (!ctx.isAdmin) return forbidden('Only a platform admin can manage admin users');
+			if (!ctx.isStaff) return forbidden('Only a platform admin can manage admin users');
 			return fail(
 				HttpStatus.UNPROCESSABLE_ENTITY,
 				'A user cannot be moved between the admin role and a merchant role. Create a new user instead.',

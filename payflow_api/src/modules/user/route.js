@@ -12,11 +12,11 @@ const { RoleSets } = require('../../types/roles.js');
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requireRole(RoleSets.MANAGE), controller.listUsers);
-router.post('/', requireRole(RoleSets.MANAGE), controller.createUser);
-router.get('/:userId', requireRole(RoleSets.MANAGE), controller.getUser);
-router.patch('/:userId', requireRole(RoleSets.MANAGE), controller.updateUser);
-router.post('/:userId/reset-password', requireRole(RoleSets.MANAGE), controller.resetPassword);
-router.delete('/:userId', requireRole(RoleSets.MANAGE), controller.deleteUser);
+router.get('/', requireRole(RoleSets.STAFF), controller.listUsers);
+router.post('/', requireRole(RoleSets.STAFF), controller.createUser);
+router.get('/:userId', requireRole(RoleSets.STAFF), controller.getUser);
+router.patch('/:userId', requireRole(RoleSets.STAFF), controller.updateUser);
+router.post('/:userId/reset-password', requireRole(RoleSets.STAFF), controller.resetPassword);
+router.delete('/:userId', requireRole(RoleSets.STAFF), controller.deleteUser);
 
 module.exports = router;

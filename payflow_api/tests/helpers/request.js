@@ -29,12 +29,12 @@ function api() {
 /**
  * Panel caller: requests carry a valid access JWT of `user` (as made by the factories).
  *
- *   const res = await asUser(owner).get('/core/payments');
+ *   const res = await asUser(team.user).get('/core/payments');
  *   const res = await asUser(admin, { merchantId: merchant._id }).post('/core/routing/rules').send({...});
  *
- * @param {{ _id: string, role: string, merchantId: string|null, tokenVersion?: number }} user
+ * @param {{ _id: string, role: 'super_admin'|'admin'|'merchant', merchantId: string|null, tokenVersion?: number }} user
  * @param {{ merchantId?: string, headers?: object }} [options] merchantId: sent as X-Merchant-Id
- *        (how an admin selects a merchant)
+ *        (how staff select a merchant)
  */
 function asUser(user, options = {}) {
 	const headers = { Authorization: `Bearer ${signAccessToken(user)}`, ...(options.headers || {}) };

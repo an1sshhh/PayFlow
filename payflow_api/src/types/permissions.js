@@ -11,40 +11,38 @@ const { Roles } = require('./roles.js');
  * The API enforces access on its own with requireRole(); this table only drives the UI and must
  * stay in line with the role lists of docs/CONTRACT.md section 13.
  */
+const S = Roles.SUPER_ADMIN;
 const A = Roles.ADMIN;
-const O = Roles.OWNER;
-const D = Roles.DEVELOPER;
-const N = Roles.ANALYST;
+const M = Roles.MERCHANT;
 
 const PermissionMatrix = Object.freeze([
-	{ parentLabel: 'Dashboard', childLabel: 'Overview', view: [A, O, D, N], write: [] },
+	{ parentLabel: 'Dashboard', childLabel: 'Overview', view: [S, A, M], write: [] },
 
-	{ parentLabel: 'Payments', childLabel: 'Transactions', view: [A, O, D, N], write: [A, O, D] },
-	{ parentLabel: 'Payments', childLabel: 'Refunds', view: [A, O, D, N], write: [A, O, D] },
-	{ parentLabel: 'Payments', childLabel: 'Test Payment', view: [A, O, D], write: [A, O, D] },
+	{ parentLabel: 'Payments', childLabel: 'Transactions', view: [S, A, M], write: [S, A, M] },
+	{ parentLabel: 'Payments', childLabel: 'Refunds', view: [S, A, M], write: [S, A, M] },
+	{ parentLabel: 'Payments', childLabel: 'Test Payment', view: [S, A, M], write: [S, A, M] },
 
-	{ parentLabel: 'Routing', childLabel: 'Rules', view: [A, O, D, N], write: [A, O, D] },
-	{ parentLabel: 'Routing', childLabel: 'Simulator', view: [A, O, D, N], write: [A, O, D, N] },
+	{ parentLabel: 'Routing', childLabel: 'Rules', view: [S, A], write: [S, A] },
+	{ parentLabel: 'Routing', childLabel: 'Simulator', view: [S, A], write: [S, A] },
 
-	{ parentLabel: 'Gateways', childLabel: 'Gateways', view: [A, O, D, N], write: [A] },
-	{ parentLabel: 'Gateways', childLabel: 'Performance', view: [A, O, D, N], write: [] },
+	{ parentLabel: 'Gateways', childLabel: 'Gateways', view: [S, A], write: [S] },
+	{ parentLabel: 'Gateways', childLabel: 'Performance', view: [S, A], write: [] },
 
-	{ parentLabel: 'Webhooks', childLabel: 'Endpoints', view: [A, O, D, N], write: [A, O, D] },
-	{ parentLabel: 'Webhooks', childLabel: 'Deliveries', view: [A, O, D, N], write: [A, O, D] },
+	{ parentLabel: 'Webhooks', childLabel: 'Endpoints', view: [S, A, M], write: [S, A, M] },
+	{ parentLabel: 'Webhooks', childLabel: 'Deliveries', view: [S, A, M], write: [S, A, M] },
 
-	{ parentLabel: 'Ledger', childLabel: 'Balances', view: [A, O, D, N], write: [] },
-	{ parentLabel: 'Ledger', childLabel: 'Transactions', view: [A, O, D, N], write: [] },
+	{ parentLabel: 'Ledger', childLabel: 'Balances', view: [S, A, M], write: [] },
+	{ parentLabel: 'Ledger', childLabel: 'Transactions', view: [S, A, M], write: [] },
 
-	{ parentLabel: 'Reconciliation', childLabel: 'Settlements', view: [A], write: [A] },
-	{ parentLabel: 'Reconciliation', childLabel: 'Reports', view: [A], write: [A] },
+	{ parentLabel: 'Reconciliation', childLabel: 'Settlements', view: [S, A], write: [S] },
+	{ parentLabel: 'Reconciliation', childLabel: 'Reports', view: [S, A], write: [S] },
 
-	{ parentLabel: 'Settings', childLabel: 'Merchant Profile', view: [A, O, D, N], write: [A, O] },
-	{ parentLabel: 'Settings', childLabel: 'Payment Configuration', view: [A, O, D, N], write: [A, O] },
-	{ parentLabel: 'Settings', childLabel: 'Users', view: [A, O], write: [A, O] },
-	{ parentLabel: 'Settings', childLabel: 'API Keys', view: [A, O, D], write: [A, O, D] },
+	{ parentLabel: 'Settings', childLabel: 'Merchant Profile', view: [S, A, M], write: [S, A] },
+	{ parentLabel: 'Settings', childLabel: 'Payment Configuration', view: [S, A, M], write: [S, A] },
+	{ parentLabel: 'Settings', childLabel: 'Users', view: [S, A], write: [S, A] }, // staff users: super_admin only (service rule)
 
-	{ parentLabel: 'Admin', childLabel: 'Merchants', view: [A], write: [A] },
-	{ parentLabel: 'Admin', childLabel: 'Activity Log', view: [A, O], write: [] },
+	{ parentLabel: 'Admin', childLabel: 'Merchants', view: [S, A], write: [S, A] },
+	{ parentLabel: 'Admin', childLabel: 'Activity Log', view: [S, A], write: [] },
 ]);
 
 /**

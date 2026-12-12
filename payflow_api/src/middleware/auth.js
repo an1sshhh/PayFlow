@@ -4,7 +4,7 @@ const User = require('../database/models/user.js');
 const AppLogger = require('../shared/loggers/AppLogger.js');
 const { verifyAccessToken } = require('../shared/utils/jwt.js');
 const { ErrorCodes } = require('../types/errorCodes.js');
-const { ActorType, MerchantStatus, Roles, UserStatus } = require('../types/roles.js');
+const { ActorType, MerchantStatus, UserStatus, isStaffRole } = require('../types/roles.js');
 const { StepStatus } = require('../types/stepStatus.js');
 
 function extractBearerToken(req) {
@@ -51,7 +51,7 @@ async function authenticate(req, res, next) {
 		if (user.status !== UserStatus.ACTIVE) {
 			throw ApiError.forbidden('The user account is disabled', ErrorCodes.USER_DISABLED);
 		}
-		if (user.role !== Roles.ADMIN) {
+		if (!isStaffRole(user.role)) {
 			const merchant = user.merchantId ? await Merchant.findById(user.merchantId).select('status').lean().exec() : null;
 			if (!merchant) {
 				throw ApiError.forbidden('The user is not linked to a merchant', ErrorCodes.FORBIDDEN);

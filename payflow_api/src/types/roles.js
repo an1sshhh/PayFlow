@@ -1,21 +1,24 @@
-/** Panel roles. `admin` is platform-wide; the other three are scoped to one merchant. */
+/** Panel roles. `super_admin` and `admin` are staff (platform-wide); `merchant` belongs to one merchant. */
 const Roles = Object.freeze({
+	SUPER_ADMIN: 'super_admin',
 	ADMIN: 'admin',
-	OWNER: 'owner',
-	DEVELOPER: 'developer',
-	ANALYST: 'analyst',
+	MERCHANT: 'merchant',
 });
 
-/** Role groups used on routes: requireRole(...RoleSets.WRITE). */
+/** Roles that see every merchant (unscoped). */
+const StaffRoles = Object.freeze([Roles.SUPER_ADMIN, Roles.ADMIN]);
+
+/** Role groups used on routes: requireRole(RoleSets.STAFF). */
 const RoleSets = Object.freeze({
-	ALL: Object.freeze([Roles.ADMIN, Roles.OWNER, Roles.DEVELOPER, Roles.ANALYST]), // every read endpoint
-	WRITE: Object.freeze([Roles.ADMIN, Roles.OWNER, Roles.DEVELOPER]), // payments, refunds, rules, webhooks, API keys
-	MANAGE: Object.freeze([Roles.ADMIN, Roles.OWNER]), // users, merchant profile, merchant settings
-	ADMIN: Object.freeze([Roles.ADMIN]), // gateways + simulator, settlements, reconciliation, merchants
+	ALL: Object.freeze([Roles.SUPER_ADMIN, Roles.ADMIN, Roles.MERCHANT]),
+	STAFF: StaffRoles,
+	SUPER: Object.freeze([Roles.SUPER_ADMIN]),
 });
 
-/** Roles that belong to exactly one merchant. */
-const MerchantRoles = Object.freeze([Roles.OWNER, Roles.DEVELOPER, Roles.ANALYST]);
+/** @returns {boolean} true for super_admin and admin */
+function isStaffRole(role) {
+	return StaffRoles.includes(role);
+}
 
 /** Who performed an action (createdBy.type, ActivityLog.actor.type, PaymentEvent.actor.type). */
 const ActorType = Object.freeze({
@@ -40,4 +43,4 @@ const ApiKeyStatus = Object.freeze({
 	REVOKED: 'REVOKED',
 });
 
-module.exports = { Roles, RoleSets, MerchantRoles, ActorType, UserStatus, MerchantStatus, ApiKeyStatus };
+module.exports = { Roles, StaffRoles, RoleSets, isStaffRole, ActorType, UserStatus, MerchantStatus, ApiKeyStatus };

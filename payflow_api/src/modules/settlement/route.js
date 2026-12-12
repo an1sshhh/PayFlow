@@ -9,10 +9,10 @@ const { RoleSets } = require('../../types/roles.js');
 const router = Router();
 router.use(authenticate);
 
-router.get('/', requireRole(RoleSets.ADMIN), controller.listSettlements);
-router.post('/generate', requireRole(RoleSets.ADMIN), controller.generateSettlement);
-router.get('/pending', requireRole(RoleSets.ADMIN), controller.getPendingSettlements);
-router.get('/:settlementId', requireRole(RoleSets.ADMIN), controller.getSettlement);
-router.get('/:settlementId/items', requireRole(RoleSets.ADMIN), controller.listSettlementItems);
+router.get('/', requireRole(RoleSets.STAFF), controller.listSettlements);
+router.post('/generate', requireRole(RoleSets.STAFF), controller.generateSettlement);
+router.get('/pending', requireRole(RoleSets.STAFF), controller.getPendingSettlements);
+router.get('/:settlementId', requireRole(RoleSets.STAFF), controller.getSettlement);
+router.get('/:settlementId/items', requireRole(RoleSets.STAFF), controller.listSettlementItems);
 
 module.exports = router;
