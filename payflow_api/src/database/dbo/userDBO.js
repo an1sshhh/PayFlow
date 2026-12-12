@@ -31,13 +31,12 @@ async function emailExists(email, options = {}) {
 }
 
 /**
- * Number of ACTIVE owners of a merchant - a merchant must always keep at least one.
- * @param {string} merchantId
+ * Number of ACTIVE super admins - the platform must always keep at least one.
  * @param {{ session?: import('mongoose').ClientSession, excludeUserId?: string }} [options]
  * @returns {Promise<number>}
  */
-async function countActiveOwners(merchantId, options = {}) {
-	const filter = { merchantId, role: Roles.OWNER, status: UserStatus.ACTIVE };
+async function countActiveSuperAdmins(options = {}) {
+	const filter = { role: Roles.SUPER_ADMIN, status: UserStatus.ACTIVE };
 	if (options.excludeUserId) filter._id = { $ne: options.excludeUserId };
 	return User.countDocuments(filter)
 		.session(options.session ?? null)
@@ -89,7 +88,7 @@ module.exports = {
 	findUserById,
 	findUserByEmail,
 	emailExists,
-	countActiveOwners,
+	countActiveSuperAdmins,
 	rememberLoginNetwork,
 	isKnownLoginNetwork,
 	toPublicUser,

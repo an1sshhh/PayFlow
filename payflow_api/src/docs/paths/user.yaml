@@ -1,15 +1,15 @@
 # Panel users (docs/CONTRACT.md sections 10 and 13.3). Owner: ENG-A.
 tags:
   - name: Users
-    description: Team members of a merchant and platform admins (owners and admins only)
+    description: Staff users and merchant users (super admins and admins only)
 paths:
   /core/users:
     get:
       tags: [Users]
       summary: List users
       description: |
-        Owners see the users of their merchant. An admin sees the users of the merchant selected with
-        `X-Merchant-Id`, or everybody (admins included) without a selection.
+        Staff only. Lists the users of the merchant selected with `X-Merchant-Id`, or everybody (staff users
+        included) without a selection. Merchant users get `403`.
       security:
         - BearerAuth: []
       parameters:
@@ -29,7 +29,7 @@ paths:
           description: Comma separated roles.
           schema:
             type: string
-            example: developer,analyst
+            example: admin,merchant
         - name: status
           in: query
           schema:
@@ -59,10 +59,11 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
     post:
       tags: [Users]
-      summary: Invite a user
+      summary: Create a user
       description: |
-        An owner creates users of their own merchant with the roles `owner`, `developer` or `analyst`. An admin
-        creates anybody: a merchant role needs `merchantId` (or `X-Merchant-Id`), an `admin` has no merchant.
+        Staff create `merchant` users, which need the `merchantId` of an existing, active merchant
+        (`404 MERCHANT_NOT_FOUND`, `409 MERCHANT_SUSPENDED`). `admin` and `super_admin` users have no merchant
+        and can only be created by a super admin (`403` for an admin).
       security:
         - BearerAuth: []
       parameters:
@@ -84,17 +85,18 @@ paths:
                   maxLength: 120
                 role:
                   type: string
-                  enum: [admin, owner, developer, analyst]
+                  enum: [super_admin, admin, merchant]
                 password:
                   type: string
                   description: 8-72 characters with a lowercase letter, an uppercase letter, a digit and a symbol.
                 merchantId:
                   type: string
-                  description: Admins only, not allowed for role `admin`.
+                  description: Required for role `merchant`, not allowed for staff roles.
             example:
               email: dev@acme.example
               name: Kabir Rao
-              role: developer
+              role: merchant
+              merchantId: mer_demo000000000000000001
               password: Dev#Passw0rd
       responses:
         '201':
@@ -109,7 +111,7 @@ paths:
                       data:
                         $ref: '#/components/schemas/User'
         '400':
-          description: '`VALIDATION_ERROR` or `MERCHANT_REQUIRED`'
+          description: '`VALIDATION_ERROR`'
           content:
             application/json:
               schema:
@@ -160,9 +162,10 @@ paths:
       tags: [Users]
       summary: Change name, role or status
       description: |
-        Nobody changes their own role or status. A merchant keeps at least one active owner (`409 LAST_OWNER`).
-        A role change and disabling end the user's sessions. Users cannot be moved between `admin` and a
-        merchant role (`422`).
+        Changing a staff user (current or target role `admin` / `super_admin`) needs a super admin (`403`
+        otherwise). The last active super admin cannot be demoted or disabled (`409 LAST_SUPER_ADMIN`).
+        A role change and disabling end the user's sessions. Users cannot be moved between a staff role and
+        `merchant` (`422`). `merchantId` cannot be changed.
       security:
         - BearerAuth: []
       requestBody:
@@ -178,12 +181,12 @@ paths:
                   type: string
                 role:
                   type: string
-                  enum: [admin, owner, developer, analyst]
+                  enum: [super_admin, admin, merchant]
                 status:
                   type: string
                   enum: [ACTIVE, DISABLED]
             example:
-              role: analyst
+              role: admin
       responses:
         '200':
           description: The updated user.
@@ -201,7 +204,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: '`LAST_OWNER`'
+          description: '`LAST_SUPER_ADMIN`'
           content:
             application/json:
               schema:
@@ -210,6 +213,7 @@ paths:
     delete:
       tags: [Users]
       summary: Delete a user
+      description: Deleting a staff user needs a super admin. The last active super admin cannot be deleted (`409 LAST_SUPER_ADMIN`).
       security:
         - BearerAuth: []
       responses:
@@ -228,7 +232,7 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409':
-          description: '`LAST_OWNER`'
+          description: '`LAST_SUPER_ADMIN`'
           content:
             application/json:
               schema:
@@ -237,7 +241,7 @@ paths:
     post:
       tags: [Users]
       summary: Set a new password for a user
-      description: Ends every session of that user.
+      description: Ends every session of that user. A staff user's password can only be reset by a super admin.
       security:
         - BearerAuth: []
       parameters:
@@ -286,13 +290,13 @@ components:
           example: usr_8fK2mQ0vXc1LrT5yB9nHaZ
         email:
           type: string
-          example: owner@demo.payflow.local
+          example: ops@demo.payflow.local
         name:
           type: string
-          example: Demo Owner
+          example: Demo Ops
         role:
           type: string
-          enum: [admin, owner, developer, analyst]
+          enum: [super_admin, admin, merchant]
         merchantId:
           type: string
           nullable: true

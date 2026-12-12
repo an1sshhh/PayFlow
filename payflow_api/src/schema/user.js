@@ -1,6 +1,6 @@
 const { accountEmail, password, personName } = require('./auth.js');
 const { Joi, runValidation, id, csvList, paginationQuery } = require('./common.js');
-const { Roles, UserStatus } = require('../types/roles.js');
+const { Roles, StaffRoles, UserStatus } = require('../types/roles.js');
 
 const role = Joi.string().valid(...Object.values(Roles));
 
@@ -16,11 +16,11 @@ const createUserSchema = Joi.object({
 	name: personName.required(),
 	role: role.required(),
 	password: password.required(),
-	// Admins belong to no merchant; every other role belongs to exactly one.
+	// Staff (super_admin, admin) belong to no merchant; a merchant user belongs to exactly one.
 	merchantId: Joi.when('role', {
-		is: Roles.ADMIN,
-		then: Joi.forbidden().messages({ 'any.unknown': '{{#label}} is not allowed for an admin user' }),
-		otherwise: id('merchant'),
+		is: Joi.valid(...StaffRoles),
+		then: Joi.forbidden().messages({ 'any.unknown': '{{#label}} is not allowed for a staff user' }),
+		otherwise: id('merchant').required(),
 	}),
 });
 

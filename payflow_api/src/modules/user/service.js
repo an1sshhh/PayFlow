@@ -1,4 +1,4 @@
-const { countActiveOwners, emailExists, findUserById, toPublicUser } = require('../../database/dbo/userDBO.js');
+const { countActiveSuperAdmins, emailExists, findUserById, toPublicUser } = require('../../database/dbo/userDBO.js');
 const { isDuplicateKeyError } = require('../../database/index.js');
 const Merchant = require('../../database/models/merchant.js');
 const User = require('../../database/models/user.js');
@@ -10,18 +10,18 @@ const { ok, created, fail, page: pageResult } = require('../../shared/utils/serv
 const { ActivityActions, ActivityResourceTypes } = require('../../types/activityActions.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
-const { Roles, UserStatus } = require('../../types/roles.js');
+const { MerchantStatus, Roles, UserStatus, isStaffRole } = require('../../types/roles.js');
 
 const SORT_FIELDS = ['createdAt', 'name', 'email'];
-const TEAM_LOCK_WAIT_MS = 5000;
+const SUPER_ADMIN_LOCK_WAIT_MS = 5000;
 
 const escapeRegExp = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
- * Serializes every change that can take an owner away from a merchant (role change, disabling,
- * deleting). Without it two requests could each demote "the other" owner and leave none.
+ * Serializes every change that can take a super admin away (role change, disabling, deleting).
+ * Without it two requests could each demote "the other" super admin and leave none.
  */
-const teamLockKey = (merchantId) => `merchant-users:${merchantId}`;
+const SUPER_ADMIN_LOCK_KEY = 'users:super_admins';
 
 function userNotFound(userId) {
 	return fail(HttpStatus.NOT_FOUND, 'User not found', ErrorCodes.NOT_FOUND, { resource: 'User', id: userId });
@@ -36,26 +36,35 @@ function forbidden(message) {
 }
 
 /**
- * May the caller see / touch this user at all? A caller scoped to a merchant only reaches that
- * merchant's users (platform admins have no merchant, so they are out of reach as well); only a
- * platform admin reaches other admins.
+ * May the caller see / touch this user at all? Only staff reach users; a staff member who selected
+ * a merchant only reaches that merchant's users. (Changing staff users is a separate, stricter
+ * rule: see staffChangeForbidden.)
  */
 function withinReach(user, ctx) {
 	if (!user) return false;
+	if (!ctx.isStaff) return false;
 	if (ctx.merchantId && user.merchantId !== ctx.merchantId) return false;
-	if (!ctx.isStaff && (user.role === Roles.ADMIN || !ctx.merchantId)) return false;
 	return true;
 }
 
-/** Runs `fn` under the team lock of the user's merchant (admins have no team: no lock). */
-function withTeamLock(merchantId, fn) {
-	if (!merchantId) return fn();
-	return lockManager.withLock(teamLockKey(merchantId), fn, { waitMs: TEAM_LOCK_WAIT_MS });
+/** Only a super admin creates, edits, resets or deletes staff users (admins included). */
+function staffChangeForbidden() {
+	return forbidden('Only a Super Admin can manage staff users');
+}
+
+function lastSuperAdmin() {
+	return fail(HttpStatus.CONFLICT, 'At least one active Super Admin must remain', ErrorCodes.LAST_SUPER_ADMIN);
+}
+
+/** Runs `fn` under the super admin lock when the user is a super admin, else directly. */
+function withSuperAdminLock(user, fn) {
+	if (user.role !== Roles.SUPER_ADMIN) return fn();
+	return lockManager.withLock(SUPER_ADMIN_LOCK_KEY, fn, { waitMs: SUPER_ADMIN_LOCK_WAIT_MS });
 }
 
 /**
- * GET /core/users - owners see the users of their merchant; an admin sees the users of the
- * selected merchant, or everybody (admins included) when no merchant is selected.
+ * GET /core/users - staff only: the users of the selected merchant, or everybody (staff users
+ * included) when no merchant is selected.
  *
  * @param {{ page?: number, limit?: number, sort?: string, from?: Date, to?: Date, role?: string[],
  *           status?: string[], q?: string }} query
@@ -63,7 +72,7 @@ function withTeamLock(merchantId, fn) {
  * @returns {Promise<object>} ServiceResult page of User
  */
 async function listUsers(query, ctx) {
-	if (!ctx.isStaff && !ctx.merchantId) return forbidden('You do not have access to this merchant');
+	if (!ctx.isStaff) return forbidden('Only staff can list users');
 
 	const { page, limit } = parsePagination(query);
 	const { sort } = parseSort(query.sort, SORT_FIELDS);
@@ -87,39 +96,34 @@ async function listUsers(query, ctx) {
 }
 
 /**
- * POST /core/users - invite a user (the creator sets the first password).
+ * POST /core/users - create a user (the creator sets the first password).
  *
- *  - an owner creates users of their own merchant with the roles owner / developer / analyst
- *  - an admin creates anybody; a merchant role needs a merchant (`merchantId` in the body, else
- *    the selected merchant): 400 MERCHANT_REQUIRED without one
- *  - only an admin creates admins, and an admin belongs to no merchant
+ *  - a staff role (super_admin, admin) needs a super admin caller and has no merchant
+ *  - a merchant user needs a `merchantId` (validated before) of an existing, ACTIVE merchant;
+ *    any staff member creates those
  *
  * @param {{ email: string, name: string, role: string, password: string, merchantId?: string }} input
  * @param {import('../../shared/utils/context').RequestContext} ctx
  * @returns {Promise<object>} ServiceResult 201, data = User. Failures: 409 EMAIL_ALREADY_EXISTS,
- *          400 MERCHANT_REQUIRED, 403 FORBIDDEN, 404 MERCHANT_NOT_FOUND.
+ *          403 FORBIDDEN, 404 MERCHANT_NOT_FOUND, 409 MERCHANT_SUSPENDED.
  */
 async function createUser(input, ctx) {
+	if (!ctx.isStaff) return forbidden('Only staff can create users');
+
 	let merchantId = null;
-	if (input.role === Roles.ADMIN) {
-		if (!ctx.isStaff) return forbidden('Only a platform admin can create admin users');
+	if (isStaffRole(input.role)) {
+		if (!ctx.isSuperAdmin) return staffChangeForbidden();
 	} else {
-		if (!ctx.isStaff && (!ctx.merchantId || (input.merchantId && input.merchantId !== ctx.merchantId))) {
-			return forbidden('You do not have access to this merchant');
-		}
-		merchantId = input.merchantId ?? ctx.merchantId;
-		if (!merchantId) {
-			return fail(
-				HttpStatus.BAD_REQUEST,
-				'A merchant is required for this role (merchantId in the body or the X-Merchant-Id header)',
-				ErrorCodes.MERCHANT_REQUIRED
-			);
-		}
-		if (!(await Merchant.exists({ _id: merchantId }))) {
+		merchantId = input.merchantId;
+		const merchant = await Merchant.findOne({ _id: merchantId }).select('status').lean().exec();
+		if (!merchant) {
 			return fail(HttpStatus.NOT_FOUND, 'Merchant not found', ErrorCodes.MERCHANT_NOT_FOUND, {
 				resource: 'Merchant',
 				id: merchantId,
 			});
+		}
+		if (merchant.status !== MerchantStatus.ACTIVE) {
+			return fail(HttpStatus.CONFLICT, 'Merchant is suspended', ErrorCodes.MERCHANT_SUSPENDED);
 		}
 	}
 
@@ -167,10 +171,9 @@ async function getUser(userId, ctx) {
 /**
  * PATCH /core/users/:userId - name, role, status.
  *
- *  - nobody changes their own role or status (403 FORBIDDEN)
- *  - a merchant keeps at least one active owner (409 LAST_OWNER)
- *  - the admin role is neither given nor taken away here: an admin belongs to no merchant, every
- *    other role to exactly one (403 for a non-admin caller, 422 UNPROCESSABLE for an admin)
+ *  - a user whose current or target role is staff can only be changed by a super admin (403)
+ *  - a user cannot be moved between a staff role and `merchant` (422 UNPROCESSABLE): create a new user
+ *  - the last active super admin cannot be demoted or disabled (409 LAST_SUPER_ADMIN)
  *  - a role change and disabling end the user's sessions ($inc tokenVersion)
  *
  * @param {string} userId
@@ -181,33 +184,29 @@ async function getUser(userId, ctx) {
 async function updateUser(userId, input, ctx) {
 	const target = await findUserById(userId);
 	if (!withinReach(target, ctx)) return userNotFound(userId);
+	if ((isStaffRole(target.role) || isStaffRole(input.role)) && !ctx.isSuperAdmin) return staffChangeForbidden();
 
-	return withTeamLock(target.merchantId, async () => {
-		// Re-read under the lock: the checks below must see the team as it is now.
+	return withSuperAdminLock(target, async () => {
+		// Re-read under the lock: the checks below must see the platform as it is now.
 		const user = await findUserById(userId);
-		if (!withinReach(user, ctx) || user.merchantId !== target.merchantId) return userNotFound(userId);
+		if (!withinReach(user, ctx)) return userNotFound(userId);
+		if (isStaffRole(user.role) && !ctx.isSuperAdmin) return staffChangeForbidden();
 
 		const roleChanges = input.role !== undefined && input.role !== user.role;
 		const statusChanges = input.status !== undefined && input.status !== user.status;
-		if (user._id === ctx.actor?.id && (roleChanges || statusChanges)) {
-			return forbidden('You cannot change your own role or status');
-		}
-		if (roleChanges && (input.role === Roles.ADMIN || user.role === Roles.ADMIN)) {
-			if (!ctx.isStaff) return forbidden('Only a platform admin can manage admin users');
+		if (roleChanges && isStaffRole(input.role) !== isStaffRole(user.role)) {
 			return fail(
 				HttpStatus.UNPROCESSABLE_ENTITY,
-				'A user cannot be moved between the admin role and a merchant role. Create a new user instead.',
+				'A user cannot be moved between a staff role and a merchant role. Create a new user instead.',
 				ErrorCodes.UNPROCESSABLE
 			);
 		}
 
 		const disabling = statusChanges && input.status === UserStatus.DISABLED;
-		const isActiveOwner = user.role === Roles.OWNER && user.status === UserStatus.ACTIVE;
-		if (isActiveOwner && (roleChanges || disabling)) {
-			const otherOwners = await countActiveOwners(user.merchantId, { excludeUserId: user._id });
-			if (otherOwners === 0) {
-				return fail(HttpStatus.CONFLICT, 'A merchant must keep at least one active owner', ErrorCodes.LAST_OWNER);
-			}
+		const isActiveSuperAdmin = user.role === Roles.SUPER_ADMIN && user.status === UserStatus.ACTIVE;
+		if (isActiveSuperAdmin && (roleChanges || disabling)) {
+			const others = await countActiveSuperAdmins({ excludeUserId: user._id });
+			if (others === 0) return lastSuperAdmin();
 		}
 
 		const set = {};
@@ -236,8 +235,8 @@ async function updateUser(userId, input, ctx) {
 }
 
 /**
- * POST /core/users/:userId/reset-password - an owner / admin sets a new password for a user.
- * Every session of that user ends ($inc tokenVersion).
+ * POST /core/users/:userId/reset-password - staff set a new password for a user (a staff user's
+ * password only by a super admin). Every session of that user ends ($inc tokenVersion).
  *
  * @param {string} userId
  * @param {{ newPassword: string }} input
@@ -247,6 +246,7 @@ async function updateUser(userId, input, ctx) {
 async function resetPassword(userId, input, ctx) {
 	const target = await findUserById(userId);
 	if (!withinReach(target, ctx)) return userNotFound(userId);
+	if (isStaffRole(target.role) && !ctx.isSuperAdmin) return staffChangeForbidden();
 
 	const passwordHash = await hashPassword(input.newPassword);
 	const filter = { _id: userId, merchantId: target.merchantId ?? null };
@@ -272,8 +272,8 @@ async function resetPassword(userId, input, ctx) {
 }
 
 /**
- * DELETE /core/users/:userId - nobody deletes themselves (403 FORBIDDEN); the last active owner
- * of a merchant cannot be deleted (409 LAST_OWNER).
+ * DELETE /core/users/:userId - a staff user only by a super admin (403); the last active super
+ * admin cannot be deleted (409 LAST_SUPER_ADMIN).
  *
  * @param {string} userId
  * @param {import('../../shared/utils/context').RequestContext} ctx
@@ -282,17 +282,15 @@ async function resetPassword(userId, input, ctx) {
 async function deleteUser(userId, ctx) {
 	const target = await findUserById(userId);
 	if (!withinReach(target, ctx)) return userNotFound(userId);
-	if (target._id === ctx.actor?.id) return forbidden('You cannot delete your own account');
+	if (isStaffRole(target.role) && !ctx.isSuperAdmin) return staffChangeForbidden();
 
-	return withTeamLock(target.merchantId, async () => {
+	return withSuperAdminLock(target, async () => {
 		const user = await findUserById(userId);
-		if (!withinReach(user, ctx) || user.merchantId !== target.merchantId) return userNotFound(userId);
+		if (!withinReach(user, ctx)) return userNotFound(userId);
 
-		if (user.role === Roles.OWNER && user.status === UserStatus.ACTIVE) {
-			const otherOwners = await countActiveOwners(user.merchantId, { excludeUserId: user._id });
-			if (otherOwners === 0) {
-				return fail(HttpStatus.CONFLICT, 'A merchant must keep at least one active owner', ErrorCodes.LAST_OWNER);
-			}
+		if (user.role === Roles.SUPER_ADMIN && user.status === UserStatus.ACTIVE) {
+			const others = await countActiveSuperAdmins({ excludeUserId: user._id });
+			if (others === 0) return lastSuperAdmin();
 		}
 
 		const { deletedCount } = await User.deleteOne({ _id: userId }).exec();

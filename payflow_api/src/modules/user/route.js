@@ -6,8 +6,8 @@ const { requireRole } = require('../../middleware/roleAccessCheck.js');
 const { RoleSets } = require('../../types/roles.js');
 
 /**
- * Panel users of a merchant (and, for admins, of the platform). Mounted at `/core/users`
- * (src/app.js). Owners and admins only; the service keeps an owner inside their own merchant.
+ * Panel users (staff and merchant users). Mounted at `/core/users` (src/app.js). Staff only
+ * (super_admin, admin); the service reserves staff-user changes to the super admin.
  */
 const router = Router();
 router.use(authenticate);

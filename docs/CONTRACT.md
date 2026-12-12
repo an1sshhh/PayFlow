@@ -406,7 +406,7 @@ Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ 
 | 401 | `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_API_KEY`, `API_KEY_EXPIRED`, `API_KEY_REVOKED`, `INVALID_CREDENTIALS`, `WEBHOOK_SIGNATURE_INVALID`, `CHECKOUT_TOKEN_INVALID` (checkout page) |
 | 403 | `FORBIDDEN`, `USER_DISABLED`, `MERCHANT_SUSPENDED` |
 | 404 | `NOT_FOUND` (any resource; `details: { resource, id }`), `ROUTE_NOT_FOUND`, `GATEWAY_NOT_FOUND`, `MERCHANT_NOT_FOUND` |
-| 409 | `CONFLICT`, `CONCURRENT_MODIFICATION`, `RESOURCE_LOCKED`, `IDEMPOTENCY_IN_PROGRESS`, `EMAIL_ALREADY_EXISTS`, `LAST_OWNER`, `INVALID_PAYMENT_STATE`, `REFUND_NOT_ALLOWED`, `WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `RECONCILIATION_IN_PROGRESS`, `JOB_NOT_RETRYABLE` |
+| 409 | `CONFLICT`, `CONCURRENT_MODIFICATION`, `RESOURCE_LOCKED`, `IDEMPOTENCY_IN_PROGRESS`, `EMAIL_ALREADY_EXISTS`, `LAST_SUPER_ADMIN`, `INVALID_PAYMENT_STATE`, `REFUND_NOT_ALLOWED`, `WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `RECONCILIATION_IN_PROGRESS`, `JOB_NOT_RETRYABLE` |
 | 413 | `PAYLOAD_TOO_LARGE` |
 | 422 | `UNPROCESSABLE`, `IDEMPOTENCY_KEY_REUSED`, `AMOUNT_OUT_OF_RANGE`, `CAPTURE_AMOUNT_INVALID`, `REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `INVALID_ROUTING_RULE`, `API_KEY_LIMIT_REACHED`, `WEBHOOK_ENDPOINT_LIMIT_REACHED`, `NOTHING_TO_SETTLE`, `LEDGER_CURRENCY_MISMATCH` |
 | 429 | `RATE_LIMITED` (header `Retry-After`) |
@@ -686,7 +686,7 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/errorCodes.js`
 
-- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_API_KEY` `API_KEY_EXPIRED` `API_KEY_REVOKED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_OWNER` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `RECONCILIATION_IN_PROGRESS` `JOB_NOT_RETRYABLE` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `API_KEY_LIMIT_REACHED` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
+- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_API_KEY` `API_KEY_EXPIRED` `API_KEY_REVOKED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `RECONCILIATION_IN_PROGRESS` `JOB_NOT_RETRYABLE` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `API_KEY_LIMIT_REACHED` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
 
 `ledgerAccountCode` and `ledgerIdempotencyKey` are builders (functions), section 12.3. `PaymentFailureCode` = every `GatewayErrorCode` plus `NO_GATEWAY_AVAILABLE`, `ALL_GATEWAYS_FAILED`, `PENDING_EXPIRED`.
 
@@ -2538,7 +2538,7 @@ Leases use the database clock, expire on their own (a crashed holder never block
 - **Refresh**: `verifyRefreshToken`, load the user, `claims.tv === user.tokenVersion` else `401 INVALID_TOKEN`; returns new tokens (the refresh token is re-issued; old ones stay valid until they expire or `tokenVersion` changes).
 - **Logout** and **change password**: `$inc tokenVersion` - every access and refresh token of that user stops working at once. Change password returns fresh tokens.
 - Passwords: 8-72 characters with at least one lowercase letter, one uppercase letter, one digit and one symbol; stored with `hashPassword` (bcrypt, `config.bcryptRounds`). `passwordHash` is `select: false`: use `.select('+passwordHash')` to verify.
-- A merchant must always keep at least one active `owner`: demoting, disabling or deleting the last one -> `409 LAST_OWNER`. Nobody can change their own role or disable / delete themselves (`403 FORBIDDEN`). Only an admin can create or modify admins.
+- The platform must always keep at least one active `super_admin`: demoting, disabling or deleting the last one -> `409 LAST_SUPER_ADMIN` (a merchant may be left with no users). Only a super admin can create or modify staff users (`super_admin`, `admin`).
 - Emails are unique platform-wide (`409 EMAIL_ALREADY_EXISTS`), stored lowercased.
 
 `permissions` (returned by login, refresh and `GET /core/auth/me`) = `getPermissionsForRole(user.role)` from `src/types/permissions.js`: the entries of this matrix the role may view, each `{ parentLabel, childLabel, canView: true, canWrite }`. The panel builds its menu and route guards from it; the API enforces the same lists with `requireRole`.
@@ -2889,13 +2889,13 @@ Settings body (every field optional; nested objects are merged field by field): 
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /core/users` | STAFF | filters `role`, `status`, `q` (name, email); sort `createdAt`, `name`, `email` | -> User[] | |
-| `POST /core/users` | STAFF | `{ email, name, role, password, merchantId? }` | `201` -> User | `409 EMAIL_ALREADY_EXISTS`, `400 MERCHANT_REQUIRED` |
+| `POST /core/users` | STAFF | `{ email, name, role, password, merchantId? }` | `201` -> User | `409 EMAIL_ALREADY_EXISTS`, `400 VALIDATION_ERROR` (merchant user without `merchantId`, staff user with one), `403` (staff role by an admin), `404 MERCHANT_NOT_FOUND`, `409 MERCHANT_SUSPENDED` |
 | `GET /core/users/:userId` | STAFF | - | -> User | `404` |
-| `PATCH /core/users/:userId` | STAFF | any of `{ name, role, status }` | -> User | `404`, `409 LAST_OWNER`, `403` (own role / status; non-admin touching an admin) |
-| `POST /core/users/:userId/reset-password` | STAFF | `{ newPassword }` | -> User | `404` |
-| `DELETE /core/users/:userId` | STAFF | - | `200` -> `{ id }` | `404`, `409 LAST_OWNER`, `403` (self) |
+| `PATCH /core/users/:userId` | STAFF | any of `{ name, role, status }` | -> User | `404`, `409 LAST_SUPER_ADMIN`, `403` (staff user, or staff target role, by an admin), `422` (staff <-> merchant role) |
+| `POST /core/users/:userId/reset-password` | STAFF | `{ newPassword }` | -> User | `404`, `403` (staff user by an admin) |
+| `DELETE /core/users/:userId` | STAFF | - | `200` -> `{ id }` | `404`, `409 LAST_SUPER_ADMIN`, `403` (staff user by an admin) |
 
-An owner manages the users of their own merchant and may assign `owner`, `developer`, `analyst`. An admin manages everybody; creating a non-admin user requires `merchantId` in the body (or `X-Merchant-Id`); creating an `admin` requires an admin and no merchant. An unscoped admin's list shows all users (including admins). Changing `status` to `DISABLED`, a role change and a password reset `$inc tokenVersion`.
+Staff only (merchant users get `403` at the route). `merchantId` is required for role `merchant` (an existing, ACTIVE merchant) and forbidden for `super_admin` / `admin`; it cannot be changed afterwards. Creating, updating, resetting the password of or deleting a user whose current or target role is staff needs a super admin (`403 FORBIDDEN` for an admin). The last active super admin cannot be demoted, disabled or deleted (`409 LAST_SUPER_ADMIN`, checked under the lease lock `users:super_admins`). A selected merchant (`X-Merchant-Id`) narrows list and reads to that merchant's users. Changing `status` to `DISABLED`, a role change and a password reset `$inc tokenVersion`.
 
 ### 13.4 API keys - `/core/api-keys` (ENG-A)
 
