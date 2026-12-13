@@ -20,18 +20,15 @@ const secretBoxSchema = new Schema(
  *  - `secret`: the JSON of the secret fields, sealed with AAD `${merchantId}|${gatewayCode}` so a
  *    box copied onto another merchant or gateway does not open. Never selected unless asked for
  *    (`select: false`) and never in toJSON.
- *  - `hints`: the last 4 characters of each secret field, for the panel (`•••• last4`).
+ *  - `hints`: one key per stored secret field: its last 4 characters for the panel (`•••• last4`),
+ *    or null when the secret is shorter than the service's HINT_MIN_SECRET_LENGTH (12).
  */
 const merchantGatewayCredentialSchema = new Schema(
 	{
 		_id: idField('merchantGatewayCredential'),
 		merchantId: { type: String, required: true },
 		gatewayCode: { type: String, required: true, lowercase: true, trim: true },
-		status: {
-			type: String,
-			enum: Object.values(GatewayCredentialStatus),
-			default: GatewayCredentialStatus.ACTIVE,
-		},
+		status: { type: String, default: GatewayCredentialStatus.ACTIVE }, // GatewayCredentialStatus
 		publicValues: { type: Schema.Types.Mixed, default: () => ({}) },
 		secret: { type: secretBoxSchema, required: true, select: false },
 		hints: { type: Schema.Types.Mixed, default: () => ({}) },

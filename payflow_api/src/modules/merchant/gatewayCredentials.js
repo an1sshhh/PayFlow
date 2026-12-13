@@ -33,6 +33,10 @@ const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
  */
 
 const NOT_CONFIGURED = 'NOT_CONFIGURED';
+// A secret shorter than this gets no `last4` hint: `hints[key]` is stored as null and shown as
+// `{ set: true, last4: null }`, because the last 4 characters of a short secret would disclose
+// most of it. Secrets themselves have no minimum length (merchants choose their webhook secret).
+const HINT_MIN_SECRET_LENGTH = 12;
 const VERIFICATION_REJECTED = 'REJECTED';
 
 /* ------------------------------------------------------------ change events */
@@ -113,6 +117,12 @@ function webhookUrlOf(merchantId, gatewayCode) {
 	return `${config.publicBaseUrl}/webhooks/${gatewayCode}/${merchantId}`;
 }
 
+/** A record has a secret field when its `hints` has the key (the hint itself may be null). */
+function isSecretStored(record, key) {
+	const hints = record?.hints;
+	return Boolean(hints) && typeof hints === 'object' && Object.prototype.hasOwnProperty.call(hints, key);
+}
+
 /**
  * What the API shows of one (merchant, gateway): public values in plain text, each secret as
  * `{ set, last4 }`. Built from a record WITHOUT its secret box.
@@ -122,8 +132,8 @@ function describeEntry(merchantId, client, record, names) {
 	const values = {};
 	for (const field of fields) {
 		if (field.secret) {
-			const last4 = record?.hints?.[field.key] ?? null;
-			values[field.key] = { set: last4 !== null, last4 };
+			const set = isSecretStored(record, field.key);
+			values[field.key] = { set, last4: set ? (record.hints[field.key] ?? null) : null };
 		} else {
 			values[field.key] = record?.publicValues?.[field.key] ?? null;
 		}
@@ -154,7 +164,7 @@ function changedFieldsOf(fields, before, after) {
 /** Field keys that hold a value in a record. */
 function storedFieldsOf(fields, record) {
 	return fields
-		.filter((field) => (field.secret ? record?.hints?.[field.key] != null : record?.publicValues?.[field.key] != null))
+		.filter((field) => (field.secret ? isSecretStored(record, field.key) : record?.publicValues?.[field.key] != null))
 		.map((field) => field.key);
 }
 
@@ -274,7 +284,13 @@ async function saveGatewayCredentials(merchantId, gatewayCode, input, ctx, { ver
 
 	const before = existing ? { publicValues: existing.publicValues ?? {}, secrets: storedSecrets ?? {} } : null;
 	const changedFields = changedFieldsOf(fields, before, { publicValues, secrets });
-	const hints = Object.fromEntries(Object.entries(secrets).map(([key, value]) => [key, value.slice(-4)]));
+	// One key per stored secret (it says the secret is set); the hint itself only for long ones.
+	const hints = Object.fromEntries(
+		Object.entries(secrets).map(([key, value]) => [
+			key,
+			value.length >= HINT_MIN_SECRET_LENGTH ? value.slice(-4) : null,
+		])
+	);
 
 	const record = await withTransaction(async (session) => {
 		const saved = await credentialDBO.upsert(
@@ -407,6 +423,7 @@ async function loadActiveCredentials(merchantId, gatewayCode) {
 }
 
 module.exports = {
+	HINT_MIN_SECRET_LENGTH,
 	listGatewayCredentials,
 	saveGatewayCredentials,
 	setGatewayCredentialStatus,

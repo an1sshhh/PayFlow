@@ -1178,14 +1178,14 @@ Timestamps: `createdAt`, `updatedAt`.
 | `_id` | string |  | `generated id` |  |
 | `merchantId` | string | yes |  |  |
 | `gatewayCode` | string | yes |  | lowercased; trimmed |
-| `status` | string |  | `"ACTIVE"` | `GatewayCredentialStatus` (Mongoose `enum`: `ACTIVE`, `DISABLED`) |
+| `status` | string |  | `"ACTIVE"` | `GatewayCredentialStatus` |
 | `publicValues` | mixed |  | `{}` | the non-secret fields of the client's `credentialFields` (Razorpay: `{ keyId }`) |
 | `secret` | object | yes |  | **never returned** (`select: false`, dropped by `toJSON`): `secretBox.seal()` of the JSON of the secret fields, AAD `credentialAad(merchantId, gatewayCode)` = `` `${merchantId}\|${gatewayCode}` `` (code trimmed, lower case; every seal and open uses this helper) |
 | `secret.v` | number | yes |  | box / master key version (`1`) |
 | `secret.iv` | string | yes |  | base64, 12 bytes |
 | `secret.tag` | string | yes |  | base64, 16 bytes (GCM tag) |
 | `secret.data` | string | yes |  | base64 ciphertext |
-| `hints` | mixed |  | `{}` | last 4 characters of each secret field |
+| `hints` | mixed |  | `{}` | one key per stored secret field: its last 4 characters when the secret is at least 12 characters long (`HINT_MIN_SECRET_LENGTH`), otherwise `null` (no hint); the key's presence is what `{ set: true }` reports |
 | `verifiedAt` | date |  | `null` | last time the gateway accepted the credentials |
 | `updatedBy` | string |  | `null` | user id |
 | `createdAt` | date |  |  | immutable |
@@ -2985,7 +2985,7 @@ Settings body (every field optional; nested objects are merged field by field): 
 
 **Gateway credentials** (spec §8; service `src/modules/merchant/gatewayCredentials.js`). Each merchant brings its own acquirer account; there is no platform default and no fallback. Staff only (merchant users get `403`). One record per (merchant, gateway) in `merchant_gateway_credentials`.
 
-- **GatewayCredentialEntry**: `{ gatewayCode, gatewayName, fields, status, values, verifiedAt, updatedAt, updatedBy, webhookUrl }`. `fields` is the client's `credentialFields` (`[{ key, label, secret, required, pattern?, help? }]`). `status` is `NOT_CONFIGURED` (no record), `ACTIVE` or `DISABLED`. `values`: public fields in plain text (`null` when not configured), secret fields as `{ set, last4 }` (`{ set: false, last4: null }` when not configured). `webhookUrl` = `` `${PUBLIC_BASE_URL}/webhooks/${gatewayCode}/${merchantId}` ``. A secret value is never in a response, an error, a log line or an activity entry.
+- **GatewayCredentialEntry**: `{ gatewayCode, gatewayName, fields, status, values, verifiedAt, updatedAt, updatedBy, webhookUrl }`. `fields` is the client's `credentialFields` (`[{ key, label, secret, required, pattern?, help? }]`). `status` is `NOT_CONFIGURED` (no record), `ACTIVE` or `DISABLED`. `values`: public fields in plain text (`null` when not configured), secret fields as `{ set, last4 }` (`{ set: false, last4: null }` when not configured). `last4` is shown only for a secret of at least 12 characters (`HINT_MIN_SECRET_LENGTH` in the service): a shorter secret is stored without a hint and shown as `{ set: true, last4: null }`, so its last 4 characters never disclose most of it. No minimum length is imposed on secrets (a merchant enters the webhook secret it chose in Razorpay). `webhookUrl` = `` `${PUBLIC_BASE_URL}/webhooks/${gatewayCode}/${merchantId}` ``. A secret value is never in a response, an error, a log line or an activity entry.
 - **PUT** creates or replaces. Values are checked against each field's `required` / `pattern` and the client's `checkCredentials()` (`400 VALIDATION_ERROR`; messages never repeat a value; unknown fields refused). On replace, an omitted secret field keeps its stored value. The resulting keys are then verified with the gateway (`verifyCredentials()`; Razorpay `GET /v1/payments?count=1`): rejected -> `422 GATEWAY_CREDENTIALS_REJECTED`, unreachable -> `503 GATEWAY_UNAVAILABLE`, and nothing is saved in either case. `verifiedAt` = the time of that verification. **Status on PUT**: a new record starts `ACTIVE`; an existing record keeps its status, so a `DISABLED` record stays `DISABLED` after a successful PUT - only PATCH changes the status. Activity `merchant.gateway_credentials_updated`, `metadata: { gatewayCode, changedFields }` (names of the fields whose value changed, never values).
 - **PATCH** `{ status }`: no re-verification on `ACTIVE`. Activity `merchant.gateway_credentials_status_changed` (only when the status changes), `changes: { before: { status }, after: { status } }`, `metadata: { gatewayCode, changedFields: ['status'] }`.
 - **DELETE**: removes the record. Activity `merchant.gateway_credentials_removed`, `metadata: { gatewayCode, changedFields }` (the fields that were stored).

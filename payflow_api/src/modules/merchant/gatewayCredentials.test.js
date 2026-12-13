@@ -1,4 +1,10 @@
+const fs = require('fs');
+const os = require('os');
+const nodePath = require('path');
+const { Writable } = require('stream');
+
 const mongoose = require('mongoose');
+const { transports } = require('winston');
 
 const gatewayCredentials = require('./gatewayCredentials.js');
 const { registerRazorpayMock, MOCK_CREDENTIALS } = require('../../../tests/fixtures/razorpayMock');
@@ -16,8 +22,8 @@ const config = require('../../config.js');
 const ActivityLog = require('../../database/models/activityLog.js');
 const MerchantGatewayCredential = require('../../database/models/merchantGatewayCredential.js');
 const AppLogger = require('../../shared/loggers/AppLogger.js');
+const WinstonLogger = require('../../shared/loggers/WinstonLogger.js');
 const { systemContext } = require('../../shared/utils/context.js');
-const { maskSensitiveData } = require('../../shared/utils/maskSensitiveData.js');
 const { ActivityActions } = require('../../types/activityActions.js');
 const RazorpayClient = require('../payment/gateways/razorpay/index.js');
 
@@ -298,22 +304,85 @@ describe('merchant gateway credentials (staff API)', () => {
 			expect(raw.hints).toEqual({ keySecret: VALID.keySecret.slice(-4), webhookSecret: VALID.webhookSecret.slice(-4) });
 		});
 
-		it('no log line carries a secret (request body masked, errors and gateway logs without values)', async () => {
-			const logged = [];
-			for (const level of ['debug', 'info', 'warn', 'error']) {
-				// What a sink writes: the message after maskSensitiveData (WinstonLogger does this).
-				jest
-					.spyOn(AppLogger, level)
-					.mockImplementation((data, message) => logged.push(JSON.stringify([data, maskSensitiveData(message)])));
+		it('no log line carries a secret (the real Winston sink, both arguments, every level)', async () => {
+			// The application's own sink, with its line format and masking, writing into memory
+			// instead of its rotated files.
+			const directory = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'payflow-log-test-'));
+			const sink = new WinstonLogger({ directory, fileName: 'test', level: 'debug' });
+			sink.winstonLogger.clear();
+			const lines = [];
+			const memory = new Writable({
+				write(chunk, _encoding, callback) {
+					lines.push(chunk.toString('utf8'));
+					callback();
+				},
+			});
+			sink.winstonLogger.add(new transports.Stream({ stream: memory, level: 'debug' }));
+			AppLogger.loggers.push(sink);
+			try {
+				await asUser(admin).put(path(team.merchant._id, 'razorpay')).send(VALID).expect(200);
+				await asUser(admin).put(path(team.merchant._id, 'razorpay')).send(UNKNOWN).expect(422);
+				mock.failNext({ method: 'GET', path: '/payments' }, 'network');
+				await asUser(admin).put(path(team.merchant._id, 'razorpay')).send(VALID).expect(503);
+				await asUser(admin).get(path(team.merchant._id)).expect(200);
+				await new Promise((resolve) => setImmediate(resolve));
+			} finally {
+				AppLogger.loggers.splice(AppLogger.loggers.indexOf(sink), 1);
+				sink.close();
+				fs.rmSync(directory, { recursive: true, force: true });
 			}
-			await asUser(admin).put(path(team.merchant._id, 'razorpay')).send(VALID).expect(200);
-			await asUser(admin).put(path(team.merchant._id, 'razorpay')).send(UNKNOWN).expect(422);
-			mock.failNext({ method: 'GET', path: '/payments' }, 'network');
-			await asUser(admin).put(path(team.merchant._id, 'razorpay')).send(VALID).expect(503);
-			await asUser(admin).get(path(team.merchant._id)).expect(200);
 
-			expect(logged.length).toBeGreaterThan(0);
-			expectNoSecret(logged.join('\n'));
+			expect(lines.length).toBeGreaterThan(0);
+			expect(lines.join('')).toContain('/gateway-credentials/razorpay'); // the request lines were written
+			expectNoSecret(lines.join(''));
+		});
+
+		it('a secret shorter than 12 characters gets no last4 hint (shown or stored); 12+ does', async () => {
+			const tiny = 'Wq7!'; // 4 characters
+			const eleven = 'Sh0rt!Secr.'; // 11 characters
+			const twelve = 'Tw3lve!Chars'; // 12 characters
+			expect(gatewayCredentials.HINT_MIN_SECRET_LENGTH).toBe(12);
+			expect([tiny.length, eleven.length, twelve.length]).toEqual([4, 11, 12]);
+			restoreGateways();
+			// A Razorpay account whose key secret is 11 characters long.
+			({ mock } = registerRazorpayMock({}, { accounts: [{ keyId: VALID.keyId, keySecret: eleven }] }));
+			const raw = () =>
+				mongoose.connection.db.collection('merchant_gateway_credentials').findOne({ merchantId: team.merchant._id });
+
+			const short = await asUser(admin)
+				.put(path(team.merchant._id, 'razorpay'))
+				.send({ keyId: VALID.keyId, keySecret: eleven, webhookSecret: tiny });
+			expect(short.status).toBe(200);
+			const shortValues = {
+				keyId: VALID.keyId,
+				keySecret: { set: true, last4: null },
+				webhookSecret: { set: true, last4: null },
+			};
+			expect(short.body.data.values).toEqual(shortValues);
+			const listed = await asUser(admin).get(path(team.merchant._id));
+			expect(listed.body.data[0].values).toEqual(shortValues);
+			const shortRaw = await raw();
+			expect(shortRaw.hints).toEqual({ keySecret: null, webhookSecret: null });
+			for (const text of [JSON.stringify(short.body), JSON.stringify(listed.body), JSON.stringify(shortRaw.hints)]) {
+				expect(text).not.toContain(tiny);
+				expect(text).not.toContain(eleven);
+				expect(text).not.toContain(eleven.slice(-4));
+			}
+			expect(await gatewayCredentials.loadActiveCredentials(team.merchant._id, 'razorpay')).toMatchObject({
+				secrets: { keySecret: eleven, webhookSecret: tiny },
+			});
+
+			const long = await asUser(admin)
+				.put(path(team.merchant._id, 'razorpay'))
+				.send({ keyId: VALID.keyId, webhookSecret: twelve });
+			expect(long.status).toBe(200);
+			expect(long.body.data.values.webhookSecret).toEqual({ set: true, last4: twelve.slice(-4) });
+			expect(long.body.data.values.keySecret).toEqual({ set: true, last4: null }); // kept, still short
+			expect((await raw()).hints).toEqual({ keySecret: null, webhookSecret: twelve.slice(-4) });
+			expect((await asUser(admin).get(path(team.merchant._id))).body.data[0].values.webhookSecret).toEqual({
+				set: true,
+				last4: twelve.slice(-4),
+			});
 		});
 	});
 
