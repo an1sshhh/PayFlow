@@ -50,6 +50,36 @@ const IGatewayClient = require('../IGatewayClient.js');
 // The client stops sending this long before callGateway() gives up on the operation.
 const OPERATION_DEADLINE_MARGIN_MS = 1000;
 
+// What a merchant enters for its own Razorpay account. The key id is public (Checkout sends it to
+// the browser); the pattern accepts live ids too, and resolveRazorpaySettings refuses them unless
+// RAZORPAY_ALLOW_LIVE=true.
+const CREDENTIAL_FIELDS = Object.freeze(
+	[
+		{
+			key: 'keyId',
+			label: 'Key ID',
+			secret: false,
+			required: true,
+			pattern: '^rzp_(test|live)_[A-Za-z0-9]+$',
+			help: 'Razorpay Dashboard (Test Mode) > Account & Settings > API Keys. Starts with rzp_test_.',
+		},
+		{
+			key: 'keySecret',
+			label: 'Key secret',
+			secret: true,
+			required: true,
+			help: 'Shown by Razorpay once, when the key is generated.',
+		},
+		{
+			key: 'webhookSecret',
+			label: 'Webhook secret',
+			secret: true,
+			required: true,
+			help: 'The secret entered on the webhook in Razorpay Dashboard > Webhooks.',
+		},
+	].map((field) => Object.freeze(field))
+);
+
 class RazorpayClient extends IGatewayClient {
 	/**
 	 * @param {object} [options] overrides of config.razorpay (tests, seed) plus:
@@ -76,6 +106,11 @@ class RazorpayClient extends IGatewayClient {
 		Object.defineProperty(this, 'settings', { enumerable: false });
 		// Deadline of the operation each request belongs to, keyed by the operation's log context.
 		this.deadlines = new WeakMap();
+	}
+
+	/** @returns {import('../IGatewayClient.js').CredentialField[]} */
+	static get credentialFields() {
+		return CREDENTIAL_FIELDS;
 	}
 
 	get code() {

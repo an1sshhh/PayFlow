@@ -168,6 +168,7 @@ Seeded identities (development only):
 | `WEBHOOK_MAX_ATTEMPTS`, `WEBHOOK_RETRY_BASE_MS`, `WEBHOOK_RETRY_MAX_MS`, `WEBHOOK_TIMEOUT_MS`, `WEBHOOK_SIGNATURE_TOLERANCE_SEC` | `webhooks.maxAttempts`, `.retryBaseMs`, `.retryMaxMs`, `.timeoutMs`, `.signatureToleranceSec` (`.maxEndpointsPerMerchant` 10, `.secretRotationGraceMs` 24 h) | `6`, `5000`, `3600000`, `5000`, `300` |
 | `GATEWAY_CALLBACK_SECRET`, `GATEWAY_TIMEOUT_MS`, `HEALTH_CHECK_INTERVAL_MS`, `CB_FAILURE_THRESHOLD`, `CB_OPEN_MS` | `gateways.callbackSecret` (PayFlow's own `t=,v1=` callback format, for acquirers that use it), `.timeoutMs`, `.healthCheckIntervalMs`, `.circuit.failureThreshold`, `.circuit.openMs` (`.metricBucketMs` 60000, `.metricRetentionMs` 7 d) | -, `3000`, `15000`, `5`, `30000` |
 | `SIMULATOR_ALLOW_HINTS` | `simulator.allowHints` (the `simulate` hint, understood only by the test fixture gateways) | `true` under test, else `false` |
+| `GATEWAY_CREDENTIALS_KEY` | `gatewayCredentials.key` (a 32-byte `Buffer`, not enumerable: serializing the config never carries it) - the AES-256-GCM master key of `merchant_gateway_credentials` (`src/shared/utils/secretBox.js`). **Required in every environment**: config loading throws when it is missing or does not decode from base64 to exactly 32 bytes; the error names the setting and the generate command (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`), never the value | none (required) |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | `razorpay.keyId`, `.keySecret`, `.webhookSecret` - **only in `.env`, supplied by the owner, never logged** | empty (= "not configured") |
 | `RAZORPAY_MODE`, `RAZORPAY_ALLOW_LIVE` | `razorpay.mode` (must be `test`), `razorpay.allowLive` (refuses `rzp_live_` keys / live mode unless true) | `test`, `false` |
 | `RAZORPAY_TIMEOUT_MS`, `RAZORPAY_MAX_RETRIES`, `RAZORPAY_RETRY_BASE_MS`, `RAZORPAY_DISPLAY_NAME` | `razorpay.requestTimeoutMs` (one HTTP request), `.maxRetries` (idempotent requests only), `.retryBaseMs`, `.displayName` (`.apiBaseUrl` `https://api.razorpay.com/v1`, `.checkoutScriptUrl`) | `8000`, `2`, `300`, `PayFlow` |
@@ -183,7 +184,7 @@ Seeded identities (development only):
 
 **Production secrets.** When `isProd`, `src/config.js` refuses to load (the process does not start) unless `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` and `CHECKOUT_TOKEN_SECRET` are set, are at least 32 characters, are not a public placeholder (`change-me` ...) and the two JWT secrets differ. The error names the settings, never their values.
 
-Under `NODE_ENV=test` (set by `tests/helpers/jest.env.js`): `JOBS_ENABLED=false`, Razorpay keys forced empty (the owner's `.env` keys never reach the suite; Razorpay tests use the in-memory mock), `BCRYPT_ROUNDS=4`, `WEBHOOK_RETRY_BASE_MS=50`, `WEBHOOK_TIMEOUT_MS=1000`, `PAYMENT_PENDING_POLL_MS=50`, rate limiting off, file/console logging off.
+Under `NODE_ENV=test` (set by `tests/helpers/jest.env.js`): a fixed public `GATEWAY_CREDENTIALS_KEY`, `JOBS_ENABLED=false`, Razorpay keys forced empty (the owner's `.env` keys never reach the suite; Razorpay tests use the in-memory mock), `BCRYPT_ROUNDS=4`, `WEBHOOK_RETRY_BASE_MS=50`, `WEBHOOK_TIMEOUT_MS=1000`, `PAYMENT_PENDING_POLL_MS=50`, rate limiting off, file/console logging off.
 
 ---
 
@@ -630,6 +631,10 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 - `MerchantStatus`: `ACTIVE` `SUSPENDED`
 - `ApiKeyStatus`: `ACTIVE` `REVOKED`
 
+#### `src/types/gatewayCredentialStatus.js`
+
+- `GatewayCredentialStatus`: `ACTIVE` `DISABLED`
+
 #### `src/types/webhookTypes.js`
 
 - `WebhookEventTypes`: `PAYMENT_PENDING`=`"payment.pending"`, `PAYMENT_AUTHORIZED`=`"payment.authorized"`, `PAYMENT_CAPTURED`=`"payment.captured"`, `PAYMENT_FAILED`=`"payment.failed"`, `PAYMENT_CANCELLED`=`"payment.cancelled"`, `REFUND_PENDING`=`"refund.pending"`, `REFUND_PROCESSED`=`"refund.processed"`, `REFUND_FAILED`=`"refund.failed"`, `WEBHOOK_TEST`=`"webhook.test"`
@@ -701,6 +706,7 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 | `gateway` | `gw_` |
 | `gatewayMetric` | `gwm_` |
 | `gatewayDowntime` | `gwd_` |
+| `merchantGatewayCredential` | `mgc_` |
 | `routingRule` | `rule_` |
 | `payment` | `pay_` |
 | `paymentAttempt` | `att_` |
@@ -1160,6 +1166,35 @@ Indexes:
 
 - `{"slug":1}` `{"unique":true}`
 - `{"status":1,"createdAt":-1}`
+
+#### MerchantGatewayCredential - collection `merchant_gateway_credentials`
+
+One merchant's credentials for one gateway (each merchant brings its own acquirer account; no platform default). Data access: `src/database/dbo/merchantGatewayCredentialDBO.js` (`findOne`, `listByMerchant`, `upsert`, `setStatus`, `remove`, `listActiveByGateway`, `countActiveByGateway`); records come back without `secret` unless `{ withSecret: true }`.
+
+Timestamps: `createdAt`, `updatedAt`.
+
+| Field | Type | Req | Default | Notes |
+|---|---|---|---|---|
+| `_id` | string |  | `generated id` |  |
+| `merchantId` | string | yes |  |  |
+| `gatewayCode` | string | yes |  | lowercased; trimmed |
+| `status` | string |  | `"ACTIVE"` | `GatewayCredentialStatus` |
+| `publicValues` | mixed |  | `{}` | the non-secret fields of the client's `credentialFields` (Razorpay: `{ keyId }`) |
+| `secret` | object | yes |  | **never returned** (`select: false`, dropped by `toJSON`): `secretBox.seal()` of the JSON of the secret fields, AAD `` `${merchantId}\|${gatewayCode}` `` |
+| `secret.v` | number | yes |  | box / master key version (`1`) |
+| `secret.iv` | string | yes |  | base64, 12 bytes |
+| `secret.tag` | string | yes |  | base64, 16 bytes (GCM tag) |
+| `secret.data` | string | yes |  | base64 ciphertext |
+| `hints` | mixed |  | `{}` | last 4 characters of each secret field |
+| `verifiedAt` | date |  | `null` | last time the gateway accepted the credentials |
+| `updatedBy` | string |  | `null` | user id |
+| `createdAt` | date |  |  | immutable |
+| `updatedAt` | date |  |  |  |
+
+Indexes:
+
+- `{"merchantId":1,"gatewayCode":1}` `{"unique":true}`
+- `{"gatewayCode":1,"status":1,"verifiedAt":-1}`
 
 #### MerchantSettings - collection `merchant_settings`
 
@@ -1895,6 +1930,19 @@ const result = await client.authorize(ctx.requestId, { ... });
  */
 
 /**
+ * @typedef {object} CredentialField
+ * One credential a merchant's account needs for this acquirer. The staff panel builds its form from
+ * these; public values are stored and shown in plain text, secret ones are encrypted and only
+ * their last 4 characters are ever shown.
+ * @property {string} key        field name, e.g. 'keyId'
+ * @property {string} label      shown in the panel, e.g. 'Key ID'
+ * @property {boolean} secret    true = encrypted at rest, never returned by any API
+ * @property {boolean} required
+ * @property {string} [pattern]  regular expression source the value must match
+ * @property {string} [help]     one line of guidance shown under the input
+ */
+
+/**
  * @typedef {object} CallbackMeta
  * Values of the inbound callback's HTTP headers the client declared in `callbackHeaders`.
  * @property {string|null} [eventId] the acquirer's event id header (Razorpay: X-Razorpay-Event-Id)
@@ -2115,6 +2163,17 @@ class IGatewayClient {
 	}
 
 	/* ------------------------------------------------- optional, with defaults */
+
+	/**
+	 * The credentials each merchant supplies for its own account with this acquirer (spec §8;
+	 * stored per merchant in merchant_gateway_credentials). Default: none. Razorpay declares
+	 * keyId (public, pattern ^rzp_(test|live)_[A-Za-z0-9]+$; live ids are still refused by
+	 * resolveRazorpaySettings unless RAZORPAY_ALLOW_LIVE), keySecret and webhookSecret (secret).
+	 * @returns {CredentialField[]}
+	 */
+	static get credentialFields() {
+		return [];
+	}
 
 	/**
 	 * Whether the client has what it needs to make calls (credentials). A client that is not

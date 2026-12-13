@@ -16,6 +16,9 @@ process.env.WEBHOOK_RETRY_BASE_MS = '50';
 process.env.WEBHOOK_TIMEOUT_MS = '1000';
 process.env.PAYMENT_PENDING_POLL_MS = '50';
 process.env.GATEWAY_CALLBACK_SECRET = 'gwsec_test_0123456789abcdef0123456789';
+// Master key of the encrypted merchant gateway credentials (32 bytes, base64). Fixed and public:
+// it only ever encrypts throwaway test credentials.
+process.env.GATEWAY_CREDENTIALS_KEY = 'cGF5Zmxvdy10ZXN0LWdhdGV3YXktY3JlZHMta2V5MDE=';
 
 // Tests never talk to Razorpay. The keys the owner puts in .env must not leak into the suite:
 // an empty value counts as "set", so dotenv leaves them empty and the registered Razorpay client

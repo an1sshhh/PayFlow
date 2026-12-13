@@ -239,4 +239,43 @@ if (isProd) {
 	}
 }
 
+/* ------------------------------------------------- gateway credentials master key */
+
+const GATEWAY_KEY_BYTES = 32;
+const GENERATE_GATEWAY_KEY = `node -e "console.log(require('crypto').randomBytes(${GATEWAY_KEY_BYTES}).toString('base64'))"`;
+
+/**
+ * GATEWAY_CREDENTIALS_KEY: the AES-256-GCM master key that encrypts each merchant's acquirer
+ * credentials at rest (src/shared/utils/secretBox.js). Required in every environment: without it
+ * no merchant can use a gateway, so the API refuses to start rather than boot half-working.
+ * The error names the setting, never its value.
+ * @returns {Buffer} 32 bytes
+ */
+function gatewayCredentialsKey() {
+	const value = (process.env.GATEWAY_CREDENTIALS_KEY ?? '').trim();
+	if (value === '') {
+		throw new Error(
+			"PayFlow refuses to start: GATEWAY_CREDENTIALS_KEY is not set. It encrypts the merchants' gateway " +
+				`credentials. Generate one with: ${GENERATE_GATEWAY_KEY}`
+		);
+	}
+	const key = Buffer.from(value, 'base64');
+	// Buffer.from ignores characters outside the alphabet: re-encoding proves the value was base64.
+	if (key.length !== GATEWAY_KEY_BYTES || key.toString('base64') !== value) {
+		throw new Error(
+			`PayFlow refuses to start: GATEWAY_CREDENTIALS_KEY must be ${GATEWAY_KEY_BYTES} bytes, base64 encoded. ` +
+				`Generate one with: ${GENERATE_GATEWAY_KEY}`
+		);
+	}
+	return key;
+}
+
+// The key is not enumerable: serializing or logging the config never carries it.
+config.gatewayCredentials = Object.defineProperty({}, 'key', {
+	value: gatewayCredentialsKey(),
+	enumerable: false,
+	writable: false,
+	configurable: false,
+});
+
 module.exports = config;

@@ -15,6 +15,7 @@ const ID_PREFIX = Object.freeze({
 	gateway: 'gw',
 	gatewayMetric: 'gwm',
 	gatewayDowntime: 'gwd',
+	merchantGatewayCredential: 'mgc',
 	routingRule: 'rule',
 	payment: 'pay',
 	paymentAttempt: 'att',

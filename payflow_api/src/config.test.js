@@ -32,10 +32,15 @@ process.stdout.write(JSON.stringify({ environment: c.environment, isProd: c.isPr
 	return { status: result.status, stdout: result.stdout, stderr: result.stderr, config };
 }
 
+// The gateway credentials master key is required in every environment.
+const GATEWAY_KEY = crypto.randomBytes(32).toString('base64');
+const withKey = (env) => ({ GATEWAY_CREDENTIALS_KEY: GATEWAY_KEY, ...env });
+
 const strongSecrets = () => ({
 	JWT_ACCESS_SECRET: strong(),
 	JWT_REFRESH_SECRET: strong(),
 	CHECKOUT_TOKEN_SECRET: strong(),
+	GATEWAY_CREDENTIALS_KEY: GATEWAY_KEY,
 });
 
 describe('config', () => {
@@ -98,11 +103,47 @@ describe('config', () => {
 	});
 
 	it('development and test keep their defaults only when asked for explicitly', () => {
-		expect(loadConfig({ NODE_ENV: 'development' }).config).toEqual({
+		expect(loadConfig(withKey({ NODE_ENV: 'development' })).config).toEqual({
 			environment: 'development',
 			isProd: false,
 			allowInsecureTargets: true,
 		});
-		expect(loadConfig({ NODE_ENV: 'test' }).config).toMatchObject({ isProd: false });
+		expect(loadConfig(withKey({ NODE_ENV: 'test' })).config).toMatchObject({ isProd: false });
+	});
+
+	it('config throws when GATEWAY_CREDENTIALS_KEY is missing or 31 bytes', () => {
+		const generate = "node -e \"console.log(require('crypto').randomBytes(32).toString('base64'))\"";
+		for (const environment of ['development', 'test', 'production']) {
+			const base = environment === 'production' ? strongSecrets() : {};
+			const missing = loadConfig({ ...base, NODE_ENV: environment, GATEWAY_CREDENTIALS_KEY: '' });
+			expect(missing.status).not.toBe(0);
+			expect(missing.stderr).toContain('GATEWAY_CREDENTIALS_KEY is not set');
+			expect(missing.stderr).toContain(generate);
+		}
+
+		const short = crypto.randomBytes(31).toString('base64');
+		const tooShort = loadConfig({ NODE_ENV: 'development', GATEWAY_CREDENTIALS_KEY: short });
+		expect(tooShort.status).not.toBe(0);
+		expect(tooShort.stderr).toContain('GATEWAY_CREDENTIALS_KEY must be 32 bytes, base64 encoded');
+		expect(tooShort.stderr).not.toContain(short);
+
+		const long = crypto.randomBytes(33).toString('base64');
+		expect(loadConfig({ NODE_ENV: 'development', GATEWAY_CREDENTIALS_KEY: long }).status).not.toBe(0);
+		const notBase64 = 'k'.repeat(43) + '!';
+		const garbage = loadConfig({ NODE_ENV: 'development', GATEWAY_CREDENTIALS_KEY: notBase64 });
+		expect(garbage.status).not.toBe(0);
+		expect(garbage.stderr).not.toContain(notBase64);
+	});
+
+	it('loads a valid GATEWAY_CREDENTIALS_KEY as a 32-byte buffer', () => {
+		const script = `const c = require(${JSON.stringify(CONFIG_PATH)});
+process.stdout.write(String(Buffer.isBuffer(c.gatewayCredentials.key) && c.gatewayCredentials.key.equals(Buffer.from(process.env.GATEWAY_CREDENTIALS_KEY, 'base64'))));`;
+		const result = spawnSync(process.execPath, ['-e', script], {
+			cwd: NO_DOTENV_CWD,
+			env: { PATH: process.env.PATH, NODE_ENV: 'development', GATEWAY_CREDENTIALS_KEY: ` ${GATEWAY_KEY} ` },
+			encoding: 'utf8',
+		});
+		expect(result.status).toBe(0);
+		expect(result.stdout).toBe('true');
 	});
 });

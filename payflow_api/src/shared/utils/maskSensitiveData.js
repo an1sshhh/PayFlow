@@ -30,6 +30,9 @@ const SENSITIVE_KEYS = new Set([
 	'key_secret',
 	'webhooksecret',
 	'webhook_secret',
+	// master key of the encrypted merchant gateway credentials (`secret` above covers their box)
+	'gateway_credentials_key',
+	'gatewaycredentialskey',
 ]);
 
 // Keys that are shown partially: enough to recognise the value, not enough to use it.

@@ -14,6 +14,7 @@ module.exports = {
 	LedgerTransaction: require('./ledgerTransaction.js'),
 	Lock: require('./lock.js'),
 	Merchant: require('./merchant.js'),
+	MerchantGatewayCredential: require('./merchantGatewayCredential.js'),
 	MerchantSettings: require('./merchantSettings.js'),
 	Payment: require('./payment.js'),
 	PaymentAttempt: require('./paymentAttempt.js'),

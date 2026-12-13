@@ -58,6 +58,19 @@
  */
 
 /**
+ * @typedef {object} CredentialField
+ * One credential a merchant's account needs for this acquirer. The staff panel builds its form from
+ * these; public values are stored and shown in plain text, secret ones are encrypted and only
+ * their last 4 characters are ever shown.
+ * @property {string} key        field name, e.g. 'keyId'
+ * @property {string} label      shown in the panel, e.g. 'Key ID'
+ * @property {boolean} secret    true = encrypted at rest, never returned by any API
+ * @property {boolean} required
+ * @property {string} [pattern]  regular expression source the value must match
+ * @property {string} [help]     one line of guidance shown under the input
+ */
+
+/**
  * @typedef {object} CallbackMeta
  * Values of the inbound callback's HTTP headers the client declared in `callbackHeaders`.
  * @property {string|null} [eventId] the acquirer's event id header (Razorpay: X-Razorpay-Event-Id)
@@ -287,6 +300,15 @@ class IGatewayClient {
 	}
 
 	/* ------------------------------------------------- optional, with defaults */
+
+	/**
+	 * The credentials each merchant supplies for its own account with this acquirer (spec §8;
+	 * stored per merchant in merchant_gateway_credentials). Default: none.
+	 * @returns {CredentialField[]}
+	 */
+	static get credentialFields() {
+		return [];
+	}
 
 	/**
 	 * Whether the client has what it needs to make calls (credentials). A client that is not

@@ -11,6 +11,7 @@ const { newId } = require('../../../../shared/utils/ids.js');
 const { GatewayCallbackTypes } = require('../../../../types/webhookTypes.js');
 const { callGateway } = require('../../gatewayCall.js');
 const { GatewayFactory } = require('../GatewayFactory.js');
+const IGatewayClient = require('../IGatewayClient.js');
 
 /**
  * Unit tests of the Razorpay client: every mapping, both signatures, error classification,
@@ -56,6 +57,23 @@ describe('razorpay settings', () => {
 		});
 		expect(JSON.stringify(shown)).not.toContain(MOCK_CREDENTIALS.keySecret);
 		expect(JSON.stringify(shown)).not.toContain(MOCK_CREDENTIALS.keyId);
+	});
+
+	it('declares its credential fields: a public key id and two secrets (IGatewayClient default: none)', () => {
+		expect(IGatewayClient.credentialFields).toEqual([]);
+		const fields = RazorpayClient.credentialFields;
+		expect(fields.map(({ key, label, secret, required }) => ({ key, label, secret, required }))).toEqual([
+			{ key: 'keyId', label: 'Key ID', secret: false, required: true },
+			{ key: 'keySecret', label: 'Key secret', secret: true, required: true },
+			{ key: 'webhookSecret', label: 'Webhook secret', secret: true, required: true },
+		]);
+		const keyIdPattern = new RegExp(fields[0].pattern);
+		expect(fields[0].pattern).toBe('^rzp_(test|live)_[A-Za-z0-9]+$');
+		expect(keyIdPattern.test('rzp_test_Abc123')).toBe(true);
+		expect(keyIdPattern.test('rzp_live_Abc123')).toBe(true);
+		expect(keyIdPattern.test('pk_test_Abc123')).toBe(false);
+		expect(Object.isFrozen(fields)).toBe(true);
+		expect(JSON.parse(JSON.stringify(fields))).toEqual(fields);
 	});
 
 	it('refuses live keys and live mode unless explicitly allowed', () => {
