@@ -47,8 +47,10 @@ function normalizeError(error) {
  * are logged at warn like any other handled error, not as UNHANDLED_ERROR.
  *  - GATEWAY_NOT_CONFIGURED: no acquirer has credentials (Razorpay keys not set) - an operator
  *    task, not a crash.
+ *  - GATEWAY_UNAVAILABLE: the acquirer could not be reached to verify a merchant's credentials
+ *    (nothing was saved; the caller tries again).
  */
-const EXPECTED_SERVER_ERROR_CODES = new Set([ErrorCodes.GATEWAY_NOT_CONFIGURED]);
+const EXPECTED_SERVER_ERROR_CODES = new Set([ErrorCodes.GATEWAY_NOT_CONFIGURED, ErrorCodes.GATEWAY_UNAVAILABLE]);
 
 /** @returns {boolean} true when an ApiError is a deliberate answer (4xx, or a 5xx listed above) */
 function isExpectedApiError(apiError) {

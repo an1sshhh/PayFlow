@@ -406,21 +406,21 @@ Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ 
 | 400 (checkout page) | `CHECKOUT_SIGNATURE_INVALID`, `CHECKOUT_MISMATCH` (rendered as HTML pages, section 13.18) |
 | 401 | `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` (login, and every wrong merchant API credential), `WEBHOOK_SIGNATURE_INVALID`, `CHECKOUT_TOKEN_INVALID` (checkout page) |
 | 403 | `FORBIDDEN`, `USER_DISABLED`, `MERCHANT_SUSPENDED` |
-| 404 | `NOT_FOUND` (any resource; `details: { resource, id }`), `ROUTE_NOT_FOUND`, `GATEWAY_NOT_FOUND`, `MERCHANT_NOT_FOUND` |
+| 404 | `NOT_FOUND` (any resource; `details: { resource, id }`), `ROUTE_NOT_FOUND`, `GATEWAY_NOT_FOUND`, `MERCHANT_NOT_FOUND`, `GATEWAY_CREDENTIALS_NOT_FOUND` (no stored credentials for the merchant and gateway) |
 | 409 | `CONFLICT`, `CONCURRENT_MODIFICATION`, `RESOURCE_LOCKED`, `IDEMPOTENCY_IN_PROGRESS`, `EMAIL_ALREADY_EXISTS`, `LAST_SUPER_ADMIN`, `INVALID_PAYMENT_STATE`, `REFUND_NOT_ALLOWED`, `WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `RECONCILIATION_IN_PROGRESS`, `JOB_NOT_RETRYABLE` |
 | 413 | `PAYLOAD_TOO_LARGE` |
-| 422 | `UNPROCESSABLE`, `IDEMPOTENCY_KEY_REUSED`, `AMOUNT_OUT_OF_RANGE`, `CAPTURE_AMOUNT_INVALID`, `REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `INVALID_ROUTING_RULE`, `WEBHOOK_ENDPOINT_LIMIT_REACHED`, `NOTHING_TO_SETTLE`, `LEDGER_CURRENCY_MISMATCH` |
+| 422 | `UNPROCESSABLE`, `IDEMPOTENCY_KEY_REUSED`, `AMOUNT_OUT_OF_RANGE`, `CAPTURE_AMOUNT_INVALID`, `REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `INVALID_ROUTING_RULE`, `WEBHOOK_ENDPOINT_LIMIT_REACHED`, `NOTHING_TO_SETTLE`, `LEDGER_CURRENCY_MISMATCH`, `GATEWAY_CREDENTIALS_REJECTED` (the gateway refused a merchant's keys; nothing saved) |
 | 429 | `RATE_LIMITED` (header `Retry-After`) |
 | 500 | `INTERNAL_ERROR`, `LEDGER_UNBALANCED` |
 | 501 | `NOT_IMPLEMENTED` |
 | 502 | `GATEWAY_ERROR` |
-| 503 | `SERVICE_UNAVAILABLE`, `NO_GATEWAY_AVAILABLE`, `GATEWAY_NOT_CONFIGURED` (no acquirer has credentials: create payment, checkout page) |
+| 503 | `SERVICE_UNAVAILABLE`, `NO_GATEWAY_AVAILABLE`, `GATEWAY_NOT_CONFIGURED` (no acquirer has credentials: create payment, checkout page), `GATEWAY_UNAVAILABLE` (the gateway could not be reached to verify a merchant's credentials; nothing saved) |
 
 A **declined or failed payment is not an HTTP error**: `POST /payments` answers `201` with `data.status = "FAILED"` and `data.failure` (section 8.2). HTTP errors are for requests that could not be processed.
 
 The error handler also maps: malformed JSON -> `400 BAD_REQUEST`; body over `100kb` -> `413 PAYLOAD_TOO_LARGE`; Mongoose `CastError` -> `400 VALIDATION_ERROR`; an untranslated duplicate key -> `409 CONFLICT`; anything unknown -> `500 INTERNAL_ERROR` with the message `Internal Server Error` (the real error is logged with the request id, never sent).
 
-Logging of errors the handler answers: an expected `ApiError` - any 4xx, and the deliberate 5xx `503 GATEWAY_NOT_CONFIGURED` - is logged as step `REQUEST_REJECTED` (4xx at `info`, the expected 5xx at `warn`; code, message and details, no stack). Every other 5xx `ApiError` and every unknown error is logged at `error` as `UNHANDLED_ERROR` with the stack.
+Logging of errors the handler answers: an expected `ApiError` - any 4xx, and the deliberate 5xx `503 GATEWAY_NOT_CONFIGURED` and `503 GATEWAY_UNAVAILABLE` - is logged as step `REQUEST_REJECTED` (4xx at `info`, the expected 5xx at `warn`; code, message and details, no stack). Every other 5xx `ApiError` and every unknown error is logged at `error` as `UNHANDLED_ERROR` with the stack.
 
 ### 4.9 Rate limiting, CORS, security headers
 
@@ -681,8 +681,8 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/activityActions.js`
 
-- `ActivityActions` (`AUTH_REGISTERED` and `API_KEY_CREATED` / `API_KEY_ROTATED` / `API_KEY_REVOKED` are no longer written; they stay so that the activity-log `action` filter still accepts entries recorded before self-service sign-up and `/core/api-keys` were removed): `AUTH_REGISTERED`=`"auth.registered"`, `AUTH_LOGIN`=`"auth.login"`, `AUTH_LOGIN_FAILED`=`"auth.login_failed"`, `AUTH_LOGOUT`=`"auth.logout"`, `AUTH_PASSWORD_CHANGED`=`"auth.password_changed"`, `MERCHANT_CREATED`=`"merchant.created"`, `MERCHANT_UPDATED`=`"merchant.updated"`, `MERCHANT_STATUS_CHANGED`=`"merchant.status_changed"`, `MERCHANT_SETTINGS_UPDATED`=`"merchant.settings_updated"`, `MERCHANT_CREDENTIALS_REGENERATED`=`"merchant.credentials_regenerated"`, `USER_CREATED`=`"user.created"`, `USER_UPDATED`=`"user.updated"`, `USER_DISABLED`=`"user.disabled"`, `USER_DELETED`=`"user.deleted"`, `API_KEY_CREATED`=`"api_key.created"`, `API_KEY_ROTATED`=`"api_key.rotated"`, `API_KEY_REVOKED`=`"api_key.revoked"`, `GATEWAY_UPDATED`=`"gateway.updated"`, `GATEWAY_TRANSACTIONS_SYNCED`=`"gateway.transactions_synced"`, `GATEWAY_CIRCUIT_RESET`=`"gateway.circuit_reset"`, `GATEWAY_HEALTH_CHECKED`=`"gateway.health_checked"`, `ROUTING_RULE_CREATED`=`"routing_rule.created"`, `ROUTING_RULE_UPDATED`=`"routing_rule.updated"`, `ROUTING_RULE_DELETED`=`"routing_rule.deleted"`, `PAYMENT_CREATED`=`"payment.created"`, `PAYMENT_CAPTURED`=`"payment.captured"`, `PAYMENT_CANCELLED`=`"payment.cancelled"`, `PAYMENT_SYNCED`=`"payment.synced"`, `REFUND_CREATED`=`"refund.created"`, `WEBHOOK_ENDPOINT_CREATED`=`"webhook_endpoint.created"`, `WEBHOOK_ENDPOINT_UPDATED`=`"webhook_endpoint.updated"`, `WEBHOOK_ENDPOINT_DELETED`=`"webhook_endpoint.deleted"`, `WEBHOOK_ENDPOINT_SECRET_ROTATED`=`"webhook_endpoint.secret_rotated"`, `WEBHOOK_DELIVERY_REPLAYED`=`"webhook_delivery.replayed"`, `WEBHOOK_TEST_SENT`=`"webhook_endpoint.test_sent"`, `SETTLEMENT_GENERATED`=`"settlement.generated"`, `RECONCILIATION_STARTED`=`"reconciliation.started"`, `DISCREPANCY_UPDATED`=`"discrepancy.updated"`, `DISCREPANCY_INJECTED`=`"discrepancy.injected"`
-- `ActivityResourceTypes`: `USER`=`"User"`, `MERCHANT`=`"Merchant"`, `MERCHANT_SETTINGS`=`"MerchantSettings"`, `API_KEY`=`"ApiKey"`, `GATEWAY`=`"Gateway"`, `ROUTING_RULE`=`"RoutingRule"`, `PAYMENT`=`"Payment"`, `REFUND`=`"Refund"`, `WEBHOOK_ENDPOINT`=`"WebhookEndpoint"`, `WEBHOOK_DELIVERY`=`"WebhookDelivery"`, `SETTLEMENT`=`"Settlement"`, `RECONCILIATION_REPORT`=`"ReconciliationReport"`, `DISCREPANCY`=`"Discrepancy"`
+- `ActivityActions` (`AUTH_REGISTERED` and `API_KEY_CREATED` / `API_KEY_ROTATED` / `API_KEY_REVOKED` are no longer written; they stay so that the activity-log `action` filter still accepts entries recorded before self-service sign-up and `/core/api-keys` were removed): `AUTH_REGISTERED`=`"auth.registered"`, `AUTH_LOGIN`=`"auth.login"`, `AUTH_LOGIN_FAILED`=`"auth.login_failed"`, `AUTH_LOGOUT`=`"auth.logout"`, `AUTH_PASSWORD_CHANGED`=`"auth.password_changed"`, `MERCHANT_CREATED`=`"merchant.created"`, `MERCHANT_UPDATED`=`"merchant.updated"`, `MERCHANT_STATUS_CHANGED`=`"merchant.status_changed"`, `MERCHANT_SETTINGS_UPDATED`=`"merchant.settings_updated"`, `MERCHANT_CREDENTIALS_REGENERATED`=`"merchant.credentials_regenerated"`, `MERCHANT_GATEWAY_CREDENTIALS_UPDATED`=`"merchant.gateway_credentials_updated"`, `MERCHANT_GATEWAY_CREDENTIALS_STATUS_CHANGED`=`"merchant.gateway_credentials_status_changed"`, `MERCHANT_GATEWAY_CREDENTIALS_REMOVED`=`"merchant.gateway_credentials_removed"`, `USER_CREATED`=`"user.created"`, `USER_UPDATED`=`"user.updated"`, `USER_DISABLED`=`"user.disabled"`, `USER_DELETED`=`"user.deleted"`, `API_KEY_CREATED`=`"api_key.created"`, `API_KEY_ROTATED`=`"api_key.rotated"`, `API_KEY_REVOKED`=`"api_key.revoked"`, `GATEWAY_UPDATED`=`"gateway.updated"`, `GATEWAY_TRANSACTIONS_SYNCED`=`"gateway.transactions_synced"`, `GATEWAY_CIRCUIT_RESET`=`"gateway.circuit_reset"`, `GATEWAY_HEALTH_CHECKED`=`"gateway.health_checked"`, `ROUTING_RULE_CREATED`=`"routing_rule.created"`, `ROUTING_RULE_UPDATED`=`"routing_rule.updated"`, `ROUTING_RULE_DELETED`=`"routing_rule.deleted"`, `PAYMENT_CREATED`=`"payment.created"`, `PAYMENT_CAPTURED`=`"payment.captured"`, `PAYMENT_CANCELLED`=`"payment.cancelled"`, `PAYMENT_SYNCED`=`"payment.synced"`, `REFUND_CREATED`=`"refund.created"`, `WEBHOOK_ENDPOINT_CREATED`=`"webhook_endpoint.created"`, `WEBHOOK_ENDPOINT_UPDATED`=`"webhook_endpoint.updated"`, `WEBHOOK_ENDPOINT_DELETED`=`"webhook_endpoint.deleted"`, `WEBHOOK_ENDPOINT_SECRET_ROTATED`=`"webhook_endpoint.secret_rotated"`, `WEBHOOK_DELIVERY_REPLAYED`=`"webhook_delivery.replayed"`, `WEBHOOK_TEST_SENT`=`"webhook_endpoint.test_sent"`, `SETTLEMENT_GENERATED`=`"settlement.generated"`, `RECONCILIATION_STARTED`=`"reconciliation.started"`, `DISCREPANCY_UPDATED`=`"discrepancy.updated"`, `DISCREPANCY_INJECTED`=`"discrepancy.injected"`
+- `ActivityResourceTypes`: `USER`=`"User"`, `MERCHANT`=`"Merchant"`, `MERCHANT_SETTINGS`=`"MerchantSettings"`, `MERCHANT_GATEWAY_CREDENTIAL`=`"MerchantGatewayCredential"`, `API_KEY`=`"ApiKey"`, `GATEWAY`=`"Gateway"`, `ROUTING_RULE`=`"RoutingRule"`, `PAYMENT`=`"Payment"`, `REFUND`=`"Refund"`, `WEBHOOK_ENDPOINT`=`"WebhookEndpoint"`, `WEBHOOK_DELIVERY`=`"WebhookDelivery"`, `SETTLEMENT`=`"Settlement"`, `RECONCILIATION_REPORT`=`"ReconciliationReport"`, `DISCREPANCY`=`"Discrepancy"`
 
 #### `src/types/stepStatus.js`
 
@@ -691,7 +691,7 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/errorCodes.js`
 
-- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `RECONCILIATION_IN_PROGRESS` `JOB_NOT_RETRYABLE` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
+- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `GATEWAY_CREDENTIALS_NOT_FOUND` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `RECONCILIATION_IN_PROGRESS` `JOB_NOT_RETRYABLE` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `GATEWAY_CREDENTIALS_REJECTED` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `GATEWAY_UNAVAILABLE` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
 
 `ledgerAccountCode` and `ledgerIdempotencyKey` are builders (functions), section 12.3. `PaymentFailureCode` = every `GatewayErrorCode` plus `NO_GATEWAY_AVAILABLE`, `ALL_GATEWAYS_FAILED`, `PENDING_EXPIRED`.
 
@@ -1178,9 +1178,9 @@ Timestamps: `createdAt`, `updatedAt`.
 | `_id` | string |  | `generated id` |  |
 | `merchantId` | string | yes |  |  |
 | `gatewayCode` | string | yes |  | lowercased; trimmed |
-| `status` | string |  | `"ACTIVE"` | `GatewayCredentialStatus` |
+| `status` | string |  | `"ACTIVE"` | `GatewayCredentialStatus` (Mongoose `enum`: `ACTIVE`, `DISABLED`) |
 | `publicValues` | mixed |  | `{}` | the non-secret fields of the client's `credentialFields` (Razorpay: `{ keyId }`) |
-| `secret` | object | yes |  | **never returned** (`select: false`, dropped by `toJSON`): `secretBox.seal()` of the JSON of the secret fields, AAD `` `${merchantId}\|${gatewayCode}` `` |
+| `secret` | object | yes |  | **never returned** (`select: false`, dropped by `toJSON`): `secretBox.seal()` of the JSON of the secret fields, AAD `credentialAad(merchantId, gatewayCode)` = `` `${merchantId}\|${gatewayCode}` `` (code trimmed, lower case; every seal and open uses this helper) |
 | `secret.v` | number | yes |  | box / master key version (`1`) |
 | `secret.iv` | string | yes |  | base64, 12 bytes |
 | `secret.tag` | string | yes |  | base64, 16 bytes (GCM tag) |
@@ -2140,6 +2140,21 @@ class IGatewayClient {
 	}
 
 	/**
+	 * Proves that a merchant's credentials authenticate, with one cheap authenticated READ call
+	 * made with THOSE credentials (not the client's own). Called by the gateway credentials API
+	 * before anything is saved. Never throws for acquirer-level problems. Razorpay:
+	 * GET /payments?count=1, not retried; 401 / 403 -> REJECTED; network error, timeout, 429,
+	 * any other non-2xx -> UNREACHABLE.
+	 * @param {string} reqId request id for logging
+	 * @param {Record<string, string>} credentials every field of `credentialFields` (public and secret)
+	 * @returns {Promise<{ ok: true } | { ok: false, reason: 'REJECTED'|'UNREACHABLE', message: string }>}
+	 *          message never contains a secret
+	 */
+	async verifyCredentials(reqId, credentials) {
+		throw new Error('Method "verifyCredentials()" must be implemented.');
+	}
+
+	/**
 	 * Verifies the signature of an inbound callback.
 	 * @param {string} rawBody exact bytes received
 	 * @param {string|undefined|null} signatureHeader value of the X-Gateway-Signature header
@@ -2172,6 +2187,17 @@ class IGatewayClient {
 	 * @returns {CredentialField[]}
 	 */
 	static get credentialFields() {
+		return [];
+	}
+
+	/**
+	 * Acquirer rules on a merchant's credential values beyond each field's `required` / `pattern`
+	 * (answered 400 VALIDATION_ERROR). Default: none. Razorpay refuses a `rzp_live_` key id unless
+	 * RAZORPAY_ALLOW_LIVE=true.
+	 * @param {Record<string, string>} values
+	 * @returns {{ path: string, message: string }[]} empty when acceptable; no message holds a value
+	 */
+	static checkCredentials(values) {
 		return [];
 	}
 
@@ -2944,6 +2970,10 @@ AuthSession:
 | `PATCH /core/merchants/:merchantId/settings` | STAFF, `scopeToMerchantParam` | partial MerchantSettings (below) | -> MerchantSettings | `404`, `422 UNPROCESSABLE` (inconsistent values) |
 | `GET /core/merchants/:merchantId/credentials` | STAFF, `scopeToMerchantParam` | - | -> `{ mid, prefix, last4, createdAt, lastUsedAt }` (never the secret; `null`s when no active secret) | `404 MERCHANT_NOT_FOUND` |
 | `POST /core/merchants/:merchantId/credentials/regenerate` | STAFF, `scopeToMerchantParam` | - | `200` -> `{ mid, secret, prefix, last4, createdAt }` | `404 MERCHANT_NOT_FOUND` |
+| `GET /core/merchants/:merchantId/gateway-credentials` | STAFF, `scopeToMerchantParam` | - | -> GatewayCredentialEntry[] (one per registered gateway, below) | `404 MERCHANT_NOT_FOUND` |
+| `PUT /core/merchants/:merchantId/gateway-credentials/:gatewayCode` | STAFF, `scopeToMerchantParam` | the gateway's fields; Razorpay `{ keyId, keySecret?, webhookSecret? }` (secrets optional on replace) | -> GatewayCredentialEntry | `400 VALIDATION_ERROR`, `404 MERCHANT_NOT_FOUND` / `GATEWAY_NOT_FOUND`, `422 GATEWAY_CREDENTIALS_REJECTED`, `422 UNPROCESSABLE` (gateway takes no credentials), `503 GATEWAY_UNAVAILABLE` |
+| `PATCH /core/merchants/:merchantId/gateway-credentials/:gatewayCode` | STAFF, `scopeToMerchantParam` | `{ status }` - `ACTIVE` or `DISABLED` | -> GatewayCredentialEntry | `400`, `404 MERCHANT_NOT_FOUND` / `GATEWAY_NOT_FOUND` / `GATEWAY_CREDENTIALS_NOT_FOUND` |
+| `DELETE /core/merchants/:merchantId/gateway-credentials/:gatewayCode` | STAFF, `scopeToMerchantParam` | - | -> GatewayCredentialEntry (`status: NOT_CONFIGURED`) | `404` as PATCH |
 
 Settings body (every field optional; nested objects are merged field by field): `{ defaultCurrency, captureMode, routing: { defaultStrategy, weights: { successRate, cost, latency, priority }, enabledGateways: string[], fallbackEnabled, maxAttempts (1-3) }, limits: { minAmount, maxAmount }, pricing: { platformFeeBps, platformFeeFixed } }`. `pricing` may be changed by an admin only (`403` otherwise). Weights are integers 0-100 with a sum > 0. `enabledGateways` must be existing gateway codes (`[]` = all). `limits.minAmount <= limits.maxAmount`. Suspending a merchant makes its merchant API calls and users fail authentication at once (`403 MERCHANT_SUSPENDED`).
 
@@ -2952,6 +2982,14 @@ Settings body (every field optional; nested objects are merged field by field): 
 **One active secret per merchant.** Regenerate revokes the active secret (`status: REVOKED`, `revokedAt`, `revokedBy`) and creates the new one in the same transaction (no grace period: the old secret fails with `401 INVALID_CREDENTIALS` from the next request on) and records `merchant.credentials_regenerated` (`changes` = old / new prefix and last 4; never the secret). The unique partial index on `api_keys` (`merchantId` where `status: ACTIVE`) makes the database refuse a second active key: concurrent regenerations serialise (the loser's transaction re-runs and revokes the winner's key), so exactly one of the returned secrets works afterwards.
 
 `/core/api-keys` was removed (`404 ROUTE_NOT_FOUND`); merchant users see their MID, never the secret.
+
+**Gateway credentials** (spec §8; service `src/modules/merchant/gatewayCredentials.js`). Each merchant brings its own acquirer account; there is no platform default and no fallback. Staff only (merchant users get `403`). One record per (merchant, gateway) in `merchant_gateway_credentials`.
+
+- **GatewayCredentialEntry**: `{ gatewayCode, gatewayName, fields, status, values, verifiedAt, updatedAt, updatedBy, webhookUrl }`. `fields` is the client's `credentialFields` (`[{ key, label, secret, required, pattern?, help? }]`). `status` is `NOT_CONFIGURED` (no record), `ACTIVE` or `DISABLED`. `values`: public fields in plain text (`null` when not configured), secret fields as `{ set, last4 }` (`{ set: false, last4: null }` when not configured). `webhookUrl` = `` `${PUBLIC_BASE_URL}/webhooks/${gatewayCode}/${merchantId}` ``. A secret value is never in a response, an error, a log line or an activity entry.
+- **PUT** creates or replaces. Values are checked against each field's `required` / `pattern` and the client's `checkCredentials()` (`400 VALIDATION_ERROR`; messages never repeat a value; unknown fields refused). On replace, an omitted secret field keeps its stored value. The resulting keys are then verified with the gateway (`verifyCredentials()`; Razorpay `GET /v1/payments?count=1`): rejected -> `422 GATEWAY_CREDENTIALS_REJECTED`, unreachable -> `503 GATEWAY_UNAVAILABLE`, and nothing is saved in either case. `verifiedAt` = the time of that verification. **Status on PUT**: a new record starts `ACTIVE`; an existing record keeps its status, so a `DISABLED` record stays `DISABLED` after a successful PUT - only PATCH changes the status. Activity `merchant.gateway_credentials_updated`, `metadata: { gatewayCode, changedFields }` (names of the fields whose value changed, never values).
+- **PATCH** `{ status }`: no re-verification on `ACTIVE`. Activity `merchant.gateway_credentials_status_changed` (only when the status changes), `changes: { before: { status }, after: { status } }`, `metadata: { gatewayCode, changedFields: ['status'] }`.
+- **DELETE**: removes the record. Activity `merchant.gateway_credentials_removed`, `metadata: { gatewayCode, changedFields }` (the fields that were stored).
+- **Internal service API** (not reachable over HTTP): `saveGatewayCredentials(merchantId, gatewayCode, input, ctx, { verify = true })` - `verify: false` (seed, test factory) stores without calling the gateway, with `verifiedAt: null`, and throws under production (`config.isProd`); `loadActiveCredentials(merchantId, gatewayCode)` -> `{ publicValues, secrets, updatedAt }` or `null` (no record / `DISABLED`; throws `credentials could not be decrypted` when the box does not open); `onCredentialsChanged(listener)` -> unsubscribe, called with `{ merchantId, gatewayCode }` after every save, status change and removal in this process (Task 5C drops cached clients).
 
 ### 13.3 Users - `/core/users` (ENG-A)
 
@@ -3417,8 +3455,9 @@ describe('refunds', () => {
 | `createApiKey(merchantId, overrides)` | `{ apiKey, secret }` - inserts a merchant secret directly (one `ACTIVE` key per merchant) |
 | `createGateways(overridesByCode)` | inserts the three fixture gateway rows (raw `$set` overrides: `{ sim_alpha: { enabled: false }, sim_charlie: { 'simulator.forcedDown': true } }`); not the Razorpay row |
 | `createRazorpayGateway(set?)` | inserts the production `razorpay` row (as at boot) |
+| `createGatewayCredentials(merchantId, overrides?)` -> `{ keyId, keySecret, webhookSecret }` | stores ACTIVE Razorpay credentials through the service with `verify: false` (no gateway call); defaults to the Razorpay mock's account |
 | `registerSimulatedGateways(codes?)`, `setSimulatorSettings`, `resetSimulatorSettings`, `SIM_CALLBACK_JOB` | `tests/fixtures/simulatedGateway` - the fixture gateways and their callback job |
-| `registerRazorpayMock(clientOptions?, mockOptions?)` -> `{ mock, client }` | `tests/fixtures/razorpayMock` - a real `RazorpayClient` on the mock (`mock.customerPays(orderId)`, `mock.webhook(event, entities)`, `mock.failNext(match, 'timeout' \| 'network' \| { status, body }, { applyFirst })`, `mock.nextRefunds('pending')`, `mock.callsTo(method, path)`) |
+| `registerRazorpayMock(clientOptions?, mockOptions?)` -> `{ mock, client }` | `tests/fixtures/razorpayMock` - a real `RazorpayClient` on the mock (`mock.customerPays(orderId)`, `mock.webhook(event, entities)`, `mock.failNext(match, 'timeout' \| 'network' \| { status, body }, { applyFirst })`, `mock.nextRefunds('pending')`, `mock.callsTo(method, path)`; every recorded call carries the `keyId` of its Basic auth; `createRazorpayMock({ accounts: [{ keyId, keySecret }, ...] })` accepts several accounts, any other key pair gets `401`) |
 | `createMerchantWithTeam(overrides)` | `{ merchant, owner, developer, analyst, apiKey, apiKeySecret }` |
 | `createPayment(merchantId, overrides)` | inserts a payment document directly (default `CAPTURED`, 500000 INR, card, `sim_bravo`) - no gateway row, no ledger posting |
 | `api()` | unauthenticated supertest agent of the app |

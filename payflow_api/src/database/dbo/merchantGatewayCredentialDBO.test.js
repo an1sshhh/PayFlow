@@ -119,4 +119,16 @@ describe('merchantGatewayCredentialDBO', () => {
 		]);
 		expect(await credentialDBO.countActiveByGateway()).toEqual({ razorpay: 2, sim_alpha: 1 });
 	});
+
+	it('the model refuses a status outside GatewayCredentialStatus', async () => {
+		await expect(
+			MerchantGatewayCredential.create({
+				merchantId: 'mer_A',
+				gatewayCode: 'razorpay',
+				...credentialDoc(),
+				status: 'BOGUS',
+			})
+		).rejects.toThrow(/status/);
+		expect(await MerchantGatewayCredential.countDocuments({})).toBe(0);
+	});
 });

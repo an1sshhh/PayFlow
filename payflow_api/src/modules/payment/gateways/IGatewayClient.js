@@ -71,6 +71,20 @@
  */
 
 /**
+ * @typedef {object} CredentialIssue
+ * A value of a merchant's credentials the acquirer refuses before any call (answered
+ * 400 VALIDATION_ERROR by the gateway credentials API). The message never contains a secret.
+ * @property {string} path     the field key, e.g. 'keyId'
+ * @property {string} message
+ */
+
+/**
+ * @typedef {{ ok: true } | { ok: false, reason: 'REJECTED'|'UNREACHABLE', message: string }} CredentialVerification
+ * The answer of verifyCredentials(). REJECTED = the acquirer refused the keys (Razorpay: 401 / 403);
+ * UNREACHABLE = no usable answer (network error, timeout, 5xx, 429). `message` never contains a secret.
+ */
+
+/**
  * @typedef {object} CallbackMeta
  * Values of the inbound callback's HTTP headers the client declared in `callbackHeaders`.
  * @property {string|null} [eventId] the acquirer's event id header (Razorpay: X-Razorpay-Event-Id)
@@ -275,6 +289,19 @@ class IGatewayClient {
 	}
 
 	/**
+	 * Proves that a merchant's credentials authenticate, with one cheap authenticated READ call
+	 * made with THOSE credentials (not the client's own). Called by the gateway credentials API
+	 * before anything is saved. Never throws for acquirer-level problems.
+	 * @param {string} reqId request id for logging
+	 * @param {Record<string, string>} credentials every field of `credentialFields` (public and secret)
+	 * @returns {Promise<CredentialVerification>}
+	 */
+	// eslint-disable-next-line no-unused-vars
+	async verifyCredentials(reqId, credentials) {
+		throw new Error('Method "verifyCredentials()" must be implemented.');
+	}
+
+	/**
 	 * Verifies the signature of an inbound callback.
 	 * @param {string} rawBody exact bytes received
 	 * @param {string|undefined|null} signatureHeader value of the X-Gateway-Signature header
@@ -307,6 +334,17 @@ class IGatewayClient {
 	 * @returns {CredentialField[]}
 	 */
 	static get credentialFields() {
+		return [];
+	}
+
+	/**
+	 * Acquirer rules on a merchant's credential values beyond each field's `required` / `pattern`
+	 * (e.g. Razorpay refuses a live key id unless RAZORPAY_ALLOW_LIVE). Default: none.
+	 * @param {Record<string, string>} values the values about to be saved
+	 * @returns {CredentialIssue[]} empty when the values are acceptable
+	 */
+	// eslint-disable-next-line no-unused-vars
+	static checkCredentials(values) {
 		return [];
 	}
 

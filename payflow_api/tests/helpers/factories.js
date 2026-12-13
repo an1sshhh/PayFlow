@@ -5,6 +5,7 @@ const Merchant = require('../../src/database/models/merchant.js');
 const MerchantSettings = require('../../src/database/models/merchantSettings.js');
 const Payment = require('../../src/database/models/payment.js');
 const User = require('../../src/database/models/user.js');
+const { systemContext } = require('../../src/shared/utils/context.js');
 const { generateApiKey, hashPassword } = require('../../src/shared/utils/crypto.js');
 const { randomString } = require('../../src/shared/utils/ids.js');
 const { PaymentStatus } = require('../../src/types/paymentStatus.js');
@@ -135,6 +136,36 @@ async function createMerchantWithTeam(overrides = {}) {
 }
 
 /**
+ * Stores ACTIVE Razorpay credentials for a merchant through the gateway credentials service,
+ * without calling Razorpay (`verify: false`, as the seed does; verifiedAt stays null). Defaults:
+ * the Razorpay mock's own account (MOCK_CREDENTIALS), so a client on registerRazorpayMock()'s mock
+ * accepts them. Give each merchant its own keyId / keySecret to tell their calls apart.
+ * @param {string} merchantId
+ * @param {{ keyId?: string, keySecret?: string, webhookSecret?: string }} [overrides]
+ * @returns {Promise<{ keyId: string, keySecret: string, webhookSecret: string }>} the plain values stored
+ */
+async function createGatewayCredentials(merchantId, overrides = {}) {
+	// Loading the app registers the gateway clients the service looks the code up in.
+	require('../../src/app.js');
+	const { saveGatewayCredentials } = require('../../src/modules/merchant/gatewayCredentials.js');
+	const { MOCK_CREDENTIALS } = require('../fixtures/razorpayMock/index.js');
+	const values = {
+		keyId: overrides.keyId ?? MOCK_CREDENTIALS.keyId,
+		keySecret: overrides.keySecret ?? MOCK_CREDENTIALS.keySecret,
+		webhookSecret: overrides.webhookSecret ?? MOCK_CREDENTIALS.webhookSecret,
+	};
+	const result = await saveGatewayCredentials(
+		merchantId,
+		'razorpay',
+		{ ...values },
+		systemContext('factory', 'tests.createGatewayCredentials'),
+		{ verify: false }
+	);
+	if (!result.success) throw new Error(`createGatewayCredentials: ${result.code} ${result.message}`);
+	return values;
+}
+
+/**
  * Inserts a Payment document directly (no gateway call, no ledger posting) - for tests that need
  * a payment in a given state. Defaults: INR 5,000.00 card payment, CAPTURED on sim_bravo.
  * @param {string} merchantId
@@ -175,5 +206,6 @@ module.exports = {
 	createGateways,
 	createRazorpayGateway,
 	createMerchantWithTeam,
+	createGatewayCredentials,
 	createPayment,
 };

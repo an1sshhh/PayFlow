@@ -953,3 +953,71 @@ describe('razorpay client against the Razorpay mock', () => {
 		});
 	});
 });
+
+describe('razorpay credentials of a merchant: checkCredentials and verifyCredentials', () => {
+	const OTHER = Object.freeze({ keyId: 'rzp_test_OtherMerchant02', keySecret: 'other_merchant_key_secret_02' });
+
+	it('checkCredentials refuses a live key id unless RAZORPAY_ALLOW_LIVE (IGatewayClient default: no issue)', () => {
+		expect(IGatewayClient.checkCredentials({ keyId: 'anything' })).toEqual([]);
+		expect(RazorpayClient.checkCredentials({ ...MOCK_CREDENTIALS })).toEqual([]);
+		const issues = RazorpayClient.checkCredentials({ ...MOCK_CREDENTIALS, keyId: 'rzp_live_Abc123' });
+		expect(issues).toEqual([{ path: 'keyId', message: expect.stringMatching(/rzp_test_/) }]);
+		expect(JSON.stringify(issues)).not.toContain(MOCK_CREDENTIALS.keySecret);
+	});
+
+	it('verifyCredentials makes one GET /payments?count=1 with the given keys, even on an unconfigured client', async () => {
+		const mock = createRazorpayMock({ accounts: [{ ...MOCK_CREDENTIALS }, OTHER] });
+		const client = makeClient(mock, { keyId: '', keySecret: '' });
+		expect(client.isConfigured()).toBe(false);
+
+		expect(await client.verifyCredentials('req_test', { ...OTHER, webhookSecret: 'w' })).toEqual({ ok: true });
+		expect(await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS })).toEqual({ ok: true });
+		expect(mock.calls.map(({ method, path, query, keyId }) => ({ method, path, query, keyId }))).toEqual([
+			{ method: 'GET', path: '/payments', query: { count: '1' }, keyId: OTHER.keyId },
+			{ method: 'GET', path: '/payments', query: { count: '1' }, keyId: MOCK_CREDENTIALS.keyId },
+		]);
+	});
+
+	it('401 / 403 -> REJECTED; network error, timeout, 5xx -> UNREACHABLE; never a secret in the message', async () => {
+		const mock = createRazorpayMock();
+		const client = makeClient(mock);
+		const results = [];
+		results.push(
+			await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS, keySecret: 'wrong_secret_value_x' })
+		);
+		mock.failNext(
+			{ method: 'GET', path: '/payments' },
+			{ status: 403, body: { error: { code: 'BAD_REQUEST_ERROR' } } }
+		);
+		results.push(await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS }));
+		mock.failNext({ method: 'GET', path: '/payments' }, 'network');
+		results.push(await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS }));
+		mock.failNext({ method: 'GET', path: '/payments' }, 'timeout');
+		results.push(await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS }));
+		mock.failNext({ method: 'GET', path: '/payments' }, { status: 500, body: { error: { code: 'SERVER_ERROR' } } });
+		results.push(await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS }));
+
+		expect(results.map((result) => [result.ok, result.reason])).toEqual([
+			[false, 'REJECTED'],
+			[false, 'REJECTED'],
+			[false, 'UNREACHABLE'],
+			[false, 'UNREACHABLE'],
+			[false, 'UNREACHABLE'],
+		]);
+		for (const result of results) expect(result.message).toEqual(expect.any(String));
+		expect(JSON.stringify(results)).not.toContain('wrong_secret_value_x');
+		expect(JSON.stringify(results)).not.toContain(MOCK_CREDENTIALS.keySecret);
+		// No retries: one request per verification.
+		expect(mock.callsTo('GET', '/payments')).toHaveLength(5);
+	});
+
+	it('the mock answers 401 for an unknown key pair and records the key id of every request', async () => {
+		const mock = createRazorpayMock({ accounts: [OTHER] });
+		const own = makeClient(mock); // the default account is not among `accounts`
+		const other = makeClient(mock, { ...OTHER });
+		expect((await own.healthCheck('req_test')).healthy).toBe(false);
+		expect((await other.healthCheck('req_test')).healthy).toBe(true);
+		expect(mock.calls.map((call) => call.keyId)).toEqual([MOCK_CREDENTIALS.keyId, OTHER.keyId]);
+		expect(JSON.stringify(mock.calls)).not.toContain(OTHER.keySecret);
+	});
+});

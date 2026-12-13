@@ -1,7 +1,12 @@
 const credentials = require('./credentials.js');
+const gatewayCredentials = require('./gatewayCredentials.js');
 const service = require('./service.js');
 const ApiError = require('../../core/ApiError.js');
 const { ApiResponse } = require('../../core/ApiResponse.js');
+const {
+	validateGatewayCredentialsBody,
+	validateGatewayCredentialStatus,
+} = require('../../schema/gatewayCredentials.js');
 const {
 	validateListMerchants,
 	validateCreateMerchant,
@@ -138,6 +143,80 @@ const regenerateCredentials = async (req, res, next) => {
 	}
 };
 
+/** GET /core/merchants/:merchantId/gateway-credentials - one entry per registered gateway (staff). */
+const listGatewayCredentials = async (req, res, next) => {
+	try {
+		const result = await gatewayCredentials.listGatewayCredentials(req.params.merchantId, buildContext(req));
+		if (!result.success) throw ApiError.fromResult(result);
+
+		return ApiResponse.fromResult(res, result);
+	} catch (error) {
+		return next(error);
+	}
+};
+
+/**
+ * PUT /core/merchants/:merchantId/gateway-credentials/:gatewayCode - create or replace, verified
+ * with the gateway first (staff). Verification always runs: no request can skip it.
+ */
+const saveGatewayCredentials = async (req, res, next) => {
+	try {
+		const validation = validateGatewayCredentialsBody(req.body);
+		if (!validation.success) throw ApiError.validation(validation.message, validation.details);
+
+		const result = await gatewayCredentials.saveGatewayCredentials(
+			req.params.merchantId,
+			req.params.gatewayCode,
+			validation.data,
+			buildContext(req)
+		);
+		if (!result.success) throw ApiError.fromResult(result);
+
+		enrichLog(res, { merchantId: req.params.merchantId, gatewayCode: result.data.gatewayCode });
+		return ApiResponse.fromResult(res, result);
+	} catch (error) {
+		return next(error);
+	}
+};
+
+/** PATCH /core/merchants/:merchantId/gateway-credentials/:gatewayCode - ACTIVE / DISABLED (staff). */
+const updateGatewayCredentialStatus = async (req, res, next) => {
+	try {
+		const validation = validateGatewayCredentialStatus(req.body);
+		if (!validation.success) throw ApiError.validation(validation.message, validation.details);
+
+		const result = await gatewayCredentials.setGatewayCredentialStatus(
+			req.params.merchantId,
+			req.params.gatewayCode,
+			validation.data,
+			buildContext(req)
+		);
+		if (!result.success) throw ApiError.fromResult(result);
+
+		enrichLog(res, { merchantId: req.params.merchantId, gatewayCode: result.data.gatewayCode });
+		return ApiResponse.fromResult(res, result);
+	} catch (error) {
+		return next(error);
+	}
+};
+
+/** DELETE /core/merchants/:merchantId/gateway-credentials/:gatewayCode (staff). */
+const removeGatewayCredentials = async (req, res, next) => {
+	try {
+		const result = await gatewayCredentials.removeGatewayCredentials(
+			req.params.merchantId,
+			req.params.gatewayCode,
+			buildContext(req)
+		);
+		if (!result.success) throw ApiError.fromResult(result);
+
+		enrichLog(res, { merchantId: req.params.merchantId, gatewayCode: result.data.gatewayCode });
+		return ApiResponse.fromResult(res, result);
+	} catch (error) {
+		return next(error);
+	}
+};
+
 module.exports = {
 	listMerchants,
 	createMerchant,
@@ -148,4 +227,8 @@ module.exports = {
 	updateSettings,
 	getCredentials,
 	regenerateCredentials,
+	listGatewayCredentials,
+	saveGatewayCredentials,
+	updateGatewayCredentialStatus,
+	removeGatewayCredentials,
 };

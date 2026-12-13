@@ -1,7 +1,7 @@
 const crypto = require('crypto');
 
 const { maskSensitiveData } = require('./maskSensitiveData.js');
-const { seal, open, createSecretBox } = require('./secretBox.js');
+const { seal, open, createSecretBox, credentialAad } = require('./secretBox.js');
 const config = require('../../config.js');
 
 const DECRYPT_ERROR = 'credentials could not be decrypted';
@@ -101,12 +101,50 @@ describe('secretBox', () => {
 		expect(() => seal({ ...SECRETS })).toThrow('secretBox.seal expects a non-empty aad string');
 	});
 
+	it("createSecretBox copies the key: changing the caller's Buffer afterwards changes nothing", () => {
+		const key = crypto.randomBytes(32);
+		const original = Buffer.from(key);
+		const box = createSecretBox(key);
+		const sealedBefore = box.seal({ ...SECRETS }, AAD_A);
+		key.fill(0);
+		const sealedAfter = box.seal({ ...SECRETS }, AAD_A);
+		expect(box.open(sealedBefore, AAD_A)).toEqual(SECRETS);
+		// Still sealed with the original key, not with the zeroed Buffer.
+		expect(createSecretBox(original).open(sealedAfter, AAD_A)).toEqual(SECRETS);
+		expect(() => createSecretBox(Buffer.alloc(32)).open(sealedAfter, AAD_A)).toThrow(DECRYPT_ERROR);
+	});
+
 	it('createSecretBox refuses a key that is not 32 bytes, without echoing it', () => {
 		const shortKey = crypto.randomBytes(31);
 		const error = thrown(() => createSecretBox(shortKey));
 		expect(error.message).toBe('secretBox key must be a 32-byte Buffer');
 		expect(error.message).not.toContain(shortKey.toString('base64'));
 		expect(() => createSecretBox('a'.repeat(32))).toThrow('secretBox key must be a 32-byte Buffer');
+	});
+});
+
+describe('credentialAad', () => {
+	it('is merchantId|gatewayCode with the gateway code trimmed and in lower case', () => {
+		expect(credentialAad('mer_A', 'razorpay')).toBe('mer_A|razorpay');
+		expect(credentialAad('mer_A', ' RazorPay ')).toBe('mer_A|razorpay');
+	});
+
+	it('a box sealed under one spelling of the code opens under another', () => {
+		const box = seal({ ...SECRETS }, credentialAad('mer_A', 'RAZORPAY'));
+		expect(open(box, credentialAad('mer_A', 'razorpay'))).toEqual(SECRETS);
+		expect(() => open(box, credentialAad('mer_B', 'razorpay'))).toThrow(DECRYPT_ERROR);
+	});
+
+	it('refuses an empty merchant id or gateway code', () => {
+		for (const [merchantId, gatewayCode] of [
+			['', 'razorpay'],
+			['mer_A', ''],
+			['mer_A', '  '],
+			[undefined, 'razorpay'],
+			['mer_A', null],
+		]) {
+			expect(() => credentialAad(merchantId, gatewayCode)).toThrow(TypeError);
+		}
 	});
 });
 

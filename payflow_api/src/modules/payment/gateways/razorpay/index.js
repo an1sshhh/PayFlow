@@ -1,7 +1,8 @@
 const mapper = require('./mapper.js');
-const { resolveRazorpaySettings, describe } = require('./settings.js');
+const { resolveRazorpaySettings, describe, LIVE_KEY_PREFIX, TEST_KEY_PREFIX } = require('./settings.js');
 const signature = require('./signature.js');
 const { RazorpayTransport } = require('./transport.js');
+const config = require('../../../../config.js');
 const gatewayTransactionDBO = require('../../../../database/dbo/gatewayTransactionDBO.js');
 const { logType } = require('../../../../shared/loggers/types.js');
 const { extraLogger } = require('../../../../shared/utils/logger.js');
@@ -104,6 +105,8 @@ class RazorpayClient extends IGatewayClient {
 			: null;
 		// The secrets stay inside the settings object, which is not enumerable on the client.
 		Object.defineProperty(this, 'settings', { enumerable: false });
+		// Kept for verifyCredentials(), which talks to Razorpay with a merchant's keys.
+		Object.defineProperty(this, 'fetchImpl', { value: fetchImpl, enumerable: false });
 		// Deadline of the operation each request belongs to, keyed by the operation's log context.
 		this.deadlines = new WeakMap();
 	}
@@ -111,6 +114,25 @@ class RazorpayClient extends IGatewayClient {
 	/** @returns {import('../IGatewayClient.js').CredentialField[]} */
 	static get credentialFields() {
 		return CREDENTIAL_FIELDS;
+	}
+
+	/**
+	 * A live key id (rzp_live_...) is refused unless RAZORPAY_ALLOW_LIVE=true: PayFlow runs
+	 * Razorpay in test mode.
+	 * @param {Record<string, string>} values
+	 * @returns {import('../IGatewayClient.js').CredentialIssue[]}
+	 */
+	static checkCredentials(values) {
+		const keyId = String(values?.keyId ?? '');
+		if (keyId.startsWith(LIVE_KEY_PREFIX) && !config.razorpay.allowLive) {
+			return [
+				{
+					path: 'keyId',
+					message: `keyId must be a test key (${TEST_KEY_PREFIX}...): PayFlow runs Razorpay in test mode only`,
+				},
+			];
+		}
+		return [];
 	}
 
 	get code() {
@@ -682,6 +704,51 @@ class RazorpayClient extends IGatewayClient {
 			return { healthy: false, latencyMs: reply.latencyMs, error };
 		} catch (error) {
 			return { healthy: false, latencyMs: 0, error: error?.message ?? 'health check failed' };
+		}
+	}
+
+	/**
+	 * One authenticated read with the given keys - GET /payments?count=1, not retried - whatever
+	 * keys this client itself holds. 401 / 403 -> REJECTED; a network error, a timeout, 429 or any
+	 * other answer that is not a 2xx JSON body -> UNREACHABLE. The webhook secret cannot be checked
+	 * by an API call: it is proven by the first webhook Razorpay signs with it.
+	 * @param {string} reqId
+	 * @param {{ keyId?: string, keySecret?: string }} credentials
+	 * @returns {Promise<import('../IGatewayClient.js').CredentialVerification>}
+	 */
+	async verifyCredentials(reqId, credentials = {}) {
+		const keyId = String(credentials.keyId ?? '').trim();
+		const keySecret = String(credentials.keySecret ?? '').trim();
+		if (!keyId || !keySecret)
+			return { ok: false, reason: 'REJECTED', message: 'A key id and a key secret are required' };
+		try {
+			const transport = new RazorpayTransport({
+				baseUrl: this.settings.apiBaseUrl,
+				keyId,
+				keySecret,
+				timeoutMs: this.settings.requestTimeoutMs,
+				maxRetries: 0,
+				retryBaseMs: 0,
+				fetchImpl: this.fetchImpl,
+			});
+			const reply = await transport.request({
+				method: 'GET',
+				path: '/payments',
+				query: { count: 1 },
+				retry: false,
+				reqId,
+				logContext: { gatewayCode: this.code, operation: 'VERIFY_CREDENTIALS' },
+			});
+			if (reply.ok) return { ok: true };
+			if (reply.status === 401 || reply.status === 403) {
+				return { ok: false, reason: 'REJECTED', message: 'Razorpay rejected the key id and key secret' };
+			}
+			let message = `Razorpay answered HTTP ${reply.status}`;
+			if (reply.timedOut) message = 'Razorpay did not answer in time';
+			else if (reply.networkError) message = 'Razorpay could not be reached';
+			return { ok: false, reason: 'UNREACHABLE', message };
+		} catch {
+			return { ok: false, reason: 'UNREACHABLE', message: 'Razorpay could not be reached' };
 		}
 	}
 

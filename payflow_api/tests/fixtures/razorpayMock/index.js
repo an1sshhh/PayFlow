@@ -11,6 +11,11 @@
  *   mock.failNext({ method: 'POST', path: /\/capture$/ }, 'timeout', { applyFirst: true });
  *   const hook = mock.webhook('payment.captured', { payment });  // { rawBody, signature, eventId }
  *
+ * Accounts: by default the mock knows one Razorpay account, `credentials` (MOCK_CREDENTIALS). Pass
+ * `accounts: [{ keyId, keySecret }, ...]` to accept several (one per merchant) instead; any other
+ * key pair gets 401 "Authentication failed", as Razorpay answers. Every recorded call carries the
+ * `keyId` its Basic auth header named (never the secret).
+ *
  * Behaviour follows Razorpay's documented API: amounts in paise, `order -> payments`, capture of
  * the full authorized amount only, refunds with X-Refund-Idempotency, collections with
  * from / to / count / skip, and errors as { error: { code, description, source, step, reason } }.
@@ -60,9 +65,15 @@ const notFound = () => jsonResponse(400, errorBody('The id provided does not exi
  * @param {boolean} [options.demo] ids carry DEMO, notes.demo = 'true' on payments
  * @param {number} [options.feeBps] Razorpay fee in basis points before GST (default 200 = 2 %)
  * @param {() => number} [options.now] clock in ms (default Date.now - follows the seed's virtual clock)
+ * @param {{ keyId: string, keySecret: string }[]} [options.accounts] the key pairs accepted
+ *        (default: `[credentials]`, the single mock account)
  */
 function createRazorpayMock(options = {}) {
 	const credentials = { ...MOCK_CREDENTIALS, ...(options.credentials ?? {}) };
+	const accounts = (options.accounts ?? [credentials]).map(({ keyId, keySecret }) => ({ keyId, keySecret }));
+	const authorizations = new Set(
+		accounts.map(({ keyId, keySecret }) => `Basic ${Buffer.from(`${keyId}:${keySecret}`).toString('base64')}`)
+	);
 	const feeBps = options.feeBps ?? 200;
 	const demo = options.demo === true;
 	const now = options.now ?? (() => Date.now());
@@ -256,6 +267,15 @@ function createRazorpayMock(options = {}) {
 		return fault;
 	}
 
+	/** The key id named by a Basic auth header (null when there is none). */
+	function keyIdOf(authorization) {
+		const match = /^Basic\s+(.+)$/.exec(authorization ?? '');
+		if (!match) return null;
+		const decoded = Buffer.from(match[1], 'base64').toString('utf8');
+		const colon = decoded.indexOf(':');
+		return colon === -1 ? null : decoded.slice(0, colon);
+	}
+
 	/** fetch-compatible entry point (what RazorpayClient's transport calls). */
 	async function fetchImpl(url, init = {}) {
 		const parsed = new URL(url);
@@ -269,11 +289,11 @@ function createRazorpayMock(options = {}) {
 			path,
 			query,
 			body,
+			keyId: keyIdOf(headers.authorization),
 			headers: { ...headers, authorization: headers.authorization ? '***' : undefined },
 		});
 
-		const expected = `Basic ${Buffer.from(`${credentials.keyId}:${credentials.keySecret}`).toString('base64')}`;
-		if (headers.authorization !== expected) {
+		if (!authorizations.has(headers.authorization)) {
 			return jsonResponse(401, errorBody('Authentication failed', { reason: 'NA', source: 'NA' }));
 		}
 
@@ -419,6 +439,7 @@ function createRazorpayMock(options = {}) {
 
 	return {
 		credentials,
+		accounts,
 		fetch: fetchImpl,
 		calls,
 		state,

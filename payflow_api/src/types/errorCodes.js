@@ -29,6 +29,7 @@ const ErrorCodes = Object.freeze({
 	ROUTE_NOT_FOUND: 'ROUTE_NOT_FOUND',
 	GATEWAY_NOT_FOUND: 'GATEWAY_NOT_FOUND',
 	MERCHANT_NOT_FOUND: 'MERCHANT_NOT_FOUND',
+	GATEWAY_CREDENTIALS_NOT_FOUND: 'GATEWAY_CREDENTIALS_NOT_FOUND', // no stored credentials for (merchant, gateway)
 
 	// 409
 	CONFLICT: 'CONFLICT',
@@ -57,6 +58,7 @@ const ErrorCodes = Object.freeze({
 	NOTHING_TO_SETTLE: 'NOTHING_TO_SETTLE',
 	LEDGER_CURRENCY_MISMATCH: 'LEDGER_CURRENCY_MISMATCH',
 	CHECKOUT_MISMATCH: 'CHECKOUT_MISMATCH',
+	GATEWAY_CREDENTIALS_REJECTED: 'GATEWAY_CREDENTIALS_REJECTED', // the gateway refused a merchant's keys
 
 	// 429
 	RATE_LIMITED: 'RATE_LIMITED',
@@ -70,6 +72,8 @@ const ErrorCodes = Object.freeze({
 	NO_GATEWAY_AVAILABLE: 'NO_GATEWAY_AVAILABLE',
 	// 503: no acquirer has credentials (e.g. RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET are empty)
 	GATEWAY_NOT_CONFIGURED: 'GATEWAY_NOT_CONFIGURED',
+	// 503: the gateway could not be reached to verify a merchant's credentials (nothing was saved)
+	GATEWAY_UNAVAILABLE: 'GATEWAY_UNAVAILABLE',
 });
 
 module.exports = { ErrorCodes };

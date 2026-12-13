@@ -12,6 +12,10 @@ const ActivityActions = Object.freeze({
 	MERCHANT_STATUS_CHANGED: 'merchant.status_changed',
 	MERCHANT_SETTINGS_UPDATED: 'merchant.settings_updated',
 	MERCHANT_CREDENTIALS_REGENERATED: 'merchant.credentials_regenerated',
+	// A merchant's acquirer credentials (metadata { gatewayCode, changedFields }; never a value).
+	MERCHANT_GATEWAY_CREDENTIALS_UPDATED: 'merchant.gateway_credentials_updated',
+	MERCHANT_GATEWAY_CREDENTIALS_STATUS_CHANGED: 'merchant.gateway_credentials_status_changed',
+	MERCHANT_GATEWAY_CREDENTIALS_REMOVED: 'merchant.gateway_credentials_removed',
 
 	USER_CREATED: 'user.created',
 	USER_UPDATED: 'user.updated',
@@ -56,6 +60,7 @@ const ActivityResourceTypes = Object.freeze({
 	USER: 'User',
 	MERCHANT: 'Merchant',
 	MERCHANT_SETTINGS: 'MerchantSettings',
+	MERCHANT_GATEWAY_CREDENTIAL: 'MerchantGatewayCredential',
 	API_KEY: 'ApiKey',
 	GATEWAY: 'Gateway',
 	ROUTING_RULE: 'RoutingRule',

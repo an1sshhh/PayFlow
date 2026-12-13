@@ -27,7 +27,11 @@ const merchantGatewayCredentialSchema = new Schema(
 		_id: idField('merchantGatewayCredential'),
 		merchantId: { type: String, required: true },
 		gatewayCode: { type: String, required: true, lowercase: true, trim: true },
-		status: { type: String, default: GatewayCredentialStatus.ACTIVE }, // GatewayCredentialStatus
+		status: {
+			type: String,
+			enum: Object.values(GatewayCredentialStatus),
+			default: GatewayCredentialStatus.ACTIVE,
+		},
 		publicValues: { type: Schema.Types.Mixed, default: () => ({}) },
 		secret: { type: secretBoxSchema, required: true, select: false },
 		hints: { type: Schema.Types.Mixed, default: () => ({}) },

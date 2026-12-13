@@ -57,4 +57,30 @@ router.post(
 	controller.regenerateCredentials
 );
 
+// The merchant's own acquirer credentials (spec §8): staff only, secrets never returned.
+router.get(
+	'/:merchantId/gateway-credentials',
+	requireRole(RoleSets.STAFF),
+	scopeToMerchantParam('merchantId'),
+	controller.listGatewayCredentials
+);
+router.put(
+	'/:merchantId/gateway-credentials/:gatewayCode',
+	requireRole(RoleSets.STAFF),
+	scopeToMerchantParam('merchantId'),
+	controller.saveGatewayCredentials
+);
+router.patch(
+	'/:merchantId/gateway-credentials/:gatewayCode',
+	requireRole(RoleSets.STAFF),
+	scopeToMerchantParam('merchantId'),
+	controller.updateGatewayCredentialStatus
+);
+router.delete(
+	'/:merchantId/gateway-credentials/:gatewayCode',
+	requireRole(RoleSets.STAFF),
+	scopeToMerchantParam('merchantId'),
+	controller.removeGatewayCredentials
+);
+
 module.exports = router;
