@@ -1,0 +1,31 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Quick date ranges: one row of selectable chips; on mobile the row scrolls inside itself.
+.ua-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+
+  @include mobile {
+    @include scroll-x;
+  }
+}
+
+// Advanced-search chips in use, under the filter bar.
+.ua-active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.ua-active-filters__label {
+  @include label-text;
+  color: var(--font_color_muted);
+}

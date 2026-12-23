@@ -1,0 +1,215 @@
+@use 'mixins' as *;
+
+// pf-button: one height per size (36 / 30 / 42), radius 6, 14px/600, icon gap 6px.
+// Variants: primary (blue fill), outline (blue on white), secondary (neutral), ghost
+// (transparent), warning (amber fill, destructive) and link (inline text).
+
+:host {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+:host(.pf-button-host--full) {
+  display: flex;
+  width: 100%;
+}
+
+.pf-button {
+  @include button-reset;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-6);
+  max-width: 100%;
+  height: var(--control_height);
+  min-height: var(--control_height);
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--radius_sm);
+  font-family: var(--font_family);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_snug);
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  transition:
+    background-color var(--transition_fast),
+    border-color var(--transition_fast),
+    color var(--transition_fast),
+    box-shadow var(--transition_fast);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &--full {
+    width: 100%;
+  }
+
+  // ── Sizes ────────────────────────────────────────────────────────────────
+  &--sm {
+    height: var(--control_height_sm);
+    min-height: var(--control_height_sm);
+    padding: 0 var(--spacing-12);
+    font-size: var(--font_size_13);
+  }
+
+  &--lg {
+    height: var(--control_height_lg);
+    min-height: var(--control_height_lg);
+    padding: 0 var(--spacing-20);
+  }
+
+  &--icon-only {
+    flex: 0 0 auto;
+    width: var(--control_height);
+    padding: 0;
+
+    &.pf-button--sm {
+      width: var(--control_height_sm);
+    }
+
+    &.pf-button--lg {
+      width: var(--control_height_lg);
+    }
+  }
+
+  // ── Variants ─────────────────────────────────────────────────────────────
+  &--primary {
+    background: var(--color_primary);
+    border-color: var(--color_primary);
+    color: var(--font_color_inverse);
+
+    &:hover:not(:disabled) {
+      background: var(--color_primary_dark);
+      border-color: var(--color_primary_dark);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--color_primary_pressed);
+      border-color: var(--color_primary_pressed);
+    }
+  }
+
+  &--outline {
+    background: var(--color_secondary);
+    border-color: var(--color_primary_border);
+    color: var(--color_primary);
+
+    &:hover:not(:disabled) {
+      background: var(--color_light_background);
+      border-color: var(--color_primary);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--color_primary_soft);
+    }
+  }
+
+  &--secondary {
+    background: var(--color_secondary);
+    border-color: var(--neutral_300);
+    color: var(--font_color_tertiary);
+
+    &:hover:not(:disabled) {
+      background: var(--color_neutral_background);
+      border-color: var(--neutral_400);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--neutral_100);
+    }
+  }
+
+  &--ghost {
+    background: transparent;
+    color: var(--font_color_secondary);
+
+    &:hover:not(:disabled) {
+      background: var(--color_neutral_background);
+      color: var(--font_color_tertiary);
+    }
+
+    &:active:not(:disabled) {
+      background: var(--neutral_100);
+    }
+  }
+
+  &--warning {
+    background: var(--color_warning_fill);
+    border-color: var(--color_warning_fill);
+    color: var(--font_color_inverse);
+
+    &:hover:not(:disabled),
+    &:active:not(:disabled) {
+      background: var(--color_warning_fill_hover);
+      border-color: var(--color_warning_fill_hover);
+    }
+
+    &:focus-visible {
+      box-shadow: var(--focus_ring_warning);
+    }
+  }
+
+  &--link {
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color_primary);
+
+    &:hover:not(:disabled) {
+      color: var(--color_primary_dark);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    &:focus-visible {
+      border-radius: 2px;
+    }
+
+    &.pf-button--icon-only {
+      width: auto;
+    }
+  }
+
+  // ── Disabled: a flat neutral control, not just a faded one ──────────────
+  &:disabled:not(.pf-button--loading) {
+    background: var(--input_background_disabled);
+    border-color: var(--card_border_color);
+    color: var(--font_color_placeholder);
+    cursor: not-allowed;
+  }
+
+  &--ghost:disabled:not(.pf-button--loading),
+  &--link:disabled:not(.pf-button--loading) {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  // Loading keeps the variant colours so the action stays recognisable.
+  &--loading:disabled {
+    cursor: progress;
+    opacity: 0.85;
+  }
+}
+
+.pf-button__label {
+  @include truncate;
+  // Explicit line box so descenders are not clipped by the truncation overflow.
+  line-height: 20px;
+}
+
+.pf-button__spinner {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: pf-spin 0.8s linear infinite;
+}

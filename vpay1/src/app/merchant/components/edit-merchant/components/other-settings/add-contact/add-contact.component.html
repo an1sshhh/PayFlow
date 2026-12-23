@@ -1,0 +1,31 @@
+<div class="add-contact">
+  @if (!readOnly()) {
+    <form class="add-contact__form" [formGroup]="form" (ngSubmit)="add()" novalidate>
+      <pf-input formControlName="name" label="Name" [maxLength]="120"></pf-input>
+      <pf-input
+        formControlName="phone"
+        label="Phone (optional)"
+        type="tel"
+        [errorMessages]="{ pattern: 'Enter 6 to 15 digits, optionally starting with +.' }"
+      ></pf-input>
+      <pf-input formControlName="email" label="Email" type="email"></pf-input>
+      <pf-button class="add-contact__submit" type="submit" label="Add contact" icon="plus" variant="outline" [disabled]="full() || saving()"></pf-button>
+    </form>
+  }
+  <pf-table
+    caption="Contacts"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [dense]="true"
+    emptyMessage="No contacts yet"
+    [emptyDescription]="readOnly() ? '' : 'Add a contact above.'"
+    (actionClicked)="onAction($event)"
+  ></pf-table>
+  <div class="form-actions">
+    <pf-button label="Close" variant="ghost" [disabled]="saving()" (clicked)="closed.emit()"></pf-button>
+    @if (!readOnly()) {
+      <pf-button label="Save" icon="check" [loading]="saving()" (clicked)="save()"></pf-button>
+    }
+  </div>
+</div>

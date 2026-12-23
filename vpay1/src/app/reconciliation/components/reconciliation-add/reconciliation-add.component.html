@@ -1,0 +1,100 @@
+<pf-modal
+  [(open)]="open"
+  title="Run reconciliation"
+  size="medium"
+  [centered]="true"
+  [busy]="busy()"
+>
+  @if (formError(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="Not started"
+      [message]="message"
+      [dismissible]="true"
+      (dismissed)="formError.set(null)"
+    ></pf-notification-banner>
+  }
+
+  <form id="reconciliation-add-form" class="run-form" [formGroup]="form" (ngSubmit)="submit()">
+    <div class="form-grid">
+      <pf-date-picker
+        formControlName="from"
+        label="From date"
+        placeholder="Select date"
+        [clearable]="false"
+        [max]="form.controls.to.value || today"
+      ></pf-date-picker>
+      <pf-date-picker
+        formControlName="to"
+        label="To date"
+        placeholder="Select date"
+        [clearable]="false"
+        [min]="form.controls.from.value"
+        [max]="today"
+        [hint]="'At most ' + maxDays + ' days.'"
+      ></pf-date-picker>
+    </div>
+
+    <pf-multi-select
+      formControlName="gatewayCodes"
+      label="Acquirer"
+      placeholder="All acquirers"
+      hint="Leave empty to reconcile every acquirer."
+      [options]="acquirers()"
+    ></pf-multi-select>
+
+    <pf-checkbox
+      formControlName="syncFirst"
+      label="Sync acquirer transactions first"
+      description="Pull the acquirers' own records of the period before comparing."
+    ></pf-checkbox>
+  </form>
+
+  @if (syncResult(); as result) {
+    <pf-notification-banner
+      [tone]="service.syncTone(result.results)"
+      title="Acquirer sync finished"
+      [message]="'Period ' + (result.periodStart | pfDate) + ' to ' + (result.periodEnd | pfDate)"
+      [dismissible]="true"
+      (dismissed)="syncResult.set(null)"
+    >
+      <ul class="sync-results">
+        @for (line of service.syncLines(result.results); track line.gatewayCode) {
+          <li>
+            <pf-badge [status]="line.status" domain="acquirer-sync" size="sm"></pf-badge>
+            <strong>{{ line.name }}</strong>
+            <span class="text-muted">{{ line.text }}</span>
+          </li>
+        } @empty {
+          <li class="text-muted">No acquirer to synchronize.</li>
+        }
+      </ul>
+    </pf-notification-banner>
+  }
+
+  <p class="note text-muted">
+    The run is queued and takes a few seconds. Acquirer transactions and PayFlow records of the
+    period are matched; every difference becomes a discrepancy you can resolve or ignore.
+  </p>
+
+  <div pfModalFooter class="footer">
+    <pf-button
+      label="Sync now"
+      icon="download"
+      variant="outline"
+      [loading]="syncing()"
+      [disabled]="saving()"
+      (clicked)="syncNow()"
+    ></pf-button>
+    <span class="footer__spacer"></span>
+    <pf-button label="Cancel" variant="ghost" [disabled]="busy()" (clicked)="close()"></pf-button>
+    <pf-button
+      type="submit"
+      form="reconciliation-add-form"
+      label="Start run"
+      icon="play"
+      [loading]="saving()"
+      [disabled]="syncing()"
+    ></pf-button>
+  </div>
+</pf-modal>

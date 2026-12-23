@@ -1,0 +1,14 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.info-tip {
+  color: var(--font_color_muted);
+  cursor: help;
+
+  &:hover,
+  &:focus-within {
+    color: var(--color_primary);
+  }
+}

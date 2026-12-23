@@ -1,0 +1,64 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.edit-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.edit-rule__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-width: 0;
+}
+
+.edit-rule__actions {
+  border-top: 1px solid var(--divider_color);
+}
+
+.preferred-order {
+  @include list-reset;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-height: var(--control_height);
+    padding: 2px var(--spacing-xs) 2px var(--spacing-sm);
+    border: 1px solid var(--card_border_color);
+    border-radius: var(--radius_sm);
+    background: var(--card_background);
+  }
+}
+
+.preferred-order__rank {
+  @include tabular;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius_pill);
+  background: var(--color_neutral_background);
+  color: var(--font_color_title);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+}
+
+.preferred-order__name {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+}

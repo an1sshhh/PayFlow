@@ -1,0 +1,21 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Tabs, then the active tab's filter bar and table (same rhythm as a page: 24px, 16 on mobile).
+.payment-method {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  min-width: 0;
+
+  @include mobile {
+    gap: var(--spacing-md);
+  }
+}
+
+.payment-method__panel {
+  min-width: 0;
+}

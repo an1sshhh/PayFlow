@@ -1,0 +1,116 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.email-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+.email-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+.rules-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin-top: var(--spacing-lg);
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--divider_color);
+}
+
+.rules-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm) var(--spacing-md);
+  min-height: var(--control_height_sm);
+
+  .section-title {
+    margin: 0;
+  }
+}
+
+.rules-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rules-hint {
+  margin: 0;
+  font-size: var(--font_size_13);
+  line-height: 1.4;
+  color: var(--font_color_muted);
+}
+
+.rules-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.rules-combine-label {
+  @include label-text;
+  color: var(--font_color_muted);
+}
+
+.rules-combine {
+  width: 168px;
+}
+
+.rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}
+
+// Field · operator · value · delete. The delete button is a 30px icon button that lines up with
+// the 30px (sm) controls of the row.
+.rule-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 2fr) var(--control_height_sm);
+  gap: var(--spacing-sm);
+  align-items: start;
+}
+
+.rule-value {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spacing-sm);
+
+  &--between {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+@include mobile {
+  .rule-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--control_height_sm);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--divider_color);
+  }
+
+  .rule-value {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .rules-controls {
+    width: 100%;
+  }
+
+  .rules-combine {
+    flex: 1 1 auto;
+    width: auto;
+  }
+}

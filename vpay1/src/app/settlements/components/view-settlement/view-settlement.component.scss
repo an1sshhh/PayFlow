@@ -1,0 +1,127 @@
+@use 'mixins' as *;
+
+// Not emulated (print rules): every selector starts with .view-settlement or app-view-settlement.
+app-view-settlement {
+  display: block;
+}
+
+.view-settlement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.view-settlement__print {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+// Status, acquirer, period, reference and counts as one labelled row.
+.view-settlement__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--spacing-md) var(--spacing-lg);
+  margin: 0;
+  padding-bottom: var(--spacing-md);
+  border-bottom: 1px solid var(--divider_color);
+
+  @include mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.view-settlement__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+
+  dt {
+    @include label-text;
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--font_color_title);
+    font-size: var(--font_size_14);
+    line-height: var(--line_height_base);
+    overflow-wrap: anywhere;
+  }
+}
+
+.view-settlement .view-settlement__mono {
+  @include mono-id;
+}
+
+.view-settlement__totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+  margin: 0;
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.view-settlement__total {
+  @include surface;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: var(--spacing-md) var(--spacing-20);
+
+  dt {
+    color: var(--font_color_muted);
+    font-size: var(--font_size_13);
+    line-height: var(--line_height_snug);
+  }
+
+  dd {
+    @include tabular;
+    margin: 0;
+    color: var(--font_color_title);
+    font-size: var(--font_size_16);
+    font-weight: var(--font_weight_600);
+    line-height: var(--line_height_tight);
+    overflow-wrap: anywhere;
+  }
+}
+
+.view-settlement__total--net {
+  border-color: var(--color_primary);
+
+  dd {
+    font-size: var(--font_size_24);
+    font-weight: var(--font_weight_700);
+  }
+}
+
+.view-settlement__actions {
+  border-top: 1px solid var(--divider_color);
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .view-settlement__print,
+  .view-settlement__print * {
+    visibility: visible;
+  }
+
+  .view-settlement__print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  .view-settlement__no-print {
+    display: none;
+  }
+}

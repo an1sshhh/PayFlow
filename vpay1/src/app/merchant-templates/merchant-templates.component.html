@@ -1,0 +1,75 @@
+<div class="page-container">
+  <pf-page-header title="Merchant SL templates" subtitle="Hosted payment page templates">
+    @if (canEdit()) {
+      <pf-button page-actions label="Add template" icon="plus" (clicked)="addNew()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="id"
+      label="Template ID"
+      placeholder="Search by template ID"
+      (search)="search()"
+    ></pf-search-bar>
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="itemName"
+      label="Template name"
+      placeholder="Search by template name"
+      (search)="search()"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Merchant templates"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="rows().length ? pagination() : null"
+    emptyMessage="No templates found"
+    [emptyDescription]="filtersActive() ? 'Try another ID or name, or clear the filters.' : canEdit() ? 'Use Add template to create the first one.' : 'Templates appear here once added.'"
+    emptyIcon="file-text"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal [(open)]="modalOpen" [title]="modalTitle()" size="medium" [busy]="saving()" (closed)="onModalClosed()">
+  @if (recordLoading()) {
+    <pf-spinner size="md" label="Loading template" [block]="true"></pf-spinner>
+  } @else {
+    <form id="template-form" class="template-form" [formGroup]="form" (ngSubmit)="save()">
+      <pf-input
+        formControlName="id"
+        label="Template ID"
+        placeholder="e.g. Temp1"
+        hint="Use the hosted payment page's view name as the template ID"
+        [monospace]="true"
+      ></pf-input>
+      <pf-input formControlName="itemName" label="Template name" placeholder="Enter template name"></pf-input>
+    </form>
+  }
+
+  <div pfModalFooter>
+    <pf-button [label]="isView() ? 'Close' : 'Cancel'" variant="ghost" [disabled]="saving()" (clicked)="closeModal()"></pf-button>
+    @if (!isView() && canEdit()) {
+      <pf-button
+        label="Save"
+        type="submit"
+        form="template-form"
+        [loading]="saving()"
+        [disabled]="recordLoading()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

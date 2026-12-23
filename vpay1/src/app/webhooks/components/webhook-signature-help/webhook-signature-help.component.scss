@@ -1,0 +1,57 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding-left: var(--spacing-lg);
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+
+  li {
+    overflow-wrap: anywhere;
+  }
+}
+
+// Inline code: a quiet neutral chip (blue is kept for actions and links).
+code {
+  padding: 1px var(--spacing-xs);
+  border: 1px solid var(--divider_color);
+  border-radius: var(--radius_sm);
+  background: var(--color_neutral_background);
+  color: var(--font_color_title);
+  font-size: var(--font_size_13);
+}
+
+.sample {
+  margin-top: var(--spacing-20);
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-md) 0 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+  overflow-wrap: anywhere;
+
+  pf-icon {
+    flex: none;
+    margin-top: 2px;
+  }
+}
+
+// One flex item for the whole sentence, so the inline code chips flow with the text.
+.note__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

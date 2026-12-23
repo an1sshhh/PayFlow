@@ -1,0 +1,107 @@
+<div class="new-settlement">
+  <form class="new-settlement__form" [formGroup]="form" (ngSubmit)="search()">
+    <pf-date-picker
+      formControlName="from"
+      label="From date"
+      placeholder="Select date"
+      [max]="form.controls.to.value || today"
+    ></pf-date-picker>
+    <pf-date-picker
+      formControlName="to"
+      label="To date"
+      placeholder="Select date"
+      [min]="form.controls.from.value"
+      [max]="today"
+    ></pf-date-picker>
+    <pf-select
+      formControlName="gatewayCode"
+      label="Acquirer"
+      placeholder="Select acquirer"
+      [options]="acquirers()"
+    ></pf-select>
+    <pf-select formControlName="currency" label="Currency" [options]="currencyOptions"></pf-select>
+    <div class="new-settlement__search">
+      <pf-button
+        type="submit"
+        label="Search"
+        icon="search"
+        variant="outline"
+        [loading]="searching()"
+        [disabled]="!canSearch()"
+      ></pf-button>
+    </div>
+  </form>
+
+  @if (searchError(); as message) {
+    <pf-notification-banner tone="warning" [message]="message"></pf-notification-banner>
+  }
+
+  <pf-notification-banner
+    tone="info"
+    message="Approving settles every unsettled transaction of this acquirer and currency up to the end of the To date."
+  ></pf-notification-banner>
+
+  @if (searching() && !hasSearched()) {
+    <pf-spinner [block]="true" label="Searching transactions..."></pf-spinner>
+  }
+
+  @if (hasSearched()) {
+    <pf-table
+      caption="Unsettled transactions"
+      [columns]="columns"
+      [data]="rows()"
+      [loading]="searching()"
+      [pagination]="pagination()"
+      [pageSizeOptions]="[10, 20, 50]"
+      [dense]="true"
+      emptyIcon="settlement"
+      emptyMessage="No unsettled transactions for these dates"
+      (pageChange)="onPage($event)"
+    ></pf-table>
+
+    @if (totals(); as sums) {
+      <dl class="new-settlement__summary">
+        <div class="new-settlement__block">
+          <dt>Total transaction amount</dt>
+          <dd>{{ sums.transactionAmount | pfMoney: searchedCurrency() }}</dd>
+        </div>
+        <div class="new-settlement__block">
+          <dt>Total settlement amount</dt>
+          <dd>{{ sums.settlementAmount | pfMoney: searchedCurrency() }}</dd>
+        </div>
+        <div class="new-settlement__block new-settlement__block--highlight">
+          <dt>Net settlement amount</dt>
+          <dd class="new-settlement__net">{{ sums.netAmount | pfMoney: searchedCurrency() }}</dd>
+        </div>
+      </dl>
+      @if (toBeforeToday()) {
+        <p class="new-settlement__note">
+          The totals show everything this acquirer holds now. Approve settles only what was captured
+          or refunded before the end of the To date.
+        </p>
+      }
+    } @else {
+      <p class="new-settlement__note">
+        This acquirer holds nothing to settle in {{ searchedCurrency() }}.
+      </p>
+    }
+  }
+
+  <div class="form-actions new-settlement__actions">
+    <pf-button
+      label="Cancel"
+      variant="secondary"
+      [disabled]="busy()"
+      (clicked)="cancelled.emit()"
+    ></pf-button>
+    @if (canApprove()) {
+      <pf-button
+        label="Approve"
+        icon="check"
+        [loading]="busy()"
+        [disabled]="!canApproveNow()"
+        (clicked)="approve()"
+      ></pf-button>
+    }
+  </div>
+</div>

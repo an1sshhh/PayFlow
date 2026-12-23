@@ -1,0 +1,13 @@
+@if (apiPending()) {
+  <pf-api-pending-banner />
+}
+
+@if (loading()) {
+  <pf-spinner label="Loading PGP configuration..."></pf-spinner>
+} @else {
+  @for (section of sections; track section.id) {
+    <pf-card [title]="section.title" [subtitle]="section.description ?? ''">
+      <app-config-fields [group]="form" [fields]="section.fields"></app-config-fields>
+    </pf-card>
+  }
+}

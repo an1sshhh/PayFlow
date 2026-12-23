@@ -1,0 +1,9 @@
+@use 'mixins' as *;
+
+.gst-details-form {
+  max-width: 560px;
+
+  @include mobile {
+    max-width: none;
+  }
+}

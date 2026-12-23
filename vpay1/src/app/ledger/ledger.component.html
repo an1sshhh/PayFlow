@@ -1,0 +1,115 @@
+<div class="page-container">
+  <pf-page-header
+    title="Ledger"
+    subtitle="Double-entry record of every capture, fee, refund and settlement"
+  >
+    <ng-container page-actions>
+      <pf-button
+        icon="refresh"
+        variant="ghost"
+        ariaLabel="Refresh ledger"
+        [loading]="balanceLoading()"
+        (clicked)="refresh()"
+      ></pf-button>
+      <pf-select
+        class="currency-select"
+        ariaLabel="Currency"
+        [options]="currencyOptions"
+        [value]="currency()"
+        (valueChange)="onCurrency($event)"
+      ></pf-select>
+    </ng-container>
+  </pf-page-header>
+
+  @if (isAllMerchants()) {
+    <pf-notification-banner
+      tone="info"
+      title="Select a merchant to see its balance"
+      message="You are viewing every merchant. Journal entries, accounts and the trial balance below cover the whole platform."
+    ></pf-notification-banner>
+  } @else if (balanceError(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="The balance could not be loaded"
+      [message]="message"
+    >
+      <pf-button
+        label="Try again"
+        size="sm"
+        variant="outline"
+        (clicked)="loadBalance()"
+      ></pf-button>
+    </pf-notification-banner>
+  } @else {
+    <section class="balance" aria-label="Merchant balance">
+      <h3 class="section-title">Balance{{ merchantName() ? ' - ' + merchantName() : '' }}</h3>
+      <div class="stats-grid">
+        <pf-stats-widget
+          label="Owed to the merchant"
+          format="money"
+          icon="wallet"
+          tone="primary"
+          [currency]="currency()"
+          [value]="balance()?.balance ?? null"
+          [hint]="balanceHint()"
+          [loading]="balanceLoading()"
+        ></pf-stats-widget>
+        <pf-stats-widget
+          label="Available"
+          format="money"
+          icon="check-circle"
+          tone="success"
+          hint="Settled by the gateways"
+          [currency]="currency()"
+          [value]="balance()?.available ?? null"
+          [loading]="balanceLoading()"
+        ></pf-stats-widget>
+        <pf-stats-widget
+          label="Pending settlement"
+          format="money"
+          icon="clock"
+          tone="warning"
+          hint="Still held by the gateways"
+          [currency]="currency()"
+          [value]="balance()?.pending ?? null"
+          [loading]="balanceLoading()"
+        ></pf-stats-widget>
+        <pf-stats-widget
+          label="Total credited"
+          format="money"
+          icon="trending-up"
+          tone="navy"
+          [hint]="debitedHint()"
+          [currency]="currency()"
+          [value]="balance()?.totalCredits ?? null"
+          [loading]="balanceLoading()"
+        ></pf-stats-widget>
+      </div>
+    </section>
+  }
+
+  <pf-tabs
+    ariaLabel="Ledger sections"
+    [tabs]="tabs()"
+    [activeTab]="tab()"
+    (activeTabChange)="selectTab($event)"
+  ></pf-tabs>
+
+  @switch (tab()) {
+    @case ('transactions') {
+      <section class="tab-panel" role="tabpanel" aria-labelledby="pf-tab-transactions">
+        <app-ledger-transactions></app-ledger-transactions>
+      </section>
+    }
+    @case ('accounts') {
+      <section class="tab-panel" role="tabpanel" aria-labelledby="pf-tab-accounts">
+        <app-ledger-accounts></app-ledger-accounts>
+      </section>
+    }
+    @case ('trial-balance') {
+      <section class="tab-panel" role="tabpanel" aria-labelledby="pf-tab-trial-balance">
+        <app-ledger-trial-balance [currency]="currency()"></app-ledger-trial-balance>
+      </section>
+    }
+  }
+</div>

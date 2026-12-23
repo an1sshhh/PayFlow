@@ -1,0 +1,33 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.method-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+// Logos sit in a fixed box so rows keep one height whatever the image ratio.
+.method-logo {
+  display: block;
+  max-width: 96px;
+  max-height: 32px;
+  object-fit: contain;
+
+  @include mobile {
+    max-width: 64px;
+  }
+}
+
+.method-logo-fallback {
+  color: var(--neutral_400);
+}
+
+// The toolbar belongs to the table under it: 12px apart, not the 16px between blocks.
+.method-tab > .table-toolbar {
+  margin-bottom: calc(var(--spacing-12) - var(--spacing-md));
+}

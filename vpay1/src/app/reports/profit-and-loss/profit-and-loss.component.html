@@ -1,0 +1,191 @@
+<div class="page-container">
+  <pf-page-header
+    title="Profit and loss report"
+    subtitle="What merchants were charged against what acquirers charged, per payment"
+  >
+    <ng-container page-actions>
+      <pf-button
+        icon="refresh"
+        variant="ghost"
+        ariaLabel="Refresh the report"
+        [loading]="loading() || summaryLoading()"
+        (clicked)="apply()"
+      ></pf-button>
+      @if (canEdit()) {
+        <pf-button label="Set proration" icon="percent" (clicked)="openProration()"></pf-button>
+      }
+    </ng-container>
+  </pf-page-header>
+
+  <form class="filters-section" [formGroup]="filters">
+    <pf-select formControlName="preset" label="Date range" [options]="presetOptions"></pf-select>
+    @if (isCustom()) {
+      <pf-date-picker
+        formControlName="from"
+        label="From date"
+        placeholder="Select date"
+        [max]="filters.controls.to.value || today"
+      ></pf-date-picker>
+      <pf-date-picker
+        formControlName="to"
+        label="To date"
+        placeholder="Select date"
+        [min]="filters.controls.from.value"
+        [max]="today"
+      ></pf-date-picker>
+    }
+    <pf-select
+      formControlName="merchantId"
+      label="Merchant"
+      placeholder="All merchants"
+      [options]="merchantOptions()"
+    ></pf-select>
+    <pf-select formControlName="currency" label="Currency" [options]="currencyOptions"></pf-select>
+    <!-- Inline beside 3 filters; the custom From/To pickers make it 5, so the actions take a row. -->
+    <div class="filter-actions" [class.filter-actions--inline]="!isCustom()">
+      <pf-button label="Reset" variant="ghost" (clicked)="reset()"></pf-button>
+      @if (canExport()) {
+        <pf-button
+          label="Export"
+          icon="download"
+          variant="secondary"
+          [loading]="exporting()"
+          [disabled]="loading() || !rows().length"
+          (clicked)="exportReport()"
+        ></pf-button>
+      }
+    </div>
+  </form>
+
+  @if (rangeError(); as message) {
+    <pf-notification-banner tone="warning" [message]="message"></pf-notification-banner>
+  }
+
+  <div class="stats-grid pnl-tiles">
+    <pf-stats-widget
+      label="Total MDR"
+      format="money"
+      icon="percent"
+      tone="primary"
+      hint="Charged to merchants"
+      [currency]="currency()"
+      [value]="summary()?.totalMdr ?? null"
+      [loading]="summaryLoading()"
+    ></pf-stats-widget>
+    <pf-stats-widget
+      label="To be paid"
+      format="money"
+      icon="gateway"
+      tone="navy"
+      hint="Acquirer fees"
+      [currency]="currency()"
+      [value]="summary()?.toBePaid ?? null"
+      [loading]="summaryLoading()"
+    ></pf-stats-widget>
+    <pf-stats-widget
+      [label]="(summary()?.profit ?? 0) < 0 ? 'Loss' : 'Profit'"
+      format="money"
+      [icon]="(summary()?.profit ?? 0) < 0 ? 'trending-down' : 'trending-up'"
+      [tone]="(summary()?.profit ?? 0) < 0 ? 'warning' : 'success'"
+      hint="PayFlow margin"
+      [currency]="currency()"
+      [value]="summary()?.profit ?? null"
+      [loading]="summaryLoading()"
+    ></pf-stats-widget>
+  </div>
+
+  <div class="pnl-breakdown">
+    <pf-card title="Acquirer fee vs profit">
+      @if (summaryTooLong()) {
+        <p class="pnl-note">
+          The summary covers at most {{ maxSummaryDays }} days; choose a shorter date range.
+        </p>
+      } @else {
+        <pf-chart
+          type="donut"
+          ariaLabel="Acquirer fee against profit"
+          valueFormat="money"
+          emptyMessage="No data for these filters"
+          [height]="220"
+          [currency]="currency()"
+          [slices]="slices()"
+          [loading]="summaryLoading()"
+        ></pf-chart>
+      }
+    </pf-card>
+
+    <div class="pnl-breakdown__tables">
+      <pf-card title="Merchants" subtitle="Transactions on this page" padding="none">
+        <pf-table
+          caption="Charges per merchant on this page"
+          [minWidth]="0"
+          [columns]="merchantColumns"
+          [data]="merchantPaged().rows"
+          [loading]="loading()"
+          [dense]="true"
+          [pagination]="merchantRows().length > 10 ? merchantPaged().pagination : null"
+          [pageSizeOptions]="[10]"
+          emptyIcon="merchant"
+          emptyMessage="No data for these filters"
+          emptyDescription="Merchants with transactions on this page appear here."
+          (pageChange)="onMerchantPage($event)"
+        ></pf-table>
+        <div card-footer class="pnl-total">
+          <span>Total MDR</span>
+          <strong>{{ merchantTotal() | pfMoney: currency() }}</strong>
+        </div>
+      </pf-card>
+
+      <pf-card title="Acquirers" subtitle="Transactions on this page" padding="none">
+        <pf-table
+          caption="Fees to pay per acquirer on this page"
+          [minWidth]="0"
+          [columns]="acquirerColumns"
+          [data]="acquirerPaged().rows"
+          [loading]="loading()"
+          [dense]="true"
+          [pagination]="acquirerRows().length > 10 ? acquirerPaged().pagination : null"
+          [pageSizeOptions]="[10]"
+          emptyIcon="gateway"
+          emptyMessage="No data for these filters"
+          emptyDescription="Acquirers with transactions on this page appear here."
+          (pageChange)="onAcquirerPage($event)"
+        ></pf-table>
+        <div card-footer class="pnl-total">
+          <span>Total TDR</span>
+          <strong>{{ acquirerTotal() | pfMoney: currency() }}</strong>
+        </div>
+      </pf-card>
+    </div>
+  </div>
+
+  <pf-card title="Transactions" padding="none">
+    <pf-table
+      caption="Profit and loss per transaction"
+      [columns]="columns"
+      [data]="rows()"
+      [loading]="loading()"
+      [pagination]="pagination()"
+      [pageSizeOptions]="[10, 20, 50]"
+      emptyIcon="file-text"
+      emptyMessage="No transactions for these filters"
+      emptyDescription="Captured and refunded payments in the date range appear here."
+      (pageChange)="onPage($event)"
+    >
+      <ng-template pfTableCell="orderId" [pfTableCellOf]="rows()" let-row>
+        <div class="id-cell">
+          <span class="id-cell__id">{{ row.orderId || '-' }}</span>
+          <span class="id-cell__sub">{{ row.orderSource }}</span>
+        </div>
+      </ng-template>
+      <ng-template pfTableCell="pnl" [pfTableCellOf]="rows()" let-row>
+        <pf-badge size="sm" [label]="row.pnlLabel" [tone]="outcomeTone(row.outcome)"></pf-badge>
+      </ng-template>
+    </pf-table>
+  </pf-card>
+</div>
+
+<app-profit-and-loss-summary
+  [(open)]="prorationOpen"
+  [canEdit]="canEdit()"
+></app-profit-and-loss-summary>

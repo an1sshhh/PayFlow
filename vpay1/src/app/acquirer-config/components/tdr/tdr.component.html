@@ -1,0 +1,48 @@
+<pf-card title="TDR configuration" icon="percent">
+  @if (!selectedServices().length) {
+    <pf-empty-state
+      [compact]="true"
+      icon="percent"
+      title="No services selected"
+      description="Select services in Basic information first."
+    ></pf-empty-state>
+  } @else {
+    <pf-tabs
+      ariaLabel="TDR per service"
+      [tabs]="tabs()"
+      [activeTab]="activeService() ?? ''"
+      (activeTabChange)="selectService($event)"
+    ></pf-tabs>
+
+    @if (activeService(); as method) {
+      <div class="tdr-panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + method">
+        <div [formGroup]="form()">
+          <div formGroupName="fees">
+            <pf-field-group
+              [formGroupName]="method"
+              [legend]="activeLabel() + ' fees'"
+              description="Percentage of the amount plus a fixed fee per payment, in the payment currency."
+              [columns]="2"
+            >
+              <pf-input
+                formControlName="percent"
+                label="Percentage"
+                suffixText="%"
+                inputmode="decimal"
+                placeholder="2.00"
+                hint="0-100, at most 2 decimals"
+              ></pf-input>
+              <pf-input
+                formControlName="fixed"
+                label="Fixed fee"
+                inputmode="decimal"
+                placeholder="0.00"
+                hint="Major units: 3 = 3.00"
+              ></pf-input>
+            </pf-field-group>
+          </div>
+        </div>
+      </div>
+    }
+  }
+</pf-card>

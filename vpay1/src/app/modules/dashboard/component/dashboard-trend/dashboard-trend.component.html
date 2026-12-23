@@ -1,0 +1,137 @@
+@if (loading()) {
+  <div class="trend-skeleton pf-skeleton" aria-hidden="true"></div>
+} @else if (!totals().total) {
+  <pf-empty-state
+    [compact]="true"
+    icon="trending-up"
+    title="No data for these filters"
+    [description]="emptyHint"
+  ></pf-empty-state>
+} @else {
+  <div class="trend-toolbar">
+    <div class="trend-summary">
+      <span
+        ><strong>{{ count(totals().total) }}</strong> transactions</span
+      >
+      <span
+        ><strong>{{ totals().success }}</strong> success</span
+      >
+      @if (totals().peak; as peak) {
+        <span
+          >Peak <strong>{{ peak.fullLabel }}</strong> · {{ count(peak.count) }}</span
+        >
+      }
+    </div>
+    <ul class="trend-legend" aria-label="Legend">
+      @for (item of series; track item.key) {
+        <li><span class="trend-swatch" [style.background]="item.color"></span>{{ item.label }}</li>
+      }
+    </ul>
+    <pf-button
+      size="sm"
+      variant="secondary"
+      [icon]="showTable() ? 'activity' : 'file-text'"
+      [label]="showTable() ? 'Chart' : 'Table'"
+      [pressed]="showTable()"
+      (clicked)="toggleTable()"
+    ></pf-button>
+  </div>
+
+  @if (!showTable()) {
+    <div class="trend-chart" (mouseleave)="hoverIndex.set(null)">
+      <svg
+        [attr.viewBox]="'0 0 ' + width() + ' ' + height"
+        [attr.height]="height"
+        role="group"
+        [attr.aria-label]="'Transactions per ' + granularity() + ' by status'"
+      >
+        @for (tick of yTicks(); track tick) {
+          <line
+            class="trend-grid"
+            [attr.x1]="pad.left"
+            [attr.x2]="width() - pad.right"
+            [attr.y1]="yFor(tick)"
+            [attr.y2]="yFor(tick)"
+          ></line>
+        }
+        @for (column of columns(); track column.point.key) {
+          <g [class.trend-col--dim]="hoverIndex() !== null && hoverIndex() !== column.index">
+            @for (segment of column.segments; track segment.key) {
+              @if (segment.top) {
+                <path [attr.d]="topPath(column, segment)" [style.fill]="segment.color"></path>
+              } @else {
+                <rect
+                  [attr.x]="column.x"
+                  [attr.y]="segment.y"
+                  [attr.width]="barWidth()"
+                  [attr.height]="segment.h"
+                  [style.fill]="segment.color"
+                ></rect>
+              }
+            }
+          </g>
+          <rect
+            class="trend-hit"
+            [attr.x]="column.slotX"
+            [attr.y]="pad.top"
+            [attr.width]="slotWidth()"
+            [attr.height]="plotH"
+            tabindex="0"
+            [attr.aria-label]="column.point.fullLabel + ': ' + column.point.count + ' transactions'"
+            (mouseenter)="hoverIndex.set(column.index)"
+            (focus)="hoverIndex.set(column.index)"
+            (blur)="hoverIndex.set(null)"
+          ></rect>
+        }
+        <line
+          class="trend-axis"
+          [attr.x1]="pad.left"
+          [attr.x2]="width() - pad.right"
+          [attr.y1]="yFor(0)"
+          [attr.y2]="yFor(0)"
+        ></line>
+      </svg>
+
+      <div class="trend-yaxis" aria-hidden="true">
+        @for (tick of yTicks(); track tick) {
+          <span [style.top.%]="(yFor(tick) / height) * 100">{{ compact(tick) }}</span>
+        }
+      </div>
+      <div class="trend-xaxis" aria-hidden="true">
+        @for (column of columns(); track column.point.key) {
+          @if (column.index % labelEvery() === 0) {
+            <span [style.left.%]="leftPct(column)">{{ column.point.label }}</span>
+          }
+        }
+      </div>
+
+      @if (hovered(); as hover) {
+        <div
+          class="trend-tip"
+          role="status"
+          [style.left.%]="leftPct(hover)"
+          [class.trend-tip--flip]="leftPct(hover) > 70"
+        >
+          <div class="trend-tip__title">{{ hover.point.fullLabel }}</div>
+          <div class="trend-tip__row">
+            <strong>{{ count(hover.point.count) }}</strong> total · {{ hover.successPct }} success
+          </div>
+          @for (status of hover.statuses; track status.label) {
+            <div class="trend-tip__row">
+              <span class="trend-swatch" [style.background]="status.color"></span>
+              <strong>{{ count(status.count) }}</strong> {{ status.label }}
+            </div>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <pf-table
+      [columns]="tableColumns()"
+      [data]="points()"
+      rowKey="key"
+      [dense]="true"
+      [caption]="'Transactions per ' + granularity()"
+    ></pf-table>
+  }
+}

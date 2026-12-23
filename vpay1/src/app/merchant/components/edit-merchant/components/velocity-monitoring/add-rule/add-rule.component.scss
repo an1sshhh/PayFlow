@@ -1,0 +1,13 @@
+@use 'mixins' as *;
+
+:host,
+.add-rule {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.add-rule > p {
+  margin: 0;
+  font-size: var(--font_size_13);
+}

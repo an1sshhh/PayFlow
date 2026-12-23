@@ -1,0 +1,17 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Holds the overlay spinner shown while a schema is being deactivated.
+.schema-table {
+  position: relative;
+  min-width: 0;
+}
+
+.schema-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}

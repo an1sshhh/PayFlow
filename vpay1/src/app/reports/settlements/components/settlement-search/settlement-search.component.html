@@ -1,0 +1,8 @@
+<app-newsettlement
+  [prefill]="prefill()"
+  [acquirers]="acquirers()"
+  [canApprove]="canApprove()"
+  [(busy)]="busy"
+  (saved)="settlementCreated.emit($event)"
+  (cancelled)="modalClosed.emit()"
+></app-newsettlement>

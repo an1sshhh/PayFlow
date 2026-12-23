@@ -1,0 +1,57 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Quick-range chips, the filter bar and the applied advanced-search chips read as one block.
+.txn-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-width: 0;
+}
+
+// One row of quick-range chips; on narrow screens it scrolls sideways instead of wrapping.
+.txn-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+
+  @include mobile {
+    @include scroll-x;
+  }
+}
+
+.txn-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.txn-chips__label {
+  @include label-text;
+  color: var(--font_color_muted);
+}
+
+.txn-clip {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.txn-search {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+  align-items: start;
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

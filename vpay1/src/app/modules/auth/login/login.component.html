@@ -1,0 +1,70 @@
+<app-auth-layout
+  heading="Welcome back"
+  subheading="Log in to monitor payments, routing and settlement across all your merchants."
+>
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    @if (notice(); as current) {
+      <div [attr.role]="current.tone === 'warning' ? 'alert' : 'status'">
+        <pf-notification-banner
+          [tone]="current.tone"
+          [message]="current.message"
+        ></pf-notification-banner>
+      </div>
+    }
+
+    <pf-input
+      formControlName="email"
+      label="Email"
+      type="email"
+      autocomplete="email"
+      placeholder="name@company.com"
+      prefixIcon="mail"
+      [maxLength]="254"
+      [autofocus]="true"
+      [errorMessages]="emailMessages"
+    ></pf-input>
+    <pf-input
+      formControlName="password"
+      label="Password"
+      type="password"
+      autocomplete="current-password"
+      placeholder="Enter your password"
+      prefixIcon="lock"
+      [maxLength]="72"
+      [errorMessages]="passwordMessages"
+    ></pf-input>
+
+    @if (serverError()) {
+      <div role="alert">
+        <pf-notification-banner tone="warning" [message]="serverError()"></pf-notification-banner>
+      </div>
+    }
+    @if (sessionExpired()) {
+      <p class="auth-form__session" role="status">{{ sessionExpiredMessage }}</p>
+    }
+
+    <div class="auth-form__row-end">
+      <pf-button
+        variant="link"
+        size="sm"
+        label="Forgot password?"
+        (clicked)="forgotPassword()"
+      ></pf-button>
+    </div>
+
+    <pf-button
+      [label]="submitting() ? 'Logging in…' : 'Log in'"
+      type="submit"
+      size="lg"
+      [fullWidth]="true"
+      [loading]="submitting()"
+    ></pf-button>
+
+    <p class="auth-form__secure">
+      <pf-icon name="shield" [size]="14"></pf-icon>
+      Protected by PCI DSS compliant encryption
+    </p>
+  </form>
+
+  <p class="auth-form__version">Version {{ appVersion }}</p>
+</app-auth-layout>

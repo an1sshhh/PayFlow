@@ -1,0 +1,46 @@
+@if (!ready()) {
+  <div class="shell__loader" role="status" aria-live="polite">
+    <svg viewBox="0 0 32 32" width="56" height="56" focusable="false" aria-hidden="true">
+      <rect x="1" y="1" width="30" height="30" rx="8" class="shell__loader-bg"></rect>
+      <path d="M9 20.5h6.5a4.5 4.5 0 0 0 0-9H9v12" class="shell__loader-line"></path>
+      <path d="M18.5 20.5l4.5-4.5-4.5-4.5" class="shell__loader-arrow"></path>
+    </svg>
+    <pf-spinner size="md" label="Loading PayFlow"></pf-spinner>
+  </div>
+}
+
+<div
+  class="shell"
+  [class.shell--collapsed]="collapsed()"
+  [class.shell--mobile-open]="mobileOpen()"
+  [class.shell--animated]="animated()"
+  [attr.aria-hidden]="ready() ? null : 'true'"
+>
+  <a class="shell__skip" href="#main-content">Skip to content</a>
+
+  <aside class="shell__sidebar">
+    <app-sidebar
+      [collapsed]="collapsed() && !mobileOpen()"
+      (navigated)="closeMobile()"
+      (collapseToggled)="toggleCollapsed()"
+      (menuLoaded)="onMenuLoaded()"
+    ></app-sidebar>
+  </aside>
+  @if (mobileOpen()) {
+    <div class="shell__backdrop" aria-hidden="true" (click)="closeMobile()"></div>
+  }
+
+  <div class="shell__main">
+    <app-topbar
+      class="shell__topbar"
+      [menuOpen]="mobileOpen()"
+      (menuToggled)="toggleMobile()"
+    ></app-topbar>
+    @if (api.loading()) {
+      <div class="shell__progress" role="progressbar" aria-label="Loading"><span></span></div>
+    }
+    <main id="main-content" class="shell__content" tabindex="-1">
+      <ng-content></ng-content>
+    </main>
+  </div>
+</div>

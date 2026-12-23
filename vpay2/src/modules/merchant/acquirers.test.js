@@ -1,0 +1,589 @@
+const fs = require('fs');
+const os = require('os');
+const nodePath = require('path');
+const { Writable } = require('stream');
+
+const mongoose = require('mongoose');
+const { transports } = require('winston');
+
+const acquirers = require('./acquirers.js');
+const { registerRazorpayMock, MOCK_CREDENTIALS } = require('../../../tests/fixtures/razorpayMock');
+const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
+const {
+	useTestDb,
+	clearTestDb,
+	createAdmin,
+	createSuperAdmin,
+	createMerchantWithTeam,
+	createAcquirer,
+	asUser,
+	restoreGateways,
+} = require('../../../tests/helpers');
+const config = require('../../config.js');
+const ActivityLog = require('../../database/models/activityLog.js');
+const MerchantGatewayCredential = require('../../database/models/merchantGatewayCredential.js');
+const MerchantSettings = require('../../database/models/merchantSettings.js');
+const AppLogger = require('../../shared/loggers/AppLogger.js');
+const WinstonLogger = require('../../shared/loggers/WinstonLogger.js');
+const { systemContext } = require('../../shared/utils/context.js');
+const { credentialAad, open } = require('../../shared/utils/secretBox.js');
+const { ActivityActions } = require('../../types/activityActions.js');
+
+const VALID = Object.freeze({ ...MOCK_CREDENTIALS });
+// Secret values the mock does not know: Razorpay answers 401.
+const UNKNOWN = Object.freeze({
+	keyId: 'rzp_test_SomebodyElse01',
+	keySecret: 'unknown_key_secret_value_0001',
+	webhookSecret: 'unknown_webhook_secret_value_0001',
+});
+const NEW_WEBHOOK_SECRET = 'rotated_webhook_secret_value_0002';
+const ALL_SECRETS = [
+	VALID.keySecret,
+	VALID.webhookSecret,
+	UNKNOWN.keySecret,
+	UNKNOWN.webhookSecret,
+	NEW_WEBHOOK_SECRET,
+];
+
+const path = (merchantId) => `/core/merchants/${merchantId}/acquirers`;
+const hint = (secret) => `•••• ${secret.slice(-4)}`;
+const razorpayEntry = (overrides = {}) => ({
+	title: 'Razorpay primary',
+	gatewayCode: 'razorpay',
+	priority: 1,
+	credentials: { ...VALID },
+	...overrides,
+});
+
+/** Fails when any plain secret value of this file appears in `text`. */
+function expectNoSecret(text) {
+	for (const secret of ALL_SECRETS) expect(text).not.toContain(secret);
+}
+
+/** Test-only: what an ACTIVE entry stores, opened the way the merchant client resolver opens it. */
+async function storedCredentials(merchantId, gatewayCode) {
+	const record = await MerchantGatewayCredential.findOne({ merchantId, gatewayCode }).select('+secret').lean();
+	if (!record || record.status !== 'ACTIVE') return null;
+	let secrets;
+	try {
+		secrets = open(record.secret, credentialAad(merchantId, record.gatewayCode));
+	} catch {
+		throw new Error('credentials could not be decrypted');
+	}
+	return { publicValues: { ...(record.publicValues ?? {}) }, secrets, updatedAt: record.updatedAt };
+}
+
+describe('merchant acquirers (staff API)', () => {
+	useTestDb();
+	let admin;
+	let superAdmin;
+	let team;
+	let mock;
+
+	beforeEach(async () => {
+		await clearTestDb();
+		({ mock } = registerRazorpayMock());
+		registerSimulatedGateways();
+		[admin, superAdmin, team] = await Promise.all([
+			createAdmin(),
+			createSuperAdmin(),
+			createMerchantWithTeam({ acquirers: [] }),
+		]);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+		restoreGateways();
+	});
+
+	describe('GET /core/merchants/:merchantId/acquirers', () => {
+		it('a merchant without entries has an empty list and PAY-IN on', async () => {
+			const res = await asUser(admin).get(path(team.merchant._id));
+			expect(res.status).toBe(200);
+			expect(res.body.data).toEqual({ allowPayin: true, acquirers: [] });
+		});
+
+		it('merchant users get 403 for GET and PUT, even on their own merchant', async () => {
+			const asMerchantUser = asUser(team.user);
+			expect((await asMerchantUser.get(path(team.merchant._id))).status).toBe(403);
+			expect((await asMerchantUser.put(path(team.merchant._id)).send({ acquirers: [razorpayEntry()] })).status).toBe(
+				403
+			);
+			expect(mock.calls).toHaveLength(0);
+		});
+
+		it('an unknown merchant answers 404 MERCHANT_NOT_FOUND', async () => {
+			const get = await asUser(admin).get(path('mer_doesnotexist0000000001'));
+			expect(get.status).toBe(404);
+			expect(get.body.error.code).toBe('MERCHANT_NOT_FOUND');
+			const put = await asUser(admin)
+				.put(path('mer_doesnotexist0000000001'))
+				.send({ acquirers: [razorpayEntry()] });
+			expect(put.status).toBe(404);
+			expect(mock.calls).toHaveLength(0);
+		});
+	});
+
+	describe('PUT /core/merchants/:merchantId/acquirers', () => {
+		it('saves verified entries: public values in plain text, secrets as hints only, sorted by priority', async () => {
+			const before = Date.now();
+			const res = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({
+					allowPayin: true,
+					acquirers: [
+						razorpayEntry({ priority: 5, allowRefund: false, sessionTimeout: 15 }),
+						{ title: 'Bravo backup', gatewayCode: 'sim_bravo', priority: 2, active: false },
+					],
+				});
+
+			expect(res.status).toBe(200);
+			expect(res.body.message).toBe('Acquirers saved');
+			const [bravo, razorpay] = res.body.data.acquirers;
+			expect(res.body.data.allowPayin).toBe(true);
+			expect(bravo).toMatchObject({
+				title: 'Bravo backup',
+				gatewayCode: 'sim_bravo',
+				gatewayName: 'sim_bravo',
+				priority: 2,
+				active: false,
+				allowRefund: true,
+				sessionTimeout: 0,
+				credentials: {},
+				hints: {},
+				secretsStored: [],
+				webhookUrl: `${config.publicBaseUrl}/webhooks/gateways/sim_bravo/${team.merchant._id}`,
+			});
+			expect(bravo.verifiedAt).toEqual(expect.any(String)); // nothing to verify
+			expect(razorpay).toEqual({
+				title: 'Razorpay primary',
+				gatewayCode: 'razorpay',
+				gatewayName: 'Razorpay',
+				priority: 5,
+				active: true,
+				allowRefund: false,
+				sessionTimeout: 15,
+				credentials: { keyId: VALID.keyId },
+				hints: { keySecret: hint(VALID.keySecret), webhookSecret: hint(VALID.webhookSecret) },
+				secretsStored: ['keySecret', 'webhookSecret'],
+				verifiedAt: expect.any(String),
+				updatedAt: expect.any(String),
+				webhookUrl: `${config.publicBaseUrl}/webhooks/razorpay/${team.merchant._id}`,
+			});
+			expect(new Date(razorpay.verifiedAt).getTime()).toBeGreaterThanOrEqual(before - 1000);
+			expectNoSecret(JSON.stringify(res.body));
+
+			// One authenticated read with the merchant's keys.
+			expect(mock.callsTo('GET', '/payments')).toEqual([
+				expect.objectContaining({ query: { count: '1' }, keyId: VALID.keyId }),
+			]);
+			const list = await asUser(superAdmin).get(path(team.merchant._id));
+			expect(list.body.data).toEqual(res.body.data);
+			expectNoSecret(JSON.stringify(list.body));
+		});
+
+		it('refuses malformed lists with issue paths; no acquirer call, nothing stored', async () => {
+			const cases = [
+				[{ acquirers: [razorpayEntry(), razorpayEntry({ title: 'Again', priority: 2 })] }, 'acquirers.1.gatewayCode'],
+				[
+					{ acquirers: [razorpayEntry(), { title: 'Bravo', gatewayCode: 'sim_bravo', priority: 1 }] },
+					'acquirers.1.priority',
+				],
+				[{ acquirers: [razorpayEntry({ gatewayCode: 'nopay' })] }, 'acquirers.0.gatewayCode'],
+				[{ acquirers: [razorpayEntry({ priority: 0 })] }, 'acquirers.0.priority'],
+				[{ acquirers: [razorpayEntry({ priority: 1000 })] }, 'acquirers.0.priority'],
+				[{ acquirers: [razorpayEntry({ priority: 1.5 })] }, 'acquirers.0.priority'],
+				[{ acquirers: [razorpayEntry({ title: '' })] }, 'acquirers.0.title'],
+				[{ acquirers: [razorpayEntry({ title: 'a{b}' })] }, 'acquirers.0.title'],
+				[{ acquirers: [razorpayEntry({ title: 'x'.repeat(101) })] }, 'acquirers.0.title'],
+				[{ acquirers: [razorpayEntry({ sessionTimeout: 1441 })] }, 'acquirers.0.sessionTimeout'],
+				[{ acquirers: [razorpayEntry({ verify: false })] }, 'acquirers.0.verify'],
+				[{ acquirers: [razorpayEntry()], skipVerification: true }, 'skipVerification'],
+				[{ allowPayin: 'yes', acquirers: [] }, 'allowPayin'],
+				[{}, 'acquirers'],
+				[
+					{ acquirers: [razorpayEntry({ credentials: { ...VALID, keyId: 'rzp_live_Abc123' } })] },
+					'acquirers.0.credentials.keyId',
+				],
+				[
+					{ acquirers: [razorpayEntry({ credentials: { ...VALID, keyId: 'pk_test_Abc123' } })] },
+					'acquirers.0.credentials.keyId',
+				],
+				[
+					{ acquirers: [razorpayEntry({ credentials: { ...VALID, merchantKey: 'x' } })] },
+					'acquirers.0.credentials.merchantKey',
+				],
+				[
+					{ acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, keySecret: VALID.keySecret } })] },
+					'acquirers.0.credentials.webhookSecret',
+				],
+				[
+					{ acquirers: [razorpayEntry({ credentials: { ...VALID, keySecret: '' } })] },
+					'acquirers.0.credentials.keySecret',
+				],
+				[
+					{ acquirers: [razorpayEntry({ credentials: { ...VALID, keySecret: 42 } })] },
+					'acquirers.0.credentials.keySecret',
+				],
+			];
+			for (const [body, issuePath] of cases) {
+				const res = await asUser(admin).put(path(team.merchant._id)).send(body);
+				expect({ issuePath, status: res.status }).toEqual({ issuePath, status: 400 });
+				expect(res.body.error.code).toBe('VALIDATION_ERROR');
+				expect(res.body.error.details.issues.map((issue) => issue.path)).toContain(issuePath);
+				expectNoSecret(JSON.stringify(res.body));
+			}
+			expect(mock.calls).toHaveLength(0);
+			expect(await MerchantGatewayCredential.countDocuments()).toBe(0);
+		});
+
+		it('keys the acquirer rejects (401): 422 GATEWAY_CREDENTIALS_REJECTED for that entry, nothing stored', async () => {
+			const res = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({
+					acquirers: [
+						{ title: 'Bravo', gatewayCode: 'sim_bravo', priority: 1 },
+						razorpayEntry({ priority: 2, credentials: { ...UNKNOWN } }),
+					],
+				});
+
+			expect(res.status).toBe(422);
+			expect(res.body.error.code).toBe('GATEWAY_CREDENTIALS_REJECTED');
+			expect(res.body.error.details).toMatchObject({
+				gatewayCode: 'razorpay',
+				index: 1,
+				issues: [{ path: 'acquirers.1.credentials', message: expect.any(String) }],
+			});
+			expect(mock.callsTo('GET', '/payments')).toEqual([expect.objectContaining({ keyId: UNKNOWN.keyId })]);
+			expect(await MerchantGatewayCredential.countDocuments()).toBe(0);
+			expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED })).toBe(0);
+			expectNoSecret(JSON.stringify(res.body));
+		});
+
+		it('an acquirer that cannot be reached: 503 GATEWAY_UNAVAILABLE, nothing stored', async () => {
+			mock.failNext({ method: 'GET', path: '/payments' }, 'network');
+			const down = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry()] });
+			expect(down.status).toBe(503);
+			expect(down.body.error.code).toBe('GATEWAY_UNAVAILABLE');
+
+			mock.failNext({ method: 'GET', path: '/payments' }, 'timeout');
+			const timeout = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry()] });
+			expect(timeout.status).toBe(503);
+
+			expect(await MerchantGatewayCredential.countDocuments()).toBe(0);
+			expectNoSecret(JSON.stringify([down.body, timeout.body]));
+		});
+
+		it('a blank secret keeps the stored one; unchanged verified credentials are not verified again', async () => {
+			await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry()] })
+				.expect(200);
+			expect(mock.callsTo('GET', '/payments')).toHaveLength(1);
+
+			// Only the title, priority, status and permission change: no acquirer call.
+			const reordered = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({
+					acquirers: [
+						razorpayEntry({
+							title: 'Renamed',
+							priority: 9,
+							active: false,
+							allowRefund: false,
+							credentials: { keyId: VALID.keyId, keySecret: '', webhookSecret: '' },
+						}),
+					],
+				});
+			expect(reordered.status).toBe(200);
+			expect(reordered.body.data.acquirers[0]).toMatchObject({
+				title: 'Renamed',
+				priority: 9,
+				active: false,
+				allowRefund: false,
+				secretsStored: ['keySecret', 'webhookSecret'],
+			});
+			expect(mock.callsTo('GET', '/payments')).toHaveLength(1);
+
+			// A new webhook secret: verified with the stored key secret.
+			const rotated = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({
+					acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, webhookSecret: NEW_WEBHOOK_SECRET } })],
+				});
+			expect(rotated.status).toBe(200);
+			expect(rotated.body.data.acquirers[0].hints).toEqual({
+				keySecret: hint(VALID.keySecret),
+				webhookSecret: hint(NEW_WEBHOOK_SECRET),
+			});
+			expect(mock.callsTo('GET', '/payments')).toHaveLength(2);
+			expect(await storedCredentials(team.merchant._id, 'razorpay')).toEqual({
+				publicValues: { keyId: VALID.keyId },
+				secrets: { keySecret: VALID.keySecret, webhookSecret: NEW_WEBHOOK_SECRET },
+				updatedAt: expect.any(Date),
+			});
+
+			// The same list again changes nothing and writes nothing.
+			const count = await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED });
+			const same = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId } })] });
+			expect(same.status).toBe(200);
+			expect(mock.callsTo('GET', '/payments')).toHaveLength(2);
+			expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED })).toBe(count);
+		});
+
+		it('a stored entry that was never verified is verified on the next save', async () => {
+			await createAcquirer(team.merchant._id, 'razorpay', { priority: 1, verifiedAt: null });
+			const res = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId } })] });
+			expect(res.status).toBe(200);
+			expect(res.body.data.acquirers[0].verifiedAt).toEqual(expect.any(String));
+			expect(mock.callsTo('GET', '/payments')).toHaveLength(1);
+		});
+
+		it('entries left out are deleted; allowPayin is stored; one activity entry with before / after, no secret', async () => {
+			await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry(), { title: 'Bravo', gatewayCode: 'sim_bravo', priority: 2 }] })
+				.expect(200);
+
+			const heard = [];
+			const stop = acquirers.onCredentialsChanged((change) => heard.push(change));
+			let res;
+			try {
+				res = await asUser(admin)
+					.put(path(team.merchant._id))
+					.send({ allowPayin: false, acquirers: [{ title: 'Bravo', gatewayCode: 'sim_bravo', priority: 1 }] });
+			} finally {
+				stop();
+			}
+			expect(res.status).toBe(200);
+			expect(res.body.data.allowPayin).toBe(false);
+			expect(res.body.data.acquirers.map((entry) => entry.gatewayCode)).toEqual(['sim_bravo']);
+			expect(await storedCredentials(team.merchant._id, 'razorpay')).toBeNull();
+			expect((await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean()).allowPayin).toBe(false);
+			// Every written entry and every removed one is announced (merchant clients are rebuilt).
+			expect(heard).toEqual(
+				expect.arrayContaining([
+					{ merchantId: team.merchant._id, gatewayCode: 'razorpay' },
+					{ merchantId: team.merchant._id, gatewayCode: 'sim_bravo' },
+				])
+			);
+			expect(heard).toHaveLength(2);
+
+			const entries = await ActivityLog.find({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED })
+				.sort({ createdAt: 1, _id: 1 })
+				.lean();
+			expect(entries).toHaveLength(2);
+			expect(entries[0]).toMatchObject({
+				merchantId: team.merchant._id,
+				resourceType: 'Merchant',
+				actor: expect.objectContaining({ id: admin._id }),
+				metadata: {
+					saved: ['razorpay', 'sim_bravo'],
+					removed: [],
+					changedFields: { razorpay: ['keyId', 'keySecret', 'webhookSecret'] },
+				},
+			});
+			expect(entries[1].changes.before).toMatchObject({
+				allowPayin: true,
+				acquirers: [
+					expect.objectContaining({ gatewayCode: 'razorpay', credentials: { keyId: VALID.keyId } }),
+					expect.objectContaining({ gatewayCode: 'sim_bravo', priority: 2 }),
+				],
+			});
+			expect(entries[1].changes.after).toEqual({
+				allowPayin: false,
+				acquirers: [expect.objectContaining({ gatewayCode: 'sim_bravo', priority: 1 })],
+			});
+			expect(entries[1].metadata).toMatchObject({ saved: ['sim_bravo'], removed: ['razorpay'] });
+			expectNoSecret(JSON.stringify(await ActivityLog.find().lean()));
+		});
+
+		it('the stored box is encrypted and bound to (merchant, gateway) by its AAD', async () => {
+			await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry()] })
+				.expect(200);
+
+			const collection = mongoose.connection.db.collection('merchant_gateway_credentials');
+			const raw = await collection.findOne({ merchantId: team.merchant._id });
+			expect(raw.secret).toEqual({ v: 1, iv: expect.any(String), tag: expect.any(String), data: expect.any(String) });
+			const decoded = Buffer.from(raw.secret.data, 'base64').toString('latin1');
+			for (const secret of [VALID.keySecret, VALID.webhookSecret]) {
+				expect(raw.secret.data).not.toContain(secret);
+				expect(decoded).not.toContain(secret);
+			}
+			expectNoSecret(JSON.stringify(raw));
+			expect(raw).toMatchObject({
+				publicValues: { keyId: VALID.keyId },
+				hints: { keySecret: VALID.keySecret.slice(-4), webhookSecret: VALID.webhookSecret.slice(-4) },
+				title: 'Razorpay primary',
+				priority: 1,
+				allowRefund: true,
+				sessionTimeout: 0,
+			});
+
+			// The same box copied onto another merchant does not open there.
+			const other = await createMerchantWithTeam({ acquirers: [] });
+			const { _id: ignored, ...copy } = raw;
+			await collection.insertOne({ ...copy, _id: 'mgc_copied000000000000001', merchantId: other.merchant._id });
+			await expect(storedCredentials(other.merchant._id, 'razorpay')).rejects.toThrow(
+				'credentials could not be decrypted'
+			);
+			expect(ignored).toBeDefined();
+		});
+
+		it('a secret shorter than 12 characters gets no hint (shown or stored)', async () => {
+			const tiny = 'Wq7!';
+			const eleven = 'Sh0rt!Secr.';
+			expect(acquirers.HINT_MIN_SECRET_LENGTH).toBe(12);
+			restoreGateways();
+			({ mock } = registerRazorpayMock({}, { accounts: [{ keyId: VALID.keyId, keySecret: eleven }] }));
+
+			const res = await asUser(admin)
+				.put(path(team.merchant._id))
+				.send({
+					acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, keySecret: eleven, webhookSecret: tiny } })],
+				});
+			expect(res.status).toBe(200);
+			expect(res.body.data.acquirers[0]).toMatchObject({
+				hints: { keySecret: null, webhookSecret: null },
+				secretsStored: ['keySecret', 'webhookSecret'],
+			});
+			const raw = await mongoose.connection.db
+				.collection('merchant_gateway_credentials')
+				.findOne({ merchantId: team.merchant._id });
+			expect(raw.hints).toEqual({ keySecret: null, webhookSecret: null });
+			for (const text of [JSON.stringify(res.body), JSON.stringify(raw.hints)]) {
+				expect(text).not.toContain(tiny);
+				expect(text).not.toContain(eleven);
+				expect(text).not.toContain(eleven.slice(-4));
+			}
+		});
+
+		it('no log line carries a secret (the real Winston sink, every level)', async () => {
+			const directory = fs.mkdtempSync(nodePath.join(os.tmpdir(), 'payflow-log-test-'));
+			const sink = new WinstonLogger({ directory, fileName: 'test', level: 'debug' });
+			sink.winstonLogger.clear();
+			const lines = [];
+			const memory = new Writable({
+				write(chunk, _encoding, callback) {
+					lines.push(chunk.toString('utf8'));
+					callback();
+				},
+			});
+			sink.winstonLogger.add(new transports.Stream({ stream: memory, level: 'debug' }));
+			AppLogger.loggers.push(sink);
+			try {
+				await asUser(admin)
+					.put(path(team.merchant._id))
+					.send({ acquirers: [razorpayEntry()] })
+					.expect(200);
+				await asUser(admin)
+					.put(path(team.merchant._id))
+					.send({ acquirers: [razorpayEntry({ credentials: { ...UNKNOWN } })] })
+					.expect(422);
+				mock.failNext({ method: 'GET', path: '/payments' }, 'network');
+				await asUser(admin)
+					.put(path(team.merchant._id))
+					.send({
+						acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, webhookSecret: NEW_WEBHOOK_SECRET } })],
+					})
+					.expect(503);
+				await asUser(admin).get(path(team.merchant._id)).expect(200);
+				await new Promise((resolve) => setImmediate(resolve));
+			} finally {
+				AppLogger.loggers.splice(AppLogger.loggers.indexOf(sink), 1);
+				sink.close();
+				fs.rmSync(directory, { recursive: true, force: true });
+			}
+			expect(lines.length).toBeGreaterThan(0);
+			expect(lines.join('')).toContain('/acquirers');
+			expectNoSecret(lines.join(''));
+		});
+	});
+
+	describe('service', () => {
+		it('{ verify: false } trusts the values (seed, factories) and is refused in production', async () => {
+			const ctx = systemContext('test', 'test');
+			const input = {
+				acquirers: [{ ...razorpayEntry(), active: true, allowRefund: true, sessionTimeout: 0 }],
+			};
+			const isProd = config.isProd;
+			config.isProd = true;
+			try {
+				await expect(acquirers.replaceAcquirers(team.merchant._id, input, ctx, { verify: false })).rejects.toThrow(
+					/production/
+				);
+			} finally {
+				config.isProd = isProd;
+			}
+			expect(await MerchantGatewayCredential.countDocuments()).toBe(0);
+
+			const saved = await acquirers.replaceAcquirers(team.merchant._id, input, ctx, { verify: false });
+			expect(saved.success).toBe(true);
+			expect(saved.data.acquirers[0].verifiedAt).toEqual(expect.any(Date));
+			expect(mock.calls).toHaveLength(0);
+		});
+
+		it('migrateAcquirerEntries gives old records a title and priority and folds in routing.enabledGateways', async () => {
+			const other = await createMerchantWithTeam({ acquirers: [] });
+			await createAcquirer(team.merchant._id, 'sim_bravo', { priority: 1 });
+			await createAcquirer(team.merchant._id, 'razorpay', { priority: 2 });
+			await createAcquirer(other.merchant._id, 'sim_alpha', { priority: 3 });
+			const collection = mongoose.connection.db.collection('merchant_gateway_credentials');
+			// Records as the retired gateway-credentials API wrote them.
+			await collection.updateMany(
+				{ merchantId: team.merchant._id },
+				{ $unset: { title: '', priority: '', allowRefund: '', sessionTimeout: '' } }
+			);
+			await mongoose.connection.db
+				.collection('merchant_settings')
+				.updateOne({ merchantId: team.merchant._id }, { $set: { 'routing.enabledGateways': ['razorpay'] } });
+			await mongoose.connection.db
+				.collection('merchant_settings')
+				.updateOne({ merchantId: other.merchant._id }, { $set: { 'routing.enabledGateways': [] } });
+
+			expect(await acquirers.migrateAcquirerEntries()).toEqual({
+				titled: 2,
+				prioritized: 2,
+				disabled: 1,
+				settingsCleaned: 2,
+			});
+			const entries = await collection.find({ merchantId: team.merchant._id }).sort({ gatewayCode: 1 }).toArray();
+			expect(entries).toEqual([
+				expect.objectContaining({
+					gatewayCode: 'razorpay',
+					title: 'Razorpay',
+					priority: 1,
+					status: 'ACTIVE',
+					allowRefund: true,
+					sessionTimeout: 0,
+				}),
+				expect.objectContaining({ gatewayCode: 'sim_bravo', title: 'sim_bravo', priority: 2, status: 'DISABLED' }),
+			]);
+			expect(await collection.findOne({ merchantId: other.merchant._id })).toMatchObject({
+				priority: 3,
+				status: 'ACTIVE',
+			});
+			expect(
+				await mongoose.connection.db
+					.collection('merchant_settings')
+					.countDocuments({ 'routing.enabledGateways': { $exists: true } })
+			).toBe(0);
+			expect(await acquirers.migrateAcquirerEntries()).toEqual({
+				titled: 0,
+				prioritized: 0,
+				disabled: 0,
+				settingsCleaned: 0,
+			});
+		});
+	});
+});

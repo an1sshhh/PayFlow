@@ -1,0 +1,34 @@
+<form class="form-grid gst-details-form" [formGroup]="form">
+  <pf-input
+    class="form-grid-full"
+    formControlName="gst_number"
+    label="GST number"
+    placeholder="Enter GST number (e.g., 22AAAAA0000A1Z5)"
+    [maxLength]="15"
+    [monospace]="true"
+    [errorMessages]="gstMessages"
+    [required]="true"
+    [readonly]="true"
+    (valueChange)="normalize('gst_number', $event, 15)"
+  ></pf-input>
+  <pf-input
+    class="form-grid-full"
+    formControlName="pan_card_holder"
+    label="PAN card holder name"
+    placeholder="Enter PAN card holder name"
+    [required]="true"
+    [readonly]="true"
+  ></pf-input>
+  <pf-input
+    class="form-grid-full"
+    formControlName="pan_card"
+    label="PAN"
+    placeholder="Enter PAN card number (e.g., AAAAA0000A)"
+    [maxLength]="10"
+    [monospace]="true"
+    [errorMessages]="panMessages"
+    [required]="true"
+    [readonly]="true"
+    (valueChange)="normalize('pan_card', $event, 10)"
+  ></pf-input>
+</form>

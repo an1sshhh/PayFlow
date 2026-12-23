@@ -1,0 +1,45 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.services-mapping {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.services-mapping__note {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+}
+
+.services-mapping__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--spacing-md);
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Long lists scroll inside their card instead of stretching the modal.
+.services-mapping__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  max-height: 360px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.services-mapping__empty {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+}

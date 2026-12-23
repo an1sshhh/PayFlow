@@ -1,0 +1,93 @@
+<div class="edit-acquirer">
+  @if (!canWrite()) {
+    <pf-notification-banner
+      tone="info"
+      message="You have read-only access to acquirers. Only a super admin can change them."
+    ></pf-notification-banner>
+  }
+  @if (profilePending()) {
+    <pf-api-pending-banner [message]="pendingMessage()" />
+  }
+  @if (formError()) {
+    <pf-notification-banner tone="warning" title="Changes not saved" [message]="formError()!"></pf-notification-banner>
+  }
+
+  <pf-tabs
+    ariaLabel="Acquirer sections"
+    [tabs]="tabs()"
+    [activeTab]="activeTab()"
+    (activeTabChange)="selectTab($event)"
+  ></pf-tabs>
+
+  <div class="edit-acquirer__panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + activeTab()">
+    @switch (activeTab()) {
+      @case ('basic') {
+        <app-basic-information
+          [form]="form"
+          [code]="gateway().code"
+          [selectedServices]="selectedServices()"
+          [profile]="profile"
+          [mode]="mode()"
+          [payType]="payType()"
+          [serviceLabels]="serviceLabels()"
+          [integrationOptions]="integrationOptions()"
+          [baseCurrencyOptions]="baseCurrencyOptions()"
+          [profileLoading]="profileLoading()"
+        ></app-basic-information>
+      }
+      @case ('services') {
+        <app-services-mapping
+          [profile]="profile"
+          [selectedServices]="selectedServices()"
+          [loading]="isCreate() ? profileLoading() : servicesLoading()"
+          [error]="servicesError()"
+          (retry)="loadServices()"
+        ></app-services-mapping>
+      }
+      @case ('mop') {
+        <app-mop-settings
+          [profile]="profile"
+          [selectedServices]="selectedServices()"
+          [loading]="isCreate() ? profileLoading() : servicesLoading()"
+          [error]="servicesError()"
+          (retry)="loadServices()"
+        ></app-mop-settings>
+      }
+      @case ('tdr') {
+        <app-tdr [form]="form" [selectedServices]="selectedServices()"></app-tdr>
+      }
+      @case ('other') {
+        <app-other [form]="form"></app-other>
+      }
+      @case ('status') {
+        <app-status-coding-mapping
+          [profile]="profile"
+          [statusCodeOptions]="statusCodeOptions()"
+          [canWrite]="canWrite()"
+          [loading]="mappingLoading()"
+          [error]="mappingError()"
+          (retry)="loadMapping()"
+        ></app-status-coding-mapping>
+      }
+      @case ('performance') {
+        <app-acquirer-performance
+          [gateway]="gateway()"
+          [canWrite]="canWrite()"
+          (changed)="onChanged($event)"
+        ></app-acquirer-performance>
+      }
+    }
+  </div>
+
+  @if (canWrite() && activeTab() !== 'performance') {
+    <div class="form-actions edit-acquirer__actions">
+      <pf-button
+        label="Save"
+        icon="check"
+        [disabled]="!canSave()"
+        [loading]="saving()"
+        (clicked)="save()"
+      ></pf-button>
+    </div>
+  }
+</div>

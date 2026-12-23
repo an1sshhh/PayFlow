@@ -1,0 +1,146 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// Tone background, 1px tone border all round (no thick left stripe), 16px icon in the tone
+// colour, 14/600 title and 13px body.
+.pf-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-md);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+  background: var(--color_neutral_background);
+  color: var(--font_color_secondary);
+
+  &--info {
+    border-color: var(--color_primary_border);
+    background: var(--color_light_background);
+
+    .pf-banner__icon {
+      color: var(--color_primary);
+    }
+  }
+
+  &--success {
+    border-color: var(--color_success_border);
+    background: var(--color_success_background);
+
+    .pf-banner__icon {
+      color: var(--color_success_dark);
+    }
+  }
+
+  &--warning {
+    border-color: var(--color_warning_border);
+    background: var(--color_warning_background);
+
+    .pf-banner__icon {
+      color: var(--color_warning);
+    }
+  }
+
+  &--navy {
+    border-color: var(--color_primary_navy);
+    background: var(--color_primary_navy);
+    color: var(--nav_text);
+
+    .pf-banner__icon {
+      color: var(--color_warning_border);
+    }
+
+    .pf-banner__title {
+      color: var(--font_color_inverse);
+    }
+
+    .pf-banner__close {
+      color: var(--color_navy_text_muted);
+
+      &:hover {
+        background: var(--color_navy_muted);
+        color: var(--font_color_inverse);
+      }
+
+      &:focus-visible {
+        @include focus-ring-inverse;
+      }
+    }
+  }
+}
+
+// 16px icon on the first line of the title (14px x 1.4).
+.pf-banner__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: calc((var(--font_size_14) * 1.4 - 16px) / 2);
+}
+
+.pf-banner__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-banner__title {
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+}
+
+.pf-banner__message {
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+  overflow-wrap: anywhere;
+}
+
+.pf-banner__extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-top: var(--spacing-sm);
+
+  &:empty {
+    display: none;
+  }
+}
+
+// 28px hit area; pulled into the padding so it does not push the banner taller.
+.pf-banner__close {
+  @include button-reset;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px -8px -4px 0;
+  border-radius: var(--radius_sm);
+  color: var(--font_color_muted);
+  transition:
+    background-color var(--transition_fast),
+    color var(--transition_fast);
+
+  // Hover on a tinted banner: a translucent wash of the icon's own (navy) colour, so it reads
+  // on every tone background. Derived from the text token; no colour is hardcoded.
+  &:hover {
+    color: var(--font_color_tertiary);
+    background: color-mix(in srgb, currentColor 8%, transparent);
+  }
+
+  &:active {
+    background: color-mix(in srgb, currentColor 14%, transparent);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

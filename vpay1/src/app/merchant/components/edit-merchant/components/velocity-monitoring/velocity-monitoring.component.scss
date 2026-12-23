@@ -1,0 +1,139 @@
+@use 'mixins' as *;
+
+:host,
+.velocity,
+.velocity__fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.velocity {
+  gap: var(--spacing-lg);
+}
+
+.velocity__help {
+  margin: 0 0 var(--spacing-lg);
+  color: var(--font_color_muted);
+}
+
+.velocity__note {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+}
+
+// Monitoring rules and velocity limits: sub-sections of the card, divided by a rule (no nested
+// cards).
+.velocity__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+
+  & + & {
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--divider_color);
+  }
+
+  .section-title {
+    margin: 0;
+  }
+}
+
+.velocity__cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+  gap: var(--spacing-md);
+}
+
+// One rule list: a flat bordered tile (title, entry count, what it does, actions).
+.rule-tile {
+  @include surface;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-md);
+
+  &__head {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  &__title {
+    margin: 0;
+    color: var(--font_color_title);
+    font-size: var(--font_size_14);
+    font-weight: var(--font_weight_600);
+    line-height: var(--line_height_snug);
+  }
+
+  &__count {
+    @include tabular;
+    color: var(--font_color_muted);
+    font-size: var(--font_size_13);
+  }
+
+  &__text {
+    flex: 1 1 auto;
+    margin: 0;
+    color: var(--font_color_secondary);
+    font-size: var(--font_size_13);
+    line-height: var(--line_height_base);
+  }
+}
+
+.velocity__card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs);
+}
+
+// Type (with the window and usage) | threshold | limit, one row per period or method.
+.velocity__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--spacing-md);
+
+  & + & {
+    padding-top: var(--spacing-md);
+    border-top: 1px solid var(--divider_color);
+  }
+}
+
+.velocity__type,
+.velocity__usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+}
+
+.velocity__window,
+.velocity__used {
+  @include tabular;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+}
+
+.velocity__usage {
+  max-width: 320px;
+  margin-top: var(--spacing-xs);
+}
+
+@include mobile {
+  .velocity__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .velocity__type {
+    grid-column: 1 / -1;
+  }
+
+  .velocity__usage {
+    max-width: none;
+  }
+}

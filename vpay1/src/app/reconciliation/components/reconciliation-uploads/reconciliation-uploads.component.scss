@@ -1,0 +1,34 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.recon-uploads {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+
+  @include mobile {
+    gap: var(--spacing-md);
+  }
+}
+
+// "Filter by" label, then the checkboxes centred in a control-height row, so the group lines up
+// with the date fields; each ticked target's select is its own labelled cell.
+.recon-uploads__checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  min-height: var(--control_height);
+}
+
+// The global inline actions skip the label line with a fixed top margin; that leaves a gap when
+// a ticked filter fills the first row and the actions wrap onto a row of their own. Every cell
+// in this bar is a label plus one control (no hints), so bottom-aligning the actions lines them
+// up with the controls when they share a row and removes the gap when they do not.
+.recon-uploads__filters > .filter-actions--inline {
+  align-self: end;
+  margin-top: 0;
+}

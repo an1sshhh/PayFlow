@@ -1,0 +1,53 @@
+<div class="mop-settings">
+  @if (error() && !loading()) {
+    <pf-notification-banner tone="warning" title="Services not loaded" [message]="error()!">
+      <pf-button label="Retry" icon="refresh" size="sm" variant="outline" (clicked)="retry.emit()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  @if (loading()) {
+    <pf-spinner [block]="true" label="Loading MOP settings"></pf-spinner>
+  } @else if (!wallets() && !banks()) {
+    <pf-empty-state
+      [compact]="true"
+      icon="info"
+      title="No services selected"
+      description="Select Wallets or Net banking in Basic information to choose the payment methods of this acquirer."
+    ></pf-empty-state>
+  } @else {
+    <p class="mop-settings__note">
+      The acquirer's own code for each bank and wallet. Leave it blank to use the PayFlow code shown
+      under it.
+    </p>
+    @for (row of rows(); track row.id) {
+      <pf-field-group [columns]="3" class="mop-settings__row">
+        <div class="pf-field fixed-field">
+          <span class="pf-field__label">Service</span>
+          <span class="fixed-field__value">{{ row.label }}</span>
+          <small class="pf-field__hint">PayFlow code: {{ row.group.controls.key.value }}</small>
+        </div>
+        <pf-input
+          [formControl]="row.group.controls.mopCode"
+          label="Acquirer MOP code"
+          [maxLength]="40"
+          [monospace]="true"
+          [placeholder]="row.group.controls.key.value"
+          [errorMessages]="{ pattern: codeMessage }"
+        ></pf-input>
+        <pf-input
+          [formControl]="row.group.controls.mopDesc"
+          label="Description"
+          [maxLength]="200"
+          [errorMessages]="{ pattern: noBracesMessage }"
+        ></pf-input>
+      </pf-field-group>
+    } @empty {
+      <pf-empty-state
+        [compact]="true"
+        icon="inbox"
+        title="No payment methods"
+        description="No wallets or banks are listed for this acquirer yet."
+      ></pf-empty-state>
+    }
+  }
+</div>

@@ -1,0 +1,45 @@
+<div class="page-container">
+  <pf-page-header title="Merchant onboarding workflow" subtitle="Approval steps a new merchant goes through">
+    <pf-button page-actions label="Download" icon="download" variant="secondary" (clicked)="download()"></pf-button>
+  </pf-page-header>
+
+  <pf-card title="Approval flow" subtitle="Every step and decision point a new merchant goes through">
+    <div
+      class="diagram-frame"
+      role="button"
+      tabindex="0"
+      title="Open in full resolution"
+      aria-label="Merchant onboarding workflow diagram. Open in full resolution"
+      (click)="openFullResolution()"
+      (keydown.enter)="openFullResolution()"
+      (keydown.space)="$event.preventDefault(); openFullResolution()"
+    >
+      <app-workflow-diagram scope="page"></app-workflow-diagram>
+    </div>
+
+    <div class="diagram-info">
+      <small class="text-muted">
+        <pf-icon name="info" [size]="14"></pf-icon>
+        Select the diagram to open it in full resolution
+      </small>
+      <pf-button label="View full resolution" icon="external-link" variant="link" size="sm" (clicked)="openFullResolution()"></pf-button>
+    </div>
+  </pf-card>
+</div>
+
+<pf-modal
+  [(open)]="fullResolutionOpen"
+  title="Merchant onboarding workflow"
+  size="fullscreen"
+  (closed)="closeFullResolution()"
+>
+  @if (fullResolutionOpen()) {
+    <div class="full-resolution">
+      <app-workflow-diagram scope="modal" [minWidth]="true"></app-workflow-diagram>
+    </div>
+  }
+  <div pfModalFooter>
+    <pf-button label="Close" variant="ghost" (clicked)="closeFullResolution()"></pf-button>
+    <pf-button label="Download" icon="download" (clicked)="download()"></pf-button>
+  </div>
+</pf-modal>

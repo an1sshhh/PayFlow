@@ -1,0 +1,124 @@
+<div class="page-container">
+  <pf-page-header
+    [title]="title()"
+    [subtitle]="merchant()?.id ?? ''"
+    [subtitleMono]="true"
+    backLink="/merchant-route"
+    backLabel="Merchant list"
+    [breadcrumbs]="breadcrumbs()"
+  >
+    @if (merchant(); as current) {
+      <pf-badge page-title-extra [status]="current.status" domain="merchant"></pf-badge>
+    }
+    <pf-button
+      page-actions
+      label="Manage users"
+      icon="users"
+      variant="outline"
+      (clicked)="manageUsers()"
+    ></pf-button>
+  </pf-page-header>
+
+  @if (loadError()) {
+    <pf-notification-banner
+      tone="warning"
+      title="Merchant could not be loaded"
+      [message]="loadError()!"
+    >
+      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  @if (loading() && !merchant()) {
+    <div class="edit-merchant__loading">
+      <pf-spinner label="Loading merchant..."></pf-spinner>
+    </div>
+  } @else if (merchant(); as current) {
+    <div class="edit-merchant">
+      <pf-tabs
+        [tabs]="merchantTabs"
+        [(activeTab)]="activeTab"
+        ariaLabel="Merchant settings"
+      ></pf-tabs>
+
+      <div
+        class="edit-merchant__panel"
+        role="tabpanel"
+        [attr.aria-labelledby]="'pf-tab-' + activeTab()"
+      >
+        @switch (activeTab()) {
+          @case ('basic') {
+            <app-basic-merchant [merchant]="current" [readOnly]="readOnly()"></app-basic-merchant>
+          }
+          @case ('bank') {
+            <app-bank-service [merchant]="current" [readOnly]="readOnly()"></app-bank-service>
+          }
+          @case ('acquirers') {
+            <app-acquirer-merchant
+              [merchant]="current"
+              [readOnly]="readOnly()"
+              (changed)="onChanged($event)"
+            ></app-acquirer-merchant>
+          }
+          @case ('other') {
+            <app-other-settings
+              [merchant]="current"
+              [readOnly]="readOnly()"
+              (changed)="onChanged($event)"
+            ></app-other-settings>
+          }
+          @case ('velocity') {
+            <app-velocity-monitoring
+              [merchant]="current"
+              [readOnly]="readOnly()"
+            ></app-velocity-monitoring>
+          }
+          @case ('routing') {
+            <app-smart-routing-rule
+              [merchant]="current"
+              [readOnly]="readOnly()"
+              (changed)="onChanged($event)"
+            ></app-smart-routing-rule>
+          }
+          @case ('webhooks') {
+            <app-webhook [merchant]="current" [readOnly]="readOnly()"></app-webhook>
+          }
+          @case ('sftp') {
+            <app-sftp-details [merchant]="current" [readOnly]="readOnly()"></app-sftp-details>
+          }
+          @case ('pgp') {
+            <app-pgp-decryption [merchant]="current" [readOnly]="readOnly()"></app-pgp-decryption>
+          }
+          @case ('terminals') {
+            <app-terminals [merchant]="current" [readOnly]="readOnly()"></app-terminals>
+          }
+          @case ('cif') {
+            <app-other-settings
+              [merchant]="current"
+              [readOnly]="readOnly()"
+              [cifOnly]="true"
+            ></app-other-settings>
+          }
+        }
+      </div>
+
+      @if (showFooter()) {
+        <div class="form-actions edit-merchant__footer">
+          <pf-button
+            label="Cancel"
+            variant="ghost"
+            [disabled]="saving()"
+            (clicked)="onCancel()"
+          ></pf-button>
+          <pf-button
+            [label]="saving() ? 'Saving...' : 'Save'"
+            icon="check"
+            [loading]="saving()"
+            [disabled]="saveDisabled()"
+            (clicked)="onSave()"
+          ></pf-button>
+        </div>
+      }
+    </div>
+  }
+</div>

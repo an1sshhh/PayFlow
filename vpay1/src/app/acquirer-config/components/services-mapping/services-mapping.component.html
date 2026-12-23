@@ -1,0 +1,57 @@
+<div class="services-mapping">
+  @if (error() && !loading()) {
+    <pf-notification-banner tone="warning" title="Services not loaded" [message]="error()!">
+      <pf-button label="Retry" icon="refresh" size="sm" variant="outline" (clicked)="retry.emit()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  @if (loading()) {
+    <pf-spinner [block]="true" label="Loading payment methods"></pf-spinner>
+  } @else if (!wallets() && !banks()) {
+    <pf-empty-state
+      [compact]="true"
+      icon="info"
+      title="No services selected"
+      description="Select Wallets or Net banking in Basic information to choose the payment methods of this acquirer."
+    ></pf-empty-state>
+  } @else {
+    @if (hasInactive()) {
+      <p class="services-mapping__note">
+        Entries marked inactive are switched off in Masters > Payment Methods. They are kept here
+        but never offered.
+      </p>
+    }
+    <div class="services-mapping__grid">
+      @if (wallets()) {
+        <pf-card title="Wallets" icon="wallet">
+          <div class="services-mapping__list">
+            @for (row of profile().controls.wallets.controls; track row.controls.key.value) {
+              <pf-checkbox
+                [formControl]="row.controls.selected"
+                [label]="row.controls.name.value"
+                [description]="row.controls.active.value ? '' : 'Inactive'"
+              ></pf-checkbox>
+            } @empty {
+              <p class="services-mapping__empty">No wallets are listed for this acquirer.</p>
+            }
+          </div>
+        </pf-card>
+      }
+      @if (banks()) {
+        <pf-card title="Banks" icon="bank">
+          <div class="services-mapping__list">
+            @for (row of profile().controls.banks.controls; track row.controls.key.value) {
+              <pf-checkbox
+                [formControl]="row.controls.selected"
+                [label]="row.controls.name.value"
+                [description]="row.controls.active.value ? '' : 'Inactive'"
+              ></pf-checkbox>
+            } @empty {
+              <p class="services-mapping__empty">No banks are listed for this acquirer.</p>
+            }
+          </div>
+        </pf-card>
+      }
+    </div>
+  }
+</div>

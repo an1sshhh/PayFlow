@@ -1,0 +1,17 @@
+<div
+  class="pf-empty"
+  [class.pf-empty--compact]="compact()"
+  [class.pf-empty--warning]="tone() === 'warning'"
+  role="status"
+>
+  <span class="pf-empty__icon" aria-hidden="true">
+    <pf-icon [name]="icon()" [size]="compact() ? 24 : 40" [strokeWidth]="compact() ? 1.8 : 1.5"></pf-icon>
+  </span>
+  <p class="pf-empty__title">{{ title() }}</p>
+  @if (description()) {
+    <p class="pf-empty__description">{{ description() }}</p>
+  }
+  <div class="pf-empty__actions">
+    <ng-content></ng-content>
+  </div>
+</div>

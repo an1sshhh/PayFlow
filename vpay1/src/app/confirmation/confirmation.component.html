@@ -1,0 +1,54 @@
+<div class="confirmation">
+  <div class="confirmation__inner">
+    <pf-page-header title="Payment confirmation" />
+
+    @if (apiPending()) {
+      <pf-api-pending-banner />
+    }
+
+    @if (loading()) {
+      <pf-card>
+        <pf-spinner size="lg" label="Loading the payment" [block]="true"></pf-spinner>
+      </pf-card>
+    } @else {
+      @if (order(); as current) {
+        <pf-card>
+          <div class="confirmation__result" [attr.data-tone]="outcome()?.tone">
+            <span class="confirmation__icon">
+              <pf-icon [name]="outcomeIcon()" [size]="32"></pf-icon>
+            </span>
+            <h3 class="confirmation__title">{{ outcome()?.title }}</h3>
+          </div>
+          <pf-list-view [items]="details()" [columns]="1"></pf-list-view>
+        </pf-card>
+      } @else if (apiPending()) {
+        <!-- The API never checked this token: no "not found" verdict, but tell the customer
+             what to do next. -->
+        <pf-card>
+          <pf-empty-state
+            icon="info"
+            title="Payment status unavailable"
+            [description]="
+              'We could not check this payment yet. Keep your order ID ' +
+              orderId() +
+              ' and check with the merchant.'
+            "
+          ></pf-empty-state>
+        </pf-card>
+      } @else {
+        <pf-card>
+          <pf-empty-state
+            icon="x-circle"
+            tone="warning"
+            title="Order not found"
+            [description]="
+              'No transaction found with token ' +
+              orderId() +
+              '. This might be a test payment that has not been processed yet.'
+            "
+          ></pf-empty-state>
+        </pf-card>
+      }
+    }
+  </div>
+</div>

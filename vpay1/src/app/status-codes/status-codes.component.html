@@ -1,0 +1,79 @@
+<div class="page-container">
+  <pf-page-header title="Status codes" subtitle="Codes with their description, abbreviation and message">
+    @if (canEdit()) {
+      <pf-button
+        page-actions
+        label="Add status code"
+        icon="plus"
+        (clicked)="navigateToCreate()"
+      ></pf-button>
+    }
+  </pf-page-header>
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-select
+      formControlName="status"
+      label="Status"
+      placeholder="All statuses"
+      [options]="statusOptions"
+    ></pf-select>
+    <pf-search-bar
+      formControlName="code"
+      label="Code"
+      placeholder="Search by code"
+      (search)="search()"
+    ></pf-search-bar>
+    <pf-search-bar
+      formControlName="description"
+      label="Description"
+      placeholder="Search by description"
+      (search)="search()"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Status codes"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="rows().length ? pagination() : null"
+    emptyMessage="No status codes found"
+    [emptyDescription]="filtersActive() ? 'Try another code or description, or clear the filters.' : canEdit() ? 'Use Add status code to create the first one.' : 'Status codes appear here once added.'"
+    emptyIcon="inbox"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal [(open)]="modalOpen" [title]="modalTitle()" size="medium" [busy]="codeSaving()">
+  @if (modalOpen()) {
+    @for (key of [modalKey()]; track key) {
+      <app-edit-status-codes
+        [mode]="modalMode()"
+        [statusCodeId]="selectedId()"
+        (modalClose)="closeModal($event)"
+      ></app-edit-status-codes>
+    }
+  }
+  <div pfModalFooter>
+    <pf-button
+      variant="ghost"
+      [label]="codeViewMode() ? 'Close' : 'Cancel'"
+      [disabled]="codeSaving()"
+      (clicked)="closeModal(null)"
+    ></pf-button>
+    @if (!codeViewMode()) {
+      <pf-button
+        type="submit"
+        [form]="codeFormId"
+        [label]="codeSubmitLabel()"
+        [loading]="codeSaving()"
+        [disabled]="codeLoading()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

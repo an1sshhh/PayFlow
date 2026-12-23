@@ -1,0 +1,63 @@
+@use 'mixins' as *;
+
+.basic-merchant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+// MID and secret: a quiet read-only strip, not a highlighted (blue) block.
+.key-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  margin: 0;
+  padding: var(--spacing-12) var(--spacing-md);
+  background: var(--neutral_25);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-12);
+    min-width: 0;
+    min-height: var(--control_height_sm);
+  }
+
+  dt {
+    @include label-text;
+    flex: 0 0 56px;
+    color: var(--color_neutral);
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin: 0;
+    min-width: 0;
+  }
+
+  code {
+    overflow-wrap: anywhere;
+  }
+
+  &__meta {
+    color: var(--font_color_muted);
+    font-size: var(--font_size_13);
+  }
+}
+
+@include mobile {
+  .key-details__row {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+  }
+
+  .key-details dt {
+    flex-basis: auto;
+  }
+}

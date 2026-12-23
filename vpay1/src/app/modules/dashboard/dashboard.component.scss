@@ -1,0 +1,521 @@
+@use 'mixins' as *;
+// Table sections (toolbar, totals line, cells): same rules as the breakdown components.
+@use 'component/dashboard-table';
+
+// ── Header meta ───────────────────────────────────────────────────────────
+.dash-meta {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-12);
+
+  @include mobile {
+    display: flex;
+    width: 100%;
+
+    pf-button {
+      flex: 1 1 auto;
+    }
+  }
+}
+
+.dash-meta__updated {
+  font-size: var(--font_size_13);
+  color: var(--font_color_muted);
+  white-space: nowrap;
+}
+
+// ── Intro (before "Show dashboard") ───────────────────────────────────────
+.dash-intro__body {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-lg);
+
+  @include mobile {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-md);
+  }
+}
+
+.dash-intro__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius_md);
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+}
+
+.dash-intro__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.dash-intro__title {
+  margin: 0 0 var(--spacing-xs);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: 1.35;
+  color: var(--font_color_title);
+}
+
+.dash-intro__sub {
+  margin: 0;
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+  color: var(--font_color_secondary);
+}
+
+// ── Filters (presets row above the global .filters-section bar) ───────────
+.dash-filters {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  min-width: 0;
+  // The acquirer-row filter button scrolls here; land below the sticky topbar.
+  scroll-margin-top: calc(var(--topbar_height) + var(--spacing-md));
+}
+
+.dash-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.dash-filter-error {
+  grid-column: 1 / -1;
+}
+
+.dash-filter-note {
+  flex: 1 1 280px;
+  margin: 0 auto 0 0;
+  font-size: var(--font_size_12);
+  line-height: var(--line_height_snug);
+  color: var(--font_color_muted);
+
+  @include mobile {
+    flex-basis: 100%;
+  }
+}
+
+// ── Sticky context bar: range + jump-to-section ───────────────────────────
+.dash-context {
+  position: sticky;
+  top: var(--topbar_height);
+  z-index: calc(var(--z_topbar) - 1);
+  min-width: 0;
+}
+
+.dash-context__bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm) var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-sm) var(--spacing-12);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+  background: var(--card_background);
+  box-shadow: var(--shadow_sm); // sticky header: the one resting shadow the spec allows
+
+  @include mobile {
+    flex-wrap: wrap;
+  }
+}
+
+.dash-range-chip {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--spacing-6);
+  height: 24px;
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius_pill);
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+  white-space: nowrap;
+}
+
+.dash-nav {
+  @include scroll-x-fade;
+  flex: 1 1 0;
+  gap: var(--spacing-xs);
+
+  @include mobile {
+    flex-basis: 100%;
+  }
+}
+
+.dash-context__progress {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+// ── Body ──────────────────────────────────────────────────────────────────
+.dash-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xl);
+  min-width: 0;
+  transition: opacity var(--transition_base);
+
+  &--refreshing {
+    opacity: 0.55;
+  }
+}
+
+.dash-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+  // Jumps land below the sticky bar even when scrolled by the browser (keyboard, hash).
+  scroll-margin-top: calc(var(--topbar_height) + 64px);
+}
+
+.dash-group__title {
+  margin: 0;
+  padding-bottom: var(--spacing-sm);
+  border-bottom: 1px solid var(--divider_color);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: 1.35;
+  color: var(--font_color_title);
+}
+
+.dash-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.dash-section__head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  min-height: var(--control_height_sm);
+}
+
+.dash-section__title {
+  margin: 0;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_snug);
+  color: var(--font_color_title);
+}
+
+.dash-section__hint {
+  font-size: var(--font_size_12);
+  color: var(--font_color_muted);
+}
+
+.dash-section__action {
+  margin-left: auto;
+}
+
+// ── At a glance (same tile as pf-stats-widget: border only, tone in a dot) ─
+.glance {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--spacing-12);
+
+  @include below-desktop {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @include mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.glance__notice {
+  grid-column: 1 / -1;
+}
+
+.glance__item {
+  @include surface;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  padding: var(--spacing-12) var(--spacing-md);
+}
+
+.glance__label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  min-width: 0;
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+  color: var(--font_color_muted);
+
+  .glance__item--good &::before,
+  .glance__item--warning &::before {
+    content: '';
+    flex: 0 0 auto;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color_success);
+  }
+
+  .glance__item--warning &::before {
+    background: var(--color_warning);
+  }
+}
+
+.glance__value {
+  @include truncate;
+  font-size: var(--font_size_24);
+  font-weight: var(--font_weight_700);
+  line-height: var(--line_height_tight);
+  color: var(--font_color_title);
+}
+
+.glance__delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: var(--font_size_13);
+  font-weight: var(--font_weight_600);
+  color: var(--font_color_muted);
+
+  &--good {
+    color: var(--color_success_dark);
+  }
+
+  &--bad {
+    color: var(--color_warning_dark);
+  }
+}
+
+.glance__skeleton {
+  height: 56px;
+}
+
+.coverage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  margin-top: calc(-1 * var(--spacing-md));
+  font-size: var(--font_size_13);
+  color: var(--font_color_muted);
+
+  strong {
+    font-weight: var(--font_weight_600);
+    color: var(--font_color_title);
+  }
+}
+
+.coverage__skeleton {
+  width: 96px;
+  height: 16px;
+}
+
+// ── Key insights ──────────────────────────────────────────────────────────
+.insights {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+  gap: var(--spacing-12);
+}
+
+.insight {
+  @include surface;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  min-width: 0;
+  padding: var(--spacing-12) var(--spacing-md);
+  cursor: pointer;
+  transition:
+    background-color var(--transition_fast),
+    border-color var(--transition_fast);
+
+  &:hover {
+    border-color: var(--color_primary_border);
+    background: var(--row_hover_background);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    border-color: var(--color_primary);
+  }
+
+  &--skeleton {
+    height: 72px;
+    border: 0;
+    cursor: default;
+  }
+}
+
+.insight__icon {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius_sm);
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+
+  .insight--good & {
+    background: var(--color_success_background);
+    color: var(--color_success_dark);
+  }
+
+  .insight--warn & {
+    background: var(--color_warning_background);
+    color: var(--color_warning_dark);
+  }
+
+  .insight--bad & {
+    background: var(--color_neutral_background);
+    color: var(--color_primary_navy);
+  }
+}
+
+.insight__body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.insight__title {
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_snug);
+  color: var(--font_color_title);
+}
+
+.insight__detail {
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+  color: var(--font_color_secondary);
+  overflow-wrap: anywhere;
+}
+
+.insight__go {
+  flex: 0 0 auto;
+  align-self: center;
+  color: var(--neutral_400);
+
+  .insight:hover & {
+    color: var(--color_primary);
+  }
+}
+
+// ── Tables (page-only extras; shared rules come from _dashboard-table) ────
+.dash-table-card {
+  display: block;
+  min-width: 0;
+}
+
+.share-track {
+  position: relative;
+  flex: 1 1 80px;
+  min-width: 60px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius_pill);
+  background: var(--neutral_100);
+}
+
+.share-track__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: var(--radius_pill);
+}
+
+.dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+// ── Captured mix (Payment type) ───────────────────────────────────────────
+.mix {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-12) var(--spacing-20);
+  border-bottom: 1px solid var(--divider_color);
+
+  @include mobile {
+    padding: var(--spacing-12) var(--spacing-md);
+  }
+}
+
+.mix__head {
+  font-size: var(--font_size_13);
+  color: var(--font_color_secondary);
+
+  strong {
+    font-weight: var(--font_weight_600);
+    color: var(--font_color_title);
+  }
+}
+
+.mix__bar {
+  display: flex;
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--radius_pill);
+  background: var(--neutral_100);
+
+  span {
+    height: 100%;
+  }
+
+  span + span {
+    border-left: 2px solid var(--card_background);
+  }
+}
+
+.mix__legend {
+  @include list-reset;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-xs) var(--spacing-md);
+  font-size: var(--font_size_12);
+  color: var(--font_color_secondary);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-6);
+  }
+
+  strong {
+    font-weight: var(--font_weight_600);
+    color: var(--font_color_title);
+  }
+}
+
+// Figures that update or sit in columns use tabular numbers (one rule keeps the budget).
+.dash-meta__updated,
+.dash-range-chip,
+.dash-section__hint,
+.glance__value,
+.glance__delta,
+.coverage,
+.mix__legend {
+  font-variant-numeric: tabular-nums;
+}

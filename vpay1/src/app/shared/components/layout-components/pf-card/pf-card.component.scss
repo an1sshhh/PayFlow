@@ -1,0 +1,168 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+// Resting surface: white, 1px border, radius md, no shadow.
+.pf-card {
+  @include surface;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-width: 0;
+
+  // Selected item / primary summary: a primary border, no stripe or shadow.
+  &--highlighted {
+    border-color: var(--color_primary);
+  }
+}
+
+// Title row: 16/600 title, optional 13px subtitle, actions on the right, divider below.
+.pf-card__header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  min-height: 56px;
+  padding: var(--spacing-12) var(--spacing-20);
+  border-bottom: 1px solid var(--divider_color);
+
+  @include mobile {
+    flex-wrap: wrap;
+    padding: var(--spacing-12) var(--spacing-md);
+  }
+}
+
+.pf-card__icon {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius_sm);
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+}
+
+.pf-card__titles {
+  display: flex;
+  // Stays beside the icon and wraps its own text; the actions drop below only when the
+  // title would get narrower than 10rem.
+  flex: 1 1 10rem;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 32px;
+}
+
+.pf-card__title {
+  color: var(--font_color_title);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.pf-card__subtitle {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+}
+
+.pf-card__actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  max-width: 100%;
+
+  &:empty {
+    display: none;
+  }
+
+  // Below the title when the row is too narrow, aligned with the title text.
+  @include mobile {
+    flex-shrink: 1;
+    margin-left: auto;
+  }
+}
+
+.pf-card__body {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+
+  &--none {
+    padding: 0;
+  }
+
+  &--sm {
+    padding: var(--spacing-12);
+  }
+
+  &--md {
+    padding: var(--spacing-20);
+
+    @include mobile {
+      padding: var(--spacing-md);
+    }
+  }
+
+  &--lg {
+    padding: var(--spacing-lg);
+
+    @include mobile {
+      padding: var(--spacing-md);
+    }
+  }
+}
+
+// Flush body (padding="none") holding a pf-table directly: the table drops its own frame, lines
+// its outer cells up with the card title (20px, 16px on mobile) and rounds its outer corners
+// to the card's inner radius, so its header, hover rows and footer never paint square corners
+// over the card border. No overflow clip on the body: it would cut off row-action menus and
+// other floating panels that hang below a flush card. Nested tables (in a padded wrapper) keep
+// their own frame. Lengths carry units: pf-table computes inner radii with calc().
+.pf-card__body--none > ::ng-deep pf-table {
+  --pf-table-border-width: 0px;
+  --pf-table-radius: 0px;
+  --pf-table-edge-padding: var(--spacing-20);
+  --pf-table-edge-padding-mobile: var(--spacing-md);
+}
+
+.pf-card__body--none > ::ng-deep pf-table:last-child {
+  --pf-table-radius-bottom: calc(var(--radius_md) - 1px);
+}
+
+.pf-card__body--none.pf-card__body--headless > ::ng-deep pf-table:first-child {
+  --pf-table-radius-top: calc(var(--radius_md) - 1px);
+}
+
+// Room for the overlay spinner when the body is still empty.
+.pf-card[aria-busy='true'] .pf-card__body {
+  min-height: 96px;
+}
+
+.pf-card__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-12) var(--spacing-20);
+  border-top: 1px solid var(--divider_color);
+
+  &:empty {
+    display: none;
+  }
+
+  @include mobile {
+    padding: var(--spacing-12) var(--spacing-md);
+  }
+}

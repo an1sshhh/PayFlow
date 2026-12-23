@@ -1,0 +1,20 @@
+:host {
+  display: block;
+}
+
+.user-email {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* "Select all" plus the bulk action, hugging the table below it (8px instead of the page gap). */
+.selection-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-md);
+  min-height: var(--control_height_sm);
+  margin-bottom: calc(var(--spacing-md) * -1);
+  padding: 0 var(--spacing-md);
+}

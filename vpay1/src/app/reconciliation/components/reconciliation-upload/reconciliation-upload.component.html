@@ -1,0 +1,103 @@
+<pf-modal [(open)]="open" [title]="title()" size="medium" [centered]="true" [busy]="saving()">
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+  @if (formError(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="Not uploaded"
+      [message]="message"
+      [dismissible]="true"
+      (dismissed)="formError.set(null)"
+    ></pf-notification-banner>
+  }
+
+  <form
+    id="reconciliation-upload-form"
+    class="upload-form"
+    [formGroup]="form"
+    (ngSubmit)="submit()"
+  >
+    <div class="upload-form__grid">
+      <pf-date-picker
+        formControlName="from"
+        label="From date"
+        placeholder="Select date"
+        [required]="true"
+        [max]="form.controls.to.value || today"
+      ></pf-date-picker>
+      <pf-date-picker
+        formControlName="to"
+        label="To date"
+        placeholder="Select date"
+        [required]="true"
+        [min]="form.controls.from.value"
+        [max]="today"
+      ></pf-date-picker>
+    </div>
+
+    <!-- The ticked target's select sits right under its checkbox, so it is named by aria only. -->
+    <div class="upload-form__target" role="group" aria-labelledby="recon-upload-target">
+      <span class="pf-field__label" id="recon-upload-target">Reconcile against</span>
+      <div class="upload-form__checks">
+        <pf-checkbox formControlName="byMerchant" label="Merchant"></pf-checkbox>
+        <pf-checkbox formControlName="byAcquirer" label="Acquirer"></pf-checkbox>
+      </div>
+      @if (byMerchant()) {
+        <pf-select
+          formControlName="merchantId"
+          ariaLabel="Merchant"
+          placeholder="Select merchant"
+          [options]="merchants()"
+        ></pf-select>
+      }
+      @if (byAcquirer()) {
+        <pf-select
+          formControlName="gatewayCode"
+          ariaLabel="Acquirer"
+          placeholder="Select acquirer"
+          [options]="acquirers()"
+        ></pf-select>
+      }
+    </div>
+
+    <div class="upload-form__file">
+      <input
+        #fileInput
+        class="visually-hidden"
+        type="file"
+        [accept]="accept"
+        (change)="onFileInput($event)"
+      />
+      <pf-button
+        [label]="file()?.name || 'Choose file'"
+        icon="upload"
+        variant="outline"
+        [disabled]="saving()"
+        (clicked)="chooseFile()"
+      ></pf-button>
+      <span class="text-muted">Upload a CSV file (max 5 MB). Amounts in minor units.</span>
+    </div>
+  </form>
+
+  <div pfModalFooter class="upload-form__footer">
+    <pf-button
+      label="Download sample"
+      icon="download"
+      variant="secondary"
+      [disabled]="saving()"
+      (clicked)="downloadSample()"
+    ></pf-button>
+    <span class="upload-form__spacer"></span>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="close()"></pf-button>
+    @if (canEdit()) {
+      <pf-button
+        type="submit"
+        form="reconciliation-upload-form"
+        label="Upload"
+        icon="upload"
+        [loading]="saving()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

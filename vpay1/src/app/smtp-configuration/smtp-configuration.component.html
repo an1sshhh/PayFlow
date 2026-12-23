@@ -1,0 +1,73 @@
+<div class="page-container">
+  <pf-page-header title="SMTP configuration" subtitle="Mail server the platform sends email through">
+    @if (canEdit()) {
+      <pf-button
+        page-actions
+        label="Save"
+        icon="check"
+        [loading]="saving()"
+        [disabled]="loading() || saving() || form.invalid"
+        (clicked)="save()"
+      ></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <pf-card padding="md" [loading]="loading()">
+    <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+      <pf-input
+        formControlName="Server"
+        label="SMTP server"
+        placeholder="Enter SMTP server"
+        [maxLength]="255"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="PORT"
+        label="Port"
+        type="number"
+        placeholder="Enter port"
+        inputmode="numeric"
+        [min]="1"
+        [max]="65535"
+        [step]="1"
+        [errorMessages]="portErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="User"
+        label="Username"
+        placeholder="Enter username"
+        autocomplete="off"
+        [maxLength]="255"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="Password"
+        label="Password"
+        type="password"
+        placeholder="Enter password"
+        autocomplete="new-password"
+        [maxLength]="255"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="from_email"
+        label="From email"
+        type="email"
+        placeholder="e.g. no-reply@example.com"
+        [maxLength]="255"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="Bcc"
+        label="BCC"
+        placeholder="Enter BCC email"
+        [maxLength]="500"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+    </form>
+  </pf-card>
+</div>

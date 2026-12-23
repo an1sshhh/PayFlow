@@ -1,0 +1,142 @@
+<div class="page-container">
+  <pf-page-header title="Role management" subtitle="Panel roles and the pages each role may use">
+    @if (canEdit()) {
+      <pf-button page-actions label="Add role" icon="plus" (clicked)="addRole()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters">
+    <pf-select formControlName="status" label="Status" placeholder="All statuses" [options]="statusOptions"></pf-select>
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="name"
+      label="Role name"
+      placeholder="Search by name"
+      (search)="applyFilters()"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Roles"
+    rowKey="_id"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading() || deletingId() !== null"
+    [pagination]="pagination()"
+    [pageSizeOptions]="pageSizeOptions"
+    emptyMessage="No roles found"
+    [emptyDescription]="filtersActive() ? 'Try another name or clear the filters.' : canEdit() ? 'Use Add role to create the first one.' : 'Roles appear here once added.'"
+    emptyIcon="shield"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal [(open)]="editOpen" [title]="editTitle()" size="large" [busy]="saving()" (closed)="closeEditor()">
+  @if (editOpen()) {
+    @if (editPending()) {
+      <pf-api-pending-banner />
+    }
+
+    <form id="role-form" class="form-grid role-form" [formGroup]="roleForm" (ngSubmit)="saveRole()">
+      <pf-input
+        formControlName="name"
+        label="Role name"
+        placeholder="Enter role name"
+        [maxLength]="nameMaxLength"
+        [errorMessages]="textErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="desc"
+        label="Description"
+        placeholder="Enter description"
+        [maxLength]="descMaxLength"
+        [errorMessages]="textErrors"
+      ></pf-input>
+      <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
+    </form>
+
+    @if (editLoading()) {
+      <pf-spinner size="md" label="Loading permissions" [block]="true"></pf-spinner>
+    } @else {
+      @if (masterMissing()) {
+        <pf-notification-banner tone="warning" [message]="masterMissingMessage"></pf-notification-banner>
+      }
+
+      <section class="permissions" aria-label="Permissions">
+        @if (tree().length) {
+          <pf-checkbox
+            label="Select all permissions"
+            [value]="allSelected()"
+            [disabled]="!canEdit()"
+            (valueChange)="toggleAll($event)"
+          ></pf-checkbox>
+        } @else {
+          <pf-empty-state icon="shield" title="No pages to assign" [compact]="true"></pf-empty-state>
+        }
+
+        @for (parent of tree(); track parent.title + '-' + $index; let p = $index) {
+          <div class="role-section">
+            <h3 class="section-title">{{ parent.title }}</h3>
+
+            @if (parent.access.length) {
+              <div class="access-row" role="group" [attr.aria-label]="parent.title + ' actions'">
+                @for (action of parent.access; track action.name; let a = $index) {
+                  <pf-chip
+                    [label]="action.name"
+                    [selectable]="true"
+                    [selected]="action.access"
+                    [disabled]="!canEdit()"
+                    (toggled)="toggle(p, null, a)"
+                  ></pf-chip>
+                }
+              </div>
+            }
+
+            @if (parent.children.length) {
+              <div class="children">
+                @for (child of parent.children; track child.title + '-' + $index; let c = $index) {
+                  <div class="child">
+                    <h4 class="child-title">{{ child.title }}</h4>
+                    <div class="access-row" role="group" [attr.aria-label]="parent.title + ' / ' + child.title + ' actions'">
+                      @for (action of child.access; track action.name; let a = $index) {
+                        <pf-chip
+                          [label]="action.name"
+                          [selectable]="true"
+                          [selected]="action.access"
+                          [disabled]="!canEdit()"
+                          (toggled)="toggle(p, c, a)"
+                        ></pf-chip>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+  }
+
+  <div pfModalFooter>
+    <pf-button [label]="canEdit() ? 'Cancel' : 'Close'" variant="ghost" [disabled]="saving()" (clicked)="closeEditor()"></pf-button>
+    @if (canEdit()) {
+      <pf-button
+        label="Save"
+        type="submit"
+        form="role-form"
+        [loading]="saving()"
+        [disabled]="editLoading()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

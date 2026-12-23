@@ -1,0 +1,170 @@
+<div class="page-container">
+  <pf-page-header
+    title="Create merchant"
+    subtitle="The merchant starts with the default payment configuration"
+    backLink="/merchant-route"
+    backLabel="Merchant list"
+    [breadcrumbs]="breadcrumbs"
+  ></pf-page-header>
+
+  @if (onboardingPending()) {
+    <pf-api-pending-banner
+      title="Merchant created"
+      message="The extra details and documents could not be saved yet: the onboarding service is not available."
+    />
+  }
+
+  @if (formError()) {
+    <pf-notification-banner
+      tone="warning"
+      title="The merchant was not created"
+      [message]="formError()!"
+    ></pf-notification-banner>
+  }
+
+  <!-- Same layout as the edit page: the tab bar on the page, the form in a card below it. -->
+  <div class="create-merchant">
+    <pf-tabs
+      [tabs]="tabs"
+      [(activeTab)]="activeTab"
+      ariaLabel="Create merchant sections"
+    ></pf-tabs>
+
+    <pf-card>
+      <form class="create-merchant__body" [formGroup]="form" (ngSubmit)="complete()" novalidate>
+        <!-- Both panels stay mounted so that server errors survive a tab switch. -->
+        <div
+          class="form-grid"
+          role="tabpanel"
+          aria-labelledby="pf-tab-profile"
+          [hidden]="activeTab() !== 'profile'"
+        >
+          <pf-input
+            formControlName="name"
+            label="Name"
+            placeholder="Enter merchant name"
+            [maxLength]="120"
+          ></pf-input>
+          <pf-input
+            formControlName="contactEmail"
+            label="Email"
+            type="email"
+            placeholder="Enter email"
+            autocomplete="off"
+          ></pf-input>
+          <pf-input
+            formControlName="legalName"
+            label="Company name"
+            placeholder="Enter company name"
+            [maxLength]="200"
+          ></pf-input>
+          <pf-input
+            formControlName="website"
+            label="Website"
+            type="url"
+            placeholder="https://example.com"
+            [maxLength]="300"
+            [errorMessages]="{
+              pattern: 'Enter a valid URL starting with http:// or https://.',
+            }"
+          ></pf-input>
+          <pf-input
+            formControlName="businessType"
+            label="Business type"
+            placeholder="e.g. E-commerce, travel or education"
+            [maxLength]="80"
+          ></pf-input>
+          <!-- Its fields flow into this grid (display: contents), so the two sets line up as one form. -->
+          <app-onboarding-details class="onboarding-flow" [form]="onboarding" section="profile"></app-onboarding-details>
+        </div>
+        <div role="tabpanel" aria-labelledby="pf-tab-documents" [hidden]="activeTab() !== 'documents'">
+          <app-merchant-documents
+            [category]="category()"
+            [active]="activeTab() === 'documents'"
+            [(files)]="documentFiles"
+          ></app-merchant-documents>
+        </div>
+        <div role="tabpanel" aria-labelledby="pf-tab-bank" [hidden]="activeTab() !== 'bank'">
+          <app-onboarding-details [form]="onboarding" section="bank"></app-onboarding-details>
+        </div>
+        <div role="tabpanel" aria-labelledby="pf-tab-gst" [hidden]="activeTab() !== 'gst'">
+          <app-onboarding-details [form]="onboarding" section="gst"></app-onboarding-details>
+        </div>
+        <div role="tabpanel" aria-labelledby="pf-tab-contact" [hidden]="activeTab() !== 'contact'">
+          <p class="text-muted create-merchant__intro">
+            The first user who will sign in for this merchant.
+          </p>
+          <div class="form-grid">
+            <pf-input
+              formControlName="contactName"
+              label="Name"
+              placeholder="Enter name"
+              [maxLength]="120"
+            ></pf-input>
+            <pf-input
+              formControlName="contactEmailId"
+              label="Email"
+              type="email"
+              placeholder="Enter email"
+              autocomplete="off"
+            ></pf-input>
+            <div class="form-grid-full password-field">
+              <pf-input
+                formControlName="contactPassword"
+                label="Password"
+                type="password"
+                autocomplete="new-password"
+                [hint]="passwordHint"
+                [errorMessages]="{ pattern: passwordHint }"
+              ></pf-input>
+              <div class="password-tools">
+                <pf-button
+                  label="Generate strong password"
+                  icon="zap"
+                  variant="outline"
+                  size="sm"
+                  (clicked)="generatePassword()"
+                ></pf-button>
+              </div>
+              @if (generated(); as password) {
+                <div class="generated">
+                  <code class="text-id">{{ password }}</code>
+                  <pf-copy-button
+                    [value]="password"
+                    subject="password"
+                    [toast]="true"
+                  ></pf-copy-button>
+                </div>
+              }
+            </div>
+          </div>
+          <app-onboarding-details [form]="onboarding" section="contacts"></app-onboarding-details>
+        </div>
+
+        <div class="form-actions create-merchant__footer">
+          <pf-button label="Complete" icon="check" type="submit" [loading]="saving()" [disabled]="saving()"></pf-button>
+        </div>
+      </form>
+    </pf-card>
+  </div>
+</div>
+
+<app-show-validation-sms
+  [(visible)]="validationOpen"
+  [message]="validationMessage()"
+></app-show-validation-sms>
+
+<app-secret-reveal
+  [(open)]="secretOpen"
+  title="Merchant created"
+  [rows]="secretRows()"
+  message="Copy the secret now and store it safely: it cannot be shown again. The merchant sends it in the X-Merchant-Secret header, with the MID in X-Merchant-Id."
+  [note]="
+    created()
+      ? 'First user: ' +
+        created()!.user.email +
+        '. They sign in to the panel with the password you set.'
+      : ''
+  "
+  (done)="onSecretDone()"
+></app-secret-reveal>

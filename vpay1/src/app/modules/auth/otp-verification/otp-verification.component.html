@@ -1,0 +1,112 @@
+<app-auth-layout heading="Enter verification code">
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="verify()" novalidate>
+    @if (apiPending()) {
+      <pf-api-pending-banner />
+    }
+
+    <p class="auth-form__muted">
+      Please enter the {{ otpLength }}-digit code sent to <strong>{{ maskedEmail() }}</strong>.
+      @if (!otpExpired()) {
+        The code expires in <strong>{{ expiryLabel() }}</strong>.
+      } @else {
+        <strong>This code has expired.</strong> Request a new code.
+      }
+    </p>
+
+    <pf-input
+      class="otp-field"
+      formControlName="otp"
+      label="One-time code"
+      type="password"
+      inputmode="numeric"
+      autocomplete="one-time-code"
+      placeholder="••••••"
+      prefixIcon="lock"
+      [required]="true"
+      [maxLength]="otpLength"
+      [monospace]="true"
+      [autofocus]="true"
+      [errorMessages]="otpMessages"
+      (paste)="blockClipboard($event)"
+      (drop)="blockClipboard($event)"
+      (copy)="blockClipboard($event)"
+      (cut)="blockClipboard($event)"
+    ></pf-input>
+
+    @if (errorMessage()) {
+      <div role="alert">
+        <pf-notification-banner tone="warning" [message]="errorMessage()"></pf-notification-banner>
+      </div>
+    }
+    @if (successMessage()) {
+      <div role="status">
+        <pf-notification-banner tone="success" [message]="successMessage()"></pf-notification-banner>
+      </div>
+    }
+
+    <pf-button
+      [label]="verifying() ? 'Verifying…' : 'Verify code'"
+      type="submit"
+      size="lg"
+      [fullWidth]="true"
+      [loading]="verifying()"
+    ></pf-button>
+
+    <div class="auth-form__row-end">
+      @if (resendCountdown() > 0) {
+        <span class="auth-form__muted" aria-live="polite">
+          Resend code in {{ resendCountdown() }} seconds
+        </span>
+      } @else {
+        <pf-button
+          variant="link"
+          size="sm"
+          [label]="resending() ? 'Sending…' : 'Resend code'"
+          [loading]="resending()"
+          (clicked)="resend()"
+        ></pf-button>
+      }
+      <a class="auth-form__link" routerLink="/auth/login">Back to login</a>
+    </div>
+
+    <p class="auth-form__secure">
+      <pf-icon name="shield" [size]="14"></pf-icon>
+      Protected by PCI DSS compliant encryption
+    </p>
+  </form>
+
+  <p class="auth-form__version">Version {{ appVersion }}</p>
+</app-auth-layout>
+
+<pf-modal
+  [(open)]="switchOpen"
+  title="Active session detected"
+  size="small"
+  [closable]="false"
+  [centered]="true"
+  [busy]="switching()"
+>
+  <div class="switch">
+    <p class="auth-form__muted">Your account is currently logged in on another system.</p>
+    @if (sessionItems().length) {
+      <pf-list-view [items]="sessionItems()" [columns]="1" [dense]="true"></pf-list-view>
+    }
+    <p class="auth-form__muted">
+      Do you want to continue logging in here? Continuing will log you out from your existing
+      session.
+    </p>
+  </div>
+  <div pfModalFooter>
+    <pf-button
+      label="Cancel"
+      variant="ghost"
+      [disabled]="switching()"
+      (clicked)="cancelSwitch()"
+    ></pf-button>
+    <pf-button
+      [label]="switching() ? 'Switching…' : 'Continue here'"
+      [loading]="switching()"
+      (clicked)="confirmSwitch()"
+    ></pf-button>
+  </div>
+</pf-modal>

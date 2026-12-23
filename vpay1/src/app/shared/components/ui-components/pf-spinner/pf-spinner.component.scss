@@ -1,0 +1,52 @@
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+:host(.pf-spinner-host--block) {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-2xl) var(--spacing-md);
+}
+
+// Covers the nearest positioned ancestor (a table, a card) while it reloads. Stays below
+// dropdowns, drawers and dialogs; follows the parent's rounded corners.
+:host(.pf-spinner-host--overlay) {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--overlay_spinner_backdrop);
+  cursor: progress;
+}
+
+.pf-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.pf-spinner__ring {
+  display: inline-block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  border: 2px solid var(--color_primary_soft);
+  border-top-color: var(--color_primary);
+  border-radius: 50%;
+  animation: pf-spin 0.8s linear infinite;
+
+  // On a primary or navy fill (inside a loading button).
+  &--inverse {
+    border-color: var(--spinner_track_inverse);
+    border-top-color: var(--font_color_inverse);
+  }
+}
+
+.pf-spinner__label {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  font-weight: var(--font_weight_600);
+}

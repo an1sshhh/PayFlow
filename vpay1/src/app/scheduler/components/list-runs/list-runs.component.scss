@@ -1,0 +1,11 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// The steps table of an expanded run, inset from the row above it.
+.run-steps {
+  padding: var(--spacing-sm) 0;
+  min-width: 0;
+}

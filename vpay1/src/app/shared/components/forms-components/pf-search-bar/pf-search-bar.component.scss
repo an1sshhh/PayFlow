@@ -1,0 +1,86 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pf-search {
+  position: relative;
+  width: 100%;
+}
+
+.pf-search__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--spacing-12);
+  transform: translateY(-50%);
+  color: var(--font_color_muted);
+  pointer-events: none;
+}
+
+.pf-search__control {
+  @include field-control;
+  display: block;
+  height: var(--control_height);
+  padding-left: 36px;
+  padding-right: var(--spacing-12);
+  appearance: none;
+  -webkit-appearance: none;
+
+  &::-webkit-search-cancel-button,
+  &::-webkit-search-decoration {
+    display: none;
+    -webkit-appearance: none;
+  }
+}
+
+.pf-search--has-value .pf-search__control {
+  padding-right: 36px;
+}
+
+.pf-search--sm .pf-search__control {
+  height: var(--control_height_sm);
+  min-height: var(--control_height_sm);
+}
+
+.pf-search--sm .pf-search__icon {
+  left: 10px;
+}
+
+.pf-search--sm .pf-search__control {
+  padding-left: 32px;
+}
+
+.pf-search__clear {
+  @include button-reset;
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-6);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+  border-radius: var(--radius_sm);
+  color: var(--font_color_muted);
+  transition:
+    background-color var(--transition_fast),
+    color var(--transition_fast);
+
+  &:hover {
+    background: var(--color_neutral_background);
+    color: var(--font_color_tertiary);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  .pf-search--sm & {
+    width: 22px;
+    height: 22px;
+    right: var(--spacing-xs);
+  }
+}

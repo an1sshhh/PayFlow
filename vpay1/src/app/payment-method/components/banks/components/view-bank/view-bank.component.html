@@ -1,0 +1,19 @@
+<div class="view-bank">
+  <pf-list-view [columns]="2" [items]="items()"></pf-list-view>
+
+  <div class="view-bank__logo">
+    <span class="view-bank__label">Bank logo</span>
+    @if (logoUrl() && !logoFailed()) {
+      <img [src]="logoUrl()" [alt]="bank().name + ' logo'" (error)="logoFailed.set(true)" />
+    } @else {
+      <span class="view-bank__none text-muted">
+        <pf-icon name="bank" [size]="20"></pf-icon>
+        No logo uploaded
+      </span>
+    }
+  </div>
+
+  <div class="form-actions">
+    <pf-button label="Close" variant="ghost" (clicked)="closed.emit()"></pf-button>
+  </div>
+</div>

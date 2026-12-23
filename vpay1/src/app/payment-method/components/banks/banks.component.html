@@ -1,0 +1,93 @@
+<div class="method-tab">
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="search"
+      label="Search"
+      placeholder="Bank code or name"
+      ariaLabel="Search by bank code or name"
+      (search)="search()"
+    ></pf-search-bar>
+    <pf-select
+      formControlName="status"
+      label="Status"
+      placeholder="All statuses"
+      [options]="statusOptions"
+      (valueChange)="search()"
+    ></pf-select>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </form>
+
+  @if (canAdd() || countText()) {
+    <div class="table-toolbar">
+      <p class="table-toolbar__text">{{ countText() }}</p>
+      @if (canAdd()) {
+        <div class="table-toolbar__actions">
+          <pf-button
+            icon="plus"
+            label="Add bank"
+            ariaLabel="Add new bank"
+            (clicked)="addNew()"
+          ></pf-button>
+        </div>
+      }
+    </div>
+  }
+
+  <pf-table
+    caption="Banks"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="rows().length ? pagination() : null"
+    [sort]="sort()"
+    [emptyMessage]="emptyTitle()"
+    [emptyDescription]="emptyHint()"
+    emptyIcon="bank"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  >
+    <ng-template pfTableCell="logo" [pfTableCellOf]="rows()" let-row>
+      @if (logoUrl(row.id); as src) {
+        <img class="method-logo" [src]="src" [alt]="row.name + ' logo'" />
+      } @else {
+        <pf-icon
+          class="method-logo-fallback"
+          name="bank"
+          [size]="20"
+          [label]="row.hasLogo ? 'Loading logo' : 'No logo'"
+        ></pf-icon>
+      }
+    </ng-template>
+  </pf-table>
+</div>
+
+<pf-modal
+  size="large"
+  [(open)]="editOpen"
+  [title]="editTitle()"
+  [busy]="editBusy()"
+  (closed)="onEditClosed()"
+>
+  @if (editOpen()) {
+    @if (viewed(); as bank) {
+      <app-view-bank
+        [bank]="bank"
+        [logoUrl]="logoUrl(bank.id)"
+        (closed)="closeEdit()"
+      ></app-view-bank>
+    } @else {
+      <app-edit-bank
+        [bank]="editEntity()"
+        [isEdit]="!editReadOnly()"
+        (busyChange)="editBusy.set($event)"
+        (saved)="onSaved($event)"
+        (cancelled)="closeEdit()"
+      ></app-edit-bank>
+    }
+  }
+</pf-modal>

@@ -1,0 +1,84 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Reset filters and Export are wider together than the one track the global inline actions
+// take, so they would stack; give them the last two tracks instead (still beside the three
+// filters at 1440). Phones keep the global full-width row.
+.filters-section > .filter-actions--inline {
+  @include above-mobile {
+    grid-column: span 2 / -1;
+  }
+}
+
+// Donut on the left, the merchant and acquirer tables stacked on the right (pf-table needs
+// about 640px); one column below 1200px.
+.pnl-breakdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--spacing-md);
+  align-items: start;
+
+  @include below-desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pnl-breakdown__tables {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.pnl-note {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+}
+
+.pnl-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--spacing-md);
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+
+  strong {
+    @include tabular;
+    color: var(--font_color_title);
+    font-size: var(--font_size_14);
+    font-weight: var(--font_weight_600);
+  }
+}
+
+// An id in mono with a plain-text line under it (IDs are mono, words are not).
+.id-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.id-cell__id {
+  @include mono-id;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  color: var(--font_color_title);
+
+  @include mobile {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.id-cell__sub {
+  color: var(--font_color_muted);
+  font-family: var(--font_family);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+}

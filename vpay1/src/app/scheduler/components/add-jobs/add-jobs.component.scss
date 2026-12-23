@@ -1,0 +1,13 @@
+@use 'mixins' as *;
+
+:host {
+  display: contents;
+}
+
+// The job fields come in pairs (ID / name, trigger / handler, retries / timeout): two columns
+// above mobile instead of the auto-fit three that leave an empty slot on every row.
+.form-grid--2 {
+  @include above-mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

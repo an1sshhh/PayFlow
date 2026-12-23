@@ -1,0 +1,72 @@
+<form class="add-rule" [formGroup]="form" (ngSubmit)="save()" novalidate>
+  <p class="text-muted">{{ card().description }}</p>
+
+  @switch (list()) {
+    @case ('whitelistIps') {
+      <div class="form-grid">
+        <pf-input
+          formControlName="value"
+          label="IP address"
+          [placeholder]="card().placeholder"
+          [maxLength]="15"
+          [monospace]="true"
+        ></pf-input>
+        <pf-input
+          formControlName="rangeEnd"
+          label="Range end (optional)"
+          placeholder="203.0.113.50"
+          hint="Leave empty for a single address."
+          [maxLength]="15"
+          [monospace]="true"
+          [error]="rangeProblem()"
+        ></pf-input>
+        <pf-switch
+          class="form-grid-full"
+          formControlName="active"
+          label="Active"
+          description="Inactive entries are kept but not checked."
+        ></pf-switch>
+      </div>
+    }
+    @case ('allowedCurrencies') {
+      @if (currencyOptions().length) {
+        <pf-multi-select
+          formControlName="currencies"
+          label="Currencies"
+          [placeholder]="card().placeholder"
+          [options]="currencyOptions()"
+        ></pf-multi-select>
+      } @else {
+        <p class="text-muted">Every currency PayFlow supports is already in the list.</p>
+      }
+    }
+    @default {
+      <pf-input
+        formControlName="value"
+        [label]="card().valueLabel"
+        [placeholder]="card().placeholder"
+        [maxLength]="list() === 'blockedDomains' ? 300 : 254"
+      ></pf-input>
+    }
+  }
+
+  @if (error()) {
+    <pf-validation-message [message]="error()"></pf-validation-message>
+  }
+
+  <div class="form-actions">
+    <pf-button
+      label="Cancel"
+      variant="ghost"
+      [disabled]="saving()"
+      (clicked)="cancelled.emit()"
+    ></pf-button>
+    <pf-button
+      type="submit"
+      [label]="isEdit() ? 'Update' : 'Save'"
+      [disabled]="list() === 'allowedCurrencies' && !currencyOptions().length"
+      icon="check"
+      [loading]="saving()"
+    ></pf-button>
+  </div>
+</form>

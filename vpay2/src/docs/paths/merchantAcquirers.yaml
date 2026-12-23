@@ -1,0 +1,251 @@
+paths:
+  /core/merchants/{merchantId}/acquirers:
+    parameters:
+      - $ref: '#/components/parameters/MerchantIdPath'
+    get:
+      tags: [Merchants]
+      summary: The merchant's acquirer list (staff)
+      description: >-
+        Each merchant brings its own acquirer accounts; there is no platform default. One entry per
+        acquirer the merchant uses, by priority: title, priority, status (`active`), Allow Refund,
+        session timeout, the public credential values in plain text and, for each secret field, only
+        a hint of its last 4 characters. A secret value is never returned. `allowPayin` is the
+        merchant's PAY-IN switch. Merchant users get `403`.
+
+
+        Routing sends the merchant's payments only to entries that are active and verified
+        (`verifiedAt` set), in priority order; smart routing rules apply on top.
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: The list.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MerchantAcquirerList'
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Merchants]
+      summary: Replace the merchant's acquirer list (staff)
+      description: >-
+        The list is saved whole: entries left out are deleted. One entry per `gatewayCode` (a
+        registered gateway), priorities unique integers 1-999, `title` 1-100 characters without
+        curly braces or square brackets, `sessionTimeout` whole minutes 0-1440 (how long the hosted
+        checkout link and a PENDING payment stay open; 0 = PayFlow default, 15; applies to payments
+        that become PENDING after the save). `credentials` are checked against the gateway's `credentialFields`
+        (`GET /core/gateways/integrations`: `required`, `pattern`) and its own rules (Razorpay: a
+        `rzp_live_` key id is refused unless `RAZORPAY_ALLOW_LIVE=true`). Public fields are taken as
+        sent; a blank or omitted secret keeps the stored one (an error when none is stored).
+        Validation issues have paths such as `acquirers.0.credentials.keyId`.
+
+
+        New or changed credentials, and stored ones never verified, are verified with the acquirer
+        before anything is saved (Razorpay: `GET /v1/payments?count=1`); unchanged, verified ones are
+        not called again. Rejected keys -> `422 GATEWAY_CREDENTIALS_REJECTED`; an acquirer that cannot
+        be reached -> `503 GATEWAY_UNAVAILABLE`. Nothing is saved on any error. Verification cannot be
+        skipped through the API.
+
+
+        All writes run in one transaction, with one activity entry `merchant.acquirers_updated`
+        (`changes.before` / `changes.after` = `{ allowPayin, acquirers }` without secrets).
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MerchantAcquirersInput'
+      responses:
+        '200':
+          description: The saved list (as GET).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MerchantAcquirerList'
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422':
+          description: >-
+            `GATEWAY_CREDENTIALS_REJECTED` - the acquirer refused the keys of entry `index`
+            (`details: { gatewayCode, reason, index, issues: [{ path: 'acquirers.<i>.credentials', message }] }`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+        '503':
+          description: >-
+            `GATEWAY_UNAVAILABLE` - the acquirer could not be reached to verify the keys
+            (`details: { gatewayCode, reason, index }`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
+components:
+  schemas:
+    MerchantGatewayCredentialField:
+      type: object
+      properties:
+        key:
+          type: string
+          example: keyId
+        label:
+          type: string
+          example: Key ID
+        secret:
+          type: boolean
+          description: true = encrypted at rest, shown only as a hint of its last 4 characters
+        required:
+          type: boolean
+        pattern:
+          type: string
+          description: Regular expression source the value must match.
+          example: ^rzp_(test|live)_[A-Za-z0-9]+$
+        help:
+          type: string
+    MerchantAcquirerInput:
+      type: object
+      required: [title, gatewayCode, priority]
+      additionalProperties: false
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: Razorpay primary
+        gatewayCode:
+          type: string
+          example: razorpay
+        priority:
+          type: integer
+          minimum: 1
+          maximum: 999
+          description: 1 = tried first. Unique within the list.
+        active:
+          type: boolean
+          default: true
+        allowRefund:
+          type: boolean
+          default: true
+        sessionTimeout:
+          type: integer
+          minimum: 0
+          maximum: 1440
+          default: 0
+          description: >-
+            Minutes the hosted checkout link and a PENDING payment stay open; 0 = PayFlow default
+            (15). Copied onto a payment (`sessionTimeoutSec`, `pendingExpiresAt`) when it becomes
+            PENDING on this gateway; a later change does not affect payments already in flight.
+        credentials:
+          type: object
+          maxProperties: 20
+          description: >-
+            The gateway's credential fields. A blank or omitted secret keeps the stored value.
+          additionalProperties:
+            type: string
+            maxLength: 500
+          example:
+            keyId: rzp_test_AbCdEf123456
+            keySecret: ''
+            webhookSecret: ''
+    MerchantAcquirersInput:
+      type: object
+      required: [acquirers]
+      additionalProperties: false
+      properties:
+        allowPayin:
+          type: boolean
+          description: PAY-IN switch; off = routing refuses every gateway for the merchant.
+        acquirers:
+          type: array
+          maxItems: 50
+          items:
+            $ref: '#/components/schemas/MerchantAcquirerInput'
+    MerchantAcquirer:
+      type: object
+      properties:
+        title:
+          type: string
+        gatewayCode:
+          type: string
+          example: razorpay
+        gatewayName:
+          type: string
+          example: Razorpay
+        priority:
+          type: integer
+        active:
+          type: boolean
+        allowRefund:
+          type: boolean
+        sessionTimeout:
+          type: integer
+          description: >-
+            Minutes the hosted checkout link and a PENDING payment stay open; 0 = PayFlow default
+            (15). Copied onto a payment (`sessionTimeoutSec`, `pendingExpiresAt`) when it becomes
+            PENDING on this gateway; a later change does not affect payments already in flight.
+        credentials:
+          type: object
+          description: The public credential fields, plain values (null when unset).
+          additionalProperties:
+            type: string
+            nullable: true
+          example:
+            keyId: rzp_test_AbCdEf123456
+        hints:
+          type: object
+          description: >-
+            Every secret field: `'•••• ' + last 4 characters`, or null when the secret is not
+            stored or is shorter than 12 characters (a short secret would be mostly disclosed).
+          additionalProperties:
+            type: string
+            nullable: true
+          example:
+            keySecret: '•••• x9Qz'
+            webhookSecret: null
+        secretsStored:
+          type: array
+          items:
+            type: string
+          example: [keySecret, webhookSecret]
+        verifiedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: When the acquirer last accepted these keys (null = never; not routable).
+        updatedAt:
+          type: string
+          format: date-time
+          nullable: true
+        webhookUrl:
+          type: string
+          description: >-
+            Where this merchant's account with the acquirer sends its webhooks (configure it in the
+            acquirer's dashboard with the entry's webhook secret). Razorpay:
+            `<PUBLIC_BASE_URL>/webhooks/razorpay/<merchantId>`; any other acquirer:
+            `<PUBLIC_BASE_URL>/webhooks/gateways/<gatewayCode>/<merchantId>`.
+          example: https://payflow.example/webhooks/razorpay/mer_demo000000000000000001
+    MerchantAcquirerList:
+      type: object
+      properties:
+        allowPayin:
+          type: boolean
+        acquirers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MerchantAcquirer'

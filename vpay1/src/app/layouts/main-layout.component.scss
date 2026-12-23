@@ -1,0 +1,183 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.shell {
+  min-height: 100vh;
+  background: var(--page_background);
+}
+
+.shell__skip {
+  position: absolute;
+  top: -48px;
+  left: var(--spacing-md);
+  z-index: var(--z_snackbar);
+  padding: var(--spacing-sm) var(--spacing-md);
+  border-radius: var(--radius_sm);
+  background: var(--color_primary);
+  color: var(--font_color_inverse);
+  font-weight: var(--font_weight_600);
+
+  &:hover {
+    color: var(--font_color_inverse);
+  }
+
+  &:focus {
+    top: var(--spacing-sm);
+  }
+}
+
+.shell__sidebar {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  z-index: var(--z_sidebar);
+  width: var(--sidebar_width);
+
+  // Transitions only once the first frames are painted (see MainLayoutComponent.animated).
+  .shell--animated & {
+    transition:
+      width var(--transition_base),
+      transform var(--transition_base);
+  }
+
+  .shell--collapsed & {
+    width: var(--sidebar_collapsed_width);
+  }
+
+  // Off-canvas below 992px. Hidden (not just moved) while closed so its links leave the tab
+  // order; visibility flips after the slide-out finishes.
+  @include below-desktop {
+    width: var(--sidebar_width);
+    transform: translateX(-100%);
+    visibility: hidden;
+
+    .shell--animated & {
+      transition:
+        transform var(--transition_base),
+        visibility 0s linear 200ms;
+    }
+
+    .shell--collapsed & {
+      width: var(--sidebar_width);
+    }
+
+    .shell--mobile-open & {
+      transform: none;
+      visibility: visible;
+      box-shadow: var(--shadow_lg);
+    }
+
+    .shell--animated.shell--mobile-open & {
+      transition: transform var(--transition_base);
+    }
+  }
+}
+
+.shell__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z_sidebar) - 1);
+  background: var(--overlay_backdrop);
+
+  @include desktop {
+    display: none;
+  }
+}
+
+.shell__main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100vh;
+  margin-left: var(--sidebar_width);
+
+  .shell--animated & {
+    transition: margin-left var(--transition_base);
+  }
+
+  .shell--collapsed & {
+    margin-left: var(--sidebar_collapsed_width);
+  }
+
+  @include below-desktop {
+    margin-left: 0;
+
+    .shell--collapsed & {
+      margin-left: 0;
+    }
+  }
+}
+
+.shell__topbar {
+  position: sticky;
+  top: 0;
+  z-index: var(--z_topbar);
+}
+
+.shell__progress {
+  position: sticky;
+  top: var(--topbar_height);
+  z-index: var(--z_topbar);
+  height: 2px;
+  overflow: hidden;
+  background: var(--color_primary_soft);
+
+  span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 30%;
+    background: var(--color_primary);
+    animation: shell-progress 1.1s ease-in-out infinite;
+  }
+}
+
+.shell__content {
+  flex: 1 1 auto;
+  min-width: 0;
+  outline: none;
+}
+
+@keyframes shell-progress {
+  0% {
+    left: -30%;
+  }
+
+  100% {
+    left: 100%;
+  }
+}
+
+// Full-screen loader until the menu and the signed-in user are loaded.
+.shell__loader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z_dialog);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-md);
+  background: var(--page_background);
+}
+
+.shell__loader-bg {
+  fill: var(--color_primary);
+}
+
+.shell__loader-line,
+.shell__loader-arrow {
+  fill: none;
+  stroke: var(--color_secondary);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.shell__loader-arrow {
+  stroke: var(--color_accent_green);
+}

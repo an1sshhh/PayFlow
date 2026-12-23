@@ -1,0 +1,40 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.account-drawer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+// An id in mono with a plain-text line under it (IDs are mono, words are not).
+.id-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.id-cell__id {
+  @include mono-id;
+  overflow-wrap: normal;
+  white-space: nowrap;
+  color: var(--font_color_title);
+
+  @include mobile {
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+}
+
+.id-cell__sub {
+  color: var(--font_color_muted);
+  font-family: var(--font_family);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+}

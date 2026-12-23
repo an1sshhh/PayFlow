@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.template-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}

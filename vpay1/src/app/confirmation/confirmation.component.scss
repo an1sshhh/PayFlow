@@ -1,0 +1,79 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Public page (no shell): a narrow centred column on the white page.
+.confirmation {
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  padding: var(--spacing-2xl) var(--spacing-lg);
+  background: var(--page_background);
+
+  @include mobile {
+    padding: var(--spacing-lg) var(--spacing-md);
+  }
+}
+
+.confirmation__inner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  width: 100%;
+  min-width: 0;
+  max-width: 560px;
+
+  @include mobile {
+    gap: var(--spacing-md);
+  }
+}
+
+.confirmation__result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-20);
+  padding-bottom: var(--spacing-20);
+  border-bottom: 1px solid var(--divider_color);
+  text-align: center;
+}
+
+// Tone shows in a soft chip around the icon; the title stays navy.
+.confirmation__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color_neutral_background);
+  color: var(--color_neutral);
+}
+
+.confirmation__title {
+  margin: 0;
+  color: var(--font_color_title);
+  font-size: var(--font_size_18);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_tight);
+}
+
+[data-tone='success'] .confirmation__icon {
+  background: var(--color_success_background);
+  color: var(--color_success_dark);
+}
+
+// Same tone language as the card's Status pf-badge (payment domain): pending = info (primary
+// soft, primary text), failed = solid navy with inverse text (pf-badge.mapping FAILED = navy).
+[data-tone='pending'] .confirmation__icon {
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+}
+
+[data-tone='failed'] .confirmation__icon {
+  background: var(--color_primary_navy);
+  color: var(--font_color_inverse);
+}

@@ -1,0 +1,10 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// "Test booking" sits in the pf-tabs trailing slot, so the divider runs under it.
+.acquirer-bar {
+  margin-bottom: var(--spacing-md);
+}

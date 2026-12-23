@@ -1,0 +1,140 @@
+<div class="common-edit">
+  <form class="common-edit__fields" [id]="formId" [formGroup]="form" (ngSubmit)="submit()">
+    @for (field of fields(); track field.key) {
+      @switch (field.type) {
+        @case ('text') {
+          <pf-input
+            [formControlName]="field.key"
+            [label]="field.label"
+            [hint]="field.hint ?? ''"
+            [placeholder]="placeholderOf(field)"
+            [required]="!!field.required"
+            [maxLength]="field.validation?.maxLength ?? null"
+            [errorMessages]="field.errorMessages ?? {}"
+          ></pf-input>
+        }
+        @case ('textarea') {
+          <pf-text-area
+            class="common-edit__full"
+            [formControlName]="field.key"
+            [label]="field.label"
+            [placeholder]="placeholderOf(field)"
+            [rows]="4"
+            [errorMessages]="field.errorMessages ?? {}"
+          ></pf-text-area>
+        }
+        @case ('select') {
+          <pf-select
+            [formControlName]="field.key"
+            [label]="field.label"
+            [placeholder]="field.key === 'active' ? '' : placeholderOf(field)"
+            [options]="field.options ?? []"
+            [required]="!!field.required"
+            [errorMessages]="field.errorMessages ?? {}"
+          ></pf-select>
+        }
+        @case ('switch') {
+          <pf-switch
+            class="common-edit__switch"
+            [formControlName]="field.key"
+            [label]="field.label"
+            [description]="field.hint ?? ''"
+          ></pf-switch>
+        }
+        @case ('image') {
+          <div class="common-edit__image common-edit__full">
+            <span class="common-edit__label">{{ field.label }}</span>
+            <div class="common-edit__image-row">
+              <div class="common-edit__preview">
+                @if (preview(); as src) {
+                  <img [src]="src" [alt]="field.label" (error)="onPreviewError()" />
+                } @else {
+                  <pf-icon name="file-text" [size]="28" label="No logo"></pf-icon>
+                }
+              </div>
+              <div class="common-edit__upload">
+                @if (!readOnly()) {
+                  <input
+                    #fileInput
+                    class="visually-hidden"
+                    type="file"
+                    tabindex="-1"
+                    aria-hidden="true"
+                    [accept]="logoAccept"
+                    (change)="onLogoSelect($event)"
+                  />
+                  <div class="common-edit__logo-actions">
+                    <pf-button
+                      [label]="(preview() ? 'Change ' : 'Add ') + inSentence(field.label)"
+                      icon="upload"
+                      variant="secondary"
+                      size="sm"
+                      [disabled]="saving()"
+                      (clicked)="fileInput.click()"
+                    ></pf-button>
+                    @if (canRemoveLogo()) {
+                      <pf-button
+                        label="Remove logo"
+                        icon="trash"
+                        variant="ghost"
+                        size="sm"
+                        [disabled]="saving()"
+                        (clicked)="onRemoveLogo()"
+                      ></pf-button>
+                    }
+                    @if (logoFile() || removeLogo()) {
+                      <pf-button
+                        label="Undo"
+                        variant="ghost"
+                        size="sm"
+                        [disabled]="saving()"
+                        (clicked)="onResetLogo()"
+                      ></pf-button>
+                    }
+                  </div>
+                }
+                @if (logoFile(); as file) {
+                  <small class="text-muted">{{ file.name }}</small>
+                }
+                @if (removeLogo()) {
+                  <small class="text-muted">The logo is removed when you save.</small>
+                }
+                <small class="text-muted">
+                  PNG, JPEG or WebP, at most {{ logoMaxKb }} KB
+                  @if (config().imagePreviewSize; as size) {
+                    | Size: {{ size }}
+                  }
+                </small>
+                @if (logoError(); as error) {
+                  <pf-validation-message [message]="error"></pf-validation-message>
+                }
+              </div>
+            </div>
+          </div>
+        }
+      }
+    }
+  </form>
+
+  @if (formError(); as error) {
+    <pf-validation-message [message]="error"></pf-validation-message>
+  }
+
+  <div class="form-actions">
+    <pf-button
+      [label]="readOnly() ? 'Close' : 'Cancel'"
+      variant="ghost"
+      [disabled]="saving()"
+      (clicked)="cancel()"
+    ></pf-button>
+    @if (!readOnly()) {
+      <pf-button
+        type="submit"
+        [form]="formId"
+        [label]="saveLabel()"
+        [loading]="saving()"
+        [disabled]="saving()"
+      ></pf-button>
+    }
+  </div>
+</div>

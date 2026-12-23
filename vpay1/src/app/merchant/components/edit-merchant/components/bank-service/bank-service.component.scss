@@ -1,0 +1,59 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.bank-service {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.bank-service__help {
+  margin: 0 0 var(--spacing-md);
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+}
+
+// The load-failure banner sits straight in the card body, above where the form would be.
+pf-notification-banner {
+  display: block;
+}
+
+// Banks and wallets: sub-sections of the card, divided by a rule instead of nested cards.
+.bank-service__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  padding-top: var(--spacing-lg);
+  border-top: 1px solid var(--divider_color);
+
+  .section-title {
+    margin: 0;
+  }
+}
+
+.bank-service__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.bank-service__hint {
+  margin: 0;
+  color: var(--color_warning_dark);
+  font-size: var(--font_size_13);
+}
+
+@include mobile {
+  .bank-service {
+    gap: var(--spacing-md);
+  }
+
+  .bank-service__section {
+    padding-top: var(--spacing-md);
+  }
+}

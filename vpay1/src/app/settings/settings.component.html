@@ -1,0 +1,67 @@
+<div class="page-container">
+  <pf-page-header
+    title="Merchant configuration"
+    [subtitle]="merchant() ? merchant()!.name + ' - profile and payment configuration' : ''"
+  >
+    @if (merchantId()) {
+      <pf-button
+        page-actions
+        icon="refresh"
+        variant="ghost"
+        ariaLabel="Reload configuration"
+        [loading]="loading()"
+        (clicked)="load()"
+      ></pf-button>
+    }
+  </pf-page-header>
+
+  @if (!merchantId()) {
+    <pf-card>
+      <pf-empty-state
+        icon="merchant"
+        title="Select a merchant"
+        description="Choose a merchant in the top bar to see its configuration."
+      ></pf-empty-state>
+    </pf-card>
+  } @else {
+    @if (loadError(); as message) {
+      <pf-notification-banner tone="warning" title="Configuration could not be loaded" [message]="message">
+        <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+      </pf-notification-banner>
+    }
+
+    <pf-tabs
+      ariaLabel="Merchant configuration sections"
+      [tabs]="tabs()"
+      [activeTab]="activeTab()"
+      (activeTabChange)="selectTab($event)"
+    ></pf-tabs>
+
+    @if (loading() && !merchant()) {
+      <div class="settings-loading">
+        <pf-spinner size="md" label="Loading configuration"></pf-spinner>
+      </div>
+    } @else if (merchant()) {
+      <section role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + activeTab()">
+        @switch (activeTab()) {
+          @case ('profile') {
+            <app-merchant-profile
+              [merchant]="merchant()"
+              [canEdit]="canEdit()"
+              (saved)="onProfileSaved($event)"
+            ></app-merchant-profile>
+          }
+          @case ('payment') {
+            <app-payment-configuration
+              [merchantId]="merchantId()!"
+              [settings]="settings()"
+              [canEdit]="canEdit()"
+              [showPricing]="isStaff()"
+              (saved)="onSettingsSaved($event)"
+            ></app-payment-configuration>
+          }
+        }
+      </section>
+    }
+  }
+</div>

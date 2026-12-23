@@ -1,0 +1,8 @@
+<app-common-edit
+  [config]="config"
+  [entity]="bank()"
+  [readOnly]="!isEdit()"
+  (busyChange)="busyChange.emit($event)"
+  (saved)="saved.emit($event)"
+  (cancelled)="cancelled.emit()"
+></app-common-edit>

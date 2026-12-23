@@ -1,0 +1,55 @@
+@let group = form();
+@switch (section()) {
+  @case ('profile') {
+    <div class="form-grid" [formGroup]="group.controls.profile">
+      <pf-input formControlName="phone_number" label="Mobile" type="tel" inputmode="tel" placeholder="9999999999" [errorMessages]="{ pattern: 'Enter 7 to 15 digits.' }"></pf-input>
+      <pf-select formControlName="business_type" label="Registration type" placeholder="Select registration type" [options]="businessTypes" [allowEmpty]="true"></pf-select>
+      <pf-input formControlName="business_category" label="Business category" placeholder="e.g. Retail" [maxLength]="80"></pf-input>
+      <pf-select formControlName="country" label="Country" placeholder="Select country" [options]="countryOptions" [allowEmpty]="true"></pf-select>
+      <pf-input formControlName="state" label="State" placeholder="Enter state" [maxLength]="80"></pf-input>
+      <pf-input formControlName="city" label="City" placeholder="Enter city" [maxLength]="80"></pf-input>
+      <pf-input formControlName="area_code" label="Area code" placeholder="Enter zip code" [maxLength]="10" [errorMessages]="{ pattern: 'Enter a valid area code.' }"></pf-input>
+      <pf-select formControlName="monthly_volume" label="Monthly transaction volume" placeholder="Select volume" [options]="volumes" [allowEmpty]="true"></pf-select>
+      <pf-select formControlName="employees" label="Number of employees" placeholder="Select range" [options]="employees" [allowEmpty]="true"></pf-select>
+      <pf-select formControlName="current_gateway" label="Current payment gateway" placeholder="Select gateway" [options]="gateways" [allowEmpty]="true"></pf-select>
+      <pf-select formControlName="funded_startup" label="Is your business a funded start-up?" placeholder="Select" [options]="funded" [allowEmpty]="true"></pf-select>
+      <pf-text-area class="form-grid-full" formControlName="address" label="Address" placeholder="Enter your address" [rows]="2" [maxLength]="300" [errorMessages]="{ pattern: 'Letters, digits and . , / # - only.' }"></pf-text-area>
+    </div>
+  }
+  @case ('bank') {
+    <div class="form-grid" [formGroup]="group.controls.bank">
+      <pf-input formControlName="bank_acc_holder_name" label="Account holder name" placeholder="Name on the bank account" [maxLength]="100" [errorMessages]="{ pattern: 'Letters, spaces, hyphens and apostrophes only.' }"></pf-input>
+      <pf-input formControlName="bank_ifsc" label="IFSC code" placeholder="ABCD0123456" [maxLength]="11" [monospace]="true" [errorMessages]="{ pattern: 'Enter a valid IFSC code.' }"></pf-input>
+      <pf-input formControlName="bank_acc_number" label="Account number" placeholder="9 to 18 digits" inputmode="numeric" [maxLength]="18" [monospace]="true" [errorMessages]="{ pattern: 'Enter 9 to 18 digits.' }"></pf-input>
+      <pf-input formControlName="bank_acc_number_confirm" label="Re-enter account number" placeholder="Same account number" inputmode="numeric" [maxLength]="18" [monospace]="true" [errorMessages]="{ mismatch: 'Account numbers do not match.' }"></pf-input>
+    </div>
+  }
+  @case ('gst') {
+    <div class="form-grid" [formGroup]="group.controls.gst">
+      <pf-input formControlName="gst_number" label="GST number" placeholder="15-character GSTIN" [maxLength]="15" [monospace]="true" [errorMessages]="{ pattern: 'Enter a valid GST number.' }"></pf-input>
+      <pf-input formControlName="pan_card_holder" label="PAN card holder name" placeholder="Name on the PAN card" [maxLength]="100" [errorMessages]="{ pattern: 'Letters and spaces only.' }"></pf-input>
+      <pf-input formControlName="pan_card" label="PAN" placeholder="ABCDE1234F" [maxLength]="10" [monospace]="true" [errorMessages]="{ pattern: 'Enter a valid PAN (e.g., ABCDE1234F).' }"></pf-input>
+    </div>
+  }
+  @case ('contacts') {
+    <div class="contacts">
+      <div class="contacts__header">
+        <h3 class="section-title">Additional contacts</h3>
+        <pf-button label="Add contact" icon="plus" size="sm" variant="outline" (clicked)="addContact()"></pf-button>
+      </div>
+      @for (contact of group.controls.contacts.controls; track contact; let index = $index) {
+        <div class="contacts__row" [formGroup]="contact">
+          <div class="form-grid">
+            <pf-input formControlName="name" label="Name" placeholder="Enter contact name" [maxLength]="80"></pf-input>
+            <pf-input formControlName="designation" label="Designation" placeholder="Enter designation" [maxLength]="80"></pf-input>
+            <pf-input formControlName="phone_number" label="Phone number" type="tel" placeholder="Enter phone number" [errorMessages]="{ pattern: 'Enter 7 to 15 digits.' }"></pf-input>
+            <pf-input formControlName="email_id" label="Email" type="email" placeholder="Enter email address" [errorMessages]="{ pattern: 'Enter a valid email address.' }"></pf-input>
+          </div>
+          <pf-button label="Remove contact" icon="trash" size="sm" variant="ghost" (clicked)="removeContact(index)"></pf-button>
+        </div>
+      } @empty {
+        <pf-empty-state icon="users" title="No additional contacts" description="Optional: people to reach besides the first user." [compact]="true"></pf-empty-state>
+      }
+    </div>
+  }
+}

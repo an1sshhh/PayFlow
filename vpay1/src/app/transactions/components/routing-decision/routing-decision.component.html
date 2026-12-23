@@ -1,0 +1,112 @@
+@if (loading() && !view()) {
+  <div class="routing-skeleton" aria-hidden="true">
+    <div class="pf-skeleton"></div>
+    <div class="pf-skeleton"></div>
+    <div class="pf-skeleton"></div>
+  </div>
+} @else {
+  @if (view(); as decision) {
+    <div class="routing">
+      <pf-list-view [items]="summary()" [columns]="4" [dense]="true"></pf-list-view>
+
+      <div class="routing__why" role="note" aria-label="Why this acquirer was selected">
+        <pf-icon name="routing" [size]="18"></pf-icon>
+        <ul>
+          @for (line of decision.explanation; track $index) {
+            <li>{{ line }}</li>
+          }
+        </ul>
+      </div>
+
+      @if (candidates().length) {
+        <pf-table
+          caption="Ranked acquirer candidates"
+          rowKey="id"
+          [columns]="columns"
+          [data]="candidates()"
+          [dense]="true"
+          [activeRowKey]="decision.selected"
+          emptyMessage="No eligible acquirer"
+        >
+          <ng-template pfTableCell="gatewayName" [pfTableCellOf]="candidates()" let-row>
+            <span class="gateway-cell">
+              <span class="text-strong">{{ row.gatewayName }}</span>
+              @if (row.selected) {
+                <pf-chip label="Selected" icon="check" tone="primary"></pf-chip>
+              }
+              @if (row.gatewayCode === decision.completedOn) {
+                <pf-chip label="Completed here" icon="check-circle" tone="success"></pf-chip>
+              }
+            </span>
+            @if (row.reasons.length) {
+              <small class="text-muted reasons">{{ row.reasons.join('; ') }}</small>
+            }
+          </ng-template>
+          <ng-template pfTableCell="score" [pfTableCellOf]="candidates()" let-row>
+            <span class="score-cell">
+              <pf-progress-bar
+                [value]="scorePercent(row)"
+                [ariaLabel]="'Score of ' + row.gatewayName"
+                size="sm"
+                [tone]="row.selected ? 'primary' : 'navy'"
+              ></pf-progress-bar>
+              <span class="mono tabular-nums">{{ row.score.toFixed(4) }}</span>
+            </span>
+          </ng-template>
+          <ng-template pfTableCell="estimatedFee" [pfTableCellOf]="candidates()" let-row>
+            <span class="fee-cell tabular-nums">
+              <span>{{ row.estimatedFee | pfMoney: currency() }}</span>
+              @if (costLabel(row)) {
+                <small class="text-muted">{{ costLabel(row) }}</small>
+              }
+            </span>
+          </ng-template>
+          <ng-template pfTableCell="outcome" [pfTableCellOf]="candidates()" let-row>
+            <span class="outcome-cell">
+              <pf-badge
+                size="sm"
+                domain="attempt"
+                [status]="row.outcome"
+                [label]="outcomeLabel(row.outcome)"
+                [tone]="outcomeTone(row.outcome)"
+              ></pf-badge>
+              @if (row.attemptSequence !== null) {
+                <small class="text-muted">attempt {{ row.attemptSequence }}</small>
+              }
+            </span>
+          </ng-template>
+        </pf-table>
+      }
+
+      @if (decision.rejected.length) {
+        <div class="rejected">
+          <h4 class="rejected__title">Not considered</h4>
+          <ul class="rejected__list">
+            @for (item of decision.rejected; track item.gatewayCode) {
+              <li>
+                <pf-icon name="minus" [size]="16"></pf-icon>
+                <span class="text-strong">{{ item.gatewayName }}</span>
+                <pf-badge
+                  size="sm"
+                  tone="neutral"
+                  [label]="item.reasonLabel"
+                  [showIcon]="false"
+                ></pf-badge>
+                @if (item.detail) {
+                  <small class="text-muted">{{ item.detail }}</small>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+  } @else {
+    <pf-empty-state
+      [compact]="true"
+      icon="routing"
+      title="No routing decision"
+      description="This payment has no stored routing decision."
+    ></pf-empty-state>
+  }
+}

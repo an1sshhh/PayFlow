@@ -1,0 +1,32 @@
+@if (!readOnly()) {
+  <div class="email-list__add">
+    <pf-input
+      class="email-list__input"
+      [formControl]="control"
+      type="email"
+      [label]="label()"
+      [placeholder]="placeholder()"
+      [error]="error()"
+      (enterPressed)="add()"
+    ></pf-input>
+    <pf-button
+      [label]="editing() ? 'Update' : 'Add'"
+      [icon]="editing() ? 'check' : 'plus'"
+      variant="outline"
+      (clicked)="add()"
+    ></pf-button>
+    @if (editing()) {
+      <pf-button label="Cancel" variant="ghost" (clicked)="cancelEdit()"></pf-button>
+    }
+  </div>
+}
+<pf-table
+  [columns]="columns"
+  [data]="rows()"
+  [actions]="actions()"
+  [emptyMessage]="emptyMessage()"
+  [emptyDescription]="readOnly() ? '' : emptyDescription()"
+  [dense]="true"
+  [minWidth]="0"
+  (actionClicked)="onAction($event)"
+></pf-table>

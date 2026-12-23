@@ -1,0 +1,71 @@
+<div class="page-container">
+  <pf-page-header title="Business type" subtitle="Business categories merchants are onboarded under">
+    @if (canEdit()) {
+      <pf-button page-actions label="Add business type" icon="plus" (clicked)="addNew()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters">
+    <pf-search-bar
+      formControlName="code"
+      label="Code"
+      placeholder="Search by type code"
+      (search)="applyFilters()"
+    ></pf-search-bar>
+    <pf-search-bar
+      formControlName="name"
+      label="Name"
+      placeholder="Search by type name"
+      (search)="applyFilters()"
+    ></pf-search-bar>
+    <pf-select
+      formControlName="status"
+      label="Status"
+      placeholder="All statuses"
+      [options]="statusOptions"
+    ></pf-select>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Business types"
+    rowKey="_id"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [pageSizeOptions]="pageSizeOptions"
+    [emptyMessage]="hasFilters() ? 'No business types for these filters' : 'No business types yet'"
+    [emptyDescription]="hasFilters() ? 'Try another code, name or status.' : 'Business categories merchants are onboarded under are listed here.'"
+    emptyIcon="inbox"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  >
+    <ng-template pfTableCell="imageUrl" [pfTableCellOf]="rows()" let-row>
+      @if (row.imageUrl) {
+        <img class="type-image" [src]="row.imageUrl" [alt]="row.name + ' image'" loading="lazy" />
+      } @else {
+        <span class="text-muted">-</span>
+      }
+    </ng-template>
+  </pf-table>
+</div>
+
+<pf-modal [(open)]="editOpen" [title]="editTitle()" size="large" [busy]="editSaving()" (closed)="closeEdit()">
+  @if (editOpen()) {
+    <app-edit-business-type
+      [record]="editRow()"
+      [canEdit]="canEdit()"
+      (saved)="onSaved($event)"
+      (cancelled)="closeEdit()"
+      (savingChange)="editSaving.set($event)"
+    ></app-edit-business-type>
+  }
+</pf-modal>

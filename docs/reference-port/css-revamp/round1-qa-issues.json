@@ -1,0 +1,142 @@
+[
+ {
+  "severity": "medium",
+  "route": "/transactions, /refunds, /reconcillation, /bin-list, /activity-list, /acquirer-status-responses, /txn-user-agent-logs, /dashboard",
+  "file": "src/app/transactions/transactions.component.html; refunds/refunds.component.html; reconciliation/*; bin-list/bin-list.component.html; activity-list/activity-list.component.html; acquirer-status-responses/*.html; txn-user-agent-logs/*.html",
+  "description": "Filter-bar actions are in a different order on different pages. Transactions, refunds and reconciliation put Search first, then Reset. Bin list and activity logs put Reset first, then Search. Acquirer status responses and user-agent logs put Reset, then Advanced search, then Search last. At 390px this means Search lands top-left, top-right or on its own last row depending on the page.",
+  "suggested_fix": "Pick one order for every .filter-actions block and apply it everywhere. The spec puts primary last/rightmost, so use: [Reset (ghost)] [Advanced search / Export (secondary)] [Search (primary)]. Reorder the pf-button elements in transactions, refunds, reconciliation and dashboard (which uses Reset then Apply, already correct)."
+ },
+ {
+  "severity": "medium",
+  "route": "/email-alert, /merchant-route-registry, /settlements, /routing-rules vs /kyc-configuration, /card-schema-registry, /configurations/scheduler",
+  "file": "email-alert/email-alert.component.html; merchant-route-registry/merchant-route-registry.component.html; settlements/components/settlement-list/settlement-list.component.html; routing-rules/routing-rules.component.html",
+  "description": "The refresh icon button sits on a different side of the primary page action depending on the page. Email alert, merchant routes, settlements and routing rules put it left of the primary button. KYC configuration, card schema registry and scheduler put it right of the primary button. You see this at 1440 and in the full-width mobile action rows.",
+  "suggested_fix": "Order page-actions the same way everywhere: refresh (ghost icon) first, then secondary, then primary last. The 4 left-side pages already do this, so move the refresh pf-button before the Add button in kyc-configuration, card-schema-registry and scheduler. Or swap the other way, as long as every page matches."
+ },
+ {
+  "severity": "medium",
+  "route": "/status/codes, /scheduler-config, /merchant-route-registry, /settings, /email_template, /merchant-roles, /role-management, /registration/newreq, /registration/approve, /email-alert, /routing-pages, /merchant-onboarding-flow, /admin-menu, /business-type, /card-schema-registry, /bin-list, /bin-config, /panel-config, /kyc-configuration, /smtp-config, /merchant-templates, /txn-user-agent-logs, /acquirer-status-responses, /user-management, /merchant-user-management",
+  "file": "pf-page-header title attribute in each listed *.component.html (also acquirer-status-responses.component.ts `title`)",
+  "description": "Page titles are Title Case on the ported pages ('Status Codes', 'SMTP Configuration', 'Approve Registration Requests', 'Bin List', 'User Management') but sentence case on the core pages ('Merchant list', 'Activity logs', 'Acquirer management', 'Profit and loss report'). The ported pages' subtitles also have no full stop, while the core pages end theirs with one ('Refunds issued against transactions.'). Two title styles sit side by side in the same menu.",
+  "suggested_fix": "Make every pf-page-header title sentence case ('Status codes', 'SMTP configuration', 'Approve registration requests', 'BIN list', 'User management', 'Merchant SL templates', 'User-agent logs', 'Acquirer status responses'). Keep acronyms (BIN, KYC, SMTP, SL) upper case. Use one subtitle style, preferably no trailing full stop, and remove it from merchant, transactions and refunds."
+ },
+ {
+  "severity": "medium",
+  "route": "all (sidebar)",
+  "file": "src/app/layouts/sidebar/side-access.config.ts (lines 20-307)",
+  "description": "Sidebar menu labels are all Title Case ('Payin Dashboard', 'Merchant Management', 'Merchant List', 'Status Codes List', 'Profit and Loss', 'Email Template Configuration'), which breaks the spec's sentence-case rule for menu items. Several also differ from the page they open: the menu says 'Acquirer Configuration' but the page says 'Acquirer management'; the menu says 'Bin List' but the BIN configuration item says 'BIN'.",
+  "suggested_fix": "Change the labels in side-access.config.ts to sentence case ('Payin dashboard', 'Merchant management', 'Merchant list', 'Profit and loss', ...) and use 'BIN list' consistently. Route titles in app.routes.ts and the guards rely on MENU_PERMISSIONS keys, not on these label strings, but check app.permissions.ts before renaming in case a label doubles as a permission key."
+ },
+ {
+  "severity": "medium",
+  "route": "/bin-config, /business-type, /email-alert, /user-management, /merchant-user-management, /registration/newreq, /registration/approve",
+  "file": "bin-config/bin-config.component.html; business-type/business-type.component.html; email-alert/email-alert.component.html; user-management/user-management.component.html; merchant-user-management/merchant-user-management.component.html; registration/reg-newreq/*.html; registration/reg-approve/*.html",
+  "description": "The filter bars on these pages have no field labels, only placeholders ('All merchants', 'Search by name...'). Every other page (transactions, bin-list, card-schema-registry, routing-rules, ledger) uses the 12px/600 label above each control. As a result the filter bars are different heights from page to page, and the filters lose their accessible names once a value is picked.",
+  "suggested_fix": "Add label=\"...\" to each pf-select/pf-input/pf-search-bar in these filters-section blocks (Merchant, Status, Card type, BIN number, Type code, Name, Email...). Also drop the trailing '...' from placeholders such as 'Search by name...'."
+ },
+ {
+  "severity": "medium",
+  "route": "/webhooks (list), activity details modal (/activity-list)",
+  "file": "src/app/shared/components/data-components/pf-table/pf-table.component.html line 135 / pf-table.component.scss line 217-237",
+  "description": "When a pf-table column is mono: true, the global .mono class goes on the whole .pf-table__cell, so the sub line (subKey) is monospace as well. On /webhooks the free-text endpoint description ('Customer notifications (dev sink, fails twice then succeeds)') shows in monospace. The activity details modal does the same with 'No field-level changes recorded'. The spec allows mono only for IDs, codes and JSON.",
+  "suggested_fix": "Put the mono class on .pf-table__value instead of the cell ([class.mono] on the value span), or add `.pf-table__cell.mono .pf-table__sub { font-family: var(--font_family); font-size: var(--font_size_13); }`. For the activity-details 'no changes' row, render the message outside the mono column."
+ },
+ {
+  "severity": "medium",
+  "route": "/activity-list, /profile, topbar user menu, /transactions/pageview/:id, /ledger, /webhooks",
+  "file": "activity-list (Updated on column), profile/topbar lastLogin, transaction-view (Initiated on), shared date pipe/util",
+  "description": "Dates and times use at least 4 formats across the app. Ledger, webhooks and reconciliation use '12 Dec 2026, 20:04' (24h). Profile and the topbar menu 'Last login' use '22 Dec 2026, 12:10 PM' (12h). Activity logs and the activity details modal use '2026-12-22 11:59:05' (ISO). Transaction view 'Initiated on' uses '12/12/2026, 20:02:18'. Within the transaction view, the 'Initiated on' value and the order journey on the same page disagree.",
+  "suggested_fix": "Route every date through one shared formatter (the one ledger/webhooks use, 'dd MMM yyyy, HH:mm') and replace the ad-hoc formats in activity-list, transaction-view and the profile/topbar last-login."
+ },
+ {
+  "severity": "low",
+  "route": "/profile (and any route with no menu match)",
+  "file": "src/app/shared/services/simple-access.service.ts rebuild() line ~177; layouts/sidebar/sidebar.component.scss lines 155-159",
+  "description": "On /profile no menu child matches, so rebuild() expands the first parent (Dashboard). Expanded parents get the same white, bold treatment as the active parent (`&--open, &--active` share one rule), so the sidebar suggests Dashboard is the current section on the profile page. More generally, once a user expands a second group, the open group and the group holding the current page look identical.",
+  "suggested_fix": "Give --open and --active different treatments in the expanded sidebar: --active keeps inverse text at 600 weight, --open uses var(--nav_text) at regular weight. When there is no active match, leave all parents collapsed (expanded: false) instead of opening index 0."
+ },
+ {
+  "severity": "low",
+  "route": "any page after collapsing the sidebar (e.g. /transactions with collapsed preference)",
+  "file": "src/app/layouts/main-layout.component.scss .shell__sidebar transition",
+  "description": "With the collapsed preference stored, a full page load leaves the sidebar still running its 248 to 64px width transition 3.5s after navigation (probe: width 118px, transition currentTime 83ms, while .shell__main is already at margin-left 64). Meanwhile the navy panel covers the start of the topbar greeting and the page title ('...rm Admin', '...ns'). Screenshots shots/qa/click/transactions-1440.png and business_type-click-1440.png show this. It settles to 64px, but it is a load-time animation the spec forbids, and content sits under the sidebar while it runs.",
+  "suggested_fix": "Suppress the width/margin transitions until after the first render: add a `shell--ready` class in afterNextRender and scope the `transition:` declarations to `.shell--ready`. Also check that nothing forces a style flush before the collapsed class is bound."
+ },
+ {
+  "severity": "low",
+  "route": "/merchant-route/create vs /merchant-route/edit/:id",
+  "file": "merchant/components/create-merchant/*.html vs merchant/components/edit-merchant/*.html",
+  "description": "The same entity's create and edit pages lay out their tabs differently. On create, the tab bar (Profile / Document verification / ...) sits inside a bordered card. On edit, the tab bar sits on the page and each section is its own card below it.",
+  "suggested_fix": "Move the create-merchant pf-tabs out of the card so it sits directly under the page header, as on edit-merchant and transaction view, and put the form in a pf-card below it."
+ },
+ {
+  "severity": "low",
+  "route": "/payment-method",
+  "file": "payment-method/*.component.html",
+  "description": "'Add debit card' (primary) sits inside the filter bar next to Reset. On every other list page the Add action is in the page header actions. Spec: 'Only one primary per bar' and the filter-bar roles are Search/Reset/Export.",
+  "suggested_fix": "Move the tab-specific Add button into pf-page-header page-actions, or into a small toolbar row above the table. Leave only Reset (and Search, if any) in .filter-actions."
+ },
+ {
+  "severity": "low",
+  "route": "/webhooks",
+  "file": "webhooks/components/webhook-list/webhook-list.component.html",
+  "description": "The 'Add webhook' button and refresh icon sit in their own row between the tabs and the table, under the helper text 'Select a merchant in the top bar to add a webhook.', instead of in the page header like other pages. At 390 they are right-aligned and not full width, unlike the page-actions rule.",
+  "suggested_fix": "Keep the tab-level actions, but align them with the shared pattern: put them in a toolbar row (flex, justify-content: space-between, helper text left, actions right) and make them full width at <768px, as .page-actions does."
+ },
+ {
+  "severity": "low",
+  "route": "/ledger",
+  "file": "src/app/ledger/ledger.component.html lines 13-19",
+  "description": "With 'All merchants' selected, the balance section is replaced by the info banner, yet the header still shows a 'Refresh balance' icon button that refreshes nothing visible. The tab's own refresh icon then repeats inside .filter-actions, so the page shows two identical refresh icons. The ledger entry IDs (ltx_...) in the Type column's second line are also sans-serif, while the Transaction ID column is mono.",
+  "suggested_fix": "Wrap the header refresh button in @if (!isAllMerchants()). Mark the Type column's sub line as an ID (mono 13px), or move ltx_ IDs into their own mono column."
+ },
+ {
+  "severity": "low",
+  "route": "/settlements, /reports/settlements, /payment-method, /merchant-route/edit/:id, /transactions/pageview/:id, /webhooks",
+  "file": "src/app/shared/components/ui-components/pf-tabs/pf-tabs.component.scss",
+  "description": "The first tab's label is indented 12px from the page's left content edge, because tabs have 0 12px padding and no offset, so the tab bar does not line up with the page title and filter bar. At 390 the overflowing tabs are cut off mid-word ('Account informatio', 'Settled transactio', 'Other set') with no visible scroll affordance.",
+  "suggested_fix": "Add `.pf-tabs { margin-inline: calc(-1 * var(--spacing-12)); }` (or `padding-left: 0` on the first tab and `left: 0` on its ::after) so the first label lines up with the title. Add a right-edge fade mask (mask-image linear-gradient) when scrollWidth > clientWidth."
+ },
+ {
+  "severity": "low",
+  "route": "/business-type, /settings vs other list pages",
+  "file": "business-type/business-type.component.html; settings/settings.component.html",
+  "description": "Empty lists are shown two ways. Business type replaces the whole table with a large pf-empty-state (64px circle, 16px title, no table header). Every other list (BIN config, card schema, KYC, email templates) keeps the table header and shows the compact in-table empty state. Merchant roles and merchant routes show in-table empty states with a title and no hint line.",
+  "suggested_fix": "Render business-type through pf-table with its emptyTitle/emptyText inputs, like the other Masters pages. Add hint text to the merchant-roles and merchant-route-registry empty states ('Roles appear here once added.')."
+ },
+ {
+  "severity": "low",
+  "route": "/acquirer-status-responses, /txn-user-agent-logs vs /transactions, /reports/profit-and-loss",
+  "file": "acquirer-status-responses/*.html; txn-user-agent-logs/*.html",
+  "description": "Export is placed inconsistently. Transactions and P&L put 'Export' (secondary) inside .filter-actions. Acquirer status responses and user-agent logs put small 'Export CSV' / 'Export PDF' buttons in a separate right-aligned row between the filter bar and the table.",
+  "suggested_fix": "Move Export CSV/PDF into .filter-actions as secondary buttons (default size), or use one 'Export' button with a CSV/PDF dropdown, as transactions does."
+ },
+ {
+  "severity": "low",
+  "route": "/refunds, transactions advanced-search modal",
+  "file": "src/app/shared/components/forms-components/pf-input/pf-input.component.scss lines 93-95",
+  "description": "Inputs with [monospace]=\"true\" (refund 'Transaction ID', the 'Transaction ID' field in the advanced-search modal) render their placeholder at 13px mono. Next to 14px Arial placeholders in the same row they look visibly smaller and lighter.",
+  "suggested_fix": "Add `&.mono::placeholder { font-family: var(--font_family); font-size: var(--font_size_14); }` so only typed IDs are mono."
+ },
+ {
+  "severity": "low",
+  "route": "user/merchant user dialogs, /auth/otp-verification, /acquirer-config status mapping",
+  "file": "src/app/user-management/user-management.models.ts:93,98; src/app/shared/utils/user-list.util.ts:141,146; src/app/acquirer-config/components/status-coding-mapping/status-coding-mapping.component.ts:75; src/app/modules/auth/otp-verification/otp-verification.component.ts:134,138; src/app/layouts/topbar/topbar.component.html:103",
+  "description": "Leftover Title Case and colon copy in visible UI: confirmation dialog titles 'Restore User', 'Restore Users', 'Delete User', 'Delete Users', 'Delete Status Code Mapping'; OTP session details 'IP Address', 'Last Login'; topbar menu note 'Last login: <date>' (colon label). The CSV export headers in transactions/P&L/bin-config services are file formats and can stay.",
+  "suggested_fix": "Change to 'Restore user', 'Restore users', 'Delete user', 'Delete users', 'Delete status code mapping', 'IP address', 'Last login'. In the topbar, show 'Last login' as a 12px muted label with the date below (or 'Last login 22 Dec 2026, 12:10'), without the colon."
+ },
+ {
+  "severity": "low",
+  "route": "/merchant-onboarding-flow (390)",
+  "file": "merchant-onboarding-workflow/components/workflow-diagram/*.scss",
+  "description": "At 390 the SVG approval-flow diagram is 674px wide, and its container clips the right side ('Approver to Approval2' and 'Finish' are cut off) instead of scrolling. The page itself does not scroll sideways.",
+  "suggested_fix": "Give the diagram wrapper `overflow-x: auto` (shared scroll-x mixin), or scale the SVG with viewBox + width:100%; height:auto so the whole flow fits."
+ },
+ {
+  "severity": "low",
+  "route": "/auth/login vs /auth/forgot-password",
+  "file": "src/app/modules/auth/login/*.html, forgot-password/*.html",
+  "description": "The two auth forms behave differently. Login's 'Log in' button stays enabled while the form is empty, but 'Send reset instructions' is disabled (grey) until the email is valid. Secondary links also move: 'Forgot password?' and 'Back to login' are right-aligned at 1440 but left-aligned at 390.",
+  "suggested_fix": "Use one approach on both forms: keep the primary enabled and show validation on submit, or disable it on both. Keep the secondary link alignment the same at both widths."
+ }
+]

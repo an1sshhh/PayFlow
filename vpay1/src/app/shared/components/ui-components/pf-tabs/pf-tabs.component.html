@@ -1,0 +1,35 @@
+<div class="pf-tabs-bar" [class.pf-tabs-bar--vertical]="orientation() === 'vertical'">
+  <div
+    class="pf-tabs"
+    [class.pf-tabs--vertical]="orientation() === 'vertical'"
+    role="tablist"
+    [attr.aria-label]="ariaLabel()"
+    [attr.aria-orientation]="orientation()"
+  >
+    @for (tab of tabs(); track tab.id; let index = $index) {
+      <button
+        type="button"
+        role="tab"
+        class="pf-tabs__tab"
+        [class.pf-tabs__tab--active]="tab.id === activeTab()"
+        [id]="'pf-tab-' + tab.id"
+        [attr.aria-selected]="tab.id === activeTab()"
+        [attr.tabindex]="tab.id === activeTab() ? 0 : -1"
+        [disabled]="tab.disabled ?? false"
+        (click)="select(tab)"
+        (keydown)="onKeydown($event, index)"
+      >
+        @if (tab.icon) {
+          <pf-icon [name]="tab.icon" [size]="15"></pf-icon>
+        }
+        <span>{{ tab.label }}</span>
+        @if (tab.count !== undefined && tab.count !== null) {
+          <span class="pf-tabs__count">{{ tab.count }}</span>
+        }
+      </button>
+    }
+  </div>
+  <div class="pf-tabs__actions">
+    <ng-content select="[pfTabsActions]"></ng-content>
+  </div>
+</div>

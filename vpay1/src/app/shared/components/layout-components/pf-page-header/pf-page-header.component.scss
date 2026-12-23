@@ -1,0 +1,85 @@
+@use 'mixins' as *;
+
+// Layout (title left, actions right on the title's first line, mobile stacking) comes from the
+// global .page-header class; this file only adds the back link and the title row.
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.pf-page-header__main {
+  display: flex;
+  // A long title wraps beside the actions instead of pushing them onto their own row.
+  flex: 1 1 18rem;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  min-width: 0;
+}
+
+// 32px square back link, centred on the title's first line (22px x 1.25; 20px on mobile).
+.pf-page-header__back {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-top: calc((var(--font_size_header) * 1.25 - 32px) / 2);
+  border: 1px solid var(--neutral_300);
+  border-radius: var(--radius_sm);
+  background: var(--card_background);
+  color: var(--font_color_tertiary);
+  transition:
+    background-color var(--transition_fast),
+    border-color var(--transition_fast);
+
+  &:hover {
+    border-color: var(--neutral_400);
+    background: var(--color_neutral_background);
+    color: var(--font_color_tertiary);
+    text-decoration: none;
+  }
+
+  &:active {
+    background: var(--neutral_100);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    border-color: var(--color_primary);
+  }
+
+  @include mobile {
+    margin-top: calc((var(--font_size_20) * 1.25 - 32px) / 2);
+  }
+}
+
+.pf-page-header__titles {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+// Title plus an optional status badge; the badge wraps under a long title.
+.pf-page-header__title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-12);
+  min-width: 0;
+
+  h2 {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Subtitle that is an id or reference (subtitleMono): mono 13px, wraps anywhere.
+.page-subtitle.pf-page-header__subtitle--mono {
+  @include mono-id;
+}
+
+.page-actions:empty {
+  display: none;
+}

@@ -1,0 +1,102 @@
+<div class="bulk-upload">
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <pf-select
+    label="Merchant"
+    placeholder="Select merchant"
+    [required]="true"
+    [formControl]="merchant"
+    [options]="merchantOptions()"
+  ></pf-select>
+
+  <section class="bulk-upload__step">
+    <h3 class="section-title">1. Download the template</h3>
+    <p class="text-muted">The CSV template has sample data in the expected format.</p>
+    <div>
+      <pf-button
+        label="Download CSV template"
+        icon="download"
+        variant="secondary"
+        [disabled]="uploading()"
+        (clicked)="downloadTemplate()"
+      ></pf-button>
+    </div>
+  </section>
+
+  <section class="bulk-upload__step">
+    <h3 class="section-title">2. Upload your CSV</h3>
+    <p class="text-muted">Select the completed CSV file (.csv, up to 5 MB).</p>
+    <div class="bulk-upload__file">
+      <input #fileInput class="visually-hidden" type="file" [accept]="accept" (change)="onFileInput($event)" />
+      <pf-button
+        [label]="file() ? 'Change file' : 'Select CSV file'"
+        icon="upload"
+        variant="outline"
+        [disabled]="uploading()"
+        (clicked)="chooseFile()"
+      ></pf-button>
+      @if (file(); as selected) {
+        <span class="bulk-upload__file-name" [title]="selected.name">{{ selected.name }}</span>
+      }
+    </div>
+  </section>
+
+  @if (showStatus()) {
+    <section class="bulk-upload__step">
+      <h3 class="section-title">3. Upload status</h3>
+      @switch (status()) {
+        @case ('uploading') {
+          <pf-progress-bar [value]="progress()" [showValue]="true" [label]="message()"></pf-progress-bar>
+        }
+        @case ('success') {
+          <pf-notification-banner tone="success" title="Upload successful" [message]="message()">
+            <p class="text-muted">The results file that downloaded lists the outcome of every row.</p>
+          </pf-notification-banner>
+        }
+        @case ('error') {
+          <pf-notification-banner tone="warning" title="Upload failed" [message]="message()">
+            @if (previewErrors().length) {
+              <p class="text-strong">Issues found</p>
+              <ul class="bulk-upload__errors">
+                @for (error of previewErrors(); track $index) {
+                  <li>{{ error }}</li>
+                }
+                @if (moreErrors() > 0) {
+                  <li class="text-muted">... and {{ moreErrors() }} more issues</li>
+                }
+              </ul>
+            }
+          </pf-notification-banner>
+        }
+        @default {
+          <p class="text-muted">Ready to upload.</p>
+        }
+      }
+    </section>
+  }
+
+  <div class="bulk-upload__actions">
+    <pf-button label="Reset" variant="ghost" [disabled]="uploading()" (clicked)="reset()"></pf-button>
+    <pf-button
+      label="Upload BINs"
+      icon="upload"
+      [loading]="uploading()"
+      [disabled]="!file() || uploading()"
+      (clicked)="upload()"
+    ></pf-button>
+  </div>
+
+  <section class="bulk-upload__step">
+    <h4 class="section-title">CSV format reference</h4>
+    <pf-table
+      caption="CSV format reference"
+      [minWidth]="0"
+      [columns]="formatColumns"
+      [data]="formatRows"
+      [dense]="true"
+    ></pf-table>
+    <p class="text-muted bulk-upload__note">* Required column</p>
+  </section>
+</div>

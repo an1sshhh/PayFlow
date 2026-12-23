@@ -1,0 +1,37 @@
+:host {
+  display: block;
+}
+
+.mop-settings {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.mop-settings__row + .mop-settings__row {
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--divider_color);
+}
+
+.mop-settings__note {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+}
+
+// A value that can't be changed, shown as text (not a read-only input, which reads as
+// editable). Same height as the inputs next to it so the row stays aligned.
+.fixed-field__value {
+  display: flex;
+  align-items: center;
+  min-height: var(--control_height);
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+
+  &.text-id {
+    font-size: var(--font_size_13);
+  }
+}

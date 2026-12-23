@@ -1,0 +1,94 @@
+<pf-card title="Basic details" icon="merchant">
+  <form class="basic-merchant" [formGroup]="form" novalidate>
+    <pf-field-group legend="Merchant information" [columns]="2">
+      <pf-input
+        formControlName="name"
+        label="Name"
+        placeholder="Enter merchant name"
+        [maxLength]="120"
+        [errorMessages]="{ required: 'Merchant name is required and cannot be empty.' }"
+      ></pf-input>
+      <pf-input
+        formControlName="contactEmail"
+        label="Email"
+        type="email"
+        autocomplete="off"
+      ></pf-input>
+      <pf-input formControlName="legalName" label="Company name" [maxLength]="200"></pf-input>
+      <pf-input
+        formControlName="website"
+        label="Website"
+        type="url"
+        placeholder="https://example.com"
+        [maxLength]="300"
+        [errorMessages]="{ pattern: 'Enter a valid URL starting with http:// or https://.' }"
+      ></pf-input>
+      <pf-input formControlName="businessType" label="Business type" [maxLength]="80"></pf-input>
+    </pf-field-group>
+
+    <dl class="key-details">
+      <div class="key-details__row">
+        <dt>MID</dt>
+        <dd>
+          <code class="mono">{{ merchant().id }}</code>
+          <pf-copy-button [value]="merchant().id" subject="MID" [toast]="true"></pf-copy-button>
+        </dd>
+      </div>
+      <div class="key-details__row">
+        <dt>Secret</dt>
+        <dd>
+          @if (credentials(); as creds) {
+            <code class="mono">{{ creds.prefix }}…{{ creds.last4 }}</code>
+            <span class="key-details__meta"
+              >Last used {{ creds.lastUsedAt ? (creds.lastUsedAt | pfDate) : 'never' }}</span
+            >
+          } @else if (credentialsLoading()) {
+            <span class="text-muted">Loading…</span>
+          } @else {
+            <span class="text-muted">Not available</span>
+          }
+          @if (!readOnly()) {
+            <pf-button
+              label="Regenerate secret"
+              icon="refresh"
+              size="sm"
+              variant="outline"
+              [loading]="regenerating()"
+              [disabled]="!credentials()"
+              (clicked)="regenerate()"
+            ></pf-button>
+          }
+        </dd>
+      </div>
+    </dl>
+
+    <pf-field-group legend="Configuration" [columns]="2">
+      <pf-select
+        formControlName="defaultCurrency"
+        label="Base currency"
+        [options]="currencyOptions"
+      ></pf-select>
+      <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
+      @if (suspending()) {
+        <pf-text-area
+          class="form-grid-full"
+          formControlName="reason"
+          label="Reason"
+          hint="Optional. Stored in the activity log."
+          [rows]="2"
+          [maxLength]="300"
+        ></pf-text-area>
+      }
+    </pf-field-group>
+  </form>
+</pf-card>
+
+<app-basic-profile [merchant]="merchant()" [readOnly]="readOnly()"></app-basic-profile>
+
+<app-secret-reveal
+  [(open)]="secretOpen"
+  title="New merchant secret"
+  [rows]="secretRows()"
+  message="Copy the new secret now and store it safely: it cannot be shown again. The previous secret no longer works."
+  (done)="onSecretDone()"
+></app-secret-reveal>

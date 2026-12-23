@@ -1,0 +1,1709 @@
+{
+	"info": {
+		"_postman_id": "b6c1f3a2-6f0e-4d7e-9a51-3e2b7c9d4f10",
+		"name": "PayFlow Merchant API (v1)",
+		"description": "PayFlow merchant API: create and track payments and refunds from your server.\n\n## Setup\n1. Import this collection and the **PayFlow - Local** environment (or create your own).\n2. Set `baseUrl`, `merchantId` (your MID, `mer_...`) and `merchantSecret` (`pf_sk_...`). Both are issued when your merchant account is onboarded.\n3. Run **Payments > Create payment**. It stores `{{paymentId}}` and `{{checkoutUrl}}` for the following requests.\n\n## Authentication\nEvery request sends two headers:\n\n| Header | Value |\n|---|---|\n| `X-Merchant-Id` | your MID, `mer_...` |\n| `X-Merchant-Secret` | your merchant secret, `pf_sk_...` |\n\nCall the API from your server only; never ship the secret to a browser or app. Errors: `401 UNAUTHENTICATED` (a header is missing), `401 INVALID_CREDENTIALS` (any wrong or revoked credential), `403 MERCHANT_SUSPENDED`.\n\n## Typical flow\n1. **Create payment** -> `201`, `status: PENDING`, `nextAction.url`.\n2. Redirect the customer to `nextAction.url` (hosted checkout, valid ~15 minutes). Open `{{checkoutUrl}}` in a browser to try it.\n3. The customer returns to your `returnUrl?payflow_payment_id=...&status=...`.\n4. Confirm with **Get payment** (or the `payment.*` webhook): `CAPTURED` (auto capture) or `AUTHORIZED` (manual capture -> **Capture payment**).\n5. Refund later with **Create refund**.\n\n## Conventions\n- **Money** is an integer in minor units: `500000` = INR 5,000.00. Currencies: `INR`, `USD`, `AED`.\n- **Dates** are ISO-8601 UTC strings. List filters `from` (inclusive) and `to` (exclusive) apply to `createdAt`.\n- **Ids** are prefixed strings: `pay_` payment, `ref_` refund, `mer_` merchant.\n- **Payment statuses:** `CREATED`, `PENDING`, `AUTHORIZED`, `CAPTURED`, `FAILED`, `CANCELLED`, `PARTIALLY_REFUNDED`, `REFUNDED`. **Refund statuses:** `PENDING`, `PROCESSED`, `FAILED`.\n- A **declined payment is not an HTTP error**: create payment answers `201` with `status: FAILED` and `failure: { code, message, gatewayCode, retryable }`.\n\n## Response envelope\n```json\n{ \"status\": true, \"message\": \"Payment created\", \"data\": { \"id\": \"pay_...\" }, \"error\": null }\n{ \"status\": true, \"message\": \"OK\", \"data\": [ ... ], \"error\": null,\n  \"pagination\": { \"currentPage\": 1, \"limit\": 20, \"totalPages\": 7, \"totalItems\": 131 } }\n{ \"status\": false, \"message\": \"Payment not found\", \"data\": null,\n  \"error\": { \"code\": \"NOT_FOUND\", \"type\": \"NOT_FOUND\", \"details\": { \"resource\": \"Payment\", \"id\": \"pay_x\" } } }\n```\nBranch on `error.code`, not on `message`. Every response carries `X-Request-Id`; quote it when you contact support. You may send your own `X-Request-Id` (8-64 characters `[A-Za-z0-9_-]`).\n\n## Idempotency\nEvery `POST` accepts an optional `Idempotency-Key` header (1-255 printable ASCII, no spaces). This collection sends a fresh `{{$guid}}` per request; in production derive it from your own order / attempt id and reuse it on retries.\n\n| Situation | Response |\n|---|---|\n| Same key, same request | the stored response is replayed with `Idempotent-Replayed: true` |\n| Same key, different body or path | `422 IDEMPOTENCY_KEY_REUSED` |\n| Same key while the first is still running | `409 IDEMPOTENCY_IN_PROGRESS` + `Retry-After: 1` |\n| Malformed key | `400 IDEMPOTENCY_KEY_INVALID` |\n\n5xx, `429` and `409 RESOURCE_LOCKED` answers are not stored: retry them with the same key. Keys expire after 24 h.\n\n## Rate limiting\nOver the limit: `429 RATE_LIMITED` with `Retry-After` (seconds).\n\n## Webhooks you receive\nAdd your endpoint URL and the events you want in the PayFlow panel (Webhooks); the signing secret is shown once when you create it. PayFlow then `POST`s JSON events to it:\n\n```json\n{ \"id\": \"evt_9hT...\", \"type\": \"payment.captured\", \"apiVersion\": \"2026-01\", \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n  \"merchantId\": \"mer_...\", \"data\": { \"payment\": { \"id\": \"pay_...\", \"status\": \"CAPTURED\", \"amount\": 500000 } } }\n```\n\nEvents: `payment.pending`, `payment.authorized`, `payment.captured`, `payment.failed`, `payment.cancelled`, `refund.pending`, `refund.processed`, `refund.failed`. `data` is `{ payment }` for payment events and `{ refund, payment }` for refund events.\n\n| Header | Value |\n|---|---|\n| `X-PayFlow-Signature` | `t=<unix seconds>,v1=<hex HMAC-SHA256(endpoint secret, \"<t>.<raw body>\")>` (one `v1=` per valid secret during a rotation) |\n| `X-PayFlow-Event-Id` | the event id: your dedupe key, identical on every retry |\n| `X-PayFlow-Event-Type` | the event type |\n| `X-PayFlow-Delivery-Id` | `whd_...` |\n| `X-PayFlow-Attempt` | attempt number, from 1 |\n\nVerify each delivery: recompute the HMAC over `\"<t>.<raw body>\"` (the exact bytes received), compare in constant time against any `v1=` value, and reject timestamps older than 300 seconds. Answer `2xx` quickly; anything else is retried with backoff (6 attempts over ~2.5 minutes).\n\n---\nStrictly Confidential — Vernost Tech Ventures Pvt. Ltd.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Payments",
+			"description": "Create, read, capture and cancel payments.",
+			"item": [
+				{
+					"name": "Create payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+									"const body = pm.response.json();",
+									"pm.test('Envelope status true', () => pm.expect(body.status).to.eql(true));",
+									"if (body.data && body.data.id) {",
+									"\tpm.collectionVariables.set('paymentId', body.data.id);",
+									"\tconsole.log('paymentId =', body.data.id, 'status =', body.data.status);",
+									"}",
+									"if (body.data && body.data.nextAction && body.data.nextAction.url) {",
+									"\tpm.collectionVariables.set('checkoutUrl', body.data.nextAction.url);",
+									"\tconsole.log('Open in a browser to pay:', body.data.nextAction.url);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 500000,\n  \"currency\": \"INR\",\n  \"method\": \"card\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"visa\",\n    \"cardLast4\": \"4242\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"order-1001\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\",\n    \"phone\": \"+919800000000\"\n  },\n  \"description\": \"Order #1001\",\n  \"metadata\": {\n    \"cartId\": \"c_77\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1001/done\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments"
+							]
+						},
+						"description": "Creates a payment and routes it to an acquirer.\n\n**Response is `201` for every outcome**, including a declined payment (`data.status = \"FAILED\"` with `data.failure`). HTTP errors are only for requests that could not be processed.\n\n**Hosted checkout.** With Razorpay the payment is created `PENDING` with `nextAction = { type: \"redirect\", url, expiresAt }`. Redirect your customer to `nextAction.url` (valid ~15 minutes). When they finish, the page sends them to your `returnUrl` with `?payflow_payment_id=...&status=...`. Treat that redirect as a hint only: confirm the final status with **Get payment** or a webhook.\n\nThe test script saves `data.id` to `{{paymentId}}` and `nextAction.url` to `{{checkoutUrl}}`.\n\n| Field | Rule |\n|---|---|\n| `amount` | **required**. Integer in minor units (paise / cents / fils), 1 to 100000000000, within your merchant limits. `500000` = INR 5,000.00 |\n| `currency` | `INR`, `USD` or `AED`. Default: your merchant default currency |\n| `method` | **required**: `card`, `upi`, `netbanking`, `wallet` |\n| `methodDetails` | optional: `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send full card numbers |\n| `captureMode` | `auto` (authorize + capture) or `manual` (authorize now, call **Capture** later). Default: your merchant setting |\n| `orderId` | your reference, max 80 characters, not required to be unique |\n| `customer` | `{ name? (max 120), email?, phone? (max 20) }` |\n| `description` | max 500 |\n| `metadata` | up to 20 string key/value pairs (key max 40, value max 500) |\n| `routing` | optional overrides: `strategy` (`SUCCESS_RATE`, `LOWEST_COST`, `PRIORITY`, `WEIGHTED`), `preferredGateway`, `excludeGateways` (max 20) |\n| `returnUrl` | optional `http(s)` URL, max 2048: where the checkout page sends the customer afterwards |\n\nUnknown fields are rejected with `400 VALIDATION_ERROR`.\n\n**Errors:** `400 VALIDATION_ERROR`, `401`, `403 MERCHANT_SUSPENDED`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 NO_GATEWAY_AVAILABLE`, `503 GATEWAY_NOT_CONFIGURED`."
+					},
+					"response": [
+						{
+							"name": "201 Created - PENDING, redirect to checkout",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 500000,\n  \"currency\": \"INR\",\n  \"method\": \"card\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"visa\",\n    \"cardLast4\": \"4242\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"order-1001\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\",\n    \"phone\": \"+919800000000\"\n  },\n  \"description\": \"Order #1001\",\n  \"metadata\": {\n    \"cartId\": \"c_77\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1001/done\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments"
+									]
+								},
+								"description": "Creates a payment and routes it to an acquirer.\n\n**Response is `201` for every outcome**, including a declined payment (`data.status = \"FAILED\"` with `data.failure`). HTTP errors are only for requests that could not be processed.\n\n**Hosted checkout.** With Razorpay the payment is created `PENDING` with `nextAction = { type: \"redirect\", url, expiresAt }`. Redirect your customer to `nextAction.url` (valid ~15 minutes). When they finish, the page sends them to your `returnUrl` with `?payflow_payment_id=...&status=...`. Treat that redirect as a hint only: confirm the final status with **Get payment** or a webhook.\n\nThe test script saves `data.id` to `{{paymentId}}` and `nextAction.url` to `{{checkoutUrl}}`.\n\n| Field | Rule |\n|---|---|\n| `amount` | **required**. Integer in minor units (paise / cents / fils), 1 to 100000000000, within your merchant limits. `500000` = INR 5,000.00 |\n| `currency` | `INR`, `USD` or `AED`. Default: your merchant default currency |\n| `method` | **required**: `card`, `upi`, `netbanking`, `wallet` |\n| `methodDetails` | optional: `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send full card numbers |\n| `captureMode` | `auto` (authorize + capture) or `manual` (authorize now, call **Capture** later). Default: your merchant setting |\n| `orderId` | your reference, max 80 characters, not required to be unique |\n| `customer` | `{ name? (max 120), email?, phone? (max 20) }` |\n| `description` | max 500 |\n| `metadata` | up to 20 string key/value pairs (key max 40, value max 500) |\n| `routing` | optional overrides: `strategy` (`SUCCESS_RATE`, `LOWEST_COST`, `PRIORITY`, `WEIGHTED`), `preferredGateway`, `excludeGateways` (max 20) |\n| `returnUrl` | optional `http(s)` URL, max 2048: where the checkout page sends the customer afterwards |\n\nUnknown fields are rejected with `400 VALIDATION_ERROR`.\n\n**Errors:** `400 VALIDATION_ERROR`, `401`, `403 MERCHANT_SUSPENDED`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 NO_GATEWAY_AVAILABLE`, `503 GATEWAY_NOT_CONFIGURED`."
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"Payment pending\",\n  \"data\": {\n    \"id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"orderId\": \"order-1001\",\n    \"amount\": 500000,\n    \"currency\": \"INR\",\n    \"amountAuthorized\": 0,\n    \"amountCaptured\": 0,\n    \"amountRefunded\": 0,\n    \"amountRefundPending\": 0,\n    \"status\": \"PENDING\",\n    \"method\": \"card\",\n    \"methodDetails\": {\n      \"cardNetwork\": \"visa\",\n      \"cardLast4\": \"4242\",\n      \"upiVpa\": null,\n      \"bankCode\": null,\n      \"walletProvider\": null\n    },\n    \"captureMode\": \"auto\",\n    \"customer\": {\n      \"name\": \"Asha Rao\",\n      \"email\": \"asha@example.com\",\n      \"phone\": \"+919800000000\"\n    },\n    \"description\": \"Order #1001\",\n    \"metadata\": {\n      \"cartId\": \"c_77\"\n    },\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"nextAction\": {\n      \"type\": \"redirect\",\n      \"url\": \"http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1765878300.4f1c...\",\n      \"expiresAt\": \"2026-12-16T09:45:00.000Z\"\n    },\n    \"returnUrl\": \"https://merchant.example/orders/1001/done\",\n    \"attemptCount\": 1,\n    \"fees\": {\n      \"gatewayFee\": 11800,\n      \"platformFee\": 1250,\n      \"totalFee\": 13050\n    },\n    \"failure\": null,\n    \"idempotencyKey\": \"order-1001-try-1\",\n    \"source\": \"api\",\n    \"authorizedAt\": null,\n    \"capturedAt\": null,\n    \"failedAt\": null,\n    \"cancelledAt\": null,\n    \"refundedAt\": null,\n    \"version\": 1,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						},
+						{
+							"name": "201 Created - payment declined (FAILED)",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 500000,\n  \"currency\": \"INR\",\n  \"method\": \"card\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"visa\",\n    \"cardLast4\": \"4242\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"order-1001\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\",\n    \"phone\": \"+919800000000\"\n  },\n  \"description\": \"Order #1001\",\n  \"metadata\": {\n    \"cartId\": \"c_77\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1001/done\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments"
+									]
+								},
+								"description": "Creates a payment and routes it to an acquirer.\n\n**Response is `201` for every outcome**, including a declined payment (`data.status = \"FAILED\"` with `data.failure`). HTTP errors are only for requests that could not be processed.\n\n**Hosted checkout.** With Razorpay the payment is created `PENDING` with `nextAction = { type: \"redirect\", url, expiresAt }`. Redirect your customer to `nextAction.url` (valid ~15 minutes). When they finish, the page sends them to your `returnUrl` with `?payflow_payment_id=...&status=...`. Treat that redirect as a hint only: confirm the final status with **Get payment** or a webhook.\n\nThe test script saves `data.id` to `{{paymentId}}` and `nextAction.url` to `{{checkoutUrl}}`.\n\n| Field | Rule |\n|---|---|\n| `amount` | **required**. Integer in minor units (paise / cents / fils), 1 to 100000000000, within your merchant limits. `500000` = INR 5,000.00 |\n| `currency` | `INR`, `USD` or `AED`. Default: your merchant default currency |\n| `method` | **required**: `card`, `upi`, `netbanking`, `wallet` |\n| `methodDetails` | optional: `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send full card numbers |\n| `captureMode` | `auto` (authorize + capture) or `manual` (authorize now, call **Capture** later). Default: your merchant setting |\n| `orderId` | your reference, max 80 characters, not required to be unique |\n| `customer` | `{ name? (max 120), email?, phone? (max 20) }` |\n| `description` | max 500 |\n| `metadata` | up to 20 string key/value pairs (key max 40, value max 500) |\n| `routing` | optional overrides: `strategy` (`SUCCESS_RATE`, `LOWEST_COST`, `PRIORITY`, `WEIGHTED`), `preferredGateway`, `excludeGateways` (max 20) |\n| `returnUrl` | optional `http(s)` URL, max 2048: where the checkout page sends the customer afterwards |\n\nUnknown fields are rejected with `400 VALIDATION_ERROR`.\n\n**Errors:** `400 VALIDATION_ERROR`, `401`, `403 MERCHANT_SUSPENDED`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 NO_GATEWAY_AVAILABLE`, `503 GATEWAY_NOT_CONFIGURED`."
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"Payment failed\",\n  \"data\": {\n    \"id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"orderId\": \"order-1001\",\n    \"amount\": 500000,\n    \"currency\": \"INR\",\n    \"amountAuthorized\": 0,\n    \"amountCaptured\": 0,\n    \"amountRefunded\": 0,\n    \"amountRefundPending\": 0,\n    \"status\": \"FAILED\",\n    \"method\": \"card\",\n    \"methodDetails\": {\n      \"cardNetwork\": \"visa\",\n      \"cardLast4\": \"4242\",\n      \"upiVpa\": null,\n      \"bankCode\": null,\n      \"walletProvider\": null\n    },\n    \"captureMode\": \"auto\",\n    \"customer\": {\n      \"name\": \"Asha Rao\",\n      \"email\": \"asha@example.com\",\n      \"phone\": \"+919800000000\"\n    },\n    \"description\": \"Order #1001\",\n    \"metadata\": {\n      \"cartId\": \"c_77\"\n    },\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"nextAction\": null,\n    \"returnUrl\": \"https://merchant.example/orders/1001/done\",\n    \"attemptCount\": 1,\n    \"fees\": {\n      \"gatewayFee\": 11800,\n      \"platformFee\": 1250,\n      \"totalFee\": 13050\n    },\n    \"failure\": {\n      \"code\": \"CARD_DECLINED\",\n      \"message\": \"The card was declined\",\n      \"gatewayCode\": \"razorpay\",\n      \"retryable\": false\n    },\n    \"idempotencyKey\": \"order-1001-try-1\",\n    \"source\": \"api\",\n    \"authorizedAt\": null,\n    \"capturedAt\": null,\n    \"failedAt\": \"2026-12-16T09:30:00.000Z\",\n    \"cancelledAt\": null,\n    \"refundedAt\": null,\n    \"version\": 1,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						},
+						{
+							"name": "400 Validation error",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 500000,\n  \"currency\": \"INR\",\n  \"method\": \"card\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"visa\",\n    \"cardLast4\": \"4242\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"order-1001\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\",\n    \"phone\": \"+919800000000\"\n  },\n  \"description\": \"Order #1001\",\n  \"metadata\": {\n    \"cartId\": \"c_77\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1001/done\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments"
+									]
+								},
+								"description": "Creates a payment and routes it to an acquirer.\n\n**Response is `201` for every outcome**, including a declined payment (`data.status = \"FAILED\"` with `data.failure`). HTTP errors are only for requests that could not be processed.\n\n**Hosted checkout.** With Razorpay the payment is created `PENDING` with `nextAction = { type: \"redirect\", url, expiresAt }`. Redirect your customer to `nextAction.url` (valid ~15 minutes). When they finish, the page sends them to your `returnUrl` with `?payflow_payment_id=...&status=...`. Treat that redirect as a hint only: confirm the final status with **Get payment** or a webhook.\n\nThe test script saves `data.id` to `{{paymentId}}` and `nextAction.url` to `{{checkoutUrl}}`.\n\n| Field | Rule |\n|---|---|\n| `amount` | **required**. Integer in minor units (paise / cents / fils), 1 to 100000000000, within your merchant limits. `500000` = INR 5,000.00 |\n| `currency` | `INR`, `USD` or `AED`. Default: your merchant default currency |\n| `method` | **required**: `card`, `upi`, `netbanking`, `wallet` |\n| `methodDetails` | optional: `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send full card numbers |\n| `captureMode` | `auto` (authorize + capture) or `manual` (authorize now, call **Capture** later). Default: your merchant setting |\n| `orderId` | your reference, max 80 characters, not required to be unique |\n| `customer` | `{ name? (max 120), email?, phone? (max 20) }` |\n| `description` | max 500 |\n| `metadata` | up to 20 string key/value pairs (key max 40, value max 500) |\n| `routing` | optional overrides: `strategy` (`SUCCESS_RATE`, `LOWEST_COST`, `PRIORITY`, `WEIGHTED`), `preferredGateway`, `excludeGateways` (max 20) |\n| `returnUrl` | optional `http(s)` URL, max 2048: where the checkout page sends the customer afterwards |\n\nUnknown fields are rejected with `400 VALIDATION_ERROR`.\n\n**Errors:** `400 VALIDATION_ERROR`, `401`, `403 MERCHANT_SUSPENDED`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 NO_GATEWAY_AVAILABLE`, `503 GATEWAY_NOT_CONFIGURED`."
+							},
+							"status": "Bad Request",
+							"code": 400,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": false,\n  \"message\": \"amount must be greater than or equal to 1\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"VALIDATION_ERROR\",\n    \"type\": \"BAD_REQUEST\",\n    \"details\": {\n      \"issues\": [\n        {\n          \"path\": \"amount\",\n          \"message\": \"amount must be greater than or equal to 1\"\n        }\n      ]\n    }\n  }\n}"
+						},
+						{
+							"name": "401 Invalid credentials",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 500000,\n  \"currency\": \"INR\",\n  \"method\": \"card\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"visa\",\n    \"cardLast4\": \"4242\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"order-1001\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\",\n    \"phone\": \"+919800000000\"\n  },\n  \"description\": \"Order #1001\",\n  \"metadata\": {\n    \"cartId\": \"c_77\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1001/done\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments"
+									]
+								},
+								"description": "Creates a payment and routes it to an acquirer.\n\n**Response is `201` for every outcome**, including a declined payment (`data.status = \"FAILED\"` with `data.failure`). HTTP errors are only for requests that could not be processed.\n\n**Hosted checkout.** With Razorpay the payment is created `PENDING` with `nextAction = { type: \"redirect\", url, expiresAt }`. Redirect your customer to `nextAction.url` (valid ~15 minutes). When they finish, the page sends them to your `returnUrl` with `?payflow_payment_id=...&status=...`. Treat that redirect as a hint only: confirm the final status with **Get payment** or a webhook.\n\nThe test script saves `data.id` to `{{paymentId}}` and `nextAction.url` to `{{checkoutUrl}}`.\n\n| Field | Rule |\n|---|---|\n| `amount` | **required**. Integer in minor units (paise / cents / fils), 1 to 100000000000, within your merchant limits. `500000` = INR 5,000.00 |\n| `currency` | `INR`, `USD` or `AED`. Default: your merchant default currency |\n| `method` | **required**: `card`, `upi`, `netbanking`, `wallet` |\n| `methodDetails` | optional: `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send full card numbers |\n| `captureMode` | `auto` (authorize + capture) or `manual` (authorize now, call **Capture** later). Default: your merchant setting |\n| `orderId` | your reference, max 80 characters, not required to be unique |\n| `customer` | `{ name? (max 120), email?, phone? (max 20) }` |\n| `description` | max 500 |\n| `metadata` | up to 20 string key/value pairs (key max 40, value max 500) |\n| `routing` | optional overrides: `strategy` (`SUCCESS_RATE`, `LOWEST_COST`, `PRIORITY`, `WEIGHTED`), `preferredGateway`, `excludeGateways` (max 20) |\n| `returnUrl` | optional `http(s)` URL, max 2048: where the checkout page sends the customer afterwards |\n\nUnknown fields are rejected with `400 VALIDATION_ERROR`.\n\n**Errors:** `400 VALIDATION_ERROR`, `401`, `403 MERCHANT_SUSPENDED`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 NO_GATEWAY_AVAILABLE`, `503 GATEWAY_NOT_CONFIGURED`."
+							},
+							"status": "Unauthorized",
+							"code": 401,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": false,\n  \"message\": \"The merchant credentials are invalid\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"INVALID_CREDENTIALS\",\n    \"type\": \"UNAUTHORIZED\",\n    \"details\": null\n  }\n}"
+						},
+						{
+							"name": "503 No acquirer configured",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 500000,\n  \"currency\": \"INR\",\n  \"method\": \"card\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"visa\",\n    \"cardLast4\": \"4242\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"order-1001\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\",\n    \"phone\": \"+919800000000\"\n  },\n  \"description\": \"Order #1001\",\n  \"metadata\": {\n    \"cartId\": \"c_77\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1001/done\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments"
+									]
+								},
+								"description": "Creates a payment and routes it to an acquirer.\n\n**Response is `201` for every outcome**, including a declined payment (`data.status = \"FAILED\"` with `data.failure`). HTTP errors are only for requests that could not be processed.\n\n**Hosted checkout.** With Razorpay the payment is created `PENDING` with `nextAction = { type: \"redirect\", url, expiresAt }`. Redirect your customer to `nextAction.url` (valid ~15 minutes). When they finish, the page sends them to your `returnUrl` with `?payflow_payment_id=...&status=...`. Treat that redirect as a hint only: confirm the final status with **Get payment** or a webhook.\n\nThe test script saves `data.id` to `{{paymentId}}` and `nextAction.url` to `{{checkoutUrl}}`.\n\n| Field | Rule |\n|---|---|\n| `amount` | **required**. Integer in minor units (paise / cents / fils), 1 to 100000000000, within your merchant limits. `500000` = INR 5,000.00 |\n| `currency` | `INR`, `USD` or `AED`. Default: your merchant default currency |\n| `method` | **required**: `card`, `upi`, `netbanking`, `wallet` |\n| `methodDetails` | optional: `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send full card numbers |\n| `captureMode` | `auto` (authorize + capture) or `manual` (authorize now, call **Capture** later). Default: your merchant setting |\n| `orderId` | your reference, max 80 characters, not required to be unique |\n| `customer` | `{ name? (max 120), email?, phone? (max 20) }` |\n| `description` | max 500 |\n| `metadata` | up to 20 string key/value pairs (key max 40, value max 500) |\n| `routing` | optional overrides: `strategy` (`SUCCESS_RATE`, `LOWEST_COST`, `PRIORITY`, `WEIGHTED`), `preferredGateway`, `excludeGateways` (max 20) |\n| `returnUrl` | optional `http(s)` URL, max 2048: where the checkout page sends the customer afterwards |\n\nUnknown fields are rejected with `400 VALIDATION_ERROR`.\n\n**Errors:** `400 VALIDATION_ERROR`, `401`, `403 MERCHANT_SUSPENDED`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 NO_GATEWAY_AVAILABLE`, `503 GATEWAY_NOT_CONFIGURED`."
+							},
+							"status": "Service Unavailable",
+							"code": 503,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": false,\n  \"message\": \"No payment gateway is configured: set the Razorpay test keys (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET) in .env and restart the API\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"GATEWAY_NOT_CONFIGURED\",\n    \"type\": \"SERVICE_UNAVAILABLE\",\n    \"details\": {\n      \"gateways\": {\n        \"razorpay\": \"not configured\"\n      }\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Create payment (manual capture)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+									"const body = pm.response.json();",
+									"pm.test('Envelope status true', () => pm.expect(body.status).to.eql(true));",
+									"if (body.data && body.data.id) {",
+									"\tpm.collectionVariables.set('paymentId', body.data.id);",
+									"\tconsole.log('paymentId =', body.data.id, 'status =', body.data.status);",
+									"}",
+									"if (body.data && body.data.nextAction && body.data.nextAction.url) {",
+									"\tpm.collectionVariables.set('checkoutUrl', body.data.nextAction.url);",
+									"\tconsole.log('Open in a browser to pay:', body.data.nextAction.url);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 129900,\n  \"currency\": \"INR\",\n  \"method\": \"upi\",\n  \"methodDetails\": {\n    \"upiVpa\": \"asha@okbank\"\n  },\n  \"captureMode\": \"manual\",\n  \"orderId\": \"order-1002\",\n  \"customer\": {\n    \"name\": \"Asha Rao\",\n    \"email\": \"asha@example.com\"\n  },\n  \"description\": \"Order #1002 (capture on dispatch)\",\n  \"routing\": {\n    \"strategy\": \"LOWEST_COST\"\n  },\n  \"returnUrl\": \"https://merchant.example/orders/1002/done\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments"
+							]
+						},
+						"description": "Same endpoint as **Create payment**, with `captureMode: \"manual\"` and a routing override. After the customer pays, the payment stops at `AUTHORIZED`; call **Capture payment** to collect the money or **Cancel payment** to release the authorization."
+					},
+					"response": []
+				},
+				{
+					"name": "List payments",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"const body = pm.response.json();",
+									"pm.test('data is an array with pagination', () => {",
+									"\tpm.expect(body.data).to.be.an('array');",
+									"\tpm.expect(body.pagination).to.include.keys('currentPage', 'limit', 'totalPages', 'totalItems');",
+									"});"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments?page=1&limit=20&sort=-createdAt",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1",
+									"description": "Integer >= 1. Default 1."
+								},
+								{
+									"key": "limit",
+									"value": "20",
+									"description": "1-100. Default 20."
+								},
+								{
+									"key": "sort",
+									"value": "-createdAt",
+									"description": "`createdAt` or `amount`; `-` prefix = descending. Default `-createdAt`."
+								},
+								{
+									"key": "status",
+									"value": "CAPTURED,PARTIALLY_REFUNDED",
+									"description": "Comma separated: CREATED, PENDING, AUTHORIZED, CAPTURED, FAILED, CANCELLED, PARTIALLY_REFUNDED, REFUNDED.",
+									"disabled": true
+								},
+								{
+									"key": "method",
+									"value": "card,upi",
+									"description": "Comma separated: card, upi, netbanking, wallet.",
+									"disabled": true
+								},
+								{
+									"key": "orderId",
+									"value": "order-1001",
+									"description": "Exact match on your reference.",
+									"disabled": true
+								},
+								{
+									"key": "from",
+									"value": "2026-12-01T00:00:00.000Z",
+									"description": "ISO-8601, on createdAt, inclusive.",
+									"disabled": true
+								},
+								{
+									"key": "to",
+									"value": "2026-12-31T00:00:00.000Z",
+									"description": "ISO-8601, on createdAt, exclusive. Must be after `from`.",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Lists your payments, newest first by default. Enable the query parameters you need. Answers `data` as an array plus `pagination`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments?page=1&limit=20&sort=-createdAt",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1",
+											"description": "Integer >= 1. Default 1."
+										},
+										{
+											"key": "limit",
+											"value": "20",
+											"description": "1-100. Default 20."
+										},
+										{
+											"key": "sort",
+											"value": "-createdAt",
+											"description": "`createdAt` or `amount`; `-` prefix = descending. Default `-createdAt`."
+										},
+										{
+											"key": "status",
+											"value": "CAPTURED,PARTIALLY_REFUNDED",
+											"description": "Comma separated: CREATED, PENDING, AUTHORIZED, CAPTURED, FAILED, CANCELLED, PARTIALLY_REFUNDED, REFUNDED.",
+											"disabled": true
+										},
+										{
+											"key": "method",
+											"value": "card,upi",
+											"description": "Comma separated: card, upi, netbanking, wallet.",
+											"disabled": true
+										},
+										{
+											"key": "orderId",
+											"value": "order-1001",
+											"description": "Exact match on your reference.",
+											"disabled": true
+										},
+										{
+											"key": "from",
+											"value": "2026-12-01T00:00:00.000Z",
+											"description": "ISO-8601, on createdAt, inclusive.",
+											"disabled": true
+										},
+										{
+											"key": "to",
+											"value": "2026-12-31T00:00:00.000Z",
+											"description": "ISO-8601, on createdAt, exclusive. Must be after `from`.",
+											"disabled": true
+										}
+									]
+								},
+								"description": "Lists your payments, newest first by default. Enable the query parameters you need. Answers `data` as an array plus `pagination`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"OK\",\n  \"data\": [\n    {\n      \"id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n      \"merchantId\": \"mer_demo000000000000000001\",\n      \"orderId\": \"order-1001\",\n      \"amount\": 500000,\n      \"currency\": \"INR\",\n      \"amountAuthorized\": 500000,\n      \"amountCaptured\": 500000,\n      \"amountRefunded\": 0,\n      \"amountRefundPending\": 0,\n      \"status\": \"CAPTURED\",\n      \"method\": \"card\",\n      \"methodDetails\": {\n        \"cardNetwork\": \"visa\",\n        \"cardLast4\": \"4242\",\n        \"upiVpa\": null,\n        \"bankCode\": null,\n        \"walletProvider\": null\n      },\n      \"captureMode\": \"auto\",\n      \"customer\": {\n        \"name\": \"Asha Rao\",\n        \"email\": \"asha@example.com\",\n        \"phone\": \"+919800000000\"\n      },\n      \"description\": \"Order #1001\",\n      \"metadata\": {\n        \"cartId\": \"c_77\"\n      },\n      \"gatewayCode\": \"razorpay\",\n      \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n      \"nextAction\": null,\n      \"returnUrl\": \"https://merchant.example/orders/1001/done\",\n      \"attemptCount\": 1,\n      \"fees\": {\n        \"gatewayFee\": 11800,\n        \"platformFee\": 1250,\n        \"totalFee\": 13050\n      },\n      \"failure\": null,\n      \"idempotencyKey\": \"order-1001-try-1\",\n      \"source\": \"api\",\n      \"authorizedAt\": \"2026-12-16T09:30:00.000Z\",\n      \"capturedAt\": \"2026-12-16T09:30:00.000Z\",\n      \"failedAt\": null,\n      \"cancelledAt\": null,\n      \"refundedAt\": null,\n      \"version\": 3,\n      \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n      \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n    }\n  ],\n  \"error\": null,\n  \"pagination\": {\n    \"currentPage\": 1,\n    \"limit\": 20,\n    \"totalPages\": 1,\n    \"totalItems\": 1\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"const body = pm.response.json();",
+									"pm.test('Same payment', () => pm.expect(body.data.id).to.eql(pm.collectionVariables.get('paymentId')));",
+									"console.log('status =', body.data && body.data.status);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}"
+							]
+						},
+						"description": "Fetches one payment. Use it to confirm the final status after the customer returns from checkout. A payment of another merchant answers `404 NOT_FOUND`."
+					},
+					"response": [
+						{
+							"name": "200 OK - captured",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}"
+									]
+								},
+								"description": "Fetches one payment. Use it to confirm the final status after the customer returns from checkout. A payment of another merchant answers `404 NOT_FOUND`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"OK\",\n  \"data\": {\n    \"id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"orderId\": \"order-1001\",\n    \"amount\": 500000,\n    \"currency\": \"INR\",\n    \"amountAuthorized\": 500000,\n    \"amountCaptured\": 500000,\n    \"amountRefunded\": 0,\n    \"amountRefundPending\": 0,\n    \"status\": \"CAPTURED\",\n    \"method\": \"card\",\n    \"methodDetails\": {\n      \"cardNetwork\": \"visa\",\n      \"cardLast4\": \"4242\",\n      \"upiVpa\": null,\n      \"bankCode\": null,\n      \"walletProvider\": null\n    },\n    \"captureMode\": \"auto\",\n    \"customer\": {\n      \"name\": \"Asha Rao\",\n      \"email\": \"asha@example.com\",\n      \"phone\": \"+919800000000\"\n    },\n    \"description\": \"Order #1001\",\n    \"metadata\": {\n      \"cartId\": \"c_77\"\n    },\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"nextAction\": null,\n    \"returnUrl\": \"https://merchant.example/orders/1001/done\",\n    \"attemptCount\": 1,\n    \"fees\": {\n      \"gatewayFee\": 11800,\n      \"platformFee\": 1250,\n      \"totalFee\": 13050\n    },\n    \"failure\": null,\n    \"idempotencyKey\": \"order-1001-try-1\",\n    \"source\": \"api\",\n    \"authorizedAt\": \"2026-12-16T09:30:00.000Z\",\n    \"capturedAt\": \"2026-12-16T09:30:00.000Z\",\n    \"failedAt\": null,\n    \"cancelledAt\": null,\n    \"refundedAt\": null,\n    \"version\": 3,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						},
+						{
+							"name": "404 Not found",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}"
+									]
+								},
+								"description": "Fetches one payment. Use it to confirm the final status after the customer returns from checkout. A payment of another merchant answers `404 NOT_FOUND`."
+							},
+							"status": "Not Found",
+							"code": 404,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": false,\n  \"message\": \"Payment not found\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"NOT_FOUND\",\n    \"type\": \"NOT_FOUND\",\n    \"details\": {\n      \"resource\": \"Payment\",\n      \"id\": \"pay_unknown\"\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Capture payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"pm.test('CAPTURED', () => pm.expect(pm.response.json().data.status).to.eql('CAPTURED'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 129900\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/capture",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"capture"
+							]
+						},
+						"description": "Captures an `AUTHORIZED` payment (created with `captureMode: \"manual\"`).\n\n| Field | Rule |\n|---|---|\n| `amount` | optional integer minor units, at most the authorized amount. Omit it (send `{}`) to capture the full authorization |\n\n**Errors:** `404`, `409 INVALID_PAYMENT_STATE` (not `AUTHORIZED`; `details.reason: AUTHORIZATION_RELEASED` means the acquirer released it and the payment is now `CANCELLED`), `409 RESOURCE_LOCKED` (retry), `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 129900\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/capture",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}",
+										"capture"
+									]
+								},
+								"description": "Captures an `AUTHORIZED` payment (created with `captureMode: \"manual\"`).\n\n| Field | Rule |\n|---|---|\n| `amount` | optional integer minor units, at most the authorized amount. Omit it (send `{}`) to capture the full authorization |\n\n**Errors:** `404`, `409 INVALID_PAYMENT_STATE` (not `AUTHORIZED`; `details.reason: AUTHORIZATION_RELEASED` means the acquirer released it and the payment is now `CANCELLED`), `409 RESOURCE_LOCKED` (retry), `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"Payment captured\",\n  \"data\": {\n    \"id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"orderId\": \"order-1002\",\n    \"amount\": 129900,\n    \"currency\": \"INR\",\n    \"amountAuthorized\": 129900,\n    \"amountCaptured\": 129900,\n    \"amountRefunded\": 0,\n    \"amountRefundPending\": 0,\n    \"status\": \"CAPTURED\",\n    \"method\": \"upi\",\n    \"methodDetails\": {\n      \"cardNetwork\": \"visa\",\n      \"cardLast4\": \"4242\",\n      \"upiVpa\": null,\n      \"bankCode\": null,\n      \"walletProvider\": null\n    },\n    \"captureMode\": \"manual\",\n    \"customer\": {\n      \"name\": \"Asha Rao\",\n      \"email\": \"asha@example.com\",\n      \"phone\": \"+919800000000\"\n    },\n    \"description\": \"Order #1001\",\n    \"metadata\": {\n      \"cartId\": \"c_77\"\n    },\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"nextAction\": null,\n    \"returnUrl\": \"https://merchant.example/orders/1001/done\",\n    \"attemptCount\": 1,\n    \"fees\": {\n      \"gatewayFee\": 11800,\n      \"platformFee\": 1250,\n      \"totalFee\": 13050\n    },\n    \"failure\": null,\n    \"idempotencyKey\": \"order-1001-try-1\",\n    \"source\": \"api\",\n    \"authorizedAt\": \"2026-12-16T09:30:00.000Z\",\n    \"capturedAt\": \"2026-12-16T09:30:00.000Z\",\n    \"failedAt\": null,\n    \"cancelledAt\": null,\n    \"refundedAt\": null,\n    \"version\": 3,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						},
+						{
+							"name": "409 Invalid payment state",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 129900\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/capture",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}",
+										"capture"
+									]
+								},
+								"description": "Captures an `AUTHORIZED` payment (created with `captureMode: \"manual\"`).\n\n| Field | Rule |\n|---|---|\n| `amount` | optional integer minor units, at most the authorized amount. Omit it (send `{}`) to capture the full authorization |\n\n**Errors:** `404`, `409 INVALID_PAYMENT_STATE` (not `AUTHORIZED`; `details.reason: AUTHORIZATION_RELEASED` means the acquirer released it and the payment is now `CANCELLED`), `409 RESOURCE_LOCKED` (retry), `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR`."
+							},
+							"status": "Conflict",
+							"code": 409,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": false,\n  \"message\": \"Only an authorized payment can be captured (status is CAPTURED)\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"INVALID_PAYMENT_STATE\",\n    \"type\": \"CONFLICT\",\n    \"details\": {\n      \"status\": \"CAPTURED\"\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Cancel payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"pm.test('CANCELLED', () => pm.expect(pm.response.json().data.status).to.eql('CANCELLED'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"reason\": \"Customer cancelled the order\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/cancel",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"cancel"
+							]
+						},
+						"description": "Cancels a payment that has not been captured: voids an `AUTHORIZED` payment, or abandons a `CREATED` / `PENDING` one. Captured payments are reversed with a refund instead.\n\n| Field | Rule |\n|---|---|\n| `reason` | optional, max 200 |\n\n**Errors:** `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED` (retry), `502 GATEWAY_ERROR`."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"reason\": \"Customer cancelled the order\"\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/cancel",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}",
+										"cancel"
+									]
+								},
+								"description": "Cancels a payment that has not been captured: voids an `AUTHORIZED` payment, or abandons a `CREATED` / `PENDING` one. Captured payments are reversed with a refund instead.\n\n| Field | Rule |\n|---|---|\n| `reason` | optional, max 200 |\n\n**Errors:** `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED` (retry), `502 GATEWAY_ERROR`."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"Payment cancelled\",\n  \"data\": {\n    \"id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"orderId\": \"order-1001\",\n    \"amount\": 500000,\n    \"currency\": \"INR\",\n    \"amountAuthorized\": 0,\n    \"amountCaptured\": 0,\n    \"amountRefunded\": 0,\n    \"amountRefundPending\": 0,\n    \"status\": \"CANCELLED\",\n    \"method\": \"card\",\n    \"methodDetails\": {\n      \"cardNetwork\": \"visa\",\n      \"cardLast4\": \"4242\",\n      \"upiVpa\": null,\n      \"bankCode\": null,\n      \"walletProvider\": null\n    },\n    \"captureMode\": \"auto\",\n    \"customer\": {\n      \"name\": \"Asha Rao\",\n      \"email\": \"asha@example.com\",\n      \"phone\": \"+919800000000\"\n    },\n    \"description\": \"Order #1001\",\n    \"metadata\": {\n      \"cartId\": \"c_77\"\n    },\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"nextAction\": null,\n    \"returnUrl\": \"https://merchant.example/orders/1001/done\",\n    \"attemptCount\": 1,\n    \"fees\": {\n      \"gatewayFee\": 11800,\n      \"platformFee\": 1250,\n      \"totalFee\": 13050\n    },\n    \"failure\": null,\n    \"idempotencyKey\": \"order-1001-try-1\",\n    \"source\": \"api\",\n    \"authorizedAt\": null,\n    \"capturedAt\": null,\n    \"failedAt\": null,\n    \"cancelledAt\": \"2026-12-16T09:30:00.000Z\",\n    \"refundedAt\": null,\n    \"version\": 2,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						}
+					]
+				}
+			]
+		},
+		{
+			"name": "Refunds",
+			"description": "Refunds are created through their payment and read individually or as a list.",
+			"item": [
+				{
+					"name": "Create refund",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 201', () => pm.response.to.have.status(201));",
+									"const body = pm.response.json();",
+									"if (body.data && body.data.id) {",
+									"\tpm.collectionVariables.set('refundId', body.data.id);",
+									"\tconsole.log('refundId =', body.data.id, 'status =', body.data.status);",
+									"}"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": 100000,\n  \"reason\": \"Customer returned the item\",\n  \"metadata\": {\n    \"rma\": \"RMA-2231\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"refunds"
+							]
+						},
+						"description": "Refunds a `CAPTURED` or `PARTIALLY_REFUNDED` payment, fully or in part. Several partial refunds are allowed up to the captured amount.\n\nThe refund starts `PENDING` and moves to `PROCESSED` or `FAILED` when the acquirer confirms (follow it with **Get refund** or the `refund.*` webhooks). The payment becomes `PARTIALLY_REFUNDED` or `REFUNDED`.\n\n| Field | Rule |\n|---|---|\n| `amount` | optional integer minor units. Omit it for the whole remaining refundable amount |\n| `reason` | optional, max 200 |\n| `metadata` | optional, up to 20 string key/value pairs |\n\nThe test script saves `data.id` to `{{refundId}}`.\n\n**Errors:** `404`, `409 REFUND_NOT_ALLOWED` (payment not captured), `409 RESOURCE_LOCKED` (retry), `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`."
+					},
+					"response": [
+						{
+							"name": "201 Created",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 100000,\n  \"reason\": \"Customer returned the item\",\n  \"metadata\": {\n    \"rma\": \"RMA-2231\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}",
+										"refunds"
+									]
+								},
+								"description": "Refunds a `CAPTURED` or `PARTIALLY_REFUNDED` payment, fully or in part. Several partial refunds are allowed up to the captured amount.\n\nThe refund starts `PENDING` and moves to `PROCESSED` or `FAILED` when the acquirer confirms (follow it with **Get refund** or the `refund.*` webhooks). The payment becomes `PARTIALLY_REFUNDED` or `REFUNDED`.\n\n| Field | Rule |\n|---|---|\n| `amount` | optional integer minor units. Omit it for the whole remaining refundable amount |\n| `reason` | optional, max 200 |\n| `metadata` | optional, up to 20 string key/value pairs |\n\nThe test script saves `data.id` to `{{refundId}}`.\n\n**Errors:** `404`, `409 REFUND_NOT_ALLOWED` (payment not captured), `409 RESOURCE_LOCKED` (retry), `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`."
+							},
+							"status": "Created",
+							"code": 201,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"Refund pending\",\n  \"data\": {\n    \"id\": \"ref_3kP9sLq2WxV7mN0bT4yHcA\",\n    \"paymentId\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"gatewayRefundRef\": \"rfnd_Nq4b2RzU8kM1yC\",\n    \"amount\": 100000,\n    \"currency\": \"INR\",\n    \"status\": \"PENDING\",\n    \"reason\": \"Customer returned the item\",\n    \"metadata\": {\n      \"rma\": \"RMA-2231\"\n    },\n    \"failure\": null,\n    \"idempotencyKey\": null,\n    \"processedAt\": null,\n    \"failedAt\": null,\n    \"version\": 1,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						},
+						{
+							"name": "422 Amount exceeds refundable",
+							"originalRequest": {
+								"method": "POST",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									},
+									{
+										"key": "Content-Type",
+										"value": "application/json"
+									},
+									{
+										"key": "Idempotency-Key",
+										"value": "{{$guid}}",
+										"description": "Optional. 1-255 printable ASCII characters, no spaces. Reuse the same key to retry safely; replays carry `Idempotent-Replayed: true`. Keys expire after 24 h."
+									}
+								],
+								"body": {
+									"mode": "raw",
+									"raw": "{\n  \"amount\": 100000,\n  \"reason\": \"Customer returned the item\",\n  \"metadata\": {\n    \"rma\": \"RMA-2231\"\n  }\n}",
+									"options": {
+										"raw": {
+											"language": "json"
+										}
+									}
+								},
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}",
+										"refunds"
+									]
+								},
+								"description": "Refunds a `CAPTURED` or `PARTIALLY_REFUNDED` payment, fully or in part. Several partial refunds are allowed up to the captured amount.\n\nThe refund starts `PENDING` and moves to `PROCESSED` or `FAILED` when the acquirer confirms (follow it with **Get refund** or the `refund.*` webhooks). The payment becomes `PARTIALLY_REFUNDED` or `REFUNDED`.\n\n| Field | Rule |\n|---|---|\n| `amount` | optional integer minor units. Omit it for the whole remaining refundable amount |\n| `reason` | optional, max 200 |\n| `metadata` | optional, up to 20 string key/value pairs |\n\nThe test script saves `data.id` to `{{refundId}}`.\n\n**Errors:** `404`, `409 REFUND_NOT_ALLOWED` (payment not captured), `409 RESOURCE_LOCKED` (retry), `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`."
+							},
+							"status": "Unprocessable Entity",
+							"code": 422,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": false,\n  \"message\": \"The refund amount exceeds what can still be refunded (400000)\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"REFUND_AMOUNT_EXCEEDS_AVAILABLE\",\n    \"type\": \"UNPROCESSABLE_ENTITY\",\n    \"details\": {\n      \"available\": 400000\n    }\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "List refunds of a payment",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"pm.test('data is an array', () => pm.expect(pm.response.json().data).to.be.an('array'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"refunds"
+							]
+						},
+						"description": "All refunds of one payment (not paginated)."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"payments",
+										"{{paymentId}}",
+										"refunds"
+									]
+								},
+								"description": "All refunds of one payment (not paginated)."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"OK\",\n  \"data\": [\n    {\n      \"id\": \"ref_3kP9sLq2WxV7mN0bT4yHcA\",\n      \"paymentId\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n      \"merchantId\": \"mer_demo000000000000000001\",\n      \"gatewayCode\": \"razorpay\",\n      \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n      \"gatewayRefundRef\": \"rfnd_Nq4b2RzU8kM1yC\",\n      \"amount\": 100000,\n      \"currency\": \"INR\",\n      \"status\": \"PROCESSED\",\n      \"reason\": \"Customer returned the item\",\n      \"metadata\": {\n        \"rma\": \"RMA-2231\"\n      },\n      \"failure\": null,\n      \"idempotencyKey\": null,\n      \"processedAt\": \"2026-12-16T09:30:00.000Z\",\n      \"failedAt\": null,\n      \"version\": 2,\n      \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n      \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n    }\n  ],\n  \"error\": null\n}"
+						}
+					]
+				},
+				{
+					"name": "List refunds",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"pm.test('pagination present', () => pm.expect(pm.response.json().pagination).to.be.an('object'));"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/refunds?page=1&limit=20&sort=-createdAt",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"refunds"
+							],
+							"query": [
+								{
+									"key": "page",
+									"value": "1",
+									"description": "Integer >= 1. Default 1."
+								},
+								{
+									"key": "limit",
+									"value": "20",
+									"description": "1-100. Default 20."
+								},
+								{
+									"key": "sort",
+									"value": "-createdAt",
+									"description": "`createdAt` or `amount`; `-` prefix = descending."
+								},
+								{
+									"key": "status",
+									"value": "PROCESSED",
+									"description": "Comma separated: PENDING, PROCESSED, FAILED.",
+									"disabled": true
+								},
+								{
+									"key": "paymentId",
+									"value": "{{paymentId}}",
+									"description": "Refunds of one payment.",
+									"disabled": true
+								},
+								{
+									"key": "from",
+									"value": "2026-12-01T00:00:00.000Z",
+									"description": "ISO-8601, on createdAt, inclusive.",
+									"disabled": true
+								},
+								{
+									"key": "to",
+									"value": "2026-12-31T00:00:00.000Z",
+									"description": "ISO-8601, on createdAt, exclusive.",
+									"disabled": true
+								}
+							]
+						},
+						"description": "Lists all your refunds (paginated)."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/refunds?page=1&limit=20&sort=-createdAt",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"refunds"
+									],
+									"query": [
+										{
+											"key": "page",
+											"value": "1",
+											"description": "Integer >= 1. Default 1."
+										},
+										{
+											"key": "limit",
+											"value": "20",
+											"description": "1-100. Default 20."
+										},
+										{
+											"key": "sort",
+											"value": "-createdAt",
+											"description": "`createdAt` or `amount`; `-` prefix = descending."
+										},
+										{
+											"key": "status",
+											"value": "PROCESSED",
+											"description": "Comma separated: PENDING, PROCESSED, FAILED.",
+											"disabled": true
+										},
+										{
+											"key": "paymentId",
+											"value": "{{paymentId}}",
+											"description": "Refunds of one payment.",
+											"disabled": true
+										},
+										{
+											"key": "from",
+											"value": "2026-12-01T00:00:00.000Z",
+											"description": "ISO-8601, on createdAt, inclusive.",
+											"disabled": true
+										},
+										{
+											"key": "to",
+											"value": "2026-12-31T00:00:00.000Z",
+											"description": "ISO-8601, on createdAt, exclusive.",
+											"disabled": true
+										}
+									]
+								},
+								"description": "Lists all your refunds (paginated)."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"OK\",\n  \"data\": [\n    {\n      \"id\": \"ref_3kP9sLq2WxV7mN0bT4yHcA\",\n      \"paymentId\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n      \"merchantId\": \"mer_demo000000000000000001\",\n      \"gatewayCode\": \"razorpay\",\n      \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n      \"gatewayRefundRef\": \"rfnd_Nq4b2RzU8kM1yC\",\n      \"amount\": 100000,\n      \"currency\": \"INR\",\n      \"status\": \"PROCESSED\",\n      \"reason\": \"Customer returned the item\",\n      \"metadata\": {\n        \"rma\": \"RMA-2231\"\n      },\n      \"failure\": null,\n      \"idempotencyKey\": null,\n      \"processedAt\": \"2026-12-16T09:30:00.000Z\",\n      \"failedAt\": null,\n      \"version\": 2,\n      \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n      \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n    }\n  ],\n  \"error\": null,\n  \"pagination\": {\n    \"currentPage\": 1,\n    \"limit\": 20,\n    \"totalPages\": 1,\n    \"totalItems\": 1\n  }\n}"
+						}
+					]
+				},
+				{
+					"name": "Get refund",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"type": "text/javascript",
+								"exec": [
+									"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+									"console.log('status =', pm.response.json().data.status);"
+								]
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your MID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Server-side only."
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/refunds/{{refundId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"refunds",
+								"{{refundId}}"
+							]
+						},
+						"description": "Fetches one refund. `404 NOT_FOUND` when unknown or owned by another merchant."
+					},
+					"response": [
+						{
+							"name": "200 OK",
+							"originalRequest": {
+								"method": "GET",
+								"header": [
+									{
+										"key": "X-Merchant-Id",
+										"value": "{{merchantId}}",
+										"description": "Your MID (mer_...)."
+									},
+									{
+										"key": "X-Merchant-Secret",
+										"value": "{{merchantSecret}}",
+										"description": "Your merchant secret (pf_sk_...). Server-side only."
+									}
+								],
+								"url": {
+									"raw": "{{baseUrl}}/api/v1/refunds/{{refundId}}",
+									"host": [
+										"{{baseUrl}}"
+									],
+									"path": [
+										"api",
+										"v1",
+										"refunds",
+										"{{refundId}}"
+									]
+								},
+								"description": "Fetches one refund. `404 NOT_FOUND` when unknown or owned by another merchant."
+							},
+							"status": "OK",
+							"code": 200,
+							"_postman_previewlanguage": "json",
+							"header": [
+								{
+									"key": "Content-Type",
+									"value": "application/json; charset=utf-8"
+								},
+								{
+									"key": "X-Request-Id",
+									"value": "req_7Hq2LmZx0aPdT3vK9sWc1B"
+								}
+							],
+							"body": "{\n  \"status\": true,\n  \"message\": \"OK\",\n  \"data\": {\n    \"id\": \"ref_3kP9sLq2WxV7mN0bT4yHcA\",\n    \"paymentId\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"merchantId\": \"mer_demo000000000000000001\",\n    \"gatewayCode\": \"razorpay\",\n    \"gatewayRef\": \"order_Mk3a9QzT2pL0xB\",\n    \"gatewayRefundRef\": \"rfnd_Nq4b2RzU8kM1yC\",\n    \"amount\": 100000,\n    \"currency\": \"INR\",\n    \"status\": \"PROCESSED\",\n    \"reason\": \"Customer returned the item\",\n    \"metadata\": {\n      \"rma\": \"RMA-2231\"\n    },\n    \"failure\": null,\n    \"idempotencyKey\": null,\n    \"processedAt\": \"2026-12-16T09:30:00.000Z\",\n    \"failedAt\": null,\n    \"version\": 2,\n    \"createdAt\": \"2026-12-16T09:30:00.000Z\",\n    \"updatedAt\": \"2026-12-16T09:30:00.000Z\"\n  },\n  \"error\": null\n}"
+						}
+					]
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"const missing = ['baseUrl', 'merchantId', 'merchantSecret'].filter((name) => !pm.variables.get(name));",
+					"if (missing.length) console.warn('PayFlow: set these variables first:', missing.join(', '));"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"pm.test('JSON envelope', () => {",
+					"\tconst body = pm.response.json();",
+					"\tpm.expect(body).to.include.keys('status', 'message', 'data', 'error');",
+					"});",
+					"if (pm.response.code >= 400) {",
+					"\tconst body = pm.response.json();",
+					"\tconsole.warn('PayFlow error', pm.response.code, body.error && body.error.code, '-', body.message, '| X-Request-Id:', pm.response.headers.get('X-Request-Id'));",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "paymentId",
+			"value": "",
+			"description": "Set by Create payment."
+		},
+		{
+			"key": "refundId",
+			"value": "",
+			"description": "Set by Create refund."
+		},
+		{
+			"key": "checkoutUrl",
+			"value": "",
+			"description": "Hosted checkout URL of the last created payment. Open it in a browser."
+		}
+	]
+}

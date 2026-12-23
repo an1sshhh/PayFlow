@@ -1,0 +1,35 @@
+<pf-modal [(open)]="open" title="Test booking: payment intent" size="large" [busy]="submitting()" [closeOnBackdrop]="false">
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+  @if (submitting()) {
+    <pf-spinner label="Creating payment intent..."></pf-spinner>
+  } @else if (loadingPayload()) {
+    <pf-spinner label="Loading the default request body..."></pf-spinner>
+  } @else {
+    <div class="test-booking">
+      <p class="test-booking__intro">Edit the JSON request body below. Keep every required field.</p>
+      <pf-text-area
+        [formControl]="body"
+        label="Request body (JSON)"
+        placeholder="Enter JSON request body"
+        [rows]="18"
+        [monospace]="true"
+        [showCount]="false"
+        [error]="jsonError()"
+        (valueChange)="onBodyChange()"
+      ></pf-text-area>
+    </div>
+  }
+  <!-- Request-body helpers on the left; the dialog's own Cancel / primary pair on the right. -->
+  <div pfModalFooter class="test-booking__footer">
+    <div class="test-booking__footer-group">
+      <pf-button label="Open create payment" icon="external-link" variant="ghost" [disabled]="submitting()" (clicked)="openCreatePayment()"></pf-button>
+      <pf-button label="Reset to default" icon="refresh" variant="ghost" [disabled]="submitting() || loadingPayload()" (clicked)="resetToDefault()"></pf-button>
+    </div>
+    <div class="test-booking__footer-group test-booking__footer-group--main">
+      <pf-button label="Cancel" variant="ghost" [disabled]="submitting()" (clicked)="open.set(false)"></pf-button>
+      <pf-button label="Create payment link" icon="send" [loading]="submitting()" [disabled]="loadingPayload() || submitting()" (clicked)="submit()"></pf-button>
+    </div>
+  </div>
+</pf-modal>

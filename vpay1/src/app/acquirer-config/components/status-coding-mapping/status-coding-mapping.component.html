@@ -1,0 +1,71 @@
+<div class="status-mapping">
+  @if (canWrite()) {
+    <div class="status-mapping__header">
+      <p class="status-mapping__note">Map every status code to activate the acquirer.</p>
+      @if (canAdd()) {
+        <pf-button label="Add mapping" icon="plus" size="sm" variant="outline" (clicked)="addStatus()"></pf-button>
+      }
+    </div>
+  }
+
+  @if (error() && !loading()) {
+    <pf-notification-banner tone="warning" title="Status code mapping not loaded" [message]="error()!">
+      <pf-button label="Retry" icon="refresh" size="sm" variant="outline" (clicked)="retry.emit()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  @if (loading()) {
+    <pf-spinner [block]="true" label="Loading status code mapping"></pf-spinner>
+  } @else {
+    @for (group of rows(); track group; let index = $index) {
+      <div class="status-mapping__row">
+        <pf-field-group [columns]="3" class="status-mapping__fields">
+          <pf-select
+            [formControl]="group.controls.code"
+            label="Status code"
+            placeholder="Select status code"
+            [options]="statusCodeOptions()"
+          ></pf-select>
+          <pf-input
+            [formControl]="group.controls.aqcode"
+            label="Acquirer code"
+            [required]="true"
+            [maxLength]="64"
+            [monospace]="true"
+            placeholder="Enter acquirer status code"
+            [error]="aqcodeError(group)"
+          ></pf-input>
+          <pf-input
+            [formControl]="group.controls.desc"
+            label="Description"
+            [maxLength]="200"
+            placeholder="Description"
+            [errorMessages]="descMessages"
+          ></pf-input>
+        </pf-field-group>
+        @if (canAdd()) {
+          <pf-button
+            class="status-mapping__delete"
+            icon="trash"
+            variant="ghost"
+            size="sm"
+            ariaLabel="Delete status code mapping"
+            title="Delete"
+            (clicked)="remove(index)"
+          ></pf-button>
+        }
+      </div>
+    } @empty {
+      <pf-empty-state
+        [compact]="true"
+        icon="inbox"
+        title="No status code mappings"
+        [description]="
+          canWrite()
+            ? 'Choose an integration type in Basic information to pre-fill the status codes.'
+            : 'No status codes are mapped for this acquirer yet.'
+        "
+      ></pf-empty-state>
+    }
+  }
+</div>

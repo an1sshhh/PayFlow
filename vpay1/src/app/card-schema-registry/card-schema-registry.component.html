@@ -1,0 +1,103 @@
+<div class="page-container">
+  <pf-page-header title="Card schema registry" subtitle="Card networks and the regex that matches their card numbers">
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh"
+      title="Refresh"
+      [loading]="loading()"
+      (clicked)="load()"
+    ></pf-button>
+    @if (canEdit()) {
+      <pf-button page-actions label="Add schema" icon="plus" (clicked)="addNew()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="onSearch(filters.controls.search.value)">
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="search"
+      label="Search"
+      placeholder="Search by name or regex"
+      (search)="onSearch($event)"
+    ></pf-search-bar>
+    <pf-select
+      formControlName="status"
+      label="Status"
+      placeholder="All statuses"
+      [options]="statusFilterOptions"
+      (valueChange)="onStatusFilter($event)"
+    ></pf-select>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </form>
+
+  <div class="schema-table">
+    @if (deactivatingId()) {
+      <pf-spinner [overlay]="true" label="Deactivating schema"></pf-spinner>
+    }
+    <pf-table
+      caption="Card schema registry"
+      [columns]="columns()"
+      [data]="rows()"
+      [actions]="actions()"
+      [loading]="loading()"
+      [pagination]="pagination()"
+      [emptyMessage]="filtersActive() ? 'No card schemas match these filters' : 'No card schemas configured'"
+      [emptyDescription]="filtersActive() ? 'Try another search or clear the filters.' : canEdit() ? 'Use Add schema to create the first one.' : 'Card schemas appear here once added.'"
+      emptyIcon="shield"
+      (actionClicked)="onAction($event)"
+      (pageChange)="onPage($event)"
+    ></pf-table>
+  </div>
+</div>
+
+<pf-modal
+  [(open)]="modalOpen"
+  [title]="selectedId() ? 'Edit card schema' : 'Add card schema'"
+  size="small"
+  [busy]="saving()"
+  (closed)="onModalClosed()"
+>
+  <form id="card-schema-form" class="schema-form" [formGroup]="form" (ngSubmit)="save()">
+    @if (formPending()) {
+      <pf-api-pending-banner />
+    }
+    @if (formError()) {
+      <pf-notification-banner tone="warning" [message]="formError()"></pf-notification-banner>
+    }
+    <pf-input
+      formControlName="name"
+      label="Scheme name"
+      placeholder="e.g. Card network name"
+      [maxLength]="nameMax"
+      [errorMessages]="{ required: 'Name is required', maxlength: 'Name must not exceed 100 characters' }"
+    ></pf-input>
+    <pf-input
+      formControlName="regex"
+      label="Regex pattern"
+      placeholder="e.g. ^4[0-9]{0,}"
+      [monospace]="true"
+      [errorMessages]="{ required: 'Regex pattern is required' }"
+    ></pf-input>
+    <pf-input
+      formControlName="description"
+      label="Description"
+      placeholder="e.g. Card numbers that start with 4"
+    ></pf-input>
+    <pf-select formControlName="status" label="Status" placeholder="Select status" [options]="statusOptions"></pf-select>
+  </form>
+
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="modalOpen.set(false)"></pf-button>
+    @if (canEdit()) {
+      <pf-button label="Save" type="submit" form="card-schema-form" [loading]="saving()"></pf-button>
+    }
+  </div>
+</pf-modal>

@@ -1,0 +1,138 @@
+<div class="page-container">
+  <pf-page-header
+    title="Activity logs"
+    subtitle="Every change made through the panel and the API, newest first"
+  ></pf-page-header>
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-date-picker
+      formControlName="from"
+      label="From date"
+      placeholder="Select date"
+      [max]="filters.controls.to.value || today"
+      (valueChange)="onDateChange()"
+    ></pf-date-picker>
+    <pf-date-picker
+      formControlName="to"
+      label="To date"
+      placeholder="Select date"
+      [min]="filters.controls.from.value"
+      [max]="today"
+      (valueChange)="onDateChange()"
+    ></pf-date-picker>
+    <pf-select
+      formControlName="status"
+      label="Status"
+      placeholder="All statuses"
+      [options]="statusOptions"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-select
+      formControlName="category"
+      label="Activity type"
+      placeholder="All activity types"
+      [options]="activityTypeOptions"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-select
+      formControlName="merchantId"
+      label="Merchant"
+      placeholder="All merchants"
+      [options]="merchantOptions()"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-select
+      formControlName="resourceType"
+      label="Module"
+      placeholder="All modules"
+      [options]="moduleOptions"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-select
+      formControlName="actorId"
+      label="User"
+      placeholder="All users"
+      [options]="creatorOptions()"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-select
+      formControlName="actorRole"
+      label="Role"
+      placeholder="All roles"
+      [options]="roleOptions"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="q"
+      label="Description"
+      placeholder="Search by description"
+      ariaLabel="Search by description"
+      [debounceMs]="500"
+      (search)="search()"
+    ></pf-search-bar>
+    <div class="filter-actions">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+      <pf-button label="Search" icon="search" type="submit"></pf-button>
+    </div>
+  </form>
+
+  @if (appliedRole()) {
+    <p class="activity-role-note">The role filter narrows the entries of each loaded page.</p>
+  }
+
+  @if (resourceId(); as id) {
+    <div class="activity-resource">
+      <pf-chip
+        icon="filter"
+        [label]="'Activity for ' + id"
+        [removable]="true"
+        [monospace]="true"
+        (removed)="clearResource()"
+      ></pf-chip>
+    </div>
+  }
+
+  <pf-table
+    caption="Activity logs"
+    [columns]="columns()"
+    [data]="visibleEntries()"
+    [actions]="actions"
+    [loading]="loading()"
+    [pagination]="entries().length ? pagination() : null"
+    [pageSizeOptions]="pageSizeOptions"
+    [sort]="sort()"
+    emptyMessage="No activity for these filters"
+    emptyDescription="Try a wider date range or reset the filters."
+    emptyIcon="activity"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  >
+    <ng-template pfTableCell="actor.email" [pfTableCellOf]="visibleEntries()" let-row>
+      <span class="activity-actor">{{ actorName(row) }}</span>
+    </ng-template>
+
+    <ng-template pfTableCell="action" [pfTableCellOf]="visibleEntries()" let-row>
+      <div class="activity-type">
+        <pf-badge
+          size="sm"
+          [label]="categoryOf(row)"
+          [tone]="categoryToneOf(row)"
+          [showIcon]="false"
+        ></pf-badge>
+        <small class="text-muted">{{ actionLabel(row.action) }}</small>
+      </div>
+    </ng-template>
+
+    <ng-template pfTableCell="status" [pfTableCellOf]="visibleEntries()" let-row>
+      <pf-badge size="sm" [label]="statusOf(row)" [tone]="statusToneOf(row)"></pf-badge>
+    </ng-template>
+  </pf-table>
+</div>
+
+<app-activity-details
+  [(open)]="detailsOpen"
+  [entry]="selected()"
+  (showResource)="showResource($event)"
+></app-activity-details>

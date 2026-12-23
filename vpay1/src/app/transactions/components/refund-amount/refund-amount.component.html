@@ -1,0 +1,55 @@
+<pf-modal
+  [(open)]="open"
+  title="Refund payment"
+  size="large"
+  [centered]="true"
+  [closable]="true"
+  [closeOnBackdrop]="true"
+  [busy]="saving()"
+>
+  @if (payment(); as current) {
+    <form id="refund-amount-form" class="refund-form" [formGroup]="form" (ngSubmit)="submit()">
+      <p class="refund-form__summary">
+        Up to <span class="text-strong tabular-nums">{{ refundableLabel() }}</span> of transaction
+        <span class="text-id">{{ current.id }}</span> can be refunded.
+      </p>
+      <div class="refund-form__grid">
+        <pf-input
+          formControlName="amount"
+          label="Amount"
+          placeholder="Enter amount"
+          inputmode="decimal"
+          [required]="true"
+          [prefixText]="currency()"
+          [errorMessages]="amountErrors"
+          [autofocus]="true"
+        ></pf-input>
+        <pf-input
+          formControlName="reason"
+          label="Reason"
+          placeholder="Enter reason"
+          [required]="true"
+          [maxLength]="reasonMax"
+          [errorMessages]="reasonErrors"
+        ></pf-input>
+      </div>
+    </form>
+  }
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="close()"></pf-button>
+    <pf-button
+      type="submit"
+      form="refund-amount-form"
+      label="Issue refund"
+      icon="refund"
+      [loading]="saving()"
+      [disabled]="refundable() <= 0"
+    ></pf-button>
+  </div>
+</pf-modal>
+
+<app-refund-sms
+  [(open)]="resultOpen"
+  [result]="result()"
+  (closeAll)="onResultClosed()"
+></app-refund-sms>

@@ -1,0 +1,46 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// "Filter by" label, then the checkbox centred in a control-height row, so the group lines up
+// with the date and status fields; the acquirer select is its own labelled cell when ticked.
+.recon-filters__checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-md);
+  min-height: var(--control_height);
+}
+
+// The global inline actions skip the label line with a fixed top margin; that leaves a gap when
+// a ticked filter fills the first row and the actions wrap onto a row of their own. Every cell
+// in this bar is a label plus one control (no hints), so bottom-aligning the actions lines them
+// up with the controls when they share a row and removes the gap when they do not.
+.recon-filters > .filter-actions--inline {
+  align-self: end;
+  margin-top: 0;
+}
+
+.auto-refresh {
+  margin: calc(var(--spacing-sm) * -1) 0 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+}
+
+.stacked {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  @include tabular;
+
+  small {
+    font-size: var(--font_size_13);
+    white-space: nowrap;
+  }
+}
+
+.stacked--right {
+  align-items: flex-end;
+}

@@ -1,0 +1,123 @@
+<div class="page-container">
+  <pf-page-header title="Panel configuration" subtitle="Application name, description, logo and favicon of the panel">
+    @if (canEdit()) {
+      <pf-button
+        page-actions
+        label="Save"
+        icon="check"
+        [loading]="saving()"
+        [disabled]="loading() || saving()"
+        (clicked)="save()"
+      ></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <pf-card padding="md" [loading]="loading()">
+    <form class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+      <pf-input
+        formControlName="applicationName"
+        label="Application name"
+        placeholder="Enter application name"
+        [maxLength]="120"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="description"
+        label="Description"
+        placeholder="Enter application description"
+        [maxLength]="300"
+        [errorMessages]="braceErrors"
+      ></pf-input>
+    </form>
+
+    <div class="panel-images">
+      <section class="panel-image" aria-labelledby="panel-logo-label">
+        <h3 id="panel-logo-label" class="section-title">Logo</h3>
+        <p class="text-muted">{{ imageHint }}</p>
+        <input
+          #logoInput
+          class="visually-hidden"
+          type="file"
+          [accept]="accept"
+          aria-label="Upload logo"
+          (change)="onFileSelected($event, 'logo')"
+        />
+        @if (canEdit()) {
+          <div class="panel-image-actions">
+            <pf-button
+              label="Upload logo"
+              icon="upload"
+              variant="outline"
+              size="sm"
+              [disabled]="saving() || loading()"
+              (clicked)="logoInput.click()"
+            ></pf-button>
+            @if (logo()) {
+              <pf-button
+                label="Remove"
+                icon="close"
+                variant="ghost"
+                size="sm"
+                [disabled]="saving()"
+                (clicked)="removeImage('logo')"
+              ></pf-button>
+            }
+          </div>
+        }
+        @if (logo(); as selected) {
+          <p class="panel-image-name">Selected: {{ selected.file.name }}</p>
+          <div class="panel-preview">
+            <span class="text-muted">Preview</span>
+            <img class="panel-preview-logo" [src]="selected.previewUrl" alt="Logo preview" />
+          </div>
+        }
+      </section>
+
+      <section class="panel-image" aria-labelledby="panel-favicon-label">
+        <h3 id="panel-favicon-label" class="section-title">Favicon</h3>
+        <p class="text-muted">{{ imageHint }}</p>
+        <input
+          #faviconInput
+          class="visually-hidden"
+          type="file"
+          [accept]="accept"
+          aria-label="Upload favicon"
+          (change)="onFileSelected($event, 'favicon')"
+        />
+        @if (canEdit()) {
+          <div class="panel-image-actions">
+            <pf-button
+              label="Upload favicon"
+              icon="upload"
+              variant="outline"
+              size="sm"
+              [disabled]="saving() || loading()"
+              (clicked)="faviconInput.click()"
+            ></pf-button>
+            @if (favicon()) {
+              <pf-button
+                label="Remove"
+                icon="close"
+                variant="ghost"
+                size="sm"
+                [disabled]="saving()"
+                (clicked)="removeImage('favicon')"
+              ></pf-button>
+            }
+          </div>
+        }
+        @if (favicon(); as selected) {
+          <p class="panel-image-name">Selected: {{ selected.file.name }}</p>
+          <div class="panel-preview">
+            <span class="text-muted">Preview</span>
+            <img class="panel-preview-favicon" [src]="selected.previewUrl" alt="Favicon preview" />
+          </div>
+        }
+      </section>
+    </div>
+  </pf-card>
+</div>

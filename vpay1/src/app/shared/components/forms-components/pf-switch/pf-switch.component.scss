@@ -1,0 +1,130 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pf-switch-host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.pf-switch-field {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  max-width: 100%;
+
+  &--reverse {
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+// Track. Off uses the input border tone so the control meets 3:1 against white.
+.pf-switch {
+  @include button-reset;
+  position: relative;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 20px;
+  border-radius: var(--radius_pill);
+  background: var(--input_border_color);
+  transition:
+    background-color var(--transition_base),
+    box-shadow var(--transition_fast);
+
+  &:hover:not(:disabled) {
+    background: var(--input_border_color_hover);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &--on {
+    background: var(--color_primary);
+
+    &:hover:not(:disabled) {
+      background: var(--color_primary_dark);
+    }
+  }
+
+  &:disabled {
+    background: var(--neutral_300);
+    cursor: not-allowed;
+  }
+
+  &--on:disabled {
+    background: var(--color_primary_border);
+  }
+
+  &--sm {
+    flex-basis: 28px;
+    width: 28px;
+    height: 16px;
+  }
+}
+
+.pf-switch__thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color_secondary);
+  box-shadow: var(--shadow_sm);
+  transition: transform var(--transition_base);
+
+  .pf-switch--on & {
+    transform: translateX(16px);
+  }
+
+  .pf-switch--sm & {
+    width: 12px;
+    height: 12px;
+  }
+
+  .pf-switch--sm.pf-switch--on & {
+    transform: translateX(12px);
+  }
+
+  .pf-switch:disabled & {
+    background: var(--neutral_25);
+    box-shadow: none;
+  }
+}
+
+.pf-switch__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-switch__label {
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.pf-switch-field--disabled .pf-switch__label {
+  color: var(--font_color_muted);
+  cursor: not-allowed;
+}
+
+.pf-switch__description,
+.pf-switch__hint {
+  @include field-hint;
+}
+
+.pf-switch--sm + .pf-switch__text .pf-switch__label {
+  font-size: var(--font_size_13);
+  line-height: 16px;
+}

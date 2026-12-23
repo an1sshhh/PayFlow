@@ -1,0 +1,37 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.activity-resource {
+  display: flex;
+  min-width: 0;
+}
+
+.activity-actor {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.activity-type {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+
+  small {
+    font-size: var(--font_size_13);
+  }
+}
+
+// Sits right above the table it qualifies.
+.activity-role-note {
+  margin: 0 0 calc(var(--spacing-sm) - var(--spacing-lg));
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+
+  @include mobile {
+    margin-bottom: calc(var(--spacing-sm) - var(--spacing-md));
+  }
+}

@@ -1,0 +1,147 @@
+@use 'mixins' as *;
+
+:host {
+  display: contents;
+}
+
+.pf-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z_dialog);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--spacing-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  @include mobile {
+    padding: var(--spacing-md);
+  }
+}
+
+.pf-dialog__backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay_backdrop);
+  animation: pf-dialog-fade var(--transition_base);
+}
+
+// Icon beside the title and message; actions in a footer row with a divider above.
+.pf-dialog__panel {
+  @include floating-surface(lg, var(--radius_lg));
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--spacing-md);
+  width: 100%;
+  max-width: 460px;
+  padding: var(--spacing-lg) var(--spacing-lg) 0;
+  outline: none;
+  animation: pf-dialog-in var(--transition_base);
+
+  @include mobile {
+    column-gap: var(--spacing-12);
+    padding: var(--spacing-20) var(--spacing-md) 0;
+  }
+}
+
+.pf-dialog__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+
+  &--warning {
+    background: var(--color_warning_background);
+    color: var(--color_warning_dark);
+  }
+
+  @include mobile {
+    width: 36px;
+    height: 36px;
+  }
+}
+
+.pf-dialog__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+  min-width: 0;
+  // Centre a one-line title on the 40px icon.
+  padding-top: calc((40px - var(--font_size_18) * 1.25) / 2);
+
+  @include mobile {
+    padding-top: calc((36px - var(--font_size_18) * 1.25) / 2);
+  }
+}
+
+.pf-dialog__title {
+  color: var(--font_color_title);
+  font-size: var(--font_size_18);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_tight);
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+.pf-dialog__message {
+  color: var(--font_color_secondary);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+  overflow-wrap: anywhere;
+}
+
+// Cancel (ghost) then confirm (primary, or the amber warning fill when destructive). On mobile
+// they stack full width with the confirm action on top.
+.pf-dialog__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+  margin: var(--spacing-lg) calc(-1 * var(--spacing-lg)) 0;
+  padding: var(--spacing-12) var(--spacing-lg);
+  border-top: 1px solid var(--divider_color);
+
+  @include mobile {
+    flex-direction: column-reverse;
+    margin: var(--spacing-20) calc(-1 * var(--spacing-md)) 0;
+    padding: var(--spacing-12) var(--spacing-md);
+
+    pf-button {
+      display: flex;
+      width: 100%;
+    }
+
+    ::ng-deep .pf-button {
+      width: 100%;
+    }
+  }
+}
+
+@keyframes pf-dialog-fade {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pf-dialog-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

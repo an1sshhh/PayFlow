@@ -1,0 +1,359 @@
+@use 'mixins' as *;
+
+// 56px white bar with a bottom divider. Everything on the right (merchant scope, environment
+// badge, account trigger) shares one height so the row reads as a single aligned strip.
+$strip-height: var(--control_height_sm); // 30px
+$avatar-size: 30px;
+
+:host {
+  display: block;
+}
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-md);
+  height: var(--topbar_height);
+  min-width: 0;
+  padding: 0 var(--spacing-lg);
+  background: var(--color_secondary);
+  border-bottom: 1px solid var(--card_border_color);
+
+  @include tablet {
+    padding: 0 var(--spacing-md);
+  }
+
+  @include mobile {
+    gap: var(--spacing-sm);
+    padding: 0 var(--spacing-sm);
+  }
+}
+
+.topbar__left,
+.topbar__right {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  min-width: 0;
+}
+
+.topbar__left {
+  flex: 1 1 auto;
+}
+
+.topbar__right {
+  flex: 0 1 auto;
+
+  @include mobile {
+    gap: var(--spacing-sm);
+  }
+}
+
+.topbar__icon-button {
+  @include button-reset;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: var(--control_height);
+  height: var(--control_height);
+  border-radius: var(--radius_sm);
+  color: var(--font_color_tertiary);
+  transition:
+    background-color var(--transition_fast),
+    color var(--transition_fast);
+
+  &:hover {
+    background: var(--color_neutral_background);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.topbar__menu {
+  @include desktop {
+    display: none;
+  }
+}
+
+.topbar__greeting {
+  @include truncate;
+  margin: 0;
+  min-width: 0;
+  color: var(--font_color_title);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_tight);
+}
+
+// ── Merchant scope ───────────────────────────────────────────────────────────
+.topbar__context {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.topbar__context-icon {
+  flex: 0 0 auto;
+  color: var(--font_color_muted);
+}
+
+.topbar__merchant-select {
+  display: block;
+  width: 240px;
+  min-width: 0;
+
+  @include tablet {
+    width: 200px;
+  }
+
+  @include mobile {
+    width: auto;
+    flex: 1 1 auto;
+    max-width: 180px;
+  }
+}
+
+.topbar__merchant-name {
+  @include truncate;
+  max-width: 240px;
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+
+  @include mobile {
+    max-width: 140px;
+  }
+}
+
+// ── Environment badge ────────────────────────────────────────────────────────
+.topbar__mode {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-6);
+  height: $strip-height;
+  min-width: $strip-height;
+  padding: 0 var(--spacing-12) 0 10px;
+  border: 1px solid var(--color_primary_border);
+  border-radius: var(--radius_pill);
+  background: var(--color_primary_soft);
+  color: var(--color_primary_dark);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+  line-height: 1;
+  white-space: nowrap;
+
+  @include mobile {
+    padding: 0;
+    width: $strip-height;
+  }
+}
+
+// Icon only on mobile; the label stays for screen readers.
+.topbar__mode-text {
+  @include mobile {
+    @include visually-hidden;
+  }
+}
+
+// ── Account menu ─────────────────────────────────────────────────────────────
+.topbar__user {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.topbar__user-button {
+  @include button-reset;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  height: var(--control_height);
+  padding: 0 var(--spacing-sm) 0 3px;
+  border-radius: var(--radius_pill);
+  color: var(--font_color_tertiary);
+  transition: background-color var(--transition_fast);
+
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--color_neutral_background);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  @include mobile {
+    padding: 3px;
+  }
+}
+
+.topbar__avatar {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: $avatar-size;
+  height: $avatar-size;
+  border-radius: 50%;
+  background: var(--color_primary);
+  color: var(--font_color_inverse);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_700);
+  line-height: 1;
+}
+
+.topbar__avatar--lg {
+  width: 40px;
+  height: 40px;
+  font-size: var(--font_size_14);
+}
+
+.topbar__user-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 200px;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.topbar__user-name,
+.topbar__user-email {
+  @include truncate;
+  max-width: 100%;
+}
+
+.topbar__user-name {
+  color: var(--font_color_title);
+  font-size: var(--font_size_13);
+  font-weight: var(--font_weight_600);
+}
+
+.topbar__user-email {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_12);
+}
+
+.topbar__chevron {
+  flex: 0 0 auto;
+  color: var(--font_color_muted);
+  transition: transform var(--transition_fast);
+
+  &--open {
+    transform: rotate(180deg);
+  }
+}
+
+.topbar__dropdown {
+  @include floating-surface(md);
+  position: absolute;
+  z-index: var(--z_dropdown);
+  top: calc(100% + 6px);
+  right: 0;
+  width: 280px;
+  max-width: calc(100vw - 2 * var(--spacing-sm));
+  padding: var(--spacing-xs);
+}
+
+.topbar__dropdown-header {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-12);
+  margin: 0 calc(-1 * var(--spacing-xs)) var(--spacing-xs);
+  padding: var(--spacing-sm) var(--spacing-md) var(--spacing-12);
+  border-bottom: 1px solid var(--divider_color);
+}
+
+.topbar__dropdown-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+
+  pf-badge {
+    margin-top: var(--spacing-xs);
+  }
+}
+
+.topbar__dropdown-item {
+  @include button-reset;
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  width: 100%;
+  min-height: var(--control_height);
+  padding: 0 var(--spacing-12);
+  border-radius: var(--radius_sm);
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  text-align: left;
+  transition: background-color var(--transition_fast);
+
+  pf-icon {
+    color: var(--font_color_muted);
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--color_neutral_background);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    color: var(--font_color_placeholder);
+    cursor: progress;
+  }
+}
+
+.topbar__dropdown-divider {
+  margin: var(--spacing-xs) calc(-1 * var(--spacing-xs));
+  border: 0;
+  border-top: 1px solid var(--divider_color);
+}
+
+.topbar__dropdown-note {
+  @include tabular;
+  margin: 0;
+  padding: 2px var(--spacing-12);
+  color: var(--font_color_muted);
+  font-size: var(--font_size_12);
+
+  &:last-child {
+    padding-bottom: var(--spacing-xs);
+    font-size: var(--font_size_11);
+  }
+}
+
+// "Last login  22 Dec 2026, 12:20": muted label, the date in body text.
+.topbar__dropdown-login {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--spacing-6);
+  padding-top: var(--spacing-xs);
+}
+
+.topbar__dropdown-note-label {
+  color: var(--font_color_muted);
+}
+
+.topbar__dropdown-note-value {
+  color: var(--font_color_secondary);
+  white-space: nowrap;
+}
+
+.topbar__modal-loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-xl) 0;
+}

@@ -1,0 +1,18 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.tdr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-md);
+}
+
+@include mobile {
+  .tdr-panel {
+    gap: var(--spacing-sm);
+  }
+}

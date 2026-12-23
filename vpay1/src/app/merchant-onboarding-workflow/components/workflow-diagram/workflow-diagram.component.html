@@ -1,0 +1,54 @@
+<svg
+  class="workflow-svg"
+  [class.workflow-svg--wide]="minWidth()"
+  [attr.viewBox]="viewBox"
+  preserveAspectRatio="xMidYMid meet"
+  role="img"
+  aria-label="Start, then Approver, then Approval2 or Approver 3, then Finish"
+>
+  <defs>
+    <marker
+      [attr.id]="'wf-arrow-' + scope()"
+      viewBox="0 0 10 10"
+      refX="10"
+      refY="5"
+      markerWidth="8"
+      markerHeight="8"
+      orient="auto-start-reverse"
+    >
+      <path class="workflow-arrow" d="M0 0 L10 5 L0 10 z"></path>
+    </marker>
+  </defs>
+
+  <rect class="workflow-background" width="100%" height="100%"></rect>
+  @for (x of grid.vertical; track x) {
+    <line class="workflow-grid" [attr.x1]="x" y1="0" [attr.x2]="x" [attr.y2]="diagram.height"></line>
+  }
+  @for (y of grid.horizontal; track y) {
+    <line class="workflow-grid" x1="0" [attr.y1]="y" [attr.x2]="diagram.width" [attr.y2]="y"></line>
+  }
+
+  @for (edge of diagram.edges; track edge.id) {
+    <path class="workflow-edge" [attr.d]="edge.path" [attr.marker-end]="'url(#wf-arrow-' + scope() + ')'"></path>
+  }
+
+  @for (label of labels; track label.id) {
+    <rect class="workflow-label-box" [attr.x]="label.x" [attr.y]="label.y" [attr.width]="label.width" [attr.height]="label.height"></rect>
+    <text class="workflow-label" [attr.x]="label.textX" [attr.y]="label.textY" text-anchor="middle" dominant-baseline="central">
+      {{ label.text }}
+    </text>
+  }
+
+  @for (node of diagram.nodes; track node.id) {
+    <rect class="workflow-node" [attr.x]="node.x" [attr.y]="node.y" [attr.width]="node.width" [attr.height]="node.height" rx="2"></rect>
+    <text
+      class="workflow-node-text"
+      [attr.x]="centreX(node.x, node.width)"
+      [attr.y]="centreY(node.y, node.height)"
+      text-anchor="middle"
+      dominant-baseline="central"
+    >
+      {{ node.label }}
+    </text>
+  }
+</svg>

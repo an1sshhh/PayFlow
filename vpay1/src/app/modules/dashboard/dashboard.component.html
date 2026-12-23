@@ -1,0 +1,1225 @@
+<div class="page-container dashboard" id="dash-top">
+  <pf-page-header
+    title="Payin dashboard"
+    subtitle="Analytics overview across merchants, acquirers and currencies"
+  >
+    @if (started()) {
+      <div page-actions class="dash-meta">
+        @if (lastUpdated(); as updated) {
+          <span class="dash-meta__updated" [title]="updated | pfDate: 'precise'">
+            Updated {{ updated | pfDate: 'HH:mm:ss' }}
+          </span>
+        }
+        <pf-button
+          variant="secondary"
+          icon="download"
+          label="Export all"
+          title="Download every section as one PDF"
+          [loading]="exportingId() === 'all'"
+          [disabled]="!canExport()"
+          (clicked)="exportAll()"
+        ></pf-button>
+      </div>
+    }
+  </pf-page-header>
+
+  @if (!started()) {
+    <!-- Before the click nothing has been requested. -->
+    <pf-card class="dash-intro" padding="lg">
+      <div class="dash-intro__body">
+        <span class="dash-intro__icon" aria-hidden="true">
+          <pf-icon name="dashboard" [size]="28"></pf-icon>
+        </span>
+        <div class="dash-intro__text">
+          <h2 class="dash-intro__title">Dashboard is ready when you are</h2>
+          <p class="dash-intro__sub">
+            Click <strong>Show dashboard</strong> to load today's data. You can change the date
+            range, merchant and acquirer once it opens. Nothing is loaded until you click.
+          </p>
+        </div>
+        <pf-button
+          label="Show dashboard"
+          icon="trending-up"
+          (clicked)="showDashboard()"
+        ></pf-button>
+      </div>
+    </pf-card>
+  } @else {
+    <!-- Filters -->
+    <section class="dash-filters" id="dash-filters" aria-label="Filters">
+      <div class="dash-presets" role="group" aria-label="Date range">
+        @for (item of presets; track item.key) {
+          <pf-chip
+            [label]="item.label"
+            [selectable]="true"
+            [selected]="preset() === item.key"
+            (toggled)="setPreset(item.key)"
+          ></pf-chip>
+        }
+      </div>
+      <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()" novalidate>
+        <pf-date-picker
+          formControlName="from"
+          label="From date"
+          placeholder="Select date"
+          [max]="maxDate()"
+          [clearable]="false"
+        ></pf-date-picker>
+        <pf-date-picker
+          formControlName="to"
+          label="To date"
+          placeholder="Select date"
+          [max]="maxDate()"
+          [clearable]="false"
+        ></pf-date-picker>
+        @if (isStaff()) {
+          <pf-select
+            formControlName="merchantId"
+            label="Merchant"
+            placeholder="All merchants"
+            [options]="merchantOptions()"
+          ></pf-select>
+        }
+        <pf-select
+          formControlName="currency"
+          label="Currency"
+          [options]="currencyOptions"
+        ></pf-select>
+        <pf-multi-select
+          formControlName="acquirerCodes"
+          label="Acquirer"
+          placeholder="All acquirers"
+          [options]="acquirerOptions()"
+        ></pf-multi-select>
+        <pf-multi-select
+          formControlName="statuses"
+          label="Status"
+          placeholder="All statuses"
+          [options]="statusOptions"
+        ></pf-multi-select>
+        <pf-multi-select
+          formControlName="paymentTypes"
+          label="Payment type"
+          placeholder="All payment types"
+          [options]="paymentTypeOptions"
+        ></pf-multi-select>
+        <pf-multi-select
+          formControlName="terminals"
+          label="Terminal"
+          placeholder="All terminals"
+          [options]="terminalOptions()"
+        ></pf-multi-select>
+        @if (rangeError(); as message) {
+          <pf-validation-message
+            class="dash-filter-error"
+            [message]="message"
+          ></pf-validation-message>
+        }
+        <div class="filter-actions">
+          <p class="dash-filter-note">
+            Acquirer, status, payment type and terminal narrow the merchant, terminal, card and
+            customer sections.
+            @if (activeSummaryFilters()) {
+              {{ activeSummaryFilters() }} selected.
+            }
+          </p>
+          <pf-button label="Reset" variant="ghost" (clicked)="reset()"></pf-button>
+          <pf-button label="Apply" type="submit"></pf-button>
+        </div>
+      </form>
+    </section>
+
+    @if (hasLoaded() || loading()) {
+      <!-- What the numbers cover, and quick jumps -->
+      <div class="dash-context">
+        <div class="dash-context__bar" #contextBar>
+          <span class="dash-range-chip">
+            <pf-icon name="calendar" [size]="14"></pf-icon>
+            {{ rangeText() }}
+          </span>
+          @if (!hasError() && !isEmpty()) {
+            <nav class="dash-nav" aria-label="Jump to section">
+              @for (group of groups; track group.id) {
+                <pf-button
+                  size="sm"
+                  [variant]="activeGroup() === group.id ? 'outline' : 'ghost'"
+                  [pressed]="activeGroup() === group.id"
+                  [label]="group.label"
+                  (clicked)="goToSection(group.id)"
+                ></pf-button>
+              }
+            </nav>
+          }
+          @if (refreshing()) {
+            <pf-progress-bar
+              class="dash-context__progress"
+              size="sm"
+              ariaLabel="Refreshing"
+              [indeterminate]="true"
+            ></pf-progress-bar>
+          }
+        </div>
+      </div>
+    }
+
+    @if (hasError()) {
+      <pf-notification-banner
+        tone="warning"
+        icon="alert-triangle"
+        message="Unable to load dashboard data. Please try again."
+      >
+        <pf-button label="Retry" size="sm" variant="outline" (clicked)="retry()"></pf-button>
+      </pf-notification-banner>
+    }
+
+    @if (isEmpty()) {
+      <pf-notification-banner
+        tone="info"
+        icon="inbox"
+        title="No data for these filters"
+        [message]="emptyHint('')"
+      ></pf-notification-banner>
+    }
+
+    @if (!hasError() && (view() || loading())) {
+      @let v = view();
+      <div
+        class="dash-body"
+        [class.dash-body--refreshing]="refreshing()"
+        [attr.aria-busy]="refreshing()"
+      >
+        <!-- At a glance: counts only (safe to total across currencies) -->
+        <div class="glance" id="sec-glance">
+          @if (!v) {
+            @for (tile of skeletonTiles; track tile) {
+              <div class="glance__item"><span class="pf-skeleton glance__skeleton"></span></div>
+            }
+          } @else if (v.errors.glance) {
+            <pf-empty-state
+              class="glance__notice"
+              [compact]="true"
+              tone="warning"
+              icon="alert-triangle"
+              title="This section could not be loaded"
+              [description]="v.errors.glance"
+            ></pf-empty-state>
+          } @else {
+            @for (tile of v.glance; track tile.label) {
+              <div
+                class="glance__item"
+                [class.glance__item--good]="tile.tone === 'good'"
+                [class.glance__item--warning]="tile.tone === 'warning'"
+              >
+                <span class="glance__label">
+                  {{ humanize(tile.label) }}
+                  @if (tile.help) {
+                    <app-dashboard-info-tip
+                      [text]="tile.help"
+                      [label]="'About ' + humanize(tile.label).toLowerCase()"
+                    ></app-dashboard-info-tip>
+                  }
+                </span>
+                <span class="glance__value" [title]="tile.full">{{ tile.value }}</span>
+                @if (tile.delta; as delta) {
+                  <span class="glance__delta glance__delta--{{ delta.tone }}" [title]="delta.title">
+                    <pf-icon
+                      [name]="
+                        delta.dir === 'up'
+                          ? 'arrow-up'
+                          : delta.dir === 'down'
+                            ? 'arrow-down'
+                            : 'minus'
+                      "
+                      [size]="12"
+                    ></pf-icon>
+                    {{ delta.dir === 'flat' ? 'Flat' : delta.text }}
+                  </span>
+                }
+              </div>
+            }
+          }
+        </div>
+
+        <div class="coverage">
+          @if (v) {
+            @for (item of v.coverage; track item.label) {
+              <span class="coverage__item"
+                ><strong>{{ item.value }}</strong> {{ item.label }}</span
+              >
+            }
+          } @else {
+            @for (row of skeletonRows; track row) {
+              <span class="pf-skeleton coverage__skeleton"></span>
+            }
+          }
+        </div>
+
+        <!-- Overview -->
+        <div class="dash-group" id="grp-overview">
+          <h2 class="dash-group__title">Overview</h2>
+
+          @if (!v || v.insights.length) {
+            <section id="sec-insights" class="dash-section">
+              <header class="dash-section__head">
+                <h3 class="dash-section__title">Key insights</h3>
+                <app-dashboard-info-tip
+                  [text]="help.insights"
+                  label="About key insights"
+                ></app-dashboard-info-tip>
+                <span class="dash-section__hint"
+                  >worth a look first · click one to see the detail</span
+                >
+              </header>
+              <div class="insights">
+                @if (!v) {
+                  @for (row of skeletonRows; track row) {
+                    <span class="pf-skeleton insight insight--skeleton"></span>
+                  }
+                } @else {
+                  @for (insight of v.insights; track insight.title + insight.detail) {
+                    <div
+                      class="insight insight--{{ insight.tone }}"
+                      role="button"
+                      tabindex="0"
+                      (click)="openInsight(insight)"
+                      (keydown.enter)="onInsightKey($event, insight)"
+                      (keydown.space)="onInsightKey($event, insight)"
+                    >
+                      <span class="insight__icon" aria-hidden="true">
+                        <pf-icon [name]="insight.icon" [size]="16"></pf-icon>
+                      </span>
+                      <span class="insight__body">
+                        <span class="insight__title">{{ insight.title }}</span>
+                        <span class="insight__detail">{{ insight.detail }}</span>
+                      </span>
+                      <pf-icon class="insight__go" name="arrow-right" [size]="14"></pf-icon>
+                    </div>
+                  }
+                }
+              </div>
+            </section>
+          }
+
+          <section id="sec-trend" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">Transaction trend</h3>
+              <app-dashboard-info-tip
+                [text]="help.trend"
+                label="About transaction trend"
+              ></app-dashboard-info-tip>
+              <span class="dash-section__hint">{{ trendHint() }}</span>
+              <ng-container
+                [ngTemplateOutlet]="exportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-trend' }"
+              ></ng-container>
+            </header>
+            <pf-card padding="md">
+              @if (v ? v.errors.trend : null; as error) {
+                <ng-container
+                  [ngTemplateOutlet]="sectionError"
+                  [ngTemplateOutletContext]="{ $implicit: error }"
+                ></ng-container>
+              } @else {
+                <app-dashboard-trend
+                  [points]="v?.trend?.points ?? []"
+                  [granularity]="v?.trend?.granularity ?? 'day'"
+                  [loading]="!v"
+                  [focus]="trendFocus()"
+                ></app-dashboard-trend>
+              }
+            </pf-card>
+          </section>
+        </div>
+
+        <!-- Currencies -->
+        <div class="dash-group" id="grp-currencies">
+          <h2 class="dash-group__title">Currencies</h2>
+          <section id="sec-currency" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">Currency summary</h3>
+              <app-dashboard-info-tip
+                [text]="help.currency"
+                label="About currency summary"
+              ></app-dashboard-info-tip>
+              @if (v && currencyPager.rows().length) {
+                <span class="dash-section__hint">{{
+                  countOf(currencyPager.rows().length, 'currency', 'currencies')
+                }}</span>
+              }
+              <ng-container
+                [ngTemplateOutlet]="exportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-currency' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="currencyBody"
+              [ngTemplateOutletContext]="{ full: false }"
+            ></ng-container>
+          </section>
+        </div>
+
+        <!-- Merchants & Acquirers -->
+        <div class="dash-group" id="grp-acquirers">
+          <h2 class="dash-group__title">Merchants &amp; acquirers</h2>
+          @if (summaryPending()) {
+            <pf-api-pending-banner
+              message="The merchant, terminal, card and customer sections are ready, but the PayFlow API does not serve their data yet. The other sections are live."
+            />
+          }
+          <section id="sec-merchant" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">{{ summaryTitles['sec-merchant'] }}</h3>
+              <app-dashboard-info-tip
+                [text]="summaryHelp['sec-merchant']"
+                label="About merchant summary"
+              ></app-dashboard-info-tip>
+              @if (summaryView(); as sv) {
+                <span class="dash-section__hint">
+                  {{ countOf(sv.counts.merchants || sv.merchants.length, 'merchant') }} · ranked by
+                  transactions · click a row for currencies
+                </span>
+              }
+              <ng-container
+                [ngTemplateOutlet]="summaryExportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-merchant' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="summaryStatus"
+              [ngTemplateOutletContext]="{ $implicit: 'sec-merchant' }"
+            ></ng-container>
+            @if (summaryState() === 'loading' || summaryState() === 'ready') {
+              <app-dashboard-entity-summary
+                kind="merchant"
+                [title]="summaryTitles['sec-merchant']"
+                [totals]="summaryView()?.merchantTotals ?? null"
+                [canExport]="canExportSummary('sec-merchant')"
+                [exporting]="exportingId() === 'sec-merchant'"
+                (exportSection)="exportSummarySection('sec-merchant')"
+                [rows]="summaryView()?.merchants ?? []"
+                [statuses]="summaryView()?.statuses ?? []"
+                [loading]="summaryLoading()"
+                [canFilter]="isStaff()"
+                (filterEntity)="onFilterEntity($event)"
+              ></app-dashboard-entity-summary>
+            }
+          </section>
+
+          <section id="sec-acquirer" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">Acquirer summary</h3>
+              <app-dashboard-info-tip
+                [text]="help.acquirer"
+                label="About acquirer summary"
+              ></app-dashboard-info-tip>
+              @if (v && acquirerPager.rows().length) {
+                <span class="dash-section__hint">
+                  {{ countOf(acquirerPager.rows().length, 'acquirer') }} · ranked by transactions ·
+                  click a row for currencies
+                </span>
+              }
+              <ng-container
+                [ngTemplateOutlet]="exportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-acquirer' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="acquirerBody"
+              [ngTemplateOutletContext]="{ full: false }"
+            ></ng-container>
+          </section>
+        </div>
+
+        <!-- Terminals & Methods -->
+        <div class="dash-group" id="grp-methods">
+          <h2 class="dash-group__title">Terminals &amp; methods</h2>
+          <section id="sec-terminal" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">{{ summaryTitles['sec-terminal'] }}</h3>
+              <app-dashboard-info-tip
+                [text]="summaryHelp['sec-terminal']"
+                label="About terminal settlement breakdown"
+              ></app-dashboard-info-tip>
+              @if (summaryView(); as sv) {
+                <span class="dash-section__hint">
+                  {{ countOf(sv.counts.terminals, 'terminal') }} · ranked by transactions · click a
+                  row for its terminals
+                </span>
+              }
+              <ng-container
+                [ngTemplateOutlet]="summaryExportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-terminal' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="summaryStatus"
+              [ngTemplateOutletContext]="{ $implicit: 'sec-terminal' }"
+            ></ng-container>
+            @if (summaryState() === 'loading' || summaryState() === 'ready') {
+              <app-dashboard-entity-summary
+                kind="terminal"
+                [title]="summaryTitles['sec-terminal']"
+                [totals]="summaryView()?.terminalTotals ?? null"
+                [canExport]="canExportSummary('sec-terminal')"
+                [exporting]="exportingId() === 'sec-terminal'"
+                (exportSection)="exportSummarySection('sec-terminal')"
+                [rows]="summaryView()?.terminals ?? []"
+                [statuses]="summaryView()?.statuses ?? []"
+                [loading]="summaryLoading()"
+                [canFilter]="isStaff()"
+                (filterEntity)="onFilterEntity($event)"
+              ></app-dashboard-entity-summary>
+            }
+          </section>
+
+          <section id="sec-payment" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">Payment type</h3>
+              <app-dashboard-info-tip
+                [text]="help.payment"
+                label="About payment type"
+              ></app-dashboard-info-tip>
+              @if (v?.payment; as payment) {
+                <span class="dash-section__hint">{{ countOf(payment.types.length, 'type') }}</span>
+              }
+              <ng-container
+                [ngTemplateOutlet]="exportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-payment' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="paymentBody"
+              [ngTemplateOutletContext]="{ full: false }"
+            ></ng-container>
+          </section>
+        </div>
+
+        <!-- Failure Funnel -->
+        <div class="dash-group" id="grp-failures">
+          <h2 class="dash-group__title">Failure funnel</h2>
+          <section id="sec-failure" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">Failure funnel</h3>
+              <app-dashboard-info-tip
+                [text]="help.failure"
+                label="About failure funnel"
+              ></app-dashboard-info-tip>
+              @if (v && failurePager.rows().length) {
+                <span class="dash-section__hint">
+                  {{ countOf(failurePager.rows().length, 'row') }} · most frequent first
+                </span>
+              }
+              <ng-container
+                [ngTemplateOutlet]="exportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-failure' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="failureBody"
+              [ngTemplateOutletContext]="{ full: false }"
+            ></ng-container>
+          </section>
+        </div>
+
+        <!-- Cards -->
+        <div class="dash-group" id="grp-cards">
+          <h2 class="dash-group__title">Cards</h2>
+          <section id="sec-scheme" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">{{ summaryTitles['sec-scheme'] }}</h3>
+              <app-dashboard-info-tip
+                [text]="summaryHelp['sec-scheme']"
+                label="About card networks and types"
+              ></app-dashboard-info-tip>
+              <span class="dash-section__hint">card transactions that carried BIN data</span>
+              <ng-container
+                [ngTemplateOutlet]="summaryExportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-scheme' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="summaryStatus"
+              [ngTemplateOutletContext]="{ $implicit: 'sec-scheme' }"
+            ></ng-container>
+            @if (summaryState() === 'loading' || summaryState() === 'ready') {
+              <app-dashboard-card-networks
+                [view]="summaryView()?.cards ?? null"
+                [statuses]="summaryView()?.statuses ?? []"
+                [noBin]="summaryView()?.counts?.noBinData ?? 0"
+                [loading]="summaryLoading()"
+              ></app-dashboard-card-networks>
+            }
+          </section>
+
+          <section id="sec-bin" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">{{ summaryTitles['sec-bin'] }}</h3>
+              <app-dashboard-info-tip
+                [text]="summaryHelp['sec-bin']"
+                label="About card BINs"
+              ></app-dashboard-info-tip>
+              @if (summaryView(); as sv) {
+                @if (sv.bins.length) {
+                  <span class="dash-section__hint">
+                    {{ countOf(sv.counts.cardBins || sv.distinctBins, 'BIN') }} ·
+                    {{ countOf(sv.bins.length, 'row') }} by network, type and currency · most
+                    transactions first
+                  </span>
+                }
+              }
+              <ng-container
+                [ngTemplateOutlet]="summaryExportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-bin' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="summaryStatus"
+              [ngTemplateOutletContext]="{ $implicit: 'sec-bin' }"
+            ></ng-container>
+            @if (summaryState() === 'loading' || summaryState() === 'ready') {
+              <app-dashboard-card-bins
+                [rows]="summaryView()?.bins ?? []"
+                [canExport]="canExportSummary('sec-bin')"
+                [exporting]="exportingId() === 'sec-bin'"
+                (exportSection)="exportSummarySection('sec-bin')"
+                [statuses]="summaryView()?.statuses ?? []"
+                [loading]="summaryLoading()"
+              ></app-dashboard-card-bins>
+            }
+          </section>
+        </div>
+
+        <!-- Customers -->
+        <div class="dash-group" id="grp-customers">
+          <h2 class="dash-group__title">Customers</h2>
+          <section id="sec-customers" class="dash-section">
+            <header class="dash-section__head">
+              <h3 class="dash-section__title">{{ summaryTitles['sec-customers'] }}</h3>
+              <app-dashboard-info-tip
+                [text]="summaryHelp['sec-customers']"
+                label="About customer behaviour"
+              ></app-dashboard-info-tip>
+              <span class="dash-section__hint">
+                counted by customer email · totals only, no personal data shown
+              </span>
+              <ng-container
+                [ngTemplateOutlet]="summaryExportButton"
+                [ngTemplateOutletContext]="{ $implicit: 'sec-customers' }"
+              ></ng-container>
+            </header>
+            <ng-container
+              [ngTemplateOutlet]="summaryStatus"
+              [ngTemplateOutletContext]="{ $implicit: 'sec-customers' }"
+            ></ng-container>
+            @if (summaryState() === 'loading' || summaryState() === 'ready') {
+              <app-dashboard-customers
+                [view]="summaryView()?.customers ?? null"
+                [withoutEmail]="summaryView()?.customersWithoutEmail ?? 0"
+                [loading]="summaryLoading()"
+              ></app-dashboard-customers>
+            }
+          </section>
+        </div>
+      </div>
+
+      <!-- "View all": one popup at a time, same templates as the inline tables -->
+      <pf-modal
+        [open]="popup() !== null"
+        (openChange)="onPopupOpenChange($event)"
+        [title]="popupTitle()"
+        size="large"
+        [centered]="true"
+      >
+        @switch (popup()) {
+          @case ('currency') {
+            <ng-container
+              [ngTemplateOutlet]="currencyBody"
+              [ngTemplateOutletContext]="{ full: true }"
+            ></ng-container>
+          }
+          @case ('acquirer') {
+            <ng-container
+              [ngTemplateOutlet]="acquirerBody"
+              [ngTemplateOutletContext]="{ full: true }"
+            ></ng-container>
+          }
+          @case ('payment') {
+            <ng-container
+              [ngTemplateOutlet]="paymentBody"
+              [ngTemplateOutletContext]="{ full: true }"
+            ></ng-container>
+          }
+          @case ('failure') {
+            <ng-container
+              [ngTemplateOutlet]="failureBody"
+              [ngTemplateOutletContext]="{ full: true }"
+            ></ng-container>
+          }
+        }
+        <div pfModalFooter>
+          <pf-button label="Close" variant="ghost" (clicked)="closePopup()"></pf-button>
+          <pf-button
+            label="Export"
+            icon="download"
+            variant="secondary"
+            title="Download this section as PDF"
+            ariaLabel="Export this section"
+            [loading]="!!popupSection() && exportingId() === popupSection()"
+            [disabled]="!canExportSection(popupSection())"
+            (clicked)="exportSection(popupSection())"
+          ></pf-button>
+        </div>
+      </pf-modal>
+
+      <!-- ───── Section bodies (inline: full=false, popup: full=true) ───── -->
+
+      <ng-template #currencyBody let-full="full">
+        <pf-card padding="none" class="dash-table-card">
+          @if (!v) {
+            <ng-container [ngTemplateOutlet]="tableSkeleton"></ng-container>
+          } @else if (v.errors.currency) {
+            <ng-container
+              [ngTemplateOutlet]="sectionError"
+              [ngTemplateOutletContext]="{ $implicit: v.errors.currency }"
+            ></ng-container>
+          } @else {
+            @if (currencyPager.searchable() || currencyPager.search()) {
+              <div class="list-toolbar">
+                <pf-search-bar
+                  class="list-toolbar__search"
+                  size="sm"
+                  placeholder="Search currency (e.g. AED)"
+                  ariaLabel="Search currency"
+                  [value]="currencyPager.search()"
+                  (valueChange)="currencyPager.setSearch($event)"
+                ></pf-search-bar>
+                <span class="list-toolbar__count">
+                  {{
+                    currencyPager.search().trim()
+                      ? currencyPager.filtered().length + ' of ' + currencyPager.rows().length
+                      : countOf(currencyPager.rows().length, 'currency', 'currencies')
+                  }}
+                </span>
+              </div>
+            }
+            <pf-table
+              [columns]="currencyColumns"
+              [data]="full ? currencyPager.filtered() : currencyPager.visible()"
+              rowKey="currency"
+              [dense]="true"
+              caption="Currency summary"
+              emptyIcon="wallet"
+              [emptyMessage]="emptyTitle(currencyPager.search(), 'currency')"
+              [emptyDescription]="emptyHint(currencyPager.search())"
+            >
+              <ng-template pfTableCell="captured" [pfTableCellOf]="currencyPager.rows()" let-row>
+                <span [class.dash-good]="row.captured > 0">{{ count(row.captured) }}</span>
+              </ng-template>
+              <ng-template pfTableCell="failed" [pfTableCellOf]="currencyPager.rows()" let-row>
+                <span [class.dash-warn]="row.failed > 0">{{ count(row.failed) }}</span>
+              </ng-template>
+              <ng-template pfTableCell="successRate" [pfTableCellOf]="currencyPager.rows()" let-row>
+                <span
+                  [class.dash-good]="row.total > 0 && row.successRate >= 0.7"
+                  [class.dash-warn]="row.total > 0 && row.successRate < 0.7"
+                >
+                  {{ pct(row.successRate) }}
+                </span>
+              </ng-template>
+            </pf-table>
+            @if (!full && currencyPager.hidden() > 0) {
+              <ng-container
+                [ngTemplateOutlet]="viewAll"
+                [ngTemplateOutletContext]="{
+                  $implicit: 'currency',
+                  total: currencyPager.filtered().length,
+                }"
+              ></ng-container>
+            }
+          }
+        </pf-card>
+      </ng-template>
+
+      <ng-template #acquirerBody let-full="full">
+        <pf-card padding="none" class="dash-table-card">
+          @if (!v) {
+            <ng-container [ngTemplateOutlet]="tableSkeleton"></ng-container>
+          } @else if (v.errors.acquirer) {
+            <ng-container
+              [ngTemplateOutlet]="sectionError"
+              [ngTemplateOutletContext]="{ $implicit: v.errors.acquirer }"
+            ></ng-container>
+          } @else {
+            @if (acquirerPager.rows().length) {
+              <div class="net-summary">
+                <span>
+                  <strong>{{ count(v.acquirerTotals.entities) }}</strong>
+                  acquirer{{ v.acquirerTotals.entities === 1 ? '' : 's' }}
+                </span>
+                <span class="net-summary__sep" aria-hidden="true"></span>
+                <span>
+                  <strong>{{ count(v.acquirerTotals.total) }}</strong> transactions ·
+                  <strong>{{ count(v.acquirerTotals.captured) }}</strong> captured
+                </span>
+                <span class="net-summary__sep" aria-hidden="true"></span>
+                <span>
+                  <pf-badge
+                    size="sm"
+                    [showIcon]="false"
+                    [label]="pct(v.acquirerTotals.successRate)"
+                    [tone]="rateBadgeTone(v.acquirerTotals.successRate, v.acquirerTotals.total)"
+                  ></pf-badge>
+                  overall success
+                </span>
+                <span class="net-summary__muted">
+                  Click a row for its currencies ·
+                  <pf-icon name="filter" [size]="12"></pf-icon> sets the Acquirer filter ·
+                  <pf-icon name="external-link" [size]="12"></pf-icon> opens its transactions
+                </span>
+                <pf-button
+                  class="net-summary__toggle"
+                  size="sm"
+                  variant="ghost"
+                  [icon]="allAcquirersExpanded() ? 'chevron-up' : 'chevron-down'"
+                  [label]="allAcquirersExpanded() ? 'Collapse all' : 'Expand all'"
+                  (clicked)="toggleAllAcquirers()"
+                ></pf-button>
+              </div>
+            }
+            @if (acquirerPager.searchable() || acquirerPager.search()) {
+              <div class="list-toolbar">
+                <pf-search-bar
+                  class="list-toolbar__search"
+                  size="sm"
+                  placeholder="Search acquirer"
+                  ariaLabel="Search acquirer"
+                  [value]="acquirerPager.search()"
+                  (valueChange)="acquirerPager.setSearch($event)"
+                ></pf-search-bar>
+                <span class="list-toolbar__count">
+                  {{
+                    acquirerPager.search().trim()
+                      ? acquirerPager.filtered().length + ' of ' + acquirerPager.rows().length
+                      : countOf(acquirerPager.rows().length, 'acquirer')
+                  }}
+                </span>
+              </div>
+            }
+            <pf-table
+              [columns]="acquirerColumns"
+              [data]="full ? acquirerRowsFull() : acquirerRowsInline()"
+              rowKey="key"
+              [dense]="true"
+              [rowClickable]="true"
+              caption="Acquirer summary"
+              emptyIcon="gateway"
+              [emptyMessage]="emptyTitle(acquirerPager.search(), 'acquirer')"
+              [emptyDescription]="emptyHint(acquirerPager.search())"
+              (rowSelected)="onAcquirerRow($event)"
+            >
+              <ng-template pfTableCell="label" [pfTableCellOf]="acquirerRowsInline()" let-row>
+                @switch (row.kind) {
+                  @case ('acquirer') {
+                    <span class="net-name" [attr.aria-expanded]="row.expanded">
+                      <pf-icon
+                        [name]="row.expanded ? 'chevron-down' : 'chevron-right'"
+                        [size]="14"
+                      ></pf-icon>
+                      <span class="net-name__text" [title]="row.name">{{ row.name }}</span>
+                    </span>
+                  }
+                  @case ('currency') {
+                    <span class="net-name net-name--sub mono">{{ row.label }}</span>
+                  }
+                  @default {
+                    <span class="net-name net-name--sub text-muted">{{ row.label }}</span>
+                  }
+                }
+              </ng-template>
+              <ng-template pfTableCell="share" [pfTableCellOf]="acquirerRowsInline()" let-row>
+                @if (row.share !== null) {
+                  <span class="share-cell">
+                    <pf-progress-bar
+                      class="share-cell__bar"
+                      size="sm"
+                      [max]="1"
+                      [value]="row.share"
+                      [ariaLabel]="'Share of ' + row.label"
+                    ></pf-progress-bar>
+                    <span class="share-cell__text">{{ row.shareText }}</span>
+                  </span>
+                }
+              </ng-template>
+              <ng-template pfTableCell="captured" [pfTableCellOf]="acquirerRowsInline()" let-row>
+                @if (row.captured !== null) {
+                  <span [class.dash-good]="row.kind === 'acquirer' && row.captured > 0">{{
+                    count(row.captured)
+                  }}</span>
+                }
+              </ng-template>
+              <ng-template pfTableCell="failed" [pfTableCellOf]="acquirerRowsInline()" let-row>
+                @if (row.failed !== null) {
+                  <span [class.dash-warn]="row.kind === 'acquirer' && row.failed > 0">{{
+                    count(row.failed)
+                  }}</span>
+                }
+              </ng-template>
+              <ng-template pfTableCell="successRate" [pfTableCellOf]="acquirerRowsInline()" let-row>
+                @if (row.successRate !== null) {
+                  <pf-badge
+                    size="sm"
+                    [showIcon]="false"
+                    [label]="pct(row.successRate)"
+                    [tone]="rateBadgeTone(row.successRate, row.payments)"
+                  ></pf-badge>
+                }
+              </ng-template>
+              <ng-template
+                pfTableCell="healthStatus"
+                [pfTableCellOf]="acquirerRowsInline()"
+                let-row
+              >
+                @if (row.healthStatus) {
+                  <pf-badge
+                    size="sm"
+                    domain="gateway-health"
+                    [status]="row.healthStatus"
+                  ></pf-badge>
+                }
+              </ng-template>
+              <ng-template
+                pfTableCell="circuitState"
+                [pfTableCellOf]="acquirerRowsInline()"
+                let-row
+              >
+                @if (row.circuitState) {
+                  <pf-badge size="sm" domain="circuit" [status]="row.circuitState"></pf-badge>
+                }
+              </ng-template>
+              <ng-template pfTableCell="open" [pfTableCellOf]="acquirerRowsInline()" let-row>
+                @if (row.kind === 'acquirer') {
+                  <pf-button
+                    size="sm"
+                    variant="ghost"
+                    icon="filter"
+                    [ariaLabel]="'Set the Acquirer filter to ' + row.name"
+                    [title]="'Set the Acquirer filter to ' + row.name"
+                    (clicked)="filterByAcquirer(row, $event)"
+                  ></pf-button>
+                  <pf-button
+                    size="sm"
+                    variant="ghost"
+                    icon="external-link"
+                    [ariaLabel]="'View transactions for ' + row.name"
+                    [title]="'View transactions for ' + row.name"
+                    (clicked)="viewAcquirerTransactions(row, $event)"
+                  ></pf-button>
+                }
+              </ng-template>
+            </pf-table>
+            @if (!full && acquirerPager.hidden() > 0) {
+              <ng-container
+                [ngTemplateOutlet]="viewAll"
+                [ngTemplateOutletContext]="{
+                  $implicit: 'acquirer',
+                  total: acquirerPager.filtered().length,
+                }"
+              ></ng-container>
+            }
+          }
+        </pf-card>
+      </ng-template>
+
+      <ng-template #paymentBody let-full="full">
+        <pf-card padding="none" class="dash-table-card">
+          @if (!v) {
+            <ng-container [ngTemplateOutlet]="tableSkeleton"></ng-container>
+          } @else if (v.errors.payment) {
+            <ng-container
+              [ngTemplateOutlet]="sectionError"
+              [ngTemplateOutletContext]="{ $implicit: v.errors.payment }"
+            ></ng-container>
+          } @else if (!v.payment) {
+            <pf-table
+              [columns]="paymentColumns"
+              [data]="[]"
+              rowKey="key"
+              [dense]="true"
+              caption="Payment type summary"
+              emptyIcon="wallet"
+              [emptyMessage]="emptyTitle('', 'payment type')"
+              [emptyDescription]="emptyHint('')"
+            ></pf-table>
+          } @else {
+            @let payment = v.payment;
+            <div class="net-summary">
+              <span>
+                <strong>{{ count(payment.total) }}</strong> transactions across
+                <strong>{{ payment.types.length }}</strong>
+                payment {{ payment.types.length === 1 ? 'type' : 'types' }}
+              </span>
+              <span class="net-summary__sep" aria-hidden="true"></span>
+              <span>
+                @if (payment.successRate !== null) {
+                  <pf-badge
+                    size="sm"
+                    [showIcon]="false"
+                    [label]="pct(payment.successRate)"
+                    [tone]="rateBadgeTone(payment.successRate, payment.total)"
+                  ></pf-badge>
+                  success ·
+                }
+                {{ count(payment.captured) }} captured
+              </span>
+            </div>
+            @if (payment.capturedMix.length) {
+              <div class="mix">
+                <div class="mix__head">
+                  Where the <strong>{{ count(payment.captured) }}</strong> captured payments came
+                  from
+                </div>
+                <div class="mix__bar" role="img" aria-label="Captured payments by payment type">
+                  @for (item of payment.capturedMix; track item.method) {
+                    <span
+                      [style.width.%]="item.share * 100"
+                      [style.background]="'var(' + item.color + ')'"
+                      [title]="
+                        item.label + ': ' + count(item.captured) + ' (' + pct(item.share) + ')'
+                      "
+                    ></span>
+                  }
+                </div>
+                <ul class="mix__legend">
+                  @for (item of payment.capturedMix; track item.method) {
+                    <li>
+                      <span class="dot" [style.background]="'var(' + item.color + ')'"></span>
+                      {{ item.label }} <strong>{{ count(item.captured) }}</strong>
+                      <span class="text-muted">{{ pct(item.share) }}</span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+            <pf-table
+              [columns]="paymentColumns"
+              [data]="full ? paymentRowsFull() : paymentRowsInline()"
+              rowKey="key"
+              [dense]="true"
+              [rowClickable]="true"
+              caption="Payment type summary"
+              (rowSelected)="onPaymentRow($event)"
+            >
+              <ng-template pfTableCell="label" [pfTableCellOf]="paymentRowsInline()" let-row>
+                <span class="net-name" [class.net-name--total]="row.total">
+                  @if (!row.total) {
+                    <span class="dot" [style.background]="'var(' + row.color + ')'"></span>
+                  }
+                  {{ row.label }}
+                </span>
+              </ng-template>
+              <ng-template pfTableCell="share" [pfTableCellOf]="paymentRowsInline()" let-row>
+                <span class="share-cell">
+                  @if (!row.total) {
+                    <span class="share-track" aria-hidden="true">
+                      <span
+                        class="share-track__fill"
+                        [style.width.%]="row.share * 100"
+                        [style.background]="'var(' + row.color + ')'"
+                      ></span>
+                    </span>
+                  }
+                  <span class="share-cell__text">{{ pct(row.share) }}</span>
+                </span>
+              </ng-template>
+              <ng-template pfTableCell="successRate" [pfTableCellOf]="paymentRowsInline()" let-row>
+                @if (row.successRate !== null) {
+                  <pf-badge
+                    size="sm"
+                    [showIcon]="false"
+                    [label]="pct(row.successRate)"
+                    [tone]="rateBadgeTone(row.successRate, row.payments)"
+                  ></pf-badge>
+                }
+              </ng-template>
+            </pf-table>
+            @if (!full && paymentPager.hidden() > 0) {
+              <ng-container
+                [ngTemplateOutlet]="viewAll"
+                [ngTemplateOutletContext]="{
+                  $implicit: 'payment',
+                  total: paymentPager.filtered().length,
+                }"
+              ></ng-container>
+            }
+          }
+        </pf-card>
+      </ng-template>
+
+      <ng-template #failureBody let-full="full">
+        <pf-card padding="none" class="dash-table-card">
+          @if (!v) {
+            <ng-container [ngTemplateOutlet]="tableSkeleton"></ng-container>
+          } @else if (v.errors.failure) {
+            <ng-container
+              [ngTemplateOutlet]="sectionError"
+              [ngTemplateOutletContext]="{ $implicit: v.errors.failure }"
+            ></ng-container>
+          } @else {
+            @if (failurePager.searchable() || failurePager.search()) {
+              <div class="list-toolbar">
+                <pf-search-bar
+                  class="list-toolbar__search"
+                  size="sm"
+                  placeholder="Search reason"
+                  ariaLabel="Search reason"
+                  [value]="failurePager.search()"
+                  (valueChange)="failurePager.setSearch($event)"
+                ></pf-search-bar>
+                <span class="list-toolbar__count">
+                  {{
+                    failurePager.search().trim()
+                      ? failurePager.filtered().length + ' of ' + failurePager.rows().length
+                      : countOf(failurePager.rows().length, 'row')
+                  }}
+                </span>
+              </div>
+            }
+            <pf-table
+              [columns]="failureColumns"
+              [data]="full ? failurePager.filtered() : failurePager.visible()"
+              rowKey="key"
+              [dense]="true"
+              [rowClickable]="true"
+              caption="Failure reasons"
+              [emptyIcon]="failurePager.search().trim() ? 'search' : 'check-circle'"
+              [emptyMessage]="
+                emptyTitle(
+                  failurePager.search(),
+                  'reason',
+                  'No failed transactions for these filters'
+                )
+              "
+              [emptyDescription]="emptyHint(failurePager.search(), 'Nothing failed in this range.')"
+              (rowSelected)="onFailureRow()"
+            >
+              <ng-template pfTableCell="reason" [pfTableCellOf]="failurePager.rows()" let-row>
+                <span [class.text-muted]="row.noReason" [title]="row.reason">{{ row.reason }}</span>
+              </ng-template>
+              <ng-template pfTableCell="share" [pfTableCellOf]="failurePager.rows()" let-row>
+                <span class="share-cell">
+                  <pf-progress-bar
+                    class="share-cell__bar"
+                    size="sm"
+                    [max]="1"
+                    [value]="row.share"
+                    [tone]="row.noReason ? 'navy' : 'warning'"
+                    [ariaLabel]="'Share of failures: ' + row.reason"
+                  ></pf-progress-bar>
+                  <span class="share-cell__text">{{ pct(row.share) }}</span>
+                </span>
+              </ng-template>
+            </pf-table>
+            @if (!full && failurePager.hidden() > 0) {
+              <ng-container
+                [ngTemplateOutlet]="viewAll"
+                [ngTemplateOutletContext]="{
+                  $implicit: 'failure',
+                  total: failurePager.filtered().length,
+                }"
+              ></ng-container>
+            }
+          }
+        </pf-card>
+      </ng-template>
+    }
+  }
+</div>
+
+<!-- ───── Small shared pieces ───── -->
+
+<ng-template #exportButton let-section>
+  <pf-button
+    class="dash-section__action"
+    size="sm"
+    variant="secondary"
+    icon="download"
+    label="Export"
+    title="Download this section as PDF"
+    ariaLabel="Export this section"
+    [loading]="exportingId() === section"
+    [disabled]="!canExportSection(section)"
+    (clicked)="exportSection(section)"
+  ></pf-button>
+</ng-template>
+
+<ng-template #summaryExportButton let-section>
+  <pf-button
+    class="dash-section__action"
+    size="sm"
+    variant="secondary"
+    icon="download"
+    label="Export"
+    title="Download this section as PDF"
+    ariaLabel="Export this section"
+    [loading]="exportingId() === section"
+    [disabled]="!canExportSummary(section)"
+    (clicked)="exportSummarySection(section)"
+  ></pf-button>
+</ng-template>
+
+<!-- Planned endpoint not served yet / failed: one compact line per breakdown section. -->
+<ng-template #summaryStatus>
+  @switch (summaryState()) {
+    @case ('pending') {
+      <pf-card padding="none">
+        <pf-empty-state
+          [compact]="true"
+          icon="info"
+          title="Not connected yet"
+          description="This section fills in once the API serves its data."
+        ></pf-empty-state>
+      </pf-card>
+    }
+    @case ('error') {
+      <pf-card padding="none">
+        <pf-empty-state
+          [compact]="true"
+          tone="warning"
+          icon="alert-triangle"
+          title="This section could not be loaded"
+          [description]="summaryError() ?? ''"
+        ></pf-empty-state>
+      </pf-card>
+    }
+  }
+</ng-template>
+
+<ng-template #viewAll let-popupId let-total="total">
+  <div class="list-more-bar">
+    <pf-button
+      size="sm"
+      variant="ghost"
+      icon="eye"
+      [label]="'View all ' + count(total)"
+      (clicked)="openPopup(popupId)"
+    ></pf-button>
+  </div>
+</ng-template>
+
+<ng-template #tableSkeleton>
+  <div class="table-skeleton" aria-hidden="true">
+    @for (row of skeletonRows; track row) {
+      <span class="pf-skeleton table-skeleton__row"></span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #sectionError let-error>
+  <pf-empty-state
+    [compact]="true"
+    tone="warning"
+    icon="alert-triangle"
+    title="This section could not be loaded"
+    [description]="error"
+  ></pf-empty-state>
+</ng-template>

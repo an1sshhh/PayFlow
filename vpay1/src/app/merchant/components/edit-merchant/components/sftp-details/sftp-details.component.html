@@ -1,0 +1,22 @@
+@if (apiPending()) {
+  <pf-api-pending-banner />
+}
+
+@if (loading()) {
+  <pf-spinner label="Loading SFTP details..."></pf-spinner>
+} @else {
+  @for (section of sections; track section.id) {
+    <pf-card [title]="section.title">
+      <app-config-fields [group]="form" [fields]="section.fields"></app-config-fields>
+    </pf-card>
+  }
+  <pf-card title="Refund report recipients">
+    <app-email-list
+      [(emails)]="refundRecipients"
+      placeholder="refund-report@example.com"
+      emptyMessage="No refund report recipients"
+      emptyDescription="Add an email above to send refund reports."
+      [readOnly]="readOnly()"
+    ></app-email-list>
+  </pf-card>
+}

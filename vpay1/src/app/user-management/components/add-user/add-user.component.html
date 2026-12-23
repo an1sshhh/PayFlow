@@ -1,0 +1,99 @@
+@if (loading()) {
+  <div class="add-user__loading">
+    <pf-spinner size="md" label="Loading user"></pf-spinner>
+  </div>
+} @else if (loadFailed()) {
+  <div class="add-user__loading">
+    <p class="text-muted">The user could not be loaded.</p>
+    <pf-button label="Retry" size="sm" variant="outline" (clicked)="retryLoad()"></pf-button>
+  </div>
+} @else {
+  <form class="add-user" [id]="formId()" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="form-grid">
+      <pf-input
+        formControlName="name"
+        label="Name"
+        [maxLength]="120"
+        autocomplete="off"
+        [errorMessages]="nameErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="email"
+        label="Email"
+        type="email"
+        autocomplete="off"
+        [readonly]="editMode()"
+        [errorMessages]="emailErrors"
+      ></pf-input>
+      <pf-select
+        formControlName="role"
+        label="Role"
+        placeholder="Select role"
+        [options]="roleOptions"
+        [errorMessages]="roleErrors"
+      ></pf-select>
+      <pf-select
+        formControlName="status"
+        label="Status"
+        placeholder="Select status"
+        [options]="statusOptions"
+        [errorMessages]="statusErrors"
+      ></pf-select>
+      <div class="add-user__extras" [formGroup]="extras">
+        <pf-input
+          formControlName="phoneNo"
+          label="Phone number"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="off"
+          [maxLength]="10"
+          [errorMessages]="phoneErrors"
+        ></pf-input>
+        @if (editMode()) {
+          <pf-switch
+            formControlName="locked"
+            label="Account locked"
+            [labelFirst]="true"
+            [description]="
+              wasLocked()
+                ? 'Switch off to unlock the account.'
+                : 'Accounts are locked after repeated failed sign-ins; only unlocking is possible here.'
+            "
+          ></pf-switch>
+        }
+      </div>
+
+      @if (!editMode()) {
+        <div class="add-user__password form-grid-full">
+          <pf-input
+            formControlName="password"
+            label="Password"
+            type="password"
+            autocomplete="new-password"
+            [maxLength]="passwordMaxLength"
+            [errorMessages]="passwordErrors"
+          ></pf-input>
+          <div class="add-user__password-tools">
+            <pf-button
+              label="Generate strong password"
+              icon="zap"
+              variant="outline"
+              size="sm"
+              (clicked)="generatePassword()"
+            ></pf-button>
+          </div>
+          @if (generated(); as value) {
+            <div class="add-user__generated">
+              <code class="mono">{{ value }}</code>
+              <pf-copy-button [value]="value" subject="password" [toast]="true"></pf-copy-button>
+            </div>
+          }
+          @if (showChecklist()) {
+            <pf-password-checklist [checks]="passwordChecks()"></pf-password-checklist>
+          }
+        </div>
+      }
+    </div>
+
+  </form>
+}

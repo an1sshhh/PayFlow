@@ -1,0 +1,57 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.status-mapping {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.status-mapping__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm) var(--spacing-md);
+  flex-wrap: wrap;
+}
+
+.status-mapping__note {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+}
+
+.status-mapping__row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--divider_color);
+}
+
+.status-mapping__fields {
+  flex: 1;
+  min-width: 0;
+}
+
+// Lines the icon button up with the controls under their 12px labels (label + 6px gap).
+.status-mapping__delete {
+  flex-shrink: 0;
+  margin-top: calc(var(--font_size_12) * 1.4 + var(--spacing-6) + (var(--control_height) - var(--control_height_sm)) / 2);
+}
+
+@include mobile {
+  .status-mapping__row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .status-mapping__delete {
+    align-self: flex-end;
+    margin-top: 0;
+  }
+}

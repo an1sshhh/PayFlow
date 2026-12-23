@@ -1,0 +1,237 @@
+@use 'mixins' as *;
+
+// Underline tabs: one row with a divider across the whole bar; the row scrolls sideways inside
+// itself (scrollbar hidden) instead of clipping labels or widening the page.
+//
+// Hooks for features (no ::ng-deep needed, custom properties inherit):
+//   --pf-tabs-tab-padding   inline padding of each tab, one length (default 12px). Set it on
+//                           pf-tabs or an ancestor: `pf-tabs { --pf-tabs-tab-padding: 8px; }`.
+// Trailing actions: project an element with the `pfTabsActions` attribute; it sits at the right
+// end of the bar and the divider runs under it.
+
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+// The bar owns the divider so it spans the tabs and the trailing actions, and is not faded by
+// the tab list's scroll mask.
+.pf-tabs-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  border-bottom: 1px solid var(--divider_color);
+}
+
+.pf-tabs {
+  @include scroll-x;
+  flex: 1 1 auto;
+  gap: var(--spacing-xs);
+  scroll-padding-inline: var(--spacing-lg);
+}
+
+.pf-tabs__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--spacing-sm);
+
+  &:empty {
+    display: none;
+  }
+}
+
+.pf-tabs__tab {
+  @include button-reset;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-6);
+  min-height: 40px;
+  padding: 0 var(--pf-tabs-tab-padding, var(--spacing-12));
+  border-radius: var(--radius_sm) var(--radius_sm) 0 0;
+  color: var(--font_color_muted);
+  font-family: var(--font_family);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_tight);
+  white-space: nowrap;
+  transition: color var(--transition_fast);
+
+  // The 2px bar sits on the bar's bottom divider, under the label (not the padding).
+  &::after {
+    content: '';
+    position: absolute;
+    left: var(--pf-tabs-tab-padding, var(--spacing-12));
+    right: var(--pf-tabs-tab-padding, var(--spacing-12));
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px 2px 0 0;
+    background: transparent;
+    transition: background-color var(--transition_fast);
+  }
+
+  &:hover:not(:disabled) {
+    color: var(--font_color_tertiary);
+
+    &::after {
+      background: var(--neutral_300);
+    }
+  }
+
+  // The bar scrolls, so an outer ring would be clipped: draw it inside the tab.
+  &:focus-visible {
+    outline: none;
+    box-shadow: inset var(--focus_ring);
+  }
+
+  &:disabled {
+    color: var(--font_color_placeholder);
+    cursor: not-allowed;
+  }
+
+  &--active,
+  &--active:hover:not(:disabled) {
+    color: var(--color_primary);
+
+    &::after {
+      background: var(--color_primary);
+    }
+  }
+}
+
+.pf-tabs__count {
+  min-width: 20px;
+  padding: 2px 6px;
+  border-radius: var(--radius_pill);
+  background: var(--color_neutral_background);
+  color: var(--color_neutral);
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_tight);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+
+  .pf-tabs__tab--active & {
+    background: var(--color_primary_soft);
+    color: var(--color_primary);
+  }
+}
+
+// The first label starts on the page's left content edge (in line with the title and the
+// filter bar), not one tab-padding in.
+.pf-tabs__tab:first-child {
+  padding-left: 0;
+
+  &::after {
+    left: 0;
+  }
+}
+
+// ── Vertical: a side list with the indicator on the left edge (horizontal below 768px) ──
+.pf-tabs-bar--vertical {
+  @include above-mobile {
+    display: block;
+    border-bottom: 0;
+  }
+}
+
+.pf-tabs--vertical {
+  @include above-mobile {
+    flex-direction: column;
+    gap: 2px;
+    overflow: visible;
+    border-bottom: 0;
+    border-left: 1px solid var(--divider_color);
+
+    .pf-tabs__tab {
+      justify-content: flex-start;
+      width: 100%;
+      min-height: var(--control_height);
+      white-space: normal;
+      text-align: left;
+      border-radius: 0 var(--radius_sm) var(--radius_sm) 0;
+
+      &:first-child {
+        padding-left: var(--pf-tabs-tab-padding, var(--spacing-12));
+      }
+
+      &::after {
+        top: var(--spacing-6);
+        bottom: var(--spacing-6);
+        left: -1px;
+        right: auto;
+        width: 2px;
+        height: auto;
+        border-radius: 0 2px 2px 0;
+      }
+
+      &:hover:not(:disabled) {
+        background: var(--color_neutral_background);
+      }
+
+      &--active,
+      &--active:hover:not(:disabled) {
+        background: var(--color_light_background);
+      }
+    }
+  }
+}
+
+// ── Scroll affordance: fade the edge that has more tabs behind it ──
+// Driven by the bar's own scroll position; when the bar does not overflow the timeline is
+// inactive and both fades stay at 0. The mask only uses alpha (any opaque token works).
+@property --pf-tabs-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --pf-tabs-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pf-tabs-fade {
+  0% {
+    --pf-tabs-fade-start: 0px;
+    --pf-tabs-fade-end: 32px;
+  }
+
+  8% {
+    --pf-tabs-fade-start: 32px;
+  }
+
+  92% {
+    --pf-tabs-fade-end: 32px;
+  }
+
+  100% {
+    --pf-tabs-fade-start: 32px;
+    --pf-tabs-fade-end: 0px;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  .pf-tabs {
+    mask-image: linear-gradient(
+      to right,
+      transparent 0,
+      var(--font_color_title) var(--pf-tabs-fade-start),
+      var(--font_color_title) calc(100% - var(--pf-tabs-fade-end)),
+      transparent 100%
+    );
+    animation: pf-tabs-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+
+  .pf-tabs--vertical {
+    @include above-mobile {
+      mask-image: none;
+      animation: none;
+    }
+  }
+}

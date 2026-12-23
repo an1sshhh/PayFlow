@@ -1,0 +1,277 @@
+paths:
+  /core/merchants/{merchantId}/monitoring-rules:
+    parameters:
+      - $ref: '#/components/parameters/MerchantIdPath'
+    get:
+      tags: [Merchants]
+      summary: The merchant's monitoring rules (staff)
+      description: |
+        Velocity & Monitoring, Pay-In: IP whitelist, blocked emails, phones, UPI IDs and email
+        domains, allowed currencies. Nothing saved yet: every list empty, `updatedAt: null`.
+        Payment creation enforces them before routing: a payment that breaks one is created
+        `FAILED` with `failure.code` `RISK_RULE_BLOCKED` (`failure.details.rule`), without any
+        gateway call. Merchant users get `403`.
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The rules.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MerchantMonitoringRulesResource' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Merchants]
+      summary: Replace the merchant's monitoring rules (staff)
+      description: |
+        Replaces the whole rules object (an omitted list is saved empty). At most 500 entries per
+        list. Values are normalised: IPv4 in canonical form (a range whose end equals its start is
+        the single address), emails / UPI IDs lower case, phones reduced to their digits (7-15),
+        domains without scheme, `www.`, leading `@`, path or port. An entry that repeats an earlier
+        one of its list after normalisation, a malformed value, `rangeEnd` below `value` or an
+        unknown key -> `400 VALIDATION_ERROR` with issue paths such as
+        `monitoringRules.blockedEmails.3` or `monitoringRules.whitelistIps.0.rangeEnd`. Activity
+        `merchant.monitoring_rules_updated` (`changes.before` / `changes.after` = the rules). A
+        save that waited more than 5 s for another save of the same merchant -> `409 RESOURCE_LOCKED`.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MerchantMonitoringRulesInput' }
+            example:
+              monitoringRules:
+                whitelistIps:
+                  - { value: 203.0.113.10, rangeEnd: null, active: true }
+                  - { value: 198.51.100.1, rangeEnd: 198.51.100.254, active: true }
+                blockedEmails: [fraud@example.com]
+                blockedPhones: ['+91 98765 43210']
+                blockedVpas: [fraud@ybl]
+                blockedDomains: [spam-mail.com]
+                allowedCurrencies: [INR]
+      responses:
+        '200':
+          description: The saved rules (as GET).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MerchantMonitoringRulesResource' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /core/merchants/{merchantId}/velocity-limits:
+    parameters:
+      - $ref: '#/components/parameters/MerchantIdPath'
+    get:
+      tags: [Merchants]
+      summary: The merchant's velocity limits and current usage (staff)
+      description: |
+        The on/off switch, the period limits (daily to yearly) and the per-transaction limits by
+        method, each `{ threshold, limit }` in minor units of `currency` (0 = none). Nothing saved
+        yet: off, every entry 0, `currency` = the merchant's default currency, `updatedAt: null`.
+        `usage` = what the merchant's payments in `currency` (CREATED, PENDING, AUTHORIZED,
+        CAPTURED, PARTIALLY_REFUNDED, REFUNDED; refunds do not reduce it) add up to in each current
+        window, computed in Asia/Kolkata. Merchant users get `403`.
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The limits with the current usage.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MerchantVelocityLimitsResource' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Merchants]
+      summary: Replace the merchant's velocity limits (staff)
+      description: |
+        Replaces the whole limits object. `active` is required; an omitted period, method or field
+        is 0. Amounts are non-negative integers (minor units); `threshold` must not exceed `limit`
+        when both are above 0 (issue path `velocityLimits.periods.daily.threshold`). `currency` is
+        read only: it is set to the merchant's default currency at every save (sending it -> `400`).
+        Unknown keys -> `400 VALIDATION_ERROR`. Activity `merchant.velocity_limits_updated`.
+
+
+        Enforcement (limits on, payment in `currency`; other currencies are neither checked nor
+        counted): an amount above the method's per-transaction `limit`, or a period total that the
+        amount would take above its `limit`, makes the payment `FAILED` with `failure.code`
+        `VELOCITY_LIMIT_EXCEEDED`, without any gateway call. Reaching a `threshold` adds the
+        payment event `VELOCITY_THRESHOLD_REACHED` and an activity entry; the payment goes on.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MerchantVelocityLimitsInput' }
+            example:
+              velocityLimits:
+                active: true
+                periods:
+                  daily: { threshold: 40000000, limit: 50000000 }
+                  monthly: { threshold: 0, limit: 900000000 }
+                perTransaction:
+                  card: { threshold: 0, limit: 10000000 }
+                  upi: { threshold: 0, limit: 10000000 }
+      responses:
+        '200':
+          description: The saved limits with the current usage (as GET).
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/MerchantVelocityLimitsResource' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  schemas:
+    MerchantWhitelistIp:
+      type: object
+      required: [value]
+      additionalProperties: false
+      properties:
+        value: { type: string, description: IPv4 address, example: 203.0.113.10 }
+        rangeEnd:
+          type: string
+          nullable: true
+          description: Last IPv4 address of the range (>= value); null = the single address.
+          example: null
+        active: { type: boolean, default: true, description: Only active entries count. }
+    MerchantMonitoringRules:
+      type: object
+      additionalProperties: false
+      properties:
+        whitelistIps:
+          type: array
+          maxItems: 500
+          description: |
+            With at least one active entry, merchant API calls (`POST /api/v1/payments`) are
+            accepted only from these addresses; panel payments are not checked.
+          items: { $ref: '#/components/schemas/MerchantWhitelistIp' }
+        blockedEmails:
+          type: array
+          maxItems: 500
+          items: { type: string, format: email, example: fraud@example.com }
+        blockedPhones:
+          type: array
+          maxItems: 500
+          description: Digits only after normalisation; matched on equal digits or equal last 10 digits.
+          items: { type: string, example: '919876543210' }
+        blockedVpas:
+          type: array
+          maxItems: 500
+          items: { type: string, example: fraud@ybl }
+        blockedDomains:
+          type: array
+          maxItems: 500
+          description: The customer's email domain is refused when equal to or a subdomain of one of these.
+          items: { type: string, example: spam-mail.com }
+        allowedCurrencies:
+          type: array
+          maxItems: 500
+          description: Empty = every currency.
+          items: { type: string, enum: [INR, USD, AED] }
+    MerchantMonitoringRulesInput:
+      type: object
+      required: [monitoringRules]
+      additionalProperties: false
+      properties:
+        monitoringRules: { $ref: '#/components/schemas/MerchantMonitoringRules' }
+    MerchantMonitoringRulesResource:
+      type: object
+      properties:
+        monitoringRules: { $ref: '#/components/schemas/MerchantMonitoringRules' }
+        updatedAt: { type: string, format: date-time, nullable: true }
+    MerchantThresholdLimit:
+      type: object
+      additionalProperties: false
+      properties:
+        threshold:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Minor units; 0 = none. A warning level (event + activity entry), never a refusal.
+        limit:
+          type: integer
+          minimum: 0
+          default: 0
+          description: Minor units; 0 = none. Hard cap.
+    MerchantVelocityPeriods:
+      type: object
+      additionalProperties: false
+      properties:
+        daily: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        weekly: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        monthly: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        quarterly: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        halfYearly: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        yearly: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+    MerchantVelocityPerTransaction:
+      type: object
+      additionalProperties: false
+      properties:
+        card: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        upi: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        wallet: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+        netbanking: { $ref: '#/components/schemas/MerchantThresholdLimit' }
+    MerchantVelocityLimitsInput:
+      type: object
+      required: [velocityLimits]
+      additionalProperties: false
+      properties:
+        velocityLimits:
+          type: object
+          required: [active]
+          additionalProperties: false
+          properties:
+            active: { type: boolean }
+            periods: { $ref: '#/components/schemas/MerchantVelocityPeriods' }
+            perTransaction: { $ref: '#/components/schemas/MerchantVelocityPerTransaction' }
+    MerchantVelocityUsage:
+      type: object
+      properties:
+        used: { type: integer, description: Minor units counted in the current window. }
+        limit: { type: integer }
+        threshold: { type: integer }
+        windowStart: { type: string, format: date-time, description: Inclusive (00:00 Asia/Kolkata). }
+        windowEnd: { type: string, format: date-time, description: Exclusive. }
+    MerchantVelocityLimitsResource:
+      type: object
+      properties:
+        velocityLimits:
+          type: object
+          properties:
+            active: { type: boolean }
+            currency: { type: string, example: INR, description: The merchant's default currency at the last save. }
+            periods: { $ref: '#/components/schemas/MerchantVelocityPeriods' }
+            perTransaction: { $ref: '#/components/schemas/MerchantVelocityPerTransaction' }
+        usage:
+          type: object
+          properties:
+            daily: { $ref: '#/components/schemas/MerchantVelocityUsage' }
+            weekly: { $ref: '#/components/schemas/MerchantVelocityUsage' }
+            monthly: { $ref: '#/components/schemas/MerchantVelocityUsage' }
+            quarterly: { $ref: '#/components/schemas/MerchantVelocityUsage' }
+            halfYearly: { $ref: '#/components/schemas/MerchantVelocityUsage' }
+            yearly: { $ref: '#/components/schemas/MerchantVelocityUsage' }
+        timezone: { type: string, example: Asia/Kolkata }
+        updatedAt: { type: string, format: date-time, nullable: true }

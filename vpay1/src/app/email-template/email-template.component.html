@@ -1,0 +1,81 @@
+<div class="page-container">
+  <pf-page-header title="Email template configuration" subtitle="Templates of the emails the platform sends">
+    @if (canEdit()) {
+      <pf-button page-actions label="Add template" icon="plus" (clicked)="addTemplate()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <div class="filters-section">
+    <pf-search-bar
+      class="filter-grow"
+      [formControl]="search"
+      label="Template code"
+      placeholder="Search by template code"
+      (search)="onSearch()"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="onReset()"></pf-button>
+    </div>
+  </div>
+
+  <pf-table
+    caption="Email templates"
+    rowKey="_id"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [pageSizeOptions]="pageSizeOptions"
+    [emptyMessage]="search.value.trim() ? 'No templates match this code' : 'No email templates yet'"
+    [emptyDescription]="search.value.trim() ? 'Check the code or reset the search.' : canEdit() ? 'Use Add template to create the first one.' : 'Templates appear here once added.'"
+    emptyIcon="mail"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal [(open)]="viewOpen" [title]="viewTitle()" size="large" (closed)="closeView()">
+  @if (viewOpen()) {
+    @if (viewLoading()) {
+      <pf-spinner size="md" label="Loading template" [block]="true"></pf-spinner>
+    } @else if (viewData(); as template) {
+      <div class="template-view">
+        <pf-list-view [items]="viewItems()" [columns]="2"></pf-list-view>
+        @if (template.tmp_template) {
+          <section class="template-preview" aria-labelledby="template-preview-title">
+            <h3 id="template-preview-title" class="section-title">Preview</h3>
+            <iframe #templateFrame class="template-frame" sandbox="" title="Email template preview"></iframe>
+          </section>
+        }
+      </div>
+    }
+  }
+</pf-modal>
+
+<pf-modal [(open)]="editOpen" [title]="editTitle()" size="large" [busy]="templateSaving()" (closed)="closeEdit()">
+  @if (editOpen()) {
+    <app-edit-email-template
+      [templateId]="editRow()?._id ?? null"
+      [canEdit]="canEdit()"
+      (saved)="onSaved($event)"
+      (cancelled)="closeEdit()"
+    ></app-edit-email-template>
+  }
+  <div pfModalFooter>
+    <pf-button [label]="canEdit() ? 'Cancel' : 'Close'" variant="ghost" [disabled]="templateSaving()" (clicked)="cancelEdit()"></pf-button>
+    @if (canEdit()) {
+      <pf-button
+        label="Save"
+        type="submit"
+        [form]="templateFormId"
+        [loading]="templateSaving()"
+        [disabled]="templateLoading()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

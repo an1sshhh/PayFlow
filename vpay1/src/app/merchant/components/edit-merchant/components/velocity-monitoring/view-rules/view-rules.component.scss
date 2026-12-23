@@ -1,0 +1,28 @@
+@use 'mixins' as *;
+
+.view-rules {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+.view-rules__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.view-rules__search {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@include mobile {
+  .view-rules__toolbar {
+    flex-wrap: wrap;
+  }
+
+  .view-rules__search {
+    flex-basis: 100%;
+  }
+}

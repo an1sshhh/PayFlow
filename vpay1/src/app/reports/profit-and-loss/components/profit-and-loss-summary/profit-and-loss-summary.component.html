@@ -1,0 +1,143 @@
+<pf-modal [(open)]="open" title="Set proration" size="large" [busy]="saving()">
+  <div class="proration">
+    @if (apiPending()) {
+      <pf-api-pending-banner />
+    }
+
+    <div class="proration__head">
+      <span class="proration__total"
+        >Total allocated <strong>{{ totalLabel() }}</strong></span
+      >
+      @if (canEdit()) {
+        <pf-button
+          label="Add share"
+          icon="plus"
+          size="sm"
+          variant="outline"
+          (clicked)="addShare()"
+        ></pf-button>
+      }
+    </div>
+
+    @if (overAllocated()) {
+      <pf-notification-banner
+        tone="warning"
+        message="The shares add up to more than 100%. Lower one of them before saving."
+      ></pf-notification-banner>
+    }
+
+    @if (loading()) {
+      <pf-spinner [block]="true" label="Loading proration data..."></pf-spinner>
+    } @else if (!shares.length) {
+      <pf-empty-state
+        icon="percent"
+        title="No proration shares yet"
+        description='Choose "Add share" to split the profit between parties.'
+        [compact]="true"
+      ></pf-empty-state>
+    } @else {
+      <form [formGroup]="form" id="proration-form" (ngSubmit)="save()">
+        <div formArrayName="shares" class="proration__list">
+          @for (share of shares.controls; track share; let i = $index) {
+            <div [formGroupName]="i" class="proration__share">
+              <div class="proration__row">
+                <pf-input
+                  formControlName="shareName"
+                  label="Share name"
+                  placeholder="Enter share name"
+                  size="sm"
+                  [readonly]="!canEdit()"
+                ></pf-input>
+                <pf-input
+                  formControlName="profit"
+                  label="Profit (%)"
+                  type="number"
+                  placeholder="Enter percentage"
+                  size="sm"
+                  suffixText="%"
+                  [min]="0"
+                  [max]="100"
+                  [step]="0.01"
+                  [readonly]="!canEdit()"
+                ></pf-input>
+                @if (canEdit()) {
+                  <div class="proration__actions">
+                    <pf-button
+                      label="Add sub-share"
+                      icon="plus"
+                      size="sm"
+                      variant="ghost"
+                      (clicked)="addSubShare(i)"
+                    ></pf-button>
+                    <pf-button
+                      icon="trash"
+                      size="sm"
+                      variant="ghost"
+                      ariaLabel="Delete share"
+                      (clicked)="removeShare(i)"
+                    ></pf-button>
+                  </div>
+                }
+              </div>
+
+              @if (subShares(i).length) {
+                <div class="proration__subs" formArrayName="subShares">
+                  <h4 class="proration__subs-title">
+                    {{ share.controls.shareName.value || 'Share' }} sub-allocation
+                  </h4>
+                  @for (sub of subShares(i).controls; track sub; let j = $index) {
+                    <div class="proration__row" [formGroupName]="j">
+                      <pf-input
+                        formControlName="subShareName"
+                        [label]="(share.controls.shareName.value || 'Share') + ' sub-share name'"
+                        placeholder="Enter sub share name"
+                        size="sm"
+                        [readonly]="!canEdit()"
+                      ></pf-input>
+                      <pf-input
+                        formControlName="subProfit"
+                        label="Sub-share profit (%)"
+                        type="number"
+                        placeholder="Enter percentage"
+                        size="sm"
+                        suffixText="%"
+                        [min]="0"
+                        [max]="100"
+                        [step]="0.01"
+                        [readonly]="!canEdit()"
+                      ></pf-input>
+                      @if (canEdit()) {
+                        <div class="proration__actions">
+                          <pf-button
+                            icon="trash"
+                            size="sm"
+                            variant="ghost"
+                            ariaLabel="Delete sub-share"
+                            (clicked)="removeSubShare(i, j)"
+                          ></pf-button>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </form>
+    }
+  </div>
+
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="secondary" (clicked)="cancel()"></pf-button>
+    @if (canEdit()) {
+      <pf-button
+        label="Save"
+        type="submit"
+        form="proration-form"
+        [loading]="saving()"
+        [disabled]="loading() || overAllocated() || !shares.length"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

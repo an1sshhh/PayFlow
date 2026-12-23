@@ -1,0 +1,60 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.config-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.config-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: var(--spacing-md);
+  align-items: start;
+
+  @include below-desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.config-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+// Save / Discard stay in view at the bottom of the scroll area while the form is long.
+.sticky-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  padding: var(--spacing-12) 0;
+  border-top: 1px solid var(--divider_color);
+  background: var(--page_background);
+}
+
+// On a phone the stacked full-width pair would take a third of the screen: keep it one row.
+@include mobile {
+  .sticky-actions {
+    flex-direction: row;
+    padding: var(--spacing-sm) 0;
+
+    > pf-button {
+      flex: 1 1 0;
+      min-width: 0;
+    }
+  }
+}

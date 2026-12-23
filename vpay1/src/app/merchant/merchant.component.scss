@@ -1,0 +1,12 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Quick status filter above the filter bar (one row of selectable chips).
+.status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}

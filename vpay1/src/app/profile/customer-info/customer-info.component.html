@@ -1,0 +1,103 @@
+<section class="customer-info" aria-labelledby="customer-info-title">
+  <h4 id="customer-info-title" class="customer-info__title">Customer info</h4>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner
+      message="Customer info and avatar are ready, but the PayFlow API does not serve them yet."
+    />
+  }
+
+  @if (loading()) {
+    <pf-spinner size="md" label="Loading customer info" [block]="true"></pf-spinner>
+  } @else if (!loaded()) {
+    <div class="customer-info__load">
+      <p class="text-muted">Avatar, company and contact details.</p>
+      <pf-button
+        label="Load customer info"
+        variant="outline"
+        size="sm"
+        icon="download"
+        (clicked)="load()"
+      ></pf-button>
+    </div>
+  } @else {
+    <form
+      id="profile-customer-form"
+      class="customer-info__form"
+      [formGroup]="form"
+      (ngSubmit)="save()"
+      novalidate
+    >
+      <div class="customer-info__avatar">
+        <span class="customer-info__avatar-label">Avatar</span>
+        <div class="customer-info__avatar-body">
+          @if (avatar(); as src) {
+            <img class="customer-info__avatar-img" [src]="src" alt="Avatar" />
+          } @else {
+            <span class="customer-info__avatar-empty" aria-hidden="true"></span>
+          }
+          <div class="customer-info__avatar-actions">
+            <input
+              #avatarInput
+              class="visually-hidden"
+              type="file"
+              [accept]="acceptedTypes"
+              (change)="onAvatarPicked($event)"
+            />
+            <pf-button
+              label="Change avatar"
+              variant="outline"
+              size="sm"
+              icon="upload"
+              (clicked)="avatarInput.click()"
+            ></pf-button>
+            @if (avatar()) {
+              <pf-button
+                label="Remove"
+                variant="ghost"
+                size="sm"
+                icon="trash"
+                (clicked)="removeAvatar()"
+              ></pf-button>
+            }
+          </div>
+          <small class="text-muted">Allowed file types: png, jpg, jpeg.</small>
+          @if (avatarError(); as message) {
+            <small class="customer-info__avatar-error" role="alert">{{ message }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="customer-info__grid">
+        <pf-input
+          formControlName="companyName"
+          label="Company name"
+          autocomplete="organization"
+          [maxLength]="120"
+          [errorMessages]="companyNameMessages"
+        ></pf-input>
+        <pf-input
+          formControlName="contactPhone"
+          label="Contact phone"
+          type="tel"
+          inputmode="numeric"
+          autocomplete="tel"
+          [maxLength]="10"
+          [errorMessages]="contactPhoneMessages"
+        ></pf-input>
+        <pf-input
+          formControlName="companySite"
+          label="Company site"
+          type="url"
+          autocomplete="url"
+          [maxLength]="200"
+          [errorMessages]="companySiteMessages"
+        ></pf-input>
+      </div>
+
+      <div class="form-actions customer-info__actions">
+        <pf-button label="Save customer info" type="submit" [loading]="saving()"></pf-button>
+      </div>
+    </form>
+  }
+</section>

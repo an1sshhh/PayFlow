@@ -1,0 +1,368 @@
+@if (detail(); as payment) {
+  <div class="txn-view">
+    <pf-tabs
+      ariaLabel="Transaction sections"
+      [tabs]="tabs()"
+      [activeTab]="activeTab()"
+      (activeTabChange)="onTabChange($event)"
+    >
+      <pf-button
+        pfTabsActions
+        icon="refresh"
+        variant="ghost"
+        size="sm"
+        ariaLabel="Reload transaction"
+        title="Reload"
+        [loading]="reloading()"
+        (clicked)="reload()"
+      ></pf-button>
+    </pf-tabs>
+
+    @switch (activeTab()) {
+      @case ('overview') {
+        @if (isPending()) {
+          <pf-notification-banner
+            tone="info"
+            icon="clock"
+            [title]="checkout() ? 'Waiting for the customer' : 'Waiting for the acquirer'"
+            [message]="pendingMessage()"
+          >
+            @if (checkout(); as link) {
+              @if (!link.expired) {
+                <pf-button
+                  label="Open checkout page"
+                  icon="external-link"
+                  size="sm"
+                  variant="outline"
+                  (clicked)="openCheckout()"
+                ></pf-button>
+              }
+            }
+          </pf-notification-banner>
+        }
+
+        <pf-card title="Transaction" icon="payments">
+          <pf-badge card-actions domain="payment" [status]="payment.status"></pf-badge>
+          <div class="txn-view__amount">
+            <span class="txn-view__currency">{{ payment.currency }}</span>
+            <span class="txn-view__value">{{ amountText() }}</span>
+          </div>
+          <dl class="txn-fields">
+            <div class="txn-field">
+              <dt>Transaction ID</dt>
+              <dd class="txn-field__id">
+                <span class="text-id">{{ payment.id }}</span>
+                <pf-copy-button [value]="payment.id" subject="Transaction ID"></pf-copy-button>
+              </dd>
+            </div>
+            <div class="txn-field">
+              <dt>Order ID</dt>
+              <dd class="text-id">{{ payment.orderId || '-' }}</dd>
+            </div>
+            <div class="txn-field">
+              <dt>Order source</dt>
+              <dd>{{ orderSource() }}</dd>
+            </div>
+            <div class="txn-field">
+              <dt>Initiated on</dt>
+              <dd class="tabular-nums">{{ initiatedOn() }}</dd>
+            </div>
+            <div class="txn-field">
+              <dt>Payment method</dt>
+              <dd>{{ declaredMethod() }}</dd>
+            </div>
+            <div class="txn-field">
+              <dt>Paid with</dt>
+              <dd>{{ paidWith() }}</dd>
+            </div>
+          </dl>
+        </pf-card>
+
+        <div class="txn-view__pair">
+          <pf-card title="Customer information" icon="user">
+            <dl class="txn-fields">
+              <div class="txn-field">
+                <dt>Customer name</dt>
+                <dd>{{ payment.customer.name || '-' }}</dd>
+              </div>
+              <div class="txn-field">
+                <dt>Email</dt>
+                <dd>{{ payment.customer.email || '-' }}</dd>
+              </div>
+              <div class="txn-field">
+                <dt>Mobile</dt>
+                <dd class="tabular-nums">{{ payment.customer.phone || '-' }}</dd>
+              </div>
+            </dl>
+          </pf-card>
+          <pf-card title="Merchant information" icon="merchant">
+            <dl class="txn-fields">
+              <div class="txn-field">
+                <dt>Merchant name</dt>
+                <dd>{{ merchantName() }}</dd>
+              </div>
+              <div class="txn-field">
+                <dt>Acquirer</dt>
+                <dd>{{ acquirer() }}</dd>
+              </div>
+              <div class="txn-field">
+                <dt>Return URL</dt>
+                <dd class="txn-field__url">{{ payment.returnUrl || '-' }}</dd>
+              </div>
+            </dl>
+          </pf-card>
+        </div>
+
+        @if (canViewOrderJourney()) {
+          <pf-card title="Order journey" icon="clock">
+            <pf-timeline
+              [items]="journey()"
+              emptyMessage="No order journey data available for this transaction."
+            ></pf-timeline>
+          </pf-card>
+        }
+      }
+
+      @case ('audit') {
+        <pf-card title="Audit trail" icon="activity" padding="none">
+          <div card-actions class="txn-view__actions">
+            @if (actions().sync) {
+              <pf-button
+                label="Sync with acquirer"
+                icon="refresh"
+                size="sm"
+                variant="outline"
+                [loading]="syncing()"
+                (clicked)="sync()"
+              ></pf-button>
+            }
+            @if (actions().capture) {
+              <pf-button
+                label="Capture"
+                icon="check"
+                size="sm"
+                (clicked)="openCapture()"
+              ></pf-button>
+            }
+            @if (actions().void) {
+              <pf-button
+                label="Void"
+                icon="close"
+                size="sm"
+                variant="warning"
+                (clicked)="openVoid()"
+              ></pf-button>
+            }
+            @if (actions().changeStatus) {
+              <pf-button
+                label="Update status"
+                icon="edit"
+                size="sm"
+                variant="outline"
+                (clicked)="openStatusChange()"
+              ></pf-button>
+            }
+          </div>
+          @if (reloading() && auditRows().length === 0) {
+            <pf-spinner [block]="true" label="Loading audit trail"></pf-spinner>
+          } @else {
+            <pf-table
+              caption="Audit trail"
+              [columns]="auditColumns"
+              [data]="auditRows()"
+              [dense]="true"
+              emptyIcon="activity"
+              emptyMessage="No audit entries for this transaction"
+              emptyDescription="Entries appear as the payment changes status."
+            >
+              <ng-template pfTableCell="prevStatus" [pfTableCellOf]="auditRows()" let-row>
+                @if (row.prevStatus) {
+                  <pf-badge domain="payment" size="sm" [status]="row.prevStatus"></pf-badge>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </ng-template>
+              <ng-template pfTableCell="status" [pfTableCellOf]="auditRows()" let-row>
+                @if (row.status) {
+                  <pf-badge domain="payment" size="sm" [status]="row.status"></pf-badge>
+                } @else {
+                  <span class="text-muted">-</span>
+                }
+              </ng-template>
+            </pf-table>
+          }
+        </pf-card>
+
+        @if (showRefunds()) {
+          <pf-card title="Refunds" icon="refund" padding="none">
+            @if (actions().refund) {
+              <pf-button
+                card-actions
+                label="Refund"
+                icon="refund"
+                size="sm"
+                (clicked)="openRefund()"
+              ></pf-button>
+            }
+            @if (reloading() && refundRows().length === 0) {
+              <pf-spinner [block]="true" label="Loading refunds"></pf-spinner>
+            } @else {
+              <pf-table
+                caption="Refunds of this transaction"
+                [columns]="refundColumns"
+                [data]="refundRows()"
+                [dense]="true"
+                emptyIcon="refund"
+                emptyMessage="No refunds for this transaction"
+                emptyDescription="Refunds issued on this payment appear here."
+              ></pf-table>
+            }
+          </pf-card>
+        }
+
+        @if (canViewWebhooks()) {
+          <pf-card title="Webhook deliveries" icon="webhook" padding="none">
+            @if (canResendWebhook()) {
+              <pf-button
+                card-actions
+                label="Resend webhook"
+                icon="send"
+                size="sm"
+                variant="outline"
+                [loading]="resending()"
+                [disabled]="!replayTarget() || deliveriesLoading()"
+                [title]="replayTarget() ? 'Send the latest webhook again' : 'No webhook to resend'"
+                (clicked)="resendWebhook()"
+              ></pf-button>
+            }
+            <pf-table
+              caption="Webhook deliveries of this transaction"
+              [columns]="webhookColumns"
+              [data]="webhookRows()"
+              [loading]="deliveriesLoading()"
+              [rowClickable]="true"
+              [dense]="true"
+              emptyIcon="webhook"
+              emptyMessage="No webhook deliveries for this transaction"
+              emptyDescription="Deliveries appear once the merchant is notified of an event."
+              (rowSelected)="openDelivery($event)"
+            >
+              <ng-template pfTableCell="endpoint" [pfTableCellOf]="webhookRows()" let-row>
+                <span class="txn-view__clip" [title]="row.endpoint">{{ row.endpoint }}</span>
+              </ng-template>
+            </pf-table>
+          </pf-card>
+        }
+      }
+
+      @case ('chargeback') {
+        <app-transaction-chargeback
+          [payment]="payment"
+          [canEdit]="canEdit() && isStaff()"
+          (changed)="afterChange()"
+        ></app-transaction-chargeback>
+      }
+
+      @case ('routing') {
+        <pf-card
+          title="Routing decision"
+          subtitle="How PayFlow chose the acquirer for this transaction"
+          icon="routing"
+        >
+          <app-routing-decision
+            [view]="routingView()"
+            [currency]="payment.currency"
+            [loading]="false"
+          ></app-routing-decision>
+        </pf-card>
+        <pf-card
+          title="Attempts and fallback"
+          [subtitle]="
+            attemptSteps().length + ' acquirer call' + (attemptSteps().length === 1 ? '' : 's')
+          "
+          icon="gateway"
+        >
+          <app-attempt-chain [steps]="attemptSteps()" [loading]="false"></app-attempt-chain>
+        </pf-card>
+      }
+
+      @case ('ledger') {
+        @if (ledgerError(); as message) {
+          <pf-notification-banner
+            tone="warning"
+            title="Ledger entries could not be loaded"
+            [message]="message"
+          >
+            <pf-button
+              label="Try again"
+              size="sm"
+              variant="outline"
+              (clicked)="loadLedger(true)"
+            ></pf-button>
+          </pf-notification-banner>
+        }
+        <pf-table
+          caption="Ledger postings of this transaction"
+          [columns]="ledgerColumns"
+          [data]="ledger()"
+          [loading]="ledgerLoading()"
+          [expandable]="true"
+          emptyIcon="ledger"
+          emptyMessage="No ledger postings"
+          emptyDescription="Postings appear once money is captured or refunded."
+        >
+          <ng-template pfTableExpand [pfTableExpandOf]="ledger()" let-row>
+            <pf-table
+              rowKey="accountId"
+              [minWidth]="0"
+              [caption]="'Lines of ' + row.id"
+              [columns]="lineColumns"
+              [data]="row.lines"
+              [dense]="true"
+            >
+              <ng-template pfTableCell="amount" [pfTableCellOf]="row.lines" let-line>
+                <span class="text-amount">{{ line.amount | pfMoney: row.currency }}</span>
+              </ng-template>
+            </pf-table>
+          </ng-template>
+        </pf-table>
+      }
+    }
+  </div>
+
+  <app-refund-amount
+    [payment]="payment"
+    [(open)]="refundOpen"
+    (completed)="afterChange()"
+  ></app-refund-amount>
+  <app-status-change
+    [(open)]="statusChangeOpen"
+    [paymentId]="payment.id"
+    (saved)="afterChange()"
+  ></app-status-change>
+  <app-capture-payment
+    [payment]="payment"
+    [(open)]="captureOpen"
+    (captured)="afterChange()"
+  ></app-capture-payment>
+  <pf-confirmation-dialog
+    [open]="voidOpen()"
+    title="Void this payment?"
+    message="The authorization is released at the acquirer and the payment becomes Cancelled. Nothing was captured, so no money moves."
+    confirmLabel="Void payment"
+    tone="warning"
+    icon="alert-triangle"
+    [busy]="voiding()"
+    (confirmed)="confirmVoid()"
+    (cancelled)="voidOpen.set(false)"
+  ></pf-confirmation-dialog>
+} @else {
+  <pf-card>
+    <pf-empty-state
+      icon="info"
+      [compact]="true"
+      title="No transaction selected"
+      description="Select a transaction to see its details."
+    ></pf-empty-state>
+  </pf-card>
+}

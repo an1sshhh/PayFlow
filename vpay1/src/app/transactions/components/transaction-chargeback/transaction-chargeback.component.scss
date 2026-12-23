@@ -1,0 +1,102 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.chargeback {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+// The resolve form follows the recorded facts, separated by a divider.
+.chargeback-fields + .chargeback {
+  margin-top: var(--spacing-20);
+  padding-top: var(--spacing-20);
+  border-top: 1px solid var(--divider_color);
+}
+
+.chargeback__heading {
+  margin: 0;
+  color: var(--font_color_title);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+}
+
+.chargeback__hint {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+}
+
+.chargeback__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: var(--spacing-md);
+  align-items: start;
+}
+
+.chargeback__actions {
+  display: flex;
+  justify-content: flex-end;
+
+  // The submit buttons carry [fullWidth] for the stacked mobile layout; on wider screens
+  // they keep their natural width, right-aligned.
+  pf-button {
+    width: auto;
+  }
+}
+
+.chargeback-fields {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+}
+
+.chargeback-field {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--spacing-12);
+
+  dt {
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--font_color_title);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+}
+
+@include mobile {
+  .chargeback__grid,
+  .chargeback-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .chargeback-field {
+    gap: 2px;
+
+    dt {
+      @include label-text;
+      color: var(--font_color_muted);
+    }
+  }
+
+  .chargeback__actions {
+    flex-direction: column;
+    align-items: stretch;
+
+    pf-button {
+      width: 100%;
+    }
+  }
+}

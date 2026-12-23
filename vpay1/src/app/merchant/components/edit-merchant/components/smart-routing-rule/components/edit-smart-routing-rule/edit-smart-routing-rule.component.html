@@ -1,0 +1,147 @@
+<div [class.page-container]="!embedded()" class="rule-editor">
+  @if (!embedded()) {
+    <pf-page-header
+      [title]="title()"
+      subtitle="Route the payments that match every condition to one acquirer"
+      [breadcrumbs]="breadcrumbs()"
+      [backLink]="backLink()"
+      [backQueryParams]="backQueryParams()"
+      [backLabel]="backLabel()"
+    ></pf-page-header>
+  }
+
+  @if (loadError()) {
+    <pf-notification-banner
+      tone="warning"
+      title="The rule could not be loaded"
+      [message]="loadError()!"
+    ></pf-notification-banner>
+  }
+
+  @if (loading()) {
+    <div class="rule-editor__loading">
+      <pf-spinner label="Loading rule..."></pf-spinner>
+    </div>
+  } @else if (!loadError()) {
+    @if (formError()) {
+      <pf-notification-banner
+        tone="warning"
+        title="The rule was not saved"
+        [message]="formError()!"
+      ></pf-notification-banner>
+    }
+
+    <form class="rule-editor__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="form-grid">
+        <pf-input
+          formControlName="name"
+          label="Rule name"
+          placeholder="Enter rule name"
+          [maxLength]="80"
+        ></pf-input>
+        <pf-select formControlName="enabled" label="Status" [options]="statusOptions"></pf-select>
+        <pf-input
+          formControlName="priority"
+          label="Priority"
+          type="number"
+          [min]="1"
+          [max]="maxPriority"
+          [step]="1"
+          hint="Lower numbers are evaluated first."
+        ></pf-input>
+      </div>
+
+      <section class="rule-editor__section" aria-labelledby="rule-conditions-title">
+        <div class="rule-editor__section-head">
+          <h3 class="section-title" id="rule-conditions-title">Conditions</h3>
+          <p class="rule-editor__section-text">All conditions must match.</p>
+        </div>
+        <div class="conditions" formArrayName="conditions">
+          @for (row of conditionRows; track row; let index = $index) {
+            <div class="condition" [formGroupName]="index">
+              <pf-select
+                class="condition__field"
+                formControlName="field"
+                label="Field"
+                [options]="conditionOptions"
+                (valueChange)="onFieldChange(row)"
+              ></pf-select>
+              @if (isAmount(row.controls.field.value)) {
+                <pf-input
+                  class="condition__value"
+                  formControlName="amount"
+                  label="Amount"
+                  inputmode="decimal"
+                  placeholder="0.00"
+                  hint="Major units of the payment currency."
+                ></pf-input>
+              } @else {
+                <pf-multi-select
+                  class="condition__value"
+                  formControlName="values"
+                  label="Values"
+                  placeholder="Select values"
+                  [options]="valueOptions(row.controls.field.value)"
+                ></pf-multi-select>
+              }
+              @if (!isReadOnly()) {
+                <pf-button
+                  class="condition__remove"
+                  icon="close"
+                  variant="ghost"
+                  ariaLabel="Remove condition"
+                  title="Remove condition"
+                  (clicked)="removeCondition(index)"
+                ></pf-button>
+              }
+            </div>
+          } @empty {
+            <p class="text-muted conditions__empty">No conditions yet.</p>
+          }
+        </div>
+        @if (conditionsError()) {
+          <p class="conditions__error" role="alert">{{ conditionsError() }}</p>
+        }
+        @if (!isReadOnly()) {
+          <div class="conditions__add">
+            <pf-button
+              label="Add condition"
+              icon="plus"
+              variant="outline"
+              size="sm"
+              [disabled]="conditionRows.length >= conditionOptions.length"
+              (clicked)="addCondition()"
+            ></pf-button>
+          </div>
+        }
+      </section>
+
+      <section class="rule-editor__section" aria-labelledby="rule-target-title">
+        <div class="rule-editor__section-head">
+          <h3 class="section-title" id="rule-target-title">Target acquirer</h3>
+          <p class="rule-editor__section-text">Matching payments are routed to this acquirer only.</p>
+        </div>
+        <pf-select
+          formControlName="gateway"
+          class="rule-editor__gateway"
+          label="Acquirer"
+          placeholder="Select acquirer"
+          [options]="gatewayOptions()"
+          [errorMessages]="{ required: 'Select an acquirer.' }"
+        ></pf-select>
+      </section>
+
+      <div class="form-actions">
+        <pf-button
+          label="Cancel"
+          variant="ghost"
+          [disabled]="saving()"
+          (clicked)="cancel()"
+        ></pf-button>
+        @if (!isReadOnly()) {
+          <pf-button label="Save" icon="check" type="submit" [loading]="saving()"></pf-button>
+        }
+      </div>
+    </form>
+  }
+</div>

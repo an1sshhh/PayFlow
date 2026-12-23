@@ -1,0 +1,31 @@
+<div class="acquirer-bar">
+  <pf-tabs [tabs]="payTabs" [(activeTab)]="payTab" ariaLabel="Acquirer pay type">
+    @if (canTestBooking()) {
+      <pf-button
+        pfTabsActions
+        label="Test booking"
+        icon="play"
+        size="sm"
+        variant="outline"
+        (clicked)="testBooking()"
+      ></pf-button>
+    }
+  </pf-tabs>
+</div>
+
+@switch (payTab()) {
+  @case ('qr') {
+    <app-qr-mapping [merchant]="merchant()" [readOnly]="readOnly()"></app-qr-mapping>
+  }
+  @default {
+    <app-payin-acquirers
+      [merchant]="merchant()"
+      [readOnly]="readOnly()"
+      (changed)="changed.emit($event)"
+    ></app-payin-acquirers>
+  }
+}
+
+@if (testBookingOpen()) {
+  <app-test-booking-modal [merchant]="merchant()" [(open)]="testBookingOpen"></app-test-booking-modal>
+}

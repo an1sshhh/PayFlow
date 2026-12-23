@@ -1,0 +1,213 @@
+@use 'mixins' as *;
+
+// Vertical event history: a 20px marker per event on a 2px track, title 14/600, time 13px
+// muted tabular, description 13px, meta 12px. Markers use soft tone fills so a long payment
+// history stays calm; an event with no icon shows a solid tone dot.
+
+$marker: 20px;
+
+:host {
+  display: block;
+}
+
+.pf-timeline {
+  @include list-reset;
+}
+
+.pf-timeline__item {
+  position: relative;
+  display: flex;
+  gap: var(--spacing-12);
+  padding-bottom: var(--spacing-20);
+
+  // Track joining this marker to the next one.
+  &::before {
+    content: '';
+    position: absolute;
+    top: $marker + 4px;
+    bottom: 4px;
+    left: calc(#{$marker} / 2 - 1px);
+    width: 2px;
+    border-radius: var(--radius_pill);
+    background: var(--card_border_color);
+  }
+
+  &:last-child {
+    padding-bottom: 0;
+
+    &::before {
+      display: none;
+    }
+  }
+}
+
+.pf-timeline__marker {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 $marker;
+  width: $marker;
+  height: $marker;
+  border: 1px solid var(--color_primary_border);
+  border-radius: 50%;
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+
+  &--success {
+    border-color: var(--color_success_border);
+    background: var(--color_success_background);
+    color: var(--color_success_dark);
+  }
+
+  &--info {
+    border-color: var(--color_primary_border);
+    background: var(--color_primary_soft);
+    color: var(--color_primary);
+  }
+
+  &--warning {
+    border-color: var(--color_warning_border);
+    background: var(--color_warning_background);
+    color: var(--color_warning_dark);
+  }
+
+  &--navy {
+    border-color: var(--color_primary_navy);
+    background: var(--color_primary_navy);
+    color: var(--font_color_inverse);
+  }
+
+  &--neutral {
+    border-color: var(--color_neutral_border);
+    background: var(--color_neutral_background);
+    color: var(--color_neutral);
+  }
+
+  // No icon: a solid dot in the tone colour.
+  &--dot::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  &--dot.pf-timeline__marker--success::after {
+    background: var(--color_success);
+  }
+
+  &--dot.pf-timeline__marker--warning::after {
+    background: var(--color_warning);
+  }
+}
+
+.pf-timeline__content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pf-timeline__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px var(--spacing-sm);
+  min-height: $marker;
+}
+
+.pf-timeline__title {
+  min-width: 0;
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+}
+
+.pf-timeline__time {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+  @include tabular;
+  white-space: nowrap;
+}
+
+.pf-timeline__description {
+  margin: 0;
+  color: var(--font_color_secondary);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+}
+
+.pf-timeline__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-xs) var(--spacing-sm);
+  margin-top: 2px;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_12);
+  line-height: var(--line_height_snug);
+
+  .mono {
+    font-family: var(--font_family_mono);
+    font-size: var(--font_size_12);
+    overflow-wrap: anywhere;
+  }
+}
+
+.pf-timeline__tag {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 var(--spacing-sm);
+  border-radius: var(--radius_pill);
+  background: var(--color_neutral_background);
+  color: var(--color_neutral);
+  font-weight: var(--font_weight_600);
+  white-space: nowrap;
+}
+
+// ---- Loading --------------------------------------------------------------------------------
+
+.pf-timeline__loading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-20);
+}
+
+.pf-timeline__skeleton {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+}
+
+.pf-timeline__skeleton-dot {
+  flex: 0 0 $marker;
+  width: $marker;
+  height: $marker;
+  border-radius: 50%;
+}
+
+.pf-timeline__skeleton-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding-top: 3px;
+}
+
+.pf-timeline__skeleton-line {
+  width: 60%;
+  height: 12px;
+  border-radius: var(--radius_pill);
+
+  &--short {
+    width: 35%;
+  }
+}

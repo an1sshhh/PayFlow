@@ -1,0 +1,46 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+// .table-toolbar (global): the hint (all-merchants view) on the left, refresh and Add webhook on
+// the right; full-width actions on a phone.
+.merchant-hint {
+  margin: 0;
+}
+
+.secret-reveal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+
+  p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.secret-reveal__value {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  flex-wrap: wrap;
+
+  code {
+    @include mono-id;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: 1px solid var(--color_success_border);
+    border-radius: var(--radius_sm);
+    background: var(--color_secondary);
+    color: var(--font_color_title);
+  }
+
+  @include mobile {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

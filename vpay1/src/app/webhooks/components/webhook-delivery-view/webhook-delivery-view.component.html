@@ -1,0 +1,164 @@
+<div class="page-container">
+  <pf-page-header
+    title="Webhook delivery"
+    [subtitle]="delivery()?.eventType ?? ''"
+    [subtitleMono]="true"
+    backLink="/webhooks/deliveries"
+    backLabel="Back to deliveries"
+    [breadcrumbs]="breadcrumbs()"
+  >
+    @if (delivery(); as current) {
+      <pf-badge page-title-extra [status]="current.status" domain="webhook-delivery"></pf-badge>
+    }
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh delivery"
+      [loading]="loading() && delivery() !== null"
+      (clicked)="load()"
+    ></pf-button>
+    @if (canReplay()) {
+      <pf-button
+        page-actions
+        label="Replay"
+        icon="send"
+        [loading]="replaying()"
+        (clicked)="replay()"
+      ></pf-button>
+    }
+  </pf-page-header>
+
+  @if (replayedId(); as newId) {
+    <pf-notification-banner
+      tone="success"
+      title="Replay queued"
+      [dismissible]="true"
+      (dismissed)="replayedId.set(null)"
+    >
+      <p class="banner-text">
+        A new delivery with the same event id and payload was created:
+        <a class="mono" [routerLink]="['/webhooks', 'deliveries', newId]">{{ newId }}</a>
+      </p>
+    </pf-notification-banner>
+  }
+
+  @if (isActive()) {
+    <pf-notification-banner
+      tone="info"
+      icon="clock"
+      title="Delivery in progress"
+      message="This page refreshes automatically until the delivery succeeds or runs out of attempts."
+    ></pf-notification-banner>
+  }
+
+  @if (notFound()) {
+    <pf-card>
+      <pf-empty-state
+        icon="send"
+        title="Delivery not found"
+        description="It does not exist or belongs to another merchant."
+      ></pf-empty-state>
+    </pf-card>
+  } @else if (loadError() && !delivery()) {
+    <pf-card>
+      <pf-empty-state
+        icon="alert-triangle"
+        tone="warning"
+        title="The delivery could not be loaded"
+        [description]="loadError() ?? ''"
+      >
+        <pf-button label="Try again" variant="outline" (clicked)="load()"></pf-button>
+      </pf-empty-state>
+    </pf-card>
+  } @else {
+    <pf-card title="Summary" [loading]="loading() && !delivery()">
+      <pf-list-view
+        class="delivery-view__summary"
+        [items]="summary()"
+        [columns]="3"
+        [loading]="loading() && !delivery()"
+      ></pf-list-view>
+    </pf-card>
+
+    <div class="detail-grid">
+      <pf-card
+        title="Attempts"
+        icon="activity"
+        subtitle="Newest first, with the next retry when one is scheduled"
+        padding="sm"
+      >
+        <pf-timeline
+          [items]="timeline()"
+          [loading]="loading() && !delivery()"
+          emptyMessage="No attempt made yet"
+        ></pf-timeline>
+      </pf-card>
+
+      <pf-card
+        title="Request"
+        icon="code"
+        subtitle="Sent as the POST body and headers of every attempt"
+      >
+        @if (delivery(); as current) {
+          <div class="request">
+            <pf-json-viewer title="Headers" [data]="headers()" [maxHeight]="240"></pf-json-viewer>
+            <p class="hint">
+              The signature is computed for each attempt with the endpoint secret, which PayFlow
+              never shows again, so its value is not stored.
+            </p>
+            @if (current.payload) {
+              <pf-json-viewer
+                title="Payload"
+                [data]="current.payload"
+                [maxHeight]="420"
+              ></pf-json-viewer>
+            }
+          </div>
+        } @else {
+          <div class="pf-skeleton request-skeleton"></div>
+        }
+      </pf-card>
+    </div>
+
+    <pf-card
+      title="Attempt log"
+      subtitle="Expand an attempt to see the receiver's response body"
+      padding="none"
+    >
+      <pf-table
+        caption="Delivery attempts"
+        rowKey="attempt"
+        [columns]="attemptColumns"
+        [data]="attempts()"
+        [loading]="loading() && !delivery()"
+        [expandable]="true"
+        [dense]="true"
+        emptyIcon="clock"
+        emptyMessage="No attempt made yet"
+        emptyDescription="The first attempt starts within seconds of the event."
+      >
+        <ng-template pfTableCell="success" [pfTableCellOf]="attempts()" let-row>
+          <pf-badge
+            [label]="row.success ? 'Delivered' : 'Failed'"
+            [tone]="row.success ? 'success' : 'navy'"
+            [icon]="row.success ? 'check-circle' : 'x-circle'"
+          ></pf-badge>
+        </ng-template>
+        <ng-template pfTableExpand [pfTableExpandOf]="attempts()" let-row>
+          @if (row.responseBody) {
+            <pf-json-viewer
+              title="Response body (first 2,000 characters)"
+              [data]="row.responseBody"
+              [maxHeight]="240"
+            ></pf-json-viewer>
+          } @else {
+            <p class="no-body">No response body{{ row.error ? ': ' + row.error : '' }}</p>
+          }
+        </ng-template>
+      </pf-table>
+    </pf-card>
+
+    <app-webhook-signature-help [compact]="true"></app-webhook-signature-help>
+  }
+</div>

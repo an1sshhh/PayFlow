@@ -1,0 +1,86 @@
+@use 'mixins' as *;
+
+.proration {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.proration__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.proration__total {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_14);
+
+  strong {
+    @include tabular;
+    margin-left: var(--spacing-xs);
+    color: var(--font_color_title);
+    font-weight: var(--font_weight_600);
+  }
+}
+
+.proration__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+}
+
+// One share: a resting surface holding its fields and its sub-shares.
+.proration__share {
+  @include surface;
+  padding: var(--spacing-md);
+}
+
+// Name, percentage and the row actions; the actions line up with the controls, not the labels,
+// and stay put when a field shows a validation message.
+.proration__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
+  gap: var(--spacing-12);
+  align-items: start;
+}
+
+.proration__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-height: var(--control_height_sm);
+  margin-top: calc(var(--font_size_12) * 1.4 + var(--spacing-6));
+}
+
+.proration__subs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  margin-top: var(--spacing-md);
+  padding-left: var(--spacing-md);
+  border-left: 2px solid var(--divider_color);
+}
+
+.proration__subs-title {
+  margin: 0;
+  color: var(--font_color_title);
+  font-size: var(--font_size_13);
+  font-weight: var(--font_weight_600);
+}
+
+@include mobile {
+  .proration__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .proration__actions {
+    margin-top: 0;
+  }
+
+  .proration__subs {
+    padding-left: var(--spacing-sm);
+  }
+}

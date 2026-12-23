@@ -1,0 +1,150 @@
+<div class="basic-information">
+  @if (profile(); as profile) {
+    <div [formGroup]="profile">
+      <pf-field-group [columns]="2">
+        @if (isCreate()) {
+          <pf-input
+            formControlName="code"
+            label="Acquirer code"
+            [maxLength]="50"
+            [monospace]="true"
+            placeholder="Enter acquirer code"
+            [errorMessages]="{ pattern: noBracesMessage }"
+          ></pf-input>
+        } @else {
+          <div class="pf-field fixed-field">
+            <span class="pf-field__label">Acquirer code</span>
+            <span class="fixed-field__value text-id">{{ code() }}</span>
+            <small class="pf-field__hint">Fixed: the code of the acquirer's client in the API</small>
+          </div>
+        }
+        <div [formGroup]="form()">
+          <pf-input
+            formControlName="name"
+            label="Acquirer name"
+            [maxLength]="80"
+            placeholder="Enter acquirer name"
+            [errorMessages]="{ pattern: noBracesMessage }"
+          ></pf-input>
+        </div>
+        <pf-select
+          formControlName="payType"
+          label="Pay type"
+          [options]="payTypeOptions"
+          [hint]="isCreate() ? '' : 'PayFlow acquirers take payments in'"
+        ></pf-select>
+        <pf-select
+          formControlName="integrationType"
+          [label]="integrationLabel()"
+          [placeholder]="'Choose ' + integrationLabel().toLowerCase()"
+          [options]="integrationOptions()"
+          hint="Pre-fills the Status code mapping tab"
+        ></pf-select>
+        <pf-select
+          formControlName="baseCurrency"
+          label="Base currency"
+          [options]="baseCurrencyOptions()"
+        ></pf-select>
+        <pf-select
+          formControlName="status"
+          label="Status"
+          [options]="profileStatusOptions"
+          hint="Only an active acquirer receives payments"
+        ></pf-select>
+        <pf-input
+          formControlName="maxDowntimeCount"
+          label="Max downtime count"
+          type="number"
+          [min]="1"
+          [max]="1000"
+          [step]="1"
+          placeholder="Enter max downtime count"
+        ></pf-input>
+        <div [formGroup]="form()">
+          <pf-input
+            formControlName="priority"
+            label="Priority"
+            type="number"
+            [min]="1"
+            [max]="1000"
+            [step]="1"
+            hint="1 = most preferred. Used by the priority strategy and as a tie-break."
+          ></pf-input>
+        </div>
+      </pf-field-group>
+      @if (profileLoading()) {
+        <pf-spinner size="sm" label="Loading acquirer settings"></pf-spinner>
+      }
+    </div>
+  } @else {
+    <div [formGroup]="form()">
+      <pf-field-group [columns]="2">
+        <div class="pf-field fixed-field">
+          <span class="pf-field__label">Acquirer code</span>
+          <span class="fixed-field__value text-id">{{ code() }}</span>
+          <small class="pf-field__hint">Fixed: the code of the acquirer's client in the API</small>
+        </div>
+        <pf-input formControlName="name" label="Acquirer name" [maxLength]="80" placeholder="Enter acquirer name"></pf-input>
+      </pf-field-group>
+    </div>
+  }
+
+  <div [formGroup]="form()">
+    <pf-field-group [columns]="2">
+      @if (!profile()) {
+        <pf-select formControlName="enabled" label="Status" [options]="statusOptions"></pf-select>
+        <pf-input
+          formControlName="priority"
+          label="Priority"
+          type="number"
+          [min]="1"
+          [max]="1000"
+          [step]="1"
+          hint="1 = most preferred. Used by the priority strategy and as a tie-break."
+        ></pf-input>
+      }
+      <pf-multi-select
+        class="form-grid-full"
+        formControlName="currencies"
+        label="Supported currencies"
+        placeholder="Choose currencies"
+        [options]="currencyOptions"
+        [errorMessages]="{ required: 'Select at least one currency.' }"
+      ></pf-multi-select>
+    </pf-field-group>
+  </div>
+
+  <section class="services" aria-labelledby="acquirer-services-label">
+    <h4 id="acquirer-services-label" class="services__label">Services</h4>
+    <p class="services__note">
+      @if (!isCreate()) {
+        The services this acquirer offers. Routing only sends it payments of these methods.
+      }
+      Enable at least one service to set up services mapping.
+    </p>
+    @if (!isPayOut()) {
+      <div class="services__grid" [formGroup]="form()">
+        <ng-container formGroupName="services">
+          @for (item of services; track item.method) {
+            <pf-checkbox [formControlName]="item.method" [label]="item.label"></pf-checkbox>
+          }
+        </ng-container>
+      </div>
+    } @else {
+      <div class="services__grid" [formGroup]="form()">
+        <ng-container formGroupName="services">
+          <pf-checkbox formControlName="upi" label="UPI"></pf-checkbox>
+        </ng-container>
+      </div>
+    }
+    <div class="services__status" [class.is-warning]="!hasServices()" role="status">
+      @if (hasServices()) {
+        <pf-icon name="check-circle" [size]="16"></pf-icon>
+        <span>Selected services: {{ selectedLabels() }}</span>
+      } @else {
+        <pf-icon name="alert-triangle" [size]="16"></pf-icon>
+        <span>Select at least one service to continue</span>
+      }
+    </div>
+  </section>
+</div>

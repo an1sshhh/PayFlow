@@ -1,0 +1,62 @@
+<nav class="pf-pagination" aria-label="Pagination">
+  @if (showSummary()) {
+    <span class="pf-pagination__summary" aria-live="polite">{{ summary() }}</span>
+  }
+
+  <div class="pf-pagination__controls">
+    @if (showPageSize()) {
+      <label class="visually-hidden" [for]="sizeFieldId">Rows per page</label>
+      <pf-select
+        class="pf-pagination__size"
+        size="sm"
+        [options]="sizeOptions()"
+        [value]="limit()"
+        [disabled]="disabled()"
+        [fieldId]="sizeFieldId"
+        (valueChange)="changeSize($event)"
+      ></pf-select>
+    }
+
+    <button
+      type="button"
+      class="pf-pagination__button"
+      aria-label="Previous page"
+      [disabled]="disabled() || current() <= 1"
+      (click)="go(current() - 1)"
+    >
+      <pf-icon name="chevron-left" [size]="16"></pf-icon>
+    </button>
+
+    <ul class="pf-pagination__pages">
+      @for (slot of slots(); track slot) {
+        <li>
+          @if (isPage(slot)) {
+            <button
+              type="button"
+              class="pf-pagination__button pf-pagination__page"
+              [class.pf-pagination__page--active]="slot === current()"
+              [attr.aria-current]="slot === current() ? 'page' : null"
+              [attr.aria-label]="'Page ' + slot"
+              [disabled]="disabled()"
+              (click)="go(slot)"
+            >
+              {{ slot }}
+            </button>
+          } @else {
+            <span class="pf-pagination__gap" aria-hidden="true">...</span>
+          }
+        </li>
+      }
+    </ul>
+
+    <button
+      type="button"
+      class="pf-pagination__button"
+      aria-label="Next page"
+      [disabled]="disabled() || current() >= totalPages()"
+      (click)="go(current() + 1)"
+    >
+      <pf-icon name="chevron-right" [size]="16"></pf-icon>
+    </button>
+  </div>
+</nav>

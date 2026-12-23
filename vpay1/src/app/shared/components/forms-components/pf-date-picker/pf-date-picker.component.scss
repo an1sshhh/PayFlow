@@ -1,0 +1,164 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.pf-date {
+  position: relative;
+  width: 100%;
+}
+
+// The only visible calendar icon. The browser's own picker button is made invisible and laid
+// over this icon (see ::-webkit-calendar-picker-indicator below), so clicking the icon still
+// opens the native calendar.
+.pf-date__icon {
+  position: absolute;
+  top: 50%;
+  left: var(--spacing-12);
+  z-index: 1;
+  transform: translateY(-50%);
+  color: var(--font_color_muted);
+  pointer-events: none;
+}
+
+.pf-date__control {
+  @include field-control;
+  @include tabular;
+  position: relative;
+  display: block;
+  height: var(--control_height);
+  padding-left: 36px;
+  padding-right: var(--spacing-12);
+  appearance: none;
+  -webkit-appearance: none;
+
+  &--invalid {
+    @include field-invalid;
+  }
+
+  // Native picker button: invisible, stretched over the leading icon.
+  &::-webkit-calendar-picker-indicator {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 36px;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  &:disabled::-webkit-calendar-picker-indicator {
+    cursor: not-allowed;
+  }
+
+  // Keep the date segments vertically centred in every engine.
+  &::-webkit-datetime-edit {
+    padding: 0;
+  }
+
+  &::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
+// Overlay states. Empty and unfocused with a placeholder: the placeholder replaces the
+// "mm/dd/yyyy" segments. Filled and unfocused: the value in the app's display format
+// ("22 Dec 2026") replaces the browser locale's "12/22/2026". Either way the native segments
+// are made transparent, not removed: the input stays the real control underneath (clicks pass
+// through the overlay to it), and focus brings the segments back for typing.
+.pf-date--placeholder .pf-date__control,
+.pf-date--display .pf-date__control {
+  color: transparent;
+
+  &::-webkit-datetime-edit {
+    color: transparent;
+  }
+}
+
+.pf-date__placeholder,
+.pf-date__display {
+  @include truncate;
+  position: absolute;
+  top: 50%;
+  left: 36px;
+  right: var(--spacing-12);
+  z-index: 1;
+  transform: translateY(-50%);
+  font-family: var(--font_family);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_snug);
+  pointer-events: none;
+}
+
+.pf-date__placeholder {
+  color: var(--font_color_placeholder);
+}
+
+.pf-date__display {
+  @include tabular;
+  color: var(--font_color_tertiary);
+}
+
+.pf-date--disabled .pf-date__display {
+  color: var(--font_color_muted);
+}
+
+// Leave room for the clear button so a long value never runs under it.
+.pf-date--clearable .pf-date__display {
+  right: 36px;
+}
+
+.pf-date--clearable .pf-date__control {
+  padding-right: 36px;
+}
+
+.pf-date--sm .pf-date__control {
+  height: var(--control_height_sm);
+  min-height: var(--control_height_sm);
+}
+
+.pf-date:hover .pf-date__icon {
+  color: var(--font_color_secondary);
+}
+
+.pf-date__clear {
+  @include button-reset;
+  position: absolute;
+  top: 50%;
+  right: var(--spacing-6);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+  border-radius: var(--radius_sm);
+  color: var(--font_color_muted);
+  transition:
+    background-color var(--transition_fast),
+    color var(--transition_fast);
+
+  &:hover {
+    background: var(--color_neutral_background);
+    color: var(--font_color_tertiary);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// Windows high contrast (forced colours) overrides `color: transparent`, so the native segments
+// would show through the overlay and both texts would draw over each other. Let those users
+// read the native control alone.
+@media (forced-colors: active) {
+  .pf-date__placeholder,
+  .pf-date__display {
+    display: none;
+  }
+}

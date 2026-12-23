@@ -1,0 +1,9 @@
+:host {
+  display: block;
+}
+
+.settings-loading {
+  display: flex;
+  justify-content: center;
+  padding: var(--spacing-xl) 0;
+}

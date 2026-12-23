@@ -1,0 +1,204 @@
+<div class="page-container">
+  <pf-page-header title="Transactions" subtitle="Search, monitor and manage payment transactions">
+    @if (canTestPayment()) {
+      <pf-button
+        page-actions
+        label="New test payment"
+        icon="plus"
+        variant="outline"
+        (clicked)="newTestPayment()"
+      ></pf-button>
+    }
+  </pf-page-header>
+
+  <section class="txn-filters" aria-label="Transaction filters">
+    <div class="txn-presets" role="group" aria-label="Date range">
+      @for (item of presets; track item.key) {
+        <pf-chip
+          [label]="item.label"
+          [selectable]="true"
+          [selected]="preset() === item.key"
+          tone="primary"
+          (toggled)="setPreset(item.key)"
+        ></pf-chip>
+      }
+    </div>
+
+    <div class="filters-section" [formGroup]="filters" (keydown.enter)="blockEnter($event)">
+      <pf-date-picker
+        formControlName="from"
+        label="From date"
+        placeholder="Select date"
+        [max]="maxDate()"
+      ></pf-date-picker>
+      <pf-date-picker
+        formControlName="to"
+        label="To date"
+        placeholder="Select date"
+        [max]="maxDate()"
+      ></pf-date-picker>
+      <pf-multi-select
+        formControlName="terminal"
+        label="Terminal"
+        placeholder="All terminals"
+        [options]="terminalOptions()"
+        [searchThreshold]="0"
+        [hint]="optionsPending() ? 'Terminal list not connected yet' : ''"
+      ></pf-multi-select>
+      <pf-multi-select
+        formControlName="status"
+        label="Status"
+        placeholder="All statuses"
+        [options]="statusOptions"
+        [searchThreshold]="0"
+      ></pf-multi-select>
+      @if (isStaff()) {
+        <pf-multi-select
+          formControlName="merchantId"
+          label="Merchant"
+          placeholder="All merchants"
+          [options]="merchantOptions()"
+          [searchThreshold]="0"
+        ></pf-multi-select>
+      }
+      <pf-multi-select
+        formControlName="gatewayCode"
+        label="Acquirer"
+        placeholder="All acquirers"
+        [options]="gatewayOptions()"
+        [searchThreshold]="0"
+      ></pf-multi-select>
+      <pf-multi-select
+        formControlName="method"
+        label="Payment type"
+        placeholder="All payment types"
+        [options]="methodOptions"
+        [searchThreshold]="0"
+      ></pf-multi-select>
+      <div class="filter-actions">
+        <pf-button label="Reset" variant="ghost" (clicked)="onReset()"></pf-button>
+        <pf-button
+          label="Advanced search"
+          icon="filter"
+          variant="secondary"
+          (clicked)="openSearchPopup()"
+        ></pf-button>
+        @if (canExport()) {
+          <pf-button
+            icon="download"
+            variant="secondary"
+            [label]="exporting() ? 'Exporting' : 'Export'"
+            [loading]="exporting()"
+            [disabled]="exporting()"
+            (clicked)="onExport()"
+          ></pf-button>
+        }
+        <pf-button label="Search" icon="search" (clicked)="onSearch()"></pf-button>
+      </div>
+    </div>
+
+    @if (allChips().length) {
+      <div class="txn-chips" role="group" aria-label="Advanced search filters in use">
+        <span class="txn-chips__label">Advanced search</span>
+        @for (chip of allChips(); track chip.group + chip.key) {
+          <pf-chip
+            class="txn-chip"
+            [label]="chip.label + ': ' + chip.value"
+            [title]="chip.label + ': ' + chip.value"
+            [removable]="true"
+            (removed)="removeChip(chip)"
+          ></pf-chip>
+        }
+      </div>
+    }
+  </section>
+
+  @if (searchPending()) {
+    <pf-api-pending-banner
+      message="Searching by terminal, merchant, UPI, phone number, customer name, payment type or X-Client IP is ready, but the PayFlow API does not serve it yet. Remove those filters to list transactions."
+    />
+  }
+
+  <pf-table
+    caption="Transactions"
+    [columns]="columns()"
+    [data]="rows()"
+    [actions]="actions"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    emptyIcon="payments"
+    emptyMessage="No transactions for these filters"
+    emptyDescription="Change the dates or filters, then search again."
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  >
+    @for (key of clippedColumns; track key) {
+      <ng-template [pfTableCell]="key" [pfTableCellOf]="rows()" let-value="value">
+        <span class="txn-clip" [class.text-id]="isIdColumn(key)" [title]="value">{{ value }}</span>
+      </ng-template>
+    }
+  </pf-table>
+</div>
+
+<pf-modal
+  [open]="searchOpen()"
+  title="Advanced search"
+  size="large"
+  [closable]="true"
+  [closeOnBackdrop]="true"
+  (closed)="closeSearchPopup()"
+>
+  <div class="txn-search" [formGroup]="advanced" (keydown.enter)="blockEnter($event)">
+    <pf-input
+      formControlName="transactionId"
+      label="Transaction ID"
+      placeholder="Enter transaction ID"
+      [monospace]="true"
+    ></pf-input>
+    <pf-input formControlName="orderId" label="Order ID" placeholder="Enter order ID"></pf-input>
+    <pf-input formControlName="email" label="Email" placeholder="Enter email"></pf-input>
+    <pf-input
+      formControlName="amount"
+      label="Amount"
+      placeholder="Enter amount"
+      inputmode="decimal"
+    ></pf-input>
+    <pf-input formControlName="upi" label="UPI" placeholder="Enter UPI"></pf-input>
+    <pf-input
+      formControlName="phone"
+      label="Phone number"
+      placeholder="Enter phone number"
+      type="tel"
+      inputmode="tel"
+      [errorMessages]="phoneErrors"
+    ></pf-input>
+    <pf-input formControlName="name" label="Customer name" placeholder="Enter name"></pf-input>
+    <pf-input
+      formControlName="paymentMethod"
+      label="Payment type"
+      placeholder="Enter payment type"
+    ></pf-input>
+    <pf-input
+      formControlName="xClientIp"
+      label="X-Client IP"
+      placeholder="Enter X-Client IP address"
+      [monospace]="true"
+      [errorMessages]="ipErrors"
+    ></pf-input>
+  </div>
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" (clicked)="closeSearchPopup()"></pf-button>
+    <pf-button label="Search" icon="search" (clicked)="onSearchFromPopup()"></pf-button>
+  </div>
+</pf-modal>
+
+<pf-modal
+  [(open)]="viewOpen"
+  title="View transaction"
+  size="large"
+  [closable]="true"
+  [closeOnBackdrop]="true"
+  (closed)="onViewClosed()"
+>
+  <app-transaction-view [payment]="selected()" (changed)="onViewChanged()"></app-transaction-view>
+</pf-modal>

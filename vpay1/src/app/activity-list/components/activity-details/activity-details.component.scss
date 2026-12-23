@@ -1,0 +1,123 @@
+@use 'mixins' as *;
+
+:host {
+  display: contents;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.details__meta {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--spacing-12) var(--spacing-md);
+  margin: 0;
+  padding: var(--spacing-md);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+  background: var(--neutral_25);
+
+  @include below-desktop {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.details__meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+  min-width: 0;
+
+  dt {
+    @include label-text;
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs);
+    margin: 0;
+    color: var(--font_color_title);
+    font-size: var(--font_size_14);
+    line-height: var(--line_height_base);
+    overflow-wrap: anywhere;
+  }
+}
+
+// The resource ID under the module name: its own line, small muted mono, and it breaks
+// anywhere so a long ID wraps inside the column instead of overflowing.
+.details__id {
+  flex-basis: 100%;
+  min-width: 0;
+  color: var(--font_color_secondary);
+  font-size: var(--font_size_12);
+  overflow-wrap: anywhere;
+}
+
+.details__action {
+  color: var(--font_color_secondary);
+  font-size: var(--font_size_13);
+}
+
+.details__description {
+  margin: 0;
+  color: var(--font_color_title);
+  line-height: var(--line_height_base);
+  overflow-wrap: anywhere;
+}
+
+.details__field {
+  overflow-wrap: anywhere;
+}
+
+.details__field--changed {
+  color: var(--font_color_title);
+  font-weight: var(--font_weight_600);
+}
+
+.details__value {
+  display: inline-block;
+  max-width: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.details__value--old {
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--radius_sm);
+  background: var(--color_warning_background);
+  color: var(--color_warning_dark);
+}
+
+.details__value--new {
+  padding: 0 var(--spacing-xs);
+  border-radius: var(--radius_sm);
+  background: var(--color_success_background);
+  color: var(--color_success_dark);
+}
+
+// Copyable IDs and URLs: keep the copy button on the value's line; the value wraps anywhere
+// instead. (pf-list-view wraps its value row, which drops the button onto a line of its own.)
+.details__extras ::ng-deep .pf-list__value:has(> pf-copy-button) {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+
+  // Break at any character (not only at a hyphen) so each line fills the column and the
+  // button sits right after the text, level with its first line.
+  > .mono {
+    word-break: break-all;
+  }
+
+  > pf-copy-button {
+    flex-shrink: 0;
+  }
+}

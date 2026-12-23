@@ -1,0 +1,35 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.template-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.template-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+
+  .section-title {
+    margin: 0;
+  }
+}
+
+// The stored HTML renders in a sandboxed frame on a white sheet, as the recipient sees it.
+.template-frame {
+  display: block;
+  width: 100%;
+  min-height: 420px;
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+  background: var(--card_background);
+
+  @include mobile {
+    min-height: 320px;
+  }
+}

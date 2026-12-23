@@ -1,0 +1,58 @@
+<div class="page-container">
+  <pf-page-header title="New registration requests" subtitle="Merchant registrations waiting for review"></pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-select
+      formControlName="status"
+      label="Status"
+      placeholder="All statuses"
+      [options]="statusOptions"
+      (valueChange)="search()"
+    ></pf-select>
+    <pf-search-bar
+      formControlName="email"
+      label="Email"
+      placeholder="Search by email"
+      (search)="search()"
+    ></pf-search-bar>
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="companyName"
+      label="Company name"
+      placeholder="Search by company name"
+      (search)="search()"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button
+        label="Reset"
+        variant="ghost"
+        [disabled]="!hasActiveFilters()"
+        (clicked)="resetFilters()"
+      ></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="New registration requests"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="canView() ? actions : []"
+    [loading]="loading()"
+    [pagination]="rows().length ? pagination() : null"
+    [emptyMessage]="hasFilters() ? 'No registration requests for these filters' : 'No registration requests yet'"
+    [emptyDescription]="hasFilters() ? 'Try another status, email or company name.' : 'Merchant registrations waiting for review are listed here.'"
+    emptyIcon="merchant"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal [(open)]="viewOpen" title="Registration request" size="large" (closed)="closeView()">
+  @if (viewOpen() && selected(); as row) {
+    <app-edit-reg-newreq [registrationId]="row.id" [registration]="row" (cancelled)="closeView()"></app-edit-reg-newreq>
+  }
+</pf-modal>

@@ -1,0 +1,73 @@
+<pf-modal
+  [(open)]="open"
+  [title]="title()"
+  size="medium"
+  [centered]="true"
+  [closable]="true"
+  [closeOnBackdrop]="!saving()"
+  [busy]="saving()"
+>
+  <form id="webhook-form" class="webhook-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <pf-input
+      formControlName="url"
+      label="URL"
+      type="url"
+      placeholder="https://example.com/webhook"
+      hint="PayFlow sends a signed POST with a JSON body. Use HTTPS in production."
+      [required]="true"
+      [monospace]="true"
+      [maxLength]="2048"
+      [errorMessages]="urlMessages"
+    ></pf-input>
+
+    @if (showSinks()) {
+      <pf-select
+        label="Development receiver"
+        placeholder="Fill the URL with a dev sink (optional)"
+        hint="Local receivers of the API that answer 200, 500, flaky or slow - useful to watch retries."
+        [options]="sinkOptions"
+        [allowEmpty]="true"
+        (valueChange)="useSink($event)"
+      ></pf-select>
+    }
+
+    <pf-multi-select
+      formControlName="events"
+      label="Events"
+      placeholder="Select events"
+      hint="Pick 'All events' to receive every type, including ones added later."
+      [required]="true"
+      [options]="eventTypeOptions()"
+      [errorMessages]="eventsMessages"
+    ></pf-multi-select>
+
+    <pf-text-area
+      formControlName="description"
+      label="Description"
+      placeholder="What this webhook is for (optional)"
+      [rows]="3"
+      [maxLength]="300"
+      [showCount]="!readOnly()"
+    ></pf-text-area>
+
+    @if (isEdit()) {
+      <pf-switch
+        formControlName="enabled"
+        label="Enabled"
+        description="Disabled webhooks receive no new events; pending retries end as failed."
+      ></pf-switch>
+    }
+  </form>
+
+  <div pfModalFooter class="webhook-form__footer">
+    <pf-button
+      label="Cancel"
+      variant="secondary"
+      [disabled]="saving()"
+      (clicked)="close()"
+    ></pf-button>
+    @if (!readOnly()) {
+      <pf-button type="submit" form="webhook-form" label="Save" [loading]="saving()"></pf-button>
+    }
+  </div>
+</pf-modal>

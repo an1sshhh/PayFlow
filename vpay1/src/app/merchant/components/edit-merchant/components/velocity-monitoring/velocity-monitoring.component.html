@@ -1,0 +1,213 @@
+<pf-card title="Velocity and monitoring" icon="shield">
+  <p class="velocity__help">
+    Pay-in only. PayFlow checks these rules and limits when a payment is created, before an acquirer
+    is chosen: a payment that breaks one is recorded as failed and no acquirer is called.
+  </p>
+
+  <div class="velocity">
+    <section class="velocity__section" aria-labelledby="velocity-rules-title">
+      <h3 class="section-title" id="velocity-rules-title">Monitoring rules</h3>
+      @if (rulesError() && !rulesLoading()) {
+        <pf-notification-banner
+          tone="warning"
+          [title]="messages.rulesNotLoaded"
+          [message]="rulesError()!"
+        >
+          <pf-button label="Retry" size="sm" variant="outline" (clicked)="loadRules()"></pf-button>
+        </pf-notification-banner>
+      }
+      @if (rulesLoading()) {
+        <pf-spinner label="Loading monitoring rules..."></pf-spinner>
+      } @else if (counts(); as count) {
+        <div class="velocity__cards">
+          @for (card of ruleCards; track card.list) {
+            <article class="rule-tile">
+              <header class="rule-tile__head">
+                <h4 class="rule-tile__title">{{ card.title }}</h4>
+                <span class="rule-tile__count">{{ count[card.list] }}</span>
+              </header>
+              <p class="rule-tile__text">{{ card.description }}</p>
+              <div class="velocity__card-actions">
+                @if (!readOnly()) {
+                  <pf-button
+                    label="Add"
+                    icon="plus"
+                    variant="outline"
+                    size="sm"
+                    (clicked)="openRule(card, 'add')"
+                  ></pf-button>
+                }
+                <pf-button
+                  label="View"
+                  icon="eye"
+                  variant="ghost"
+                  size="sm"
+                  (clicked)="openRule(card, 'view')"
+                ></pf-button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </section>
+
+    <section class="velocity__section" aria-labelledby="velocity-limits-title">
+      <h3 class="section-title" id="velocity-limits-title">Velocity limits</h3>
+      @if (limitsError() && !limitsLoading()) {
+        <pf-notification-banner
+          tone="warning"
+          [title]="messages.limitsNotLoaded"
+          [message]="limitsError()!"
+        >
+          <pf-button label="Retry" size="sm" variant="outline" (clicked)="loadLimits()"></pf-button>
+        </pf-notification-banner>
+      }
+      @if (limitsLoading() && !limits()) {
+        <pf-spinner label="Loading velocity limits..."></pf-spinner>
+      } @else if (limits()) {
+        @if (currencyNotice()) {
+          <pf-notification-banner
+            tone="warning"
+            title="Default currency changed"
+            [message]="currencyNotice()"
+          ></pf-notification-banner>
+        }
+        @if (saveError()) {
+          <pf-notification-banner
+            tone="warning"
+            title="Velocity limits not saved"
+            [message]="saveError()"
+          ></pf-notification-banner>
+        }
+        <form class="velocity__form" [formGroup]="velocityForm" novalidate>
+          <div class="velocity__fields" formGroupName="velocityLimits">
+            <pf-switch
+              formControlName="active"
+              label="Enable velocity limits"
+              description="Off: no limit or threshold is checked. Saved with the Save button."
+            ></pf-switch>
+            <p class="velocity__note">
+              Amounts in {{ currency() }}; only {{ currency() }} payments are checked and counted.
+              Leave a field empty for none. A threshold only records a warning on the payment; a
+              limit refuses it.
+            </p>
+
+            <pf-field-group
+              legend="Period totals"
+              description="Pending, authorized and captured payments of the current window, in India time (IST). Refunds do not lower the totals."
+              formGroupName="periods"
+              [columns]="1"
+            >
+              @for (row of periodRows; track row.key; let i = $index) {
+                @let pair = periodPair(row.key);
+                @let use = usage()[i];
+                <div class="velocity__row" [formGroupName]="row.key">
+                  <div class="velocity__type">
+                    <span class="text-strong">{{ row.label }}</span>
+                    @if (use) {
+                      <span class="velocity__window">{{ use.window }}</span>
+                      <div class="velocity__usage">
+                        <span class="velocity__used">
+                          @if (use.percent === null) {
+                            Used {{ use.used }} · no limit
+                          } @else {
+                            Used {{ use.used }} of {{ use.limit }}
+                          }
+                          @if (use.thresholdReached) {
+                            · threshold reached
+                          }
+                        </span>
+                        @if (use.percent !== null) {
+                          <pf-progress-bar
+                            [value]="use.percent"
+                            size="sm"
+                            [tone]="
+                              use.thresholdReached || use.percent >= 100 ? 'warning' : 'primary'
+                            "
+                            [ariaLabel]="row.label + ' usage'"
+                          ></pf-progress-bar>
+                        }
+                      </div>
+                    }
+                  </div>
+                  <pf-input
+                    formControlName="threshold"
+                    label="Threshold"
+                    inputmode="decimal"
+                    placeholder="None"
+                    [suffixText]="currency()"
+                    [error]="pairProblem(pair)"
+                  ></pf-input>
+                  <pf-input
+                    formControlName="limit"
+                    label="Limit"
+                    inputmode="decimal"
+                    placeholder="None"
+                    [suffixText]="currency()"
+                  ></pf-input>
+                </div>
+              }
+            </pf-field-group>
+
+            <pf-field-group
+              legend="Per transaction"
+              description="Checked on the method the payment is created with. Card covers debit and credit cards."
+              formGroupName="perTransaction"
+              [columns]="1"
+            >
+              @for (row of methodRows; track row.key) {
+                @let pair = methodPair(row.key);
+                <div class="velocity__row" [formGroupName]="row.key">
+                  <div class="velocity__type">
+                    <span class="text-strong">{{ row.label }}</span>
+                  </div>
+                  <pf-input
+                    formControlName="threshold"
+                    label="Threshold"
+                    inputmode="decimal"
+                    placeholder="None"
+                    [suffixText]="currency()"
+                    [error]="pairProblem(pair)"
+                  ></pf-input>
+                  <pf-input
+                    formControlName="limit"
+                    label="Limit"
+                    inputmode="decimal"
+                    placeholder="None"
+                    [suffixText]="currency()"
+                  ></pf-input>
+                </div>
+              }
+            </pf-field-group>
+          </div>
+        </form>
+      }
+    </section>
+  </div>
+</pf-card>
+
+<pf-modal [(open)]="modalOpen" [title]="modalTitle()" size="medium" [busy]="modalBusy()">
+  @if (modalOpen() && rules(); as current) {
+    @if (modalMode() === 'add') {
+      <app-add-rule
+        [merchantId]="merchant().id"
+        [list]="modalList()"
+        [rules]="current"
+        (saved)="onRulesSaved($event, true)"
+        (cancelled)="modalOpen.set(false)"
+        (busy)="modalBusy.set($event)"
+      ></app-add-rule>
+    } @else {
+      <app-view-rules
+        [merchantId]="merchant().id"
+        [list]="modalList()"
+        [title]="modalTitle()"
+        [rules]="current"
+        [readOnly]="readOnly()"
+        (changed)="onRulesSaved($event, false)"
+        (closed)="modalOpen.set(false)"
+        (busy)="modalBusy.set($event)"
+      ></app-view-rules>
+    }
+  }
+</pf-modal>

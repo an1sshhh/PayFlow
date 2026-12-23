@@ -1,0 +1,95 @@
+<pf-card
+  title="Webhooks"
+  icon="webhook"
+  subtitle="Events PayFlow sends to this merchant's servers, signed with each endpoint's secret."
+>
+  @if (!readOnly()) {
+    <div card-actions class="webhook-actions">
+      <pf-button label="Add webhook" icon="plus" size="sm" (clicked)="add()"></pf-button>
+    </div>
+  }
+
+  <pf-table
+    caption="Webhook endpoints of this merchant"
+    [columns]="columns"
+    [data]="webhooks()"
+    [actions]="actions()"
+    [loading]="loading()"
+    emptyMessage="No webhooks configured"
+    [emptyDescription]="readOnly() ? '' : 'Add an endpoint to receive payment and refund events.'"
+    emptyIcon="webhook"
+    (actionClicked)="onAction($event)"
+  ></pf-table>
+</pf-card>
+
+<pf-modal
+  [(open)]="dialogOpen"
+  [title]="dialogTitle()"
+  size="medium"
+  [busy]="saving()"
+  [closeOnBackdrop]="false"
+>
+  @if (formError()) {
+    <pf-notification-banner
+      tone="warning"
+      title="The webhook was not saved"
+      [message]="formError()!"
+    ></pf-notification-banner>
+  }
+  <form class="webhook-form" [id]="formId" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <pf-input
+      formControlName="url"
+      label="URL"
+      type="url"
+      placeholder="https://example.com/webhook"
+      [maxLength]="2048"
+      [monospace]="true"
+      [errorMessages]="{
+        required: 'URL is required.',
+        pattern: 'Please enter a valid URL (e.g. https://example.com/webhook).',
+      }"
+    ></pf-input>
+    <pf-multi-select
+      formControlName="events"
+      label="Events"
+      placeholder="Select events"
+      hint='"All events" also covers event types added later.'
+      [options]="eventOptions()"
+      [errorMessages]="{ required: 'Select at least one event.' }"
+    ></pf-multi-select>
+    <pf-text-area
+      formControlName="description"
+      label="Description"
+      [rows]="2"
+      [maxLength]="300"
+    ></pf-text-area>
+    @if (mode() !== 'create') {
+      <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
+    }
+  </form>
+  <div pfModalFooter>
+    <pf-button
+      label="Cancel"
+      variant="ghost"
+      [disabled]="saving()"
+      (clicked)="dialogOpen.set(false)"
+    ></pf-button>
+    @if (mode() !== 'view') {
+      <pf-button
+        label="Save"
+        icon="check"
+        type="submit"
+        [form]="formId"
+        [loading]="saving()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>
+
+<app-secret-reveal
+  [(open)]="secretOpen"
+  title="Webhook signing secret"
+  [rows]="secretRows()"
+  message="Copy it now and store it safely: it cannot be shown again. The merchant uses it to verify the X-PayFlow-Signature header."
+  (done)="onSecretDone()"
+></app-secret-reveal>

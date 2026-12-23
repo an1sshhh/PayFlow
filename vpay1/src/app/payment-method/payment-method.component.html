@@ -1,0 +1,38 @@
+<div class="page-container">
+  <pf-page-header
+    title="Payment methods"
+    subtitle="Master lists of cards, UPI apps, wallets, banks and BIN ranges"
+  ></pf-page-header>
+
+  <div class="payment-method">
+    <pf-tabs
+      ariaLabel="Payment method types"
+      [tabs]="tabs"
+      [activeTab]="activeTab()"
+      (activeTabChange)="onTabChange($event)"
+    ></pf-tabs>
+
+    <div class="payment-method__panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + activeTab()">
+      @switch (activeTab()) {
+        @case ('debitcard') {
+          <app-credit-card type="DEBIT"></app-credit-card>
+        }
+        @case ('creditcard') {
+          <app-credit-card type="CREDIT"></app-credit-card>
+        }
+        @case ('upi') {
+          <app-upi></app-upi>
+        }
+        @case ('wallets') {
+          <app-wallets></app-wallets>
+        }
+        @case ('banks') {
+          <app-banks></app-banks>
+        }
+        @case ('bin-map') {
+          <app-bin-numbers></app-bin-numbers>
+        }
+      }
+    </div>
+  </div>
+</div>

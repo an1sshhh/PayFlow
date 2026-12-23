@@ -1,0 +1,143 @@
+@use 'mixins' as *;
+
+:host {
+  display: contents;
+}
+
+// Stack in the bottom-right corner (full width minus the page padding on mobile), above
+// modals and drawers. Only the toasts themselves take clicks.
+.pf-snackbar {
+  position: fixed;
+  right: var(--spacing-lg);
+  bottom: var(--spacing-lg);
+  z-index: var(--z_snackbar);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  width: min(400px, calc(100vw - 2 * var(--spacing-lg)));
+  // Stays rendered while empty: it is the live region that announces new toasts.
+  pointer-events: none;
+
+  @include mobile {
+    right: var(--spacing-md);
+    bottom: var(--spacing-md);
+    width: calc(100vw - 2 * var(--spacing-md));
+  }
+}
+
+// Navy surface, white text; the tone is carried by the icon colour only (no fill, no stripe).
+.pf-snackbar__toast {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-12);
+  padding: var(--spacing-12) var(--spacing-sm) var(--spacing-12) var(--spacing-md);
+  border: 1px solid var(--color_navy_border);
+  border-radius: var(--radius_md);
+  background: var(--color_primary_navy);
+  color: var(--font_color_inverse);
+  box-shadow: var(--shadow_lg);
+  pointer-events: auto;
+  animation: pf-toast-in var(--transition_base);
+
+  &--success .pf-snackbar__icon {
+    color: var(--color_success);
+  }
+
+  &--info .pf-snackbar__icon {
+    color: var(--color_primary_border);
+  }
+
+  &--warning .pf-snackbar__icon,
+  &--error .pf-snackbar__icon {
+    color: var(--color_warning_border);
+  }
+}
+
+// 18px icon on the first text line (14px x 1.4).
+.pf-snackbar__icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-top: calc((var(--font_size_14) * 1.4 - 18px) / 2);
+}
+
+.pf-snackbar__content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  // Keeps one-line toasts centred on the 28px close button.
+  min-height: calc(var(--font_size_14) * 1.4);
+}
+
+.pf-snackbar__title {
+  color: var(--font_color_inverse);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+}
+
+.pf-snackbar__message {
+  color: var(--font_color_inverse);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+}
+
+// With a title the message becomes secondary text.
+.pf-snackbar__title + .pf-snackbar__message {
+  color: var(--nav_text);
+  font-size: var(--font_size_13);
+}
+
+.pf-snackbar__detail {
+  margin-top: 2px;
+  color: var(--color_navy_text_muted);
+  font-family: var(--font_family_mono);
+  font-size: var(--font_size_12);
+  line-height: var(--line_height_snug);
+  overflow-wrap: anywhere;
+}
+
+// 28px hit area, pulled up so a one-line toast keeps its height.
+.pf-snackbar__close {
+  @include button-reset;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin: -4px 0;
+  border-radius: var(--radius_sm);
+  color: var(--color_navy_text_muted);
+  transition:
+    background-color var(--transition_fast),
+    color var(--transition_fast);
+
+  &:hover {
+    background: var(--color_navy_soft);
+    color: var(--font_color_inverse);
+  }
+
+  &:active {
+    background: var(--color_navy_muted);
+  }
+
+  &:focus-visible {
+    @include focus-ring-inverse;
+  }
+}
+
+@keyframes pf-toast-in {
+  from {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

@@ -1,0 +1,72 @@
+<div class="page-container">
+  <pf-page-header title="Merchant list" subtitle="View, search and manage all merchants">
+    @if (canEdit()) {
+      <pf-button page-actions label="Create merchant" icon="plus" (clicked)="create()"></pf-button>
+    }
+  </pf-page-header>
+
+  <pf-notification-banner
+    tone="info"
+    [title]="
+      userService.selectedMerchantId()
+        ? 'Working as ' + userService.activeMerchantName()
+        : 'Viewing all merchants'
+    "
+    message='Use "Work as this merchant" to scope every page of the panel to one merchant, or pick one in the top bar.'
+  >
+    @if (userService.selectedMerchantId()) {
+      <pf-button
+        label="Back to all merchants"
+        size="sm"
+        variant="outline"
+        (clicked)="userService.selectMerchant(null)"
+      ></pf-button>
+    }
+  </pf-notification-banner>
+
+  <div class="status-chips" role="group" aria-label="Status">
+    @for (chip of statusChips; track chip.value) {
+      <pf-chip
+        [label]="chip.label"
+        [selectable]="true"
+        [selected]="status() === chip.value"
+        (toggled)="setStatus(chip.value)"
+      ></pf-chip>
+    }
+  </div>
+
+  <div class="filters-section">
+    <pf-input
+      label="MID"
+      placeholder="Starts with mer_"
+      [formControl]="midFilter"
+      [monospace]="true"
+    ></pf-input>
+    <pf-input
+      label="Merchant"
+      placeholder="Name, slug or contact email"
+      [formControl]="nameFilter"
+    ></pf-input>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </div>
+
+  <pf-table
+    caption="Merchants"
+    [columns]="columns"
+    [data]="merchants()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [pageSizeOptions]="[10]"
+    [rowClickable]="true"
+    [activeRowKey]="userService.selectedMerchantId()"
+    emptyMessage="No merchant found"
+    emptyDescription="Try another MID, name or status."
+    emptyIcon="merchant"
+    (rowSelected)="open($event)"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>

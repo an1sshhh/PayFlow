@@ -1,0 +1,118 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.txn-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.txn-view__amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.txn-view__currency {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+}
+
+.txn-view__value {
+  @include tabular;
+  color: var(--font_color_title);
+  font-size: var(--font_size_24);
+  font-weight: var(--font_weight_700);
+  line-height: var(--line_height_tight);
+}
+
+.txn-view__pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing-md);
+  align-items: start;
+
+  @include below-desktop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.txn-view__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}
+
+.txn-view__clip {
+  display: inline-block;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+// Label / value list: labels in a fixed column on wide screens, stacked on mobile.
+.txn-fields {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+}
+
+.txn-field {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: var(--spacing-12);
+
+  dt {
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    color: var(--font_color_title);
+    overflow-wrap: anywhere;
+  }
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+
+    dt {
+      @include label-text;
+      color: var(--font_color_muted);
+    }
+  }
+}
+
+.txn-field__url {
+  overflow-wrap: anywhere;
+}
+
+// ID value with its copy button kept on the same line; the ID wraps anywhere if it must.
+.txn-field__id {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+
+  .text-id {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  pf-copy-button {
+    flex-shrink: 0;
+  }
+}

@@ -1,0 +1,41 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.edit-merchant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+
+  &__loading {
+    display: flex;
+    justify-content: center;
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  &__panel {
+    min-width: 0;
+  }
+
+  // Sticky save bar: it floats over the tab content while scrolling, so it is the one block on
+  // the page that keeps the small sticky elevation.
+  &__footer {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    padding: var(--spacing-md) var(--spacing-20);
+    background: var(--card_background);
+    border: 1px solid var(--card_border_color);
+    border-radius: var(--radius_md);
+    box-shadow: var(--shadow_sm);
+  }
+}
+
+@include mobile {
+  .edit-merchant__footer {
+    padding: var(--spacing-sm) var(--spacing-md);
+  }
+}

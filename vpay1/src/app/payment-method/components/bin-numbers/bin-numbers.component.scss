@@ -1,0 +1,17 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.bin-numbers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+// The toolbar belongs to the table under it: 12px apart, not the 16px between blocks.
+.bin-numbers > .table-toolbar {
+  margin-bottom: calc(var(--spacing-12) - var(--spacing-md));
+}

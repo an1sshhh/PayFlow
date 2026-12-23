@@ -1,0 +1,42 @@
+<div class="page-container">
+  <pf-page-header
+    title="View transaction"
+    [subtitle]="paymentId()"
+    [subtitleMono]="true"
+    [breadcrumbs]="breadcrumbs()"
+    backLink="/transactions"
+    backLabel="Back to transactions"
+  ></pf-page-header>
+
+  @if (error(); as message) {
+    <pf-notification-banner
+      tone="warning"
+      title="The transaction could not be loaded"
+      [message]="message"
+    >
+      <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  } @else if (notFound()) {
+    <pf-card>
+      <pf-empty-state
+        icon="search"
+        title="Transaction not found"
+        description="No transaction with this ID exists, or it belongs to another merchant."
+      >
+        <pf-button
+          label="Back to transactions"
+          icon="arrow-left"
+          variant="outline"
+          size="sm"
+          (clicked)="backToList()"
+        ></pf-button>
+      </pf-empty-state>
+    </pf-card>
+  } @else if (loading() && !payment()) {
+    <pf-card [loading]="true">
+      <div class="txn-page__placeholder"></div>
+    </pf-card>
+  } @else {
+    <app-transaction-view [payment]="payment()"></app-transaction-view>
+  }
+</div>

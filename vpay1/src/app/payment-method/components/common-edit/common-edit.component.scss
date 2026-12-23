@@ -1,0 +1,97 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.common-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.common-edit__fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--spacing-md);
+
+  @include mobile {
+    grid-template-columns: 1fr;
+  }
+}
+
+.common-edit__full {
+  grid-column: 1 / -1;
+}
+
+.common-edit__image {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-6);
+}
+
+.common-edit__label {
+  @include label-text;
+}
+
+.common-edit__image-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-md);
+
+  @include mobile {
+    flex-direction: column;
+  }
+}
+
+.common-edit__preview {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 160px;
+  min-height: 96px;
+  padding: var(--spacing-sm);
+  border: 1px dashed var(--neutral_300);
+  border-radius: var(--radius_md);
+  background: var(--neutral_25);
+  color: var(--neutral_400);
+
+  img {
+    max-width: 100%;
+    max-height: 120px;
+    object-fit: contain;
+  }
+}
+
+.common-edit__upload {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  font-size: var(--font_size_12);
+  line-height: var(--line_height_snug);
+
+  small {
+    overflow-wrap: anywhere;
+  }
+}
+
+.common-edit__logo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-xs);
+}
+
+// A switch sits level with the controls beside it (under their 12px label).
+.common-edit__switch {
+  align-self: start;
+  padding-top: calc(var(--font_size_12) * 1.4 + var(--spacing-6) + (var(--control_height) - 20px) / 2);
+
+  @include mobile {
+    padding-top: 0;
+  }
+}

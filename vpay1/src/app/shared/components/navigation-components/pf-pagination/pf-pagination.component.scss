@@ -1,0 +1,110 @@
+@use 'mixins' as *;
+
+// Footer bar: 13px muted tabular summary on the left; page size + 30px page buttons on the right.
+// The current page is a primary-soft square with primary text (selection, not a filled button).
+
+:host {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.pf-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm) var(--spacing-12);
+  font-family: var(--font_family);
+}
+
+.pf-pagination__summary {
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pf-pagination__controls {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.pf-pagination__size {
+  width: 118px;
+  margin-right: var(--spacing-sm);
+
+  @include mobile {
+    margin-right: 0;
+  }
+}
+
+.pf-pagination__pages {
+  @include list-reset;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+
+  @include mobile {
+    display: none;
+  }
+}
+
+.pf-pagination__button {
+  @include button-reset;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control_height_sm);
+  height: var(--control_height_sm);
+  padding: 0 var(--spacing-6);
+  border: 1px solid transparent;
+  border-radius: var(--radius_sm);
+  color: var(--font_color_secondary);
+  font-size: var(--font_size_13);
+  font-variant-numeric: tabular-nums;
+  transition:
+    background-color var(--transition_fast),
+    border-color var(--transition_fast),
+    color var(--transition_fast);
+
+  &:hover:not(:disabled) {
+    background: var(--color_neutral_background);
+    color: var(--font_color_tertiary);
+  }
+
+  &:active:not(:disabled) {
+    background: var(--neutral_100);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    color: var(--neutral_400);
+    cursor: not-allowed;
+  }
+}
+
+.pf-pagination__page--active,
+.pf-pagination__page--active:hover:not(:disabled),
+.pf-pagination__page--active:disabled {
+  border-color: var(--color_primary_border);
+  background: var(--color_primary_soft);
+  color: var(--color_primary);
+  font-weight: var(--font_weight_600);
+}
+
+.pf-pagination__gap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+}

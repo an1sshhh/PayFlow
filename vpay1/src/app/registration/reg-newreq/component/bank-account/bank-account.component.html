@@ -1,0 +1,40 @@
+<form class="form-grid bank-account-form" [formGroup]="form">
+  <pf-input
+    class="form-grid-full"
+    formControlName="bank_acc_holder_name"
+    label="Account holder name"
+    placeholder="Enter account holder name"
+    [required]="true"
+    [readonly]="true"
+  ></pf-input>
+  <pf-input
+    class="form-grid-full"
+    formControlName="bank_ifsc"
+    label="IFSC code"
+    placeholder="Enter IFSC code (e.g., ABCD0123456)"
+    [errorMessages]="ifscMessages"
+    [monospace]="true"
+    [required]="true"
+    [readonly]="true"
+  ></pf-input>
+  <pf-input
+    class="form-grid-full"
+    type="password"
+    formControlName="bank_acc_number"
+    label="Account number"
+    placeholder="Enter account number"
+    [required]="true"
+    [readonly]="true"
+  ></pf-input>
+  <pf-input
+    class="form-grid-full"
+    formControlName="bank_acc_number_confirm"
+    label="Re-enter account number"
+    placeholder="Re-enter account number"
+    [required]="true"
+    [readonly]="true"
+  ></pf-input>
+  @if (form.hasError('accountNumberMismatch')) {
+    <pf-validation-message class="form-grid-full" message="Account numbers do not match"></pf-validation-message>
+  }
+</form>

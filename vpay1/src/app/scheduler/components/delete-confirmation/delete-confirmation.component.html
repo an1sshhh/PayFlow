@@ -1,0 +1,12 @@
+<pf-confirmation-dialog
+  [open]="isOpen()"
+  title="Delete job"
+  [message]="message()"
+  confirmLabel="Delete"
+  cancelLabel="Cancel"
+  tone="warning"
+  icon="trash"
+  [busy]="isDeleting()"
+  (confirmed)="confirm.emit()"
+  (cancelled)="cancel.emit()"
+></pf-confirmation-dialog>

@@ -1,0 +1,211 @@
+<div class="page-container">
+  <pf-page-header
+    [title]="title"
+    subtitle="Users who sign in to the panel for one merchant"
+  >
+    @if (!showingDeleted() && canEdit()) {
+      <pf-button page-actions label="Add user" icon="plus" (clicked)="addUser()"></pf-button>
+    }
+  </pf-page-header>
+
+  <div class="filters-section">
+    <pf-select
+      label="Status"
+      placeholder="All statuses"
+      [formControl]="statusFilter"
+      [options]="statusOptions"
+      (valueChange)="onFilterChange()"
+    ></pf-select>
+    <pf-select
+      label="Merchant"
+      placeholder="All merchants"
+      [formControl]="merchantFilter"
+      [options]="merchantOptions()"
+      (valueChange)="onFilterChange()"
+    ></pf-select>
+    <pf-search-bar
+      label="Name"
+      placeholder="Search by name"
+      [debounceMs]="500"
+      [formControl]="nameSearch"
+      (search)="onNameSearch($event)"
+    ></pf-search-bar>
+    <pf-search-bar
+      label="Email"
+      placeholder="Search by email"
+      [debounceMs]="500"
+      [formControl]="emailSearch"
+      (search)="onEmailSearch($event)"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </div>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner
+      message="Deleted users and Restore are ready, but the PayFlow API does not serve them yet."
+    />
+  }
+
+  @if (showingDeleted()) {
+    @if (canDelete() && selectableDeleted().length > 0) {
+      <div class="selection-bar">
+        <pf-checkbox
+          label="Select all on this page"
+          [value]="allDeletedSelected()"
+          [indeterminate]="selectedIds().size > 0 && !allDeletedSelected()"
+          (valueChange)="toggleAllDeleted($event)"
+        ></pf-checkbox>
+        @if (selectedIds().size > 0) {
+          <pf-button
+            size="sm"
+            variant="outline"
+            icon="refresh"
+            [label]="'Restore selected (' + selectedIds().size + ')'"
+            [loading]="restoring()"
+            (clicked)="bulkRestore()"
+          ></pf-button>
+        }
+      </div>
+    }
+
+    <pf-table
+      caption="Deleted merchant users"
+      [columns]="deletedColumns()"
+      [data]="deletedUsers()"
+      [actions]="deletedActions()"
+      [loading]="loading() || restoring()"
+      [pagination]="deletedUsers().length ? pagination() : null"
+      [pageSizeOptions]="pageSizeOptions"
+      emptyMessage="No deleted merchant users"
+      emptyDescription="Users you delete are listed here and can be restored."
+      emptyIcon="users"
+      (actionClicked)="onDeletedAction($event)"
+      (pageChange)="onPage($event)"
+    >
+      <ng-template pfTableCell="select" [pfTableCellOf]="deletedUsers()" let-row>
+        <pf-checkbox
+          [value]="isSelected(row)"
+          [disabled]="!canManage(row)"
+          (valueChange)="toggleRow(row, $event)"
+          ><span class="visually-hidden">Select {{ row.name || row.email }}</span></pf-checkbox
+        >
+      </ng-template>
+
+      <ng-template pfTableCell="name" [pfTableCellOf]="deletedUsers()" let-row>
+        <span class="text-strong">{{ row.name }}</span>
+        <small class="text-muted user-email show-on-mobile">{{ row.email }}</small>
+      </ng-template>
+
+      <ng-template pfTableCell="status" [pfTableCellOf]="deletedUsers()" let-row>
+        <pf-badge size="sm" status="DELETED" label="Deleted" tone="neutral" icon="trash"></pf-badge>
+      </ng-template>
+    </pf-table>
+  } @else {
+    @if (canDelete() && selectableUsers().length > 0) {
+      <div class="selection-bar">
+        <pf-checkbox
+          label="Select all on this page"
+          [value]="allSelected()"
+          [indeterminate]="selectedIds().size > 0 && !allSelected()"
+          (valueChange)="toggleAll($event)"
+        ></pf-checkbox>
+        @if (selectedIds().size > 0) {
+          <pf-button
+            size="sm"
+            variant="warning"
+            icon="trash"
+            [label]="'Delete selected (' + selectedIds().size + ')'"
+            [loading]="deleting()"
+            (clicked)="bulkDelete()"
+          ></pf-button>
+        }
+      </div>
+    }
+
+    <pf-table
+      caption="Merchant users"
+      [columns]="columns()"
+      [data]="users()"
+      [actions]="actions()"
+      [loading]="loading() || deleting()"
+      [pagination]="users().length ? pagination() : null"
+      [pageSizeOptions]="pageSizeOptions"
+      [emptyMessage]="hasFilters() ? 'No merchant users for these filters' : 'No merchant users yet'"
+      [emptyDescription]="hasFilters() ? 'Try another status, merchant, name or email.' : 'Users you add for a merchant are listed here.'"
+      emptyIcon="users"
+      (actionClicked)="onAction($event)"
+      (pageChange)="onPage($event)"
+    >
+      <ng-template pfTableCell="select" [pfTableCellOf]="users()" let-row>
+        <pf-checkbox
+          [value]="isSelected(row)"
+          [disabled]="!canManage(row)"
+          (valueChange)="toggleRow(row, $event)"
+          ><span class="visually-hidden">Select {{ row.name || row.email }}</span></pf-checkbox
+        >
+      </ng-template>
+
+      <ng-template pfTableCell="name" [pfTableCellOf]="users()" let-row>
+        <span class="text-strong">{{ row.name }}</span>
+        <small class="text-muted user-email show-on-mobile">{{ row.email }}</small>
+      </ng-template>
+
+      <ng-template pfTableCell="status" [pfTableCellOf]="users()" let-row>
+        <pf-badge
+          size="sm"
+          [status]="row.status"
+          [label]="statusLabel(row.status)"
+          [tone]="row.status === 'ACTIVE' ? 'success' : 'warning'"
+          [icon]="row.status === 'ACTIVE' ? 'check-circle' : 'pause'"
+        ></pf-badge>
+      </ng-template>
+
+      <ng-template pfTableCell="lastLoginAt" [pfTableCellOf]="users()" let-row>
+        @if (row.lastLoginAt) {
+          <span class="tabular-nums" [title]="row.lastLoginAt | pfDate: 'relative'">{{ row.lastLoginAt | pfDate }}</span>
+        } @else {
+          <span class="text-muted">Never</span>
+        }
+      </ng-template>
+    </pf-table>
+  }
+</div>
+
+<pf-modal
+  [(open)]="userModalOpen"
+  [title]="editMode() ? 'Edit user' : 'Add user'"
+  size="large"
+  [busy]="userSaving()"
+  (closed)="closeUserModal()"
+>
+  <app-add-user
+    #userForm
+    formId="merchant-user-form"
+    [editMode]="editMode()"
+    [userId]="editUserId()"
+    [merchantId]="createMerchantId()"
+    (userAdded)="onUserAdded($event)"
+    (savingChange)="userSaving.set($event)"
+  ></app-add-user>
+
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="userSaving()" (clicked)="closeUserModal()"></pf-button>
+    @if (userForm.ready()) {
+      <pf-button
+        type="submit"
+        form="merchant-user-form"
+        [label]="editMode() ? 'Save changes' : 'Add user'"
+        [loading]="userSaving()"
+        [disabled]="userForm.invalid()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>
+
+<app-reset-password
+  [(open)]="resetOpen"
+  [user]="resetUser()"
+  (passwordReset)="load()"
+></app-reset-password>

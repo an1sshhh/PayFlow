@@ -1,0 +1,162 @@
+<ng-template #body let-full="full">
+  <pf-card padding="none">
+    @if (loading()) {
+      <div class="table-skeleton" aria-hidden="true">
+        @for (row of skeletonRows; track row) {
+          <span class="pf-skeleton table-skeleton__row"></span>
+        }
+      </div>
+    } @else {
+      @if (pager.rows().length) {
+        <div class="net-summary">
+          @let totals = summary();
+          <span>
+            <strong>{{ count(totals.entities) }}</strong>
+            merchant{{ totals.entities === 1 ? '' : 's' }}
+          </span>
+          <span class="net-summary__sep" aria-hidden="true"></span>
+          <span>
+            <strong>{{ count(totals.total) }}</strong> transactions ·
+            <strong>{{ count(totals.captured) }}</strong> captured
+          </span>
+          <span class="net-summary__sep" aria-hidden="true"></span>
+          <span>
+            <pf-badge
+              size="sm"
+              [showIcon]="false"
+              [label]="pct(totals.successRate)"
+              [tone]="rateBadgeTone(totals.successRate, totals.total)"
+            ></pf-badge>
+            overall success
+          </span>
+          <span class="net-summary__muted">
+            Click a row for its {{ kind() === 'terminal' ? 'terminals' : 'currencies' }}
+            @if (canFilter()) {
+              · <pf-icon name="filter" [size]="12"></pf-icon> narrows the dashboard to it
+            }
+          </span>
+          <pf-button
+            class="net-summary__toggle"
+            size="sm"
+            variant="ghost"
+            [icon]="allExpanded() ? 'chevron-up' : 'chevron-down'"
+            [label]="allExpanded() ? 'Collapse all' : 'Expand all'"
+            (clicked)="toggleAll()"
+          ></pf-button>
+        </div>
+      }
+      @if (pager.searchable() || pager.search()) {
+        <div class="list-toolbar">
+          <pf-search-bar
+            class="list-toolbar__search"
+            size="sm"
+            placeholder="Search merchant"
+            ariaLabel="Search merchant"
+            [value]="pager.search()"
+            (valueChange)="pager.setSearch($event)"
+          ></pf-search-bar>
+          <span class="list-toolbar__count">
+            {{
+              pager.search().trim()
+                ? pager.filtered().length + ' of ' + pager.rows().length
+                : pager.rows().length + (pager.rows().length === 1 ? ' merchant' : ' merchants')
+            }}
+          </span>
+        </div>
+      }
+      <pf-table
+        [columns]="columns()"
+        [data]="full ? fullRows() : inlineRows()"
+        rowKey="key"
+        [dense]="true"
+        [rowClickable]="true"
+        [caption]="title()"
+        [emptyMessage]="emptyTitle(pager.search(), 'merchant')"
+        [emptyDescription]="emptyHint(pager.search())"
+        (rowSelected)="onRow($event)"
+      >
+        <ng-template pfTableCell="label" [pfTableCellOf]="inlineRows()" let-row>
+          @if (row.kind === 'entity') {
+            <span class="net-name" [attr.aria-expanded]="row.expanded">
+              <pf-icon
+                [name]="row.expanded ? 'chevron-down' : 'chevron-right'"
+                [size]="14"
+              ></pf-icon>
+              <span class="net-name__text" [title]="row.label">{{ row.label }}</span>
+              <span class="net-name__count">{{ subCountLabel(row) }}</span>
+            </span>
+          } @else {
+            <span class="net-name net-name--sub mono">{{ row.label }}</span>
+          }
+        </ng-template>
+        <ng-template pfTableCell="share" [pfTableCellOf]="inlineRows()" let-row>
+          <span class="share-cell">
+            <pf-progress-bar
+              class="share-cell__bar"
+              size="sm"
+              [max]="1"
+              [value]="row.share"
+              [ariaLabel]="'Share of ' + row.label"
+            ></pf-progress-bar>
+            <span class="share-cell__text">{{ row.shareText }}</span>
+          </span>
+        </ng-template>
+        <ng-template pfTableCell="successRate" [pfTableCellOf]="inlineRows()" let-row>
+          <pf-badge
+            size="sm"
+            [showIcon]="false"
+            [label]="pct(row.successRate)"
+            [tone]="rateBadgeTone(row.successRate, row.count)"
+          ></pf-badge>
+        </ng-template>
+        <ng-template pfTableCell="filter" [pfTableCellOf]="inlineRows()" let-row>
+          @if (canFilter() && row.kind === 'entity' && row.merchantId) {
+            <pf-button
+              size="sm"
+              variant="ghost"
+              icon="filter"
+              [ariaLabel]="'Filter dashboard by ' + row.label"
+              [title]="'Filter dashboard by ' + row.label"
+              (clicked)="filterBy(row, $event)"
+            ></pf-button>
+          }
+        </ng-template>
+      </pf-table>
+      @if (!full && pager.hidden() > 0) {
+        <div class="list-more-bar">
+          <pf-button
+            size="sm"
+            variant="ghost"
+            icon="eye"
+            [label]="'View all ' + count(pager.filtered().length)"
+            (clicked)="popupOpen.set(true)"
+          ></pf-button>
+        </div>
+      }
+    }
+  </pf-card>
+</ng-template>
+
+<ng-container [ngTemplateOutlet]="body" [ngTemplateOutletContext]="{ full: false }"></ng-container>
+
+<pf-modal [(open)]="popupOpen" [title]="title()" size="large" [centered]="true">
+  @if (popupOpen()) {
+    <ng-container
+      [ngTemplateOutlet]="body"
+      [ngTemplateOutletContext]="{ full: true }"
+    ></ng-container>
+  }
+  <div pfModalFooter>
+    <pf-button label="Close" variant="ghost" (clicked)="popupOpen.set(false)"></pf-button>
+    <pf-button
+      label="Export"
+      icon="download"
+      variant="secondary"
+      title="Download this section as PDF"
+      ariaLabel="Export this section"
+      [loading]="exporting()"
+      [disabled]="!canExport()"
+      (clicked)="exportSection.emit()"
+    ></pf-button>
+  </div>
+</pf-modal>

@@ -1,0 +1,195 @@
+<div class="page-container">
+  <pf-page-header [title]="title" subtitle="The acquirer's raw answer to each transaction status check"></pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <div class="asr-presets" role="group" aria-label="Date range">
+    @for (chip of presets; track chip.key) {
+      <pf-chip
+        [label]="chip.label"
+        [selectable]="true"
+        [selected]="preset() === chip.key"
+        (toggled)="setPreset(chip.key)"
+      ></pf-chip>
+    }
+  </div>
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="apply()">
+    <pf-date-picker
+      formControlName="from"
+      label="From date"
+      placeholder="Select date"
+      [max]="filters.controls.to.value || today"
+      (valueChange)="onDateChange()"
+    ></pf-date-picker>
+    <pf-date-picker
+      formControlName="to"
+      label="To date"
+      placeholder="Select date"
+      [min]="filters.controls.from.value"
+      [max]="today"
+      (valueChange)="onDateChange()"
+    ></pf-date-picker>
+    <pf-multi-select
+      formControlName="mid"
+      label="Merchant"
+      placeholder="All merchants"
+      [options]="options().mid"
+    ></pf-multi-select>
+    <pf-multi-select
+      formControlName="acquirer_id"
+      label="Acquirer"
+      placeholder="All acquirers"
+      [options]="options().acquirer_id"
+    ></pf-multi-select>
+    <pf-input
+      class="filter-grow"
+      formControlName="search"
+      type="search"
+      label="Search"
+      placeholder="Transaction ID, order token or MID"
+      prefixIcon="search"
+    ></pf-input>
+    <div class="filter-actions">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="resetFilters()"></pf-button>
+      <pf-button label="Advanced search" variant="secondary" icon="filter" (clicked)="openSearchPopup()"></pf-button>
+      @if (canExport()) {
+        <pf-button
+          variant="secondary"
+          icon="download"
+          label="Export CSV"
+          [loading]="exporting() === 'csv'"
+          [disabled]="!!exporting() || total() === 0"
+          (clicked)="exportAs('csv')"
+        ></pf-button>
+        <pf-button
+          variant="secondary"
+          icon="download"
+          label="Export PDF"
+          [loading]="exporting() === 'pdf'"
+          [disabled]="!!exporting() || total() === 0"
+          (clicked)="exportAs('pdf')"
+        ></pf-button>
+      }
+      <pf-button label="Search" icon="search" type="submit"></pf-button>
+    </div>
+  </form>
+
+  @if (advancedChips().length) {
+    <div class="asr-active-filters" aria-label="Advanced search filters in use">
+      <span class="asr-active-filters__label">Advanced search</span>
+      @for (chip of advancedChips(); track chip.key) {
+        <pf-chip
+          [label]="chip.label + ': ' + chip.value"
+          [removable]="true"
+          (removed)="removeAdvancedFilter(chip.key)"
+        ></pf-chip>
+      }
+    </div>
+  }
+
+  @if (canDelete() && rows().length > 0) {
+    <div class="table-toolbar">
+      <div class="table-toolbar__text">
+        <pf-checkbox
+          label="Select all on this page"
+          [value]="allSelected()"
+          [indeterminate]="selectedIds().size > 0 && !allSelected()"
+          (valueChange)="toggleAll($event)"
+        ></pf-checkbox>
+      </div>
+      <div class="table-toolbar__actions">
+        @if (selectedIds().size > 0) {
+          <pf-button
+            size="sm"
+            variant="warning"
+            icon="trash"
+            [label]="'Delete selected (' + selectedIds().size + ')'"
+            [disabled]="deleting()"
+            (clicked)="confirmDeleteSelected()"
+          ></pf-button>
+        }
+        @if (total() > 0) {
+          <pf-button
+            size="sm"
+            variant="warning"
+            icon="trash"
+            [label]="'Delete all matching (' + total() + ')'"
+            [disabled]="loading() || deleting()"
+            (clicked)="confirmDeleteAll()"
+          ></pf-button>
+        }
+      </div>
+    </div>
+  }
+
+  <pf-table
+    caption="Acquirer status responses"
+    [columns]="columns()"
+    [data]="rows()"
+    [actions]="actions"
+    [loading]="loading() || deleting()"
+    [pagination]="rows().length ? pagination() : null"
+    emptyMessage="No status responses found"
+    emptyDescription="Try a wider date range or clear the filters."
+    emptyIcon="inbox"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  >
+    <ng-template pfTableCell="select" [pfTableCellOf]="rows()" let-row>
+      <pf-checkbox [value]="isSelected(row)" (valueChange)="toggleRow(row, $event)"
+        ><span class="visually-hidden">Select record {{ row.trans_id }}</span></pf-checkbox
+      >
+    </ng-template>
+  </pf-table>
+</div>
+
+<pf-modal [(open)]="searchPopupOpen" title="Advanced search" size="large" (closed)="onCancelAdvanced()">
+  <form class="form-grid" [formGroup]="advanced">
+    @for (key of advancedKeys; track key) {
+      <pf-input
+        [formControlName]="key"
+        [label]="advancedLabels[key]"
+        [placeholder]="advancedPlaceholders[key]"
+        (enterPressed)="searchFromPopup()"
+      ></pf-input>
+    }
+  </form>
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" (clicked)="onCancelAdvanced()"></pf-button>
+    <pf-button label="Search" icon="search" (clicked)="searchFromPopup()"></pf-button>
+  </div>
+</pf-modal>
+
+<pf-modal [(open)]="viewOpen" title="Status response details" size="large" (closed)="onViewClosed()">
+  @if (viewLoading()) {
+    <pf-spinner size="md" label="Loading record" [block]="true"></pf-spinner>
+  } @else if (view(); as record) {
+    <div class="asr-view">
+      <pf-list-view [items]="viewItems()" [columns]="2"></pf-list-view>
+      @if (record.rawResponse) {
+        <pf-json-viewer title="Raw response" [data]="record.rawResponse" [copyable]="true"></pf-json-viewer>
+      } @else {
+        <p class="text-muted asr-view__empty">No raw response was recorded for this check.</p>
+      }
+    </div>
+  }
+  <div pfModalFooter>
+    <pf-button label="Close" variant="ghost" (clicked)="viewOpen.set(false)"></pf-button>
+  </div>
+</pf-modal>
+
+<pf-confirmation-dialog
+  [open]="deleteMode() !== null"
+  [title]="deleteTitle()"
+  [message]="deleteMessage()"
+  [confirmLabel]="deleteConfirmLabel()"
+  cancelLabel="Cancel"
+  tone="warning"
+  icon="alert-triangle"
+  [busy]="deleting()"
+  (confirmed)="onDeleteConfirmed()"
+  (cancelled)="onDeleteCancelled()"
+></pf-confirmation-dialog>

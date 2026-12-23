@@ -1,0 +1,57 @@
+@use 'mixins' as *;
+
+.test-booking {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__intro {
+    margin: 0;
+    color: var(--font_color_muted);
+    font-size: var(--font_size_13);
+  }
+}
+
+// Footer: helpers left, Cancel + primary right. On mobile the groups stack full width with the
+// primary on top (same order as .form-actions).
+.test-booking__footer {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.test-booking__footer-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+
+  &--main {
+    margin-left: auto;
+  }
+}
+
+@include mobile {
+  .test-booking__footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .test-booking__footer-group {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    &--main {
+      margin-left: 0;
+    }
+
+    pf-button,
+    pf-button ::ng-deep .pf-button {
+      width: 100%;
+    }
+  }
+}

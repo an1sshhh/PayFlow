@@ -1,0 +1,165 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Summary card and section tabs on the left, the active section on the right.
+.profile {
+  display: grid;
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  gap: var(--spacing-lg);
+  align-items: start;
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--spacing-md);
+  }
+}
+
+.profile__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+.profile__content {
+  min-width: 0;
+}
+
+.profile__identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--spacing-12);
+  margin-bottom: var(--spacing-20);
+  text-align: center;
+}
+
+.profile__avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--color_primary);
+  color: var(--font_color_inverse);
+  font-size: var(--font_size_20);
+  font-weight: var(--font_weight_700);
+  letter-spacing: 0.02em;
+}
+
+.profile__avatar--image {
+  border: 1px solid var(--card_border_color);
+  background: var(--color_neutral_background);
+  object-fit: cover;
+}
+
+.profile__name {
+  margin: 0;
+  max-width: 100%;
+  color: var(--font_color_title);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: var(--line_height_tight);
+  overflow-wrap: anywhere;
+}
+
+// Label above value, like pf-list-view: easier to scan than "Label: value" runs.
+.profile__meta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-12);
+  margin: 0 0 var(--spacing-20);
+  padding-top: var(--spacing-md);
+  border-top: 1px solid var(--divider_color);
+}
+
+.profile__meta-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+
+  dt {
+    @include label-text;
+
+    color: var(--font_color_muted);
+  }
+
+  dd {
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    color: var(--font_color_title);
+    font-size: var(--font_size_14);
+    line-height: var(--line_height_base);
+  }
+}
+
+.profile__meta-value {
+  overflow-wrap: anywhere;
+  @include tabular;
+}
+
+.profile__merchant-id {
+  @include mono-id;
+
+  display: block;
+  color: var(--font_color_muted);
+}
+
+// A section: header, then its forms 24px apart.
+.profile__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+.profile__panel-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.profile__panel-title {
+  margin: 0;
+  color: var(--font_color_title);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: 1.35;
+}
+
+.profile__panel-subtitle {
+  margin: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+}
+
+.profile__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  max-width: 640px;
+}
+
+.profile__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--spacing-md);
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.profile__field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+}

@@ -1,0 +1,42 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.bin-table {
+  position: relative;
+}
+
+.bin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+// Space between the Manual / Bulk upload tabs and the panel under them.
+pf-tabs + .bin-form,
+pf-tabs + app-bulk-bin-upload {
+  padding-top: var(--spacing-lg);
+}
+
+.bin-form__merchant {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--font_size_14);
+}
+
+.bin-form__merchant-label {
+  font-size: var(--font_size_12);
+  font-weight: var(--font_weight_600);
+  line-height: 1.4;
+  color: var(--font_color_tertiary);
+}
+
+@include mobile {
+  pf-tabs + .bin-form,
+  pf-tabs + app-bulk-bin-upload {
+    padding-top: var(--spacing-md);
+  }
+}

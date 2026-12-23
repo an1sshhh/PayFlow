@@ -1,0 +1,127 @@
+<pf-card title="Chargeback" icon="alert-triangle">
+  @if (view(); as cb) {
+    <pf-badge card-actions [tone]="cb.tone" [label]="cb.statusLabel"></pf-badge>
+  }
+  @if (loading() && !chargeback()) {
+    <pf-spinner [block]="true" label="Loading chargeback"></pf-spinner>
+  } @else if (loadError(); as error) {
+    <pf-empty-state icon="alert-triangle" [compact]="true" [title]="error">
+      <pf-button
+        label="Retry"
+        icon="refresh"
+        size="sm"
+        variant="outline"
+        (clicked)="reload()"
+      ></pf-button>
+    </pf-empty-state>
+  } @else if (view(); as cb) {
+    <dl class="chargeback-fields">
+      <div class="chargeback-field">
+        <dt>Amount</dt>
+        <dd class="tabular-nums text-strong">{{ cb.amountText }}</dd>
+      </div>
+      <div class="chargeback-field">
+        <dt>Reason</dt>
+        <dd>{{ cb.reason }}</dd>
+      </div>
+      <div class="chargeback-field">
+        <dt>Raised on</dt>
+        <dd class="tabular-nums">{{ cb.createdAtText }}</dd>
+      </div>
+      @if (cb.status !== 'OPEN') {
+        <div class="chargeback-field">
+          <dt>Resolved on</dt>
+          <dd class="tabular-nums">{{ cb.resolvedAtText }}</dd>
+        </div>
+        <div class="chargeback-field">
+          <dt>Resolution</dt>
+          <dd>{{ cb.resolutionNote || '-' }}</dd>
+        </div>
+      }
+    </dl>
+    @if (cb.status === 'OPEN' && canEdit()) {
+      <form class="chargeback" [formGroup]="resolveForm" (ngSubmit)="resolve()">
+        <h4 class="chargeback__heading">Resolve the chargeback</h4>
+        <div class="chargeback__grid">
+          <pf-select
+            formControlName="status"
+            label="Outcome"
+            placeholder="Select outcome"
+            [required]="true"
+            [options]="outcomeOptions"
+            [errorMessages]="outcomeErrors"
+          ></pf-select>
+          <pf-text-area
+            formControlName="resolutionNote"
+            label="Resolution note"
+            placeholder="What decided the case?"
+            [required]="true"
+            [rows]="3"
+            [maxLength]="noteMax"
+            [showCount]="true"
+            [errorMessages]="noteErrors"
+          ></pf-text-area>
+        </div>
+        <div class="chargeback__actions">
+          <pf-button
+            type="submit"
+            label="Resolve"
+            icon="check"
+            [fullWidth]="true"
+            [loading]="saving()"
+          ></pf-button>
+        </div>
+      </form>
+    }
+  } @else if (!eligible()) {
+    <pf-empty-state
+      icon="info"
+      [compact]="true"
+      title="No chargeback"
+      description="A chargeback can be raised while captured money remains (captured minus refunded)."
+    ></pf-empty-state>
+  } @else if (!canEdit()) {
+    <pf-empty-state
+      icon="check-circle"
+      [compact]="true"
+      title="No chargeback raised"
+      description="Chargebacks raised on this payment appear here."
+    ></pf-empty-state>
+  } @else {
+    <form class="chargeback" [formGroup]="raiseForm" (ngSubmit)="raise()">
+      <p class="chargeback__hint">
+        Records the dispute for follow-up. It does not move money or change the payment's status.
+      </p>
+      <div class="chargeback__grid">
+        <pf-input
+          formControlName="amount"
+          label="Disputed amount"
+          inputmode="decimal"
+          placeholder="0.00"
+          [hint]="'Leave empty to dispute the full ' + availableText() + '.'"
+          [prefixText]="payment().currency"
+          [errorMessages]="amountErrors()"
+        ></pf-input>
+        <pf-text-area
+          formControlName="reason"
+          label="Reason"
+          placeholder="Enter chargeback reason"
+          [required]="true"
+          [rows]="4"
+          [maxLength]="noteMax"
+          [showCount]="true"
+          [errorMessages]="noteErrors"
+        ></pf-text-area>
+      </div>
+      <div class="chargeback__actions">
+        <pf-button
+          type="submit"
+          label="Raise chargeback"
+          icon="check"
+          [fullWidth]="true"
+          [loading]="saving()"
+        ></pf-button>
+      </div>
+    </form>
+  }
+</pf-card>

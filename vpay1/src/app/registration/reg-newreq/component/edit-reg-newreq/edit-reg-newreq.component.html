@@ -1,0 +1,37 @@
+<div class="reg-details">
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+  @if (loading()) {
+    <pf-spinner size="md" label="Loading registration details" [block]="true"></pf-spinner>
+  } @else if (shown(); as registration) {
+    <pf-tabs [tabs]="tabs" [(activeTab)]="activeTab" ariaLabel="Registration details"></pf-tabs>
+    <div class="reg-tab-panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + activeTab()">
+      @switch (activeTab()) {
+        @case ('profile') {
+          <app-profile [registrationData]="registration"></app-profile>
+        }
+        @case ('documents') {
+          <app-documents-verification [registrationData]="registration"></app-documents-verification>
+        }
+        @case ('bank') {
+          <app-bank-account [registrationData]="registration"></app-bank-account>
+        }
+        @case ('gst') {
+          <app-gst-details [registrationData]="registration"></app-gst-details>
+        }
+        @case ('about') {
+          <app-about-company [registrationData]="registration"></app-about-company>
+        }
+        @case ('contacts') {
+          <app-contact-details [registrationData]="registration"></app-contact-details>
+        }
+      }
+    </div>
+  } @else if (!apiPending()) {
+    <pf-empty-state icon="merchant" title="Registration details are not available" [compact]="true"></pf-empty-state>
+  }
+  <div class="form-actions">
+    <pf-button label="Close" variant="ghost" (clicked)="cancel()"></pf-button>
+  </div>
+</div>

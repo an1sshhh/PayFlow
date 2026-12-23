@@ -1,0 +1,113 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Embedded in the modal: own spacing. As a page, .page-container sets the gaps.
+.rule-editor:not(.page-container) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.rule-editor {
+  &__loading {
+    display: flex;
+    justify-content: center;
+    padding: var(--spacing-xl) var(--spacing-md);
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+  }
+
+  // Conditions and target: sub-sections divided by a rule instead of nested cards.
+  &__section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding-top: var(--spacing-lg);
+    border-top: 1px solid var(--divider_color);
+  }
+
+  &__section-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+
+    .section-title {
+      margin: 0;
+    }
+  }
+
+  &__section-text {
+    margin: 0;
+    color: var(--font_color_muted);
+    font-size: var(--font_size_13);
+  }
+
+  &__gateway {
+    max-width: 480px;
+  }
+}
+
+.conditions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__empty {
+    margin: 0;
+    color: var(--font_color_muted);
+    font-size: var(--font_size_13);
+  }
+
+  &__error {
+    margin: 0;
+    color: var(--color_warning_dark);
+    font-size: var(--font_size_13);
+  }
+
+  &__add {
+    display: flex;
+  }
+}
+
+// Field | values | remove. The remove button is a full-height (36px) icon button that drops one
+// label line plus the label gap; button and controls share --control_height, so no fudge offset.
+.condition {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(200px, 2fr) auto;
+  align-items: start;
+  gap: var(--spacing-md);
+
+  &__remove {
+    margin-top: calc(var(--font_size_12) * var(--line_height_snug) + var(--spacing-6));
+  }
+}
+
+@include mobile {
+  .rule-editor__gateway {
+    max-width: none;
+  }
+
+  .condition {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--spacing-sm);
+    padding-bottom: var(--spacing-md);
+    border-bottom: 1px solid var(--divider_color);
+
+    &__field,
+    &__value {
+      grid-column: 1 / 2;
+    }
+
+    &__remove {
+      grid-column: 2 / 3;
+      grid-row: 1 / 2;
+    }
+  }
+}

@@ -1,0 +1,11 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+@include mobile {
+  :host {
+    min-width: 0;
+  }
+}

@@ -1,0 +1,61 @@
+<div class="page-container">
+  <pf-page-header title="KYC configuration" subtitle="Documents a merchant uploads, per business type">
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh"
+      title="Refresh"
+      [loading]="loading()"
+      (clicked)="loadRules()"
+    ></pf-button>
+    @if (canEdit()) {
+      <pf-button page-actions label="Add rule" icon="plus" (clicked)="addRule()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <pf-table
+    caption="KYC rules"
+    rowKey="id"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [pageSizeOptions]="pageSizeOptions"
+    emptyMessage="No KYC rules yet"
+    [emptyDescription]="canEdit() ? 'Add a rule to choose the documents a business type uploads.' : 'KYC rules appear here once added.'"
+    emptyIcon="file-text"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal [(open)]="modalOpen" [title]="modalTitle()" size="large" [busy]="ruleSaving()" (closed)="closeModal()">
+  @if (modalOpen()) {
+    <app-add-kyc-config
+      [ruleId]="editId()"
+      [canEdit]="canEdit()"
+      [businessTypes]="businessTypes()"
+      [businessTypesLoading]="businessTypesLoading()"
+      (saved)="onSaved($event)"
+      (cancelled)="closeModal()"
+    ></app-add-kyc-config>
+  }
+  <div pfModalFooter>
+    <pf-button [label]="canEdit() ? 'Cancel' : 'Close'" variant="ghost" [disabled]="ruleSaving()" (clicked)="closeModal()"></pf-button>
+    @if (canEdit()) {
+      <pf-button
+        label="Save"
+        type="submit"
+        [form]="ruleFormId"
+        [loading]="ruleSaving()"
+        [disabled]="ruleLoading()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

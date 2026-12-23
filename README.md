@@ -6,9 +6,10 @@ movement of money in a double-entry ledger, notifies the merchant through signed
 settles and reconciles with each gateway afterwards.
 
 PayFlow ships **one real acquirer: Razorpay, in TEST mode** (`razorpay`). Card / UPI entry happens
-in Razorpay Checkout in the customer's browser, on PayFlow's hosted checkout page. The keys live in
-`payflow_api/.env` only (supplied by the owner); without them the API still runs and reports
-Razorpay as "not configured". Further acquirers are onboarded by the owner - see
+in Razorpay Checkout in the customer's browser, on PayFlow's hosted checkout page. Every merchant
+pays through its own Razorpay account: its keys are entered on the merchant's PAY-IN acquirer in
+the panel (stored encrypted); keys in `payflow_api/.env` are optional and never used for payments.
+Further acquirers are onboarded by the owner - see
 [`docs/ACQUIRERS.md`](docs/ACQUIRERS.md) (the Razorpay client is the worked example). Simulated
 gateways exist only as a **test fixture** (`payflow_api/tests/fixtures/simulatedGateway`) for the
 routing, fallback and circuit-breaker tests; the application cannot register them.
@@ -72,7 +73,7 @@ The module triplet is the same as in your backend:
   and never sees `req` / `res`.
 
 Mounts: `/api/v1` merchant server API (API key), `/core` panel API (JWT + role check),
-`/webhooks` inbound gateway callbacks (`/webhooks/razorpay`), `/checkout` hosted checkout pages
+`/webhooks` inbound gateway callbacks (`/webhooks/razorpay/:merchantId`), `/checkout` hosted checkout pages
 (signed short-lived link), `/health` and `/docs`.
 
 Modules: `auth`, `user`, `merchant`, `apiKey`, `activityLog`, `gateway` (health monitor, circuit
@@ -131,8 +132,8 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
    v                                                |
  ROUTING ENGINE                                     |
    rule match (amount / method / currency / network)|
-   -> strategy: SUCCESS_RATE | LOWEST_COST |        |
-                PRIORITY | WEIGHTED                 |
+   -> manual order: rule's preferred gateways,      |
+      then the merchant's acquirer priority         |
    -> eligibility: enabled, method, currency,       |
       limits, health, circuit breaker               |
    -> ranked candidates = fallback order            |
@@ -161,7 +162,8 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
 
  Customer browser -> GET /checkout/:id -> Razorpay Checkout -> POST /checkout/:id/complete
    (signature checked, payment read back from Razorpay) -> same transaction path
- Razorpay webhooks -> POST /webhooks/razorpay (X-Razorpay-Signature, X-Razorpay-Event-Id) -> same path
+ Razorpay webhooks -> POST /webhooks/razorpay/:merchantId (X-Razorpay-Signature with that merchant's
+   webhook secret, X-Razorpay-Event-Id) -> same path
 ```
 
 ---
@@ -230,7 +232,7 @@ npm run start:dev             # nodemon, http://localhost:4000   (or: npm start)
 npm run lint                  # ESLint + Prettier rules
 npm test                      # Jest + Supertest against the local MongoDB
 npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchant API (server running,
-                              # keys set) and prints checkout links; it never pays them
+                              # the merchant's Razorpay keys set) and prints checkout links; never pays
 ```
 
 - `npm run seed` without `--reset` only adds what is missing. With `--reset`, or when the payment
@@ -272,31 +274,40 @@ These are development credentials only; the seed refuses to run with `NODE_ENV=p
 
 ### Razorpay (test mode): put in your keys and run a real test payment
 
-**Put the test keys in `payflow_api/.env`** (the only place they live; never commit, paste or log
-them - `.env.example` keeps them empty):
+**Put the test keys on the merchant's Razorpay acquirer.** Every merchant pays through its own
+Razorpay account; nothing uses keys from `.env` for a payment. Never commit, paste or log keys.
 
 1. In the Razorpay Dashboard switch to **Test Mode** and generate API keys.
-2. Edit `payflow_api/.env` and set:
-   `RAZORPAY_KEY_ID=rzp_test_...`, `RAZORPAY_KEY_SECRET=...`, `RAZORPAY_MODE=test`.
-   Live keys (`rzp_live_...`) are refused unless `RAZORPAY_ALLOW_LIVE=true` is set on purpose.
-3. Optional, for webhooks (Dashboard > Webhooks, Test Mode): URL `<PUBLIC_BASE_URL>/webhooks/razorpay`,
-   a secret you also put in `RAZORPAY_WEBHOOK_SECRET`, events `payment.authorized`,
-   `payment.captured`, `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`.
-   Razorpay must be able to reach the URL (use a tunnel in development). Without webhooks a
-   checkout payment still completes: the page's completion reads the payment back from Razorpay,
-   and pending refunds are polled.
-4. `PUBLIC_BASE_URL` = the address the customer's browser reaches the API on (default `APP_URL`,
-   `http://localhost:4000`); checkout links are built from it.
-5. Restart the API (`npm run start:dev`). `GET http://localhost:4000/health` must show
-   `checks.gateways.razorpay.status: "configured"` and `mode: "test"`; the panel's Gateway
-   Configuration page shows "Configured".
+2. In the panel open the merchant (Merchants > edit > ACQUIRERS > PAY-IN), add or edit its
+   Razorpay entry and enter the Key ID (`rzp_test_...`), Key Secret and a Webhook Secret, then
+   Save. PayFlow checks the keys with one authenticated read at Razorpay before it stores them
+   (encrypted); live keys (`rzp_live_...`) are refused unless `RAZORPAY_ALLOW_LIVE=true` and
+   `RAZORPAY_MODE=test` stays as it is.
+3. Optional, for webhooks (Dashboard > Webhooks, Test Mode): the URL is the entry's **Webhook URL**
+   shown on the PAY-IN row (copy button) - `<PUBLIC_BASE_URL>/webhooks/razorpay/<merchantId>` -
+   with the same webhook secret, events `payment.authorized`, `payment.captured`,
+   `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`. Razorpay must be able to
+   reach the URL (use a tunnel in development). Without webhooks a checkout payment still
+   completes: the page's completion reads the payment back from Razorpay, and pending refunds are
+   polled.
+4. `PUBLIC_BASE_URL` = the address the customer's browser (and Razorpay) reaches the API on
+   (default `APP_URL`, `http://localhost:4000`); checkout links and webhook URLs are built from it.
+5. `GET http://localhost:4000/health` shows `checks.gateways.razorpay.status: "merchant credentials"`
+   and `mode: "test"`.
+
+`.env` keys are optional: with `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (and
+`RAZORPAY_WEBHOOK_SECRET`) set, `npm run seed` stores them as the demo merchant's Razorpay entry
+(otherwise the built-in mock's throwaway keys), the gateway health probe uses them, and the
+platform webhook URL `POST /webhooks/razorpay` exists (it answers 404 otherwise).
 
 **Run a real test-mode payment through the hosted checkout:**
 
 1. Create a payment - either in the panel (Transactions > New test payment) or with the API key
    (the `curl` in section 6). The answer is `201` with `status: "PENDING"`,
    `gatewayRef: "order_..."` (a real Razorpay test order) and `nextAction.url`.
-2. Open `nextAction.url` in a browser within 15 minutes (`CHECKOUT_TOKEN_TTL_SEC`); the panel's
+2. Open `nextAction.url` in a browser before `nextAction.expiresAt`: 15 minutes by default
+   (`CHECKOUT_TOKEN_TTL_SEC`), or the Session Timeout of the merchant's acquirer entry, counted from
+   the payment's creation. The panel's
    "Open checkout page" button does the same. Razorpay Checkout opens on PayFlow's page.
 3. Pay with one of the test cards or test UPI ids from Razorpay's test-mode documentation (choose
    success or failure there). No real money moves in test mode.
@@ -308,8 +319,10 @@ them - `.env.example` keeps them empty):
    payment's page in the panel, which keeps polling while it is pending), the Razorpay Dashboard (Test Mode > Transactions) shows the same payment, and a refund
    (`POST /api/v1/payments/<id>/refunds`) creates a real test-mode refund at Razorpay.
 
-Without keys: the API boots, `/health` says `"not configured"`, routing rejects the gateway
-(`GATEWAY_NOT_CONFIGURED`), and `POST /api/v1/payments` answers `503 GATEWAY_NOT_CONFIGURED`.
+A merchant without a usable Razorpay entry (none, disabled, not verified): routing rejects
+Razorpay for that merchant (`NO_MERCHANT_ACQUIRER`, the payment is created `FAILED`), its checkout
+pages answer `503 GATEWAY_NOT_CONFIGURED`, refunds `503 GATEWAY_UNAVAILABLE`, and polls leave its
+pending payments `PENDING` - another merchant's keys are never used.
 
 ---
 
@@ -336,7 +349,7 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
 - The response is the payment (`201`) with `routing` (strategy, rule, ranked candidates, rejected
   gateways). With Razorpay it is `status: "PENDING"`, `gatewayRef: "order_..."` and
   `nextAction: { "type": "redirect", "url": "<PUBLIC_BASE_URL>/checkout/pay_...?token=...", "expiresAt": ... }`.
-  Send the customer to that URL (valid for `CHECKOUT_TOKEN_TTL_SEC`, 15 minutes): Razorpay Checkout
+  Send the customer to that URL (valid until `nextAction.expiresAt`: 15 minutes by default, `CHECKOUT_TOKEN_TTL_SEC`, or the acquirer entry's Session Timeout from payment creation): Razorpay Checkout
   opens, and in test mode a Razorpay test card or test UPI id completes it. PayFlow verifies
   Checkout's signature, reads the payment back from Razorpay, moves it to `AUTHORIZED` and, for
   `captureMode: "auto"`, captures it (`POST /payments/:id/capture` at Razorpay) - then redirects
@@ -455,8 +468,9 @@ and every delivery can be replayed from the panel.
 - **Settlement is on demand.** Settlements are generated by an admin (panel or
   `POST /core/settlements/generate`); there is no nightly schedule in the running server (the
   seed creates the daily history itself).
-- **SUCCESS_RATE routing with little traffic** concentrates on whichever gateway has the best
-  smoothed rate; the demo merchant therefore defaults to WEIGHTED (70/10/10/10).
+- **Routing is manual.** A matching rule forces, prefers or blocks acquirers; otherwise the
+  merchant's acquirer priority decides. Success rate, fee and latency are shown in the routing
+  simulator but never reorder the acquirers (`docs/CONTRACT.md` section 12.2).
 - **Currencies:** INR, USD and AED are accepted by the API; the Razorpay gateway row supports INR
   only (USD / AED payments find no gateway). There is no FX conversion, and dashboards and reports
   are per currency.

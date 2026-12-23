@@ -1,0 +1,22 @@
+@use 'mixins' as *;
+
+:host {
+  display: contents;
+}
+
+.webhook-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.webhook-form__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--spacing-sm);
+
+  @include mobile {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+}

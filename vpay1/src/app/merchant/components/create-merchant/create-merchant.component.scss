@@ -1,0 +1,61 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+// Tab bar, then the form card: the same rhythm as the edit page (16px between them).
+.create-merchant {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-lg);
+  }
+
+  &__intro {
+    margin: 0 0 var(--spacing-md);
+    font-size: var(--font_size_13);
+  }
+
+  &__footer {
+    padding-top: var(--spacing-md);
+    border-top: 1px solid var(--divider_color);
+  }
+}
+
+.password-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.password-tools {
+  display: flex;
+}
+
+.generated {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+  padding: var(--spacing-sm) var(--spacing-12);
+  background: var(--neutral_25);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_sm);
+
+  code {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+// The inactive tab panel stays mounted (its controls keep server errors) but is not shown.
+[hidden] {
+  display: none !important;
+}

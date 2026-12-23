@@ -1,0 +1,110 @@
+<div class="page-container">
+  <pf-page-header title="Routing pages" subtitle="Menu and page registry of the admin and merchant panels">
+    @if (canEdit()) {
+      <pf-button page-actions label="Add routing page" icon="plus" (clicked)="addNew()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-select
+      formControlName="panel"
+      label="Panel"
+      placeholder="All panels"
+      [options]="panelOptions"
+    ></pf-select>
+    <pf-search-bar
+      class="filter-grow"
+      formControlName="label"
+      label="Label"
+      placeholder="Search by label"
+      (search)="search()"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="reset()"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="Routing pages"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="rows().length ? pagination() : null"
+    emptyMessage="No routing pages found"
+    [emptyDescription]="filtersActive() ? 'Try another label or clear the filters.' : canEdit() ? 'Use Add routing page to create the first one.' : 'Routing pages appear here once added.'"
+    emptyIcon="inbox"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<pf-modal
+  [(open)]="modalOpen"
+  [title]="modalTitle()"
+  size="large"
+  [busy]="saving()"
+  (closed)="onModalClosed()"
+>
+  @if (recordLoading()) {
+    <pf-spinner size="md" label="Loading routing page" [block]="true"></pf-spinner>
+  } @else {
+    <form id="routing-page-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
+      <pf-select
+        formControlName="panel"
+        label="Panel"
+        placeholder="Select panel"
+        [options]="panelOptions"
+      ></pf-select>
+      <pf-select
+        formControlName="parentId"
+        label="Parent page"
+        [placeholder]="noParentLabel"
+        [options]="parentOptions()"
+      ></pf-select>
+      <pf-input formControlName="label" label="Label" placeholder="e.g. Transactions"></pf-input>
+      <pf-input formControlName="route" label="Route" placeholder="e.g. /transactions" [monospace]="true"></pf-input>
+      <pf-input
+        formControlName="pageId"
+        label="Page ID"
+        placeholder="Generated from route or label if blank"
+        [monospace]="true"
+      ></pf-input>
+      <pf-input formControlName="order" type="number" label="Order" placeholder="0" [step]="1"></pf-input>
+      <pf-multi-select
+        formControlName="access"
+        label="Permissions"
+        placeholder="Select permissions"
+        [options]="permissionOptions()"
+      ></pf-multi-select>
+      <pf-input formControlName="icon" label="Icon (parent groups)" placeholder="Optional"></pf-input>
+      <pf-input formControlName="svg" label="SVG (leaf icon)" placeholder="Optional"></pf-input>
+      <pf-select formControlName="status" label="Status" placeholder="Select status" [options]="statusOptions"></pf-select>
+
+      <p class="form-grid-full text-muted routing-hint">
+        Leave <strong>Parent page</strong> blank for a top-level group/menu. Permissions (View, Edit,
+        Approve …) are used by the role management permission picker; the Merchant access picker uses
+        only Label &amp; Route. <strong>Page ID</strong> is the access key granted to users — for an
+        existing app page it must exactly match that page's menu id (e.g. <code>payin_dashboard</code>),
+        not a slug. Leave blank only for brand-new pages.
+      </p>
+    </form>
+  }
+
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="closeModal()"></pf-button>
+    @if (canEdit()) {
+      <pf-button
+        label="Save"
+        type="submit"
+        form="routing-page-form"
+        [loading]="saving()"
+        [disabled]="recordLoading()"
+      ></pf-button>
+    }
+  </div>
+</pf-modal>

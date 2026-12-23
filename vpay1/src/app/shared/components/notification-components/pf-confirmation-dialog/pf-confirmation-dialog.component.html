@@ -1,0 +1,39 @@
+@if (open()) {
+  <div class="pf-dialog" (keydown)="onKeydown($event)">
+    <div class="pf-dialog__backdrop" aria-hidden="true" (click)="cancel()"></div>
+    <div
+      #dialog
+      class="pf-dialog__panel"
+      role="alertdialog"
+      aria-modal="true"
+      [attr.aria-labelledby]="titleId"
+      [attr.aria-describedby]="message() ? messageId : null"
+      tabindex="-1"
+    >
+      <span class="pf-dialog__icon pf-dialog__icon--{{ tone() }}" aria-hidden="true">
+        <pf-icon [name]="icon()" [size]="20"></pf-icon>
+      </span>
+      <div class="pf-dialog__content">
+        <h2 class="pf-dialog__title" [id]="titleId">{{ title() }}</h2>
+        @if (message()) {
+          <p class="pf-dialog__message" [id]="messageId">{{ message() }}</p>
+        }
+        <ng-content></ng-content>
+      </div>
+      <div class="pf-dialog__actions">
+        <pf-button
+          [label]="cancelLabel()"
+          variant="ghost"
+          [disabled]="busy()"
+          (clicked)="cancel()"
+        ></pf-button>
+        <pf-button
+          [label]="confirmLabel()"
+          [variant]="tone() === 'warning' ? 'warning' : 'primary'"
+          [loading]="busy()"
+          (clicked)="confirm()"
+        ></pf-button>
+      </div>
+    </div>
+  </div>
+}

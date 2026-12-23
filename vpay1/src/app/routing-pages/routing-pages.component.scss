@@ -1,0 +1,17 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.routing-hint {
+  margin: 0;
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+
+  code {
+    font-family: var(--font_family_mono);
+    font-size: var(--font_size_12);
+    overflow-wrap: anywhere;
+  }
+}

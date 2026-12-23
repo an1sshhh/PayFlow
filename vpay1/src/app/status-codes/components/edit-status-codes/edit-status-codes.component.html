@@ -1,0 +1,40 @@
+<div class="edit-status-codes">
+  @if (loading()) {
+    <pf-spinner [block]="true" label="Loading status code"></pf-spinner>
+  } @else {
+    <form [id]="formId" class="edit-status-codes__fields" [formGroup]="form" (ngSubmit)="submit()">
+      <pf-input
+        formControlName="code"
+        label="Code"
+        [maxLength]="maxLengths.code"
+        [monospace]="true"
+        hint="Saved in upper case"
+        [errorMessages]="codeMessages"
+      ></pf-input>
+      <pf-input
+        formControlName="description"
+        label="Description"
+        [maxLength]="maxLengths.description"
+        [errorMessages]="textMessages"
+      ></pf-input>
+      <pf-input
+        formControlName="abbreviation"
+        label="Abbreviation"
+        [maxLength]="maxLengths.abbreviation"
+        [errorMessages]="textMessages"
+      ></pf-input>
+      <pf-input
+        formControlName="message"
+        label="Message"
+        [maxLength]="maxLengths.message"
+        [errorMessages]="textMessages"
+      ></pf-input>
+      <pf-select
+        formControlName="active"
+        label="Status"
+        placeholder="Select status"
+        [options]="statusOptions"
+      ></pf-select>
+    </form>
+  }
+</div>

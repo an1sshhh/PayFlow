@@ -1,0 +1,31 @@
+<div class="page-container">
+  <pf-page-header title="Scheduler configuration" subtitle="Runs of the scheduler, newest first">
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh"
+      title="Refresh"
+      [loading]="loading()"
+      (clicked)="load()"
+    ></pf-button>
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <pf-table
+    caption="Scheduler runs"
+    rowKey="_id"
+    [columns]="columns"
+    [data]="rows()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [pageSizeOptions]="pageSizeOptions"
+    emptyMessage="No scheduler runs yet"
+    emptyDescription="Runs appear here once the scheduler has run."
+    emptyIcon="clock"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>

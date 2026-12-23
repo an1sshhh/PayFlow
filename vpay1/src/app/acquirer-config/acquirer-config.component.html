@@ -1,0 +1,75 @@
+<div class="page-container">
+  <pf-page-header title="Acquirer configuration" subtitle="Acquirers, their services, TDR, limits and live performance">
+    <pf-button page-actions icon="refresh" variant="ghost" ariaLabel="Refresh" [loading]="loading()" (clicked)="load()"></pf-button>
+    @if (canEdit()) {
+      <pf-button page-actions label="Create acquirer" icon="plus" (clicked)="openCreate()"></pf-button>
+    }
+  </pf-page-header>
+
+  <pf-notification-banner
+    tone="info"
+    icon="info"
+    [message]="'Acquirers are onboarded in code. See ' + onboardingDoc + '.'"
+  ></pf-notification-banner>
+
+  @if (loadError()) {
+    <pf-notification-banner tone="warning" title="Acquirers could not be loaded" [message]="loadError()!">
+      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  @if (typesPending()) {
+    <pf-api-pending-banner message="The Type column, Pay-Out acquirers and the Inactive status are ready, but the PayFlow API does not serve them yet." />
+  }
+
+  <form class="filters-section" [formGroup]="filters">
+    <pf-search-bar formControlName="code" label="Code" placeholder="Search by code" ariaLabel="Search by code"></pf-search-bar>
+    <pf-search-bar formControlName="name" label="Name" placeholder="Search by name" ariaLabel="Search by name"></pf-search-bar>
+    <pf-select formControlName="status" label="Status" placeholder="All statuses" [options]="statusOptions"></pf-select>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </form>
+
+  @if (loading() && !gateways().length) {
+    <pf-spinner [block]="true" label="Loading acquirers"></pf-spinner>
+  } @else {
+    <pf-table
+      caption="Acquirers"
+      [columns]="columns()"
+      [data]="rows()"
+      [actions]="actions()"
+      [loading]="loading()"
+      [pagination]="pagination()"
+      [pageSizeOptions]="[10]"
+      [rowClickable]="true"
+      emptyMessage="No acquirers found"
+      [emptyDescription]="emptyHint()"
+      emptyIcon="gateway"
+      (rowSelected)="open($event)"
+      (actionClicked)="onAction($event)"
+      (pageChange)="onPage($event)"
+    ></pf-table>
+  }
+</div>
+
+<pf-modal
+  [(open)]="modalOpen"
+  [title]="modalTitle()"
+  size="large"
+  [busy]="modalBusy()"
+  (closed)="onModalClosed()"
+>
+  @if (modalOpen() && selected(); as gateway) {
+    <app-edit-acquirer
+      [gateway]="gateway"
+      [mode]="modalMode()"
+      [canWrite]="canEdit()"
+      [canViewPerformance]="canViewPerformance()"
+      (saved)="onSaved($event)"
+      (created)="onCreated()"
+      (changed)="onChanged($event)"
+      (busy)="modalBusy.set($event)"
+    ></app-edit-acquirer>
+  }
+</pf-modal>

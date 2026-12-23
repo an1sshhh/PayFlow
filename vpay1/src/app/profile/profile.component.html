@@ -1,0 +1,188 @@
+<div class="profile">
+  <div class="profile__side">
+    <pf-card class="profile__summary" padding="lg">
+      <div class="profile__identity">
+        @if (avatar(); as src) {
+          <img class="profile__avatar profile__avatar--image" [src]="src" alt="" />
+        } @else {
+          <span class="profile__avatar" aria-hidden="true">{{ initials() }}</span>
+        }
+        <h3 class="profile__name">{{ user()?.name }}</h3>
+      </div>
+
+      <dl class="profile__meta">
+        <div class="profile__meta-row">
+          <dt>Email</dt>
+          <dd class="profile__meta-value">{{ user()?.email }}</dd>
+        </div>
+        <div class="profile__meta-row">
+          <dt>Role</dt>
+          <dd>
+            @if (userService.role(); as role) {
+              <pf-badge [status]="role" domain="role" [label]="roleLabel()" size="sm"></pf-badge>
+            }
+          </dd>
+        </div>
+        @if (isMerchantUser() && merchant(); as current) {
+          <div class="profile__meta-row">
+            <dt>Merchant</dt>
+            <dd class="profile__meta-value">
+              {{ current.name }}
+              <span class="profile__merchant-id mono">{{ current.id }}</span>
+            </dd>
+          </div>
+        }
+        <div class="profile__meta-row">
+          <dt>Last login</dt>
+          <dd class="profile__meta-value">{{ lastLogin() }}</dd>
+        </div>
+      </dl>
+
+      <pf-button
+        class="profile__signout"
+        label="Sign out"
+        variant="secondary"
+        [fullWidth]="true"
+        icon="log-out"
+        [loading]="signingOut()"
+        (clicked)="logout()"
+      ></pf-button>
+    </pf-card>
+
+    <pf-tabs
+      [tabs]="tabs"
+      [(activeTab)]="activeTab"
+      orientation="vertical"
+      ariaLabel="Profile sections"
+    ></pf-tabs>
+  </div>
+
+  <pf-card class="profile__content" padding="lg">
+    @switch (activeTab()) {
+      @case ('account') {
+        <app-account-information></app-account-information>
+      }
+      @case ('password') {
+        <section class="profile__panel" role="tabpanel" aria-labelledby="pf-tab-password">
+          <header class="profile__panel-header">
+            <h3 class="profile__panel-title">Change password</h3>
+            <p class="profile__panel-subtitle">You are signed out after the change and sign in again with the new password.</p>
+          </header>
+
+          <form
+            id="profile-password-form"
+            class="profile__form"
+            [formGroup]="passwordForm"
+            (ngSubmit)="savePassword()"
+            novalidate
+          >
+            <pf-input
+              formControlName="currentPassword"
+              label="Current password"
+              type="password"
+              placeholder="Current password"
+              autocomplete="current-password"
+              [maxLength]="200"
+              (copy)="blockClipboard($event)"
+              (cut)="blockClipboard($event)"
+              (paste)="blockClipboard($event)"
+            ></pf-input>
+
+            <div class="profile__field">
+              <pf-input
+                formControlName="newPassword"
+                label="New password"
+                type="password"
+                placeholder="New password"
+                autocomplete="new-password"
+                [maxLength]="72"
+                [hint]="passwordHint"
+                [errorMessages]="newPasswordMessages"
+                (copy)="blockClipboard($event)"
+                (cut)="blockClipboard($event)"
+                (paste)="blockClipboard($event)"
+              ></pf-input>
+              <app-password-strength [password]="newPassword()"></app-password-strength>
+            </div>
+
+            <pf-input
+              formControlName="confirmPassword"
+              label="Confirm password"
+              type="password"
+              placeholder="Confirm password"
+              autocomplete="new-password"
+              [maxLength]="72"
+              [errorMessages]="confirmPasswordMessages"
+              (copy)="blockClipboard($event)"
+              (cut)="blockClipboard($event)"
+              (paste)="blockClipboard($event)"
+            ></pf-input>
+
+            <div class="form-actions profile__actions">
+              <pf-button
+                label="Change password"
+                type="submit"
+                [loading]="savingPassword()"
+                [disabled]="passwordChanged()"
+              ></pf-button>
+            </div>
+          </form>
+        </section>
+      }
+      @default {
+        <section class="profile__panel" role="tabpanel" aria-labelledby="pf-tab-personal">
+          <header class="profile__panel-header">
+            <h3 class="profile__panel-title">Personal information</h3>
+            <p class="profile__panel-subtitle">Update your personal information</p>
+          </header>
+
+          <form
+            id="profile-personal-form"
+            class="profile__form"
+            [formGroup]="personalForm"
+            (ngSubmit)="savePersonal()"
+            novalidate
+          >
+            <div class="profile__grid">
+              <pf-input
+                formControlName="firstName"
+                label="First name"
+                autocomplete="given-name"
+                [maxLength]="59"
+                [errorMessages]="firstNameMessages"
+                [hint]="isSuperAdmin() ? '' : 'Only a super admin can change the name.'"
+              ></pf-input>
+              <pf-input
+                formControlName="lastName"
+                label="Last name"
+                autocomplete="family-name"
+                [maxLength]="60"
+                [errorMessages]="lastNameMessages"
+              ></pf-input>
+              <pf-input formControlName="email" label="Email" type="email"></pf-input>
+              <pf-input formControlName="role" label="Role"></pf-input>
+              @if (isMerchantUser()) {
+                <pf-input formControlName="merchant" label="Merchant"></pf-input>
+              }
+            </div>
+
+            @if (isSuperAdmin()) {
+              <div class="form-actions profile__actions">
+                <pf-button
+                  label="Save changes"
+                  type="submit"
+                  [loading]="savingPersonal()"
+                ></pf-button>
+              </div>
+            }
+          </form>
+
+          <app-customer-info
+            [autoLoad]="loadDetails()"
+            (avatarChange)="avatar.set($event)"
+          ></app-customer-info>
+        </section>
+      }
+    }
+  </pf-card>
+</div>

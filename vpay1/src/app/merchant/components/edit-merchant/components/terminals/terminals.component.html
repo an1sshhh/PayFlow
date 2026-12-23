@@ -1,0 +1,79 @@
+@if (apiPending()) {
+  <pf-api-pending-banner />
+}
+
+<pf-card title="Terminals" subtitle="Each terminal (TID) has its own API key, website and logo." icon="settings">
+  @if (!readOnly()) {
+    <pf-button card-actions label="Add terminal" icon="plus" size="sm" (clicked)="openCreate()"></pf-button>
+  }
+  <pf-table
+    caption="Terminals"
+    rowKey="id"
+    [columns]="columns"
+    [data]="rows()"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    emptyMessage="No terminals found"
+    [emptyDescription]="readOnly() ? '' : 'Select &quot;Add terminal&quot; to create one.'"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</pf-card>
+
+<pf-modal [(open)]="modalOpen" [title]="editingId() ? 'Edit terminal' : 'Add terminal'" size="medium" [busy]="saving()">
+  <form class="terminals__form form-grid" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <pf-input
+      formControlName="name"
+      label="Terminal name"
+      [maxLength]="nameMax"
+      [required]="true"
+      [errorMessages]="{
+        required: 'Terminal name is required.',
+        maxlength: 'Terminal name must not exceed 50 characters.',
+        pattern: 'Use letters, numbers, spaces, hyphens and underscores only.',
+      }"
+    ></pf-input>
+    <pf-input
+      formControlName="website"
+      label="Website"
+      placeholder="example.com"
+      hint="A bare domain is saved with https://."
+      [required]="true"
+      [error]="websiteError()"
+    ></pf-input>
+    @if (editingId()) {
+      <pf-input label="API key" [value]="currentApiKey()" [readonly]="true" [monospace]="true"></pf-input>
+    }
+    <pf-input
+      formControlName="color"
+      label="Colour"
+      placeholder="#RRGGBB"
+      [monospace]="true"
+      [errorMessages]="{ pattern: 'Enter a hex colour such as #RRGGBB.' }"
+    ></pf-input>
+    <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
+    <pf-input formControlName="narration" label="Narration" [maxLength]="100"></pf-input>
+    <pf-text-area class="form-grid-full" formControlName="description" label="Description" [maxLength]="500" [rows]="3"></pf-text-area>
+    <div class="form-grid-full terminals__logo">
+      <input #logoInput type="file" accept=".jpg,.jpeg,.png,.gif" hidden (change)="onLogo($event)" />
+      <pf-button
+        [label]="logoFile() || hadLogo() ? 'Change logo' : 'Upload logo'"
+        icon="upload"
+        variant="outline"
+        size="sm"
+        (clicked)="logoInput.click()"
+      ></pf-button>
+      <span class="terminals__file">
+        {{ logoFile()?.name ?? (hadLogo() ? 'A logo is uploaded' : 'JPEG, PNG or GIF, up to 2 MB') }}
+      </span>
+      @if (logoError()) {
+        <pf-validation-message class="form-grid-full" [message]="logoError()"></pf-validation-message>
+      }
+    </div>
+  </form>
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="modalOpen.set(false)"></pf-button>
+    <pf-button [label]="editingId() ? 'Update' : 'Create'" icon="check" [loading]="saving()" (clicked)="save()"></pf-button>
+  </div>
+</pf-modal>

@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.edit-acquirer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  min-width: 0;
+}
+
+// Seven tabs in a 960px modal: tighter tab padding so all of them fit on one row at desktop
+// widths. Narrower screens still scroll the bar (pf-tabs fades the overflowing edge).
+.edit-acquirer > pf-tabs {
+  --pf-tabs-tab-padding: var(--spacing-sm);
+}
+
+.edit-acquirer__panel {
+  min-width: 0;
+  min-height: 200px;
+}
+
+.edit-acquirer__actions {
+  border-top: 1px solid var(--divider_color);
+}

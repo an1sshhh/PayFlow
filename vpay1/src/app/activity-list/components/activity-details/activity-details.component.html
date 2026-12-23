@@ -1,0 +1,93 @@
+<pf-modal
+  [(open)]="open"
+  title="Activity details"
+  size="large"
+  [closable]="true"
+  [closeOnBackdrop]="true"
+>
+  @if (entry(); as current) {
+    <div class="details">
+      <dl class="details__meta">
+        @for (item of meta(); track item.label) {
+          <div class="details__meta-item">
+            <dt>{{ item.label }}</dt>
+            <dd>
+              @switch (item.label) {
+                @case ('Activity type') {
+                  <pf-badge
+                    size="sm"
+                    [label]="category()"
+                    [tone]="categoryTone()"
+                    [showIcon]="false"
+                  ></pf-badge>
+                  <span class="details__action">{{ item.value }}</span>
+                }
+                @case ('Status') {
+                  <pf-badge size="sm" [label]="item.value" [tone]="statusTone()"></pf-badge>
+                }
+                @default {
+                  {{ item.value }}
+                  @if (item.id) {
+                    <!-- The resource's ID on its own line under the module name. -->
+                    <span class="mono details__id">{{ item.id }}</span>
+                  }
+                }
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+
+      @if (current.description) {
+        <p class="details__description">{{ current.description }}</p>
+      }
+
+      <pf-table
+        caption="Field-level changes"
+        rowKey="field"
+        [columns]="columns"
+        [data]="rows()"
+        [dense]="true"
+        [minWidth]="0"
+        emptyIcon="activity"
+        emptyMessage="No field-level changes recorded"
+        emptyDescription="This entry did not record which fields changed."
+      >
+        <ng-template pfTableCell="field" [pfTableCellOf]="rows()" let-row>
+          <span class="mono details__field" [class.details__field--changed]="row.changed">{{
+            row.field
+          }}</span>
+        </ng-template>
+        <ng-template pfTableCell="previous" [pfTableCellOf]="rows()" let-row>
+          <span class="details__value" [class.details__value--old]="row.changed">{{
+            row.previous
+          }}</span>
+        </ng-template>
+        <ng-template pfTableCell="updated" [pfTableCellOf]="rows()" let-row>
+          <span class="details__value" [class.details__value--new]="row.changed">{{
+            row.updated
+          }}</span>
+        </ng-template>
+      </pf-table>
+
+      <pf-list-view
+        class="details__extras"
+        [items]="extras()"
+        [columns]="3"
+        [dense]="true"
+      ></pf-list-view>
+
+      @if (current.resourceId) {
+        <div>
+          <pf-button
+            variant="link"
+            size="sm"
+            icon="filter"
+            label="Show all activity for this resource"
+            (clicked)="onShowResource()"
+          ></pf-button>
+        </div>
+      }
+    </div>
+  }
+</pf-modal>

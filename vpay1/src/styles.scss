@@ -1,0 +1,758 @@
+// PayFlow panel - global theme.
+// Every colour, font and spacing value used by a component comes from the CSS custom
+// properties declared here. Components never hardcode a colour.
+//
+// Concept: a navy shell frames a white, high-legibility workspace. Vernost Blue is reserved for
+// action and selection; numbers and IDs are the content; everything else is quiet. Surfaces at
+// rest have no shadow - only floating things (dropdowns, popovers, drawers, modals, toasts) do.
+@use 'variables' as *;
+@use 'mixins' as *;
+
+:root {
+  // ── Brand palette ────────────────────────────────────────────────────────
+  --color_primary: #1a5fbe;
+  --color_primary_dark: #154c98; // primary hover
+  --color_primary_pressed: #113d7a; // primary active
+  --color_primary_navy: #0d1b2a;
+  --color_accent_green: #3cb371;
+  --color_secondary: #ffffff;
+  --color_light_background: #f1f6fd; // primary tint 50: hover rows, selected background
+
+  // ── Supporting tones (derived from the brand palette) ───────────────────
+  --color_primary_soft: #e3edfa; // primary tint 100: selected, info background
+  --color_primary_border: #c3d7f3; // primary tint 200: outline-button border, info border
+  --color_navy_soft: #16273a; // navy 800
+  --color_navy_muted: #22364d; // navy 700
+  --color_navy_border: #22364d; // dividers on navy
+  --color_navy_text_muted: #a9b8c9; // secondary text on navy (8.6:1)
+  --color_success: #3cb371; // logo tick and success dot only, never text
+  --color_success_dark: #1f7a4a; // success text
+  --color_success_background: #e9f6ef;
+  --color_success_border: #b9e2cb;
+  // Failures, warnings and destructive actions are amber - red is never used in this product.
+  --color_warning: #b7791f; // icons, borders, dots
+  --color_warning_dark: #8a5a12; // amber text
+  --color_warning_fill: #9a6418; // warning / destructive button fill (white text 5.0:1)
+  --color_warning_fill_hover: #7e5113;
+  --color_warning_background: #fcf4e3;
+  --color_warning_border: #ebd39e;
+  --color_neutral: #526075; // neutral chip text, table header text
+  --color_neutral_background: #f4f6f9; // neutral 50
+  --color_neutral_border: #dce2ea; // neutral 200
+
+  // Neutral ramp (cool grey, navy-tinted)
+  --neutral_25: #fafbfd;
+  --neutral_100: #ebeff4;
+  --neutral_300: #c3ccd7;
+  --neutral_400: #97a3b2;
+
+  // ── Navigation (sidebar on navy) ─────────────────────────────────────────
+  --nav_text: #c9d4e1; // sidebar item text (11.6:1)
+  --nav_item_hover_background: #16273a;
+  --nav_item_active_background: #1b3150; // active item lift, paired with the blue rail
+
+  // ── Surfaces ─────────────────────────────────────────────────────────────
+  --page_background: #ffffff;
+  --card_background: #ffffff;
+  --card_border_color: #dce2ea;
+  --divider_color: #ebeff4;
+  --row_hover_background: #f7fafe;
+  --row_selected_background: #eef4fc;
+  --table_header_background: #f4f6f9;
+  --overlay_backdrop: rgba(13, 27, 42, 0.48);
+  --overlay_spinner_backdrop: rgba(255, 255, 255, 0.72);
+  // Translucent navy for icon buttons on tinted surfaces (banners, chips, selected rows),
+  // where a solid neutral hover would hide the tint.
+  --overlay_hover: rgba(13, 27, 42, 0.06);
+  --overlay_active: rgba(13, 27, 42, 0.1);
+  --spinner_track_inverse: rgba(255, 255, 255, 0.35);
+  --skeleton_base: #ebeff4;
+  --skeleton_highlight: #f7f9fc;
+
+  // ── Text ────────────────────────────────────────────────────────────────
+  --font_color_primary: #1a5fbe;
+  --font_color_secondary: #2b3a4c; // body (11.6:1)
+  --font_color_tertiary: #0d1b2a; // strong text, values
+  --font_color_title: #0d1b2a;
+  --font_color_muted: #5b6878; // 5.7:1
+  --font_color_placeholder: #6b7787;
+  --font_color_inverse: #ffffff;
+
+  // ── Inputs ──────────────────────────────────────────────────────────────
+  --input_background: #ffffff;
+  --input_background_disabled: #f4f6f9;
+  --input_border_color: #8593a3; // 3.1:1, meets non-text contrast
+  --input_border_color_hover: #5b6878;
+  --control_height: 36px; // inputs, selects, date pickers, search bars, buttons
+  --control_height_sm: 30px; // in-table, dense toolbars, quick-range chips
+  --control_height_lg: 42px; // auth forms only
+
+  // ── Typography (Arial everywhere; monospace for IDs, codes and JSON only) ─
+  --font_family: Arial, Helvetica, sans-serif;
+  --font_family_mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font_size_header: 1.375rem; // 22px page title
+  --font_size_24: 1.5rem; // stat values
+  --font_size_20: 1.25rem;
+  --font_size_18: 1.125rem; // modal titles
+  --font_size_16: 1rem; // section / card titles, topbar greeting
+  --font_size_14: 0.875rem; // body, controls, table cells
+  --font_size_13: 0.8125rem; // dense secondary, IDs
+  --font_size_12: 0.75rem; // labels, table headers, chips, hints
+  --font_size_11: 0.6875rem; // legal / version only
+  --font_weight_400: 400;
+  --font_weight_500: 500;
+  --font_weight_600: 600;
+  --font_weight_700: 700;
+  --line_height_tight: 1.25;
+  --line_height_snug: 1.4;
+  --line_height_base: 1.5;
+
+  // ── Spacing (4px scale) ─────────────────────────────────────────────────
+  --spacing-xs: #{$spacing-xs};
+  --spacing-6: #{$spacing-6};
+  --spacing-sm: #{$spacing-sm};
+  --spacing-12: #{$spacing-12};
+  --spacing-md: #{$spacing-md};
+  --spacing-20: #{$spacing-20};
+  --spacing-lg: #{$spacing-lg};
+  --spacing-xl: #{$spacing-xl};
+  --spacing-2xl: #{$spacing-2xl};
+
+  // ── Shape, elevation, motion ────────────────────────────────────────────
+  --radius_sm: 6px; // controls: buttons, inputs, selects, small tags
+  --radius_md: 8px; // surfaces: cards, tables, filter bar, banners, dropdown panels
+  --radius_lg: 12px; // overlays: modal, drawer edge
+  --radius_pill: 999px; // chips, status badges
+  --shadow_sm: 0 1px 2px rgba(13, 27, 42, 0.06); // sticky headers only
+  --shadow_md: 0 6px 16px rgba(13, 27, 42, 0.12); // dropdowns, popovers
+  --shadow_lg: 0 16px 40px rgba(13, 27, 42, 0.2); // modal, drawer, toast
+  --focus_ring: 0 0 0 3px rgba(26, 95, 190, 0.32);
+  --focus_ring_warning: 0 0 0 3px rgba(183, 121, 31, 0.32);
+  --focus_ring_inverse: 0 0 0 3px rgba(255, 255, 255, 0.55);
+  // Inside clipped containers (options in dropdown panels, rows in scroll areas) where an outer
+  // ring would be cut off.
+  --focus_ring_inset: inset 0 0 0 2px var(--color_primary);
+  --transition_fast: 120ms ease; // hover, press
+  --transition_base: 200ms ease; // open, close
+
+  // ── Layers ──────────────────────────────────────────────────────────────
+  --z_sidebar: 300;
+  --z_topbar: 200;
+  --z_dropdown: 400;
+  --z_drawer: 500;
+  --z_dialog: 600;
+  --z_snackbar: 700;
+
+  // ── Shell ───────────────────────────────────────────────────────────────
+  --sidebar_width: #{$sidebar-width};
+  --sidebar_collapsed_width: #{$sidebar-collapsed-width};
+  --topbar_height: #{$topbar-height};
+  --page_max_width: #{$page-max-width};
+
+  // ── Charts (categorical order is fixed; validated for colour-vision safety) ─
+  --chart_color_1: #1a5fbe;
+  --chart_color_2: #3cb371;
+  --chart_color_3: #b7791f;
+  --chart_color_4: #5b8fd6;
+  --chart_color_5: #1f8a70;
+  --chart_axis_color: #5b6878;
+  --chart_grid_color: #ebeff4;
+}
+
+// ── Base ───────────────────────────────────────────────────────────────────
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page_background);
+  color: var(--font_color_secondary);
+  font-family: var(--font_family);
+  font-size: var(--font_size_14);
+  line-height: var(--line_height_base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--font_family);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--font_color_title);
+  font-family: var(--font_family);
+  font-weight: var(--font_weight_700);
+  line-height: var(--line_height_tight);
+}
+
+// Section, card and sub-section titles are semibold; only page titles are bold.
+h3,
+h4,
+h5,
+h6 {
+  font-weight: var(--font_weight_600);
+}
+
+p {
+  margin: 0;
+}
+
+a {
+  color: var(--font_color_primary);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--color_primary_dark);
+    text-decoration: underline;
+  }
+
+  &:active {
+    color: var(--color_primary_pressed);
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+    border-radius: var(--radius_sm);
+  }
+}
+
+// Safety net: anything interactive that styles no focus state of its own still shows one.
+// :where() keeps this at zero specificity, so component focus styles always win.
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color_primary);
+  outline-offset: 2px;
+}
+
+code,
+pre,
+.mono {
+  font-family: var(--font_family_mono);
+  font-size: var(--font_size_13);
+}
+
+::selection {
+  background: var(--color_primary_soft);
+  color: var(--color_primary_navy);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+// ── Page layout standard ───────────────────────────────────────────────────
+// Every feature page: .page-container > .page-header (pf-page-header) + optional tabs / quick-range
+// chips + .filters-section + pf-table + .pagination-wrapper. See docs/FRONTEND.md.
+.page-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  width: 100%;
+  min-width: 0;
+  max-width: var(--page_max_width);
+  margin: 0 auto;
+  padding: var(--spacing-lg) var(--spacing-xl) var(--spacing-xl);
+
+  @include tablet {
+    padding: var(--spacing-lg);
+  }
+
+  @include mobile {
+    gap: var(--spacing-md);
+    padding: var(--spacing-md);
+  }
+}
+
+// Title + subtitle on the left, actions on the right aligned to the title's first line.
+// The min-height reserves the room a 36px action centred on the title line takes, so a header
+// keeps the same height with or without actions (switching tabs never shifts the page).
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-xs) var(--spacing-md);
+  flex-wrap: wrap;
+  min-width: 0;
+  min-height: calc(var(--font_size_header) * 1.25 / 2 + var(--control_height) / 2);
+
+  h2 {
+    color: var(--font_color_title);
+    font-size: var(--font_size_header);
+    font-weight: var(--font_weight_700);
+    line-height: var(--line_height_tight);
+    letter-spacing: -0.01em;
+  }
+
+  .page-subtitle {
+    margin-top: var(--spacing-xs);
+    color: var(--font_color_muted);
+    font-size: var(--font_size_14);
+    line-height: var(--line_height_base);
+  }
+
+  .page-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+    // Centre a 36px control on the title's first line (22px x 1.25).
+    margin-top: calc((var(--font_size_header) * 1.25 - var(--control_height)) / 2);
+  }
+
+  @include mobile {
+    row-gap: var(--spacing-12);
+    min-height: calc(var(--font_size_20) * 1.25 / 2 + var(--control_height) / 2);
+
+    h2 {
+      font-size: var(--font_size_20);
+    }
+
+    // Icon-only actions stay beside the 20px mobile title: centre them on its first line.
+    .page-actions {
+      margin-top: calc((var(--font_size_20) * 1.25 - var(--control_height)) / 2);
+    }
+
+    // Labelled actions go full width under the title and each button can grow; icon-only
+    // actions (refresh, more) stay beside the title.
+    .page-actions:has(.pf-button:not(.pf-button--icon-only)) {
+      justify-content: flex-start;
+      width: 100%;
+      margin-top: 0;
+
+      > *:not(:has(.pf-button--icon-only)) {
+        flex: 1 1 auto;
+      }
+
+      .pf-button:not(.pf-button--icon-only) {
+        width: 100%;
+      }
+    }
+  }
+}
+
+// Filter bar: a grid, so fields line up even when one carries a hint, and the actions take
+// their own full row (they wrap instead of pushing the page sideways at 390px).
+.filters-section {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  align-items: start;
+  gap: var(--spacing-md);
+  min-width: 0;
+  padding: var(--spacing-md);
+  background: var(--neutral_25);
+  border: 1px solid var(--card_border_color);
+  border-radius: var(--radius_md);
+
+  > * {
+    min-width: 0;
+  }
+
+  > .filter-grow {
+    grid-column: span 2;
+  }
+
+  > .filter-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    grid-column: 1 / -1;
+  }
+
+  // Short bars (two or three filters and Reset): the actions take the last track of the row
+  // the filters end on (or of the next row when that one is full) instead of a row of their own.
+  // The top padding skips the field label line, so the buttons line up with the controls even
+  // when a field below its control carries a hint. Put at most two buttons in it.
+  > .filter-actions--inline {
+    grid-column: auto / -1;
+    align-self: start;
+    min-height: var(--control_height);
+    margin-top: calc(var(--font_size_12) * var(--line_height_snug) + var(--spacing-6));
+  }
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--spacing-12);
+
+    > .filter-grow {
+      grid-column: auto;
+    }
+
+    > .filter-actions--inline {
+      grid-column: 1 / -1;
+      margin-top: 0;
+    }
+
+    > .filter-actions {
+      justify-content: stretch;
+
+      > *:not(:has(.pf-button--icon-only)) {
+        flex: 1 1 auto;
+      }
+
+      .pf-button:not(.pf-button--icon-only) {
+        width: 100%;
+      }
+    }
+  }
+}
+
+// Sits right under the table it pages (the page-container gap is for separate blocks).
+.pagination-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-top: calc(var(--spacing-sm) - var(--spacing-lg));
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  font-variant-numeric: tabular-nums;
+
+  @include mobile {
+    justify-content: center;
+    margin-top: calc(var(--spacing-sm) - var(--spacing-md));
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: var(--spacing-md);
+
+  .form-grid-full {
+    grid-column: 1 / -1;
+  }
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+// Paired fields: exactly two equal columns from 768px up (one column on mobile).
+.form-grid--2 {
+  @include above-mobile {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Row above a table: helper text (count, hint) left, tab-specific actions ("Add ...") right.
+//   <div class="table-toolbar">
+//     <p class="table-toolbar__text">12 debit cards</p>
+//     <div class="table-toolbar__actions"><pf-button ...>Add debit card</pf-button></div>
+//   </div>
+// On mobile the actions take the full width under the text.
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm) var(--spacing-md);
+  min-width: 0;
+  min-height: var(--control_height);
+}
+
+.table-toolbar__text {
+  flex: 1 1 16rem;
+  min-width: 0;
+  color: var(--font_color_muted);
+  font-size: var(--font_size_13);
+  line-height: var(--line_height_base);
+  font-variant-numeric: tabular-nums;
+}
+
+.table-toolbar__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  margin-left: auto;
+}
+
+// Directly above its table on a page: closer than the gap between separate page blocks.
+.page-container > .table-toolbar {
+  margin-bottom: calc(var(--spacing-12) - var(--spacing-lg));
+}
+
+@include mobile {
+  .table-toolbar__actions {
+    justify-content: stretch;
+    width: 100%;
+    margin-left: 0;
+
+    > *:not(:has(.pf-button--icon-only)) {
+      flex: 1 1 auto;
+    }
+
+    .pf-button:not(.pf-button--icon-only) {
+      width: 100%;
+    }
+  }
+
+  .page-container > .table-toolbar {
+    margin-bottom: calc(var(--spacing-12) - var(--spacing-md));
+  }
+}
+
+// The "Not connected yet" banner as a page block: the page gap alone separates it from the
+// header and the content below (no component margin on top of the 24px gap).
+.page-container > pf-api-pending-banner {
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+// Right-aligned, primary last (rightmost). On mobile: stacked full width, primary on top.
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+  padding-top: var(--spacing-md);
+
+  @include mobile {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    .pf-button:not(.pf-button--icon-only) {
+      width: 100%;
+    }
+  }
+}
+
+// ── Form field shell (shared by every pf- form control) ───────────────────
+// pf-input, pf-select, pf-multi-select, pf-text-area, pf-date-picker and pf-field-group render
+// `.pf-field > .pf-field__label + control + (.pf-field__hint | pf-validation-message)`.
+.pf-field {
+  @include field-shell;
+  width: 100%;
+}
+
+.pf-field__label {
+  @include field-label;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pf-field__required {
+  color: var(--color_primary);
+  font-weight: var(--font_weight_700);
+}
+
+.pf-field__hint {
+  @include field-hint;
+}
+
+.pf-field__footer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.pf-field__counter {
+  @include field-hint;
+  @include tabular;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+// ── Content grids ─────────────────────────────────────────────────────────
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: var(--spacing-md);
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: var(--spacing-md);
+
+  @include mobile {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.section-title {
+  color: var(--font_color_title);
+  font-size: var(--font_size_16);
+  font-weight: var(--font_weight_600);
+  line-height: 1.35;
+}
+
+// ── Small utilities ───────────────────────────────────────────────────────
+.text-muted {
+  color: var(--font_color_muted);
+}
+
+.text-strong {
+  color: var(--font_color_tertiary);
+  font-weight: var(--font_weight_600);
+}
+
+.text-success {
+  color: var(--color_success_dark);
+}
+
+.text-warning {
+  color: var(--color_warning_dark);
+}
+
+.text-right {
+  text-align: right;
+}
+
+.text-nowrap {
+  white-space: nowrap;
+}
+
+.tabular-nums {
+  @include tabular;
+}
+
+// Money cell / value: right aligned, tabular figures.
+.text-amount {
+  @include tabular;
+  text-align: right;
+  white-space: nowrap;
+}
+
+// IDs and codes: monospace 13px, wraps anywhere rather than widening its container.
+.text-id {
+  @include mono-id;
+}
+
+.truncate {
+  @include truncate;
+}
+
+.scroll-x {
+  @include scroll-x;
+}
+
+.scroll-x-fade {
+  @include scroll-x-fade;
+}
+
+.visually-hidden {
+  @include visually-hidden;
+}
+
+.hide-on-mobile {
+  @include mobile {
+    display: none !important;
+  }
+}
+
+.show-on-mobile {
+  @include above-mobile {
+    display: none !important;
+  }
+}
+
+@keyframes pf-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+// Edge fade of the scroll-x-fade mixin: the fade lengths follow the row's scroll position.
+@property --pf-scroll-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --pf-scroll-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes pf-scroll-fade {
+  0% {
+    --pf-scroll-fade-start: 0px;
+    --pf-scroll-fade-end: 32px;
+  }
+
+  8% {
+    --pf-scroll-fade-start: 32px;
+  }
+
+  92% {
+    --pf-scroll-fade-end: 32px;
+  }
+
+  100% {
+    --pf-scroll-fade-start: 32px;
+    --pf-scroll-fade-end: 0px;
+  }
+}
+
+@keyframes pf-skeleton {
+  0% {
+    background-position: 100% 0;
+  }
+
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.pf-skeleton {
+  display: block;
+  border-radius: var(--radius_sm);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton_base) 25%,
+    var(--skeleton_highlight) 50%,
+    var(--skeleton_base) 75%
+  );
+  background-size: 200% 100%;
+  animation: pf-skeleton 1.4s ease-in-out infinite;
+}
+
+// Set on <body> by pf-drawer and pf-modal while one is open.
+.pf-scroll-locked {
+  overflow: hidden;
+}
+
+// Set on <body> by the main layout while the off-canvas menu is open (below 992px).
+.pf-nav-locked {
+  @include below-desktop {
+    overflow: hidden;
+  }
+}

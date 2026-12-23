@@ -1,0 +1,15 @@
+<pf-modal
+  [(open)]="visible"
+  size="small"
+  [centered]="true"
+  [closable]="false"
+  [closeOnBackdrop]="false"
+>
+  <div class="validation-dialog" role="alert">
+    <pf-icon name="alert-triangle" [size]="28" class="validation-dialog__icon"></pf-icon>
+    <p class="validation-dialog__message">{{ message() }}</p>
+  </div>
+  <div pfModalFooter>
+    <pf-button label="OK" (clicked)="onClose()"></pf-button>
+  </div>
+</pf-modal>

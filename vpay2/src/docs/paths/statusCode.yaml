@@ -1,0 +1,208 @@
+# The Status Codes master: the platform's own response codes, shown to merchants.
+tags:
+  - name: Status Codes
+    description: |
+      The platform's own response codes (code, description, abbreviation, the message shown to
+      merchants). Each gateway's status mapping (`/core/gateways/{gatewayCode}/status-mapping`)
+      translates the acquirer's raw codes into these; the `abbreviation` is the payment / refund
+      status an acquirer answer mapped to this code moves the payment / refund to (when the state
+      machine allows it). One default code per payment / refund status is seeded at boot. Staff only
+      (super admin and admin). There is no delete: a code is suspended (`active: false`).
+paths:
+  /core/status-codes:
+    get:
+      tags: [Status Codes]
+      summary: List status codes (staff)
+      description: |
+        Paginated. `code` and `description` are case-insensitive "contains" filters (matched
+        literally). Sort `code`, `-code`, `createdAt`, `-createdAt` (default).
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+        - {
+            name: sort,
+            in: query,
+            schema: { type: string, enum: [code, -code, createdAt, -createdAt], default: -createdAt },
+          }
+        - { name: code, in: query, schema: { type: string, maxLength: 20 } }
+        - { name: description, in: query, schema: { type: string, maxLength: 200 } }
+        - { name: active, in: query, schema: { type: boolean } }
+      responses:
+        '200':
+          description: A page of status codes.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/StatusCode' } }
+                      pagination: { $ref: '#/components/schemas/Pagination' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Status Codes]
+      summary: Create a status code (staff)
+      description: |
+        `code` is trimmed and stored upper-case (1-20 characters of A-Z 0-9 _ . -). Free-text fields
+        refuse the characters `{ } [ ]`. `409 STATUS_CODE_ALREADY_EXISTS` when the code exists.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusCodeInput' }
+            example:
+              code: DECLINED
+              description: Payment declined by the issuer
+              abbreviation: FAILED
+              message: Your bank declined the payment. Please try another card.
+      responses:
+        '201':
+          description: The created status code.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/StatusCode' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /core/status-codes/options:
+    get:
+      tags: [Status Codes]
+      summary: Active status codes for drop-downs (staff)
+      description: '`{ code, description }` of every active status code, ordered by `code`. Not paginated.'
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: One option per active status code.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          type: object
+                          required: [code, description]
+                          properties:
+                            code: { type: string, example: DECLINED }
+                            description: { type: string, example: Payment declined by the issuer }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /core/status-codes/{statusCodeId}:
+    parameters:
+      - $ref: '#/components/parameters/StatusCodeIdPath'
+    get:
+      tags: [Status Codes]
+      summary: Get a status code (staff)
+      security: [{ BearerAuth: [] }]
+      responses:
+        '200':
+          description: The status code.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/StatusCode' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Status Codes]
+      summary: Update or suspend a status code (staff)
+      description: |
+        Any of `code`, `description`, `abbreviation`, `message`, `active`. Suspending (`active: false`)
+        is always allowed. `409 STATUS_CODE_ALREADY_EXISTS` when the new code is taken; `409
+        STATUS_CODE_IN_USE` (`details: { code, gatewayCodes }`) when the code of a status code that a
+        gateway status mapping uses is changed.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StatusCodeUpdate' }
+            example: { active: false }
+      responses:
+        '200':
+          description: The updated status code.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/StatusCode' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+components:
+  parameters:
+    StatusCodeIdPath:
+      name: statusCodeId
+      in: path
+      required: true
+      schema: { type: string, example: sc_9Xk2LmN8pQrStUvWxYz012 }
+  schemas:
+    StatusCode:
+      type: object
+      required: [id, code, description, abbreviation, message, active, createdBy, updatedBy, createdAt, updatedAt]
+      properties:
+        id: { type: string, example: sc_9Xk2LmN8pQrStUvWxYz012 }
+        code: { type: string, example: DECLINED }
+        description: { type: string, example: Payment declined by the issuer }
+        abbreviation:
+          type: string
+          example: FAILED
+          enum: [CREATED, PENDING, AUTHORIZED, CAPTURED, FAILED, CANCELLED, PARTIALLY_REFUNDED, REFUNDED, PROCESSED]
+          description: The payment or refund status the code stands for - what a payment / refund moves to when an acquirer answer maps to this code
+        message:
+          {
+            type: string,
+            description: The text shown to merchants.,
+            example: Your bank declined the payment. Please try another card.,
+          }
+        active: { type: boolean, example: true }
+        createdBy: { type: string, nullable: true, description: User id. }
+        updatedBy: { type: string, nullable: true, description: User id. }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    StatusCodeInput:
+      type: object
+      required: [code, description, abbreviation, message]
+      additionalProperties: false
+      properties:
+        code: { type: string, pattern: '^[A-Za-z0-9_.-]{1,20}$', description: Stored upper-case. }
+        description: { type: string, minLength: 1, maxLength: 200 }
+        abbreviation:
+          type: string
+          description: 'A payment or refund status (trimmed, upper-cased): CREATED, PENDING, AUTHORIZED, CAPTURED, FAILED, CANCELLED, PARTIALLY_REFUNDED, REFUNDED, PROCESSED. Anything else is a VALIDATION_ERROR issue on `abbreviation`.'
+        message: { type: string, minLength: 1, maxLength: 300 }
+        active: { type: boolean, default: true }
+    StatusCodeUpdate:
+      type: object
+      minProperties: 1
+      additionalProperties: false
+      properties:
+        code: { type: string, pattern: '^[A-Za-z0-9_.-]{1,20}$' }
+        description: { type: string, minLength: 1, maxLength: 200 }
+        abbreviation:
+          type: string
+          description: 'A payment or refund status (trimmed, upper-cased): CREATED, PENDING, AUTHORIZED, CAPTURED, FAILED, CANCELLED, PARTIALLY_REFUNDED, REFUNDED, PROCESSED. Anything else is a VALIDATION_ERROR issue on `abbreviation`.'
+        message: { type: string, minLength: 1, maxLength: 300 }
+        active: { type: boolean }

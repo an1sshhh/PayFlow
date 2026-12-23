@@ -1,0 +1,84 @@
+<pf-card title="Bank services" icon="bank">
+  <p class="bank-service__help">
+    These settings decide which payment methods, banks and wallets the hosted checkout page shows
+    this merchant's customers. Payments are never refused because of them.
+  </p>
+
+  @if (loadError() && !loading()) {
+    <pf-notification-banner
+      tone="warning"
+      title="Payment methods not loaded"
+      [message]="loadError()!"
+    >
+      <pf-button label="Retry" size="sm" variant="outline" (clicked)="reload()"></pf-button>
+    </pf-notification-banner>
+  }
+
+  @if (loading()) {
+    <pf-spinner label="Loading bank services..."></pf-spinner>
+  } @else if (!loadError()) {
+    <form class="bank-service" [formGroup]="form" novalidate>
+      <pf-field-group legend="Pay-in methods" formGroupName="enabled" [columns]="4">
+        @for (item of payinSwitches; track item.method) {
+          <pf-switch [formControlName]="item.method" [label]="item.label"></pf-switch>
+        }
+      </pf-field-group>
+
+      @if (netbankingOn()) {
+        <section class="bank-service__section" aria-labelledby="bank-service-banks">
+          <h3 class="section-title" id="bank-service-banks">Banks</h3>
+          <div class="bank-service__list" formGroupName="banks">
+            <pf-checkbox
+              formControlName="all"
+              label="All banks"
+              description="Every active bank, including banks added later"
+            ></pf-checkbox>
+            <pf-field-group formGroupName="codes" [columns]="3">
+              @for (choice of bankChoices(); track choice.code) {
+                <pf-checkbox
+                  [formControlName]="choice.code"
+                  [label]="choice.label"
+                  [description]="choice.description"
+                ></pf-checkbox>
+              } @empty {
+                <pf-empty-state [compact]="true" title="No banks configured"></pf-empty-state>
+              }
+            </pf-field-group>
+            @if (noBanks()) {
+              <p class="bank-service__hint">
+                No bank is ticked: the checkout shows no banks for net banking.
+              </p>
+            }
+          </div>
+        </section>
+      }
+
+      @if (walletOn()) {
+        <section class="bank-service__section" aria-labelledby="bank-service-wallets">
+          <h3 class="section-title" id="bank-service-wallets">Wallets</h3>
+          <div class="bank-service__list" formGroupName="wallets">
+            <pf-checkbox
+              formControlName="all"
+              label="All wallets"
+              description="Every active wallet, including wallets added later"
+            ></pf-checkbox>
+            <pf-field-group formGroupName="codes" [columns]="3">
+              @for (choice of walletChoices(); track choice.code) {
+                <pf-checkbox
+                  [formControlName]="choice.code"
+                  [label]="choice.label"
+                  [description]="choice.description"
+                ></pf-checkbox>
+              } @empty {
+                <pf-empty-state [compact]="true" title="No wallets configured"></pf-empty-state>
+              }
+            </pf-field-group>
+            @if (noWallets()) {
+              <p class="bank-service__hint">No wallet is ticked: the checkout shows no wallets.</p>
+            }
+          </div>
+        </section>
+      }
+    </form>
+  }
+</pf-card>

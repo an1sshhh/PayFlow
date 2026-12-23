@@ -1,0 +1,239 @@
+<div class="page-container">
+  <pf-page-header title="Email alert configuration" subtitle="Who is emailed about which transactions">
+    <pf-button
+      page-actions
+      icon="refresh"
+      variant="ghost"
+      ariaLabel="Refresh"
+      [loading]="loading()"
+      (clicked)="reload()"
+    ></pf-button>
+    @if (canEdit()) {
+      <pf-button page-actions label="Add email alert" icon="plus" (clicked)="openAdd()"></pf-button>
+    }
+  </pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <div class="filters-section">
+    <pf-search-bar
+      class="filter-grow"
+      label="MID"
+      placeholder="Search by MID"
+      [value]="searchMid()"
+      [debounceMs]="searchDebounceMs"
+      (search)="onSearchMid($event)"
+    ></pf-search-bar>
+    <pf-search-bar
+      class="filter-grow"
+      label="Email"
+      placeholder="Search by email"
+      [value]="searchEmail()"
+      [debounceMs]="searchDebounceMs"
+      (search)="onSearchEmail($event)"
+    ></pf-search-bar>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+    </div>
+  </div>
+
+  <pf-table
+    caption="Email alert configurations"
+    [columns]="columns"
+    [data]="pageData().rows"
+    [actions]="actions()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [emptyMessage]="hasSearch() ? 'No email alerts for these filters' : 'No email alerts yet'"
+    [emptyDescription]="hasSearch() ? 'Try another MID or email.' : 'Email alerts you add are listed here.'"
+    emptyIcon="mail"
+    (actionClicked)="onAction($event)"
+    (pageChange)="onPage($event)"
+  ></pf-table>
+</div>
+
+<!-- Add / Edit (one modal for both) -->
+<pf-modal
+  [(open)]="formOpen"
+  [title]="formTitle()"
+  size="large"
+  [busy]="saving()"
+  [closeOnBackdrop]="!saving()"
+  (closed)="onFormClosed()"
+>
+  <form id="email-alert-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <div class="form-grid">
+      <div class="email-section form-grid-full">
+        <pf-input
+          formControlName="emailInput"
+          label="Email IDs"
+          inputmode="email"
+          placeholder="Enter email address"
+          hint="Press Enter or type a comma after each address"
+          [required]="true"
+          [error]="emailError()"
+          (enterPressed)="commitEmailInput()"
+          (keydown.enter)="$event.preventDefault()"
+          (blurred)="commitEmailInput()"
+        ></pf-input>
+        @if (emails().length > 0) {
+          <div class="email-chips">
+            @for (email of emails(); track email) {
+              <pf-chip [label]="email" [removable]="true" (removed)="removeEmail(email)"></pf-chip>
+            }
+          </div>
+        }
+      </div>
+
+      <pf-multi-select
+        formControlName="merchants"
+        label="Merchant"
+        [searchThreshold]="0"
+        [placeholder]="optionsLoading() ? 'Loading merchants' : 'Select merchants'"
+        [options]="merchantOptions()"
+        [errorMessages]="errorMessages.merchants"
+      ></pf-multi-select>
+
+      <pf-multi-select
+        formControlName="statuses"
+        label="Transaction status"
+        [searchThreshold]="0"
+        [placeholder]="optionsLoading() ? 'Loading statuses' : 'Any status'"
+        [options]="statusOptions()"
+      ></pf-multi-select>
+
+      <pf-select
+        formControlName="isActive"
+        label="Status"
+        [options]="activeOptions"
+      ></pf-select>
+    </div>
+
+    <!-- Alert rules -->
+    <section class="rules-section" aria-labelledby="email-alert-rules-title">
+      <div class="rules-header">
+        <div class="rules-heading">
+          <h4 id="email-alert-rules-title" class="section-title">Alert rules</h4>
+          <p class="rules-hint">An alert is sent when the transaction matches the rules.</p>
+        </div>
+        <div class="rules-controls">
+          @if (ruleRows.length > 1) {
+            <label class="rules-combine-label" for="email-alert-rule-condition">Match</label>
+            <pf-select
+              class="rules-combine"
+              formControlName="ruleCondition"
+              size="sm"
+              fieldId="email-alert-rule-condition"
+              [options]="ruleConditionOptions"
+            ></pf-select>
+          }
+          <pf-button label="Add rule" icon="plus" size="sm" variant="secondary" (clicked)="addRule()"></pf-button>
+        </div>
+      </div>
+
+      @if (ruleRows.length > 0) {
+        <div class="rules-body" formArrayName="rules">
+          @for (rule of ruleRows.controls; track rule; let i = $index) {
+            <div class="rule-row" [formGroupName]="i">
+              <pf-select
+                formControlName="field"
+                size="sm"
+                ariaLabel="Rule field"
+                placeholder="Select field"
+                [options]="ruleFieldOptions"
+              ></pf-select>
+              <pf-select
+                formControlName="operator"
+                size="sm"
+                ariaLabel="Rule operator"
+                placeholder="Operator"
+                [options]="operatorOptions(rule)"
+              ></pf-select>
+              <div class="rule-value" [class.rule-value--between]="isBetween(rule)">
+                @switch (rule.controls.field.value) {
+                  @case ('amount') {
+                    <pf-input
+                      formControlName="value"
+                      size="sm"
+                      inputmode="decimal"
+                      ariaLabel="Amount"
+                      placeholder="Enter amount"
+                      [errorMessages]="errorMessages.amount"
+                    ></pf-input>
+                  }
+                  @case ('time') {
+                    @if (isBetween(rule)) {
+                      <pf-input
+                        formControlName="startTime"
+                        size="sm"
+                        ariaLabel="Start time"
+                        placeholder="Start (HH:MM)"
+                        [maxLength]="5"
+                        [errorMessages]="errorMessages.time"
+                      ></pf-input>
+                      <pf-input
+                        formControlName="endTime"
+                        size="sm"
+                        ariaLabel="End time"
+                        placeholder="End (HH:MM)"
+                        [maxLength]="5"
+                        [errorMessages]="errorMessages.time"
+                      ></pf-input>
+                    } @else {
+                      <pf-input
+                        formControlName="value"
+                        size="sm"
+                        ariaLabel="Time"
+                        placeholder="Time (HH:MM)"
+                        [maxLength]="5"
+                        [errorMessages]="errorMessages.time"
+                      ></pf-input>
+                    }
+                  }
+                  @default {
+                    <pf-input size="sm" ariaLabel="Rule value" placeholder="Select field first" [disabled]="true"></pf-input>
+                  }
+                }
+              </div>
+              <pf-button
+                icon="close"
+                size="sm"
+                variant="ghost"
+                ariaLabel="Delete rule"
+                title="Delete rule"
+                (clicked)="deleteRule(i)"
+              ></pf-button>
+            </div>
+          }
+        </div>
+      } @else {
+        <pf-empty-state
+          [compact]="true"
+          icon="filter"
+          title="No rules added yet"
+          description="Without rules, every transaction of the selected merchants and statuses is alerted."
+        ></pf-empty-state>
+      }
+    </section>
+  </form>
+
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="formOpen.set(false)"></pf-button>
+    <pf-button
+      [label]="modalMode() === 'add' ? 'Add email alert' : 'Save changes'"
+      type="submit"
+      form="email-alert-form"
+      [loading]="saving()"
+    ></pf-button>
+  </div>
+</pf-modal>
+
+<!-- View -->
+<pf-modal [(open)]="viewOpen" title="Email alert" size="large">
+  <pf-list-view [items]="viewItems()" [columns]="2"></pf-list-view>
+  <div pfModalFooter>
+    <pf-button label="Close" variant="ghost" (clicked)="viewOpen.set(false)"></pf-button>
+  </div>
+</pf-modal>

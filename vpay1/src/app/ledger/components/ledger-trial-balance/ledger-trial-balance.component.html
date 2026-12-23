@@ -1,0 +1,86 @@
+@if (loadError(); as message) {
+  <pf-notification-banner
+    tone="warning"
+    title="The trial balance could not be loaded"
+    [message]="message"
+  >
+    <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
+  </pf-notification-banner>
+}
+
+<div class="stats-grid">
+  <pf-stats-widget
+    label="Total debits"
+    format="money"
+    icon="trending-up"
+    tone="primary"
+    [currency]="currency()"
+    [value]="trialBalance()?.totalDebits ?? null"
+    [loading]="loading()"
+  ></pf-stats-widget>
+  <pf-stats-widget
+    label="Total credits"
+    format="money"
+    icon="trending-down"
+    tone="navy"
+    [currency]="currency()"
+    [value]="trialBalance()?.totalCredits ?? null"
+    [loading]="loading()"
+  ></pf-stats-widget>
+  <pf-stats-widget
+    label="Difference"
+    format="money"
+    [icon]="difference() === 0 ? 'check-circle' : 'alert-triangle'"
+    [tone]="difference() === 0 ? 'success' : 'warning'"
+    [hint]="difference() === 0 ? 'Debits equal credits' : 'Debits and credits differ'"
+    [currency]="currency()"
+    [value]="trialBalance() ? difference() : null"
+    [loading]="loading()"
+  ></pf-stats-widget>
+</div>
+
+<pf-card
+  [title]="'Trial balance (' + currency() + ')'"
+  subtitle="Running totals of every account"
+  padding="none"
+>
+  <ng-container card-actions>
+    @if (trialBalance(); as report) {
+      <pf-badge
+        [label]="report.balanced ? 'Balanced' : 'Out of balance'"
+        [tone]="report.balanced ? 'success' : 'warning'"
+        [icon]="report.balanced ? 'check-circle' : 'alert-triangle'"
+      ></pf-badge>
+    }
+  </ng-container>
+
+  <pf-table
+    caption="Trial balance accounts"
+    [columns]="tableColumns()"
+    [data]="rows()"
+    [loading]="loading()"
+    emptyIcon="ledger"
+    [emptyMessage]="'No ledger accounts in ' + currency()"
+    emptyDescription="Accounts appear with the first posting in this currency."
+  ></pf-table>
+
+  @if (trialBalance(); as report) {
+    @if (report.accounts.length) {
+      <div class="totals" role="group" aria-label="Totals">
+        <span class="text-strong">Totals</span>
+        <span class="totals__value">
+          <small class="text-muted">Debits</small>
+          <span class="tabular-nums text-strong">{{
+            report.totalDebits | pfMoney: report.currency
+          }}</span>
+        </span>
+        <span class="totals__value">
+          <small class="text-muted">Credits</small>
+          <span class="tabular-nums text-strong">{{
+            report.totalCredits | pfMoney: report.currency
+          }}</span>
+        </span>
+      </div>
+    }
+  }
+</pf-card>

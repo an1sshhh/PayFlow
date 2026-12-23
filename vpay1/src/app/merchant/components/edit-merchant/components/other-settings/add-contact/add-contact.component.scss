@@ -1,0 +1,38 @@
+@use 'mixins' as *;
+
+.add-contact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+// Fields align on their top edge (a hint or error below one never pushes the others); the
+// button drops by one label line plus the label gap so it sits on the control row.
+.add-contact__form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  align-items: start;
+  gap: var(--spacing-md);
+}
+
+.add-contact__submit {
+  margin-top: calc(var(--font_size_12) * var(--line_height_snug) + var(--spacing-6));
+}
+
+@include below-desktop {
+  .add-contact__form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .add-contact__submit {
+    grid-column: 1 / -1;
+    justify-self: start;
+    margin-top: 0;
+  }
+}
+
+@include mobile {
+  .add-contact__form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

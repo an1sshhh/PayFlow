@@ -1,0 +1,44 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.view-bank {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.view-bank__logo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+
+  img {
+    align-self: flex-start;
+    max-width: 200px;
+    max-height: 100px;
+    object-fit: contain;
+
+    @include mobile {
+      max-width: 100%;
+    }
+  }
+}
+
+.view-bank__label {
+  @include label-text;
+  color: var(--font_color_muted);
+}
+
+.view-bank__none {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  font-size: var(--font_size_14);
+
+  pf-icon {
+    color: var(--neutral_400);
+  }
+}

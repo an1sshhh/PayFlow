@@ -1,0 +1,146 @@
+<pf-modal
+  [(open)]="open"
+  [title]="title()"
+  size="large"
+  [closeOnBackdrop]="!saving()"
+  [busy]="saving()"
+>
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+  @if (submitError()) {
+    <pf-notification-banner tone="warning" [message]="submitError()"></pf-notification-banner>
+  }
+
+  <form id="scheduler-job-form" class="form-grid form-grid--2" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <pf-input
+      formControlName="jobId"
+      label="Job ID"
+      placeholder="Enter job ID"
+      [monospace]="true"
+      [readonly]="isEditMode()"
+      [errorMessages]="messages.jobId"
+    ></pf-input>
+
+    <pf-input
+      formControlName="name"
+      label="Job name"
+      placeholder="Enter job name"
+      [errorMessages]="messages.name"
+    ></pf-input>
+
+    <pf-text-area
+      class="form-grid-full"
+      formControlName="description"
+      label="Description"
+      placeholder="Enter job description"
+      [rows]="4"
+    ></pf-text-area>
+
+    <pf-select
+      formControlName="triggerType"
+      label="Trigger type"
+      placeholder="Select trigger type"
+      [options]="triggerTypeOptions"
+      [errorMessages]="messages.triggerType"
+    ></pf-select>
+
+    <pf-select
+      formControlName="handler"
+      label="Handler"
+      [placeholder]="handlersLoading() ? 'Loading handlers' : 'Select handler'"
+      [options]="handlerOptions()"
+      [errorMessages]="messages.handler"
+    ></pf-select>
+
+    <pf-select
+      class="form-grid-full"
+      formControlName="merchantId"
+      label="Merchant"
+      placeholder="Select merchant"
+      [required]="merchantRequired()"
+      [options]="merchantOptions()"
+      [errorMessages]="messages.merchantId"
+    ></pf-select>
+
+    @if (showDateRange()) {
+      <pf-checkbox
+        class="form-grid-full"
+        formControlName="useCustomDateRange"
+        label="Use a specific date range"
+      ></pf-checkbox>
+
+      @if (useCustomDateRange()) {
+        <pf-date-picker
+          formControlName="customStartDate"
+          label="Start date"
+          placeholder="Select date"
+          [required]="true"
+          [errorMessages]="messages.customStartDate"
+        ></pf-date-picker>
+        <pf-date-picker
+          formControlName="customEndDate"
+          label="End date"
+          placeholder="Select date"
+          [required]="true"
+          [min]="minEndDate()"
+          [errorMessages]="messages.customEndDate"
+        ></pf-date-picker>
+      }
+    }
+
+    <ng-container formGroupName="triggerConfig">
+      @if (triggerType() === 'cron') {
+        <pf-input
+          formControlName="cronExpression"
+          label="Cron expression"
+          placeholder="e.g. */5 * * * *"
+          [monospace]="true"
+          [errorMessages]="messages.cronExpression"
+        ></pf-input>
+        <pf-input
+          formControlName="timezone"
+          label="Timezone"
+          placeholder="e.g. UTC, Asia/Kolkata"
+          [errorMessages]="messages.timezone"
+        ></pf-input>
+      }
+
+      @if (triggerType() === 'interval') {
+        <pf-input
+          formControlName="intervalMs"
+          label="Interval (ms)"
+          type="number"
+          placeholder="e.g. 1800000"
+          [min]="1000"
+          [errorMessages]="messages.intervalMs"
+        ></pf-input>
+      }
+    </ng-container>
+
+    <pf-input
+      formControlName="retries"
+      label="Retries"
+      type="number"
+      placeholder="Enter number of retries"
+      [min]="0"
+      [errorMessages]="messages.retries"
+    ></pf-input>
+
+    <pf-input
+      formControlName="timeoutMs"
+      label="Timeout (ms)"
+      type="number"
+      placeholder="Enter timeout in milliseconds"
+      [min]="1000"
+      [errorMessages]="messages.timeoutMs"
+    ></pf-input>
+
+    <pf-checkbox class="form-grid-full" formControlName="isEnabled" label="Enable job"></pf-checkbox>
+  </form>
+
+  <div pfModalFooter>
+    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="close()"></pf-button>
+    <pf-button type="submit" form="scheduler-job-form" [label]="submitLabel()" [loading]="saving()"></pf-button>
+  </div>
+</pf-modal>

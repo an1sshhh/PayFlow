@@ -1,0 +1,39 @@
+<div class="page-container">
+  <pf-page-header title="BIN list" subtitle="Card BINs with their type, brand and bank"></pf-page-header>
+
+  @if (apiPending()) {
+    <pf-api-pending-banner />
+  }
+
+  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
+    <pf-input
+      formControlName="digits"
+      label="BIN digits"
+      placeholder="e.g. 411111"
+      inputmode="numeric"
+      [monospace]="true"
+    ></pf-input>
+    <pf-input formControlName="type" label="Type" placeholder="Search by type"></pf-input>
+    <pf-input formControlName="brand" label="Brand" placeholder="Search by brand"></pf-input>
+    <div class="filter-actions filter-actions--inline">
+      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="reset()"></pf-button>
+      <pf-button label="Search" icon="search" type="submit"></pf-button>
+    </div>
+  </form>
+
+  <pf-table
+    caption="BIN list"
+    rowKey="_id"
+    [columns]="columns"
+    [data]="rows()"
+    [loading]="loading()"
+    [pagination]="pagination()"
+    [pageSizeOptions]="pageSizeOptions"
+    [sort]="sort()"
+    emptyMessage="No BINs found"
+    emptyDescription="No BINs match these filters."
+    emptyIcon="wallet"
+    (pageChange)="onPage($event)"
+    (sortChange)="onSort($event)"
+  ></pf-table>
+</div>
