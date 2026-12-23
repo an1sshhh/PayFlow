@@ -386,7 +386,7 @@ async function createRefund(merchantId, input, ctx) {
 					{ status: payment.status }
 				);
 			}
-			// The merchant may forbid every refund (Other Settings > Allow Refund off).
+			// The merchant may forbid every refund (allowRefund is false).
 			const settings = await getMerchantSettings(payment.merchantId);
 			if (settings.permissions.allowRefund === false) {
 				return fail(HttpStatus.CONFLICT, 'Refunds are turned off for this merchant', ErrorCodes.REFUND_NOT_ALLOWED, {

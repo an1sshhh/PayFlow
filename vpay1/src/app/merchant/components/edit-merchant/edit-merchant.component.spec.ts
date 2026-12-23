@@ -54,13 +54,8 @@ describe('EditMerchantComponent', () => {
     fixture.detectChanges();
   };
   const text = (): string => (fixture.nativeElement as HTMLElement).textContent ?? '';
-  /** Answers every open request (the OTHER SETTINGS tab loads its extended settings). */
-  const flushPending = (): void => {
-    http.match(() => true).forEach((pending) => pending.flush({ status: true, message: 'ok', data: null, error: null }));
-    fixture.detectChanges();
-  };
 
-  function create(mode: 'edit' | 'view', canEdit = true): void {
+  function create(mode: 'edit' | 'view', canEdit = true, tab?: string): void {
     TestBed.configureTestingModule({
       imports: [EditMerchantComponent],
       providers: [
@@ -72,7 +67,7 @@ describe('EditMerchantComponent', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({ id: 'mer_1' }),
-              queryParamMap: convertToParamMap({}),
+              queryParamMap: convertToParamMap(tab ? { tab } : {}),
               data: { mode },
             },
           },
@@ -116,18 +111,23 @@ describe('EditMerchantComponent', () => {
     vi.restoreAllMocks();
   });
 
-  it('shows the six merchant tabs and the BASIC tab with the shared Save footer', () => {
+  it.each(['other', 'sftp', 'pgp', 'cif'])('falls back to Basic for retired tab %s', (tab) => {
+    create('edit', true, tab);
+    expect(signalValue<string>('activeTab')).toBe('basic');
+  });
+
+  it('shows the seven merchant tabs and the Basic tab with the shared Save footer', () => {
     create('edit');
-    for (const label of [
+    const tabs = (fixture.nativeElement as HTMLElement).querySelectorAll('[role="tab"]');
+    expect(Array.from(tabs, (tab) => tab.textContent?.trim())).toEqual([
       'Basic',
+      'Bank services',
       'Acquirers',
       'Velocity and monitoring',
-      'Other settings',
       'Smart routing',
       'Webhooks',
-    ]) {
-      expect(text()).toContain(label);
-    }
+      'Terminals',
+    ]);
     // The reference TDR and MCP ACCESS tabs were dropped.
     expect(text()).not.toContain('TDR');
     expect(text()).not.toContain('MCP access');
@@ -155,10 +155,6 @@ describe('EditMerchantComponent', () => {
           error: null,
         }),
       );
-    setTab('other');
-    flushPending();
-    expect(signalValue<boolean>('showFooter')).toBe(true);
-    expect(text()).toContain('Amount limits');
   });
 
   it('is read-only on view/:id: no footer', () => {
@@ -170,8 +166,6 @@ describe('EditMerchantComponent', () => {
 
   it('saves the active tab and keeps the refreshed merchant', () => {
     create('edit');
-    setTab('other');
-    flushPending();
     const result = new Subject<Merchant | null>();
     const tab = (instance()['activeSaveable'] as () => { save(): unknown })();
     vi.spyOn(tab, 'save').mockReturnValue(result);
@@ -185,8 +179,6 @@ describe('EditMerchantComponent', () => {
 
   it('gives up waiting after 30 seconds', () => {
     create('edit');
-    setTab('other');
-    flushPending();
     vi.useFakeTimers();
     const error = vi.spyOn(TestBed.inject(ToasterService), 'error');
     const tab = (instance()['activeSaveable'] as () => { save(): unknown })();

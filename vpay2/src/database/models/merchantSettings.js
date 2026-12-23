@@ -26,7 +26,7 @@ const limitsSchema = new Schema(
 	SUB
 );
 
-// Merchant-wide permissions (Merchant edit > OTHER SETTINGS), both enforced: allowRefund off refuses
+// Merchant-wide permissions, both enforced: allowRefund off refuses
 // every refund (409 REFUND_NOT_ALLOWED); allowStatusCheck off refuses the merchant API's payment and
 // refund reads (403 STATUS_CHECK_NOT_ALLOWED).
 const permissionsSchema = new Schema(

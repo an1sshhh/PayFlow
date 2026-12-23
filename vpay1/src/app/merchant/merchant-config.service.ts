@@ -38,14 +38,6 @@ export class MerchantConfigService {
     return this.api.post<T>(endpoint, body, PLANNED);
   }
 
-  put<T>(endpoint: string, body: object): Observable<ApiResponse<T>> {
-    return this.api.put<T>(endpoint, body, PLANNED);
-  }
-
-  delete<T>(endpoint: string, query?: object | null): Observable<ApiResponse<T>> {
-    return this.api.delete<T>(endpoint, query ?? null, PLANNED);
-  }
-
   /**
    * Saves keys of the merchant document (`base/create` with model `merchant`). `action` names
    * the change for the activity log (`Update`, or `Delete` after a row was removed).
@@ -60,13 +52,6 @@ export class MerchantConfigService {
       { model: 'merchant', id, ...(action ? { action } : {}), data: { _id: id, ...data } },
       PLANNED,
     );
-  }
-
-  /** Reads some keys of the merchant document. */
-  findMerchantFields(id: string, fields: readonly string[]): Observable<Record<string, unknown>> {
-    return this.api
-      .post<unknown>('base/find/data/byid', { id, model: 'merchant', fields }, PLANNED)
-      .pipe(map((response) => asRecord(response.data)));
   }
 
   static byId(path: string, id: string): string {

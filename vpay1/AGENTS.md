@@ -1,4 +1,4 @@
-# CLAUDE.md - payflow_admin_panel
+# AGENTS.md - payflow_admin_panel
 
 PayFlow's admin panel: Angular 21, standalone components, zone-based change detection,
 TypeScript strict. It talks only to the API's panel endpoints (`http://localhost:4000/core`,

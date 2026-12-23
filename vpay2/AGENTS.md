@@ -1,4 +1,4 @@
-# CLAUDE.md - payflow_api
+# AGENTS.md - payflow_api
 
 PayFlow's API: payment orchestration and smart routing. It ships ONE real acquirer - Razorpay in
 TEST mode (`src/modules/payment/gateways/razorpay/`) - and the owner onboards others

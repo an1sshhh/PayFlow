@@ -60,13 +60,6 @@
               (changed)="onChanged($event)"
             ></app-acquirer-merchant>
           }
-          @case ('other') {
-            <app-other-settings
-              [merchant]="current"
-              [readOnly]="readOnly()"
-              (changed)="onChanged($event)"
-            ></app-other-settings>
-          }
           @case ('velocity') {
             <app-velocity-monitoring
               [merchant]="current"
@@ -83,21 +76,8 @@
           @case ('webhooks') {
             <app-webhook [merchant]="current" [readOnly]="readOnly()"></app-webhook>
           }
-          @case ('sftp') {
-            <app-sftp-details [merchant]="current" [readOnly]="readOnly()"></app-sftp-details>
-          }
-          @case ('pgp') {
-            <app-pgp-decryption [merchant]="current" [readOnly]="readOnly()"></app-pgp-decryption>
-          }
           @case ('terminals') {
             <app-terminals [merchant]="current" [readOnly]="readOnly()"></app-terminals>
-          }
-          @case ('cif') {
-            <app-other-settings
-              [merchant]="current"
-              [readOnly]="readOnly()"
-              [cifOnly]="true"
-            ></app-other-settings>
           }
         }
       </div>

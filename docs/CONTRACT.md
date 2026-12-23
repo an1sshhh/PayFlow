@@ -1363,7 +1363,7 @@ Timestamps: `createdAt`, `updatedAt`.
 | `limits.minAmount` | number |  | `100` | min 1; integer |
 | `limits.maxAmount` | number |  | `50000000` | min 1; integer |
 | `paymentMethods` | object |  |  | the merchant's payment methods (Bank Services, section 13.2). STORED ONLY: payment creation and routing do not read them; the hosted checkout narrows the acquirer's page with them. A document saved before the field existed reads as the defaults |
-| `permissions` | object |  |  | merchant-wide permissions (Merchant edit > Other Settings). A document saved before the field existed reads as the defaults (`getMerchantSettings` and the PATCH answer fill them in) |
+| `permissions` | object |  |  | merchant-wide permissions. A document saved before the field existed reads as the defaults (`getMerchantSettings` and the PATCH answer fill them in) |
 | `permissions.allowRefund` | boolean |  | `true` | `false` = every refund, on `/api/v1` and `/core`, answers `409 REFUND_NOT_ALLOWED` with `details.reason: "MERCHANT_REFUND_DISABLED"`, checked before the acquirer entry's `ACQUIRER_REFUND_DISABLED` |
 | `permissions.allowStatusCheck` | boolean |  | `true` | `false` = the merchant API's reads (`GET /api/v1/payments`, `/:paymentId`, `/:paymentId/refunds`, `GET /api/v1/refunds`, `/:refundId`) answer `403 STATUS_CHECK_NOT_ALLOWED`. POSTs and `/core` are not affected |
 | `contacts` | array |  | `[]` | at most 20 extra contacts `{ name (1-120), phone (null or 6-15 digits, optional leading +), email (lowercased) }`. STORED ONLY: nothing sends to them |

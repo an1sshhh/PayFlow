@@ -74,18 +74,6 @@ export function readNumber(
   return fallback;
 }
 
-/** Splits a pasted list on commas, semicolons, spaces and new lines (trimmed, unique). */
-export function splitList(text: string): string[] {
-  const seen = new Set<string>();
-  for (const part of text.split(/[\s,;]+/)) {
-    const value = part.trim();
-    if (value) {
-      seen.add(value);
-    }
-  }
-  return [...seen];
-}
-
 /** "https://" is added when the URL has no scheme. */
 export function normalizeUrl(value: string): string {
   const text = value.trim();

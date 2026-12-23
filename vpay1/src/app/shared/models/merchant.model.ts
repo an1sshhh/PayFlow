@@ -49,7 +49,7 @@ export interface MerchantLimitSettings {
 }
 
 /**
- * Merchant-wide permissions (Merchant edit > OTHER SETTINGS), both enforced by the API. Off:
+ * Merchant-wide permissions, both enforced by the API. Off:
  * `allowRefund` refuses every refund (409 REFUND_NOT_ALLOWED, MERCHANT_REFUND_DISABLED);
  * `allowStatusCheck` refuses the merchant API's payment and refund reads (403
  * STATUS_CHECK_NOT_ALLOWED). The panel's own reads are never affected.

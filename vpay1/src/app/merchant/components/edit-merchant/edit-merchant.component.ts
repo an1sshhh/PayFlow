@@ -21,37 +21,15 @@ import { MerchantService } from '../../merchant.service';
 import { AcquirerMerchantComponent } from './components/acquirer-merchant/acquirer-merchant.component';
 import { BankServiceComponent } from './components/bank-service/bank-service.component';
 import { BasicMerchantComponent } from './components/basic-merchant/basic-merchant.component';
-import { OtherSettingsComponent } from './components/other-settings/other-settings.component';
-import { PgpDecryptionComponent } from './components/pgp-decryption/pgp-decryption.component';
-import { SftpDetailsComponent } from './components/sftp-details/sftp-details.component';
 import { SmartRoutingRuleComponent } from './components/smart-routing-rule/smart-routing-rule.component';
 import { TerminalsComponent } from './components/terminals/terminals.component';
 import { VelocityMonitoringComponent } from './components/velocity-monitoring/velocity-monitoring.component';
 import { WebhookComponent } from './components/webhook/webhook.component';
 
-export type MerchantTabId =
-  | 'basic'
-  | 'bank'
-  | 'acquirers'
-  | 'other'
-  | 'velocity'
-  | 'routing'
-  | 'webhooks'
-  | 'sftp'
-  | 'pgp'
-  | 'terminals'
-  | 'cif';
+export type MerchantTabId = 'basic' | 'bank' | 'acquirers' | 'velocity' | 'routing' | 'webhooks' | 'terminals';
 
 /** Tabs saved by the shared footer; the others act from dialogs or as you go. */
-const FOOTER_TABS: readonly MerchantTabId[] = [
-  'basic',
-  'bank',
-  'other',
-  'velocity',
-  'sftp',
-  'pgp',
-  'cif',
-];
+const FOOTER_TABS: readonly MerchantTabId[] = ['basic', 'bank', 'velocity'];
 /** Longest a footer save may take before the page gives up waiting. */
 export const SAVE_TIMEOUT_MS = 30_000;
 
@@ -66,9 +44,6 @@ export const SAVE_TIMEOUT_MS = 30_000;
     AcquirerMerchantComponent,
     BankServiceComponent,
     BasicMerchantComponent,
-    OtherSettingsComponent,
-    PgpDecryptionComponent,
-    SftpDetailsComponent,
     SmartRoutingRuleComponent,
     TerminalsComponent,
     VelocityMonitoringComponent,
@@ -94,14 +69,10 @@ export class EditMerchantComponent implements OnInit, OnDestroy {
     { id: 'basic', label: 'Basic' },
     { id: 'bank', label: 'Bank services' },
     { id: 'acquirers', label: 'Acquirers' },
-    { id: 'other', label: 'Other settings' },
     { id: 'velocity', label: 'Velocity and monitoring' },
     { id: 'routing', label: 'Smart routing' },
     { id: 'webhooks', label: 'Webhooks' },
-    { id: 'sftp', label: 'SFTP details' },
-    { id: 'pgp', label: 'PGP decryption' },
     { id: 'terminals', label: 'Terminals' },
-    { id: 'cif', label: 'CIF' },
   ];
 
   protected readonly merchantId = signal('');
@@ -123,28 +94,18 @@ export class EditMerchantComponent implements OnInit, OnDestroy {
   ]);
 
   private readonly basicTab = viewChild(BasicMerchantComponent);
-  private readonly otherTab = viewChild(OtherSettingsComponent);
   private readonly bankTab = viewChild(BankServiceComponent);
   private readonly velocityTab = viewChild(VelocityMonitoringComponent);
-  private readonly sftpTab = viewChild(SftpDetailsComponent);
-  private readonly pgpTab = viewChild(PgpDecryptionComponent);
 
   /** The tab the footer saves, when the active tab is one of them. */
   private readonly activeSaveable = computed<MerchantTabSave | null>(() => {
     switch (this.activeTab()) {
       case 'basic':
         return this.basicTab() ?? null;
-      case 'other':
-      case 'cif':
-        return this.otherTab() ?? null;
       case 'bank':
         return this.bankTab() ?? null;
       case 'velocity':
         return this.velocityTab() ?? null;
-      case 'sftp':
-        return this.sftpTab() ?? null;
-      case 'pgp':
-        return this.pgpTab() ?? null;
       default:
         return null;
     }
@@ -232,7 +193,7 @@ export class EditMerchantComponent implements OnInit, OnDestroy {
     this.cancelTimer = setTimeout(() => void this.router.navigate(['/merchant-route']), 1000);
   }
 
-  /** A tab that saves as you go (acquirers, auto routing, contacts) changed the merchant's settings. */
+  /** A tab that saves as you go (acquirers or auto routing) changed the merchant's settings. */
   protected onChanged(merchant: Merchant): void {
     this.merchant.set(merchant);
   }
