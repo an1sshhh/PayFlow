@@ -48,7 +48,7 @@ const RECORD_FIELDS = [
 const NODE_FIELDS = ['panel', 'pageId', 'parentId', 'label'];
 
 export const PANEL_OPTIONS: SelectOption<RoutingPanel>[] = [
-  { value: 'admin', label: 'Admin (Role Management)' },
+  { value: 'admin', label: 'Admin' },
   { value: 'merchant', label: 'Merchant (User Management)' },
 ];
 

@@ -59,7 +59,7 @@ describe('getPermissionsForRole', () => {
 	it('gives staff the staff pages and no API Keys page for anyone', () => {
 		for (const role of [Roles.SUPER_ADMIN, Roles.ADMIN]) {
 			expect(viewOf(role)).toEqual(
-				expect.arrayContaining(['Admin/Merchants', 'Admin/Activity Log', 'Settings/Users', 'Routing/Rules'])
+				expect.arrayContaining(['Admin/Merchants', 'Admin/Activity Log', 'Settings/Users'])
 			);
 		}
 		for (const role of Object.values(Roles)) expect(viewOf(role)).not.toContain('Settings/API Keys');
@@ -75,15 +75,12 @@ describe('getPermissionsForRole', () => {
 			expect(viewOf(role)).toEqual(
 				expect.arrayContaining([
 					'Status Codes/Status Codes List',
-					'Masters/Role Management',
 					'Configurations/Email Alert Configuration',
 				])
 			);
 		}
 		expect(viewOf(Roles.MERCHANT)).not.toContain('Status Codes/Status Codes List');
 		expect(writeOf(Roles.ADMIN)).toContain('Status Codes/Status Codes List');
-		expect(writeOf(Roles.ADMIN)).not.toContain('Masters/Role Management');
-		expect(writeOf(Roles.SUPER_ADMIN)).toContain('Masters/Role Management');
 	});
 
 	it('leaves out the reference pages that were dropped', () => {
@@ -94,8 +91,17 @@ describe('getPermissionsForRole', () => {
 		for (const dropped of [
 			'Configurations/MIS Configuration',
 			'Configurations/MCP Configuration',
+			'Configurations/Panel Configuration',
+			'Configurations/Scheduler Configuration',
+			'Routing/Rules',
+			'Routing/Simulator',
 			'Masters/Offers',
 			'Masters/Exchange Rates',
+			'Masters/Role Management',
+			'Masters/Admin Menu',
+			'Masters/Business Type',
+			'Masters/Merchant Routes',
+			'Masters/Merchant Roles',
 		]) {
 			expect(labels).not.toContain(dropped);
 		}

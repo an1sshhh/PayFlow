@@ -139,24 +139,6 @@ export const routes: Routes = [
       // Reference panel alias for the acquirer list.
       { path: 'acquirer-route', redirectTo: 'acquirer-config', pathMatch: 'full' },
       {
-        path: 'routing-rules',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.routingRules },
-        title: 'Routing rules - PayFlow',
-        loadComponent: () =>
-          import('./routing-rules/routing-rules.component').then((c) => c.RoutingRulesComponent),
-      },
-      {
-        path: 'routing-simulator',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.routingSimulator },
-        title: 'Routing simulator - PayFlow',
-        loadComponent: () =>
-          import('./routing-simulator/routing-simulator.component').then(
-            (c) => c.RoutingSimulatorComponent,
-          ),
-      },
-      {
         path: 'webhooks',
         canActivate: [AuthGuard, adminPermissionGuard],
         data: { permission: MENU_PERMISSIONS.webhooks },
@@ -204,22 +186,6 @@ export const routes: Routes = [
       { path: 'activity-log', redirectTo: 'activity-list', pathMatch: 'full' },
 
       // ── Pages ported from the reference panel (menu order) ──────────────
-      {
-        path: 'panel-config',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.panelConfig },
-        title: 'Panel configuration - PayFlow',
-        loadChildren: () =>
-          import('./panel-config/panel-config.routes').then((m) => m.PANEL_CONFIG_ROUTES),
-      },
-      {
-        path: 'scheduler-config',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.schedulerConfig },
-        title: 'Scheduler configuration - PayFlow',
-        loadChildren: () =>
-          import('./scheduler-config/scheduler-config.routes').then((m) => m.SCHEDULER_CONFIG_ROUTES),
-      },
       {
         path: 'kyc-configuration',
         canActivate: [AuthGuard, adminPermissionGuard],
@@ -277,22 +243,6 @@ export const routes: Routes = [
           import('./payment-method/payment-method.routes').then((m) => m.PAYMENT_METHOD_ROUTES),
       },
       {
-        path: 'business-type',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.businessType },
-        title: 'Business type - PayFlow',
-        loadChildren: () =>
-          import('./business-type/business-type.routes').then((m) => m.BUSINESS_TYPE_ROUTES),
-      },
-      {
-        path: 'role-management',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.roleManagement },
-        title: 'Role management - PayFlow',
-        loadChildren: () =>
-          import('./role-management/role-management.routes').then((m) => m.ROLE_MANAGEMENT_ROUTES),
-      },
-      {
         path: 'bin-list',
         canActivate: [AuthGuard, adminPermissionGuard],
         data: { permission: MENU_PERMISSIONS.binList },
@@ -339,30 +289,6 @@ export const routes: Routes = [
         title: 'Acquirer status responses - PayFlow',
         loadChildren: () =>
           import('./acquirer-status-responses/acquirer-status-responses.routes').then((m) => m.ACQUIRER_STATUS_RESPONSES_ROUTES),
-      },
-      {
-        path: 'admin-menu',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.adminMenu },
-        title: 'Admin menu - PayFlow',
-        loadChildren: () =>
-          import('./admin-menu/admin-menu.routes').then((m) => m.ADMIN_MENU_ROUTES),
-      },
-      {
-        path: 'merchant-route-registry',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.merchantRoutes },
-        title: 'Merchant routes - PayFlow',
-        loadChildren: () =>
-          import('./merchant-route-registry/merchant-route-registry.routes').then((m) => m.MERCHANT_ROUTE_REGISTRY_ROUTES),
-      },
-      {
-        path: 'merchant-roles',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.merchantRoles },
-        title: 'Merchant roles - PayFlow',
-        loadChildren: () =>
-          import('./merchant-roles/merchant-roles.routes').then((m) => m.MERCHANT_ROLES_ROUTES),
       },
       {
         path: 'card-schema-registry',

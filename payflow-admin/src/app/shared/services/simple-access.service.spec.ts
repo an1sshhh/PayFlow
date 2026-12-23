@@ -50,8 +50,6 @@ const merchant = matrix(
 const admin = matrix(Object.keys(PAGE_PERMISSIONS) as Key[], [
   'transactions',
   'refunds',
-  'routingRules',
-  'routingSimulator',
   'webhooks',
   'settings',
   'paymentConfiguration',

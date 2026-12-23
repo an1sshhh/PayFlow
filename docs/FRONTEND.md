@@ -70,8 +70,6 @@ src/app/<feature>/
 | `/reports/settlements` | `reports/settlements` | `ReportSettlementsComponent` | `reportSettlements` |
 | `/reports/profit-and-loss` | `reports/profit-and-loss` | `ProfitAndLossComponent` | `profitAndLoss` |
 | `/acquirer-config/**` | `acquirer-config` | `ACQUIRER_CONFIG_ROUTES` | `acquirerConfig` |
-| `/routing-rules` | `routing-rules` | `RoutingRulesComponent` | `routingRules` |
-| `/routing-simulator` | `routing-simulator` | `RoutingSimulatorComponent` | `routingSimulator` |
 | `/webhooks/**` | `webhooks` | `WEBHOOKS_ROUTES` | `webhooks` (deliveries: `PAGE_PERMISSIONS.webhookDeliveries`) |
 | `/settings` | `settings` | `SettingsComponent` | `merchantConfig` |
 | `/user-management` | `user-management` | `UserManagementComponent` | `users` |
@@ -374,8 +372,6 @@ API matrix (what the access above resolves to):
 | transactions | Payments / Transactions | all | super_admin, admin, merchant |
 | testPayment | Payments / Test Payment | all | same |
 | refunds | Payments / Refunds | all | all |
-| routingRules | Routing / Rules | staff | staff |
-| routingSimulator | Routing / Simulator | staff | staff |
 | gatewayConfig | Gateways / Gateways | staff | super_admin |
 | gatewayPerformance | Gateways / Performance | staff | - |
 | webhooks, webhookDeliveries | Webhooks / Endpoints, Deliveries | all | all |
@@ -385,7 +381,7 @@ API matrix (what the access above resolves to):
 | users | Settings / Users | staff | staff (staff users: super_admin only) |
 | merchants | Admin / Merchants | staff | staff |
 | activityLog | Admin / Activity Log | staff | - |
-| (ported pages) | the menu labels themselves, e.g. Status Codes / Status Codes List, Masters / Role Management | staff | staff; super_admin only for Panel and SMTP Configuration, Role Management, Admin Menu, Merchant Roles |
+| (ported pages) | the menu labels themselves, e.g. Status Codes / Status Codes List | staff | staff; super_admin only for SMTP Configuration |
 
 `staff` = super_admin and admin.
 
@@ -733,7 +729,7 @@ Icons (`pf-icon.registry.ts`, `PF_ICON_NAMES`): dashboard, payments, refund, set
 
 - `src/app/shared/layout/layout.component.*` - route component of the protected area; loads the admin's merchant list; re-creates the page on merchant switch.
 - `src/app/layouts/main-layout.component.*` - sidebar + top bar + content, global progress bar, "Skip to content" link; a full-screen loader (logo + spinner) until the menu and the user are loaded (the page renders underneath, so charts and tables get their real size). Desktop: the sidebar is fixed and collapses to a 64px icon rail; the choice is remembered (`StorageKeys.SIDEBAR_COLLAPSED`) and applied on load without animating. Below 992px the sidebar is off-canvas (overlay click, Escape or a link tap close it; body scroll locked with `.pf-nav-locked`; while closed it is hidden, so its links cannot take keyboard focus).
-- `src/app/layouts/sidebar/` - `SIDE_MENU` (`side-access.config.ts`) filtered by SimpleAccessService: the reference admin panel's sidebar (same parents, children, order and access names) without Reports (except the two existing reports), Reports Server, Payouts, card tokenization (Card Token, Merchant Card Token, Card Vaults), Ga4 Pages and Web Analytics, and the pages dropped on 2026-12-19 (Merchant Acquirer Copy, Automation > Risk Score Settings and Blocklists, Configurations > MIS and MCP Configuration) and on 2026-12-20 (Reseller Management, Whitelabel, Masters > Offers and Exchange Rates, Tickets), plus the PayFlow-only pages at the end of their parent: Dashboard (Payin Dashboard); Merchant Management (Merchant List); Payments (Transactions, Settlements, Reconcillation, + Refunds, Ledger); Reports (Settlements, Profit and Loss); Configurations (Acquirer, Panel, Scheduler, KYC, SMTP, Email Template, Email Alert Configuration, Scheduler, + Routing Rules, Routing Simulator, Webhook Configuration, Merchant Configuration); Status Codes; Masters (including the registry pages Admin Menu, Merchant Routes, Merchant Roles, Card Schema Registry). Pages whose API is not built call their planned endpoint and show `<pf-api-pending-banner />` on `404 ROUTE_NOT_FOUND` (`shared/utils/api-pending.util.ts`).
+- `src/app/layouts/sidebar/` - `SIDE_MENU` (`side-access.config.ts`) filtered by SimpleAccessService: the reference admin panel's sidebar (same parents, children, order and access names) without Reports (except the two existing reports), Reports Server, Payouts, card tokenization (Card Token, Merchant Card Token, Card Vaults), Ga4 Pages and Web Analytics, and the pages dropped on 2026-12-19 (Merchant Acquirer Copy, Automation > Risk Score Settings and Blocklists, Configurations > MIS and MCP Configuration) and on 2026-12-20 (Reseller Management, Whitelabel, Masters > Offers and Exchange Rates, Tickets), plus the PayFlow-only pages at the end of their parent: Dashboard (Payin Dashboard); Merchant Management (Merchant List); Payments (Transactions, Settlements, Reconcillation, + Refunds, Ledger); Reports (Settlements, Profit and Loss); Configurations (Acquirer, KYC, SMTP, Email Template, Email Alert Configuration, Scheduler, + Webhook Configuration, Merchant Configuration); Status Codes; Masters (including Card Schema Registry). Pages whose API is not built call their planned endpoint and show `<pf-api-pending-banner />` on `404 ROUTE_NOT_FOUND` (`shared/utils/api-pending.util.ts`).
   - Look: navy, 248px wide. Items use `--nav_text`, hover `--nav_item_hover_background`. The active item is the one decorated element of the app: a 3px Vernost Blue rail on its left edge, the lifted `--nav_item_active_background`, white bold text. On the collapsed rail the parent holding the current page carries that treatment.
   - Two-level accordion (icon, label, chevron) with a 1px connector track under the parent icon down to the active child.
   - Collapse toggle in the sidebar footer: a chevron plus "Collapse" when expanded, chevron only on the rail; accessible name "Collapse sidebar" / "Expand sidebar". The choice is remembered.

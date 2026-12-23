@@ -3164,7 +3164,7 @@ const resolved = await resolveStatusCode('razorpay', 'card_declined');
 | Settings | Users | super_admin, admin | super_admin, admin |
 | Admin | Merchants | super_admin, admin | super_admin, admin |
 | Admin | Activity Log | super_admin, admin | - |
-| (menu labels) | Staff pages ported from the reference admin panel (Configurations, Status Codes, Masters, ...; see `permissions.js`) | super_admin, admin | super_admin, admin (super_admin only for Panel / SMTP Configuration, Role Management, Admin Menu, Merchant Roles). Their endpoints are not served yet, except Status Codes (section 13.19) and the gateway status mapping / integration info (section 13.6). |
+| (menu labels) | Staff pages ported from the reference admin panel (Configurations, Status Codes, Masters, ...; see `permissions.js`) | super_admin, admin | super_admin, admin (super_admin only for SMTP Configuration). Their endpoints are not served yet, except Status Codes (section 13.19) and the gateway status mapping / integration info (section 13.6). |
 
 ---
 
@@ -3626,7 +3626,7 @@ RoutingRuleInput: `{ name (1-80), description?, enabled? (true), priority (integ
 
 - A rule created by a merchant user belongs to that merchant. An admin creates a rule for the selected merchant, or a **global** rule (`merchantId: null`) when no merchant is selected. Merchant users see their own and the global rules (`scope`), but can change only their own (`403` on a global rule).
 - `422 INVALID_ROUTING_RULE` (`details.issues`): `amountMin > amountMax`; unknown gateway code; a gateway in both `forcedGateways` and `blockedGateways`; `preferredGateways` containing a blocked gateway; `cardNetworks` set while `methods` excludes `card`.
-- Simulate is a dry run of `rankGateways` (`dryRun: true`): nothing is stored, no counters move. It is what the panel's "Routing Simulator" page shows (candidates in priority order with reasons, rejected gateways with reasons).
+- Simulate is a dry run of `rankGateways` (`dryRun: true`): nothing is stored, no counters move. It returns candidates in priority order with reasons and rejected gateways with reasons.
 
 ### 13.8 Payments (panel) - `/core/payments` (ENG-C)
 

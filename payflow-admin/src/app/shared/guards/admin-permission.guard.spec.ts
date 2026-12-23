@@ -61,8 +61,6 @@ const adminPermissions = matrix({
   transactions: 'write',
   testPayment: 'write',
   refunds: 'write',
-  routingRules: 'write',
-  routingSimulator: 'write',
   gatewayConfig: 'view',
   gatewayPerformance: 'view',
   webhooks: 'write',
@@ -138,7 +136,6 @@ describe('adminPermissionGuard', () => {
   });
 
   it('refuses a merchant user the staff menu pages', async () => {
-    expectRefused(await run({ permission: MENU_PERMISSIONS.routingRules }));
     expectRefused(await run({ permission: MENU_PERMISSIONS.settlements }));
     expectRefused(await run({ permission: MENU_PERMISSIONS.reconciliation }));
     expectRefused(await run({ permission: MENU_PERMISSIONS.profitAndLoss }));

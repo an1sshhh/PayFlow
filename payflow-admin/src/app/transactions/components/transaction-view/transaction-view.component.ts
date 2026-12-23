@@ -134,7 +134,6 @@ export class TransactionViewComponent {
   protected readonly canEdit = computed(() =>
     this.simpleAccess.can(MENU_PERMISSIONS.transactions, 'Edit'),
   );
-  /** Role Management: 'View' + 'Order Journey' on Payments > Transactions. */
   protected readonly canViewOrderJourney = computed(
     () =>
       this.simpleAccess.can(MENU_PERMISSIONS.transactions, 'View') &&

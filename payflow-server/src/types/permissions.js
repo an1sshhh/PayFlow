@@ -31,8 +31,6 @@ const PermissionMatrix = Object.freeze([
 	{ parentLabel: 'Payments', childLabel: 'Refunds', view: [S, A, M], access: 'refunds', write: [S, A, M] },
 	{ parentLabel: 'Payments', childLabel: 'Test Payment', view: [S, A, M], access: 'transactions', write: [S, A, M] },
 
-	{ parentLabel: 'Routing', childLabel: 'Rules', view: [S, A], write: [S, A] },
-	{ parentLabel: 'Routing', childLabel: 'Simulator', view: [S, A], write: [S, A] },
 
 	{ parentLabel: 'Gateways', childLabel: 'Gateways', view: [S, A], write: [S] },
 	{ parentLabel: 'Gateways', childLabel: 'Performance', view: [S, A], write: [] },
@@ -56,8 +54,6 @@ const PermissionMatrix = Object.freeze([
 	// Staff pages ported from the reference admin panel. The panel ships their UI; the API does not
 	// serve their endpoints yet (the panel shows "Not connected yet" on 404 ROUTE_NOT_FOUND). Labels
 	// equal the panel's menu labels. Merchant users never see them.
-	{ parentLabel: 'Configurations', childLabel: 'Panel Configuration', view: [S, A], write: [S] },
-	{ parentLabel: 'Configurations', childLabel: 'Scheduler Configuration', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Configurations', childLabel: 'KYC Configuration', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Configurations', childLabel: 'SMTP Configuration', view: [S, A], write: [S] },
 	{ parentLabel: 'Configurations', childLabel: 'Email Template Configuration', view: [S, A], write: [S, A] },
@@ -65,17 +61,12 @@ const PermissionMatrix = Object.freeze([
 	{ parentLabel: 'Configurations', childLabel: 'Scheduler', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Status Codes', childLabel: 'Status Codes List', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Masters', childLabel: 'Payment Methods', view: [S, A], write: [S, A] },
-	{ parentLabel: 'Masters', childLabel: 'Business Type', view: [S, A], write: [S, A] },
-	{ parentLabel: 'Masters', childLabel: 'Role Management', view: [S, A], write: [S] },
 	{ parentLabel: 'Masters', childLabel: 'Bin List', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Masters', childLabel: 'BIN Configuration', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Masters', childLabel: 'Routing Pages', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Masters', childLabel: 'Merchant SL Templates', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Masters', childLabel: 'User-Agent Logs', view: [S, A], write: [S, A] },
 	{ parentLabel: 'Masters', childLabel: 'Acquirer Status Responses', view: [S, A], write: [S, A] },
-	{ parentLabel: 'Masters', childLabel: 'Admin Menu', view: [S, A], write: [S] },
-	{ parentLabel: 'Masters', childLabel: 'Merchant Routes', view: [S, A], write: [S, A] },
-	{ parentLabel: 'Masters', childLabel: 'Merchant Roles', view: [S, A], write: [S] },
 	{ parentLabel: 'Masters', childLabel: 'Card Schema Registry', view: [S, A], write: [S, A] },
 ]);
 
