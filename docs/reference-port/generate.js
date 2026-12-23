@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const { menu } = require('./manifest');
 
-const ROOT = '/home/anish.sawant@vernost.com/an1sshhh/vpay1/vpay1/src/app';
+const ROOT = path.resolve(__dirname, '../../payflow-admin/src/app');
 const pascal = (s) => s.split(/[^a-zA-Z0-9]+/).filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join('');
 const snake = (s) => s.replace(/[^a-zA-Z0-9]+/g, '_').toUpperCase();
 const q = (s) => `'${s.replace(/'/g, "\\'")}'`;

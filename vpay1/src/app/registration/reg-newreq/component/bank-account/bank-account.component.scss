@@ -1,9 +1,0 @@
-@use 'mixins' as *;
-
-.bank-account-form {
-  max-width: 560px;
-
-  @include mobile {
-    max-width: none;
-  }
-}

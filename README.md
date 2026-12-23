@@ -8,16 +8,16 @@ settles and reconciles with each gateway afterwards.
 PayFlow ships **one real acquirer: Razorpay, in TEST mode** (`razorpay`). Card / UPI entry happens
 in Razorpay Checkout in the customer's browser, on PayFlow's hosted checkout page. Every merchant
 pays through its own Razorpay account: its keys are entered on the merchant's PAY-IN acquirer in
-the panel (stored encrypted); keys in `payflow_api/.env` are optional and never used for payments.
+the panel (stored encrypted); keys in `payflow-server/.env` are optional and never used for payments.
 Further acquirers are onboarded by the owner - see
 [`docs/ACQUIRERS.md`](docs/ACQUIRERS.md) (the Razorpay client is the worked example). Simulated
-gateways exist only as a **test fixture** (`payflow_api/tests/fixtures/simulatedGateway`) for the
+gateways exist only as a **test fixture** (`payflow-server/tests/fixtures/simulatedGateway`) for the
 routing, fallback and circuit-breaker tests; the application cannot register them.
 
 | Project | What it is | Dev URL |
 |---|---|---|
-| `payflow_api/` | Node.js (CommonJS) + Express 5 + Mongoose API. No TypeScript. | http://localhost:4000 |
-| `payflow_admin_panel/` | Angular 21 admin panel (standalone components). | http://localhost:4200 |
+| `payflow-server/` | Node.js (CommonJS) + Express 5 + Mongoose API. No TypeScript. | http://localhost:4000 |
+| `payflow-admin/` | Angular 21 admin panel (standalone components). | http://localhost:4200 |
 | `docs/CONTRACT.md` | The API and data contract: every endpoint, model, status and job. | |
 | `docs/FRONTEND.md` | Panel guide: page standard, shared services, every `pf-` component. | |
 | `docs/ACQUIRERS.md` | How to onboard an acquirer (gateway client contract, Razorpay as the example). | |
@@ -29,7 +29,7 @@ routing, fallback and circuit-breaker tests; the application cannot register the
 Both projects are laid out the same way as the Express payment backend and the Angular admin
 panel you already work in, so you can find things in the same places.
 
-### API (`payflow_api/`)
+### API (`payflow-server/`)
 
 ```
 src/
@@ -81,7 +81,7 @@ breaker, metrics, downtimes), `routing` (rules + engine + simulator), `payment` 
 gateway calls, fallback, async resolution), `refund`, `webhook` (endpoints, signed outbound
 deliveries, inbound callbacks), `ledger`, `settlement`, `reconciliation`, `dashboard`, `health`.
 
-### Panel (`payflow_admin_panel/`)
+### Panel (`payflow-admin/`)
 
 ```
 src/app/
@@ -223,9 +223,9 @@ Connection string used by the API: `mongodb://127.0.0.1:27017/payflow?replicaSet
 ### API
 
 ```bash
-cd payflow_api
+cd payflow-server
 npm install
-cp .env.example .env          # defaults work for local development
+cp .env.example .env          # on first setup, then set SUPER_EMAIL and SUPER_PASS
 npm run seed -- --reset       # DROPS the "payflow" database, then seeds it (about 1 minute)
 npm run start:dev             # nodemon, http://localhost:4000   (or: npm start)
 
@@ -235,7 +235,8 @@ npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchan
                               # the merchant's Razorpay keys set) and prints checkout links; never pays
 ```
 
-- `npm run seed` without `--reset` only adds what is missing. With `--reset`, or when the payment
+- Set `SUPER_EMAIL` and `SUPER_PASS` in `payflow-server/.env` before starting or seeding. Use a separate email and an 8-72 character password (at most 72 bytes) with uppercase, lowercase, a digit and a symbol. Quote passwords containing `#`. Restart the server to apply changes and revoke previous Super Admin sessions. No database reset is needed. Startup stops if the email belongs to another account or multiple Super Admins already exist.
+- `npm run seed` synchronizes the Super Admin and adds missing demo data. With `--reset`, or when the payment
   history still has to be generated, the API must be **stopped** (the seed uses port 4000 for its
   webhook sink).
 - The seed builds 14 days of history through the real services and the **real Razorpay client**,
@@ -252,7 +253,7 @@ npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchan
 ### Panel
 
 ```bash
-cd payflow_admin_panel
+cd payflow-admin
 npm install
 npm start                     # ng serve on http://localhost:4200 (expects the API on :4000)
 npx ng build                  # production build (must finish with 0 errors and 0 warnings)
@@ -263,6 +264,7 @@ npx ng test --watch=false     # Vitest unit tests
 
 | Role | Email | Password | Scope |
 |---|---|---|---|
+| Super Admin | `SUPER_EMAIL` | `SUPER_PASS` | single account configured on the server |
 | admin (platform) | `admin@payflow.local` | `Admin@12345` | every merchant; pick one in the top bar |
 | owner | `owner@demo.payflow.local` | `Demo@12345` | Demo Store, full access |
 | developer | `developer@demo.payflow.local` | `Demo@12345` | Demo Store, payments / API keys / webhooks |
@@ -430,7 +432,7 @@ function verifyPayFlowSignature(secret, rawBody, header, toleranceSec = 300) {
 }
 ```
 
-The API's own helper is `verifySignature` in `payflow_api/src/modules/webhook/signature.js`, and
+The API's own helper is `verifySignature` in `payflow-server/src/modules/webhook/signature.js`, and
 the panel's **Webhooks > Signatures** page explains the same steps. Answer `2xx` to acknowledge;
 anything else (or a timeout) is retried with exponential backoff up to `WEBHOOK_MAX_ATTEMPTS`,
 and every delivery can be replayed from the panel.
@@ -440,7 +442,7 @@ and every delivery can be replayed from the panel.
 ## 9. API documentation
 
 - Swagger UI: http://localhost:4000/docs (raw document: http://localhost:4000/docs/openapi.json).
-  Source: `payflow_api/src/docs/openapi.yaml` + `src/docs/paths/`. A test checks that every
+  Source: `payflow-server/src/docs/openapi.yaml` + `src/docs/paths/`. A test checks that every
   mounted route is documented and every documented route exists.
 - Full contract (models, statuses, jobs, ledger accounts): `docs/CONTRACT.md`.
 - Health: http://localhost:4000/health.

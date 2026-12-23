@@ -1,9 +1,0 @@
-@use 'mixins' as *;
-
-.about-company-form {
-  max-width: 720px;
-
-  @include mobile {
-    max-width: none;
-  }
-}

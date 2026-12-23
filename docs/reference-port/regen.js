@@ -1,8 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const { menu: full } = require('./manifest');
-const ROOT = '/home/anish.sawant@vernost.com/an1sshhh/vpay1/vpay1/src/app';
-const API = '/home/anish.sawant@vernost.com/an1sshhh/vpay1/vpay2/src/types/permissions.js';
+const ROOT = path.resolve(__dirname, '../../payflow-admin/src/app');
+const API = path.resolve(__dirname, '../../payflow-server/src/types/permissions.js');
 const DROP = new Set(['payoutDashboard','reportTransactions','reportPayoutTransactions','reconTransactionReport','reconTxnAuditLogs','reconTxnCompare','saleRateReport','buyRateReport','reportScheduler','subscriptions','sftpSchedulerLogs','sftpSchedulerReport','orderTransactionReport','paymentTransactionReport','funnelReport','reportsServerView','reportsServerSchedule','reportsServerMisReports','reportsServerConfig','loadMoney','payoutCustomer','merchantLedger','selfLedger','ipWhitelisting','payoutTransactions','bulkPayout','cardVaults','merchantCardToken','cardToken','ga4Pages','webAnalytics','merchantAcquirerCopy','riskScoreSettings','blocklists','misConfig','mcpConfig','offers','exchangeRates','reseller','whitelabel','tickets']);
 // Access names whose feature was dropped (merchant TDR tab, 2026-12-19).
 const DROP_ACCESS = new Set(['TDR Changes']);

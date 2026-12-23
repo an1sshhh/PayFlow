@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How PayFlow works • Product guide</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:82px;scroll-behavior:smooth}
+body{margin:0;color:#132940;background:#f5f8fc;font:16px/1.55 "Segoe UI",Arial,sans-serif}
+main,nav,header>div,footer{width:min(1100px,92%);margin:auto}
+header{background:#102841;color:white;padding:26px 0 40px}
+.brand,.row,nav,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-size:23px;font-weight:700}.brand small{margin-left:auto;color:#aac8e6;font-size:13px;font-weight:500}
+h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(36px,5vw,62px);letter-spacing:-.05em;line-height:1.1;margin-top:38px}
+h2{font-size:clamp(26px,3.5vw,36px);letter-spacing:-.035em;line-height:1.2}h3{font-size:18px;line-height:1.3}
+p{color:#425973;max-width:78ch}header p{color:#d3e5f6;font-size:18px;max-width:68ch}
+.map{display:grid;grid-template-columns:1fr auto 1fr auto 1fr auto 1fr;gap:12px;align-items:center;margin:30px 0 16px}
+.node{padding:19px;background:#203e5c;border-radius:14px;align-self:stretch}.node strong,.node span{display:block}.node span{font-size:14px;color:#d3e5f6;margin-top:5px}.node b{font-size:12px;color:#8ce9c3;letter-spacing:.08em}.node.active{background:#155ebc}.node.active b{color:white}.arrow{font-size:26px;color:#8ce9c3;text-align:center}
+header .return{font-size:14px;color:#a5edd0;margin:0;max-width:none}
+.bar{background:white;position:sticky;top:0;z-index:2;border-bottom:1px solid #d9e4ef}
+nav{overflow:auto;flex-wrap:nowrap;gap:24px;white-space:nowrap;padding:16px 2px}a{color:#174f99;text-decoration:none;font-size:14px;font-weight:600}a:hover{text-decoration:underline}
+button,input{font:inherit}button{cursor:pointer;border:1px solid #c9d8e6;background:white;color:#164573;border-radius:9px;padding:8px 14px;font-size:14px;font-weight:600}
+button[aria-pressed=true]{background:#144f9c;color:white;border-color:#144f9c}button:hover{box-shadow:0 0 0 2px #90bbef}nav button{margin-left:auto;padding:4px 10px}
+section{margin-top:54px}.kicker{display:block;color:#1a5fbe;font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;margin-bottom:8px}
+.box,details,.sheet{background:white;border:1px solid #dbe5ef;border-radius:16px;padding:22px}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:18px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.box p:last-child,details p:last-child{margin-bottom:0}.box p,details p,li{font-size:15px}
+.row{margin:18px 0;gap:8px}.sheet{overflow:auto;padding:0;margin-top:16px}table{width:100%;border-collapse:collapse;font-size:14px;text-align:left}
+th,td{padding:12px 16px;border-bottom:1px solid #e6edf4}thead{background:#eaf1fa}td{color:#36526b}tbody tr:last-child>*{border-bottom:none}
+.focus{background:#e3f1ff;color:#113e78;font-weight:650}.hint{padding:15px 18px;border-left:4px solid #1a5fbe;background:#e9f2ff;color:#173e6d;border-radius:0 10px 10px 0;font-size:15px;margin:16px 0;max-width:none}
+.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:20px;counter-reset:step}
+.steps li{counter-increment:step;position:relative;background:white;border:1px solid #dbe5ef;border-radius:14px;padding:18px;color:#425973}
+.steps li:before{content:counter(step);display:grid;place-items:center;width:28px;height:28px;background:#e5efff;color:#1656a8;border-radius:50%;font-weight:bold;margin-bottom:12px}
+.steps li:not(:last-child):after{content:"→";position:absolute;left:100%;top:44%;width:21px;text-align:center;color:#1a5fbe;font-size:18px}
+.steps strong{display:block;color:#132940;margin-bottom:6px}.steps li:last-child{background:#e3f7ef;border-color:#a8dfca}
+details{padding:0;margin:9px 0;border-radius:11px}summary{cursor:pointer;font-weight:650;padding:15px 19px}details p{padding:0 19px 18px;max-width:none}
+.tag{float:right;margin-left:6px;background:#e3f7ef;color:#106049;font-size:12px;padding:3px 9px;border-radius:20px}.partial{background:#fff0d4;color:#7b4906}
+.line{justify-content:space-between;border-bottom:1px solid #e4eaf1;padding:10px 0;font-size:15px}.line b{font-variant-numeric:tabular-nums}.total{color:#105e48;font-size:17px;border:0}
+input{width:100%;accent-color:#1a5fbe}label{display:block;margin:18px 0 6px;font-weight:600}output{float:right;color:#12539e}
+.track{display:flex;height:16px;overflow:hidden;border-radius:8px;margin:16px 0;background:#dbe6f6}.track i:first-child{background:#178365}.track i:nth-child(2){background:#cf8321}.track i:nth-child(3){background:#1a5fbe}
+.muted,footer{font-size:13px;color:#52667a}footer{padding:34px 0 50px}.printOnly{display:none}
+@media(max-width:800px){.map,.steps,.grid{grid-template-columns:1fr}.map{gap:4px}.arrow{transform:rotate(90deg);line-height:1}.node{padding:12px 16px}.node b{float:right}.steps li:not(:last-child):after{content:"↓";left:48%;top:100%;line-height:20px}nav{gap:16px}th,td{padding:10px 8px;font-size:13px}.box{padding:17px}section{margin-top:38px}.brand small{font-size:12px}.tag{float:none;display:inline-block}summary{font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{background:white;font-size:11pt}header,.node,.node.active{background:white;color:#132940}header p,header .return,.node span,.node b,.node.active b{color:#274964}.bar,.row,input,.noPrint{display:none}.printOnly{display:block}section{margin:22px 0}.box,details,tr,.steps,h2,h3{break-inside:avoid}h2,h3{break-after:avoid}.sheet{overflow:visible}.grid,.steps{display:block}.box,details,.steps li{margin:7px 0;padding:10px}.steps li:before,.steps li:after{display:none!important}details p{padding:0}summary{padding:4px}header{padding:0}.map{display:block}.arrow{display:none}.node{padding:5px}h1{margin-top:12px}}
+@media print{
+ @page{size:A4;margin:15mm 14mm 16mm}
+ body{font:10pt/1.38 "Segoe UI",Arial,sans-serif;print-color-adjust:exact}
+ main,header>div,footer{width:100%}section{break-before:page;margin-top:0}
+ header{padding-top:24px}header p{font-size:13pt}.node{background:#eaf1fa;padding:18px;margin-bottom:12px}.node strong{font-size:14pt}
+ .box p,details p,li,.line,.hint,summary{font-size:10pt}.box,details,.steps li{padding:10px 13px}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.grid .box{margin:0}
+ .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:5px 0 12px}
+ .steps li{padding:9px;margin:0;font-size:9pt}.steps strong{margin-bottom:3px}
+ #journeys article{break-inside:avoid}#journeys h3{font-size:11pt;margin-bottom:4px}
+ #journey>.grid{display:none}#roles .hint{display:none}th,td{font-size:9pt;padding:7px}
+ .focus{background:transparent;color:inherit;font-weight:inherit}h2{font-size:22pt}h3{font-size:12pt}
+ #setup .steps,#routing .steps{grid-template-columns:1fr 1fr}summary{padding:0 0 5px}
+ .muted,footer{font-size:9pt}.track{display:none}#money .grid:last-child{display:block}#money .grid:last-child .box{margin-top:12px}
+}
+@media print{
+ #setup details{padding:5px 10px;margin:4px 0}#setup summary{padding-bottom:2px}
+ #setup .hint{margin:9px 0;padding:10px}#setup h3{margin-bottom:5px}
+ header .printOnly{margin-top:25px}header .printOnly p{font-size:11pt}
+ #roles .noPrint,.legend{display:none}
+}
+</style></head>
+<body id="top">
+<header><div>
+<div class="brand"><svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1A5FBE"/><g fill="none" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path stroke="white" d="M8 24V8h6a5.5 5.5 0 0 1 0 11H8"/><path stroke="#78F5AE" d="m21 12 5 5-5 5"/></g></svg>PayFlow <small>PRODUCT GUIDE &nbsp; / &nbsp; TEST MODE</small></div>
+<h1>How PayFlow works</h1>
+<p>A customer buys a ₹1,000 order. PayFlow checks the payment, chooses a provider, tracks the result and tells the store when it can fulfil the order.</p>
+<div class="map" aria-label="Payment request from buyer to provider">
+<div class="node"><b>01 · BUYER</b><strong>Customer</strong><span>Chooses a payment method at the store.</span></div><div class="arrow">→</div>
+<div class="node"><b>02 · SELLER</b><strong>Merchant</strong><span>Asks PayFlow to collect ₹1,000 for an order.</span></div><div class="arrow">→</div>
+<div class="node active"><b>03 · ROUTING</b><strong>PayFlow</strong><span>Checks limits and picks an eligible account.</span></div><div class="arrow">→</div>
+<div class="node"><b>04 · CHECKOUT</b><strong>Razorpay</strong><span>Collects payment details and returns the result.</span></div>
+</div>
+<p class="return">↩ &nbsp; Razorpay confirms the outcome → PayFlow verifies and records it → the merchant receives an update.</p>
+<div class="printOnly"><h3>Before you start</h3><p>Razorpay handles payment details. PayFlow records the outcome and coordinates the merchant’s next step. The integrated provider runs in test mode with INR by default. USD and AED require a compatible provider. PayFlow does not convert currencies.</p>
+<p><strong>Find your task</strong> &nbsp; 02 Payment scenarios · 03 Roles · 04 Merchant setup · 05 Routing · 06 Money and refunds · 07 Support · 08 Panel guide</p></div>
+</div></header>
+<div class="bar"><nav aria-label="Guide sections"><a href="#journey">Payment journey</a><a href="#roles">Roles</a><a href="#setup">Setup</a><a href="#routing">Routing</a><a href="#money">Money</a><a href="#operations">Operations</a><a href="#directory">Panel guide</a><button id="print">Print / PDF</button></nav></div>
+<main>
+<section id="journey"><span class="kicker">01 / Follow an order</span><h2>When is it safe to ship?</h2>
+<p>Wait for a verified <strong>Captured</strong> payment. A checkout link, a browser success screen or a bank authorization alone does not confirm collection. Choose an outcome to see what changes.</p>
+<div id="choices" class="row" aria-label="Payment scenarios"></div><div id="journeys" aria-live="polite"></div>
+<div class="grid">
+<article class="box"><h3>Who handles the money?</h3><p>Razorpay handles the customer’s payment details and communicates with the payment network. PayFlow coordinates these steps and keeps the records. A settlement record alone does not send a bank transfer.</p></article>
+<article class="box"><h3>What if the buyer closes the page?</h3><p>PayFlow can still receive the provider’s signed notification or look up the status. It checks repeated confirmations so one payment does not become two sales.</p></article>
+<article class="box"><h3>What is real today?</h3><p>Razorpay is the integrated provider in test mode. Its default setup supports INR. PayFlow also understands USD and AED, but each needs a compatible provider. There is no currency conversion.</p></article>
+</div></section>
+<section id="roles"><span class="kicker">02 / Access</span><h2>Who can do what?</h2>
+<p>There are three panel roles. A customer uses checkout without a panel login. <span class="noPrint">Select a role to highlight its permissions.</span></p>
+<div class="row" id="roleswitch"><button>Super Admin</button><button>Admin</button><button>Merchant</button></div>
+<p class="hint" id="roleinfo" aria-live="polite"></p>
+<div class="sheet"><table id="permissions"><thead><tr><th scope="col">Task</th><th scope="col">Super Admin</th><th scope="col">Admin</th><th scope="col">Merchant</th></tr></thead><tbody></tbody></table></div>
+<p class="muted">“Own” means the business attached to the login. “View” allows inspection only. A dash means no access. A permitted action still depends on the payment status and account settings.</p>
+<div class="grid two"><article class="box"><h3>How access works</h3><p>Staff sign in with an email and password and can switch merchants. Check the selected business before creating a payment or changing settings. A merchant login stays within one business, even with a direct link to another business’s record.</p></article><article class="box"><h3>Who controls accounts?</h3><p>Staff create accounts. There is no public sign-up. Only a Super Admin can change staff accounts, and at least one active Super Admin must remain. Disabling a user blocks that login. Suspending a merchant affects the business and its access.</p></article></div></section>
+<section id="setup"><span class="kicker">03 / Getting started</span><h2>From a new merchant to a test sale</h2>
+<ol class="steps"><li><strong>Create the business</strong>Staff open Merchant Management → Merchant List. Enter the business and first user details. Save the merchant ID and one-time secret securely.</li>
+<li><strong>Connect an account</strong>In Acquirers, add the merchant’s Razorpay test account. Save and verify its credentials, set priority, activate it and enable Pay-in.</li>
+<li><strong>Set up updates</strong>Give Razorpay the merchant-specific callback address and matching secret. Add the store’s own notification address in Webhooks and test delivery.</li>
+<li><strong>Test end to end</strong>Choose that merchant, create a small INR test payment, finish hosted checkout and check Transactions, Ledger and webhook delivery history.</li></ol>
+<p class="hint"><strong>Keep three identities separate.</strong> A person signs in with a password. The store identifies itself to PayFlow with its merchant ID and secret. PayFlow uses that merchant’s provider credentials to reach Razorpay. Replacing the merchant secret requires updating the store too.</p>
+<h3>Inside the merchant editor</h3>
+<details open><summary>Basic <span class="tag partial">Partly connected</span></summary><p>Review the merchant ID, business profile, contact, default currency and credentials. Staff can regenerate the secret and manage users. Extra profile fields and logo uploads depend on services that are still incomplete.</p></details>
+<details><summary>Bank services</summary><p>Choose cards, UPI, net banking and wallets. For banks and wallets, allow all active options or select a list. Checkout offers the overlap between the requested method, merchant choices and provider services. These switches narrow checkout choices separately from routing.</p></details>
+<details><summary>Acquirers</summary><p>An acquirer is the payment provider connected to the business. Each entry holds its priority, verification, active state, checkout time limit and refund permission. The default checkout session lasts 15 minutes. Changes apply to new payments. Switching off Pay-in blocks incoming payments across the merchant’s accounts.</p></details>
+<details><summary>Velocity and monitoring</summary><p>Block selected email addresses, domains, phone numbers or UPI IDs. Restrict currencies and approved network addresses. Set amount thresholds and hard limits per transaction or period. A threshold records a warning. Exceeding a hard limit stops the payment before the provider is contacted.</p></details>
+<details><summary>Smart routing</summary><p>Decide which providers to prefer, require or exclude for matching payments. The merchant’s account priorities supply the usual order. Test the decision in the routing simulator.</p></details>
+<details><summary>Webhooks</summary><p>Choose which events the store should receive and where to send them. Test the address, review delivery attempts and replay failed notifications after correcting a problem.</p></details>
+<details><summary>Terminals <span class="tag partial">Screen only</span></summary><p>The screen describes separate terminal IDs, keys and branding. The supporting service is unfinished. Use the merchant’s verified acquirer account for the working checkout flow.</p></details>
+</section>
+<section id="routing"><span class="kicker">04 / Decision diagram</span><h2>How does PayFlow pick a provider?</h2>
+<p>“Smart routing” follows rules set by staff. The fastest or cheapest provider does not automatically win. The simulator explains the decision without charging anyone.</p>
+<ol class="steps"><li><strong>Admit the order</strong>Check the merchant, amount and monitoring rules, then velocity limits. An approved network list applies to store requests. A panel test skips that particular check.</li>
+<li><strong>Match a rule</strong>Check amount, method, currency and card network. Lower priority numbers go first. Merchant rules win ties with global rules. Use the first match.</li>
+<li><strong>Filter providers</strong>Apply the rule and account order. Exclude disabled, unverified, incompatible or unavailable providers. A temporary safety block can pause an unhealthy provider.</li>
+<li><strong>Try the route</strong>Start with the first eligible account. A retryable failure may move to the next eligible option if fallback is on and attempts remain. A firm decline stops the attempt chain.</li></ol>
+<div class="grid two"><div class="box"><h3>Example · ₹1,000 by UPI</h3><p>Suppose the first matching rule prefers Razorpay for INR UPI orders below ₹2,000. The merchant has an active verified account and the amount fits both sets of limits. PayFlow sends the order there. If no rule matches, it follows the merchant’s priority list.</p></div>
+<div class="box"><h3>Why “no eligible provider”?</h3><p>Check Pay-in, active credentials, currency, payment method, amount limits, health and rule exclusions. Requiring one provider removes alternatives. With only Razorpay connected, enabling fallback cannot create a second route.</p></div></div>
+<p class="hint"><strong>Where staff change defaults</strong> · Configurations → Merchant Configuration covers the business profile, automatic fallback, maximum attempts, currency, capture mode, payment limits and platform pricing. Acquirer Configuration covers provider services, bank and wallet mappings, fees, limits and status translations.</p>
+</section>
+<section id="money"><span class="kicker">05 / Follow the money</span><h2>One sale, two different balances</h2>
+<p>Try a refund on a captured ₹1,000 order. This example assumes a ₹20 provider fee and a ₹5 PayFlow fee. These figures illustrate the calculation and do not represent a merchant’s actual rates.</p>
+<div class="grid two">
+<div class="box"><h3>Customer’s order</h3>
+<div class="line">Captured <b>₹1,000</b></div>
+<label for="refund">Processed refund <output id="refundValue" for="refund">₹200</output></label>
+<input type="range" id="refund" min="0" max="1000" step="5" value="200">
+<div class="row" id="presets"><button data-value="0">No refund</button><button data-value="200">₹200 back</button><button data-value="1000">Full refund</button></div>
+<div class="line">Customer’s net payment <b id="paid"></b></div><div class="line">Payment status <b id="state"></b></div>
+<p class="muted">The refund reduces both balances. The original fees stay posted in this example.</p></div>
+<div class="box" aria-live="polite"><h3>Where the ₹1,000 goes</h3>
+<div class="track" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="legend muted"><span style="color:#106049">● Merchant</span> &nbsp; <span style="color:#8c5308">● Fees covered by sale</span> &nbsp; <span style="color:#155ebc">● Refund</span></div>
+<div class="line">Provider fee <b>₹20</b></div>
+<div class="line">Refund to customer <b id="returned"></b></div>
+<div class="line total">Provider settlement net <b id="net"></b></div>
+<div class="line">PayFlow fee <b>₹5</b></div>
+<div class="line total">Change in merchant balance <b id="due"></b></div>
+<p id="explain" class="muted"></p></div></div>
+<div class="grid">
+<article class="box"><h3>Ledger · Record</h3><p>Every financial entry has equal amounts on both sides. A capture records the amount due from the provider and the amount owed to the merchant. Fees and processed refunds reduce the appropriate balances. Each currency has separate accounts.</p></article>
+<article class="box"><h3>Settlement · Group</h3><p>A Super Admin selects a provider, currency and cut-off. PayFlow groups previously unsettled captures and processed refunds and records the provider net once. This is an on-demand accounting step. A bank payout to a merchant is a separate event.</p></article>
+<article class="box"><h3>Reconciliation · Compare</h3><p>PayFlow compares provider records with its payments, refunds and ledger. A missing payment, amount difference or conflicting status becomes a discrepancy to investigate. Staff can inspect reports. A Super Admin can run checks and update discrepancies.</p></article>
+</div></section>
+<section id="operations"><span class="kicker">06 / Day-to-day support</span><h2>What should I do if…?</h2>
+<details open><summary>The customer was debited, but the order is pending</summary><p>Find the order in Payments → Transactions. Check the payment timeline, attempts and provider reference. Sync the status and compare it with Razorpay. Avoid asking for a second payment while the first is uncertain. Only a verified capture confirms collection. Escalate conflicting records for reconciliation.</p></details>
+<details><summary>The checkout expired or the payment is stuck</summary><p>Check the session time and the latest provider status. Background checks can resolve a delayed answer. Staff can close a pending payment or a sufficiently old created payment as Failed or Cancelled with a note. They cannot mark it Captured by hand. If the provider later captures a closed payment, PayFlow attempts a full reversal. Verify the reversal outcome.</p></details>
+<details><summary>The store missed a successful payment</summary><p>Two separate notifications are involved. Razorpay tells PayFlow what happened. PayFlow then sends a signed event, called a webhook, to the store. Check the event subscription, destination address and delivery attempts. PayFlow retries failed deliveries. After fixing the destination, replay the event and check that the store fulfils the order only once.</p></details>
+<details><summary>The customer wants to cancel or return an order</summary><p>Before capture, cancel a pending payment or release an authorization. For Razorpay, PayFlow records the cancellation and the provider releases the hold. After capture, start a full or partial refund. A processed refund changes the payment balance. A pending refund reserves the amount, while a failed refund releases that reservation.</p></details>
+<details><summary>A refund is unavailable</summary><p>Check that the payment is captured or partly refunded. Subtract successful and pending refunds from the captured amount. Check the merchant-wide refund permission, the original provider’s refund switch and the merchant’s verified credentials. PayFlow cannot use another merchant’s account to finish the refund.</p></details>
+<details><summary>The bank reports a dispute</summary><p>Staff can open one chargeback case on a captured or partly refunded payment. Record the amount and reason, then resolve it as Won or Lost with a note. Merchants can read their own cases. This tracker does not move money, issue a refund, change the payment status or notify the store automatically.</p></details>
+<details><summary>Two attempts appear for one order</summary><p>Inspect each attempt and the final payment status. A retry or fallback can create several attempts for one payment. PayFlow recognises repeated submissions of the same request. Compare provider references in reconciliation if there are two actual charges. Avoid issuing a refund just because two attempts are listed.</p></details>
+</section>
+<section id="directory"><span class="kicker">07 / Panel guide</span><h2>Where to find each function</h2>
+<p>The menu follows the signed-in role. Some staff screens show forms for services that are still being built. A visible menu item alone does not confirm that changes will take effect.</p>
+<div class="grid two">
+<article class="box"><h3>Dashboard → Payin Dashboard</h3><p>Start with payment volume, success rates, refunds and fees. Check the merchant, dates and currency before comparing totals. Use Transactions to investigate individual orders.</p></article>
+<article class="box"><h3>Merchant Management → Merchant List</h3><p>Find a business by merchant ID or name, create or edit it, change its status and open its users. Use the seven editor tabs for merchant-specific setup.</p></article>
+<article class="box"><h3>Payments</h3><p>Transactions includes test payments, order journeys, attempts and available actions. Refunds tracks individual returns. Ledger shows balances and entries. Staff also have Settlements and the menu labelled “Reconcillation” for matching records.</p></article>
+<article class="box"><h3>Reports</h3><p>Review settlement breakdowns and compare merchant fees with provider fees in Profit and Loss. The difference is the platform fee in this view. It does not include every operating expense. Saving profit-sharing allocations is unfinished.</p></article>
+<article class="box"><h3>Configurations</h3><p>Use Merchant Configuration for payment defaults, Acquirer Configuration for provider setup and performance, Routing Rules and Routing Simulator for provider selection, and Webhook Configuration for store notifications.</p></article>
+<article class="box"><h3>Masters and activity logs</h3><p>Manage staff and merchant users according to role. Review the activity history to see who changed what and when. Payment Methods maintains reference lists for checkout. BIN ranges identify cards from their opening digits. Status Codes and provider mappings help interpret external responses.</p></article>
+<article class="box"><h3>Profile and sign-in</h3><p>Use the personal profile for account details. If access fails, check the login, business status and role with staff. Repeated unsuccessful sign-ins can trigger temporary limits. A merchant integration secret cannot be used to sign in.</p></article>
+<article class="box"><h3>Still being built</h3><p>Registration approvals, KYC, scheduled tasks, panel branding, outgoing email setup, custom role and menu editors, and several reference-data screens have unfinished connections. A “Not connected yet” message means the action is unavailable. Use Merchant List for onboarding and signed webhooks for automatic updates.</p></article>
+</div></section>
+<footer>PayFlow product guide · 23 December 2026 · Illustrative test data only. This guide works offline and makes no changes to merchant accounts. &nbsp; <a href="#top">Back to top ↑</a></footer>
+</main>
+<script>
+const byId = id => document.getElementById(id);
+const cases = [
+ ['Successful sale','Captured',['Order created','The store requests ₹1,000. PayFlow checks the merchant, limits and routing rules.'],['Pending','The customer opens Razorpay Checkout and completes the payment.'],['Captured','PayFlow verifies collection, records the payment and fees, and sends the event to the store.'],['Fulfil the order','Match the order, amount and currency. Mark it paid once and send the goods.']],
+ ['Manual capture','Authorized',['Order created','The merchant uses manual capture for this order.'],['Authorized','The bank approves a hold. Collection is still outstanding.'],['Merchant decides','Capture the full ₹1,000 while valid or cancel to release the hold. Razorpay supports full capture here.'],['Verify the result','Ship after capture. A cancelled authorization is not a sale and needs no refund.']],
+ ['Blocked order','Failed',['Request received','A ₹1,000 payment reaches PayFlow.'],['Limit checked','Suppose the merchant’s daily remaining allowance is ₹600.'],['Payment refused','The hard limit stops the order before checkout. No provider receives this attempt.'],['Review the reason','Check Velocity and monitoring. No sale or refund is recorded.']],
+ ['Payment declined','Failed',['Checkout opened','The order passed the initial checks.'],['Bank declines','A definitive rejection is different from a temporary outage.'],['Failed','PayFlow records the reason and stops. There is no captured amount.'],['Keep order unpaid','After confirming failure, the customer can start a new attempt with another allowed method.']],
+ ['Delayed result','Pending',['Buyer leaves','The checkout window closes before the store receives a result.'],['Status uncertain','PayFlow waits for a verified notification or checks with the provider.'],['Check the timeline','Look for an updated status. A delayed confirmation can still complete the payment.'],['Wait before shipping','Ship only on capture. If the payment closes unpaid, check for any late reversal before retrying.']],
+ ['Partial refund','Partially refunded',['Captured','The customer paid ₹1,000. One item worth ₹200 is returned.'],['Refund pending','PayFlow reserves ₹200 so it cannot be refunded twice.'],['Processed','The provider confirms the ₹200 refund. PayFlow updates the ledger and sends an event.'],['₹800 remaining','Up to ₹800 can still be refunded if there are no other reservations. Returning it all changes the payment to Refunded.']]
+];
+function switchButton(group,index){
+ Array.from(group.children).forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
+}
+cases.forEach(([label,status,...steps],index)=>{
+ const button=document.createElement('button');
+ button.textContent=label;
+ byId('choices').append(button);
+ const view=document.createElement('article');
+ view.innerHTML='<h3 class="printOnly">'+label+' · '+status+'</h3><ol class="steps">'+steps.map(([title,body])=>'<li><strong>'+title+'</strong>'+body+'</li>').join('')+'</ol>';
+ byId('journeys').append(view);
+ button.onclick=()=>{
+  switchButton(byId('choices'),index);
+  Array.from(byId('journeys').children).forEach((el,i)=>el.hidden=i!==index);
+ };
+});
+byId('choices').firstElementChild.click();
+const tasks=[
+ ['Business scope','All','All','Own'],
+ ['Dashboard, balances and ledger','View','View','View'],
+ ['Create and test payments, sync, capture or cancel','Yes','Yes','Own'],
+ ['Request and track refunds','Yes','Yes','Own'],
+ ['Manage store webhooks and replay deliveries','Yes','Yes','Own'],
+ ['View dispute cases','View','View','Own'],
+ ['Manage disputes or close stuck payments','Yes','Yes','—'],
+ ['Create or suspend merchants, manage their users and credentials','Yes','Yes','—'],
+ ['Merchant profile and payment defaults','Edit','Edit','View'],
+ ['Manage staff accounts','Yes','—','—'],
+ ['Set routing rules and run simulations','Yes','Yes','—'],
+ ['Configure platform providers and services','Edit','View','—'],
+ ['Review provider performance and activity logs','View','View','—'],
+ ['Generate settlements and run reconciliation','Run','View','—'],
+ ['Review settlement and fee reports','View','View','—']
+];
+const table=byId('permissions');
+for(const [task,...rights] of tasks){
+ const row=table.tBodies[0].insertRow();
+ const name=document.createElement('th');name.scope='row';name.textContent=task;row.append(name);
+ rights.forEach(right=>row.insertCell().textContent=right);
+}
+const descriptions=[
+ 'Super Admin · Responsible for platform controls. Can manage staff, change provider settings, generate settlements and resolve reconciliation findings.',
+ 'Admin · Runs daily operations across businesses. Can onboard merchants, set routing rules and investigate payments. Platform provider changes and settlement runs require a Super Admin.',
+ 'Merchant · Operates one business. Can collect payments, issue permitted refunds, manage store notifications and review balances. Ask staff to change routing or payment defaults.'
+];
+const roles=byId('roleswitch');
+Array.from(roles.children).forEach((button,index)=>button.onclick=()=>{
+ switchButton(roles,index);
+ byId('roleinfo').textContent=descriptions[index];
+ for(const row of table.rows)Array.from(row.cells).forEach((cell,i)=>cell.classList.toggle('focus',i===index+1));
+});
+roles.lastElementChild.click();
+const refund=byId('refund');
+const money=n=>(n<0?'−':'')+'₹'+Math.abs(n).toLocaleString('en-IN');
+function calculate(){
+ const r=Number(refund.value);
+ for(const [id,value] of Object.entries({refundValue:r,paid:1000-r,returned:r,net:980-r,due:975-r}))byId(id).textContent=money(value);
+ byId('state').textContent=r===0?'Captured':r===1000?'Refunded':'Partially refunded';
+ byId('explain').textContent=r>975?'The refund plus fees exceeds the sale. A negative amount reduces the existing balance.':'The provider deducts its fee and the refund. PayFlow then accounts for its own ₹5 fee when calculating what is owed to the merchant.';
+ const widths=[Math.max(0,975-r),Math.min(25,1000-r),r];
+ document.querySelectorAll('.track i').forEach((bar,i)=>bar.style.width=widths[i]/10+'%');
+ document.querySelector('.track').title='Merchant share, fees covered by sale, customer refund';
+ Array.from(byId('presets').children).forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.value)===r)));
+}
+refund.oninput=calculate;
+for(const button of byId('presets').children)button.onclick=()=>{refund.value=button.dataset.value;calculate()};
+calculate();
+byId('print').onclick=()=>window.print();
+let restore=[];
+window.onbeforeprint=()=>{
+ restore=[...document.querySelectorAll('details:not([open]),#journeys [hidden]')];
+ restore.forEach(el=>el.tagName==='DETAILS'?el.open=true:el.hidden=false);
+};
+window.onafterprint=()=>restore.forEach(el=>el.tagName==='DETAILS'?el.open=false:el.hidden=true);
+</script>
+</body></html>

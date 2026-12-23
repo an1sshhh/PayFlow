@@ -2,7 +2,7 @@
 
 Version 2 (Node.js / CommonJS structure). This file is the single source of truth for everybody building PayFlow in parallel. If something you need is not written here, do not guess: use the closest rule in this file and report the gap.
 
-**Acquirers (December 2026).** PayFlow ships exactly one real acquirer: **Razorpay in TEST mode** (`razorpay`). The three simulated gateways (`razorpay_sim`, `stripe_sim`, `payu_sim`) were removed from the application; the simulator survives only as a **test fixture** (`payflow_api/tests/fixtures/simulatedGateway`, codes `sim_alpha`, `sim_bravo`, `sim_charlie`) that tests register explicitly. How to onboard another acquirer: [`docs/ACQUIRERS.md`](ACQUIRERS.md).
+**Acquirers (December 2026).** PayFlow ships exactly one real acquirer: **Razorpay in TEST mode** (`razorpay`). The three simulated gateways (`razorpay_sim`, `stripe_sim`, `payu_sim`) were removed from the application; the simulator survives only as a **test fixture** (`payflow-server/tests/fixtures/simulatedGateway`, codes `sim_alpha`, `sim_bravo`, `sim_charlie`) that tests register explicitly. How to onboard another acquirer: [`docs/ACQUIRERS.md`](ACQUIRERS.md).
 
 **What exists already (the foundation, built and tested):** project scaffold, config, Express app with every route mounted, response envelope and error handling, all Mongoose models and DBO helpers, all status constants, loggers, utilities, the Mongo lease lock, the Mongo job queue, authentication / role / idempotency / rate-limit middleware, the health module, OpenAPI base, test helpers, seed and traffic scripts. Every other module is a mounted placeholder that answers `501 NOT_IMPLEMENTED` until its owner replaces it.
 
@@ -12,12 +12,12 @@ Version 2 (Node.js / CommonJS structure). This file is the single source of trut
 
 ## 1. Architecture
 
-PayFlow is a payment orchestration platform: a merchant sends one payment request, PayFlow picks the best payment gateway, falls back to another one when a gateway is down, keeps a double-entry ledger, notifies the merchant through signed webhooks and reconciles its books against the gateways' own records. The one acquirer PayFlow ships is **Razorpay in test mode** (`razorpay`); its keys live only in `payflow_api/.env`. Card / UPI entry happens in Razorpay Checkout on PayFlow's hosted checkout page (section 13.18).
+PayFlow is a payment orchestration platform: a merchant sends one payment request, PayFlow picks the best payment gateway, falls back to another one when a gateway is down, keeps a double-entry ledger, notifies the merchant through signed webhooks and reconciles its books against the gateways' own records. The one acquirer PayFlow ships is **Razorpay in test mode** (`razorpay`); its keys live only in `payflow-server/.env`. Card / UPI entry happens in Razorpay Checkout on PayFlow's hosted checkout page (section 13.18).
 
 ```
 Payflow/
-  payflow_api/      Node.js 24, CommonJS, Express 5, Mongoose 9, MongoDB 8 (replica set rs0)   port 4000
-  payflow_panel/    Angular admin panel (consumes only the REST contract of section 13)        port 4200
+  payflow-server/      Node.js 24, CommonJS, Express 5, Mongoose 9, MongoDB 8 (replica set rs0)   port 4000
+  payflow-admin/    Angular admin panel (consumes only the REST contract of section 13)        port 4200
   docs/CONTRACT.md  this file
 ```
 
@@ -68,7 +68,7 @@ express.json (keeps req.rawBody) -> cookieParser -> hpp -> securityHeaders (helm
 **Only create or edit files you own.** Everything marked FOUNDATION is frozen: do not edit it; if you need a change, report it (additive changes to `src/types/*.js`, `src/schema/common.js` and `tests/helpers` are the usual cases - ask, they are cheap).
 
 ```
-payflow_api/
+payflow-server/
   package.json .eslintrc.js .prettierrc jest.config.js nodemon.json .env.example      FOUNDATION
   scripts/seed.js  scripts/simulateTraffic.js  scripts/lib/*                            integration
   tests/helpers/**  tests/foundation.contract.test.js                                 FOUNDATION
@@ -97,7 +97,7 @@ payflow_api/
 | **ENG-C** payments + refunds | `src/modules/payment/{route,apiRoute,controller,service,jobs}.js` and helper files at that level (not `gateways/`), `src/modules/refund` | `src/schema/{payment,refund}.js`, `src/docs/paths/{payment,refund}.yaml` |
 | **ENG-D** webhooks | `src/modules/webhook` (`route.js`, `inboundRoute.js`, `controller.js`, `service.js`, `jobs.js`, helpers) | `src/schema/webhook.js`, `src/docs/paths/webhook.yaml` |
 | **ENG-E** money + insight | `src/modules/ledger`, `src/modules/settlement`, `src/modules/reconciliation`, `src/modules/dashboard` | `src/schema/{ledger,settlement,reconciliation,dashboard}.js`, `src/docs/paths/{ledger,settlement,reconciliation,dashboard}.yaml` |
-| **Frontend (4)** | `payflow_panel/**` | consume section 13 + 14 only; never import from `payflow_api` |
+| **Frontend (4)** | `payflow-admin/**` | consume section 13 + 14 only; never import from `payflow-server` |
 
 File conventions inside a module (all mounted already - you never edit `src/app.js`):
 
@@ -117,14 +117,14 @@ Acquirer clients: `src/modules/payment/gateways/<code>/index.js` exports a class
 GatewayFactory.register(GatewayCode.RAZORPAY, new RazorpayClient());
 ```
 
-The simulated gateways live in `payflow_api/tests/fixtures/simulatedGateway/` (test fixture; nothing under `src/` can register them). The hosted checkout page is `src/modules/checkout/` + `payflow_api/views/checkout/` (EJS).
+The simulated gateways live in `payflow-server/tests/fixtures/simulatedGateway/` (test fixture; nothing under `src/` can register them). The hosted checkout page is `src/modules/checkout/` + `payflow-server/views/checkout/` (EJS).
 
 ---
 
 ## 3. Running and configuration
 
 ```bash
-cd payflow_api
+cd payflow-server
 cp .env.example .env        # already done on the dev machine
 npm install
 npm run seed                # idempotent: razorpay row, admin, demo merchant + team + API key + Razorpay acquirer
@@ -160,7 +160,7 @@ Seeded identities (development only):
 | `PORT`, `APP_URL` | `port`, `appUrl` | `4000`, `http://localhost:4000` |
 | `MONGODB_URI`, `DB_MAX_POOL_SIZE` | `db.uri`, `db.maxPoolSize` (`db.testDbPrefix` = `payflow_test_`) | see above, `50` |
 | `CORS_ORIGINS` | `corsOrigins` (array) | `http://localhost:4200` |
-| `LOG_DIR`, `LOG_FILE_NAME`, `LOG_LEVEL`, `LOG_CONSOLE`, `LOG_MAX_FILES` | `logging.*` | `./logs`, `payflow_api`, `info`, `true`, `14d` |
+| `LOG_DIR`, `LOG_FILE_NAME`, `LOG_LEVEL`, `LOG_CONSOLE`, `LOG_MAX_FILES` | `logging.*` | `./logs`, `payflow-server`, `info`, `true`, `14d` |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TTL_SEC`, `JWT_REFRESH_TTL_SEC` | `jwt.accessSecret`, `jwt.refreshSecret`, `jwt.accessTtlSec`, `jwt.refreshTtlSec` (`jwt.issuer` = `payflow`). When `isProd`, both secrets are required (see below) | a development secret (development / test only), same, `3600`, `604800` |
 | `BCRYPT_ROUNDS` | `bcryptRounds` | `10` |
 | `IDEMPOTENCY_TTL_HOURS`, `IDEMPOTENCY_LOCK_MS` | `idempotency.ttlMs`, `idempotency.lockMs` | 24 h, `60000` |
@@ -433,7 +433,7 @@ Logging of errors the handler answers: an expected `ApiError` - any 4xx, and the
 
 ### 4.10 Logging
 
-Winston with daily-rotated files in `logs/` (`payflow_api_YYYY_MM_DD.log`, `payflow_api_error_YYYY_MM_DD.log`). One line per event:
+Winston with daily-rotated files in `logs/` (`payflow-server_YYYY_MM_DD.log`, `payflow-server_error_YYYY_MM_DD.log`). One line per event:
 
 ```
 [timestamp][LEVEL][step][reqId][merchantId][paymentId][amount][currency][status][app][apiEndPoint][statusCode][durationMs] : <json payload>
@@ -510,7 +510,7 @@ The same two rules are what make `jest.spyOn(ledgerService, 'postCapture')` work
 
 ## 6. Foundation toolkit reference
 
-Paths relative to `payflow_api/src`. Read the JSDoc in each file for details.
+Paths relative to `payflow-server/src`. Read the JSDoc in each file for details.
 
 | Module | Exports |
 |---|---|
@@ -545,7 +545,7 @@ Paths relative to `payflow_api/src`. Read the JSDoc in each file for details.
 | `shared/queue/index.js` | `{ queue, MongoJobQueue, UnrecoverableJobError, RetryJobLater, computeBackoffMs }` - section 11 |
 | `schema/common.js` | section 4.4 |
 | `types/*.js` | section 7.1 |
-| `types/permissions.js` | `PermissionMatrix`, `getPermissionsForRole(role)` - section 10 |
+| `types/permissions.js` | `PermissionMatrix`, `getPermissionsForRole(role, merchantAccess)` - section 10 |
 | `types/enums/httpStatusCode.js` | `HttpStatus` (`OK`, `CREATED`, `ACCEPTED`, `BAD_REQUEST`, ... ), `HttpStatusMessages`, `HttpStatusTypes` |
 | `modules/payment/gateways/GatewayFactory.js` | `{ GatewayFactory }` - section 9.1 |
 
@@ -1835,6 +1835,7 @@ Timestamps: `createdAt`, `updatedAt`.
 | `role` | string | yes |  |  |
 | `merchantId` | string |  | `null` |  |
 | `status` | string |  | `"ACTIVE"` |  |
+| `merchantAccess` | object | | absent | Merchant panel role and permissions (13.3) |
 | `tokenVersion` | number |  | `0` |  |
 | `lastLoginAt` | date |  | `null` |  |
 | `knownLoginNetworks` | string[] |  | absent | **never returned** (`select: false`); client networks of the last 5 successful sign-ins (section 4.9) |
@@ -1845,6 +1846,7 @@ Timestamps: `createdAt`, `updatedAt`.
 Indexes:
 
 - `{"email":1}` `{"unique":true}`
+- `{"role":1}` `{"unique":true,"partialFilterExpression":{"role":"super_admin"}}`
 - `{"merchantId":1,"role":1,"status":1}`
 
 #### WebhookDelivery - collection `webhook_deliveries`
@@ -3131,39 +3133,38 @@ const resolved = await resolveStatusCode('razorpay', 'card_declined');
 
 ## 10. Authentication details and permission matrix (ENG-A)
 
-- **There is no self-service sign-up.** `POST /core/auth/register` does not exist (`404`); staff (`super_admin`, `admin`) create merchants and their users. Staff and merchant users sign in the same way.
+- **There is no self-service sign-up.** `POST /core/auth/register` does not exist (`404`); staff (`super_admin`, `admin`) create merchants manually through `POST /core/merchants` with the first user. No approval step is required. Staff and merchant users sign in the same way.
 - **Login**: wrong email or password -> `401 INVALID_CREDENTIALS` (same message for both; run `verifyPassword` even when the user does not exist). Disabled user -> `403 USER_DISABLED`. Suspended merchant -> `403 MERCHANT_SUSPENDED` (checked for merchant users only; staff have no merchant). Success: `$set lastLoginAt`, the client network added to `knownLoginNetworks` (section 4.9), activity `auth.login`; failures: activity `auth.login_failed` (with `metadata.email`).
 - **Refresh**: `verifyRefreshToken`, load the user, `claims.tv === user.tokenVersion` else `401 INVALID_TOKEN`; returns new tokens (the refresh token is re-issued; old ones stay valid until they expire or `tokenVersion` changes).
 - **Logout** and **change password**: `$inc tokenVersion` - every access and refresh token of that user stops working at once. Change password returns fresh tokens.
 - Passwords: 8-72 characters with at least one lowercase letter, one uppercase letter, one digit and one symbol; stored with `hashPassword` (bcrypt, `config.bcryptRounds`). `passwordHash` is `select: false`: use `.select('+passwordHash')` to verify.
-- The platform must always keep at least one active `super_admin`: demoting, disabling or deleting the last one -> `409 LAST_SUPER_ADMIN` (a merchant may be left with no users). Only a super admin can create or modify staff users (`super_admin`, `admin`).
+- Exactly one active `super_admin` is provisioned at startup and seed from `SUPER_EMAIL` and `SUPER_PASS`. A partial unique index on `users.role` enforces this limit. Credential changes preserve the user ID and increment `tokenVersion`. The API rejects assignment of this role and changes or resets to its password with `403 FORBIDDEN`. Only the Super Admin can manage admins.
 - Emails are unique platform-wide (`409 EMAIL_ALREADY_EXISTS`), stored lowercased.
 
-`permissions` (returned by login, refresh and `GET /core/auth/me`) = `getPermissionsForRole(user.role)` from `src/types/permissions.js`: the entries of this matrix the role may view, each `{ parentLabel, childLabel, canView: true, canWrite }`. The panel builds its menu and route guards from it; the API enforces the same lists with `requireRole`.
+`permissions` (returned by login, refresh and `GET /core/auth/me`) = `getPermissionsForRole(user.role, user.merchantAccess)` from `src/types/permissions.js`: the entries of this matrix the role may view, each `{ parentLabel, childLabel, canView: true, canWrite }`. The panel builds its menu and route guards from it; the API enforces role and merchant permissions through `requireRole` and `requireMerchantAccess`. The table shows maximum permissions. Section 13.3 describes per-user restrictions.
 
 | parentLabel | childLabel | View | Write |
 |---|---|---|---|
-| Dashboard | Overview | admin, owner, developer, analyst | - |
-| Payments | Transactions | all | admin, owner, developer |
-| Payments | Refunds | all | admin, owner, developer |
-| Payments | Test Payment | admin, owner, developer | admin, owner, developer |
-| Routing | Rules | all | admin, owner, developer |
-| Routing | Simulator | all | all |
-| Gateways | Gateways | all | admin |
-| Gateways | Performance | all | - |
-| Webhooks | Endpoints | all | admin, owner, developer |
-| Webhooks | Deliveries | all | admin, owner, developer |
-| Ledger | Balances | all | - |
-| Ledger | Transactions | all | - |
-| Reconciliation | Settlements | admin | admin |
-| Reconciliation | Reports | admin | admin |
-| Settings | Merchant Profile | all | admin, owner |
-| Settings | Payment Configuration | all | admin, owner |
-| Settings | Users | admin, owner | admin, owner |
-| Settings | API Keys | admin, owner, developer | admin, owner, developer |
-| Admin | Merchants | admin | admin |
-| Admin | Activity Log | admin, owner | - |
-| (menu labels) | 29 staff pages ported from the reference admin panel (Registrations, Configurations, Status Codes, Masters, ...; see `permissions.js`) | super_admin, admin | super_admin, admin (super_admin only for Panel / SMTP Configuration, Role Management, Admin Menu, Merchant Roles). Their endpoints are not served yet, except Status Codes (section 13.19) and the gateway status mapping / integration info (section 13.6). |
+| Dashboard | Overview | super_admin, admin, merchant | - |
+| Payments | Transactions | super_admin, admin, merchant | super_admin, admin, merchant |
+| Payments | Refunds | super_admin, admin, merchant | super_admin, admin, merchant |
+| Payments | Test Payment | super_admin, admin, merchant | super_admin, admin, merchant |
+| Routing | Rules | super_admin, admin | super_admin, admin |
+| Routing | Simulator | super_admin, admin | super_admin, admin |
+| Gateways | Gateways | super_admin, admin | super_admin |
+| Gateways | Performance | super_admin, admin | - |
+| Webhooks | Endpoints | super_admin, admin, merchant | super_admin, admin, merchant |
+| Webhooks | Deliveries | super_admin, admin, merchant | super_admin, admin, merchant |
+| Ledger | Balances | super_admin, admin, merchant | - |
+| Ledger | Transactions | super_admin, admin, merchant | - |
+| Reconciliation | Settlements | super_admin, admin | super_admin |
+| Reconciliation | Reports | super_admin, admin | super_admin |
+| Settings | Merchant Profile | super_admin, admin, merchant | super_admin, admin |
+| Settings | Payment Configuration | super_admin, admin, merchant | super_admin, admin |
+| Settings | Users | super_admin, admin | super_admin, admin |
+| Admin | Merchants | super_admin, admin | super_admin, admin |
+| Admin | Activity Log | super_admin, admin | - |
+| (menu labels) | Staff pages ported from the reference admin panel (Configurations, Status Codes, Masters, ...; see `permissions.js`) | super_admin, admin | super_admin, admin (super_admin only for Panel / SMTP Configuration, Role Management, Admin Menu, Merchant Roles). Their endpoints are not served yet, except Status Codes (section 13.19) and the gateway status mapping / integration info (section 13.6). |
 
 ---
 
@@ -3249,7 +3250,7 @@ Transport (`razorpay/transport.js`): Node `fetch`, HTTP Basic `key_id:key_secret
 
 A merchant client whose keys are refused (`rzp_live_` key id or `RAZORPAY_MODE != test` without `RAZORPAY_ALLOW_LIVE`) is not built (`REFUSED`); a client without keys refuses every call without network I/O (`FAILED GATEWAY_UNAVAILABLE`, retryable). A merchant without a usable Razorpay entry is rejected by routing (`NO_MERCHANT_ACQUIRER`).
 
-**Simulated gateways (test fixture only).** The former simulator lives in `payflow_api/tests/fixtures/simulatedGateway/` with neutral codes `sim_alpha` (flat dialect, cheapest), `sim_bravo` (entity dialect, priority 1), `sim_charlie` (intent dialect, multi-currency). Tests that need several gateways (routing strategies, fallback, circuit breaker, concurrency, reconciliation / settlement fixtures) call `registerSimulatedGateways()` and insert their rows with `createGateways()`; their behaviour (success rate, `forcedDown`, pending / timeout rates) sits on the fixture rows under `simulator` (`setSimulatorSettings()`), and they honour the `simulate` hint. Nothing under `src/` can register them, and the panel endpoints that controlled them (`PATCH /core/gateways/:code/simulator`, `POST .../simulator/reset`) were removed.
+**Simulated gateways (test fixture only).** The former simulator lives in `payflow-server/tests/fixtures/simulatedGateway/` with neutral codes `sim_alpha` (flat dialect, cheapest), `sim_bravo` (entity dialect, priority 1), `sim_charlie` (intent dialect, multi-currency). Tests that need several gateways (routing strategies, fallback, circuit breaker, concurrency, reconciliation / settlement fixtures) call `registerSimulatedGateways()` and insert their rows with `createGateways()`; their behaviour (success rate, `forcedDown`, pending / timeout rates) sits on the fixture rows under `simulator` (`setSimulatorSettings()`), and they honour the `simulate` hint. Nothing under `src/` can register them, and the panel endpoints that controlled them (`PATCH /core/gateways/:code/simulator`, `POST .../simulator/reset`) were removed.
 
 ### 12.2 Routing engine, metrics, health and circuit breaker (ENG-B)
 
@@ -3449,7 +3450,7 @@ Conventions for this whole section:
 | `POST /core/auth/refresh` | public, `authRateLimiter` | `{ refreshToken }` | `200` -> AuthSession | `401 INVALID_TOKEN`, `401 TOKEN_EXPIRED`, `403 USER_DISABLED` |
 | `POST /core/auth/logout` | ALL | - | `200`, `data: null` | |
 | `GET /core/auth/me` | ALL | - | `200` -> `{ user, merchant, permissions }` | |
-| `POST /core/auth/change-password` | ALL | `{ currentPassword, newPassword }` | `200` -> `{ tokens }` | `401 INVALID_CREDENTIALS` (wrong current password) |
+| `POST /core/auth/change-password` | ALL | `{ currentPassword, newPassword }` | `200` -> `{ tokens }` | `401 INVALID_CREDENTIALS` (wrong current password), `403 FORBIDDEN` (Super Admin) |
 
 AuthSession:
 
@@ -3523,16 +3524,20 @@ Settings body (every field optional; nested objects are merged field by field): 
 
 ### 13.3 Users - `/core/users` (ENG-A)
 
+For merchant users only, POST and PATCH accept `merchantAccess: { role: "ADMIN" | "USER", permissions: string[] }`. The outer role stays `merchant`. ADMIN gets every merchant permission within one merchant. USER gets the dashboard and selected permissions. The first user created with a merchant is ADMIN. New additional users default to USER with an empty list. Legacy accounts without this field retain all merchant permissions. PATCH replaces the entire object when supplied. Access changes invalidate existing sessions.
+
+The unique permission keys are `transactions` (includes test payments, capture, cancellation and sync), `refunds` (view refunds, also requires transactions to issue one), `webhooks` (endpoints and deliveries), `ledger` (balances and entries), and `settings` (read merchant profile and payment configuration). Unavailable operations return 403. Dashboard summaries and personal account controls remain available.
+
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /core/users` | STAFF | filters `role`, `status`, `q` (name, email); sort `createdAt`, `name`, `email` | -> User[] | |
-| `POST /core/users` | STAFF | `{ email, name, role, password, merchantId? }` | `201` -> User | `409 EMAIL_ALREADY_EXISTS`, `400 VALIDATION_ERROR` (merchant user without `merchantId`, staff user with one), `403` (staff role by an admin), `404 MERCHANT_NOT_FOUND`, `409 MERCHANT_SUSPENDED` |
+| `POST /core/users` | STAFF | `{ email, name, role, password, merchantId?, merchantAccess? }` | `201` -> User | `409 EMAIL_ALREADY_EXISTS`, `400 VALIDATION_ERROR` (merchant user without `merchantId`, staff user with one), `403` (staff role by an admin), `404 MERCHANT_NOT_FOUND`, `409 MERCHANT_SUSPENDED` |
 | `GET /core/users/:userId` | STAFF | - | -> User | `404` |
-| `PATCH /core/users/:userId` | STAFF | any of `{ name, role, status }` | -> User | `404`, `409 LAST_SUPER_ADMIN`, `403` (staff user, or staff target role, by an admin), `422` (staff <-> merchant role) |
+| `PATCH /core/users/:userId` | STAFF | any of `{ name, role, status, merchantAccess }` | -> User | `404`, `409 LAST_SUPER_ADMIN`, `403` (staff user, or staff target role, by an admin), `422` (staff <-> merchant role) |
 | `POST /core/users/:userId/reset-password` | STAFF | `{ newPassword }` | -> User | `404`, `403` (staff user by an admin) |
 | `DELETE /core/users/:userId` | STAFF | - | `200` -> `{ id }` | `404`, `409 LAST_SUPER_ADMIN`, `403` (staff user by an admin) |
 
-Staff only (merchant users get `403` at the route). `merchantId` is required for role `merchant` (an existing, ACTIVE merchant) and forbidden for `super_admin` / `admin`; it cannot be changed afterwards. Creating, updating, resetting the password of or deleting a user whose current or target role is staff needs a super admin (`403 FORBIDDEN` for an admin). The last active super admin cannot be demoted, disabled or deleted (`409 LAST_SUPER_ADMIN`, checked under the lease lock `users:super_admins`). A selected merchant (`X-Merchant-Id`) narrows list and reads to that merchant's users. Changing `status` to `DISABLED`, a role change and a password reset `$inc tokenVersion`.
+Staff only (merchant users get `403` at the route). Only `admin` and `merchant` may be assigned. Assigning `super_admin` or resetting its password returns `403 FORBIDDEN`. `merchantId` is required for role `merchant` (an existing, ACTIVE merchant) and forbidden for `super_admin` / `admin`; it cannot be changed afterwards. Creating, updating, resetting the password of or deleting a user whose current or target role is staff needs a super admin (`403 FORBIDDEN` for an admin). The Super Admin cannot be demoted, disabled or deleted (`409 LAST_SUPER_ADMIN`). A selected merchant (`X-Merchant-Id`) narrows list and reads to that merchant's users. Changing `status` to `DISABLED`, a role change and a password reset `$inc tokenVersion`.
 
 ### 13.4 API keys - removed
 
@@ -3813,7 +3818,7 @@ The response is `201` for every outcome, including a failed payment (section 8.2
 
 | Method + path | Response |
 |---|---|
-| `GET /health`, `GET /health/status` | `200` `{ timestamp, status: "healthy", service, version, environment, uptimeSec, checks: { database: { connected, latencyMs }, jobs: { enabled, workerRunning }, gateways: { registered: string[], configured: string[], <code>: { configured, status, mode, reason, webhookSecretSet, platformKeys? } }, disk: { totalGB, usedGB, availableGB, usagePercent, threshold } } }`; `503 SERVICE_UNAVAILABLE` with the same object in `error.details` when the database is unreachable or the disk is full. Razorpay: `status: 'merchant credentials'`, `platformKeys` = the state of the optional `.env` keys (`configured`, `not configured`, `refused: ...`); never a key id or secret |
+| `GET /health`, `GET /health/status` | `200` `{ timestamp, status: "healthy", service: "payflow-server", version, environment, uptimeSec, checks: { database: { connected, latencyMs }, jobs: { enabled, workerRunning }, gateways: { registered: string[], configured: string[], <code>: { configured, status, mode, reason, webhookSecretSet, platformKeys? } }, disk: { totalGB, usedGB, availableGB, usagePercent, threshold } } }`; `503 SERVICE_UNAVAILABLE` with the same object in `error.details` when the database is unreachable or the disk is full. Razorpay: `status: 'merchant credentials'`, `platformKeys` = the state of the optional `.env` keys (`configured`, `not configured`, `refused: ...`); never a key id or secret |
 | `GET /health/live` | `200` `{ status: "alive", timestamp, uptimeSec }` (touches nothing) |
 | `GET /health/ready` | `200` `{ status: "ready", checks: { database } }` or `503` |
 | `GET /docs` | Swagger UI |
@@ -3821,7 +3826,7 @@ The response is `201` for every outcome, including a failed payment (section 8.2
 
 ### 13.18 Hosted checkout - `/checkout` (customer browser)
 
-HTML pages (EJS, `payflow_api/views/checkout`), not the JSON envelope; errors are HTML pages with the status below. Every request carries the payment's token (`?token=` or the form field `token`): `<expiresAtSec>.<hex HMAC-SHA256(CHECKOUT_TOKEN_SECRET, "<paymentId>.<expiresAtSec>")>`, valid `CHECKOUT_TOKEN_TTL_SEC` (900 s) from issue, or until the payment's `pendingExpiresAt` when the merchant's acquirer entry sets a session timeout (section 8.5, "Session timeout": the link and the `PENDING` payment expire together). The redirect to the result page carries a RESULT token instead (signed over `"<paymentId>.<expiresAtSec>.result"`, always `CHECKOUT_TOKEN_TTL_SEC`): it opens `GET /checkout/:paymentId/result` only, never the pay page, a completion or a cancellation, so no answer of these routes renews a payment link. Content-Security-Policy per response: `default-src 'none'`, scripts by nonce + `https://checkout.razorpay.com`, frames `https://api.razorpay.com https://checkout.razorpay.com`, connect / img limited to Razorpay hosts, `form-action 'self'` + the payment's `returnUrl` origin, `frame-ancestors 'none'`.
+HTML pages (EJS, `payflow-server/views/checkout`), not the JSON envelope; errors are HTML pages with the status below. Every request carries the payment's token (`?token=` or the form field `token`): `<expiresAtSec>.<hex HMAC-SHA256(CHECKOUT_TOKEN_SECRET, "<paymentId>.<expiresAtSec>")>`, valid `CHECKOUT_TOKEN_TTL_SEC` (900 s) from issue, or until the payment's `pendingExpiresAt` when the merchant's acquirer entry sets a session timeout (section 8.5, "Session timeout": the link and the `PENDING` payment expire together). The redirect to the result page carries a RESULT token instead (signed over `"<paymentId>.<expiresAtSec>.result"`, always `CHECKOUT_TOKEN_TTL_SEC`): it opens `GET /checkout/:paymentId/result` only, never the pay page, a completion or a cancellation, so no answer of these routes renews a payment link. Content-Security-Policy per response: `default-src 'none'`, scripts by nonce + `https://checkout.razorpay.com`, frames `https://api.razorpay.com https://checkout.razorpay.com`, connect / img limited to Razorpay hosts, `form-action 'self'` + the payment's `returnUrl` origin, `frame-ancestors 'none'`.
 
 | Method + path | Does | Answers |
 |---|---|---|
@@ -3936,7 +3941,7 @@ A failed payment: `"status": "FAILED"`, `"failure": { "code": "CARD_DECLINED", "
 
 **MerchantSettings**: `{ "id": "mset_...", "merchantId", "defaultCurrency": "INR", "captureMode": "auto", "allowPayin": true, "routing": { "fallbackEnabled": true, "maxAttempts": 3 }, "pricing": { "platformFeeBps": 25, "platformFeeFixed": 0 }, "limits": { "minAmount": 100, "maxAmount": 50000000 }, "permissions": { "allowRefund": true, "allowStatusCheck": true }, "contacts": [], "updatedBy": "usr_...", "createdAt", "updatedAt" }`.
 
-**User**: `{ "id": "usr_...", "email", "name", "role": "developer", "merchantId": "mer_...", "status": "ACTIVE", "tokenVersion": 0, "lastLoginAt": null, "createdBy": "usr_...", "createdAt", "updatedAt" }` (never `passwordHash`).
+**User**: `{ "id": "usr_...", "email", "name", "role": "merchant", "merchantAccess": { "role": "USER", "permissions": ["ledger"] }, "merchantId": "mer_...", "status": "ACTIVE", "tokenVersion": 0, "lastLoginAt": null, "createdBy": "usr_...", "createdAt", "updatedAt" }` (never `passwordHash`).
 
 **MerchantCredentials** (`GET .../credentials`): `{ "mid": "mer_demo000000000000000001", "prefix": "pf_sk_DemoKe", "last4": "0001", "createdAt", "lastUsedAt" }`. The regenerate response is `{ mid, secret, prefix, last4, createdAt }`; the create-merchant response carries `credentials: { mid, secret, prefix, last4 }`. The ApiKey document itself is not returned by any endpoint (never `keyHash`).
 
@@ -4134,7 +4139,7 @@ For anybody who read the earlier TypeScript-era contract: that document and the 
 
 | Topic | Now |
 |---|---|
-| Language / structure | CommonJS JavaScript in `payflow_api/src/{core,database,middleware,modules,schema,shared,types,docs}`; module = `route.js` + `controller.js` + `service.js` |
+| Language / structure | CommonJS JavaScript in `payflow-server/src/{core,database,middleware,modules,schema,shared,types,docs}`; module = `route.js` + `controller.js` + `service.js` |
 | Mounts | one router per prefix, mounted in `app.js`: `/api/v1/payments`, `/api/v1/refunds`, `/core/<module>`, `/webhooks`; extra router files `apiRoute.js` (payment, refund) and `inboundRoute.js` (webhook) |
 | Envelope | `{ status, message, data, error: { code, type, details }, pagination }` - `status` is a boolean, pagination is `{ currentPage, limit, totalPages, totalItems }` |
 | Service results | `{ success, statusCode, message, data }` objects; `unwrap()` between modules |

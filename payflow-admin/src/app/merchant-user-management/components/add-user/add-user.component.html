@@ -1,0 +1,131 @@
+@if (loading()) {
+  <div class="add-user__loading">
+    <pf-spinner size="md" label="Loading user"></pf-spinner>
+  </div>
+} @else if (loadFailed()) {
+  <div class="add-user__loading">
+    <p class="text-muted">The user could not be loaded.</p>
+    <pf-button label="Retry" size="sm" variant="outline" (clicked)="retryLoad()"></pf-button>
+  </div>
+} @else {
+  <form
+    class="add-user"
+    [id]="formId()"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    autocomplete="off"
+    novalidate
+  >
+    <div class="form-grid">
+      <pf-input
+        formControlName="firstName"
+        label="First name"
+        [maxLength]="50"
+        [errorMessages]="firstNameErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="lastName"
+        label="Last name (optional)"
+        [maxLength]="50"
+        [errorMessages]="lastNameErrors"
+      ></pf-input>
+      <pf-input
+        formControlName="email"
+        label="Email"
+        type="email"
+        autocomplete="off"
+        [readonly]="editMode()"
+        [errorMessages]="emailErrors"
+      ></pf-input>
+
+      @if (!editMode()) {
+        <div class="add-user__password">
+          <pf-input
+            formControlName="password"
+            label="Password"
+            type="password"
+            autocomplete="new-password"
+            [maxLength]="passwordMaxLength"
+            [errorMessages]="passwordErrors"
+            (blurred)="onPasswordBlur()"
+          ></pf-input>
+          @if (showChecklist()) {
+            <pf-password-checklist
+              heading="Password requirements"
+              [checks]="passwordChecks()"
+            ></pf-password-checklist>
+          }
+        </div>
+      }
+
+      <pf-select
+        formControlName="status"
+        label="Status"
+        placeholder="Select status"
+        [options]="statusOptions"
+        [errorMessages]="statusErrors"
+      ></pf-select>
+      <pf-select
+        formControlName="merchantId"
+        label="Merchant"
+        placeholder="Select merchant"
+        [options]="merchantOptions()"
+        [readonly]="editMode()"
+        [hint]="editMode() ? 'A user stays with the merchant it was created for.' : ''"
+        [errorMessages]="merchantErrors"
+      ></pf-select>
+
+      <pf-select
+        formControlName="panelRole"
+        label="Role"
+        [options]="roleOptions"
+        [errorMessages]="{ required: 'Role is required' }"
+      ></pf-select>
+    </div>
+
+    <section class="add-user__access" aria-labelledby="access-permissions-title">
+      <h4 id="access-permissions-title" class="add-user__access-title">Access permissions</h4>
+      @if (isAdmin()) {
+        <p class="text-muted">Merchant Admin has all permissions for the selected merchant only.</p>
+      } @else {
+        <p class="text-muted">
+          Merchant User has dashboard access and the permissions selected below.
+        </p>
+        <pf-checkbox
+          label="Select all permissions"
+          [value]="allAccessSelected()"
+          [indeterminate]="enabledAccess().size > 0 && !allAccessSelected()"
+          (valueChange)="toggleAllAccess($event)"
+        ></pf-checkbox>
+      }
+      <pf-table
+        caption="Access permissions"
+        [minWidth]="0"
+        [columns]="accessColumns"
+        [data]="accessRows"
+        [dense]="true"
+      >
+        <ng-template pfTableCell="select" [pfTableCellOf]="accessRows" let-row>
+          <pf-checkbox
+            [disabled]="isAdmin() || row.id === 'dashboard'"
+            [value]="isAccessEnabled(row)"
+            (valueChange)="toggleAccess(row, $event)"
+            ><span class="visually-hidden">Enable {{ row.permission }}</span></pf-checkbox
+          >
+        </ng-template>
+        <ng-template pfTableCell="permission" [pfTableCellOf]="accessRows" let-row>
+          <span class="text-strong">{{ row.permission }}</span>
+          <div class="text-muted">{{ row.description }}</div>
+        </ng-template>
+        <ng-template pfTableCell="access" [pfTableCellOf]="accessRows" let-row>
+          <pf-badge
+            size="sm"
+            [label]="isAccessEnabled(row) ? 'Enabled' : 'Disabled'"
+            [tone]="isAccessEnabled(row) ? 'success' : 'neutral'"
+            [showIcon]="false"
+          ></pf-badge>
+        </ng-template>
+      </pf-table>
+    </section>
+  </form>
+}

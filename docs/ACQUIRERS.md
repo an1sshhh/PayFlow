@@ -3,7 +3,7 @@
 PayFlow ships exactly one real acquirer: **Razorpay, in test mode** (`razorpay`). This guide is for
 adding another one. Everything an acquirer needs lives behind one seam - a client class that
 implements `IGatewayClient` - plus a gateway row, the credential fields each merchant fills in for
-its own account, an inbound webhook and tests. The Razorpay client (`payflow_api/src/modules/payment/gateways/razorpay/`) is the worked
+its own account, an inbound webhook and tests. The Razorpay client (`payflow-server/src/modules/payment/gateways/razorpay/`) is the worked
 example throughout.
 
 Nothing else in PayFlow knows which acquirer it talks to: routing ranks gateway rows, the payment
@@ -20,7 +20,7 @@ sync all use those keys; nothing falls back to another merchant's keys or to key
 secret) in that merchant's Razorpay acquirer entry, configure the entry's `webhookUrl` in that
 Razorpay account's dashboard, and run a real test-mode payment through the hosted checkout as
 described step by step in the README ("Razorpay (test mode): put in your keys and run a real test
-payment"). `RAZORPAY_*` in `payflow_api/.env` are optional: the seed uses them for the demo
+payment"). `RAZORPAY_*` in `payflow-server/.env` are optional: the seed uses them for the demo
 merchant's entry, and when set they serve the platform-level health probe and the legacy platform
 webhook URL (section 5). Until then no real
 Razorpay call has been made: everything was verified against `tests/fixtures/razorpayMock`, and the
@@ -261,7 +261,7 @@ inserts it at boot when missing and never overwrites panel edits.
   (`PATCH /core/gateways/:code`).
 - Panel: the new row (with its `configuration` state) appears on Gateway Configuration and in the
   routing pickers on its own (`GET /core/gateways`). Add the code to `GATEWAY_CODES` in
-  `payflow_admin_panel/src/app/shared/models/common.model.ts` so the list filters offer it too.
+  `payflow-admin/src/app/shared/models/common.model.ts` so the list filters offer it too.
 
 Credentials: declare them as `credentialFields`; each merchant's values are entered in its acquirer
 entry and verified with `verifyCredentials` before they are saved. Settings that are not per
@@ -360,7 +360,7 @@ If card / UPI entry has to happen in the acquirer's own UI in the browser, retur
 `nextAction: { type: 'redirect', url: '<PUBLIC_BASE_URL>/checkout/<paymentId>?token=...', expiresAt }`
 (token: HMAC-signed, bound to the payment, valid `CHECKOUT_TOKEN_TTL_SEC`, or until the payment's
 `pendingExpiresAt` when the merchant's acquirer entry sets a `sessionTimeout`: CONTRACT.md 8.5). The page and its
-completion live in `src/modules/checkout` + `payflow_api/views/checkout`; today they speak
+completion live in `src/modules/checkout` + `payflow-server/views/checkout`; today they speak
 Razorpay Checkout. For another acquirer, add its widget to the view and its completion check
 (signature + read-back) to `checkout/service.js`, following the Razorpay branch. The page's
 Content-Security-Policy is built per response in `contentSecurityPolicy()` - allow the acquirer's
