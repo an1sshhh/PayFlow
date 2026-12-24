@@ -49,7 +49,12 @@
       (rowSelected)="open($event)"
       (actionClicked)="onAction($event)"
       (pageChange)="onPage($event)"
-    ></pf-table>
+    >
+      <ng-template pfTableCell="fields" [pfTableCellOf]="rows()" let-row>
+        <pf-button label="Credential fields" variant="outline" size="sm" icon="key"
+          (click)="$event.stopPropagation()" (clicked)="fieldEditor.set(row)"></pf-button>
+      </ng-template>
+    </pf-table>
   }
 </div>
 
@@ -73,3 +78,7 @@
     ></app-edit-acquirer>
   }
 </pf-modal>
+
+@if (fieldEditor(); as row) {
+  <app-credential-fields [code]="row.code" [name]="row.name" (closed)="fieldEditor.set(null)" (saved)="load()"></app-credential-fields>
+}

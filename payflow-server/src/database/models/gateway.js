@@ -1,6 +1,17 @@
 const { HealthStatus, CircuitState } = require('../../types/gatewayOutcome.js');
 const { baseOptions, SUB, idField, moneyField, defineModel, Schema } = require('../modelHelpers.js');
 
+const credentialField = new Schema(
+	{
+		key: { type: String, required: true },
+		label: { type: String, required: true },
+		secret: { type: Boolean, required: true },
+		required: { type: Boolean, required: true },
+		help: String,
+	},
+	SUB
+);
+
 const feeSchema = new Schema(
 	{
 		percentBps: { type: Number, default: 0, min: 0, max: 10000 },
@@ -64,6 +75,7 @@ const gatewaySchema = new Schema(
 		_id: idField('gateway'),
 		code: { type: String, required: true }, // gateway code (e.g. 'razorpay'); used in URLs and references
 		name: { type: String, required: true, trim: true, maxlength: 80 },
+		extraCredentialFields: { type: [credentialField], default: undefined },
 		description: { type: String, default: '', maxlength: 300 },
 		enabled: { type: Boolean, default: true }, // platform switch
 		priority: { type: Number, default: 100, min: 1 }, // 1 = most preferred

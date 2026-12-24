@@ -36,7 +36,7 @@ behaviours in section 9 that are not marked "confirmed" are still to be checked 
 | HTTP transport (auth, timeouts, retries, logging) | `<code>/transport.js` | `razorpay/transport.js` |
 | Mapping native -> normalized (pure, unit-tested) | `<code>/mapper.js` | `razorpay/mapper.js` |
 | Signatures (webhooks, browser answers) | `<code>/signature.js` | `razorpay/signature.js` |
-| Credential fields a merchant fills in | `static credentialFields` on the client | `keyId` (public), `keySecret`, `webhookSecret` (secret) |
+| Credential fields a merchant fills in | Built-ins on the client plus `extraCredentialFields` on the gateway | `keyId` (public), `keySecret`, `webhookSecret` (secret) |
 | Per-merchant client (decrypted keys, cached) | `withCredentials()` on the client, built by `gateways/merchantClients.js` | a new `RazorpayClient` on the merchant's keys |
 | Mode, timeouts, optional platform keys (never logged) | `<code>/settings.js` + `src/config.js` + `.env` | `razorpay/settings.js`, `config.razorpay` |
 | Code constant | `src/types/gatewayOutcome.js` (`GatewayCode`) | `GatewayCode.RAZORPAY = 'razorpay'` |
@@ -436,6 +436,7 @@ never available to the application.
 Confirmed against razorpay.com/docs (December 2026) where noted; the rest is from Razorpay's
 published API behaviour and is listed so it can be checked with real test keys:
 
+- Super Admins can select Add payment endpoint in Acquirer configuration > Credential fields. Enter only trusted HTTPS API roots in the server's comma-separated `RAZORPAY_ALLOWED_BASE_URLS` and restart the API to offer additional choices. Selected endpoints receive merchant credentials. Keep previously selected endpoints approved until merchants have switched. Other custom fields are stored and passed to the integration. Using them in outbound requests requires explicit integration support.
 - Base `https://api.razorpay.com/v1` (`RAZORPAY_API_BASE_URL`), HTTP Basic auth `key_id:key_secret`
   of the merchant's own account.
 - Orders: `POST /orders` `{ amount (paise, min 100 for INR), currency, receipt (max 40, acts as an

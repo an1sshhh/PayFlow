@@ -239,7 +239,7 @@ paths:
       summary: Integration info of every registered gateway client (staff)
       description: |
         One entry per gateway client the API has registered, ordered by `code`. `credentialFields` is
-        the client's declaration of what a merchant enters (the same `fields` as the merchant
+        the combined built-in and custom field definitions (the same fields as the merchant
         gateway-credentials API; never a value). `statusCodes` are the raw status / error codes the
         client can report - the acquirer side of the gateway status mapping. `name` is the gateway
         row's name (the code when there is no row). Registered before `/{gatewayCode}`. Not paginated.
@@ -423,9 +423,24 @@ components:
         nextProbeAt: { type: string, format: date-time, nullable: true }
         lastTransitionAt: { type: string, format: date-time, nullable: true }
         reason: { type: string, nullable: true, example: 5 consecutive failures (last GATEWAY_UNAVAILABLE) }
+    ExtraCredentialFields:
+      type: array
+      description: Custom definitions only. Maximum 20 fields including built-ins. Keys are unique ignoring case. Use apiBaseUrl with secret false for approved Razorpay endpoints.
+      maxItems: 20
+      items:
+        type: object
+        additionalProperties: false
+        required: [key, label, secret, required]
+        properties:
+          key: { type: string, pattern: '^[A-Za-z][A-Za-z0-9_]{0,39}$' }
+          label: { type: string, minLength: 1, maxLength: 60 }
+          help: { type: string, maxLength: 200 }
+          secret: { type: boolean }
+          required: { type: boolean }
     Gateway:
       type: object
       properties:
+        extraCredentialFields: { $ref: '#/components/schemas/ExtraCredentialFields' }
         id: { type: string, example: gw_4Jd82kLmPq0ZxY7wVu1a2b }
         code: { type: string, example: razorpay }
         name: { type: string, example: Razorpay }
@@ -445,6 +460,7 @@ components:
       type: object
       minProperties: 1
       properties:
+        extraCredentialFields: { $ref: '#/components/schemas/ExtraCredentialFields' }
         name: { type: string, maxLength: 80 }
         description: { type: string, maxLength: 300 }
         enabled: { type: boolean }

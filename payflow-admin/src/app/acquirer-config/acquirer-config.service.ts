@@ -280,6 +280,10 @@ export class AcquirerConfigService {
     return this.api.get<Gateway[]>('gateways', null, { skipErrorToast: quiet }).pipe(toData());
   }
 
+  integrations(): Observable<GatewayIntegration[]> {
+    return this.api.get<GatewayIntegration[]>(INTEGRATIONS_ENDPOINT, null, QUIET).pipe(toData());
+  }
+
   get(code: string): Observable<Gateway> {
     return this.api.get<Gateway>(`gateways/${code}`).pipe(toData());
   }

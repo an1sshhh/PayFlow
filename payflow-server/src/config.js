@@ -139,6 +139,7 @@ const config = {
 		allowLive: bool('RAZORPAY_ALLOW_LIVE', false),
 		// Base of the Razorpay REST API. Only a proxy needs another value; the test suite points it at a
 		// closed local port so that no stray call can ever reach Razorpay.
+		allowedBaseUrls: list('RAZORPAY_ALLOWED_BASE_URLS', ''),
 		apiBaseUrl: str('RAZORPAY_API_BASE_URL', 'https://api.razorpay.com/v1').replace(/\/+$/, ''),
 		checkoutScriptUrl: 'https://checkout.razorpay.com/v1/checkout.js',
 		// Timeout of ONE HTTP request to Razorpay; an operation makes at most a few of them.

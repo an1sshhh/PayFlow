@@ -99,6 +99,8 @@ const validateAcquirerCredentials = (fields, values, { storedSecretKeys = [] } =
 };
 
 module.exports = {
+	MAX_FIELDS,
+	FIELD_KEY_PATTERN,
 	validateReplaceAcquirers,
 	validateAcquirerCredentials,
 	MAX_ACQUIRERS,

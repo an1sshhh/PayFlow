@@ -55,7 +55,13 @@ function centralizedLogger(req, res, next) {
 			ip: req.ip,
 			userAgent: req.get('user-agent') || '',
 			query: req.query && Object.keys(req.query).length > 0 ? req.query : undefined,
-			body: req.body && Object.keys(req.body).length > 0 ? req.body : undefined,
+			// Merchant credentials may contain arbitrary secret field names.
+			body:
+				req.body?.acquirers !== undefined
+					? '[redacted acquirer credentials]'
+					: req.body && Object.keys(req.body).length > 0
+						? req.body
+						: undefined,
 		}
 	);
 

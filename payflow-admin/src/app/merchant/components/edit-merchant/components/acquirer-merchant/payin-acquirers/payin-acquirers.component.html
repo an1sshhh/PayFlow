@@ -181,6 +181,10 @@
           }
           <div class="form-grid" formGroupName="credentials">
             @for (field of editingFields(); track field.key) {
+              @if (field.options; as options) {
+                <pf-select [formControlName]="field.key" [label]="field.label" [options]="options"
+                  [allowEmpty]="!field.required" placeholder="Use server default" [hint]="hintOf(field)"></pf-select>
+              } @else {
               <pf-input
                 [formControlName]="field.key"
                 [label]="field.label"
@@ -192,6 +196,7 @@
                 autocomplete="off"
                 [errorMessages]="{ pattern: field.label + ' does not have the expected format.' }"
               ></pf-input>
+              }
             } @empty {
               <p class="text-muted">This acquirer needs no credentials.</p>
             }

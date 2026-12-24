@@ -15,6 +15,7 @@ const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
 const { GatewayCredentialStatus } = require('../../types/gatewayCredentialStatus.js');
 const { StepStatus } = require('../../types/stepStatus.js');
+const { credentialFields } = require('../gateway/credentialFields.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
 const { merchantWebhookUrl } = require('../webhook/inboundUrls.js');
 
@@ -84,16 +85,8 @@ function clientFor(gatewayCode) {
 	return code && GatewayFactory.has(code) ? GatewayFactory.getClient(code) : null;
 }
 
-/** @returns {import('../payment/gateways/IGatewayClient').CredentialField[]} */
-function fieldsOf(client) {
-	return client?.constructor.credentialFields ?? [];
-}
-
-/** @returns {Promise<Map<string, string>>} display name per gateway code */
-async function gatewayNames() {
-	const names = new Map(DEFAULT_GATEWAYS.map((gateway) => [gateway.code, gateway.name]));
-	for (const gateway of await listGateways()) names.set(gateway.code, gateway.name);
-	return names;
+async function gatewayInfo() {
+	return new Map([...DEFAULT_GATEWAYS, ...(await listGateways())].map((gateway) => [gateway.code, gateway]));
 }
 
 /** A record has a secret field when its `hints` has the key (the hint itself may be null). */
@@ -137,7 +130,7 @@ function openSecrets(record) {
  */
 function describeEntry(record, names) {
 	const client = clientFor(record.gatewayCode);
-	const declared = fieldsOf(client);
+	const declared = credentialFields(client, names.get(record.gatewayCode));
 	const publicKeys = client
 		? declared.filter((field) => !field.secret).map((field) => field.key)
 		: Object.keys(record.publicValues ?? {});
@@ -153,9 +146,9 @@ function describeEntry(record, names) {
 		hints[key] = stored && record.hints[key] ? `${HINT_PREFIX}${record.hints[key]}` : null;
 	}
 	return {
-		title: record.title ?? names.get(record.gatewayCode) ?? record.gatewayCode,
+		title: record.title ?? names.get(record.gatewayCode)?.name ?? record.gatewayCode,
 		gatewayCode: record.gatewayCode,
-		gatewayName: names.get(record.gatewayCode) ?? record.gatewayCode,
+		gatewayName: names.get(record.gatewayCode)?.name ?? record.gatewayCode,
 		priority: record.priority ?? null,
 		active: record.status === GatewayCredentialStatus.ACTIVE,
 		allowRefund: record.allowRefund !== false,
@@ -227,7 +220,7 @@ async function listAcquirers(merchantId, message = 'OK') {
 	if (!merchant) return merchantNotFound(merchantId);
 	const [records, names, settings] = await Promise.all([
 		credentialDBO.listByMerchant(merchantId),
-		gatewayNames(),
+		gatewayInfo(),
 		getMerchantSettings(merchantId),
 	]);
 	const acquirers = records
@@ -241,9 +234,9 @@ async function listAcquirers(merchantId, message = 'OK') {
  * values to store, and whether the acquirer must verify them.
  * @returns {{ issues: object[], plan?: object }}
  */
-function planEntry(entry, index, existing) {
+function planEntry(entry, index, existing, gateway) {
 	const client = clientFor(entry.gatewayCode);
-	const fields = fieldsOf(client);
+	const fields = credentialFields(client, gateway);
 	const storedSecrets = openSecrets(existing) ?? {};
 	const storedSecretKeys = Object.keys(storedSecrets);
 	const prefix = (path) => `acquirers.${index}.credentials${path ? `.${path}` : ''}`;
@@ -333,14 +326,14 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 	const [stored, settings, names] = await Promise.all([
 		credentialDBO.listByMerchant(merchantId, { withSecret: true }),
 		getMerchantSettings(merchantId),
-		gatewayNames(),
+		gatewayInfo(),
 	]);
 	const byCode = new Map(stored.map((record) => [record.gatewayCode, record]));
 
 	const issues = [];
 	const plans = [];
 	input.acquirers.forEach((entry, index) => {
-		const result = planEntry(entry, index, byCode.get(entry.gatewayCode) ?? null);
+		const result = planEntry(entry, index, byCode.get(entry.gatewayCode) ?? null, names.get(entry.gatewayCode));
 		issues.push(...result.issues);
 		if (result.plan) plans.push(result.plan);
 	});
@@ -351,7 +344,7 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 	// Verification happens before any write, outside the transaction (network calls).
 	for (const plan of plans) {
 		if (!plan.needsVerification) {
-			plan.verifiedAt = plan.existing?.verifiedAt ?? (fieldsOf(plan.client).length === 0 ? new Date() : null);
+			plan.verifiedAt = plan.existing?.verifiedAt ?? (!plan.client.usesMerchantCredentials ? new Date() : null);
 			continue;
 		}
 		if (verify !== true) {
@@ -463,7 +456,7 @@ async function findAcquirer(merchantId, gatewayCode) {
  * @returns {Promise<{ titled: number, prioritized: number, disabled: number, settingsCleaned: number }>}
  */
 async function migrateAcquirerEntries() {
-	const names = await gatewayNames();
+	const names = await gatewayInfo();
 	const result = { titled: 0, prioritized: 0, disabled: 0, settingsCleaned: 0 };
 
 	await MerchantGatewayCredential.updateMany({ allowRefund: { $exists: false } }, { $set: { allowRefund: true } });
@@ -483,7 +476,7 @@ async function migrateAcquirerEntries() {
 		for (const record of missing) {
 			const fields = {};
 			if (record.title == null) {
-				fields.title = names.get(record.gatewayCode) ?? record.gatewayCode;
+				fields.title = names.get(record.gatewayCode)?.name ?? record.gatewayCode;
 				result.titled++;
 			}
 			if (record.priority == null) {

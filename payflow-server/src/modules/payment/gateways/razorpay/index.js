@@ -119,7 +119,18 @@ class RazorpayClient extends IGatewayClient {
 		this.deadlines = new WeakMap();
 	}
 
-	/** @returns {import('../IGatewayClient.js').CredentialField[]} */
+	/** Only server-approved origins may receive merchant credentials. */
+	static get approvedBaseUrls() {
+		const urls = new Set([config.razorpay.apiBaseUrl]);
+		for (const raw of config.razorpay.allowedBaseUrls) {
+			if (!URL.canParse(raw)) continue;
+			const url = new URL(raw);
+			if (url.protocol === 'https:' && !url.username && !url.password && !url.search && !url.hash)
+				urls.add(url.href.replace(/\/+$/, ''));
+		}
+		return [...urls];
+	}
+
 	static get credentialFields() {
 		return CREDENTIAL_FIELDS;
 	}
@@ -149,6 +160,8 @@ class RazorpayClient extends IGatewayClient {
 	 * @returns {import('../IGatewayClient.js').CredentialIssue[]}
 	 */
 	static checkCredentials(values) {
+		if (values?.apiBaseUrl && !this.approvedBaseUrls.includes(values.apiBaseUrl))
+			return [{ path: 'apiBaseUrl', message: 'Choose a server-approved Razorpay API base URL' }];
 		const keyId = String(values?.keyId ?? '');
 		if (keyId.startsWith(LIVE_KEY_PREFIX) && !config.razorpay.allowLive) {
 			return [
@@ -174,8 +187,10 @@ class RazorpayClient extends IGatewayClient {
 	 * @returns {RazorpayClient}
 	 */
 	withCredentials(credentials, account) {
+		if (credentials?.apiBaseUrl && !RazorpayClient.approvedBaseUrls.includes(credentials.apiBaseUrl)) return null;
 		return new RazorpayClient({
 			...this.transportOptions,
+			...(credentials?.apiBaseUrl ? { apiBaseUrl: credentials.apiBaseUrl } : {}),
 			keyId: credentials?.keyId ?? '',
 			keySecret: credentials?.keySecret ?? '',
 			webhookSecret: credentials?.webhookSecret ?? '',
@@ -824,13 +839,15 @@ class RazorpayClient extends IGatewayClient {
 	 * @returns {Promise<import('../IGatewayClient.js').CredentialVerification>}
 	 */
 	async verifyCredentials(reqId, credentials = {}) {
+		if (credentials.apiBaseUrl && !RazorpayClient.approvedBaseUrls.includes(credentials.apiBaseUrl))
+			return { ok: false, reason: 'REJECTED', message: 'Unapproved API base URL' };
 		const keyId = String(credentials.keyId ?? '').trim();
 		const keySecret = String(credentials.keySecret ?? '').trim();
 		if (!keyId || !keySecret)
 			return { ok: false, reason: 'REJECTED', message: 'A key id and a key secret are required' };
 		try {
 			const transport = new RazorpayTransport({
-				baseUrl: this.settings.apiBaseUrl,
+				baseUrl: credentials.apiBaseUrl || this.settings.apiBaseUrl,
 				keyId,
 				keySecret,
 				timeoutMs: this.settings.requestTimeoutMs,

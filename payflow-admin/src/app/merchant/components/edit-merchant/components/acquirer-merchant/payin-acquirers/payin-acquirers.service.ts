@@ -407,7 +407,7 @@ export class PayinAcquirersService {
       record.removeControl(key, { emitEvent: false });
     }
     for (const field of fields) {
-      const value = field.secret ? '' : (stored?.credentials[field.key] ?? '');
+      const value = field.secret ? '' : (stored?.credentials[field.key] ?? (field.required ? field.options?.[0]?.value : undefined) ?? '');
       record.addControl(
         field.key,
         new FormControl(value, { nonNullable: true, validators: this.validatorsOf(field, stored) }),

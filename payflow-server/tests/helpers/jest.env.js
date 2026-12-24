@@ -34,6 +34,7 @@ process.env.RAZORPAY_ALLOW_LIVE = 'false';
 // Merchants of the factories hold the mock's Razorpay account. A Razorpay call made without
 // registerRazorpayMock() (the app's own client) goes to a closed local port and fails as
 // "unreachable" - it never reaches Razorpay.
+process.env.RAZORPAY_ALLOWED_BASE_URLS = '';
 process.env.RAZORPAY_API_BASE_URL = 'http://127.0.0.1:9/v1';
 process.env.PUBLIC_BASE_URL = 'http://localhost:4000';
 process.env.CHECKOUT_TOKEN_SECRET = 'test-checkout-token-secret-0123456789abcdef';

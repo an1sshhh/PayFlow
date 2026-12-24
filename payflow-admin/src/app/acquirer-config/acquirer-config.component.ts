@@ -16,6 +16,7 @@ import {
   PfSpinnerComponent,
   PfTableAction,
   PfTableActionEvent,
+  PfTableCellDirective,
   PfTableColumn,
   PfTableComponent,
 } from '../shared/components';
@@ -30,6 +31,7 @@ import {
   AcquirerRow,
   AcquirerStatus,
 } from './acquirer-config.service';
+import { CredentialFieldsComponent } from './components/credential-fields/credential-fields.component';
 import { EditAcquirerComponent } from './components/edit-acquirer/edit-acquirer.component';
 import { apiErrorMessage, isApiPending, paginateRows } from '../shared/utils';
 import { AcquirerListExtras, AcquirerModalMode } from './acquirer-config.models';
@@ -48,6 +50,7 @@ const CLOSE_AFTER_SAVE_MS = 500;
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    CredentialFieldsComponent,
     EditAcquirerComponent,
     PfApiPendingBannerComponent,
     PfButtonComponent,
@@ -57,6 +60,7 @@ const CLOSE_AFTER_SAVE_MS = 500;
     PfSearchBarComponent,
     PfSelectComponent,
     PfSpinnerComponent,
+    PfTableCellDirective,
     PfTableComponent,
   ],
   templateUrl: './acquirer-config.component.html',
@@ -137,6 +141,7 @@ export class AcquirerConfigComponent implements OnInit {
       { key: 'payType', label: 'Pay type', hideOn: 'mobile' },
       { key: 'priority', label: 'Priority', type: 'number', align: 'right', hideOn: 'tablet' },
       { key: 'status', label: 'Status', type: 'badge', badgeDomain: 'merchant' },
+      ...(this.canEdit() ? [{ key: 'fields', label: 'Credentials' }] : []),
       { key: 'actions', label: '', type: 'action', align: 'right' },
     ];
   });
@@ -147,6 +152,7 @@ export class AcquirerConfigComponent implements OnInit {
   ]);
 
   // ── Edit modal ──────────────────────────────────────────────────────────
+  protected readonly fieldEditor = signal<AcquirerRow | null>(null);
   protected readonly modalOpen = signal(false);
   protected readonly modalMode = signal<AcquirerModalMode>('edit');
   /** Blank acquirer the Create Acquirer form starts from. */

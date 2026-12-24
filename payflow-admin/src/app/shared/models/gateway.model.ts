@@ -100,6 +100,7 @@ export interface GatewayCircuit {
 }
 
 export interface Gateway {
+  extraCredentialFields?: GatewayCredentialField[];
   id: string;
   code: string;
   name: string;
@@ -121,6 +122,7 @@ export interface Gateway {
 
 /** Body of `PATCH /gateways/:code`; `fees` and `limits` merge per key. */
 export interface UpdateGatewayRequest {
+  extraCredentialFields?: GatewayCredentialField[];
   name?: string;
   description?: string;
   enabled?: boolean;
@@ -288,6 +290,8 @@ export interface GatewayOption {
 
 /** One credential an acquirer needs; the credentials dialog is built from these. */
 export interface GatewayCredentialField {
+  custom?: boolean;
+  options?: {value: string; label: string}[];
   key: string;
   label: string;
   /** Encrypted at rest; the API returns only a hint (`•••• abcd`) and whether it is stored. */

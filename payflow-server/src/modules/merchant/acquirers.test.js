@@ -16,6 +16,7 @@ const {
 	createSuperAdmin,
 	createMerchantWithTeam,
 	createAcquirer,
+	createRazorpayGateway,
 	asUser,
 	restoreGateways,
 } = require('../../../tests/helpers');
@@ -28,6 +29,7 @@ const WinstonLogger = require('../../shared/loggers/WinstonLogger.js');
 const { systemContext } = require('../../shared/utils/context.js');
 const { credentialAad, open } = require('../../shared/utils/secretBox.js');
 const { ActivityActions } = require('../../types/activityActions.js');
+const RazorpayClient = require('../payment/gateways/razorpay');
 
 const VALID = Object.freeze({ ...MOCK_CREDENTIALS });
 // Secret values the mock does not know: Razorpay answers 401.
@@ -44,6 +46,23 @@ const ALL_SECRETS = [
 	UNKNOWN.webhookSecret,
 	NEW_WEBHOOK_SECRET,
 ];
+
+test('verification and merchant clients use only approved Razorpay endpoints', async () => {
+	const apiBaseUrl = 'https://approved.invalid/v1';
+	const previous = config.razorpay.allowedBaseUrls;
+	try {
+		config.razorpay.allowedBaseUrls = [apiBaseUrl + '/', 'http://invalid.example'];
+		const fetchImpl = jest.fn(async () => new Response('{"items":[]}', { status: 200 }));
+		const client = new RazorpayClient({ fetchImpl });
+		const values = { ...VALID, apiBaseUrl };
+		await client.verifyCredentials('verification', values);
+		expect(fetchImpl.mock.calls[0][0]).toBe(apiBaseUrl + '/payments?count=1');
+		expect(client.withCredentials(values).settings.apiBaseUrl).toBe(apiBaseUrl);
+		expect(client.withCredentials({ ...values, apiBaseUrl: 'http://invalid.example' })).toBeNull();
+	} finally {
+		config.razorpay.allowedBaseUrls = previous;
+	}
+});
 
 const path = (merchantId) => `/core/merchants/${merchantId}/acquirers`;
 const hint = (secret) => `•••• ${secret.slice(-4)}`;
@@ -96,6 +115,55 @@ describe('merchant acquirers (staff API)', () => {
 		restoreGateways();
 	});
 
+	it('configures merchant fields per gateway, protects secrets and checks allowed API roots', async () => {
+		await createRazorpayGateway();
+		const url = '/core/gateways/razorpay';
+		const fields = [
+			{ key: 'apiBaseUrl', label: 'Payment endpoint', required: true, secret: false },
+			{ key: 'clientToken', label: 'Client token', required: true, secret: true },
+			{ key: 'baseUrl', label: 'Base URL', required: false, secret: false },
+		];
+		const patch = (extraCredentialFields) => asUser(superAdmin).patch(url).send({ extraCredentialFields });
+		expect((await asUser(admin).patch(url).send({ extraCredentialFields: fields })).status).toBe(403);
+		for (const key of ['keyId', 'KeySecret', 'constructor', 'bad.key', '__proto__', 'prototype']) {
+			expect((await patch([{ ...fields[2], key }])).status).toBe(400);
+		}
+		expect((await patch([fields[1], fields[1]])).status).toBe(400);
+		expect((await patch(fields)).status).toBe(200);
+		const info = await asUser(admin).get('/core/gateways/integrations');
+		const merged = info.body.data.find((g) => g.code === 'razorpay').credentialFields;
+		expect(merged.map((f) => f.key)).toEqual([
+			'keyId',
+			'keySecret',
+			'webhookSecret',
+			'apiBaseUrl',
+			'clientToken',
+			'baseUrl',
+		]);
+		const apiBaseUrl = config.razorpay.apiBaseUrl;
+		expect(merged[3].options).toContainEqual({ value: apiBaseUrl, label: apiBaseUrl });
+		const save = (extras) =>
+			asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry({ credentials: { ...VALID, ...extras } })] });
+		const clientToken = 'custom_test_token_1234';
+		expect((await save({ apiBaseUrl })).status).toBe(400);
+		expect((await save({ apiBaseUrl: 'https://example.invalid/v1', clientToken })).status).toBe(400);
+		expect(mock.calls).toHaveLength(0);
+		expect(merged[5].label).toBe('Base URL');
+		expect(merged[5].options).toBeUndefined();
+		const baseUrl = 'https://merchant.invalid/custom';
+		const saved = await save({ apiBaseUrl, clientToken, baseUrl });
+		expect(saved.status).toBe(200);
+		expect(saved.body.data.acquirers[0].credentials).toEqual({ keyId: VALID.keyId, apiBaseUrl, baseUrl });
+		expect(saved.body.data.acquirers[0].secretsStored).toContain('clientToken');
+		expect(JSON.stringify(saved.body)).not.toContain(clientToken);
+		expect((await save({ apiBaseUrl, baseUrl })).status).toBe(200);
+		expect((await storedCredentials(team.merchant._id, 'razorpay')).secrets.clientToken).toBe(clientToken);
+		expect((await patch(fields.slice(0, 1))).status).toBe(400);
+		expect((await patch(fields.map((field) => ({ ...field, secret: false })))).status).toBe(400);
+		expect(JSON.stringify(await ActivityLog.find({}).lean())).not.toContain(clientToken);
+	});
 	describe('GET /core/merchants/:merchantId/acquirers', () => {
 		it('a merchant without entries has an empty list and PAY-IN on', async () => {
 			const res = await asUser(admin).get(path(team.merchant._id));

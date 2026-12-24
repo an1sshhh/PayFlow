@@ -1,3 +1,4 @@
+const { MAX_FIELDS, FIELD_KEY_PATTERN } = require('./acquirers.js');
 const {
 	Joi,
 	runValidation,
@@ -31,7 +32,20 @@ const feeModel = Joi.object({
 	fixed: nonNegativeAmount.default(0),
 }).allow(null);
 
+const extraField = Joi.object({
+	key: Joi.string()
+		.trim()
+		.pattern(FIELD_KEY_PATTERN)
+		.invalid(...Object.getOwnPropertyNames(Object.prototype), 'prototype', 'then', 'toJSON')
+		.required(),
+	label: plainText(60).required(),
+	secret: Joi.boolean().strict().required(),
+	required: Joi.boolean().strict().required(),
+	help: plainText(200).allow('').default(''),
+});
+
 const updateGatewaySchema = Joi.object({
+	extraCredentialFields: Joi.array().items(extraField).max(MAX_FIELDS).unique('key'),
 	name: Joi.string().trim().min(1).max(80),
 	description: Joi.string().trim().max(300).allow(''),
 	enabled: Joi.boolean(),

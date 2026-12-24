@@ -71,7 +71,7 @@ export class RoutingDecisionComponent {
         label: 'Applied rule',
         value: view.ruleName ?? view.ruleId,
         hint: view.ruleId,
-        link: view.ruleId ? ['/routing-rules'] : null,
+        link: null,
       });
     }
     if (view.evaluationMs !== null) {

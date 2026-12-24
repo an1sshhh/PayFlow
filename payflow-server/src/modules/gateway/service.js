@@ -1,4 +1,5 @@
 const circuitBreaker = require('./circuitBreaker.js');
+const { credentialFields, fieldError } = require('./credentialFields.js');
 const { probeGateway } = require('./healthMonitor.js');
 const { buildGatewayMetrics } = require('./metrics.js');
 const ApiError = require('../../core/ApiError.js');
@@ -17,7 +18,15 @@ const { PaymentMethods } = require('../../types/paymentMethods.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
 
 /** Top-level gateway fields PATCH /core/gateways/:gatewayCode replaces as a whole. */
-const REPLACED_FIELDS = ['name', 'description', 'enabled', 'priority', 'supportedMethods', 'supportedCurrencies'];
+const REPLACED_FIELDS = [
+	'extraCredentialFields',
+	'name',
+	'description',
+	'enabled',
+	'priority',
+	'supportedMethods',
+	'supportedCurrencies',
+];
 const DOWNTIME_SORT_FIELDS = ['startedAt'];
 const TRANSACTION_SORT_FIELDS = ['createdAt', 'amount'];
 
@@ -71,18 +80,17 @@ async function listGatewayOptions() {
 /**
  * GET /core/gateways/integrations - what the panel needs to configure each registered gateway
  * client: `{ code, name, credentialFields, statusCodes }`, ordered by code. `credentialFields` is
- * the client's static declaration (the fields of a merchant acquirer entry's `credentials`; never a value);
+ * the built-in and configured declarations (the fields of a merchant acquirer entry's `credentials`; never a value);
  * `statusCodes` the raw codes the client can report (`acquirerStatusCodes`), the left-hand side
  * of the gateway status mapping. `name` is the gateway row's name (the code when there is none).
  */
 async function listGatewayIntegrations() {
-	const names = new Map(DEFAULT_GATEWAYS.map((gateway) => [gateway.code, gateway.name]));
-	for (const gateway of await listGateways()) names.set(gateway.code, gateway.name);
+	const gateways = new Map([...DEFAULT_GATEWAYS, ...(await listGateways())].map((gateway) => [gateway.code, gateway]));
 	const integrations = GatewayFactory.listClients()
 		.map((client) => ({
 			code: client.code,
-			name: names.get(client.code) ?? client.code,
-			credentialFields: (client.constructor.credentialFields ?? []).map((field) => ({ ...field })),
+			name: gateways.get(client.code)?.name ?? client.code,
+			credentialFields: credentialFields(client, gateways.get(client.code)),
 			statusCodes: (client.constructor.acquirerStatusCodes ?? []).map(({ code, description }) => ({
 				code,
 				description,
@@ -117,6 +125,14 @@ async function updateGateway(gatewayCode, input, ctx) {
 	const before = await findGatewayByCode(gatewayCode);
 	if (!before) return gatewayNotFound(gatewayCode);
 
+	if (input.extraCredentialFields) {
+		const client = GatewayFactory.has(gatewayCode) ? GatewayFactory.getClient(gatewayCode) : null;
+		const message = await fieldError(client, before, input.extraCredentialFields);
+		if (message)
+			return fail(HttpStatus.BAD_REQUEST, message, ErrorCodes.VALIDATION_ERROR, {
+				issues: [{ path: 'extraCredentialFields', message }],
+			});
+	}
 	const set = {};
 	for (const field of REPLACED_FIELDS) {
 		if (input[field] !== undefined) set[field] = input[field];
