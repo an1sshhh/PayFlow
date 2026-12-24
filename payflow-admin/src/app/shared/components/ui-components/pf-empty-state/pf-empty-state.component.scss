@@ -1,5 +1,5 @@
 // Default: centred, 40px icon in a 64px neutral circle, title 16/600, text 14 muted.
-// Compact (table bodies, cards): bare 24px icon, title 14/600, hint 13 muted, ~160px tall.
+// Compact (table bodies, cards): 24px icon in a 44px circle, title 14/600, hint 13 muted, ~160px tall.
 
 :host {
   display: block;
@@ -34,10 +34,10 @@
   color: var(--color_neutral);
 
   .pf-empty--compact & {
-    width: auto;
-    height: auto;
-    background: none;
-    color: var(--neutral_400);
+    width: 44px;
+    height: 44px;
+    background: var(--color_light_background);
+    color: var(--color_primary);
   }
 
   .pf-empty--warning & {

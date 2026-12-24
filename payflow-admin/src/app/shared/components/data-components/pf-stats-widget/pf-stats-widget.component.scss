@@ -54,7 +54,7 @@
   padding-top: 4px;
   color: var(--font_color_muted);
   font-size: var(--font_size_13);
-  font-weight: var(--font_weight_400);
+  font-weight: var(--font_weight_600);
   line-height: var(--line_height_snug);
 }
 
@@ -65,7 +65,7 @@
   flex-shrink: 0;
   width: 28px;
   height: 28px;
-  border-radius: var(--radius_sm);
+  border-radius: var(--radius_pill);
   background: var(--color_primary_soft);
   color: var(--color_primary);
 
@@ -95,7 +95,7 @@
   font-size: var(--font_size_24);
   font-weight: var(--font_weight_700);
   line-height: var(--line_height_tight);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.035em;
   @include tabular;
   overflow-wrap: anywhere;
 }

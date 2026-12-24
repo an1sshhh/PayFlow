@@ -34,6 +34,10 @@ export class AuthGuard implements CanActivate {
 
   private loginUrl(returnUrl: string): UrlTree {
     const queryParams: Record<string, string> = {};
+    // A saved token can outlive API availability. Let login render without bouncing back.
+    if (this.auth.isAuthenticated()) {
+      queryParams['reason'] = 'session-unavailable';
+    }
     if (returnUrl && returnUrl !== '/' && !returnUrl.startsWith('/auth')) {
       queryParams['returnUrl'] = returnUrl;
     }

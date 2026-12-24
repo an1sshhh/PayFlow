@@ -14,7 +14,7 @@
       }
     </div>
 
-    <div class="filters-section" [formGroup]="filters" (keydown.enter)="blockEnter($event)">
+    <div class="filters-section filters-section--paired" [formGroup]="filters" (keydown.enter)="blockEnter($event)">
       <pf-date-picker
         formControlName="from"
         label="From date"

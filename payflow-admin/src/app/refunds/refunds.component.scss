@@ -12,15 +12,10 @@
   min-width: 0;
 }
 
-// One row of quick-range chips; on narrow screens it scrolls sideways instead of wrapping.
 .refund-presets {
   display: flex;
   flex-wrap: wrap;
   gap: var(--spacing-sm);
-
-  @include mobile {
-    @include scroll-x;
-  }
 }
 
 // Expanded row: acquirer references, actor and timings.

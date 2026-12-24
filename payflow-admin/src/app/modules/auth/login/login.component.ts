@@ -37,6 +37,10 @@ interface Notice {
 
 /** Notices for `?reason=` other than `expired` (which shows its own short-lived line). */
 const REASON_NOTICES: Record<string, Notice> = {
+  'session-unavailable': {
+    tone: 'warning',
+    message: 'PayFlow could not verify your session. Try logging in again in a moment.',
+  },
   unauthorized: { tone: 'warning', message: ACCESS_DENIED_MESSAGE },
   'password-changed': { tone: 'success', message: PASSWORD_CHANGED_MESSAGE },
   disabled: { tone: 'warning', message: ACCESS_DISABLED_MESSAGE },

@@ -10,6 +10,7 @@
       <pf-icon [name]="menuOpen() ? 'close' : 'menu'" [size]="20"></pf-icon>
     </button>
 
+    <img class="topbar__mark" src="favicon.svg" width="28" height="28" alt="PayFlow" />
     @if (user(); as current) {
       <p class="topbar__greeting hide-on-mobile">Welcome, {{ current.name }}</p>
     }

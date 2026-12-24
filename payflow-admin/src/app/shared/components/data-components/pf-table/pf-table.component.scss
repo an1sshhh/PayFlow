@@ -2,7 +2,7 @@
 
 // pf-table: the ledger surface of every list page.
 // Container: 1px border, radius md, no shadow; the table scrolls sideways inside its own
-// container so a wide table never widens the page. Header 40px, rows >= 44px (36 dense),
+// container so a wide table never widens the page. Header 44px, rows >= 44px (36 dense),
 // cells 10px 16px, amounts right aligned and tabular, IDs mono 13px.
 //
 // Custom properties (set on pf-table or, for the min width, any ancestor):
@@ -89,12 +89,12 @@ table {
 
 .pf-table__th,
 thead .pf-table__expand-col {
-  height: 40px;
+  height: 44px;
   padding: 0 var(--spacing-md);
   background: var(--table_header_background);
   border-bottom: 1px solid var(--card_border_color);
   color: var(--color_neutral);
-  font-size: var(--font_size_12);
+  font-size: var(--font_size_13);
   font-weight: var(--font_weight_600);
   line-height: var(--line_height_snug);
   text-align: left;
@@ -158,7 +158,7 @@ thead .pf-table__expand-col {
 
 .pf-table__td {
   height: 44px;
-  padding: 10px var(--spacing-md);
+  padding: var(--spacing-12) var(--spacing-md);
   border-bottom: 1px solid var(--divider_color);
   vertical-align: middle;
 

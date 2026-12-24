@@ -14,6 +14,7 @@ import { Permission, User, UserRole } from '../models/auth.model';
 import { AuthService } from '../services/auth.service';
 import { UserService } from '../services/user.service';
 import { adminPermissionGuard } from './admin-permission.guard';
+import { AuthGuard } from './auth.guard';
 import { guestGuard } from './guest.guard';
 
 function userWith(role: UserRole): User {
@@ -191,7 +192,7 @@ describe('guestGuard', () => {
     TestBed.configureTestingModule({
       providers: [
         provideRouter([]),
-        { provide: AuthService, useValue: { isAuthenticated: () => authenticated } },
+        { provide: AuthService, useValue: { isAuthenticated: () => authenticated, ensureSession: () => of(false) } },
       ],
     });
   });
@@ -212,6 +213,19 @@ describe('guestGuard', () => {
     expect(run({ reason: 'unauthorized' })).toBe(true);
     expect(run({ reason: 'expired' })).toBe(true);
     expect(run({ reason: 'password-changed' })).toBe(true);
+  });
+
+  it('renders login when a saved token cannot restore the session', async () => {
+    const redirect = await firstValueFrom(
+      TestBed.inject(AuthGuard).canActivate({} as ActivatedRouteSnapshot, {
+        url: '/transactions',
+      } as RouterStateSnapshot),
+    );
+    expect(redirect).toBeInstanceOf(UrlTree);
+    if (redirect instanceof UrlTree) {
+      expect(redirect.queryParams['returnUrl']).toBe('/transactions');
+      expect(run(redirect.queryParams)).toBe(true);
+    }
   });
 
   it('allows a signed-out visitor', () => {

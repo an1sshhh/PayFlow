@@ -79,7 +79,10 @@
 
   // ── Variants ─────────────────────────────────────────────────────────────
   &--primary {
-    background: var(--color_primary);
+    background: var(--brand_button);
+    &:enabled:not(:focus-visible) {
+      box-shadow: var(--brand_shadow);
+    }
     border-color: var(--color_primary);
     color: var(--font_color_inverse);
 

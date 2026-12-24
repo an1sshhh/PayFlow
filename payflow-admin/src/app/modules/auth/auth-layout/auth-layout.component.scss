@@ -7,7 +7,7 @@
 // Navy brand panel on the left, the form on white. Below desktop the brand shrinks to a top bar.
 .auth {
   display: grid;
-  grid-template-columns: minmax(360px, 5fr) 7fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100vh;
   min-height: 100dvh;
   background: var(--page_background);
@@ -23,12 +23,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-2xl);
-  padding: var(--spacing-2xl) var(--spacing-xl);
-  background: var(--color_primary_navy);
+  padding: clamp(var(--spacing-xl), 6vh, 6rem) 5vw max(16vh, 9rem);
+  background: url("/flow.svg") center bottom / 100% min(32%, 32vh) no-repeat, var(--brand_glow), var(--brand_surface);
   color: var(--color_navy_text_muted);
 
   @include below-desktop {
     gap: 0;
+    background: linear-gradient(90deg, var(--color_primary_navy) 38%, transparent 75%), url("/flow.svg") right bottom / 68% 130% no-repeat, var(--brand_surface);
     padding: var(--spacing-md) var(--spacing-lg);
   }
 
@@ -42,55 +43,41 @@
   align-items: center;
   gap: var(--spacing-sm);
   color: var(--font_color_inverse);
-  font-size: var(--font_size_20);
+  font-size: var(--font_size_24);
+  letter-spacing: -0.045em;
   font-weight: var(--font_weight_700);
   line-height: var(--line_height_tight);
 
-  svg {
+  img {
     flex: 0 0 auto;
   }
 
   @include below-desktop {
     font-size: var(--font_size_18);
 
-    svg {
+    img {
       width: 30px;
       height: 30px;
     }
   }
 }
 
-.auth__logo-bg {
-  fill: var(--color_primary);
-}
-
-.auth__logo-line,
-.auth__logo-arrow {
-  fill: none;
-  stroke: var(--color_secondary);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.auth__logo-arrow {
-  stroke: var(--color_accent_green);
-}
-
 .auth__pitch {
-  max-width: 420px;
+  margin-top: auto;
+  span { color: var(--brand_mint); }
 
   h1 {
     margin: 0;
     color: var(--font_color_inverse);
-    font-size: var(--font_size_24);
+    font-size: var(--font_size_display);
     font-weight: var(--font_weight_700);
-    line-height: var(--line_height_tight);
-    letter-spacing: -0.01em;
+    line-height: 1.08;
+    letter-spacing: -0.045em;
   }
 
   p {
-    margin: var(--spacing-12) 0 0;
+    max-width: 40ch;
+    margin: var(--spacing-20) 0 0;
     font-size: var(--font_size_16);
     line-height: var(--line_height_base);
   }
@@ -106,7 +93,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
-  max-width: 420px;
+  margin-bottom: auto;
 
   li {
     display: flex;
@@ -138,12 +125,12 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 32px;
-  width: 32px;
-  height: 32px;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
   border-radius: var(--radius_sm);
-  background: var(--color_navy_soft);
-  color: var(--color_primary_border);
+  background: var(--nav_item_active_background);
+  color: var(--brand_mint);
 }
 
 .auth__panel {
@@ -153,35 +140,32 @@
   min-width: 0;
   padding: var(--spacing-xl) var(--spacing-lg);
 
-  @include below-desktop {
+  @include mobile {
     align-items: flex-start;
     padding-top: var(--spacing-2xl);
-  }
-
-  @include mobile {
-    padding: var(--spacing-lg) var(--spacing-md);
+    padding-inline: var(--spacing-lg);
   }
 }
 
 .auth__card {
   width: 100%;
-  max-width: 400px;
+  max-width: 410px;
 }
 
 .auth__header {
-  margin-bottom: var(--spacing-lg);
+  margin-bottom: var(--spacing-xl);
 
   h2 {
     margin: 0;
     color: var(--font_color_title);
-    font-size: var(--font_size_header);
+    font-size: var(--font_size_auth);
     font-weight: var(--font_weight_700);
     line-height: var(--line_height_tight);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.045em;
   }
 
   p {
-    margin: var(--spacing-xs) 0 0;
+    margin: var(--spacing-sm) 0 0;
     color: var(--font_color_muted);
     font-size: var(--font_size_14);
     line-height: var(--line_height_base);

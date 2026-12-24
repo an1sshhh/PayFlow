@@ -25,21 +25,18 @@
 
   @if (!started()) {
     <!-- Before the click nothing has been requested. -->
-    <pf-card class="dash-intro" padding="lg">
+    <pf-card class="dash-intro" padding="none">
       <div class="dash-intro__body">
-        <span class="dash-intro__icon" aria-hidden="true">
-          <pf-icon name="dashboard" [size]="28"></pf-icon>
-        </span>
-        <div class="dash-intro__text">
+        <div>
           <h2 class="dash-intro__title">Dashboard is ready when you are</h2>
           <p class="dash-intro__sub">
-            Click <strong>Show dashboard</strong> to load today's data. You can change the date
-            range, merchant and acquirer once it opens. Nothing is loaded until you click.
+            Load today's payment activity, then filter by date, merchant or acquirer.
           </p>
         </div>
         <pf-button
           label="Show dashboard"
-          icon="trending-up"
+          icon="arrow-right"
+          iconPosition="end"
           (clicked)="showDashboard()"
         ></pf-button>
       </div>

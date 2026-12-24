@@ -28,17 +28,17 @@ export class AuthLayoutComponent {
     {
       icon: 'routing',
       title: 'Smart routing',
-      text: 'Every payment goes to the acquirer most likely to succeed at the lowest cost.',
+      text: 'Route payments by success rate and cost.',
     },
     {
       icon: 'refresh',
       title: 'Automatic fallback',
-      text: 'When an acquirer fails or times out, the next one takes over within the same request.',
+      text: 'Retry with another acquirer if the first times out.',
     },
     {
       icon: 'ledger',
-      title: 'Books that balance',
-      text: 'Double-entry ledger, signed webhooks and reconciliation against acquirer settlements.',
+      title: 'Reconciliation',
+      text: 'Match ledger entries to acquirer settlements.',
     },
   ];
 }

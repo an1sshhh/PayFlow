@@ -1,6 +1,6 @@
 @use 'mixins' as *;
 
-// Navy shell. The one decorated element in the app: the active item gets a 3px Vernost Blue rail
+// Navy shell. The one decorated element in the app: the active item gets a 3px mint rail
 // on its left edge, a lifted navy background and white bold text.
 
 // Geometry shared by the parent rows, the submenu track and the child links.
@@ -11,7 +11,7 @@ $label-left: $item-pad + $icon-size + $icon-gap; // 42px: where parent labels st
 $track-left: $item-pad + ($icon-size * 0.5) - 1px; // 20px: under the parent icon's centre
 $rail-width: 3px;
 
-// The signature active state: lifted navy, white bold text, a 3px Vernost Blue rail on the left.
+// The signature active state: lifted navy, white bold text, a 3px mint rail on the left.
 @mixin active-rail {
   border-radius: 0 var(--radius_sm) var(--radius_sm) 0;
   background: var(--nav_item_active_background);
@@ -25,7 +25,7 @@ $rail-width: 3px;
     left: 0;
     width: $rail-width;
     border-radius: 0 2px 2px 0;
-    background: var(--color_primary);
+    background: var(--brand_mint);
     content: '';
   }
 }
@@ -40,7 +40,7 @@ $rail-width: 3px;
   display: flex;
   flex-direction: column;
   height: 100%;
-  background: var(--color_primary_navy);
+  background: var(--brand_surface);
   color: var(--nav_text);
   font-family: var(--font_family);
 }
@@ -66,28 +66,11 @@ $rail-width: 3px;
   flex: 0 0 auto;
 }
 
-.sidebar__mark-bg {
-  fill: var(--color_primary);
-}
-
-.sidebar__mark-line,
-.sidebar__mark-arrow {
-  fill: none;
-  stroke: var(--color_secondary);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.sidebar__mark-arrow {
-  stroke: var(--color_accent_green);
-}
-
 .sidebar__name {
   color: var(--font_color_inverse);
-  font-size: var(--font_size_16);
+  font-size: var(--font_size_20);
   font-weight: var(--font_weight_700);
-  letter-spacing: 0.01em;
+  letter-spacing: -0.045em;
 }
 
 // ── Menu ─────────────────────────────────────────────────────────────────────

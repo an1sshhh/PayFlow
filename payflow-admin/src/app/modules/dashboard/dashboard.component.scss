@@ -28,36 +28,24 @@
 // ── Intro (before "Show dashboard") ───────────────────────────────────────
 .dash-intro__body {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--spacing-lg);
+  padding: var(--spacing-2xl) 48% var(--spacing-2xl) var(--spacing-2xl);
+  border-radius: var(--radius_md);
+  background: url("/analytics.svg") right center / min(46%, 440px) auto no-repeat, var(--neutral_25);
 
   @include mobile {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--spacing-md);
+    padding: var(--spacing-lg) var(--spacing-lg) 44%;
+    background-position: right bottom;
+    background-size: 78% auto;
   }
 }
 
-.dash-intro__icon {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius_md);
-  background: var(--color_primary_soft);
-  color: var(--color_primary);
-}
-
-.dash-intro__text {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
 .dash-intro__title {
-  margin: 0 0 var(--spacing-xs);
-  font-size: var(--font_size_16);
+  margin: 0 0 var(--spacing-sm);
+  letter-spacing: -0.035em;
+  font-size: var(--font_size_24);
   font-weight: var(--font_weight_600);
   line-height: 1.35;
   color: var(--font_color_title);
@@ -65,6 +53,7 @@
 
 .dash-intro__sub {
   margin: 0;
+  max-width: 44ch;
   font-size: var(--font_size_14);
   line-height: var(--line_height_base);
   color: var(--font_color_secondary);

@@ -1,6 +1,6 @@
 @use 'mixins' as *;
 
-// 56px white bar with a bottom divider. Everything on the right (merchant scope, environment
+// White bar with a bottom divider. Everything on the right (merchant scope, environment
 // badge, account trigger) shares one height so the row reads as a single aligned strip.
 $strip-height: var(--control_height_sm); // 30px
 $avatar-size: 30px;
@@ -16,7 +16,7 @@ $avatar-size: 30px;
   gap: var(--spacing-md);
   height: var(--topbar_height);
   min-width: 0;
-  padding: 0 var(--spacing-lg);
+  padding: 0 var(--spacing-xl);
   background: var(--color_secondary);
   border-bottom: 1px solid var(--card_border_color);
 
@@ -27,6 +27,14 @@ $avatar-size: 30px;
   @include mobile {
     gap: var(--spacing-sm);
     padding: 0 var(--spacing-sm);
+  }
+}
+
+.topbar__mark {
+  display: none;
+
+  @media (min-width: 370px) and (max-width: 767px) {
+    display: block;
   }
 }
 
@@ -201,7 +209,7 @@ $avatar-size: 30px;
   width: $avatar-size;
   height: $avatar-size;
   border-radius: 50%;
-  background: var(--color_primary);
+  background: var(--brand_button);
   color: var(--font_color_inverse);
   font-size: var(--font_size_12);
   font-weight: var(--font_weight_700);

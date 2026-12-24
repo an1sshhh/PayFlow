@@ -1,6 +1,6 @@
 <app-auth-layout
   heading="Welcome back"
-  subheading="Log in to monitor payments, routing and settlement across all your merchants."
+  subheading="Log in to your PayFlow account."
 >
   <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
     @if (notice(); as current) {
@@ -56,6 +56,8 @@
       [label]="submitting() ? 'Logging in…' : 'Log in'"
       type="submit"
       size="lg"
+      icon="arrow-right"
+      iconPosition="end"
       [fullWidth]="true"
       [loading]="submitting()"
     ></pf-button>

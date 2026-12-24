@@ -1,15 +1,19 @@
 // PayFlow panel - global theme.
 // Every colour, font and spacing value used by a component comes from the CSS custom
 // properties declared here. Components never hardcode a colour.
-//
-// Concept: a navy shell frames a white, high-legibility workspace. Vernost Blue is reserved for
-// action and selection; numbers and IDs are the content; everything else is quiet. Surfaces at
-// rest have no shadow - only floating things (dropdowns, popovers, drawers, modals, toasts) do.
+
 @use 'variables' as *;
 @use 'mixins' as *;
 
 :root {
   // ── Brand palette ────────────────────────────────────────────────────────
+  --brand_mint: #65edcb;
+  --brand_surface: linear-gradient(155deg, #10294d, #0d1b2a 75%);
+  --brand_glow: radial-gradient(ellipse at 90% 115%, #1858b4, transparent 56%);
+  --brand_button: linear-gradient(175deg, #266fe0, var(--color_primary));
+  --brand_shadow: 0 2px 4px rgba(26, 95, 190, 0.18), inset 0 1px rgba(255, 255, 255, 0.16);
+  --font_size_display: clamp(2rem, 3.45vw, 4rem);
+  --font_size_auth: 2rem;
   --color_primary: #1a5fbe;
   --color_primary_dark: #154c98; // primary hover
   --color_primary_pressed: #113d7a; // primary active
@@ -41,7 +45,7 @@
   --color_neutral_border: #dce2ea; // neutral 200
 
   // Neutral ramp (cool grey, navy-tinted)
-  --neutral_25: #fafbfd;
+  --neutral_25: #f6f9fd;
   --neutral_100: #ebeff4;
   --neutral_300: #c3ccd7;
   --neutral_400: #97a3b2;
@@ -49,7 +53,7 @@
   // ── Navigation (sidebar on navy) ─────────────────────────────────────────
   --nav_text: #c9d4e1; // sidebar item text (11.6:1)
   --nav_item_hover_background: #16273a;
-  --nav_item_active_background: #1b3150; // active item lift, paired with the blue rail
+  --nav_item_active_background: #204474; // active item lift, paired with the mint rail
 
   // ── Surfaces ─────────────────────────────────────────────────────────────
   --page_background: #ffffff;
@@ -58,7 +62,7 @@
   --divider_color: #ebeff4;
   --row_hover_background: #f7fafe;
   --row_selected_background: #eef4fc;
-  --table_header_background: #f4f6f9;
+  --table_header_background: #eff4fb;
   --overlay_backdrop: rgba(13, 27, 42, 0.48);
   --overlay_spinner_backdrop: rgba(255, 255, 255, 0.72);
   // Translucent navy for icon buttons on tinted surfaces (banners, chips, selected rows),
@@ -83,14 +87,14 @@
   --input_background_disabled: #f4f6f9;
   --input_border_color: #8593a3; // 3.1:1, meets non-text contrast
   --input_border_color_hover: #5b6878;
-  --control_height: 36px; // inputs, selects, date pickers, search bars, buttons
+  --control_height: 38px; // inputs, selects, date pickers, search bars, buttons
   --control_height_sm: 30px; // in-table, dense toolbars, quick-range chips
-  --control_height_lg: 42px; // auth forms only
+  --control_height_lg: 48px; // auth forms only
 
   // ── Typography (Arial everywhere; monospace for IDs, codes and JSON only) ─
   --font_family: Arial, Helvetica, sans-serif;
   --font_family_mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', 'Courier New', monospace;
-  --font_size_header: 1.375rem; // 22px page title
+  --font_size_header: clamp(1.5rem, 2vw, 1.875rem); // responsive page title
   --font_size_24: 1.5rem; // stat values
   --font_size_20: 1.25rem;
   --font_size_18: 1.125rem; // modal titles
@@ -119,9 +123,9 @@
   --spacing-2xl: #{$spacing-2xl};
 
   // ── Shape, elevation, motion ────────────────────────────────────────────
-  --radius_sm: 6px; // controls: buttons, inputs, selects, small tags
-  --radius_md: 8px; // surfaces: cards, tables, filter bar, banners, dropdown panels
-  --radius_lg: 12px; // overlays: modal, drawer edge
+  --radius_sm: 8px; // controls: buttons, inputs, selects, small tags
+  --radius_md: 12px; // surfaces: cards, tables, filter bar, banners, dropdown panels
+  --radius_lg: 16px; // overlays: modal, drawer edge
   --radius_pill: 999px; // chips, status badges
   --shadow_sm: 0 1px 2px rgba(13, 27, 42, 0.06); // sticky headers only
   --shadow_md: 0 6px 16px rgba(13, 27, 42, 0.12); // dropdowns, popovers
@@ -303,7 +307,7 @@ pre,
     font-size: var(--font_size_header);
     font-weight: var(--font_weight_700);
     line-height: var(--line_height_tight);
-    letter-spacing: -0.01em;
+    letter-spacing: -0.035em;
   }
 
   .page-subtitle {
@@ -319,7 +323,7 @@ pre,
     justify-content: flex-end;
     gap: var(--spacing-sm);
     flex-wrap: wrap;
-    // Centre a 36px control on the title's first line (22px x 1.25).
+    // Centre actions on the first line of the title.
     margin-top: calc((var(--font_size_header) * 1.25 - var(--control_height)) / 2);
   }
 
@@ -401,6 +405,19 @@ pre,
 
     > .filter-grow {
       grid-column: auto;
+    }
+
+    // Date ranges and short payment filters fit in pairs on wider phones.
+    @media (min-width: 390px) {
+      &.filters-section--paired {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--spacing-12);
+
+        > .filter-grow,
+        > :nth-last-child(2):nth-child(odd) {
+          grid-column: 1 / -1;
+        }
+      }
     }
 
     > .filter-actions--inline {

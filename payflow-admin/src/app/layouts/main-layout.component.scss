@@ -96,7 +96,9 @@
   margin-left: var(--sidebar_width);
 
   .shell--animated & {
-    transition: margin-left var(--transition_base);
+    @include desktop {
+      transition: margin-left var(--transition_base);
+    }
   }
 
   .shell--collapsed & {
@@ -163,21 +165,4 @@
   justify-content: center;
   gap: var(--spacing-md);
   background: var(--page_background);
-}
-
-.shell__loader-bg {
-  fill: var(--color_primary);
-}
-
-.shell__loader-line,
-.shell__loader-arrow {
-  fill: none;
-  stroke: var(--color_secondary);
-  stroke-width: 2.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.shell__loader-arrow {
-  stroke: var(--color_accent_green);
 }
