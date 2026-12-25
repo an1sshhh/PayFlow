@@ -264,6 +264,51 @@ describe('AcquirerConfigService', () => {
     expect((await pending).data.enabled).toBe(false);
   });
 
+  it('creates a credentials-only acquirer with a quiet POST to gateways', async () => {
+    const body = {
+      code: 'new_acquirer',
+      name: 'New acquirer',
+      description: 'Credentials only',
+      extraCredentialFields: [{ key: 'apiKey', label: 'API key', secret: true, required: true }],
+    };
+    const pending = firstValueFrom(service.create(body));
+    const request = http.expectOne(`${environment.apiUrl}/gateways`);
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual(body);
+    expect(request.request.context.get(SKIP_ERROR_TOAST)).toBe(true);
+    request.flush(
+      {
+        status: true,
+        message: 'Gateway created',
+        data: { ...GATEWAY, code: 'new_acquirer', name: 'New acquirer', enabled: false, credentialsOnly: true },
+        error: null,
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    const created = (await pending).data;
+    expect(created.code).toBe('new_acquirer');
+    expect(created.credentialsOnly).toBe(true);
+  });
+
+  it('builds the create body: lower-case code, trimmed text, no blank description', () => {
+    expect(service.buildCreate({ code: ' Acme_Pay ', name: ' Acme Pay ', description: '  ' })).toEqual({
+      code: 'acme_pay',
+      name: 'Acme Pay',
+    });
+    expect(
+      service.buildCreate({ code: 'acme_pay', name: 'Acme Pay', description: ' Onboarded from the panel ' }),
+    ).toEqual({ code: 'acme_pay', name: 'Acme Pay', description: 'Onboarded from the panel' });
+  });
+
+  it('marks only credentials-only acquirers in the list rows', () => {
+    const rows = service.toRows([
+      GATEWAY,
+      { ...GATEWAY, id: 'gw_2', code: 'second_acquirer', credentialsOnly: true },
+      { ...GATEWAY, id: 'gw_3', code: 'third_acquirer', credentialsOnly: false },
+    ]);
+    expect(rows.map((row) => row.credentialsOnly)).toEqual([undefined, true, undefined]);
+  });
+
   it('charts attempts still waiting for the acquirer as pending, so the chart matches the totals', () => {
     const chart = service.metricsChart({
       gatewayCode: 'first_acquirer',

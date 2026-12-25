@@ -55,12 +55,25 @@ async function ensureDefaultGateways() {
 	return missing.length;
 }
 
+/**
+ * Lean reads do not apply schema defaults: a row stored before `credentialsOnly` existed has no
+ * such key. Gateways are always returned with the boolean (docs/CONTRACT.md 4, Gateway).
+ * @param {object|null} gateway lean gateway (changed in place)
+ * @returns {object|null} the same object
+ */
+function withGatewayDefaults(gateway) {
+	if (gateway) gateway.credentialsOnly = gateway.credentialsOnly === true;
+	return gateway;
+}
+
 /** @returns {Promise<object|null>} lean gateway */
 async function findGatewayByCode(code, options = {}) {
-	return Gateway.findOne({ code })
-		.session(options.session ?? null)
-		.lean()
-		.exec();
+	return withGatewayDefaults(
+		await Gateway.findOne({ code })
+			.session(options.session ?? null)
+			.lean()
+			.exec()
+	);
 }
 
 /**
@@ -69,7 +82,7 @@ async function findGatewayByCode(code, options = {}) {
  */
 async function listGateways(filter = {}) {
 	const query = filter.enabledOnly ? { enabled: true } : {};
-	return Gateway.find(query).sort({ priority: 1, code: 1 }).lean().exec();
+	return (await Gateway.find(query).sort({ priority: 1, code: 1 }).lean().exec()).map(withGatewayDefaults);
 }
 
-module.exports = { DEFAULT_GATEWAYS, ensureDefaultGateways, findGatewayByCode, listGateways };
+module.exports = { DEFAULT_GATEWAYS, ensureDefaultGateways, findGatewayByCode, listGateways, withGatewayDefaults };

@@ -15,7 +15,8 @@ const { Joi, runValidation, gatewayCode, plainText } = require('./common.js');
 
 const MAX_ACQUIRERS = 50;
 const MAX_FIELDS = 20;
-const MAX_VALUE_LENGTH = 500;
+// Long enough for a PEM key (a 2048-bit RSA private key is about 1.7k characters).
+const MAX_VALUE_LENGTH = 4096;
 const MAX_SESSION_TIMEOUT_MINUTES = 1440;
 const FIELD_KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_]{0,39}$/;
 

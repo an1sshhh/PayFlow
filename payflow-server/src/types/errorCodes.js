@@ -46,6 +46,7 @@ const ErrorCodes = Object.freeze({
 	STATUS_CODE_ALREADY_EXISTS: 'STATUS_CODE_ALREADY_EXISTS', // another status code has this code
 	STATUS_CODE_IN_USE: 'STATUS_CODE_IN_USE', // renaming a code a gateway status mapping uses
 	PAYMENT_METHOD_ALREADY_EXISTS: 'PAYMENT_METHOD_ALREADY_EXISTS', // another master of the kind has this code (cards: code + cardType)
+	GATEWAY_ALREADY_EXISTS: 'GATEWAY_ALREADY_EXISTS', // a gateway row or a registered client already has this code
 	PAYMENT_METHOD_IN_USE: 'PAYMENT_METHOD_IN_USE', // renaming a bank / wallet code that gateway services or merchant payment methods use
 	BIN_RANGE_OVERLAP: 'BIN_RANGE_OVERLAP', // an active BIN range of the same length overlaps
 	CHARGEBACK_EXISTS: 'CHARGEBACK_EXISTS', // the payment already has a chargeback

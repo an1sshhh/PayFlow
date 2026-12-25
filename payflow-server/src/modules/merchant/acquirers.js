@@ -312,7 +312,9 @@ function entryChanged(plan, status) {
  *    or omitted secret keeps the stored one.
  *  - New or changed credentials, and stored ones never verified, are verified with the acquirer
  *    first (verifyCredentials): rejected -> 422 GATEWAY_CREDENTIALS_REJECTED, unreachable ->
- *    503 GATEWAY_UNAVAILABLE; nothing is saved.
+ *    503 GATEWAY_UNAVAILABLE; nothing is saved. Entries of a credentials-only acquirer (created
+ *    with POST /core/gateways, no integration) are the exception: stored without verification,
+ *    `verifiedAt` null.
  *  - Then, in one transaction: every new or changed entry is written, entries missing from the
  *    list are deleted, `allowPayin` is stored, and one activity entry records before / after.
  *
@@ -351,6 +353,12 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 
 	// Verification happens before any write, outside the transaction (network calls).
 	for (const plan of plans) {
+		// A credentials-only acquirer has no integration to verify against: its values are stored,
+		// never verified (verifiedAt stays null, so the entry is never routable) and never sent to it.
+		if (plan.client.credentialsOnly === true) {
+			plan.verifiedAt = null;
+			continue;
+		}
 		if (!plan.needsVerification) {
 			plan.verifiedAt = plan.existing?.verifiedAt ?? (!plan.client.usesMerchantCredentials ? new Date() : null);
 			continue;

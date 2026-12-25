@@ -1,20 +1,27 @@
 const circuitBreaker = require('./circuitBreaker.js');
 const { credentialFields, fieldError } = require('./credentialFields.js');
+const { registerCredentialsOnlyClient } = require('./credentialsOnly.js');
 const { probeGateway } = require('./healthMonitor.js');
 const { buildGatewayMetrics } = require('./metrics.js');
 const ApiError = require('../../core/ApiError.js');
-const { DEFAULT_GATEWAYS, findGatewayByCode, listGateways } = require('../../database/dbo/gatewayDBO.js');
-const { withTransaction } = require('../../database/index.js');
+const {
+	DEFAULT_GATEWAYS,
+	findGatewayByCode,
+	listGateways,
+	withGatewayDefaults,
+} = require('../../database/dbo/gatewayDBO.js');
+const { isDuplicateKeyError, withTransaction } = require('../../database/index.js');
 const Gateway = require('../../database/models/gateway.js');
 const GatewayDowntime = require('../../database/models/gatewayDowntime.js');
 const GatewayTransaction = require('../../database/models/gatewayTransaction.js');
 const { recordActivity } = require('../../shared/utils/activity.js');
 const { dateRangeFilter, paginate, parsePagination, parseSort } = require('../../shared/utils/pagination.js');
-const { fail, ok, page } = require('../../shared/utils/serviceResult.js');
+const { created, fail, ok, page } = require('../../shared/utils/serviceResult.js');
 const { ActivityActions, ActivityResourceTypes } = require('../../types/activityActions.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
 const { PaymentMethods } = require('../../types/paymentMethods.js');
+const CredentialsOnlyClient = require('../payment/gateways/credentialsOnly/index.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
 
 /** Top-level gateway fields PATCH /core/gateways/:gatewayCode replaces as a whole. */
@@ -36,6 +43,16 @@ function gatewayNotFound(gatewayCode) {
 		resource: 'Gateway',
 		id: gatewayCode,
 	});
+}
+
+/** @private 409 GATEWAY_ALREADY_EXISTS */
+function gatewayAlreadyExists(gatewayCode) {
+	return fail(
+		HttpStatus.CONFLICT,
+		`A gateway with the code "${gatewayCode}" already exists`,
+		ErrorCodes.GATEWAY_ALREADY_EXISTS,
+		{ field: 'code', value: gatewayCode }
+	);
 }
 
 /** @private 400 for a sort field that is not whitelisted */
@@ -116,6 +133,70 @@ async function getGateway(gatewayCode) {
 }
 
 /**
+ * POST /core/gateways (super admin) - creates a CREDENTIALS-ONLY acquirer: a gateway row
+ * (`credentialsOnly: true`, disabled, no methods, currencies or fees) holding credential field
+ * definitions, served by the generic CredentialsOnlyClient. Merchants can then store their values
+ * for it; it can never take a payment, be routed, probed or synced until a real client is written
+ * for its code (docs/ACQUIRERS.md).
+ *
+ * The client is registered in THIS process after the commit; other API processes register it at
+ * their next boot (registerCredentialsOnlyGateways).
+ *
+ * @param {{ code: string, name: string, description: string, extraCredentialFields: object[] }} input
+ *        validated body (validateCreateGateway)
+ * @param {import('../../shared/utils/context').RequestContext} ctx
+ */
+async function createGateway(input, ctx) {
+	const { code } = input;
+	// A code that already has a client (Razorpay, an onboarded acquirer) is taken even without a row.
+	if (GatewayFactory.has(code) || (await findGatewayByCode(code))) return gatewayAlreadyExists(code);
+
+	// Same rules as PATCH, against the client the acquirer will get (not registered yet).
+	const message = await fieldError(
+		new CredentialsOnlyClient(code),
+		{ code, extraCredentialFields: [] },
+		input.extraCredentialFields
+	);
+	if (message) {
+		return fail(HttpStatus.BAD_REQUEST, message, ErrorCodes.VALIDATION_ERROR, {
+			issues: [{ path: 'extraCredentialFields', message }],
+		});
+	}
+
+	const definition = {
+		code,
+		name: input.name,
+		description: input.description,
+		credentialsOnly: true,
+		enabled: false,
+		priority: 100,
+		supportedMethods: [],
+		supportedCurrencies: [],
+		extraCredentialFields: input.extraCredentialFields,
+	};
+	try {
+		await withTransaction(async (session) => {
+			const [gateway] = await Gateway.create([definition], { session });
+			await gatewayActivity(
+				ctx,
+				ActivityActions.GATEWAY_CREATED,
+				gateway,
+				`Gateway ${code} created (credentials only)`,
+				{ before: null, after: definition },
+				session
+			);
+		});
+	} catch (error) {
+		// Two requests created the same code at the same moment: the unique index let one through.
+		if (isDuplicateKeyError(error)) return gatewayAlreadyExists(code);
+		throw error;
+	}
+
+	registerCredentialsOnlyClient(code);
+	return created(withConfiguration(await findGatewayByCode(code)), 'Gateway created');
+}
+
+/**
  * PATCH /core/gateways/:gatewayCode - commercial and routing settings. `fees` and `limits` merge
  * per key; the other fields replace.
  * @param {string} gatewayCode
@@ -158,13 +239,15 @@ async function updateGateway(gatewayCode, input, ctx) {
 	}
 
 	const after = await withTransaction(async (session) => {
-		const updated = await Gateway.findOneAndUpdate(
-			{ code: gatewayCode },
-			{ $set: set },
-			{ returnDocument: 'after', runValidators: true, session }
-		)
-			.lean()
-			.exec();
+		const updated = withGatewayDefaults(
+			await Gateway.findOneAndUpdate(
+				{ code: gatewayCode },
+				{ $set: set },
+				{ returnDocument: 'after', runValidators: true, session }
+			)
+				.lean()
+				.exec()
+		);
 		await gatewayActivity(
 			ctx,
 			ActivityActions.GATEWAY_UPDATED,
@@ -320,6 +403,7 @@ async function runHealthChecks(ctx) {
 
 Object.assign(module.exports, {
 	listAllGateways,
+	createGateway,
 	listGatewayOptions,
 	listGatewayIntegrations,
 	getGateway,

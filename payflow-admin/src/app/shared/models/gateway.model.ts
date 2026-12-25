@@ -106,6 +106,11 @@ export interface Gateway {
   enabled: boolean;
   /** 1 = most preferred. */
   priority: number;
+  /**
+   * true for an acquirer created with `POST /gateways`: it only stores credential fields and
+   * merchant values and cannot process payments.
+   */
+  credentialsOnly?: boolean;
   supportedMethods: PaymentMethod[];
   supportedCurrencies: Currency[];
   fees: GatewayFees;
@@ -129,6 +134,14 @@ export interface UpdateGatewayRequest {
   supportedCurrencies?: Currency[];
   fees?: Partial<GatewayFees>;
   limits?: Partial<GatewayLimits>;
+}
+
+/** Body of `POST /gateways`: a credentials-only acquirer, created with `enabled` false. */
+export interface CreateGatewayRequest {
+  code: string;
+  name: string;
+  description?: string;
+  extraCredentialFields?: GatewayCredentialField[];
 }
 
 export interface GatewayHealthProbe {

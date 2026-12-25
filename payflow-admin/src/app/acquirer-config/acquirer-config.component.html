@@ -9,7 +9,7 @@
   <pf-notification-banner
     tone="info"
     icon="info"
-    [message]="'Acquirers are onboarded in code. See ' + onboardingDoc + '.'"
+    [message]="onboardingNote"
   ></pf-notification-banner>
 
   @if (loadError()) {
@@ -50,6 +50,14 @@
       (actionClicked)="onAction($event)"
       (pageChange)="onPage($event)"
     >
+      <ng-template pfTableCell="name" [pfTableCellOf]="rows()" let-row>
+        <span class="name-cell">
+          <span>{{ row.name }}</span>
+          @if (row.credentialsOnly) {
+            <pf-badge label="Credentials only" tone="neutral" size="sm" [showIcon]="false"></pf-badge>
+          }
+        </span>
+      </ng-template>
       <ng-template pfTableCell="fields" [pfTableCellOf]="rows()" let-row>
         <pf-button label="Credential fields" variant="outline" size="sm" icon="key"
           (click)="$event.stopPropagation()" (clicked)="fieldEditor.set(row)"></pf-button>
@@ -78,6 +86,10 @@
     ></app-edit-acquirer>
   }
 </pf-modal>
+
+@if (creating()) {
+  <app-create-acquirer (closed)="creating.set(false)" (created)="onAcquirerCreated($event)"></app-create-acquirer>
+}
 
 @if (fieldEditor(); as row) {
   <app-credential-fields [code]="row.code" [name]="row.name" (closed)="fieldEditor.set(null)" (saved)="load()"></app-credential-fields>

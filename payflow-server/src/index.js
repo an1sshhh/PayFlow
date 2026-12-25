@@ -3,6 +3,7 @@ const config = require('./config.js');
 const { ensureDefaultGateways } = require('./database/dbo/gatewayDBO.js');
 const Database = require('./database/index.js');
 const WebhookEndpoint = require('./database/models/webhookEndpoint.js');
+const { registerCredentialsOnlyGateways } = require('./modules/gateway/credentialsOnly.js');
 const { ensureDefaultStatusMappings } = require('./modules/gateway/statusMappingDefaults.js');
 const { migrateAcquirerEntries } = require('./modules/merchant/acquirers.js');
 const { ensureDefaultPaymentMethods } = require('./modules/paymentMethod/defaults.js');
@@ -20,6 +21,8 @@ const start = async () => {
 	await Database.ensureIndexes();
 	await syncSuperAdmin(credentials);
 	await ensureDefaultGateways();
+	// Acquirers created at runtime (credentials only): the registry is per process.
+	await registerCredentialsOnlyGateways();
 	// Default status codes and acquirer status mappings (insert-if-missing, never overwritten).
 	await ensureDefaultStatusMappings();
 	// Default payment-method masters: card networks, UPI apps, banks, wallets (insert-if-missing,

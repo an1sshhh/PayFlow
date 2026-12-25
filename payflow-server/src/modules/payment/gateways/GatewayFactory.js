@@ -74,7 +74,9 @@ class GatewayFactory {
 	 * A client whose merchants bring their own credentials (`usesMerchantCredentials`) is configured
 	 * as soon as it is registered: whether ONE merchant can use it is its acquirer entry's business
 	 * (routing's NO_MERCHANT_ACQUIRER, gateways/merchantClients.js). Any other client must report
-	 * isConfigured().
+	 * isConfigured(). A credentials-only client (`credentialsOnly`, an acquirer created at runtime
+	 * without an integration) is NEVER configured, whatever else it reports: routing rejects it,
+	 * the health job skips it and listConfiguredCodes() leaves it out.
 	 * @param {string} code
 	 * @returns {boolean}
 	 */
@@ -82,6 +84,7 @@ class GatewayFactory {
 		const client = this.registry.get(this.toKey(code));
 		if (!client) return false;
 		try {
+			if (client.credentialsOnly === true) return false;
 			return client.usesMerchantCredentials === true || client.isConfigured() !== false;
 		} catch {
 			return false;

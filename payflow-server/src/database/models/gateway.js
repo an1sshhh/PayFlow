@@ -76,6 +76,10 @@ const gatewaySchema = new Schema(
 		code: { type: String, required: true }, // gateway code (e.g. 'razorpay'); used in URLs and references
 		name: { type: String, required: true, trim: true, maxlength: 80 },
 		extraCredentialFields: { type: [credentialField], default: undefined },
+		// true = created at runtime (POST /core/gateways) without an integration: the row only carries
+		// credential field definitions; it is never routed, probed or synced. Set at creation, never
+		// patched. Declared here because filters on undeclared paths are stripped (strictQuery).
+		credentialsOnly: { type: Boolean, default: false },
 		description: { type: String, default: '', maxlength: 300 },
 		enabled: { type: Boolean, default: true }, // platform switch
 		priority: { type: Number, default: 100, min: 1 }, // 1 = most preferred

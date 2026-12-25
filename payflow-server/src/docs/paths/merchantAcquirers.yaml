@@ -54,6 +54,11 @@ paths:
         be reached -> `503 GATEWAY_UNAVAILABLE`. Nothing is saved on any error. Verification cannot be
         skipped through the API.
 
+        Exception: an entry of a credentials-only acquirer (`Gateway.credentialsOnly: true`, created
+        with `POST /core/gateways`) has no integration to verify with. Its values are checked against
+        the field definitions and stored (secrets sealed) without verification: `verifiedAt` stays
+        `null` and the entry is never routable.
+
 
         All writes run in one transaction, with one activity entry `merchant.acquirers_updated`
         (`changes.before` / `changes.after` = `{ allowPayin, acquirers }` without secrets).
@@ -163,7 +168,7 @@ components:
             The gateway's credential fields. A blank or omitted secret keeps the stored value.
           additionalProperties:
             type: string
-            maxLength: 500
+            maxLength: 4096
           example:
             keyId: rzp_test_AbCdEf123456
             keySecret: ''

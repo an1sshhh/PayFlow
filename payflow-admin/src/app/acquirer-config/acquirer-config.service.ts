@@ -7,6 +7,7 @@ import {
   ApiResponse,
   ApiValidationIssue,
   CURRENCY_OPTIONS,
+  CreateGatewayRequest,
   Currency,
   Gateway,
   GatewayDowntime,
@@ -79,6 +80,8 @@ export interface AcquirerRow {
   baseCurrency: string;
   priority: number;
   status: AcquirerStatus;
+  /** Set (true) only for an acquirer that stores credentials and cannot process payments. */
+  credentialsOnly?: boolean;
 }
 
 /** Client-side filters of the list (the API returns every acquirer at once). */
@@ -270,6 +273,21 @@ export class AcquirerConfigService {
     return this.api.patch<Gateway>(`gateways/${code}`, body, { skipErrorToast: true });
   }
 
+  /** Creates a credentials-only acquirer. Quiet: the caller shows the API message itself. */
+  create(body: CreateGatewayRequest): Observable<ApiResponse<Gateway>> {
+    return this.api.post<Gateway>('gateways', body, { skipErrorToast: true });
+  }
+
+  /** Body of `create()`: the code in lower case, blanks trimmed, no description key when blank. */
+  buildCreate(value: { code: string; name: string; description: string }): CreateGatewayRequest {
+    const description = value.description.trim();
+    return {
+      code: value.code.trim().toLowerCase(),
+      name: value.name.trim(),
+      ...(description ? { description } : {}),
+    };
+  }
+
   healthCheck(code: string): Observable<ApiResponse<GatewayHealthCheckResult>> {
     return this.api.post<GatewayHealthCheckResult>(`gateways/${code}/health-check`);
   }
@@ -320,6 +338,7 @@ export class AcquirerConfigService {
             : '-',
           priority: gateway.priority,
           status: status === 'active' ? 'ACTIVE' : status === 'inactive' ? 'INACTIVE' : 'SUSPENDED',
+          ...(gateway.credentialsOnly === true ? { credentialsOnly: true } : {}),
         };
       });
   }

@@ -61,6 +61,7 @@ npm run seed -- --reset   # drop + reseed the "payflow" dev database (stop the s
 | Utilities | `src/shared/utils/` (money, ids, crypto/HMAC, pagination, maskSensitiveData) |
 | Locks / jobs | `src/shared/lock/` (lease locks), `src/shared/queue/` (job queue; handlers in `modules/<name>/jobs.js`, registered in `RegisterJobs.js`) |
 | A new acquirer | `src/modules/payment/gateways/<code>/index.js` extending `IGatewayClient`, registered in `RegisterGateways.js`, row in `DEFAULT_GATEWAYS` - follow `../docs/ACQUIRERS.md` |
+| A credentials-only acquirer (no code) | created at runtime with `POST /core/gateways` (row `credentialsOnly: true`, generic `gateways/credentialsOnly/` client, registered per process by `modules/gateway/credentialsOnly.js` at boot): it stores credential fields and merchants' values and must NEVER take a payment, be routed, probed or synced. Keep `registerGateways()` and `DEFAULT_GATEWAYS` for code-backed acquirers only - `../docs/ACQUIRERS.md` 3.2 |
 | Server-rendered pages | `views/` (EJS) - only the hosted checkout (`views/checkout/`) |
 | OpenAPI | `src/docs/openapi.yaml` + `src/docs/paths/` (a test fails if a route is undocumented) |
 | Cross-module tests | `tests/` (helpers in `tests/helpers/`) |

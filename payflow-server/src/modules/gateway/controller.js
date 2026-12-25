@@ -4,6 +4,7 @@ const statusMapping = require('./statusMapping.js');
 const ApiError = require('../../core/ApiError.js');
 const { ApiResponse } = require('../../core/ApiResponse.js');
 const {
+	validateCreateGateway,
 	validateGatewayCodeParam,
 	validateListDowntimes,
 	validateListGatewayTransactions,
@@ -59,6 +60,17 @@ const listIntegrations = async (req, res, next) => {
 const listGateways = async (req, res, next) => {
 	try {
 		return await respond(res, service.listAllGateways());
+	} catch (error) {
+		return next(error);
+	}
+};
+
+/** POST /core/gateways */
+const createGateway = async (req, res, next) => {
+	try {
+		const input = validated(validateCreateGateway, req.body);
+		enrichLog(res, { gatewayCode: input.code });
+		return await respond(res, service.createGateway(input, buildContext(req)));
 	} catch (error) {
 		return next(error);
 	}
@@ -186,6 +198,7 @@ module.exports = {
 	getServices,
 	replaceServices,
 	listGateways,
+	createGateway,
 	listGatewayOptions,
 	listIntegrations,
 	getStatusMapping,

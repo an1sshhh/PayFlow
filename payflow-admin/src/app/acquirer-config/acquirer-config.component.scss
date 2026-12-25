@@ -1,3 +1,10 @@
 :host {
   display: block;
 }
+
+.name-cell {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--spacing-sm);
+}

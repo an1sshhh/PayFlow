@@ -54,6 +54,60 @@ paths:
                     properties:
                       data: { type: array, items: { $ref: '#/components/schemas/Gateway' } }
         '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Gateways]
+      summary: Create a credentials-only acquirer (super admin)
+      description: |
+        Creates an acquirer that has no integration in the code: a gateway row with
+        `credentialsOnly: true` that carries credential field definitions, so that merchants can
+        store their values for it (`PUT /core/merchants/{merchantId}/acquirers`, secrets sealed,
+        never verified). It is created disabled, without methods, currencies or fees, and can never
+        take a payment, be routed, be health-probed or be synced - also when it is enabled later -
+        until a real client is written for its code (docs/ACQUIRERS.md).
+
+        The body carries definitions only, never a credential value. Unknown keys are refused.
+        The gateway's client is registered in the process that answered; other API processes learn
+        the acquirer at their next start.
+      security: [{ BearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GatewayCreateRequest' }
+            example:
+              code: acme_pay
+              name: Acme Pay
+              description: Onboarded from the panel
+              extraCredentialFields:
+                - { key: terminalId, label: Terminal ID, secret: false, required: true, help: From the acquirer portal }
+                - { key: apiSecret, label: API secret, secret: true, required: true }
+      responses:
+        '201':
+          description: The created gateway, as `GET /core/gateways/{gatewayCode}` returns it.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/SuccessEnvelope'
+                  - type: object
+                    properties: { data: { $ref: '#/components/schemas/Gateway' } }
+        '400':
+          description: |
+            `VALIDATION_ERROR` - a bad or reserved `code`, an unknown key, or field definitions that
+            are refused (`error.details.issues[].path` = `extraCredentialFields`: keys repeated
+            ignoring case, `apiBaseUrl` in any casing).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409':
+          description: |
+            `GATEWAY_ALREADY_EXISTS` - a gateway with this code exists, or an acquirer client is
+            already registered for it (for example `razorpay`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorEnvelope' }
   /core/gateways/{gatewayCode}:
     parameters:
       - $ref: '#/components/parameters/GatewayCodePath'
@@ -399,7 +453,7 @@ components:
       description: Whether the gateway's client is registered and has its credentials (never a secret).
       properties:
         configured: { type: boolean, example: false }
-        status: { type: string, example: not configured, description: 'configured | not configured | refused: ...' }
+        status: { type: string, example: not configured, description: 'configured | not configured | credentials only | refused: ...' }
         mode: { type: string, nullable: true, example: test }
         reason: { type: string, nullable: true, example: RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are not set }
     GatewayHealth:
@@ -443,6 +497,13 @@ components:
         id: { type: string, example: gw_4Jd82kLmPq0ZxY7wVu1a2b }
         code: { type: string, example: razorpay }
         name: { type: string, example: Razorpay }
+        credentialsOnly:
+          type: boolean
+          example: false
+          description: >-
+            true for an acquirer created with POST /core/gateways: it only carries credential field
+            definitions and merchants' values, and is never routed, probed or synced. Read-only.
+            Always present (false for a row stored before the field existed).
         description: { type: string }
         enabled: { type: boolean }
         priority: { type: integer, minimum: 1, example: 1 }
@@ -455,6 +516,25 @@ components:
         circuit: { $ref: '#/components/schemas/GatewayCircuit' }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    GatewayCreateRequest:
+      type: object
+      additionalProperties: false
+      required: [code, name]
+      properties:
+        code:
+          type: string
+          pattern: '^[a-z][a-z0-9_]{1,39}$'
+          example: acme_pay
+          description: >-
+            Trimmed and lower-cased before the check. `options`, `integrations`, `registered`,
+            `configured` and `constructor` are reserved.
+        name: { type: string, minLength: 1, maxLength: 80, example: Acme Pay }
+        description: { type: string, maxLength: 300, default: '' }
+        extraCredentialFields:
+          allOf:
+            - $ref: '#/components/schemas/ExtraCredentialFields'
+          description: >-
+            The acquirer's credential fields (default none). `apiBaseUrl` is refused in any casing.
     GatewayUpdateRequest:
       type: object
       minProperties: 1

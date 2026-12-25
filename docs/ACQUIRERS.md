@@ -227,6 +227,49 @@ values (never mutate the registered one), keep the registered instance's transpo
 (timeouts, retries, `fetchImpl` so tests stay on the mock), keep secrets non-enumerable, and tag the
 records you write (`gateway_transactions.merchantId`) with `account.merchantId`.
 
+### 3.2 Credentials-only acquirers (created from the panel) versus code-backed integrations
+
+There are two kinds of acquirer:
+
+- **Code-backed**: a client class in `gateways/<code>/` registered in `RegisterGateways.js`, as
+  this guide describes. Only these take payments.
+- **Credentials-only**: created at runtime by a Super Admin: in the panel with Acquirer
+  configuration > Create acquirer (code, name, description; the credential fields are then added
+  in the acquirer's Credential fields dialog), or with `POST /core/gateways`
+  `{ code, name, description?, extraCredentialFields? }` (`docs/CONTRACT.md` 13.6). No code is
+  written. The gateway row carries `credentialsOnly: true` and is served by the generic
+  `CredentialsOnlyClient` (`gateways/credentialsOnly/index.js`). It exists so that the acquirer's
+  credential fields can be defined and each merchant's values collected and stored (secrets
+  sealed) before, or without, an integration.
+
+A credentials-only acquirer can never take a payment, be routed, be health-probed over the network
+or be synced, whatever is set on its row: `GatewayFactory.isConfigured(code)` is false for it
+(routing: `GATEWAY_NOT_CONFIGURED`; the health job skips it), a merchant's entry for it is stored
+without verification (`verifiedAt: null`, so never routable), and the generic client answers every
+operation locally with `FAILED` / `GATEWAY_UNAVAILABLE`. The registry is per process: the process
+that created the acquirer registers its client at once, other API processes at their next boot
+(`registerCredentialsOnlyGateways()` in `src/index.js`); until then they still never probe it
+(the row's `credentialsOnly` decides). The codes `options`, `integrations`, `registered`,
+`configured` and `constructor` are reserved. Values are single-line when typed in the panel: a
+multi-line value (a PEM key, up to 4096 characters) has to be sent with
+`PUT /core/merchants/:merchantId/acquirers`.
+
+**Turning one into a real integration** means writing the client and registering it, exactly as
+for any other acquirer:
+
+1. Write `gateways/<code>/index.js` (sections 2 to 7) with the SAME code as the existing row, and
+   read the merchant's values under the field keys already defined on the row
+   (`withCredentials(credentials)`), so that what merchants entered keeps working.
+2. Register it in `RegisterGateways.js`. A code-backed client always wins over the generic one for
+   the same code: `registerCredentialsOnlyGateways()` only fills codes that have no client, and
+   `POST /core/gateways` refuses a code that already has one (`409 GATEWAY_ALREADY_EXISTS`).
+3. The existing row is kept (`ensureDefaultGateways()` never overwrites a row). Set its methods,
+   currencies, fees and `enabled` with `PATCH /core/gateways/:code`, and set `credentialsOnly` to
+   `false` on the row with a one-off migration (the field cannot be patched through the API; it is
+   informational once a real client is registered, but the panel shows it).
+4. Merchants' stored entries are unverified: each is verified by your `verifyCredentials()` the
+   next time it is saved (`PUT /core/merchants/:merchantId/acquirers`), and is routable from then.
+
 ---
 
 ## 4. The gateway row: fees, limits, routing eligibility

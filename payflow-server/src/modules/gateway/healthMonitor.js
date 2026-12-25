@@ -15,7 +15,23 @@ const { listUsableMerchants, resolveMerchantClient } = require('../payment/gatew
 const NO_CREDENTIALS = 'no merchant credentials';
 
 /**
+ * Whether `gatewayCode` is a credentials-only acquirer (docs/CONTRACT.md 13.6). The registered
+ * client decides when there is one (a code-backed client written since wins over the row's flag).
+ * Without a client the ROW decides: the registry is per process, so a process that has not
+ * registered the generic client yet (the acquirer was created by another process) must still not
+ * count the missing client as a failed probe.
+ * @param {string} gatewayCode
+ * @returns {Promise<boolean>}
+ */
+async function isCredentialsOnly(gatewayCode) {
+	if (GatewayFactory.has(gatewayCode)) return GatewayFactory.getClient(gatewayCode).credentialsOnly === true;
+	const row = await Gateway.findOne({ code: gatewayCode }).select('credentialsOnly').lean().exec();
+	return row?.credentialsOnly === true;
+}
+
+/**
  * The client a platform-level probe of `gatewayCode` uses:
+ *  - a credentials-only acquirer (isCredentialsOnly): null, it is never probed
  *  - a client without merchant credentials, or one with platform keys: the registered instance
  *  - else the client of one merchant with ACTIVE, verified credentials (most recently verified
  *    first; one whose credentials cannot be used is skipped)
@@ -26,6 +42,8 @@ const NO_CREDENTIALS = 'no merchant credentials';
  * @returns {Promise<{ client: object, source: 'platform'|'merchant' }|null>}
  */
 async function probeClientFor(gatewayCode, exclude = new Set()) {
+	// A credentials-only acquirer has no integration: there is nothing to probe, with any account.
+	if (await isCredentialsOnly(gatewayCode)) return null;
 	const shared = GatewayFactory.getClient(gatewayCode);
 	if (!shared.usesMerchantCredentials || shared.isConfigured()) return { client: shared, source: 'platform' };
 	for (const merchantId of await listUsableMerchants(gatewayCode)) {

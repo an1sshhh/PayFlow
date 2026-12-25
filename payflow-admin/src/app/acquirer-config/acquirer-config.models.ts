@@ -17,7 +17,8 @@ import { GatewayIntegration, GatewayStatusMapping, StatusCodeOption } from '../s
  *   GET  acquirer/acquirer/byid       defaults for a new acquirer ({ config: services, ... })
  *   POST base/filter                  { model: 'acquirer', fields: ['code', 'type', 'status'] } (list)
  *   POST base/list                    { model: 'currencies', fields: ['code', 'name'] } (Base Currency)
- *   POST base/create                  { model: 'acquirer', data: AcquirerProfile }
+ *   POST base/create                  { model: 'acquirer', data: AcquirerProfile } (no longer opened
+ *                                     from the list: Create acquirer posts `POST gateways`, CONTRACT 13.6)
  *
  * The Status Coding Mapping tab is served by the API (CONTRACT 13.6, 13.19), on its own:
  *

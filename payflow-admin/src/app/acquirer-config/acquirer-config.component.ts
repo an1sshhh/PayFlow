@@ -7,6 +7,7 @@ import { finalize } from 'rxjs/operators';
 import { MENU_PERMISSIONS, PAGE_PERMISSIONS } from '../app.permissions';
 import {
   PfApiPendingBannerComponent,
+  PfBadgeComponent,
   PfButtonComponent,
   PfModalComponent,
   PfNotificationBannerComponent,
@@ -31,6 +32,7 @@ import {
   AcquirerRow,
   AcquirerStatus,
 } from './acquirer-config.service';
+import { CreateAcquirerComponent } from './components/create-acquirer/create-acquirer.component';
 import { CredentialFieldsComponent } from './components/credential-fields/credential-fields.component';
 import { EditAcquirerComponent } from './components/edit-acquirer/edit-acquirer.component';
 import { apiErrorMessage, isApiPending, paginateRows } from '../shared/utils';
@@ -42,17 +44,19 @@ const CLOSE_AFTER_SAVE_MS = 500;
 /**
  * Acquirer Management: every acquirer the API registers, filtered and paginated in the
  * browser (the API returns them all at once). A row opens the Edit Acquirer modal. Acquirers
- * are onboarded in the API's code today; Create Acquirer (reference panel) posts to the planned
- * `base/create` endpoint and shows the pending banner until the API serves it.
+ * that process payments are onboarded in the API's code; Create acquirer adds a credentials-only
+ * acquirer (`POST /gateways`, CreateAcquirerComponent) and then opens its Credential fields.
  */
 @Component({
   selector: 'app-acquirer-config',
   standalone: true,
   imports: [
     ReactiveFormsModule,
+    CreateAcquirerComponent,
     CredentialFieldsComponent,
     EditAcquirerComponent,
     PfApiPendingBannerComponent,
+    PfBadgeComponent,
     PfButtonComponent,
     PfModalComponent,
     PfNotificationBannerComponent,
@@ -80,6 +84,9 @@ export class AcquirerConfigComponent implements OnInit {
     this.userService.canViewPage(PAGE_PERMISSIONS.gatewayPerformance),
   );
   protected readonly onboardingDoc = ACQUIRER_ONBOARDING_DOC;
+  protected readonly onboardingNote =
+    `Acquirers that process payments are onboarded in code. See ${ACQUIRER_ONBOARDING_DOC}. ` +
+    "Create acquirer adds a credentials-only acquirer: it stores merchants' credentials and cannot process payments.";
 
   protected readonly loading = signal(false);
   protected readonly loadError = signal<string | null>(null);
@@ -116,7 +123,7 @@ export class AcquirerConfigComponent implements OnInit {
     if (this.loadError()) {
       return 'Use Retry above to load the list again.';
     }
-    return `Acquirers are onboarded in code. See ${this.onboardingDoc}.`;
+    return `Acquirers that process payments are onboarded in code. See ${this.onboardingDoc}.`;
   });
   protected readonly pagination = computed(() =>
     !this.loading() && this.filteredRows().length > 0 ? this.pageData().pagination : null,
@@ -152,6 +159,8 @@ export class AcquirerConfigComponent implements OnInit {
 
   // ── Edit modal ──────────────────────────────────────────────────────────
   protected readonly fieldEditor = signal<AcquirerRow | null>(null);
+  /** The Create acquirer dialog (a credentials-only acquirer) is open. */
+  protected readonly creating = signal(false);
   protected readonly modalOpen = signal(false);
   protected readonly modalMode = signal<AcquirerModalMode>('edit');
   /** Blank acquirer the Create Acquirer form starts from. */
@@ -214,13 +223,17 @@ export class AcquirerConfigComponent implements OnInit {
     });
   }
 
-  /** Create Acquirer (reference panel): the same modal, starting from a blank acquirer. */
+  /** Create acquirer: the dialog of a credentials-only acquirer (code, name, description). */
   protected openCreate(): void {
-    this.clearCloseTimer();
-    this.selectedCode.set(null);
-    this.draft.set(this.service.blankGateway());
-    this.modalMode.set('create');
-    this.modalOpen.set(true);
+    this.creating.set(true);
+  }
+
+  /** Created: show it in the list and continue with its credential fields. */
+  protected onAcquirerCreated(gateway: Gateway): void {
+    this.creating.set(false);
+    this.gateways.update((gateways) => [...gateways.filter((item) => item.code !== gateway.code), gateway]);
+    this.load();
+    this.fieldEditor.set(this.service.toRows([gateway], this.extras())[0] ?? null);
   }
 
   protected load(): void {

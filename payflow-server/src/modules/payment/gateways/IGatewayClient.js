@@ -432,6 +432,18 @@ class IGatewayClient {
 	}
 
 	/**
+	 * true for the generic client of an acquirer created at runtime (`POST /core/gateways`,
+	 * gateways/credentialsOnly): it only carries credential field definitions and merchants' values,
+	 * and has no integration. Such a client is never configured (`GatewayFactory.isConfigured`), so
+	 * it is never routed, probed or synced, and its merchant entries are stored unverified.
+	 * A client with a real integration keeps the default.
+	 * @returns {boolean}
+	 */
+	get credentialsOnly() {
+		return false;
+	}
+
+	/**
 	 * A client that talks to the acquirer with ONE merchant's account. Called by the merchant client
 	 * resolver (`gateways/merchantClients.js`, which caches the result per merchant and gateway and
 	 * drops it when the merchant's acquirer entry changes) with the decrypted values of the

@@ -13,7 +13,7 @@ const {
 	plainText,
 } = require('./common.js');
 const { statusCodeValue } = require('./statusCode.js');
-const { GatewayTxnKind, GatewayTxnStatus } = require('../types/gatewayOutcome.js');
+const { GATEWAY_CODE_PATTERN, GatewayTxnKind, GatewayTxnStatus } = require('../types/gatewayOutcome.js');
 const { PaymentMethods } = require('../types/paymentMethods.js');
 
 /** Path parameter: any gateway-code-shaped string (an unknown code is a 404, not a 400). */
@@ -42,6 +42,34 @@ const extraField = Joi.object({
 	secret: Joi.boolean().strict().required(),
 	required: Joi.boolean().strict().required(),
 	help: plainText(200).allow('').default(''),
+});
+
+/**
+ * Words that can never be a gateway code: path segments of the gateway router (`options`,
+ * `integrations`), the summary keys of the `/health` gateway check, which is keyed by client code
+ * next to them (`registered`, `configured`), and `constructor` (objects keyed by gateway code).
+ */
+const RESERVED_GATEWAY_CODES = ['options', 'integrations', 'registered', 'configured', 'constructor'];
+
+/**
+ * POST /core/gateways - a credentials-only acquirer: its code, its name and its credential field
+ * definitions. Nothing about routing (methods, currencies, fees, enabled) can be set here.
+ */
+const createGatewaySchema = Joi.object({
+	code: Joi.string()
+		.trim()
+		.lowercase()
+		.pattern(GATEWAY_CODE_PATTERN)
+		.invalid(...RESERVED_GATEWAY_CODES)
+		.required()
+		.messages({
+			'string.pattern.base':
+				'{{#label}} must start with a letter and hold 2 to 40 lowercase letters, digits or underscores',
+			'any.invalid': '{{#label}} is reserved',
+		}),
+	name: Joi.string().trim().min(1).max(80).required(),
+	description: Joi.string().trim().max(300).allow('').default(''),
+	extraCredentialFields: Joi.array().items(extraField).max(MAX_FIELDS).unique('key').default([]),
 });
 
 const updateGatewaySchema = Joi.object({
@@ -133,6 +161,8 @@ function validateReplaceStatusMapping(body) {
 
 /** @returns validation of the `:gatewayCode` path parameter */
 const validateGatewayCodeParam = (params) => runValidation(gatewayCodeParam, params, { query: true });
+/** @returns validation of POST /core/gateways */
+const validateCreateGateway = (body) => runValidation(createGatewaySchema, body);
 /** @returns validation of PATCH /core/gateways/:gatewayCode */
 const validateUpdateGateway = (body) => runValidation(updateGatewaySchema, body);
 /** @returns validation of GET /core/gateways/:gatewayCode/metrics */
@@ -144,6 +174,7 @@ const validateListGatewayTransactions = (query) => runValidation(listTransaction
 
 module.exports = {
 	validateGatewayCodeParam,
+	validateCreateGateway,
 	validateUpdateGateway,
 	validateMetricsQuery,
 	validateListDowntimes,

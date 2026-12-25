@@ -30,7 +30,8 @@ export const MAX_ACQUIRERS = 50;
 /** Minutes the checkout link and a pending payment stay open; 0 = PayFlow's default (15). */
 export const MAX_SESSION_TIMEOUT = 1440;
 export const TITLE_MAX_LENGTH = 100;
-export const CREDENTIAL_MAX_LENGTH = 500;
+/** Longest credential value the API accepts (long keys and certificates fit). */
+export const CREDENTIAL_MAX_LENGTH = 4096;
 
 export const ACQUIRER_MESSAGES = {
   saved: 'Acquirers saved successfully.',

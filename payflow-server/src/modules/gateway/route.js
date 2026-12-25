@@ -19,6 +19,8 @@ router.get('/options', requireRole(RoleSets.ALL), controller.listGatewayOptions)
 router.get('/integrations', requireRole(RoleSets.STAFF), controller.listIntegrations);
 
 router.get('/', requireRole(RoleSets.STAFF), controller.listGateways);
+// Creates a credentials-only acquirer (field definitions and merchants' values; never payments).
+router.post('/', requireRole(RoleSets.SUPER), controller.createGateway);
 router.get('/:gatewayCode', requireRole(RoleSets.STAFF), controller.getGateway);
 router.patch('/:gatewayCode', requireRole(RoleSets.SUPER), controller.updateGateway);
 router.post('/:gatewayCode/health-check', requireRole(RoleSets.SUPER), controller.runHealthCheck);

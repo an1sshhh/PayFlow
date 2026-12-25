@@ -37,6 +37,9 @@ const ActivityActions = Object.freeze({
 	API_KEY_ROTATED: 'api_key.rotated',
 	API_KEY_REVOKED: 'api_key.revoked',
 
+	// A credentials-only acquirer created at runtime (changes.after: the row's definition - field
+	// definitions only, never a credential value).
+	GATEWAY_CREATED: 'gateway.created',
 	GATEWAY_UPDATED: 'gateway.updated',
 	GATEWAY_TRANSACTIONS_SYNCED: 'gateway.transactions_synced',
 	GATEWAY_CIRCUIT_RESET: 'gateway.circuit_reset',
