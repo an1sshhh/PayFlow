@@ -74,10 +74,10 @@ export interface MerchantSettings {
   defaultCurrency: Currency;
   captureMode: CaptureMode;
   /**
-   * PAY-IN on or off for the merchant (off: every payment is refused). Read only here; written
+   * Payments on or off for the merchant (off: every payment is refused). Read only here; written
    * with `PUT /merchants/:id/acquirers`.
    */
-  allowPayin: boolean;
+  paymentsEnabled: boolean;
   /** Read only here; written with `PUT /merchants/:id/payment-methods`. */
   paymentMethods?: MerchantPaymentMethods;
   routing: MerchantRoutingSettings;
@@ -155,7 +155,7 @@ export interface MerchantAcquirer {
 
 /** `GET` / `PUT /merchants/:id/acquirers`: entries sorted by priority. */
 export interface MerchantAcquirers {
-  allowPayin: boolean;
+  paymentsEnabled: boolean;
   acquirers: MerchantAcquirer[];
 }
 
@@ -180,7 +180,7 @@ export interface MerchantAcquirerInput {
  * on any error.
  */
 export interface ReplaceMerchantAcquirersRequest {
-  allowPayin?: boolean;
+  paymentsEnabled?: boolean;
   acquirers: MerchantAcquirerInput[];
 }
 
@@ -194,34 +194,29 @@ export interface CreateMerchantRequest {
   firstUser: { email: string; name: string; password: string };
 }
 
-/** The merchant secret as returned by create / regenerate; `secret` is shown exactly once. */
-export interface MerchantSecretCredentials {
-  mid: string;
-  secret: string;
-  prefix: string;
-  last4: string;
-}
-
-/** `data` of `POST /merchants`. */
+/**
+ * `data` of `POST /merchants`. The response also carries the merchant's credentials, which the
+ * panel does not read: the secret is shown on request only (`MerchantSecret`).
+ */
 export interface CreateMerchantResult {
   merchant: Merchant;
   settings: MerchantSettings;
   user: User;
-  credentials: MerchantSecretCredentials;
 }
 
-/** `GET /merchants/:id/credentials`: never contains the secret. */
+/** `GET /merchants/:id/credentials`: never contains any part of the secret. */
 export interface MerchantCredentials {
   mid: string;
-  prefix: string;
-  last4: string;
-  createdAt: string;
+  /** False until PayFlow holds a readable copy of the secret. */
+  secretAvailable: boolean;
+  /** Both null when the merchant has no active secret. */
+  createdAt: string | null;
   lastUsedAt: string | null;
 }
 
-/** `POST /merchants/:id/credentials/regenerate`. */
-export interface RegeneratedCredentials extends MerchantSecretCredentials {
-  createdAt: string;
+/** `data` of `POST /merchants/:id/credentials/reveal` (staff). */
+export interface MerchantSecret {
+  secret: string;
 }
 
 export interface UpdateMerchantRequest {
@@ -258,7 +253,7 @@ export interface WhitelistIpEntry {
 }
 
 /**
- * The merchant's monitoring rules (Pay-In), checked when a payment is created; a payment that
+ * The merchant's monitoring rules, checked when a payment is created; a payment that
  * breaks one is FAILED with `RISK_RULE_BLOCKED`. Values come back normalised: phones as digits,
  * domains as the bare host, emails and UPI IDs in lower case. At most 500 entries per list.
  */

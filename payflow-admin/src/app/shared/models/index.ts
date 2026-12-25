@@ -9,7 +9,6 @@ export * from './payment.model';
 export * from './webhook.model';
 export * from './ledger.model';
 export * from './settlement.model';
-export * from './reconciliation.model';
 export * from './dashboard.model';
 export * from './access.model';
 export * from './payment-method-master.model';

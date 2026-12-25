@@ -60,10 +60,10 @@ function buildReply(operation, fields = {}) {
 /**
  * TEST FIXTURE - never loaded by the application. The brain shared by the simulated gateways the
  * test suite registers explicitly (routing strategies, fallback, circuit breaker, concurrency,
- * reconciliation fixtures). See ./index.js. It decides what a
+ * settlement fixtures). See ./index.js. It decides what a
  * call results in - from the gateway's simulator settings stored in MongoDB, or from the
  * per-request `simulate` hint - and keeps the gateway-side books in `gateway_transactions`
- * (the records settlements are generated from and reconciliation compares against).
+ * (the records settlements are generated from).
  *
  * It knows nothing about native formats: the clients turn a SimReply into their own response
  * body and normalize that body into a GatewayResult.

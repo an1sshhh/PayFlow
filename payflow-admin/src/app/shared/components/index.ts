@@ -83,7 +83,6 @@ export type { PfTab } from './ui-components/pf-tabs/pf-tabs.component';
 export { PfCopyButtonComponent } from './ui-components/pf-copy-button/pf-copy-button.component';
 
 // ── Layout components ──────────────────────────────────────────────────────
-export { PfDrawerComponent } from './layout-components/pf-drawer/pf-drawer.component';
 export { PfCardComponent } from './layout-components/pf-card/pf-card.component';
 export { PfPageHeaderComponent } from './layout-components/pf-page-header/pf-page-header.component';
 export { PfModalComponent } from './layout-components/pf-modal/pf-modal.component';

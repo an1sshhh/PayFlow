@@ -205,7 +205,7 @@ const MAPPING_ROW_CONTROLS: Record<string, string> = {
   description: 'desc',
 };
 
-export const PAYIN_INTEGRATION_OPTIONS: SelectOption<string>[] = [
+export const INTEGRATION_OPTIONS: SelectOption<string>[] = [
   { value: 'seamless', label: 'Seamless' },
   { value: 'non_seamless', label: 'Non-seamless' },
 ];
@@ -830,7 +830,7 @@ export class AcquirerConfigService {
       code: saved.code || gateway.code,
       status: profileStatusOf(gateway.enabled, savedStatus),
       integrationType:
-        mode === 'create' && !PAYIN_INTEGRATION_OPTIONS.some(({ value }) => value === saved.type)
+        mode === 'create' && !INTEGRATION_OPTIONS.some(({ value }) => value === saved.type)
           ? null
           : saved.type || null,
       baseCurrency: saved.basecurrency || gateway.supportedCurrencies[0] || 'INR',

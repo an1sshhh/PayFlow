@@ -3,11 +3,11 @@
 A merchant integrates once with PayFlow. For every payment PayFlow decides which payment gateway
 processes it (smart routing), falls back to the next gateway when one fails, records every
 movement of money in a double-entry ledger, notifies the merchant through webhooks, and
-settles and reconciles with each gateway afterwards.
+settles with each gateway afterwards.
 
 PayFlow ships **one real acquirer: Razorpay, in TEST mode** (`razorpay`). Card / UPI entry happens
 in Razorpay Checkout in the customer's browser, on PayFlow's hosted checkout page. Every merchant
-pays through its own Razorpay account: its keys are entered on the merchant's PAY-IN acquirer in
+pays through its own Razorpay account: its keys are entered on the merchant's acquirer list in
 the panel (stored encrypted); keys in `payflow-server/.env` are optional and never used for payments.
 Further acquirers are onboarded by the owner - see
 [`docs/ACQUIRERS.md`](docs/ACQUIRERS.md) (the Razorpay client is the worked example). Simulated
@@ -33,7 +33,8 @@ panel you already work in, so you can find things in the same places.
 
 ```
 src/
-  index.js              boot: connect MongoDB, build indexes, seed the gateway rows, schedule
+  index.js              boot: connect MongoDB, build indexes, seed the gateway rows,
+                        run the boot migrations, schedule
                         recurring jobs, start the job worker, listen on PORT
   app.js                middleware pipeline -> route mounts -> notFound -> apiErrorHandler
   config.js             the only place that reads process.env (dotenv)
@@ -42,7 +43,7 @@ src/
     index.js            connection
     models/*.js         one Mongoose model per file (Payment.js, PaymentAttempt.js, ...)
     dbo/*DBO.js         data-access helpers (paymentDBO.js, refundDBO.js, ...)
-  middleware/           apiKeyAuth, auth (JWT), roleAccessCheck, idempotency, rateLimiter,
+  middleware/           apiKeyAuth (MID + merchant secret), auth (JWT), roleAccessCheck, idempotency, rateLimiter,
                         logger (assigns req.requestId), errorHandler, securityHeader
   modules/<name>/       route.js + controller.js + service.js (+ *.test.js, + helpers)
     payment/gateways/   IGatewayClient.js, GatewayFactory.js, RegisterGateways.js,
@@ -76,10 +77,11 @@ Mounts: `/api/v1` merchant server API (API key), `/core` panel API (JWT + role c
 `/webhooks` supported gateway callbacks and the development sink, `/checkout` hosted checkout pages
 (signed short-lived link), `/health` and `/docs`.
 
-Modules: `auth`, `user`, `merchant`, `apiKey`, `activityLog`, `gateway` (health monitor, circuit
+Modules: `auth`, `user`, `merchant` (with its secret and acquirers), `activityLog`, `gateway` (health monitor, circuit
 breaker, metrics, downtimes), `routing` (rules + engine + simulator), `payment` (state machine,
 gateway calls, fallback, async resolution), `refund`, `webhook` (endpoints, outbound
-deliveries, inbound callbacks), `ledger`, `settlement`, `reconciliation`, `dashboard`, `health`.
+deliveries, inbound callbacks), `ledger`, `settlement` (with the hourly gateway transaction sync),
+`chargeback`, `checkout`, `statusCode`, `paymentMethod`, `dashboard`, `health`.
 
 ### Panel (`payflow-admin/`)
 
@@ -92,13 +94,13 @@ src/app/
   modules/auth/             login, register
   modules/dashboard/        dashboard
   <feature>/                one folder per feature directly under src/app:
-                            transactions, refunds, gateway-config, routing-rules,
-                            routing-simulator, webhooks, ledger, settlements, reconciliation,
-                            api-keys, merchant, user-management, activity-list, settings
+                            merchant, transactions, reports/settlements,
+                            reports/profit-and-loss, acquirer-config, webhooks, settings,
+                            user-management, merchant-user-management, activity-list, ...
     <feature>.component.ts|html|scss
     <feature>.service.ts    API calls + mapping (business logic lives here)
     <feature>.routes.ts     only when the feature has sub-routes (UPPER_SNAKE constant)
-    <sub-component>/        drawers, tabs, sub-views
+    <sub-component>/        dialogs, tabs, sub-views
   shared/
     components/             pf- design system: forms-components, data-components,
                             ui-components, layout-components, notification-components,
@@ -119,7 +121,7 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
 ```
  Merchant server                                   Admin panel (Angular, :4200)
    | POST /api/v1/payments                            | /core/* (JWT + role)
-   | X-API-Key + Idempotency-Key                      |
+   | MID + merchant secret + Idempotency-Key          |
    v                                                  v
  +-------------------------------------------------------------------------+
  | Express pipeline: requestId logger -> rate limit -> API-key / JWT auth  |
@@ -156,7 +158,7 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
  Mongo job queue (worker in the API process)
    webhook.deliver  -> merchant endpoint, exponential retries
    payment.poll_status / payment.resolve_timeout / payment.auto_capture
-   payment.reverse_late_charge / refund.poll_status / reconciliation.run
+   payment.reverse_late_charge / refund.poll_status
    gateway.health_check, payment.sweep_stuck, payment.sweep_authorized,
    refund.sweep_pending, reconciliation.sync_transactions (recurring)
 
@@ -242,9 +244,8 @@ npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchan
   whose HTTP layer is swapped for the in-memory Razorpay mock the tests use (no network, no keys
   needed): about 340 payments over every method, hosted-checkout completions, declines,
   cancellations, status polling, a 45-minute Razorpay outage with a circuit-breaker trip,
-  manual captures, refunds, webhook deliveries with retries, daily settlements, a clean
-  reconciliation report and one with two injected discrepancies. Everything on the Razorpay side
-  is marked as demo data (receipts `demo_...`, `notes.demo = "true"`, ids containing `DEMO`,
+  manual captures, refunds, webhook deliveries with retries and daily settlements.
+  Everything on the Razorpay side is marked as demo data (receipts `demo_...`, `notes.demo = "true"`, ids containing `DEMO`,
   `gateway_transactions.demo = true`, payments' `metadata.demo = "true"`).
 - Tests never touch the `payflow` database: each test file creates its own uniquely named
   database and drops it afterwards.
@@ -265,13 +266,23 @@ npx ng test --watch=false     # Vitest unit tests
 |---|---|---|---|
 | Super Admin | `SUPER_EMAIL` | `SUPER_PASS` | single account configured on the server |
 | admin (platform) | `admin@payflow.local` | `Admin@12345` | every merchant; pick one in the top bar |
-| owner | `owner@demo.payflow.local` | `Demo@12345` | Demo Store, full access |
-| developer | `developer@demo.payflow.local` | `Demo@12345` | Demo Store, payments / API keys / webhooks |
-| analyst | `analyst@demo.payflow.local` | `Demo@12345` | Demo Store, read-only (+ routing simulator) |
+| merchant (owner) | `owner@demo.payflow.local` | `Demo@12345` | Demo Store, every merchant permission |
+| merchant (developer) | `developer@demo.payflow.local` | `Demo@12345` | Demo Store, transactions and webhooks |
+| merchant (analyst) | `analyst@demo.payflow.local` | `Demo@12345` | Demo Store, transactions, refunds and ledger entries |
 
 Demo merchant: `mer_demo000000000000000001` ("Demo Store").
-Development API key: `pf_sk_DemoKeyPayFlowLocalDevelopment0000000001`.
+Development merchant secret: `pf_sk_DemoKeyPayFlowLocalDevelopment0000000001`.
 These are development credentials only; the seed refuses to run with `NODE_ENV=production`.
+
+### Merchant ID and secret
+
+A merchant gets its ID (MID) and one secret when it is created. Staff see both on the merchant's Basic
+tab: the secret is fully masked and the eye icon shows it (every view is written to the activity
+log). It cannot be regenerated. PayFlow stores a hash for authentication and an encrypted copy
+(`GATEWAY_CREDENTIALS_KEY`) for viewing. The secret of a merchant created before the copy existed becomes
+viewable after that merchant's next successful call to the merchant API; until then the panel says it
+is not available. If `GATEWAY_CREDENTIALS_KEY` changes, secrets keep working, and each can be shown
+again after that merchant's next successful call.
 
 ### Razorpay (test mode): put in your keys and run a real test payment
 
@@ -280,7 +291,7 @@ Razorpay account; nothing uses keys from `.env` for a payment. Never commit, pas
 
 1. In the Razorpay Dashboard switch to **Test Mode** and generate API keys.
 2. As Super Admin, open Acquirer configuration > Credential fields. Add the required public
-   `keyId` and secret `keySecret` fields and save. Open the merchant (Merchants > edit > ACQUIRERS > PAY-IN),
+   `keyId` and secret `keySecret` fields and save. Open the merchant (Merchant management > edit > Acquirers),
    add or edit its Razorpay entry and enter the Key ID (`rzp_test_...`) and Key Secret, then
    Save. PayFlow checks the keys with one authenticated read at Razorpay before it stores them
    (encrypted); live keys (`rzp_live_...`) are refused unless `RAZORPAY_ALLOW_LIVE=true` and
@@ -294,7 +305,7 @@ Optional `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env` supply the demo s
 
 **Run a real test-mode payment through the hosted checkout:**
 
-1. Create a payment - either in the panel (Transactions > New test payment) or with the API key
+1. Create a payment - either in the panel (Transactions > New test payment) or through the merchant API
    (the `curl` in section 6). The answer is `201` with `status: "PENDING"`,
    `gatewayRef: "order_..."` (a real Razorpay test order) and `nextAction.url`.
 2. Open `nextAction.url` in a browser before `nextAction.expiresAt`: 15 minutes by default
@@ -318,13 +329,15 @@ pending payments `PENDING` - another merchant's keys are never used.
 
 ---
 
-## 6. Create a payment with an API key
+## 6. Create a payment through the merchant API
 
 ```bash
-KEY=pf_sk_DemoKeyPayFlowLocalDevelopment0000000001
+MID=mer_demo000000000000000001
+SECRET=pf_sk_DemoKeyPayFlowLocalDevelopment0000000001
 
 curl -s -X POST http://localhost:4000/api/v1/payments \
-  -H "X-API-Key: $KEY" \
+  -H "X-Merchant-Id: $MID" \
+  -H "X-Merchant-Secret: $SECRET" \
   -H "Idempotency-Key: order-1001-attempt-1" \
   -H "Content-Type: application/json" \
   -d '{
@@ -338,10 +351,9 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
 ```
 
 - `amount` is in minor units: `125000` = INR 1,250.00.
-- The response is the payment (`201`) with `routing` (strategy, rule, ranked candidates, rejected
-  gateways). With Razorpay it is `status: "PENDING"`, `gatewayRef: "order_..."` and
-  `nextAction: { "type": "redirect", "url": "<PUBLIC_BASE_URL>/checkout/pay_...?token=...", "expiresAt": ... }`.
-  Send the customer to that URL (valid until `nextAction.expiresAt`: 15 minutes by default, `CHECKOUT_TOKEN_TTL_SEC`, or the acquirer entry's Session Timeout from payment creation): Razorpay Checkout
+- The response (`200`) has VePay's shape: `{ "status": true, "data": "pay_...", "transaction_id": "pay_...",
+  "message": "Order created", "status_code": 200, "ref_link": "<PUBLIC_BASE_URL>/checkout/pay_...?token=..." }`.
+  Send the customer to `ref_link` (valid 15 minutes by default, `CHECKOUT_TOKEN_TTL_SEC`, or the acquirer entry's Session Timeout from payment creation): Razorpay Checkout
   opens, and in test mode a Razorpay test card or test UPI id completes it. PayFlow verifies
   Checkout's signature, reads the payment back from Razorpay, moves it to `AUTHORIZED` and, for
   `captureMode: "auto"`, captures it (`POST /payments/:id/capture` at Razorpay) - then redirects
@@ -349,7 +361,7 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
   PayFlow's result page. The status job also checks pending orders when the browser closes early.
 - Send the same request again with the same `Idempotency-Key`: you get the same payment back
   with the header `Idempotent-Replayed: true`, and nothing is charged twice.
-- `Authorization: Bearer pf_sk_...` works instead of `X-API-Key`.
+- Both headers are required; `X-API-Key` and `Authorization: Bearer` are not accepted.
 - Razorpay specifics: a capture is always the full authorized amount (any other `amount` is
   refused with `422 CAPTURE_AMOUNT_INVALID` before Razorpay is called); an authorization Razorpay
   released without a capture moves the payment to `CANCELLED` (`payment.cancelled`); `cancel`
@@ -360,7 +372,8 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
   `POST /api/v1/payments/:id/cancel`, `POST /api/v1/payments/:id/refunds`,
   `GET /api/v1/refunds`, `GET /api/v1/refunds/:id`.
 
-Every response uses the same envelope:
+Create payment, get payment and create refund answer with VePay's flat bodies (docs/CONTRACT.md
+13.15). Every other response, and every error, uses the same envelope:
 
 ```json
 { "status": true, "message": "Payment captured", "data": { "id": "pay_..." }, "error": null }
@@ -415,6 +428,8 @@ You can replay deliveries from the panel.
 - **Razorpay capture and void:** captures are full-amount only; "void" is a PayFlow-side
   cancellation (Razorpay releases uncaptured authorizations itself). A charge Razorpay captured on
   its own for a payment PayFlow already failed / cancelled is reversed with a full refund.
+- **The merchant secret cannot be replaced.** There is no regeneration or revocation; if a secret leaks,
+  suspending the merchant is the only way to block it in the product.
 - **Single process.** The job worker runs inside the API process. Locks and the queue are safe
   across several processes, but the rate limiter is in memory (per process), and there is no
   separate worker deployment yet.
@@ -424,9 +439,10 @@ You can replay deliveries from the panel.
   the user never signed in from is refused (`429`) even with the right password. The user is not
   locked out of networks they signed in from before (the last 5 are remembered); otherwise they
   wait for the window to pass. Details: `docs/CONTRACT.md` section 4.9.
-- **Settlement is on demand.** Settlements are generated by an admin (panel or
+- **Settlement is on demand.** Settlements are generated by a Super Admin (Reports > Settlements or
   `POST /core/settlements/generate`); there is no nightly schedule in the running server (the
-  seed creates the daily history itself).
+  seed creates the daily history itself). The acquirer's records they are built from are refreshed
+  every hour.
 - **Routing is manual.** A matching rule forces, prefers or blocks acquirers; otherwise the
   merchant's acquirer priority decides. Success rate, fee and latency are shown in the routing
   simulator but never reorder the acquirers (`docs/CONTRACT.md` section 12.2).

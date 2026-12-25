@@ -301,7 +301,7 @@ function escapeRegex(value: string): string {
 
 /**
  * Underscores are kept: the page id is used verbatim as the access key, and menu ids commonly
- * use them (`/payin_dashboard` -> `payin_dashboard`).
+ * use them (`/email_template` -> `email_template`).
  */
 function slug(value: string): string {
   return value

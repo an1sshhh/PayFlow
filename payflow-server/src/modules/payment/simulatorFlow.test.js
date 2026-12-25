@@ -1,6 +1,6 @@
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	clearTestDb,
 	createGateways,
 	createMerchantWithTeam,
@@ -60,7 +60,7 @@ describe('payments against the simulated gateways', () => {
 	});
 
 	it('falls back after a timeout that the gateway completed late, then voids the late charge', async () => {
-		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
+		const res = await asMerchantStored(team.merchant._id, team.apiKeySecret)
 			.post('/api/v1/payments')
 			.send({
 				amount: 250000,
@@ -68,7 +68,7 @@ describe('payments against the simulated gateways', () => {
 				simulate: { gateways: { sim_bravo: 'TIMEOUT' }, outcome: 'SUCCESS', timeoutCompletes: true },
 			});
 
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data).toMatchObject({ status: 'CAPTURED', gatewayCode: 'sim_alpha', attemptCount: 2 });
 
 		// Before resolution the customer is charged twice at the gateways ...
@@ -86,7 +86,7 @@ describe('payments against the simulated gateways', () => {
 	});
 
 	it('authorizes, captures partially and refunds twice; the gateway side agrees', async () => {
-		const client = asMerchant(team.merchant._id, team.apiKeySecret);
+		const client = asMerchantStored(team.merchant._id, team.apiKeySecret);
 		const created = await client
 			.post('/api/v1/payments')
 			.send({ amount: 400000, method: 'card', captureMode: 'manual', simulate: { outcome: 'SUCCESS' } });

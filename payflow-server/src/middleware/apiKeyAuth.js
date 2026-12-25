@@ -4,6 +4,7 @@ const ApiKey = require('../database/models/apiKey.js');
 const Merchant = require('../database/models/merchant.js');
 const AppLogger = require('../shared/loggers/AppLogger.js');
 const { hashApiKey, looksLikeApiKey } = require('../shared/utils/crypto.js');
+const { openMerchantSecret, sealMerchantSecret } = require('../shared/utils/merchantSecretBox.js');
 const { ErrorCodes } = require('../types/errorCodes.js');
 const { ActorType, ApiKeyStatus, MerchantStatus } = require('../types/roles.js');
 const { StepStatus } = require('../types/stepStatus.js');
@@ -43,6 +44,38 @@ function reject(req, error) {
 const invalidCredentials = (req) =>
 	reject(req, ApiError.unauthorized(INVALID_CREDENTIALS_MESSAGE, ErrorCodes.INVALID_CREDENTIALS));
 
+function hasReadableCopy(apiKey) {
+	if (!apiKey.sealedSecret) return false;
+	try {
+		openMerchantSecret(apiKey.merchantId, apiKey.sealedSecret);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+/**
+ * Stores the encrypted copy of a secret that has none (issued before copies existed) or whose copy
+ * cannot be opened (GATEWAY_CREDENTIALS_KEY changed), so staff can view it. Called only after a
+ * successful authentication, never awaited, never throws. The filter replaces exactly the copy
+ * that was read.
+ */
+async function captureSecret(req, apiKey, secret) {
+	try {
+		await ApiKey.updateOne(
+			apiKey.sealedSecret
+				? { _id: apiKey._id, 'sealedSecret.iv': apiKey.sealedSecret.iv }
+				: { _id: apiKey._id, sealedSecret: null },
+			{ $set: { sealedSecret: sealMerchantSecret(apiKey.merchantId, secret) } }
+		).exec();
+	} catch (error) {
+		AppLogger.warn(
+			{ step: StepStatus.MERCHANT_SECRET_NOT_STORED, reqId: req.requestId, merchantId: apiKey.merchantId },
+			{ message: 'the encrypted copy of the merchant secret could not be stored', apiKeyId: apiKey._id, error }
+		);
+	}
+}
+
 /**
  * Authentication of the merchant-facing server API (`/api/v1`): `X-Merchant-Id` (the MID) and
  * `X-Merchant-Secret` (the merchant secret, `pf_sk_...`).
@@ -74,6 +107,7 @@ async function validateMerchant(req, res, next) {
 		if (!looksLikeApiKey(credentials.secret)) throw invalidCredentials(req);
 
 		const apiKey = await ApiKey.findOne({ keyHash: hashApiKey(credentials.secret) })
+			.select('+sealedSecret')
 			.lean()
 			.exec();
 		if (!apiKey) throw invalidCredentials(req);
@@ -100,6 +134,8 @@ async function validateMerchant(req, res, next) {
 				.exec()
 				.catch(() => undefined);
 		}
+
+		if (!hasReadableCopy(apiKey)) captureSecret(req, apiKey, credentials.secret);
 
 		return next();
 	} catch (error) {

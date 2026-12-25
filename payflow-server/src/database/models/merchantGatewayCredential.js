@@ -1,16 +1,5 @@
 const { GatewayCredentialStatus } = require('../../types/gatewayCredentialStatus.js');
-const { baseOptions, SUB, idField, defineModel, Schema } = require('../modelHelpers.js');
-
-/** AES-256-GCM box of the secret fields (src/shared/utils/secretBox.js), all base64. */
-const secretBoxSchema = new Schema(
-	{
-		v: { type: Number, required: true }, // master key / format version
-		iv: { type: String, required: true },
-		tag: { type: String, required: true },
-		data: { type: String, required: true },
-	},
-	SUB
-);
+const { baseOptions, secretBoxSchema, idField, defineModel, Schema } = require('../modelHelpers.js');
 
 /**
  * One entry of a merchant's acquirer list (docs/CONTRACT.md 13.2, "Merchant acquirers"): the
@@ -50,7 +39,7 @@ const merchantGatewayCredentialSchema = new Schema(
 
 // One record per merchant and gateway; also the lookup of every gateway call.
 merchantGatewayCredentialSchema.index({ merchantId: 1, gatewayCode: 1 }, { unique: true });
-// "Merchants with ACTIVE credentials for this gateway" (health probe, reconciliation sync, counts).
+// "Merchants with ACTIVE credentials for this gateway" (health probe, transaction sync, counts).
 merchantGatewayCredentialSchema.index({ gatewayCode: 1, status: 1, verifiedAt: -1 });
 
 module.exports = defineModel(

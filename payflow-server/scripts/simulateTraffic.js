@@ -6,7 +6,7 @@
  * With Razorpay (the acquirer PayFlow ships) a payment is created PENDING with a Razorpay TEST
  * order and `nextAction.url` - the hosted checkout page a customer pays on in a browser. This script
  * has no browser: it creates orders (and prints a few checkout links to open by hand); it never pays.
- * Orders are created with the merchant's own Razorpay keys (its PAY-IN acquirer entry); a merchant
+ * Orders are created with the merchant's own Razorpay keys (its acquirer entry); a merchant
  * without a usable Razorpay entry gets FAILED payments (NO_MERCHANT_ACQUIRER). Keep --count small:
  * with real test keys every payment is a real Razorpay test-mode order.
  *
@@ -167,7 +167,6 @@ function createStats() {
 		counters,
 		latencies: [],
 		links: [],
-		attempts: 0,
 		sent: 0,
 		lastError: null,
 		count(name) {
@@ -189,37 +188,37 @@ async function runOne(options, index, stats) {
 	const key = randomUUID();
 	const created = await call(options, 'POST', '/api/v1/payments', body, key);
 	stats.latencies.push(created.ms);
-	if (!created.body?.status) return stats.fail(created, 'create');
+	if (!created.body?.transaction_id) return stats.fail(created, 'create');
 
-	let payment = created.body.data;
-	stats.count(`payment ${payment.status}`);
-	stats.count(`gateway ${payment.gatewayCode ?? 'none'}`);
-	if (payment.nextAction?.url && stats.links.length < options.links) stats.links.push(payment.nextAction.url);
-	if (payment.attemptCount > 1) stats.count('fallback used');
-	stats.attempts += payment.attemptCount ?? 0;
+	const { transaction_id: paymentId, ref_link: link } = created.body;
+	const checked = await call(options, 'GET', `/api/v1/payments/${paymentId}`);
+	if (!checked.body?.transactionId) return stats.fail(checked, 'status check');
+	let { status } = checked.body;
+	stats.count(`payment ${status}`);
+	if (link && stats.links.length < options.links) stats.links.push(link);
 
 	if (chance(options['retry-rate'])) {
 		// The client "lost" the answer and sends the same request again: PayFlow replays it.
 		const retry = await call(options, 'POST', '/api/v1/payments', body, key);
-		stats.count(retry.replayed && retry.body?.data?.id === payment.id ? 'idempotent replay' : 'replay MISMATCH');
+		stats.count(retry.replayed && retry.body?.transaction_id === paymentId ? 'idempotent replay' : 'replay MISMATCH');
 	}
 
-	if (payment.status === 'AUTHORIZED') {
+	if (status === 'AUTHORIZED') {
 		await sleep(options['capture-delay']);
 		// Razorpay captures the full authorized amount only.
-		const capture = await call(options, 'POST', `/api/v1/payments/${payment.id}/capture`, {}, randomUUID());
+		const capture = await call(options, 'POST', `/api/v1/payments/${paymentId}/capture`, {}, randomUUID());
 		if (!capture.body?.status) return stats.fail(capture, 'capture');
-		payment = capture.body.data;
+		status = capture.body.data.status;
 		stats.count('capture');
 	}
 
-	if (['CAPTURED', 'PARTIALLY_REFUNDED'].includes(payment.status) && chance(options['refund-rate'])) {
+	if (['CAPTURED', 'PARTIAL_REFUNDED'].includes(status) && chance(options['refund-rate'])) {
 		const full = chance(0.5);
 		const refundBody = { reason: pick(['customer request', 'item returned']) };
-		if (!full) refundBody.amount = Math.max(100, Math.round((payment.amountCaptured * rand(0.2, 0.5)) / 100) * 100);
-		const refund = await call(options, 'POST', `/api/v1/payments/${payment.id}/refunds`, refundBody, randomUUID());
+		if (!full) refundBody.amount = Math.max(100, Math.round((body.amount * rand(0.2, 0.5)) / 100) * 100);
+		const refund = await call(options, 'POST', `/api/v1/payments/${paymentId}/refunds`, refundBody, randomUUID());
 		if (!refund.body?.status) return stats.fail(refund, 'refund');
-		stats.count(`refund ${refund.body.data.status}${full ? ' (full)' : ' (partial)'}`);
+		stats.count(`refund ${refund.body.status_code}${full ? ' (full)' : ' (partial)'}`);
 	}
 	return undefined;
 }
@@ -240,7 +239,6 @@ function printSummary(stats, startedAt) {
 	for (const [name, count] of [...stats.counters.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
 		console.log(`  ${String(count).padStart(5)}  ${name}`);
 	}
-	console.log(`  ${String(stats.attempts).padStart(5)}  gateway attempts in total`);
 	console.log('');
 	console.log(
 		`Create payment latency  p50 ${percentile(sorted, 0.5)} ms   p95 ${percentile(sorted, 0.95)} ms   max ${sorted[sorted.length - 1] ?? 0} ms`

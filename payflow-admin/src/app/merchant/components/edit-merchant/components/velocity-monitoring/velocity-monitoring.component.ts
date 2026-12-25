@@ -49,7 +49,7 @@ import { VelocityMonitoringService } from './velocity-monitoring.service';
 import { ViewRulesComponent } from './view-rules/view-rules.component';
 
 /**
- * VELOCITY & MONITORING tab (staff, Pay-In only): the merchant's monitoring rules (saved from
+ * VELOCITY & MONITORING tab (staff): the merchant's monitoring rules (saved from
  * their dialogs as you go) and velocity limits with the current usage per period (saved by the
  * page footer). The API checks both when a payment is created and refuses a payment that breaks
  * one as FAILED, without calling an acquirer.

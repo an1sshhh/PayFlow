@@ -1,0 +1,93 @@
+<div class="view-settlement">
+  @if (loading()) {
+    <pf-spinner [block]="true" label="Loading settlement details..."></pf-spinner>
+  } @else if (failed() || !settlement()) {
+    <pf-empty-state
+      icon="settlement"
+      tone="warning"
+      title="The settlement could not be loaded"
+      description="Unable to load settlement details at this time."
+    >
+      <pf-button label="Try again" variant="outline" (clicked)="retry()"></pf-button>
+    </pf-empty-state>
+  } @else {
+    @let current = settlement()!;
+    <div class="view-settlement__print">
+      <dl class="view-settlement__facts">
+        <div class="view-settlement__fact">
+          <dt>Status</dt>
+          <dd><pf-badge [status]="current.status" domain="settlement"></pf-badge></dd>
+        </div>
+        <div class="view-settlement__fact">
+          <dt>Acquirer</dt>
+          <dd>{{ acquirerName() }}</dd>
+        </div>
+        <div class="view-settlement__fact">
+          <dt>Period</dt>
+          <dd class="tabular-nums">
+            {{ current.periodStart | pfDate: 'date' }} to {{ current.periodEnd | pfDate: 'date' }}
+          </dd>
+        </div>
+        <div class="view-settlement__fact">
+          <dt>Reference</dt>
+          <dd class="mono view-settlement__mono">{{ current.reference }}</dd>
+        </div>
+        <div class="view-settlement__fact">
+          <dt>Transactions</dt>
+          <dd class="tabular-nums">
+            {{ current.paymentCount }} payments, {{ current.refundCount }} refunds ({{
+              current.currency
+            }})
+          </dd>
+        </div>
+      </dl>
+
+      <pf-card title="Order summary" padding="none">
+        <pf-button
+          card-actions
+          class="view-settlement__no-print"
+          label="Print report"
+          icon="file-text"
+          size="sm"
+          variant="secondary"
+          (clicked)="print()"
+        ></pf-button>
+        <pf-table
+          caption="Settled transactions"
+          [columns]="columns"
+          [data]="items()"
+          [loading]="itemsLoading()"
+          [pagination]="itemsPagination()"
+          [pageSizeOptions]="[10, 20, 50]"
+          [dense]="true"
+          [minWidth]="0"
+          emptyIcon="file-text"
+          emptyMessage="No transactions in this settlement"
+          emptyDescription="Its payments and refunds are listed here once it is generated."
+          (pageChange)="onItemsPage($event)"
+        ></pf-table>
+      </pf-card>
+
+      @if (totals(); as sums) {
+        <dl class="view-settlement__totals">
+          <div class="view-settlement__total">
+            <dt>Total transaction amount</dt>
+            <dd>{{ sums.transactionAmount | pfMoney: current.currency }}</dd>
+          </div>
+          <div class="view-settlement__total">
+            <dt>Total settlement amount</dt>
+            <dd>{{ sums.settlementAmount | pfMoney: current.currency }}</dd>
+          </div>
+          <div class="view-settlement__total view-settlement__total--net">
+            <dt>Net settlement amount</dt>
+            <dd>{{ sums.netAmount | pfMoney: current.currency }}</dd>
+          </div>
+        </dl>
+      }
+    </div>
+  }
+
+  <div class="form-actions view-settlement__actions view-settlement__no-print">
+    <pf-button label="Close" variant="secondary" (clicked)="closed.emit()"></pf-button>
+  </div>
+</div>

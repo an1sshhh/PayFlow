@@ -142,7 +142,7 @@ async function remove(merchantId, gatewayCode, options = {}) {
 
 /**
  * Merchants with ACTIVE credentials for a gateway, most recently verified first (health probe,
- * reconciliation sync).
+ * transaction sync).
  * @param {string} gatewayCode
  * @returns {Promise<{ merchantId: string, updatedAt: Date, verifiedAt: Date|null }[]>}
  */

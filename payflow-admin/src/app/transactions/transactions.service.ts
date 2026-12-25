@@ -178,7 +178,7 @@ export const UNAPPLIED_EXPORT_WARNING =
  * Display label of an event or refund actor type: 'api_key' -> 'API key', 'gateway' -> 'Gateway'
  * (acronyms kept, as everywhere in the UI).
  */
-export function actorTypeLabel(type: string): string {
+function actorTypeLabel(type: string): string {
   return humanize(type.toUpperCase()).replace(/^Api\b/, 'API');
 }
 

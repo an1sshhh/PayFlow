@@ -18,11 +18,11 @@
     <app-qr-mapping [merchant]="merchant()" [readOnly]="readOnly()"></app-qr-mapping>
   }
   @default {
-    <app-payin-acquirers
+    <app-merchant-acquirers
       [merchant]="merchant()"
       [readOnly]="readOnly()"
       (changed)="changed.emit($event)"
-    ></app-payin-acquirers>
+    ></app-merchant-acquirers>
   }
 }
 

@@ -31,18 +31,17 @@ const PermissionMatrix = Object.freeze([
 	{ parentLabel: 'Payments', childLabel: 'Refunds', view: [S, A, M], access: 'refunds', write: [S, A, M] },
 	{ parentLabel: 'Payments', childLabel: 'Test Payment', view: [S, A, M], access: 'transactions', write: [S, A, M] },
 
-
 	{ parentLabel: 'Gateways', childLabel: 'Gateways', view: [S, A], write: [S] },
 	{ parentLabel: 'Gateways', childLabel: 'Performance', view: [S, A], write: [] },
 
 	{ parentLabel: 'Webhooks', childLabel: 'Endpoints', view: [S, A, M], access: 'webhooks', write: [S, A, M] },
 	{ parentLabel: 'Webhooks', childLabel: 'Deliveries', view: [S, A, M], access: 'webhooks', write: [S, A, M] },
 
-	{ parentLabel: 'Ledger', childLabel: 'Balances', view: [S, A, M], access: 'ledger', write: [] },
+	// The ledger entries of a payment (transaction page).
 	{ parentLabel: 'Ledger', childLabel: 'Transactions', view: [S, A, M], access: 'ledger', write: [] },
 
-	{ parentLabel: 'Reconciliation', childLabel: 'Settlements', view: [S, A], write: [S] },
-	{ parentLabel: 'Reconciliation', childLabel: 'Reports', view: [S, A], write: [S] },
+	{ parentLabel: 'Reports', childLabel: 'Settlements', view: [S, A], write: [S] },
+	{ parentLabel: 'Reports', childLabel: 'Profit and Loss', view: [S, A], write: [S] },
 
 	{ parentLabel: 'Settings', childLabel: 'Merchant Profile', view: [S, A, M], access: 'settings', write: [S, A] },
 	{ parentLabel: 'Settings', childLabel: 'Payment Configuration', view: [S, A, M], access: 'settings', write: [S, A] },

@@ -9,16 +9,16 @@ example throughout.
 Nothing else in PayFlow knows which acquirer it talks to: routing ranks gateway rows, the payment
 and refund services call the merchant's own client (`resolveMerchantClient(code, merchantId)`,
 section 3.1) through `callGateway`, the webhook module asks that client to verify and parse
-callbacks, settlements and reconciliation read `gateway_transactions`.
+callbacks, settlements read `gateway_transactions`.
 
 **Every merchant pays through its own account.** A merchant's acquirer entry (panel: merchant ->
-PAY-IN acquirers; API `PUT /core/merchants/:merchantId/acquirers`) holds the merchant's keys,
+Acquirers; API `PUT /core/merchants/:merchantId/acquirers`) holds the merchant's keys,
 encrypted at rest. Payments, captures, refunds, status polls, the hosted checkout and transaction
 sync all use those keys; nothing falls back to another merchant's keys or to keys in `.env`.
 
 **Using Razorpay itself.** As Super Admin, open Acquirer configuration > Credential fields and add
 the required public `keyId` and secret `keySecret` fields. Existing forms may use `mid` for the key ID and `password` for the encrypted key secret. Enter the merchant's test keys in its
-Pay-in acquirer entry and run a test payment through the hosted checkout as
+acquirer entry and run a test payment through the hosted checkout as
 described step by step in the README ("Razorpay (test mode): put in your keys and run a real test
 payment"). `RAZORPAY_*` in `payflow-server/.env` are optional: the seed uses them for the demo
 merchant's entry, and when set they serve the platform-level health probe. Until then no real
@@ -42,7 +42,7 @@ behaviours in section 9 that are not marked "confirmed" are still to be checked 
 | Registration | `src/modules/payment/gateways/RegisterGateways.js` | `GatewayFactory.register('razorpay', new RazorpayClient())` |
 | Gateway row (fees, limits, methods, currencies) | `DEFAULT_GATEWAYS` in `src/database/dbo/gatewayDBO.js` | inserted at boot |
 | Inbound callback | Optional for clients that implement verification | Razorpay polls for status |
-| External side for reconciliation | `gateway_transactions` via `src/database/dbo/gatewayTransactionDBO.js` | written from API responses and `syncTransactions` |
+| Source of settlements | `gateway_transactions` via `src/database/dbo/gatewayTransactionDBO.js` | written from API responses and `syncTransactions` |
 | Customer-facing step (if any) | hosted checkout page `src/modules/checkout` | Razorpay Checkout |
 | HTTP mock for tests | `tests/fixtures/<code>Mock/` | `tests/fixtures/razorpayMock/` |
 | Tests | colocated `<code>.test.js` + flow tests | `razorpay.test.js`, `checkout.test.js`, `razorpayWebhook.test.js`, `tests/razorpay.test.js`, `tests/merchantAccounts.test.js`, `tests/razorpayNotConfigured.test.js` |
@@ -293,8 +293,8 @@ inserts it at boot when missing and never overwrites panel edits.
 
 - `fees` are **estimates** shown in routing's reasons (`percentBps` = basis
   points, `fixed` = minor units, `null` = method not offered). The fee actually charged is the one
-  the acquirer reports on the capture (`GatewayResult.fee`) - that is what the ledger, settlements
-  and reconciliation use. Razorpay's standard domestic rate is 2 % + 18 % GST on the fee = 236 bps.
+  the acquirer reports on the capture (`GatewayResult.fee`) - that is what the ledger
+  and settlements use. Razorpay's standard domestic rate is 2 % + 18 % GST on the fee = 236 bps.
 - Routing eligibility, in order (`src/modules/routing/engine.js`): excluded by request, disabled,
   **not configured**, not enabled for the merchant, blocked / not allowed by a rule, method,
   currency, amount limits, health `DOWN`, circuit `OPEN`.
@@ -336,10 +336,9 @@ acquirer will redeliver those).
 
 ---
 
-## 6. The reconciliation source (`gateway_transactions`)
+## 6. The acquirer's records (`gateway_transactions`)
 
-`gateway_transactions` is the acquirer's own record - what settlements are generated from and what
-reconciliation compares PayFlow's books with. It must come from the acquirer, never from PayFlow's
+`gateway_transactions` is the acquirer's own record - what settlements are generated from. It must come from the acquirer, never from PayFlow's
 guesses. Write it through `src/database/dbo/gatewayTransactionDBO.js`:
 
 | Function | When | Razorpay |
@@ -349,15 +348,11 @@ guesses. Write it through `src/database/dbo/gatewayTransactionDBO.js`:
 | `recordRefund(record)` | any time the acquirer reports a refund | refund responses, status polls, sync |
 
 The DBO merges safely: statuses never move backwards (responses can arrive out of order), amounts that
-only grow keep their largest value, a second live charge on the same order gets its own row (found
-as `DUPLICATE_GATEWAY`), and rows carrying a dev-injected `anomaly` are left alone.
+only grow keep their largest value, and a second live charge on the same order gets its own row.
 
 Implement `syncTransactions(reqId, { from, to })` when the acquirer can list its transactions.
-PayFlow calls it:
-
-- from `POST /core/reconciliation/sync` (admin, per gateway: `SYNCED` / `SKIPPED` / `FAILED`),
-- at the start of every reconciliation run (unless `syncFirst: false`; result in `summary.sync`),
-- from the recurring job `reconciliation.sync_transactions` (hourly, last 48 hours).
+The recurring job `reconciliation.sync_transactions` (`src/modules/settlement/jobs.js`) calls it every hour
+for the last 48 hours; per gateway the result is `SYNCED`, `SKIPPED` or `FAILED`.
 
 For a client that `usesMerchantCredentials` the sync runs once per merchant with `ACTIVE`, verified
 credentials, on that merchant's client (records tagged with the merchant); the gateway's result adds
@@ -426,7 +421,7 @@ and hand it to your client as `fetchImpl` (see `tests/fixtures/razorpayMock` and
    checkout / API path, unsupported events answered `IGNORED`.
 3. **Flow tests** (`tests/`): capture, partial / full refunds, pending refund resolved by the poll
    job, cancellation, timeouts resolved by `payment.resolve_timeout` / `payment.poll_status`,
-   reconciliation sync and run, settlement from the acquirer's records.
+   transaction sync, settlement from the acquirer's records.
 4. **Not configured**: `/health`, routing rejection (`NO_MERCHANT_ACQUIRER` for a merchant without
    an entry), health probe and sync skipped, nothing on the network.
 5. **Per-merchant accounts** (`tests/merchantAccounts.test.js`): two merchants with different keys

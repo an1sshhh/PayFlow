@@ -44,6 +44,19 @@
     overflow-wrap: anywhere;
   }
 
+  // The value and its eye button stay on one line; a long value wraps inside.
+  &__secret {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    min-width: 0;
+    max-width: 100%;
+
+    code {
+      min-width: 0;
+    }
+  }
+
   &__meta {
     color: var(--font_color_muted);
     font-size: var(--font_size_13);

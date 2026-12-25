@@ -9,8 +9,8 @@ paths:
         Each merchant brings its own acquirer accounts; there is no platform default. One entry per
         acquirer the merchant uses, by priority: title, priority, status (`active`), Allow Refund,
         session timeout, the public credential values in plain text and, for each secret field, only
-        a hint of its last 4 characters. A secret value is never returned. `allowPayin` is the
-        merchant's PAY-IN switch. Merchant users get `403`.
+        a hint of its last 4 characters. A secret value is never returned. `paymentsEnabled`
+        turns the merchant's payments on or off. Merchant users get `403`.
 
 
         Routing sends the merchant's payments only to entries that are active and verified
@@ -61,7 +61,7 @@ paths:
 
 
         All writes run in one transaction, with one activity entry `merchant.acquirers_updated`
-        (`changes.before` / `changes.after` = `{ allowPayin, acquirers }` without secrets).
+        (`changes.before` / `changes.after` = `{ paymentsEnabled, acquirers }` without secrets).
       security:
         - BearerAuth: []
       requestBody:
@@ -177,9 +177,9 @@ components:
       required: [acquirers]
       additionalProperties: false
       properties:
-        allowPayin:
+        paymentsEnabled:
           type: boolean
-          description: PAY-IN switch; off = routing refuses every gateway for the merchant.
+          description: Payments on or off; off = routing refuses every gateway for the merchant.
         acquirers:
           type: array
           maxItems: 50
@@ -248,7 +248,7 @@ components:
     MerchantAcquirerList:
       type: object
       properties:
-        allowPayin:
+        paymentsEnabled:
           type: boolean
         acquirers:
           type: array

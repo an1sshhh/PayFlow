@@ -1,9 +1,9 @@
 /**
  * Generates two weeks of realistic platform history THROUGH the real services (payment, checkout,
- * refund, gateway, settlement, reconciliation) and the real background jobs, on a virtual clock
+ * refund, gateway, settlement) and the real background jobs, on a virtual clock
  * that walks from 14 days ago to now. Every record therefore carries a consistent historical
  * timestamp: payments, attempts, events, gateway transactions, ledger postings, metric buckets,
- * webhook deliveries and their retries, settlements and reconciliation reports.
+ * webhook deliveries and their retries, settlements.
  *
  * The acquirer is Razorpay - the REAL RazorpayClient, with its HTTP transport swapped for the
  * in-memory Razorpay mock the test suite uses (tests/fixtures/razorpayMock): no network, no keys.
@@ -21,8 +21,6 @@
  *  - a 45-minute Razorpay outage 4 days ago (the mock answers 503): failed payments, an open
  *    circuit, health checks marking the gateway DOWN, a recorded downtime and the recovery
  *  - a settlement every night from the Razorpay records (the last two days stay unsettled)
- *  - a clean reconciliation report two days ago (synced from Razorpay first)
- * and, at the real current time, two injected discrepancies found by a final reconciliation run.
  */
 const { seedContext } = require('./seedContext.js');
 const clock = require('./virtualClock.js');
@@ -33,7 +31,6 @@ const {
 	Job,
 	LedgerTransaction,
 	Payment,
-	ReconciliationReport,
 	Refund,
 	Settlement,
 	WebhookDelivery,
@@ -44,11 +41,9 @@ const { pollPendingPayment } = require('../../src/modules/payment/asyncResolutio
 const { GatewayFactory } = require('../../src/modules/payment/gateways/GatewayFactory.js');
 const RazorpayClient = require('../../src/modules/payment/gateways/razorpay/index.js');
 const paymentService = require('../../src/modules/payment/service.js');
-const reconciliationService = require('../../src/modules/reconciliation/service.js');
 const refundService = require('../../src/modules/refund/service.js');
 const settlementService = require('../../src/modules/settlement/service.js');
 const { validateCancelPayment, validateCapturePayment, validateCreatePayment } = require('../../src/schema/payment.js');
-const { validateInjectDiscrepancy, validateStartRun } = require('../../src/schema/reconciliation.js');
 const { validateCreateRefund } = require('../../src/schema/refund.js');
 const { validateGenerateSettlement } = require('../../src/schema/settlement.js');
 const { queue } = require('../../src/shared/queue/index.js');
@@ -530,13 +525,6 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		else if (result.code !== 'NOTHING_TO_SETTLE') record('settlement razorpay INR', result.message);
 	}
 
-	async function reconcile() {
-		const result = await reconciliationService.startRun(validateStartRun({}).data, adminCtx());
-		if (!result.success) return record('reconciliation', result.message);
-		await queue.runUntilIdle({ names: [JobNames.RECONCILIATION_RUN], ignoreRunAt: true });
-		return ReconciliationReport.findById(result.data._id).lean();
-	}
-
 	// ---- build the timeline ----
 	for (let i = 0; i < count; i++) {
 		// Slightly more traffic on recent days: the store is growing.
@@ -563,10 +551,6 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		const midnight = istMidnight(daysAgo);
 		timeline.at(midnight + 90 * MINUTE, 'settlement', () => settleAll(midnight));
 	}
-	let cleanReport = null;
-	timeline.at(istMidnight(2) + 3 * HOUR, 'reconciliation', async () => {
-		cleanReport = await reconcile();
-	});
 
 	// ---- walk it on the virtual clock ----
 	clock.install();
@@ -588,35 +572,9 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		clock.uninstall();
 	}
 
-	// ---- now: a health check, two discrepancies and the reconciliation that finds them ----
+	// ---- now: a final health check ----
 	await healthChecks();
 	await runQueuedWork();
-	const recent = await Payment.find({
-		merchantId: merchant._id,
-		status: PaymentStatus.CAPTURED,
-		capturedAt: { $gte: new Date(Date.now() - 20 * HOUR) },
-	})
-		.sort({ capturedAt: -1 })
-		.limit(10)
-		.lean();
-	const injections = [];
-	for (const [type, delta] of [
-		['AMOUNT_MISMATCH', 500],
-		['FEE_MISMATCH', 75],
-	]) {
-		for (const payment of recent) {
-			if (injections.some((injected) => injected.paymentId === payment._id)) continue;
-			const result = await reconciliationService.injectDiscrepancy(
-				validateInjectDiscrepancy({ type, paymentId: payment._id, delta }).data,
-				adminCtx()
-			);
-			if (result.success) {
-				injections.push({ type, paymentId: payment._id });
-				break;
-			}
-		}
-	}
-	const finalReport = await reconcile();
 
 	// Jobs that only mattered while the history was written (poll jobs of payments that the
 	// customer's action already finished) must not run against the API's own client later.
@@ -649,14 +607,6 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		['settlements', `${await Settlement.countDocuments()} posted`],
 		['gateway downtimes', await GatewayDowntime.countDocuments()],
 		['metric buckets', `${await GatewayMetric.countDocuments()} (last 7 days are kept)`],
-		[
-			'reconciliation',
-			[cleanReport, finalReport]
-				.filter(Boolean)
-				.map((report) => `${report.status} with ${report.summary?.totals?.discrepancies ?? '?'} discrepancies`)
-				.join('; '),
-		],
-		['injected', injections.map((injection) => `${injection.type} on ${injection.paymentId}`).join(', ') || 'none'],
 	];
 	if (problems.length > 0) {
 		lines.push(['problems', problems.length]);

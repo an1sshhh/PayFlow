@@ -25,8 +25,6 @@ module.exports = {
 	PaymentAttempt: require('./paymentAttempt.js'),
 	PaymentEvent: require('./paymentEvent.js'),
 	PaymentMethod: require('./paymentMethod.js'),
-	ReconciliationDiscrepancy: require('./reconciliationDiscrepancy.js'),
-	ReconciliationReport: require('./reconciliationReport.js'),
 	Refund: require('./refund.js'),
 	RoutingRule: require('./routingRule.js'),
 	Settlement: require('./settlement.js'),

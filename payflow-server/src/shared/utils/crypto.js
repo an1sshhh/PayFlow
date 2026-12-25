@@ -60,8 +60,8 @@ function hashApiKey(secret) {
 }
 
 /**
- * Creates a new merchant API key. Only `keyHash`, `prefix` and `last4` are stored; the `secret`
- * is shown to the user exactly once.
+ * Creates a new merchant API key. `secret` itself is only ever stored encrypted
+ * (merchantSecretBox.js).
  * @returns {{ secret: string, keyHash: string, prefix: string, last4: string }}
  */
 function generateApiKey() {

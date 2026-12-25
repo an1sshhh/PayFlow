@@ -1,6 +1,6 @@
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	clearTestDb,
 	createAcquirer,
@@ -51,7 +51,7 @@ describe('refunds', () => {
 
 	afterAll(() => restoreGateways());
 
-	const api = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const api = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	const refundOf = (payment, body = {}, key) => {
 		const request = api().post(`/api/v1/payments/${payment._id}/refunds`);
 		if (key) request.set('Idempotency-Key', key);
@@ -64,9 +64,9 @@ describe('refunds', () => {
 			const payment = await createPayment(team.merchant._id);
 			const res = await refundOf(payment, { reason: 'Customer returned the item' });
 
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data.failure).toBeNull();
-			expect(res.body.message).toBe('Refund processed');
+			expect(res.body.message).toBe('Transaction has been refunded');
 			expect(res.body.data).toMatchObject({
 				paymentId: payment._id,
 				amount: 500000,
@@ -101,7 +101,7 @@ describe('refunds', () => {
 
 			expect((await refundOf(payment, { amount: 100000 })).body.data.status).toBe('PROCESSED');
 			expect((await Payment.findById(payment._id).lean()).status).toBe('PARTIALLY_REFUNDED');
-			expect((await refundOf(payment, { amount: 300000 })).status).toBe(201);
+			expect((await refundOf(payment, { amount: 300000 })).status).toBe(200);
 
 			const tooMuch = await refundOf(payment, { amount: 100001 });
 			expect(tooMuch.status).toBe(422);
@@ -123,7 +123,7 @@ describe('refunds', () => {
 			const payment = await createPayment(team.merchant._id, { amount: 100000 });
 			const responses = await Promise.all(Array.from({ length: 8 }, () => refundOf(payment, { amount: 30000 })));
 
-			const accepted = responses.filter((res) => res.status === 201);
+			const accepted = responses.filter((res) => res.status === 200);
 			const locked = responses.filter((res) => res.body.error?.code === 'RESOURCE_LOCKED');
 			const exceeded = responses.filter((res) => res.body.error?.code === 'REFUND_AMOUNT_EXCEEDS_AVAILABLE');
 			expect(accepted.length + locked.length + exceeded.length).toBe(8);
@@ -146,7 +146,7 @@ describe('refunds', () => {
 			const first = await refundOf(payment, { amount: 50000 }, 'refund-key-1');
 			const second = await refundOf(payment, { amount: 50000 }, 'refund-key-1');
 
-			expect(second.status).toBe(201);
+			expect(second.status).toBe(200);
 			expect(second.headers['idempotent-replayed']).toBe('true');
 			expect(second.body.data.id).toBe(first.body.data.id);
 			expect(first.body.data.idempotencyKey).toBe('refund-key-1');
@@ -173,7 +173,7 @@ describe('refunds', () => {
 			});
 			const res = await refundOf(payment, { amount: 100000 });
 
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				status: 'FAILED',
 				failure: { code: 'REFUND_EXCEEDS_CAPTURED', retryable: false },
@@ -380,13 +380,13 @@ describe('refunds', () => {
 		it("another acquirer's permission does not matter", async () => {
 			await createAcquirer(team.merchant._id, 'sim_alpha', { priority: 3, allowRefund: false });
 			const payment = await createPayment(team.merchant._id);
-			expect((await refundOf(payment, { amount: 1000 })).status).toBe(201);
+			expect((await refundOf(payment, { amount: 1000 })).status).toBe(200);
 		});
 
 		it("a removed entry refuses the refund (503 GATEWAY_UNAVAILABLE): no other account's credentials, nothing reserved", async () => {
 			const other = await createMerchantWithTeam({ acquirers: [] });
 			const orphan = await createPayment(other.merchant._id);
-			const res = await asMerchant(other.merchant._id, other.apiKeySecret)
+			const res = await asMerchantStored(other.merchant._id, other.apiKeySecret)
 				.post(`/api/v1/payments/${orphan._id}/refunds`)
 				.send({ amount: 1000 });
 			expect(res.status).toBe(503);
@@ -436,11 +436,11 @@ describe('refunds', () => {
 		it('replays an earlier refund after the switch is turned off', async () => {
 			const payment = await createPayment(team.merchant._id);
 			const first = await refundOf(payment, { amount: 1000 }, 'replay-key');
-			expect(first.status).toBe(201);
+			expect(first.status).toBe(200);
 			await refundsOff();
 
 			const again = await refundOf(payment, { amount: 1000 }, 'replay-key');
-			expect(again.status).toBe(201);
+			expect(again.status).toBe(200);
 			expect(again.body.data.id).toBe(first.body.data.id);
 		});
 	});
@@ -509,7 +509,7 @@ describe('refunds', () => {
 			await refundOf(p2, { amount: 2000 });
 			const other = await createMerchantWithTeam();
 			const foreign = await createPayment(other.merchant._id);
-			await asMerchant(other.merchant._id, other.apiKeySecret)
+			await asMerchantStored(other.merchant._id, other.apiKeySecret)
 				.post(`/api/v1/payments/${foreign._id}/refunds`)
 				.send({ amount: 3000 });
 
@@ -517,6 +517,7 @@ describe('refunds', () => {
 			expect(all.status).toBe(200);
 			expect(all.body.data.map((item) => item.amount)).toEqual([1000, 2000]);
 			expect(all.body.pagination.totalItems).toBe(2);
+			expect((await api().get('/api/v1/refunds?sort=status')).status).toBe(400);
 			const byPayment = await api().get(`/api/v1/refunds?paymentId=${p2._id}&status=PROCESSED`);
 			expect(byPayment.body.data.map((item) => item.amount)).toEqual([2000]);
 
@@ -527,12 +528,11 @@ describe('refunds', () => {
 
 			const one = await api().get(`/api/v1/refunds/${all.body.data[0].id}`);
 			expect(one.body.data).toMatchObject({ amount: 1000 });
-			expect(one.body.data.payment).toBeUndefined();
 			const foreignRefund = await Refund.findOne({ merchantId: other.merchant._id }).lean();
 			expect((await api().get(`/api/v1/refunds/${foreignRefund._id}`)).status).toBe(404);
 		});
 
-		it('serves the panel: list, detail with payment, refund from the panel with activity', async () => {
+		it('serves the panel: refund from the panel with activity, refunds of a payment', async () => {
 			const payment = await createPayment(team.merchant._id);
 			const created = await asUser(team.user2)
 				.post(`/core/payments/${payment._id}/refunds`)
@@ -542,19 +542,13 @@ describe('refunds', () => {
 			expect(created.body.data.createdBy).toEqual({ type: 'user', id: team.user2._id });
 			expect(await ActivityLog.countDocuments({ action: 'refund.created' })).toBe(1);
 
-			const list = await asUser(team.user2).get('/core/refunds?gatewayCode=sim_bravo&status=PROCESSED');
-			expect(list.body.data).toHaveLength(1);
-			const detail = await asUser(team.user2).get(`/core/refunds/${created.body.data.id}`);
-			expect(detail.body.data).toMatchObject({ id: created.body.data.id, payment: { id: payment._id } });
 			const ofPayment = await asUser(team.user2).get(`/core/payments/${payment._id}/refunds`);
-			expect(ofPayment.body.data).toHaveLength(1);
+			expect(ofPayment.body.data).toEqual([expect.objectContaining({ id: created.body.data.id, amount: 5000 })]);
 
 			const other = await createMerchantWithTeam();
-			expect((await asUser(other.user).get(`/core/refunds/${created.body.data.id}`)).status).toBe(404);
-			expect((await asUser(other.user).get('/core/refunds')).body.data).toHaveLength(0);
+			expect((await asUser(other.user).get(`/core/payments/${payment._id}/refunds`)).status).toBe(404);
 			const admin = await createAdmin();
-			expect((await asUser(admin).get('/core/refunds')).body.data).toHaveLength(1);
-			expect((await asUser(team.user).get('/core/refunds?sort=status')).status).toBe(400);
+			expect((await asUser(admin).get(`/core/payments/${payment._id}/refunds`)).body.data).toHaveLength(1);
 		});
 	});
 });

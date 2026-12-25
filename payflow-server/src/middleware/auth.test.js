@@ -373,10 +373,10 @@ describe('authentication and access control middleware', () => {
 			expect(stored.lastUsedAt).toBeInstanceOf(Date);
 		});
 
-		it('stores only the hash of the secret', async () => {
-			const stored = await ApiKey.findById(team.apiKey._id).select('+keyHash').lean();
+		it('stores the secret as a hash and an encrypted copy only', async () => {
+			const stored = await ApiKey.findById(team.apiKey._id).select('+keyHash +sealedSecret').lean();
+			expect(JSON.stringify(stored)).not.toContain(team.apiKeySecret);
 			expect(stored.keyHash).toMatch(/^[0-9a-f]{64}$/);
-			expect(stored.keyHash).not.toContain(team.apiKeySecret);
 			expect(team.apiKeySecret.startsWith(stored.prefix)).toBe(true);
 			expect(team.apiKeySecret.endsWith(stored.last4)).toBe(true);
 		});

@@ -7,15 +7,15 @@
  *      timeout, a pending payment resolved by the asynchronous gateway callback)
  *   -> manual capture -> partial refund x2 -> refund of the remainder
  *   -> webhook deliveries, retried after a failure
- *   -> ledger trial balance and merchant balance -> settlement -> clean reconciliation
- *   -> injected discrepancy found by the next reconciliation.
+ *   -> ledger trial balance and merchant balance -> settlement
+ *   -> gateway records, payments and ledger agree.
  *
  * The steps share state and run in order (one database for the file).
  */
 const { registerSimulatedGateways, setSimulatorSettings, SIM_CALLBACK_JOB } = require('./fixtures/simulatedGateway');
 const {
 	api,
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	createGateways,
 	createMerchantWithTeam,
@@ -29,6 +29,7 @@ const LedgerTransaction = require('../src/database/models/ledgerTransaction.js')
 const Payment = require('../src/database/models/payment.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
 const WebhookDelivery = require('../src/database/models/webhookDelivery.js');
+const ledgerService = require('../src/modules/ledger/service.js');
 const { queue } = require('../src/shared/queue/index.js');
 const { sleep } = require('../src/shared/utils/sleep.js');
 const { JobNames } = require('../src/types/jobNames.js');
@@ -51,7 +52,7 @@ describe('payment lifecycle across every module', () => {
 	useTestDb('lifecycle');
 	beforeAll(() => registerSimulatedGateways());
 
-	let admin; // super admin: settlements and reconciliation runs are super-admin-only
+	let admin; // super admin: settlements are super-admin-only
 	let team;
 	let receiver;
 	const state = {};
@@ -65,7 +66,7 @@ describe('payment lifecycle across every module', () => {
 	/** Staff client acting on the merchant (routing is a staff tool). */
 	const staff = () => asUser(admin, { merchantId: state.merchantId });
 	/** Merchant server client with the API key created in the flow. */
-	const merchantApi = (method, url) => asMerchant(state.merchantId, state.apiKeySecret)[method](url);
+	const merchantApi = (method, url) => asMerchantStored(state.merchantId, state.apiKeySecret)[method](url);
 
 	beforeAll(async () => {
 		await createGateways();
@@ -141,7 +142,7 @@ describe('payment lifecycle across every module', () => {
 			simulate: { outcome: 'SUCCESS' },
 		};
 		const res = await merchantApi('post', '/api/v1/payments').set('Idempotency-Key', 'order-1-create').send(body);
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data).toMatchObject({ status: 'AUTHORIZED', gatewayCode: 'sim_charlie', attemptCount: 1 });
 		expect(res.body.data.routing).toMatchObject({
 			strategy: 'PRIORITY',
@@ -152,7 +153,7 @@ describe('payment lifecycle across every module', () => {
 		state.manualPaymentId = res.body.data.id;
 
 		const replay = await merchantApi('post', '/api/v1/payments').set('Idempotency-Key', 'order-1-create').send(body);
-		expect(replay.status).toBe(201);
+		expect(replay.status).toBe(200);
 		expect(replay.headers['idempotent-replayed']).toBe('true');
 		expect(replay.body.data.id).toBe(state.manualPaymentId);
 		expect(await Payment.countDocuments({ orderId: 'order-1' })).toBe(1);
@@ -170,7 +171,7 @@ describe('payment lifecycle across every module', () => {
 		const res = await merchantApi('post', '/api/v1/payments')
 			.set('Idempotency-Key', 'order-2-create')
 			.send({ amount: 250000, ...CARD, orderId: 'order-2', simulate: { outcome: 'SUCCESS' } });
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data).toMatchObject({ status: 'CAPTURED', gatewayCode: 'sim_bravo', attemptCount: 2 });
 		state.fallbackPaymentId = res.body.data.id;
 
@@ -193,7 +194,7 @@ describe('payment lifecycle across every module', () => {
 				orderId: 'order-3',
 				simulate: { gateways: { sim_charlie: 'TIMEOUT' }, outcome: 'SUCCESS' },
 			});
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data).toMatchObject({ status: 'CAPTURED', gatewayCode: 'sim_bravo', attemptCount: 2 });
 
 		const attempts = await PaymentAttempt.find({ paymentId: res.body.data.id }).sort({ sequence: 1 }).lean();
@@ -213,7 +214,7 @@ describe('payment lifecycle across every module', () => {
 				orderId: 'order-4',
 				simulate: { outcome: 'PENDING', pendingResolution: 'SUCCESS' },
 			});
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data.status).toBe('PENDING');
 		const paymentId = res.body.data.id;
 
@@ -247,7 +248,7 @@ describe('payment lifecycle across every module', () => {
 				.send({ ...body, simulate: { outcome: 'SUCCESS' } });
 
 		const first = await refund('order-1-refund-1', { amount: 100000, reason: 'one item returned' });
-		expect(first.status).toBe(201);
+		expect(first.status).toBe(200);
 		expect(first.body.data).toMatchObject({ status: 'PROCESSED', amount: 100000 });
 
 		const second = await refund('order-1-refund-2', { amount: 150000 });
@@ -289,19 +290,17 @@ describe('payment lifecycle across every module', () => {
 	});
 
 	it('keeps the ledger balanced and the merchant balance equal to what the payments say', async () => {
-		const trial = await asUser(admin).get('/core/ledger/trial-balance');
-		expect(trial.status).toBe(200);
-		expect(trial.body.data.balanced).toBe(true);
-		expect(trial.body.data.totalDebits).toBe(trial.body.data.totalCredits);
+		const trial = await ledgerService.getTrialBalance({});
+		expect(trial.data.balanced).toBe(true);
+		expect(trial.data.totalDebits).toBe(trial.data.totalCredits);
 
 		const payments = await Payment.find({ merchantId: state.merchantId }).lean();
 		const expected = payments.reduce(
 			(sum, payment) => sum + payment.amountCaptured - payment.fees.totalFee - payment.amountRefunded,
 			0
 		);
-		const balance = await merchantUser().get('/core/ledger/balance');
-		expect(balance.status).toBe(200);
-		expect(balance.body.data.balance).toBe(expected);
+		const balance = await ledgerService.getMerchantBalance(state.merchantId);
+		expect(balance.data.balance).toBe(expected);
 		expect(expected).toBeGreaterThan(0);
 	});
 
@@ -319,9 +318,9 @@ describe('payment lifecycle across every module', () => {
 			expect(res.body.data).toMatchObject({ status: 'POSTED', gatewayCode, netAmount: expectedNet });
 		}
 
-		const trial = await asUser(admin).get('/core/ledger/trial-balance');
-		expect(trial.body.data.balanced).toBe(true);
-		const receivables = trial.body.data.accounts.filter((account) => account.kind === 'GATEWAY_RECEIVABLE');
+		const trial = await ledgerService.getTrialBalance({});
+		expect(trial.data.balanced).toBe(true);
+		const receivables = trial.data.accounts.filter((account) => account.kind === 'GATEWAY_RECEIVABLE');
 		expect(receivables.length).toBeGreaterThan(0);
 		for (const account of receivables) expect(account.balance).toBe(0);
 
@@ -330,40 +329,30 @@ describe('payment lifecycle across every module', () => {
 		expect(again.body.error.code).toBe('NOTHING_TO_SETTLE');
 	});
 
-	/** Starts a reconciliation of every gateway, runs the job and returns the finished report. */
-	async function reconcile() {
-		const start = await asUser(admin).post('/core/reconciliation/run').send({});
-		expect(start.status).toBe(202);
-		await queue.runUntilIdle({ names: [JobNames.RECONCILIATION_RUN] });
-		const report = await asUser(admin).get(`/core/reconciliation/reports/${start.body.data.id}`);
-		expect(report.body.data.status).toBe('COMPLETED');
-		return report.body.data;
-	}
+	it('leaves the gateway records, the payments and the ledger in agreement', async () => {
+		const payments = await Payment.find({ merchantId: state.merchantId }).lean();
+		const captured = payments.filter((payment) => payment.amountCaptured > 0);
+		expect(captured.length).toBeGreaterThan(0);
+		for (const payment of captured) {
+			const rows = await GatewayTransaction.find({ paymentId: payment._id }).lean();
+			const charges = rows.filter((row) => row.kind === 'PAYMENT' && row.status === 'CAPTURED');
+			expect(charges).toEqual([
+				expect.objectContaining({
+					gatewayCode: payment.gatewayCode,
+					amountCaptured: payment.amountCaptured,
+					fee: payment.fees.gatewayFee,
+				}),
+			]);
+			const refunded = rows.filter((row) => row.kind === 'REFUND' && row.status === 'PROCESSED');
+			expect(refunded.reduce((sum, row) => sum + row.amount, 0)).toBe(payment.amountRefunded);
 
-	it('reconciles cleanly', async () => {
-		const report = await reconcile();
-		expect(report.summary.totals.discrepancies).toBe(0);
-		expect(report.summary.totals.matched).toBeGreaterThan(0);
-		expect(report.summary.ledger.balanced).toBe(true);
-	});
-
-	it('reports a discrepancy injected on the gateway side', async () => {
-		const inject = await asUser(admin)
-			.post('/core/reconciliation/inject-discrepancy')
-			.send({ type: 'AMOUNT_MISMATCH', paymentId: state.fallbackPaymentId, delta: 700 });
-		expect(inject.status).toBe(201);
-
-		const report = await reconcile();
-		expect(report.summary.totals.discrepancies).toBe(1);
-		const found = await asUser(admin).get(`/core/reconciliation/reports/${report.id}/discrepancies`);
-		expect(found.body.data).toHaveLength(1);
-		expect(found.body.data[0]).toMatchObject({
-			type: 'AMOUNT_MISMATCH',
-			paymentId: state.fallbackPaymentId,
-			gatewayCode: 'sim_bravo',
-			differenceAmount: -700,
-			status: 'OPEN',
-		});
+			const postings = await LedgerTransaction.find({ paymentId: payment._id }).lean();
+			const posted = (type) =>
+				postings.filter((posting) => posting.type === type).reduce((sum, posting) => sum + posting.totalAmount, 0);
+			expect(posted('PAYMENT_CAPTURE')).toBe(payment.amountCaptured);
+			expect(posted('REFUND')).toBe(payment.amountRefunded);
+		}
+		expect((await ledgerService.verifyBalances({})).data).toMatchObject({ consistent: true, balanced: true });
 	});
 
 	it('shows the activity on the dashboard', async () => {

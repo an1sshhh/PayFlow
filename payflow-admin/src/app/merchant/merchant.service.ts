@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { FormGroup, ValidationErrors } from '@angular/forms';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 
 import {
   PASSWORD_HINT,
@@ -17,10 +17,10 @@ import {
   MerchantAcquirers,
   MerchantCredentials,
   MerchantListQuery,
+  MerchantSecret,
   MerchantSettings,
   MerchantStatus,
   PaymentMethod,
-  RegeneratedCredentials,
   RoutingRule,
   RoutingRuleConditions,
   RoutingRuleInput,
@@ -121,7 +121,7 @@ export class MerchantService {
       .pipe(toData());
   }
 
-  /** Creates the merchant with its first user; the response carries the one-time secret. */
+  /** Creates the merchant with its first user; `revealSecret` shows its secret. */
   create(value: CreateMerchantFormValue): Observable<CreateMerchantResult> {
     return this.api
       .post<CreateMerchantResult>('merchants', this.buildCreateRequest(value), {
@@ -156,20 +156,23 @@ export class MerchantService {
       .pipe(toData());
   }
 
-  /** MID, secret prefix and last four; never the secret. */
+  /** MID, last use and whether the secret can be shown; never the secret. */
   getCredentials(id: string): Observable<MerchantCredentials> {
     return this.api
       .get<MerchantCredentials>(`merchants/${id}/credentials`, null, { skipMerchantScope: true })
       .pipe(toData());
   }
 
-  /** Issues a new secret; the old one stops working at once. The secret is returned once. */
-  regenerateCredentials(id: string): Observable<RegeneratedCredentials> {
+  /** The merchant's secret. Requested only when the user asks to see it. */
+  revealSecret(id: string): Observable<string> {
     return this.api
-      .post<RegeneratedCredentials>(`merchants/${id}/credentials/regenerate`, null, {
+      .post<MerchantSecret>(`merchants/${id}/credentials/reveal`, null, {
         skipMerchantScope: true,
       })
-      .pipe(toData());
+      .pipe(
+        toData(),
+        map((data) => data.secret),
+      );
   }
 
   /** Acquirers registered on the platform (names and whether they are enabled). */
@@ -228,10 +231,10 @@ export class MerchantService {
 
   /**
    * The order routing uses when no rule matches: the entries it can use (ACTIVE with verified
-   * credentials), by priority. PAY-IN off = none.
+   * credentials), by priority. Payments off = none.
    */
   defaultPriorityOrder(data: MerchantAcquirers): MerchantAcquirer[] {
-    if (!data.allowPayin) {
+    if (!data.paymentsEnabled) {
       return [];
     }
     return data.acquirers

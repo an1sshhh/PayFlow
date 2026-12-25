@@ -66,7 +66,7 @@ export class MerchantComponent implements OnInit {
   ];
 
   protected readonly columns: PfTableColumn<Merchant>[] = [
-    { key: 'id', label: 'MID', type: 'code', copyable: true },
+    { key: 'id', label: 'MID', type: 'code' },
     { key: 'name', label: 'Name', subKey: 'slug' },
     { key: 'contactEmail', label: 'Contact', hideOn: 'mobile' },
     {

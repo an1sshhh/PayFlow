@@ -31,6 +31,8 @@ npm run seed -- --reset   # drop + reseed the "payflow" dev database (stop the s
   use them. Never print, log, commit or copy their values or a merchant's secrets; `.env.example`
   keeps them empty. Live keys (`rzp_live_`) are refused unless `RAZORPAY_ALLOW_LIVE`;
   `RAZORPAY_MODE=test`.
+- The merchant secret is stored as a hash and a sealed copy (`shared/utils/merchantSecretBox.js`). Only
+  `POST /core/merchants/:id/credentials/reveal` returns it, and every view is logged. There is no regeneration.
 - A merchant without a usable Razorpay entry: routing rejects it (`NO_MERCHANT_ACQUIRER`), the
   checkout page answers `503 GATEWAY_NOT_CONFIGURED`, a refund `503 GATEWAY_UNAVAILABLE`.
 - A Razorpay payment is created `PENDING` with `nextAction.url` (hosted checkout page,
@@ -100,7 +102,9 @@ hosted checkout pages (signed token, HTML), `/health`, `/docs`.
 
 ## Responses and errors
 
-Every response is `{ status, message, data, error, pagination? }`:
+Every response is `{ status, message, data, error, pagination? }`, except the success bodies of
+`/api/v1` create payment, get payment and create refund, which have VePay's shape
+(`src/modules/payment/merchantResponse.js`, `../docs/CONTRACT.md` 13.15):
 
 - success: `ApiResponse.fromResult / success / created / accepted / paginated` ->
   `{ status: true, message, data, error: null }`; lists add
@@ -135,7 +139,7 @@ Every response is `{ status, message, data, error, pagination? }`:
   `registerRazorpayMock()` from `tests/fixtures/razorpayMock` (the real client, only `fetch`
   replaced); merchants get the mock's keys from the factories, several accounts with
   `registerRazorpayMock({}, { accounts: [...] })` (see `tests/merchantAccounts.test.js`). Tests that need several gateways (routing, fallback, circuit
-  breaker, concurrency, reconciliation fixtures) register the simulated TEST-FIXTURE gateways
+  breaker, concurrency, settlement fixtures) register the simulated TEST-FIXTURE gateways
   explicitly - `registerSimulatedGateways()` from `tests/fixtures/simulatedGateway` (codes
   `sim_alpha`, `sim_bravo`, `sim_charlie`; `createGateways()` inserts their rows) - and force
   outcomes with the `simulate` hint, `setSimulatorSettings()` or the fake gateway helper instead of

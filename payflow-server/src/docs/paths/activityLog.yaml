@@ -29,7 +29,7 @@ paths:
           description: Comma separated actions.
           schema:
             type: string
-            example: merchant.created,merchant.credentials_regenerated
+            example: merchant.created,merchant.secret_viewed
         - name: resourceType
           in: query
           schema:
@@ -123,7 +123,7 @@ components:
               example: owner
         action:
           type: string
-          example: merchant.credentials_regenerated
+          example: merchant.secret_viewed
         resourceType:
           type: string
           example: Merchant
@@ -132,7 +132,7 @@ components:
           nullable: true
         description:
           type: string
-          example: Merchant secret of "Demo Store" regenerated
+          example: Merchant secret of "Demo Store" viewed
         changes:
           type: object
           nullable: true

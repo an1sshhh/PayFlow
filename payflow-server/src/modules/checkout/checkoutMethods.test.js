@@ -3,7 +3,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	createMerchantWithTeam,
 	createPaymentMethodMasters,
@@ -56,10 +56,10 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 	afterEach(() => restoreGateways());
 
 	async function createPayment(fields = {}) {
-		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
+		const res = await asMerchantStored(team.merchant._id, team.apiKeySecret)
 			.post('/api/v1/payments')
 			.send({ ...CARD, ...fields });
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		const url = new URL(res.body.data.nextAction.url);
 		return { payment: res.body.data, token: url.searchParams.get('token') };
 	}
@@ -201,7 +201,9 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 			expect(stored.paidMethod).toEqual(paidMethod);
 			expect(await eventsOf(payment.id, 'PAID_METHOD_MISMATCH')).toHaveLength(0);
 
-			const merchantView = await asMerchant(team.merchant._id, team.apiKeySecret).get(`/api/v1/payments/${payment.id}`);
+			const merchantView = await asMerchantStored(team.merchant._id, team.apiKeySecret).get(
+				`/api/v1/payments/${payment.id}`
+			);
 			expect(merchantView.body.data.paidMethod).toEqual(paidMethod);
 			const admin = await createUser({ role: Roles.ADMIN });
 			const staffView = await asUser(admin).get(`/core/payments/${payment.id}`);

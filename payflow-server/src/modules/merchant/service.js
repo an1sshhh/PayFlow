@@ -161,8 +161,8 @@ function findSettingsIssues(merged) {
  * @param {{ fixedSecret?: string|null }} [options] fixedSecret: a known secret for local
  *        development (the seed); refused in production
  * @returns {Promise<object>} ServiceResult 201; data `{ merchant, settings, user, credentials }`
- *          with `user` without `passwordHash` and `credentials = { mid, secret, prefix, last4 }` -
- *          the only time the plain secret is returned. Failures: 400 VALIDATION_ERROR (no
+ *          with `user` without `passwordHash` and `credentials = { mid, secret }`
+ *          (the plain secret). Failures: 400 VALIDATION_ERROR (no
  *          firstUser), 409 EMAIL_ALREADY_EXISTS, 409 CONFLICT (slug, or fixedSecret in use).
  */
 async function provisionMerchant(input, ctx, { fixedSecret } = {}) {
@@ -210,7 +210,7 @@ async function provisionMerchant(input, ctx, { fixedSecret } = {}) {
 						],
 						{ session }
 					);
-					const { apiKey, secret } = await issueMerchantSecret(merchant._id, ctx, { session, fixedSecret });
+					const secret = await issueMerchantSecret(merchant._id, ctx, { session, fixedSecret });
 
 					await recordActivity({
 						ctx,
@@ -221,7 +221,6 @@ async function provisionMerchant(input, ctx, { fixedSecret } = {}) {
 						merchantId: merchant._id,
 						description: `Merchant "${merchant.name}" created`,
 						changes: { before: null, after: { name: merchant.name, slug: merchant.slug, status: merchant.status } },
-						metadata: { secretPrefix: apiKey.prefix, secretLast4: apiKey.last4 },
 					});
 					await recordActivity({
 						ctx,
@@ -238,12 +237,12 @@ async function provisionMerchant(input, ctx, { fixedSecret } = {}) {
 						merchant: merchant.toObject(),
 						settings: settings.toObject(),
 						user: toPublicUser(user),
-						credentials: { mid: merchant._id, secret, prefix: apiKey.prefix, last4: apiKey.last4 },
+						credentials: { mid: merchant._id, secret },
 					};
 				},
 				{ maxRetryTimeMS: PROVISION_CONFLICT_RETRY_MS }
 			);
-			return created(provisioned, 'Merchant created. Copy the merchant secret now: it will not be shown again.');
+			return created(provisioned, 'Merchant created');
 		} catch (error) {
 			// A unique index refused the insert: the user's email (somebody registered it in the
 			// meantime -> conflict) or the slug (another merchant took it -> next attempt). A write
@@ -393,7 +392,7 @@ async function getSettings(merchantId, ctx) {
 /**
  * PATCH /core/merchants/:merchantId/settings - partial update; nested objects are merged field
  * by field. Which gateways the merchant is routed to is its acquirer list (acquirers.js), not a
- * setting; `allowPayin` is written by that list's PUT only.
+ * setting; `paymentsEnabled` is written by that list's PUT only.
  *
  *  - `pricing` may be changed by a platform admin only (403 FORBIDDEN)
  *  - the merged result must be consistent (422 UNPROCESSABLE): a routing weight above 0,

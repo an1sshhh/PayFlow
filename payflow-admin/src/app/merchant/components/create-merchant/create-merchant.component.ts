@@ -14,16 +14,15 @@ import {
   PfTab,
   PfTabsComponent,
 } from '../../../shared/components';
-import { CreateMerchantResult, PASSWORD_HINT, PASSWORD_PATTERN } from '../../../shared/models';
+import { PASSWORD_HINT, PASSWORD_PATTERN } from '../../../shared/models';
 import { ApiService, DialogService, ToasterService, UserService } from '../../../shared/services';
-import { CreateMerchantFormValue, SecretRevealRow } from '../../merchant.models';
+import { CreateMerchantFormValue } from '../../merchant.models';
 import { CreateMerchantTab, MerchantService, WEBSITE_PATTERN } from '../../merchant.service';
-import { SecretRevealComponent } from '../secret-reveal/secret-reveal.component';
 import { ShowValidationSmsComponent } from '../show-validation-sms/show-validation-sms.component';
 
 /**
  * Merchant Management > Create Merchant: PROFILE and CONTACT PERSON DETAILS (the first user),
- * checked tab by tab on Complete, then the one-time merchant secret.
+ * checked tab by tab on Complete, then the new merchant's edit page.
  */
 @Component({
   selector: 'app-create-merchant',
@@ -37,7 +36,6 @@ import { ShowValidationSmsComponent } from '../show-validation-sms/show-validati
     PfNotificationBannerComponent,
     PfPageHeaderComponent,
     PfTabsComponent,
-    SecretRevealComponent,
     ShowValidationSmsComponent,
   ],
   templateUrl: './create-merchant.component.html',
@@ -67,11 +65,6 @@ export class CreateMerchantComponent {
 
   protected readonly validationOpen = signal(false);
   protected readonly validationMessage = signal('');
-
-  /** The create response, kept only while the secret dialog is open. */
-  protected readonly created = signal<CreateMerchantResult | null>(null);
-  protected readonly secretOpen = signal(false);
-  protected readonly secretRows = signal<SecretRevealRow[]>([]);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -135,16 +128,6 @@ export class CreateMerchantComponent {
     this.submit();
   }
 
-  /** Secret dialog closed: continue on the new merchant's edit page. */
-  protected onSecretDone(): void {
-    const result = this.created();
-    this.created.set(null);
-    this.secretRows.set([]);
-    if (result) {
-      void this.router.navigate(['/merchant-route', 'edit', result.merchant.id]);
-    }
-  }
-
   private submit(): void {
     this.saving.set(true);
     this.formError.set(null);
@@ -153,18 +136,11 @@ export class CreateMerchantComponent {
       .pipe(finalize(() => this.saving.set(false)))
       .subscribe({
         next: (result) => {
-          this.toaster.success('Merchant created successfully.');
+          this.toaster.success(
+            'Merchant created successfully. Its MID and secret are on the Basic tab.',
+          );
           this.userService.loadMerchants().subscribe();
-          this.created.set(result);
-          this.secretRows.set([
-            { label: 'MID (X-Merchant-Id)', value: result.credentials.mid, subject: 'MID' },
-            {
-              label: 'Secret (X-Merchant-Secret)',
-              value: result.credentials.secret,
-              subject: 'secret',
-            },
-          ]);
-          this.secretOpen.set(true);
+          void this.router.navigate(['/merchant-route', 'edit', result.merchant.id]);
         },
         error: (error: unknown) => this.onCreateError(error),
       });

@@ -2,29 +2,19 @@ const ApiError = require('../../core/ApiError.js');
 const { findGatewayByCode } = require('../../database/dbo/gatewayDBO.js');
 const { findMerchantById } = require('../../database/dbo/merchantDBO.js');
 const { withTransaction, isDuplicateKeyError, isTransientTransactionError } = require('../../database/index.js');
-const Gateway = require('../../database/models/gateway.js');
-const GatewayTransaction = require('../../database/models/gatewayTransaction.js');
 const LedgerAccount = require('../../database/models/ledgerAccount.js');
 const LedgerTransaction = require('../../database/models/ledgerTransaction.js');
 const { logType } = require('../../shared/loggers/types.js');
 const { newId } = require('../../shared/utils/ids.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
 const { formatMinor, isSupportedCurrency } = require('../../shared/utils/money.js');
-const {
-	parsePagination,
-	parseSort,
-	paginate,
-	buildPagination,
-	dateRangeFilter,
-} = require('../../shared/utils/pagination.js');
+const { parsePagination, parseSort, paginate, dateRangeFilter } = require('../../shared/utils/pagination.js');
 const { ok, page, fail, unwrap } = require('../../shared/utils/serviceResult.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
-const { GatewayTxnKind, GatewayTxnStatus } = require('../../types/gatewayOutcome.js');
 const {
 	LedgerAccountKind,
 	LedgerDirection,
-	LedgerOwnerType,
 	LedgerTxnType,
 	LedgerAccountDefinitions,
 	ledgerAccountCode,
@@ -63,9 +53,7 @@ const OWN_TRANSACTION_OPTIONS = Object.freeze({
 });
 const IDEMPOTENCY_KEY_MAX_LENGTH = 200;
 
-const ACCOUNT_SORT_FIELDS = ['code', 'balance', 'lastPostedAt'];
 const TRANSACTION_SORT_FIELDS = ['postedAt', 'totalAmount'];
-const ENTRY_SORT_FIELDS = ['postedAt'];
 
 /* ------------------------------------------------------------------ accounts */
 
@@ -786,63 +774,6 @@ async function getMerchantBalance(merchantId, currency, opts = {}) {
 	});
 }
 
-/**
- * The merchant's share of unsettled gateway balances:
- * unsettled captures net of fees, minus unsettled refunds. Read from the gateways' own records.
- */
-async function unsettledMerchantAmount(merchantId, currency) {
-	const gatewayCodes = await Gateway.distinct('code');
-	if (gatewayCodes.length === 0) return 0;
-	// Leading fields of the settlement index: gatewayCode, currency, settlementId, kind, status.
-	const unsettled = { gatewayCode: { $in: gatewayCodes }, currency, settlementId: null };
-
-	const [captures, refunds] = await Promise.all([
-		GatewayTransaction.aggregate([
-			{ $match: { ...unsettled, kind: GatewayTxnKind.PAYMENT, status: GatewayTxnStatus.CAPTURED, merchantId } },
-			{ $lookup: { from: 'payments', localField: 'paymentId', foreignField: '_id', as: 'payment' } },
-			{ $set: { payment: { $first: '$payment' } } },
-			{
-				$group: {
-					_id: null,
-					amount: {
-						$sum: {
-							$cond: [
-								{ $ifNull: ['$payment._id', false] },
-								{ $subtract: ['$payment.amountCaptured', { $ifNull: ['$payment.fees.totalFee', 0] }] },
-								{ $subtract: ['$amountCaptured', '$fee'] },
-							],
-						},
-					},
-				},
-			},
-		]),
-		GatewayTransaction.aggregate([
-			{ $match: { ...unsettled, kind: GatewayTxnKind.REFUND, status: GatewayTxnStatus.PROCESSED, merchantId } },
-			{ $group: { _id: null, amount: { $sum: '$amount' } } },
-		]),
-	]);
-	return (captures[0]?.amount ?? 0) - (refunds[0]?.amount ?? 0);
-}
-
-/**
- * GET /core/ledger/balance: the MerchantBalance of the scope plus how much of it is already
- * backed by settled money.
- *   pendingBalance   = part of `balance` the gateways still hold (not settled to PayFlow yet)
- *   availableBalance = balance - pendingBalance
- *
- * @param {string} merchantId
- * @param {{ currency?: string }} [query]
- * @returns {Promise<{ success: true, statusCode: 200, message: string,
- *           data: MerchantBalance & { availableBalance: number, pendingBalance: number } }>}
- */
-async function getMerchantBalanceSummary(merchantId, query = {}) {
-	const currency = query.currency ?? DEFAULT_CURRENCY;
-	const balance = unwrap(await getMerchantBalance(merchantId, currency));
-	const unsettled = await unsettledMerchantAmount(merchantId, currency);
-	const pendingBalance = Math.min(Math.max(unsettled, 0), Math.max(balance.balance, 0));
-	return ok({ ...balance, availableBalance: balance.balance - pendingBalance, pendingBalance });
-}
-
 /** Per-account totals recomputed from the journal lines. */
 async function computeTotalsFromEntries(currency, session) {
 	const rows = await LedgerTransaction.aggregate([
@@ -982,8 +913,9 @@ async function rebuildBalances(query = {}, ctx) {
 }
 
 /**
- * GET /core/ledger/trial-balance: every account of one currency with its totals. The sum of all
- * debits must equal the sum of all credits (`balanced`).
+ * Trial balance: every account of one currency with its totals. The sum of all
+ * debits must equal the sum of all credits (`balanced`). No endpoint serves it: like
+ * verifyBalances, it is an integrity check for the test suite and manual inspection.
  *
  * @param {{ currency?: string }} [query]
  * @returns {Promise<{ success: true, statusCode: 200, message: string, data: { currency: string,
@@ -1022,119 +954,12 @@ async function getTrialBalance(query = {}) {
 	});
 }
 
-/* ------------------------------------------------------------------ reads for the panel */
+/* ------------------------------------------------------------------ read for the panel */
 
 function invalidSort(allowed) {
 	return fail(HttpStatus.BAD_REQUEST, `sort must be one of: ${allowed.join(', ')}`, ErrorCodes.VALIDATION_ERROR, {
 		issues: [{ path: 'sort', message: `sort must be one of: ${allowed.join(', ')}` }],
 	});
-}
-
-function accountNotFound(accountId) {
-	return fail(HttpStatus.NOT_FOUND, 'Ledger account not found', ErrorCodes.NOT_FOUND, {
-		resource: 'LedgerAccount',
-		id: accountId,
-	});
-}
-
-/** A merchant-scoped caller only ever sees that merchant's own payable accounts. */
-function canSeeAccount(account, ctx) {
-	if (!ctx?.merchantId) return true;
-	return account.ownerType === LedgerOwnerType.MERCHANT && account.ownerId === ctx.merchantId;
-}
-
-/**
- * GET /core/ledger/accounts
- * @param {{ page?: number, limit?: number, sort?: string, kind?: string, currency?: string, ownerType?: string }} query
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} page of LedgerAccount
- */
-async function listAccounts(query = {}, ctx) {
-	const { page: currentPage, limit } = parsePagination(query);
-	const { sort } = parseSort(query.sort, ACCOUNT_SORT_FIELDS, 'code');
-	if (!sort) return invalidSort(ACCOUNT_SORT_FIELDS);
-
-	const filter = {};
-	if (query.kind) filter.kind = query.kind;
-	if (query.currency) filter.currency = query.currency;
-	if (query.ownerType) filter.ownerType = query.ownerType;
-	if (ctx?.merchantId) {
-		if (filter.ownerType && filter.ownerType !== LedgerOwnerType.MERCHANT) {
-			return page([], buildPagination(currentPage, limit, 0));
-		}
-		filter.ownerType = LedgerOwnerType.MERCHANT;
-		filter.ownerId = ctx.merchantId;
-	}
-
-	const { items, pagination } = await paginate(LedgerAccount, filter, { page: currentPage, limit, sort });
-	return page(items, pagination);
-}
-
-/**
- * GET /core/ledger/accounts/:accountId
- * @param {string} accountId
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} LedgerAccount, or 404 NOT_FOUND (also for another merchant's account)
- */
-async function getAccount(accountId, ctx) {
-	const account = await LedgerAccount.findById(accountId).lean();
-	if (!account || !canSeeAccount(account, ctx)) return accountNotFound(accountId);
-	return ok(account);
-}
-
-/**
- * GET /core/ledger/accounts/:accountId/entries - the statement of one account: one LedgerEntry
- * per journal line that touches it, newest first.
- * @param {string} accountId
- * @param {{ page?: number, limit?: number, sort?: string, from?: Date, to?: Date }} query
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} page of LedgerEntry
- */
-async function listAccountEntries(accountId, query = {}, ctx) {
-	const account = await LedgerAccount.findById(accountId).lean();
-	if (!account || !canSeeAccount(account, ctx)) return accountNotFound(accountId);
-
-	const { page: currentPage, limit, skip } = parsePagination(query);
-	const { sort } = parseSort(query.sort, ENTRY_SORT_FIELDS, '-postedAt');
-	if (!sort) return invalidSort(ENTRY_SORT_FIELDS);
-
-	// Served by the { 'lines.accountId': 1, postedAt: -1 } index.
-	const match = { 'lines.accountId': accountId, ...dateRangeFilter(query.from, query.to, 'postedAt') };
-	const [items, totals] = await Promise.all([
-		LedgerTransaction.aggregate([
-			{ $match: match },
-			{ $sort: sort },
-			{ $unwind: '$lines' },
-			{ $match: { 'lines.accountId': accountId } },
-			{ $skip: skip },
-			{ $limit: limit },
-			{
-				$project: {
-					_id: 0,
-					transactionId: '$_id',
-					type: 1,
-					direction: '$lines.direction',
-					amount: '$lines.amount',
-					currency: 1,
-					description: 1,
-					paymentId: 1,
-					refundId: 1,
-					settlementId: 1,
-					postedAt: 1,
-				},
-			},
-		]),
-		LedgerTransaction.aggregate([
-			{ $match: match },
-			{
-				$project: {
-					lines: { $size: { $filter: { input: '$lines', cond: { $eq: ['$$this.accountId', accountId] } } } },
-				},
-			},
-			{ $group: { _id: null, total: { $sum: '$lines' } } },
-		]),
-	]);
-	return page(items, buildPagination(currentPage, limit, totals[0]?.total ?? 0));
 }
 
 /**
@@ -1161,23 +986,6 @@ async function listTransactions(query = {}, ctx) {
 	return page(items, pagination);
 }
 
-/**
- * GET /core/ledger/transactions/:transactionId
- * @param {string} transactionId
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} LedgerTransaction, or 404 NOT_FOUND (also for another merchant's)
- */
-async function getTransaction(transactionId, ctx) {
-	const transaction = await LedgerTransaction.findById(transactionId).lean();
-	if (!transaction || (ctx?.merchantId && transaction.merchantId !== ctx.merchantId)) {
-		return fail(HttpStatus.NOT_FOUND, 'Ledger transaction not found', ErrorCodes.NOT_FOUND, {
-			resource: 'LedgerTransaction',
-			id: transactionId,
-		});
-	}
-	return ok(transaction);
-}
-
 Object.assign(module.exports, {
 	// cross-module surface (docs/CONTRACT.md 9.4)
 	postCapture,
@@ -1189,12 +997,7 @@ Object.assign(module.exports, {
 	reverseTransaction,
 	verifyBalances,
 	rebuildBalances,
-	// panel reads
-	getMerchantBalanceSummary,
 	getTrialBalance,
-	listAccounts,
-	getAccount,
-	listAccountEntries,
+	// panel read
 	listTransactions,
-	getTransaction,
 });

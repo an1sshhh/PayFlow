@@ -67,11 +67,9 @@ ledgerTransactionSchema.pre('validate', function validateBalanced() {
 
 // One posting per business event, ever (race backstop of the ledger's idempotency).
 ledgerTransactionSchema.index({ idempotencyKey: 1 }, { unique: true });
-// Account statement: entries that touch an account, newest first.
-ledgerTransactionSchema.index({ 'lines.accountId': 1, postedAt: -1 });
 // Journal of a merchant.
 ledgerTransactionSchema.index({ merchantId: 1, postedAt: -1 });
-// Postings of one payment (reconciliation's ledger check, payment detail page).
+// Postings of one payment (transaction page).
 ledgerTransactionSchema.index({ paymentId: 1 });
 // Journal filtered by type / time.
 ledgerTransactionSchema.index({ type: 1, postedAt: -1 });

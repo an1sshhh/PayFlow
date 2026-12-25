@@ -33,7 +33,7 @@ const listMerchants = async (req, res, next) => {
 	}
 };
 
-/** POST /core/merchants - onboard a merchant with its first user; returns the secret once (staff). */
+/** POST /core/merchants - onboard a merchant with its first user; returns its credentials (staff). */
 const createMerchant = async (req, res, next) => {
 	try {
 		const validation = validateCreateMerchant(req.body);
@@ -119,7 +119,7 @@ const updateSettings = async (req, res, next) => {
 	}
 };
 
-/** GET /core/merchants/:merchantId/credentials - MID, secret prefix / last 4, last use (staff). */
+/** GET /core/merchants/:merchantId/credentials - MID, whether the secret can be viewed, last use (staff). */
 const getCredentials = async (req, res, next) => {
 	try {
 		const result = await credentials.getCredentials(req.params.merchantId, buildContext(req));
@@ -131,12 +131,13 @@ const getCredentials = async (req, res, next) => {
 	}
 };
 
-/** POST /core/merchants/:merchantId/credentials/regenerate - new secret, old one revoked (staff). */
-const regenerateCredentials = async (req, res, next) => {
+/** POST /core/merchants/:merchantId/credentials/reveal - the plain secret; audited, never cached (staff). */
+const revealSecret = async (req, res, next) => {
 	try {
-		const result = await credentials.regenerateCredentials(req.params.merchantId, buildContext(req));
+		const result = await credentials.revealSecret(req.params.merchantId, buildContext(req));
 		if (!result.success) throw ApiError.fromResult(result);
 
+		res.set('Cache-Control', 'no-store');
 		enrichLog(res, { merchantId: req.params.merchantId });
 		return ApiResponse.fromResult(res, result);
 	} catch (error) {
@@ -278,7 +279,7 @@ module.exports = {
 	getSettings,
 	updateSettings,
 	getCredentials,
-	regenerateCredentials,
+	revealSecret,
 	listAcquirers,
 	replaceAcquirers,
 };

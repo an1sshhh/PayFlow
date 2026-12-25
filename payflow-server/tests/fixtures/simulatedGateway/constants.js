@@ -1,7 +1,7 @@
 /**
  * TEST FIXTURE constants. The simulated gateways exist only inside the test suite (and nothing in
  * src/ can register them): tests that need several gateways - routing strategies, fallback, the
- * circuit breaker, concurrency, reconciliation fixtures - register them explicitly with
+ * circuit breaker, concurrency, settlement fixtures - register them explicitly with
  * registerSimulatedGateways() from ./index.js.
  */
 

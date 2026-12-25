@@ -52,7 +52,6 @@ const merchantPermissions = matrix({
   refunds: 'write',
   webhooks: 'write',
   webhookDeliveries: 'write',
-  ledger: 'view',
   ledgerTransactions: 'view',
   settings: 'view',
   paymentConfiguration: 'view',
@@ -66,10 +65,9 @@ const adminPermissions = matrix({
   gatewayPerformance: 'view',
   webhooks: 'write',
   webhookDeliveries: 'write',
-  ledger: 'view',
   ledgerTransactions: 'view',
-  settlements: 'view',
-  reconciliation: 'view',
+  reportSettlements: 'view',
+  profitAndLoss: 'view',
   settings: 'write',
   paymentConfiguration: 'write',
   users: 'write',
@@ -77,7 +75,7 @@ const adminPermissions = matrix({
   activityLog: 'view',
 });
 const superAdminPermissions = adminPermissions.map((p) =>
-  ['Gateways', 'Reconciliation'].includes(p.parentLabel) && p.childLabel !== 'Performance'
+  ['Gateways', 'Reports'].includes(p.parentLabel) && p.childLabel !== 'Performance'
     ? { ...p, canWrite: true }
     : p,
 );
@@ -137,8 +135,7 @@ describe('adminPermissionGuard', () => {
   });
 
   it('refuses a merchant user the staff menu pages', async () => {
-    expectRefused(await run({ permission: MENU_PERMISSIONS.settlements }));
-    expectRefused(await run({ permission: MENU_PERMISSIONS.reconciliation }));
+    expectRefused(await run({ permission: MENU_PERMISSIONS.reportSettlements }));
     expectRefused(await run({ permission: MENU_PERMISSIONS.profitAndLoss }));
     expectRefused(await run({ permission: MENU_PERMISSIONS.merchantUsers }));
   });

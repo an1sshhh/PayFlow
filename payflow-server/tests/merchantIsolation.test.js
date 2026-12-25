@@ -86,7 +86,6 @@ describe('merchant isolation', () => {
 	describe('lists contain nothing of the other merchant', () => {
 		it.each([
 			['payments', '/core/payments', 'payment'],
-			['refunds', '/core/refunds', 'refund'],
 			['webhook endpoints', '/core/webhooks/endpoints', 'endpoint'],
 			['webhook deliveries', '/core/webhooks/deliveries', 'delivery'],
 			['ledger transactions', '/core/ledger/transactions', 'transaction'],
@@ -97,10 +96,16 @@ describe('merchant isolation', () => {
 			expect(idsIn(res)).not.toContain(ids.b[key]);
 		});
 
-		it('ledger accounts: none owned by the other merchant', async () => {
-			const res = await asA().get('/core/ledger/accounts');
+		it('refunds of the own payment only', async () => {
+			const res = await asA().get(`/core/payments/${ids.a.payment}/refunds`);
 			expect(res.status).toBe(200);
-			expect(JSON.stringify(res.body.data)).not.toContain(bId());
+			expect(idsIn(res)).toEqual([ids.a.refund]);
+		});
+
+		it('ledger transactions of the other merchant stay hidden when its payment is named', async () => {
+			const res = await asA().get(`/core/ledger/transactions?paymentId=${ids.b.payment}`);
+			expect(res.status).toBe(200);
+			expect(res.body.data).toEqual([]);
 		});
 
 		it('dashboard overview counts only own payments', async () => {
@@ -125,10 +130,9 @@ describe('merchant isolation', () => {
 		it.each([
 			['payment', (i) => `/core/payments/${i.payment}`],
 			['payment events', (i) => `/core/payments/${i.payment}/events`],
-			['refund', (i) => `/core/refunds/${i.refund}`],
+			['payment refunds', (i) => `/core/payments/${i.payment}/refunds`],
 			['webhook endpoint', (i) => `/core/webhooks/endpoints/${i.endpoint}`],
 			['webhook delivery', (i) => `/core/webhooks/deliveries/${i.delivery}`],
-			['ledger transaction', (i) => `/core/ledger/transactions/${i.transaction}`],
 		])('%s', async (_name, path) => {
 			expect((await asA().get(path(ids.a))).status).toBe(200);
 			expect((await asA().get(path(ids.b))).status).toBe(404);
@@ -147,10 +151,8 @@ describe('merchant isolation', () => {
 	describe('naming the other merchant with X-Merchant-Id answers 403', () => {
 		it.each([
 			'/core/payments',
-			'/core/refunds',
 			'/core/webhooks/endpoints',
 			'/core/webhooks/deliveries',
-			'/core/ledger/accounts',
 			'/core/ledger/transactions',
 			'/core/dashboard/overview',
 			'/core/dashboard/gateways',
@@ -170,13 +172,11 @@ describe('merchant isolation', () => {
 			'/core/gateways',
 			'/core/gateways/razorpay',
 			'/core/settlements',
-			'/core/reconciliation/reports',
 			'/core/activity-logs',
 			'/core/users',
 			'/core/merchants',
 			'/core/dashboard/system',
 			'/core/webhooks/inbound-events',
-			'/core/ledger/trial-balance',
 		])('GET %s', async (url) => {
 			expect((await asA().get(url)).status).toBe(403);
 		});
@@ -201,7 +201,6 @@ describe('merchant isolation', () => {
 		const calls = [
 			['PATCH', '/core/gateways/sim_bravo', (r) => r.patch('/core/gateways/sim_bravo').send({ priority: 5 })],
 			['POST', '/core/settlements/generate', (r) => r.post('/core/settlements/generate').send({})],
-			['POST', '/core/reconciliation/run', (r) => r.post('/core/reconciliation/run').send({})],
 		];
 
 		it.each(calls)('admin is refused %s %s', async (_method, _url, call) => {

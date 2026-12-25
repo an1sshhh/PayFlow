@@ -64,11 +64,3 @@ export interface RuleFormValue {
   conditions: RuleConditionRow[];
   gateway: string | null;
 }
-
-/** One-time secret shown by the secret reveal dialog. */
-export interface SecretRevealRow {
-  label: string;
-  value: string;
-  /** Used by the copy button's toast ("MID copied"). */
-  subject: string;
-}

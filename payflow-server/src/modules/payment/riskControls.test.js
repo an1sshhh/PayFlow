@@ -5,7 +5,7 @@
  */
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	clearTestDb,
 	createAdmin,
@@ -39,7 +39,7 @@ describe('risk controls at payment creation', () => {
 		await clearTestDb();
 		await createGateways();
 		[admin, team] = await Promise.all([createAdmin(), createMerchantWithTeam()]);
-		client = asMerchant(team.merchant._id, team.apiKeySecret);
+		client = asMerchantStored(team.merchant._id, team.apiKeySecret);
 	});
 
 	const rules = (monitoringRules) =>
@@ -50,10 +50,10 @@ describe('risk controls at payment creation', () => {
 			.send({ velocityLimits: { active: true, ...velocityLimits } });
 	const pay = (body, caller = client) => caller.post('/api/v1/payments').send({ currency: 'INR', ...body });
 
-	/** A refused payment: 201, FAILED, the failure, its events, no attempt and no routing. */
+	/** A refused payment: 200 on the merchant API, 201 on the panel's; FAILED, the failure, its events, no attempt and no routing. */
 	async function expectRefused(res, code, details) {
-		expect(res.status).toBe(201);
-		expect(res.body.message).toBe('Payment failed');
+		expect(res.status).toBe(res.wire ? 200 : 201);
+		expect(res.body.message).toBe(res.wire ? res.body.data.failure.message : 'Payment failed');
 		const payment = res.body.data;
 		expect(payment).toMatchObject({ status: 'FAILED', attemptCount: 0, gatewayCode: null, routing: null });
 		expect(payment.failure).toEqual({
@@ -140,7 +140,8 @@ describe('risk controls at payment creation', () => {
 		});
 
 		it('IP whitelist: only with an active entry, only for merchant API calls; single addresses and ranges', async () => {
-			const from = (ip) => asMerchant(team.merchant._id, team.apiKeySecret, { headers: { 'X-Forwarded-For': ip } });
+			const from = (ip) =>
+				asMerchantStored(team.merchant._id, team.apiKeySecret, { headers: { 'X-Forwarded-For': ip } });
 
 			// Only inactive entries: no whitelist.
 			await rules({ whitelistIps: [{ value: '203.0.113.10', active: false }] });

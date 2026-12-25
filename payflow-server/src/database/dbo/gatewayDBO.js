@@ -8,8 +8,8 @@ const Gateway = require('../models/gateway.js');
  *
  * `fees` are ESTIMATES used by routing to rank gateways by cost (percentBps = basis points of the
  * amount, fixed = minor units; null = method not offered). The fee actually charged is the one
- * Razorpay reports on the captured payment (`fee`, tax included) - that is what the ledger,
- * settlements and reconciliation use. Razorpay's standard domestic rate is 2 % + 18 % GST on
+ * Razorpay reports on the captured payment (`fee`, tax included) - that is what the ledger
+ * and settlements use. Razorpay's standard domestic rate is 2 % + 18 % GST on
  * the fee = 236 bps.
  */
 const DEFAULT_GATEWAYS = Object.freeze([

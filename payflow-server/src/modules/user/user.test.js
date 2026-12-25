@@ -61,8 +61,8 @@ describe('users', () => {
 			const get = (path) => api().get(path).auth(session.tokens.accessToken, { type: 'bearer' });
 			expect((await get('/core/payments')).status).toBe(200);
 			for (const path of [
-				'/core/ledger/accounts',
-				'/core/refunds',
+				'/core/ledger/transactions',
+				'/core/payments/pay_123/refunds',
 				'/core/webhooks/endpoints',
 				'/core/merchants/' + team.merchant._id,
 			]) {
@@ -84,7 +84,7 @@ describe('users', () => {
 			const refreshed = (await login(email, NEW_PASSWORD)).body.data;
 			expect(refreshed.user.role).toBe(Roles.MERCHANT);
 			const read = (path) => api().get(path).auth(refreshed.tokens.accessToken, { type: 'bearer' });
-			expect((await read('/core/ledger/accounts')).status).toBe(200);
+			expect((await read('/core/ledger/transactions')).status).toBe(200);
 			expect((await read('/core/users')).status).toBe(403);
 			expect((await read('/core/merchants/' + other.merchant._id)).status).toBe(403);
 			const restricted = await asUser(admin)

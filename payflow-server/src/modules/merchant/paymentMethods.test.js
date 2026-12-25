@@ -1,7 +1,7 @@
 const { getMerchantPaymentMethods } = require('./paymentMethods.js');
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	createGateways,
 	useTestDb,
 	clearTestDb,
@@ -155,16 +155,16 @@ describe('merchant payment methods (/core/merchants/:merchantId/payment-methods)
 		await asUser(admin)
 			.put(url)
 			.send(body({ netbanking: { enabled: false, banks: [] }, wallet: { enabled: false, wallets: [] } }));
-		const payments = asMerchant(team.merchant._id, team.apiKeySecret);
+		const payments = asMerchantStored(team.merchant._id, team.apiKeySecret);
 		const netbanking = await payments
 			.post('/api/v1/payments')
 			.send({ amount: 10000, currency: 'INR', method: 'netbanking', methodDetails: { bankCode: 'NOT-A-MASTER' } });
-		expect(netbanking.status).toBe(201);
+		expect(netbanking.status).toBe(200);
 		expect(netbanking.body.data.gatewayCode).toEqual(expect.any(String));
 		const wallet = await payments
 			.post('/api/v1/payments')
 			.send({ amount: 10000, currency: 'INR', method: 'wallet', methodDetails: { walletProvider: 'free text' } });
-		expect(wallet.status).toBe(201);
+		expect(wallet.status).toBe(200);
 	});
 
 	it('does not change the other settings', async () => {

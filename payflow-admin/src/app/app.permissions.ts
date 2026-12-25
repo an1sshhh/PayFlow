@@ -18,9 +18,8 @@ export const PAGE_PERMISSIONS = {
   transactions: { parentLabel: 'Payments', childLabel: 'Transactions' },
   testPayment: { parentLabel: 'Payments', childLabel: 'Test Payment' },
   refunds: { parentLabel: 'Payments', childLabel: 'Refunds' },
-  settlements: { parentLabel: 'Reconciliation', childLabel: 'Settlements' },
-  reconciliation: { parentLabel: 'Reconciliation', childLabel: 'Reports' },
-  ledger: { parentLabel: 'Ledger', childLabel: 'Balances' },
+  reportSettlements: { parentLabel: 'Reports', childLabel: 'Settlements' },
+  profitAndLoss: { parentLabel: 'Reports', childLabel: 'Profit and Loss' },
   ledgerTransactions: { parentLabel: 'Ledger', childLabel: 'Transactions' },
   gatewayConfig: { parentLabel: 'Gateways', childLabel: 'Gateways' },
   gatewayPerformance: { parentLabel: 'Gateways', childLabel: 'Performance' },
@@ -59,16 +58,12 @@ export type PagePermissionKey = keyof typeof PAGE_PERMISSIONS;
  *   this.simpleAccess.getData('Payments', 'Transactions').subscribe((child) => ...)
  *
  * KEEP IN SYNC: every value must equal a parent / child label pair of `SIDE_MENU`, and the
- * route of that menu child in app.routes.ts must use the same value.
+ * route of that menu child in app.routes.ts must use the same value. A direct link (Dashboard)
+ * has no child and so no entry here.
  */
 export const MENU_PERMISSIONS = {
-  dashboard: { parentLabel: 'Dashboard', childLabel: 'Payin Dashboard' },
   merchants: { parentLabel: 'Merchant Management', childLabel: 'Merchant List' },
   transactions: { parentLabel: 'Payments', childLabel: 'Transactions' },
-  settlements: { parentLabel: 'Payments', childLabel: 'Settlements' },
-  reconciliation: { parentLabel: 'Payments', childLabel: 'Reconcillation' },
-  refunds: { parentLabel: 'Payments', childLabel: 'Refunds' },
-  ledger: { parentLabel: 'Payments', childLabel: 'Ledger' },
   reportSettlements: { parentLabel: 'Reports', childLabel: 'Settlements' },
   profitAndLoss: { parentLabel: 'Reports', childLabel: 'Profit and Loss' },
   acquirerConfig: { parentLabel: 'Configurations', childLabel: 'Acquirer Configuration' },

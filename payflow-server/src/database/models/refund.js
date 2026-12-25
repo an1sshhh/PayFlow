@@ -65,8 +65,6 @@ refundSchema.index({ merchantId: 1, createdAt: -1 });
 refundSchema.index({ merchantId: 1, status: 1, createdAt: -1 });
 // Platform-wide list for admins.
 refundSchema.index({ createdAt: -1 });
-// Reconciliation: refunds of a gateway in a period.
-refundSchema.index({ gatewayCode: 1, createdAt: -1 });
 // Resolving a gateway refund callback.
 refundSchema.index({ gatewayRefundRef: 1 }, { partialFilterExpression: { gatewayRefundRef: { $type: 'string' } } });
 // Sweeps: refunds stuck in PENDING.

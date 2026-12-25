@@ -25,9 +25,13 @@ export const ACCESS_ROWS: AccessPermissionRow[] = [
   {
     id: 'refunds',
     permission: 'Refunds',
-    description: 'View refunds. Issuing a refund also requires Transactions.',
+    description: 'View the refunds of a transaction. Issuing a refund also requires Transactions.',
   },
-  { id: 'ledger', permission: 'Ledger', description: 'View balances and ledger entries.' },
+  {
+    id: 'ledger',
+    permission: 'Ledger entries',
+    description: 'View the ledger entries of a transaction. Requires Transactions.',
+  },
   {
     id: 'webhooks',
     permission: 'Webhooks',

@@ -149,6 +149,16 @@ $rail-width: 3px;
     color: var(--font_color_inverse);
   }
 
+  // A direct link is the current page itself, so it carries the active rail like a child link.
+  &--link,
+  &--link:hover {
+    text-decoration: none;
+  }
+
+  &--link#{&}--active {
+    @include active-rail;
+  }
+
   // Icon rail: the group holding the current page carries the active treatment itself.
   .sidebar--collapsed & {
     justify-content: center;

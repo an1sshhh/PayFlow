@@ -246,7 +246,7 @@
  *    payment jobs then ask `fetchStatus` and never charge twice
  *  - authorize is idempotent on attemptId, refund on refundId
  *  - write what the acquirer reports into `gateway_transactions` (gatewayTransactionDBO) - the
- *    external side for settlements and reconciliation
+ *    external side settlements are generated from
  *  - log every call with extraLogger(reqId, ...) (GATEWAY_REQUEST / GATEWAY_RESPONSE); never log
  *    credentials
  *
@@ -573,8 +573,8 @@ class IGatewayClient {
 
 	/**
 	 * Pulls the acquirer's payments and refunds of a period into gateway_transactions (the
-	 * reconciliation source). Default: not supported (null) - reconciliation then compares
-	 * against what the client wrote from responses and callbacks only.
+	 * source of settlements). Default: not supported (null) - the records are then only what the
+	 * client wrote from responses and callbacks.
 	 * @param {string} reqId
 	 * @param {{ from: Date, to: Date }} period
 	 * @returns {Promise<TransactionSyncSummary|null>}

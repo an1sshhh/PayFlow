@@ -38,7 +38,7 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         canActivate: [AuthGuard, adminPermissionGuard],
-        title: 'Payin dashboard - PayFlow',
+        title: 'Dashboard - PayFlow',
         loadComponent: () =>
           import('./modules/dashboard/dashboard.component').then((c) => c.DashboardComponent),
       },
@@ -67,41 +67,6 @@ export const routes: Routes = [
         title: 'Transactions - PayFlow',
         loadChildren: () =>
           import('./transactions/transactions.routes').then((m) => m.TRANSACTIONS_ROUTES),
-      },
-      {
-        path: 'refunds',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.refunds },
-        title: 'Refunds - PayFlow',
-        loadComponent: () => import('./refunds/refunds.component').then((c) => c.RefundsComponent),
-      },
-      {
-        path: 'settlements',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.settlements },
-        title: 'Settlements - PayFlow',
-        loadChildren: () =>
-          import('./settlements/settlements.routes').then((m) => m.SETTLEMENTS_ROUTES),
-      },
-      {
-        path: 'reconcillation',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.reconciliation },
-        title: 'Reconciliation - PayFlow',
-        loadChildren: () =>
-          import('./reconciliation/reconciliation.routes').then((m) => m.RECONCILIATION_ROUTES),
-      },
-      { path: 'reconciliation', redirectTo: 'reconcillation', pathMatch: 'full' },
-      {
-        path: 'reconciliation/reports/:reportId',
-        redirectTo: 'reconcillation/reports/:reportId',
-      },
-      {
-        path: 'ledger',
-        canActivate: [AuthGuard, adminPermissionGuard],
-        data: { permission: MENU_PERMISSIONS.ledger },
-        title: 'Ledger - PayFlow',
-        loadComponent: () => import('./ledger/ledger.component').then((c) => c.LedgerComponent),
       },
 
       // Reports

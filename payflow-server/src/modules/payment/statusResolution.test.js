@@ -1,7 +1,7 @@
 const paymentService = require('./service.js');
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	clearTestDb,
 	createAdmin,
@@ -99,7 +99,7 @@ describe('runtime status mapping', () => {
 	afterEach(() => jest.restoreAllMocks());
 	afterAll(() => restoreGateways());
 
-	const api = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const api = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	const timeline = async (paymentId) => PaymentEvent.find({ paymentId }).sort({ createdAt: 1, _id: 1 }).lean();
 	const dispatched = (type) => mocks.dispatch.mock.calls.map(([input]) => input).filter((input) => input.type === type);
 
@@ -108,7 +108,7 @@ describe('runtime status mapping', () => {
 			gateway.script('authorize', { outcome: 'SUCCESS', acquirerCode: 'OK_00', acquirerMessage: 'Approved by issuer' });
 			const res = await api().post('/api/v1/payments').send(CARD);
 
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				status: 'CAPTURED',
 				acquirerCode: 'OK_00',
@@ -387,7 +387,7 @@ describe('runtime status mapping', () => {
 			gateway.script('refund', { outcome: 'SUCCESS', acquirerCode: 'rf_ok', acquirerMessage: 'Refund accepted' });
 			const res = await refundOf(payment);
 
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				status: 'PROCESSED',
 				statusCode: 'PROCESSED',

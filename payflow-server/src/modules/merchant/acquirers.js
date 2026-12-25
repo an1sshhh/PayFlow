@@ -212,7 +212,7 @@ function verificationFailure(client, verification, index) {
 /**
  * GET /core/merchants/:merchantId/acquirers (staff).
  * @param {string} merchantId
- * @returns {Promise<object>} ServiceResult, data: { allowPayin, acquirers } (by priority).
+ * @returns {Promise<object>} ServiceResult, data: { paymentsEnabled, acquirers } (by priority).
  *          404 MERCHANT_NOT_FOUND.
  */
 async function listAcquirers(merchantId, message = 'OK') {
@@ -226,7 +226,7 @@ async function listAcquirers(merchantId, message = 'OK') {
 	const acquirers = records
 		.map((record) => describeEntry(record, names))
 		.sort((a, b) => (a.priority ?? 1000) - (b.priority ?? 1000) || a.gatewayCode.localeCompare(b.gatewayCode));
-	return ok({ allowPayin: settings?.allowPayin !== false, acquirers }, message);
+	return ok({ paymentsEnabled: settings?.paymentsEnabled !== false, acquirers }, message);
 }
 
 /**
@@ -316,15 +316,15 @@ function entryChanged(plan, status) {
  *    with POST /core/gateways, no integration) are the exception: stored without verification,
  *    `verifiedAt` null.
  *  - Then, in one transaction: every new or changed entry is written, entries missing from the
- *    list are deleted, `allowPayin` is stored, and one activity entry records before / after.
+ *    list are deleted, `paymentsEnabled` is stored, and one activity entry records before / after.
  *
  * @param {string} merchantId
- * @param {{ allowPayin?: boolean, acquirers: object[] }} input validated (validateReplaceAcquirers)
+ * @param {{ paymentsEnabled?: boolean, acquirers: object[] }} input validated (validateReplaceAcquirers)
  * @param {import('../../shared/utils/context').RequestContext} ctx
  * @param {{ verify?: boolean }} [options] verify: false trusts the values as verified - INTERNAL
  *        (the seed and test factories, with the Razorpay mock's account), never reachable from a
  *        request; refused under production
- * @returns {Promise<object>} ServiceResult, data: { allowPayin, acquirers } as GET
+ * @returns {Promise<object>} ServiceResult, data: { paymentsEnabled, acquirers } as GET
  */
 async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) {
 	if (verify !== true && config.isProd) {
@@ -382,9 +382,9 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 	const writes = plans.filter((plan) =>
 		entryChanged(plan, plan.entry.active ? GatewayCredentialStatus.ACTIVE : GatewayCredentialStatus.DISABLED)
 	);
-	const allowPayinBefore = settings?.allowPayin !== false;
-	const allowPayinAfter = input.allowPayin ?? allowPayinBefore;
-	if (writes.length === 0 && removed.length === 0 && allowPayinBefore === allowPayinAfter) {
+	const enabledBefore = settings?.paymentsEnabled !== false;
+	const enabledAfter = input.paymentsEnabled ?? enabledBefore;
+	if (writes.length === 0 && removed.length === 0 && enabledBefore === enabledAfter) {
 		return listAcquirers(merchantId, 'Acquirers saved (nothing changed)');
 	}
 
@@ -411,10 +411,10 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 			);
 		}
 		for (const record of removed) await credentialDBO.remove(merchantId, record.gatewayCode, { session });
-		if (allowPayinBefore !== allowPayinAfter) {
+		if (enabledBefore !== enabledAfter) {
 			await MerchantSettings.updateOne(
 				{ merchantId },
-				{ $set: { allowPayin: allowPayinAfter, updatedBy: ctx?.actor?.id ?? null } },
+				{ $set: { paymentsEnabled: enabledAfter, updatedBy: ctx?.actor?.id ?? null } },
 				{ session }
 			).exec();
 		}
@@ -430,8 +430,8 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 			merchantId,
 			description: `Acquirers of "${merchant.name}" updated (${after.length} entr${after.length === 1 ? 'y' : 'ies'})`,
 			changes: {
-				before: { allowPayin: allowPayinBefore, acquirers: before },
-				after: { allowPayin: allowPayinAfter, acquirers: after },
+				before: { paymentsEnabled: enabledBefore, acquirers: before },
+				after: { paymentsEnabled: enabledAfter, acquirers: after },
 			},
 			metadata: {
 				saved: writes.map((plan) => plan.entry.gatewayCode),

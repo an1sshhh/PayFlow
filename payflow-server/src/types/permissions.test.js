@@ -19,7 +19,6 @@ describe('getPermissionsForRole', () => {
 				'Payments/Test Payment',
 				'Webhooks/Endpoints',
 				'Webhooks/Deliveries',
-				'Ledger/Balances',
 				'Ledger/Transactions',
 				'Settings/Merchant Profile',
 				'Settings/Payment Configuration',
@@ -39,28 +38,26 @@ describe('getPermissionsForRole', () => {
 		);
 	});
 
-	it('keeps an admin out of gateway and reconciliation writes', () => {
+	it('keeps an admin out of gateway and report writes', () => {
 		const admin = getPermissionsForRole(Roles.ADMIN);
 		const gateways = admin.find((entry) => label(entry) === 'Gateways/Gateways');
 		expect(gateways.canView).toBe(true);
 		expect(gateways.canWrite).toBe(false);
-		const reconciliation = admin.filter((entry) => entry.parentLabel === 'Reconciliation');
-		expect(reconciliation.length).toBeGreaterThan(0);
-		expect(reconciliation.every((entry) => entry.canView && !entry.canWrite)).toBe(true);
+		const reports = admin.filter((entry) => entry.parentLabel === 'Reports');
+		expect(reports.map(label)).toEqual(['Reports/Settlements', 'Reports/Profit and Loss']);
+		expect(reports.every((entry) => entry.canView && !entry.canWrite)).toBe(true);
 	});
 
-	it('lets a super admin write gateways and reconciliation', () => {
+	it('lets a super admin write gateways and reports', () => {
 		const writes = writeOf(Roles.SUPER_ADMIN);
 		expect(writes).toEqual(
-			expect.arrayContaining(['Gateways/Gateways', 'Reconciliation/Settlements', 'Reconciliation/Reports'])
+			expect.arrayContaining(['Gateways/Gateways', 'Reports/Settlements', 'Reports/Profit and Loss'])
 		);
 	});
 
 	it('gives staff the staff pages and no API Keys page for anyone', () => {
 		for (const role of [Roles.SUPER_ADMIN, Roles.ADMIN]) {
-			expect(viewOf(role)).toEqual(
-				expect.arrayContaining(['Admin/Merchants', 'Admin/Activity Log', 'Settings/Users'])
-			);
+			expect(viewOf(role)).toEqual(expect.arrayContaining(['Admin/Merchants', 'Admin/Activity Log', 'Settings/Users']));
 		}
 		for (const role of Object.values(Roles)) expect(viewOf(role)).not.toContain('Settings/API Keys');
 		expect(viewOf(Roles.MERCHANT)).not.toContain('Settings/Users');
@@ -73,10 +70,7 @@ describe('getPermissionsForRole', () => {
 		expect(ported.length).toBeGreaterThan(0);
 		for (const role of [Roles.SUPER_ADMIN, Roles.ADMIN]) {
 			expect(viewOf(role)).toEqual(
-				expect.arrayContaining([
-					'Status Codes/Status Codes List',
-					'Configurations/Email Alert Configuration',
-				])
+				expect.arrayContaining(['Status Codes/Status Codes List', 'Configurations/Email Alert Configuration'])
 			);
 		}
 		expect(viewOf(Roles.MERCHANT)).not.toContain('Status Codes/Status Codes List');

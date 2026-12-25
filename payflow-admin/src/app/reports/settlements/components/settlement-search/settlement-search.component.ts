@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 
 import { SelectOption } from '../../../../shared/models/common.model';
 import { Settlement } from '../../../../shared/models/settlement.model';
-import { NewsettlementComponent } from '../../../../settlements/components/newsettlement/newsettlement.component';
-import { NewSettlementPrefill } from '../../../../settlements/settlements.service';
+import { NewsettlementComponent } from '../newsettlement/newsettlement.component';
+import { NewSettlementPrefill } from '../../settlements.service';
 
 /**
  * Body of 'Search Settlements' (New Settlement): From / To date, acquirer and currency, Search,

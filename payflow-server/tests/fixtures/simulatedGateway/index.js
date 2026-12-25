@@ -3,7 +3,7 @@
  *
  * PayFlow ships exactly one real acquirer (Razorpay, src/modules/payment/gateways/razorpay). Tests
  * that need SEVERAL gateways - routing strategies, fallback, the circuit breaker, health checks,
- * concurrency, reconciliation and settlement fixtures - register these simulated ones explicitly:
+ * concurrency and settlement fixtures - register these simulated ones explicitly:
  *
  *   const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
  *   beforeAll(() => registerSimulatedGateways());

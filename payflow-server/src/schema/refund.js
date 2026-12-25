@@ -1,18 +1,8 @@
-const {
-	Joi,
-	runValidation,
-	amount,
-	csvList,
-	id,
-	isRegisteredGatewayCode,
-	metadata,
-	paginationQuery,
-	simulateHint,
-} = require('./common.js');
+const { Joi, runValidation, amount, csvList, id, metadata, paginationQuery, simulateHint } = require('./common.js');
 const { RefundStatus } = require('../types/refundStatus.js');
 
 /**
- * Joi validators of the refund module (docs/CONTRACT.md 13.8, 13.9 and 13.15).
+ * Joi validators of the refund module (docs/CONTRACT.md 13.8 and 13.15).
  * Every function returns `{ success, message, data }` (see runValidation in common.js).
  */
 
@@ -26,16 +16,8 @@ const createRefundSchema = Joi.object({
 
 const refundIdParamSchema = Joi.object({ refundId: id('refund').required() });
 
-/** Panel list filters (docs/CONTRACT.md 13.9). */
-const listRefundsSchema = Joi.object({
-	...paginationQuery,
-	status: csvList(Object.values(RefundStatus)),
-	paymentId: id('payment'),
-	gatewayCode: csvList(isRegisteredGatewayCode),
-});
-
 /** Merchant API list filters (docs/CONTRACT.md 13.15). */
-const listApiRefundsSchema = Joi.object({
+const listRefundsSchema = Joi.object({
 	page: paginationQuery.page,
 	limit: paginationQuery.limit,
 	sort: paginationQuery.sort,
@@ -58,6 +40,5 @@ function checkDateRange(result) {
 const validateCreateRefund = (body) => runValidation(createRefundSchema, body);
 const validateRefundIdParam = (params) => runValidation(refundIdParamSchema, params, { query: true });
 const validateListRefunds = (query) => checkDateRange(runValidation(listRefundsSchema, query, { query: true }));
-const validateApiListRefunds = (query) => checkDateRange(runValidation(listApiRefundsSchema, query, { query: true }));
 
-module.exports = { validateCreateRefund, validateRefundIdParam, validateListRefunds, validateApiListRefunds };
+module.exports = { validateCreateRefund, validateRefundIdParam, validateListRefunds };

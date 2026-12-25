@@ -20,6 +20,8 @@ npx ng test --watch=false   # Vitest
 - All HTTP goes through `ApiService` (`shared/services/api.service.ts`); never inject
   `HttpClient` in a feature. Endpoints are relative to `/core`:
   `this.api.get<Payment[]>('payments', query)`.
+- Never keep or show a secret by default: the merchant secret stays masked and is fetched with
+  `MerchantService.revealSecret()` only when the user presses the eye button.
 - Business logic (query and body building, mapping API records to rows, charts and timelines,
   polling) lives in the feature's service. Components hold state and react to events.
 - Every API call shows a loading state (`pf-table [loading]`, `pf-button [loading]`,
@@ -35,7 +37,7 @@ npx ng test --watch=false   # Vitest
 | A feature page | `src/app/<feature>/<feature>.component.ts|html|scss` |
 | Its API calls and mapping | `src/app/<feature>/<feature>.service.ts` |
 | Its sub-routes | `src/app/<feature>/<feature>.routes.ts` exporting `export const FEATURE_ROUTES: Routes` |
-| Drawers, tabs, sub-views | `src/app/<feature>/<sub-component>/` |
+| Dialogs, tabs, sub-views | `src/app/<feature>/<sub-component>/` |
 | Auth pages / dashboard | `src/app/modules/auth/`, `src/app/modules/dashboard/` |
 | Route registration | `src/app/app.routes.ts`: lazy `loadComponent` / `loadChildren` under the layout route with `canActivate: [AuthGuard, adminPermissionGuard]` and `data: { permission: PAGE_PERMISSIONS.<key> }` |
 | Page permissions | `src/app/app.permissions.ts` (`{ parentLabel, childLabel }`, matched against the permissions returned at login) |

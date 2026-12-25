@@ -6,7 +6,7 @@ paths:
       tags: [Merchants]
       summary: The merchant's monitoring rules (staff)
       description: |
-        Velocity & Monitoring, Pay-In: IP whitelist, blocked emails, phones, UPI IDs and email
+        Velocity & Monitoring: IP whitelist, blocked emails, phones, UPI IDs and email
         domains, allowed currencies. Nothing saved yet: every list empty, `updatedAt: null`.
         Payment creation enforces them before routing: a payment that breaks one is created
         `FAILED` with `failure.code` `RISK_RULE_BLOCKED` (`failure.details.rule`), without any

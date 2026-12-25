@@ -12,7 +12,6 @@ const {
 	asUser,
 } = require('../../../tests/helpers');
 const { withTransaction, isTransientTransactionError } = require('../../database/index.js');
-const GatewayTransaction = require('../../database/models/gatewayTransaction.js');
 const LedgerAccount = require('../../database/models/ledgerAccount.js');
 const LedgerTransaction = require('../../database/models/ledgerTransaction.js');
 const Payment = require('../../database/models/payment.js');
@@ -709,105 +708,9 @@ describe('ledger', () => {
 		});
 
 		it('requires authentication', async () => {
-			const res = await api().get('/core/ledger/accounts');
+			const res = await api().get('/core/ledger/transactions');
 			expect(res.status).toBe(401);
 			expect(res.body).toMatchObject({ status: false, error: { code: 'UNAUTHENTICATED' } });
-		});
-
-		it('lists only the merchant payable account to a merchant user and everything to an admin', async () => {
-			const own = await asUser(team.user2).get('/core/ledger/accounts');
-			expect(own.status).toBe(200);
-			expect(own.body.pagination).toMatchObject({ currentPage: 1, totalItems: 1 });
-			expect(own.body.data).toEqual([
-				expect.objectContaining({
-					id: expect.stringMatching(/^acc_/),
-					code: `merchant_payable:${team.merchant._id}:INR`,
-					kind: 'MERCHANT_PAYABLE',
-					balance: 488750,
-				}),
-			]);
-			expect(own.body.data[0]._id).toBeUndefined();
-
-			const all = await asUser(admin).get('/core/ledger/accounts');
-			expect(all.body.pagination.totalItems).toBe(5);
-			expect(all.body.data.map((account) => account.code)).toEqual(
-				[...all.body.data.map((account) => account.code)].sort()
-			);
-
-			const scopedAdmin = await asUser(admin, { merchantId: other.merchant._id }).get('/core/ledger/accounts');
-			expect(scopedAdmin.body.data.map((account) => account.ownerId)).toEqual([other.merchant._id]);
-
-			const platformOnly = await asUser(team.user).get('/core/ledger/accounts?ownerType=PLATFORM');
-			expect(platformOnly.body.data).toEqual([]);
-		});
-
-		it('filters and sorts the account list', async () => {
-			const byKind = await asUser(admin).get('/core/ledger/accounts?kind=MERCHANT_PAYABLE&sort=-balance');
-			expect(byKind.body.data.map((account) => account.balance)).toEqual([488750, 195500]);
-
-			const paged = await asUser(admin).get('/core/ledger/accounts?limit=2&page=2');
-			expect(paged.body.data).toHaveLength(2);
-			expect(paged.body.pagination).toEqual({ currentPage: 2, limit: 2, totalPages: 3, totalItems: 5 });
-
-			const badSort = await asUser(admin).get('/core/ledger/accounts?sort=name');
-			expect(badSort.status).toBe(400);
-			expect(badSort.body.error).toMatchObject({ code: 'VALIDATION_ERROR' });
-
-			const badKind = await asUser(admin).get('/core/ledger/accounts?kind=CASH');
-			expect(badKind.status).toBe(400);
-			expect(badKind.body.error.code).toBe('VALIDATION_ERROR');
-		});
-
-		it('returns an account and its statement, and hides other merchants accounts', async () => {
-			const account = await LedgerAccount.findOne({ code: `merchant_payable:${team.merchant._id}:INR` }).lean();
-			const foreign = await LedgerAccount.findOne({ code: `merchant_payable:${other.merchant._id}:INR` }).lean();
-			const platform = await LedgerAccount.findOne({ code: 'platform_revenue:INR' }).lean();
-
-			const detail = await asUser(team.user2).get(`/core/ledger/accounts/${account._id}`);
-			expect(detail.status).toBe(200);
-			expect(detail.body.data).toMatchObject({ id: account._id, balance: 488750, entryCount: 2 });
-
-			const entries = await asUser(team.user2).get(`/core/ledger/accounts/${account._id}/entries`);
-			expect(entries.status).toBe(200);
-			expect(entries.body.pagination.totalItems).toBe(2);
-			expect(entries.body.data.map((entry) => [entry.type, entry.direction, entry.amount]).sort()).toEqual(
-				[
-					['PAYMENT_CAPTURE', 'CREDIT', 500000],
-					['PAYMENT_FEE', 'DEBIT', 11250],
-				].sort()
-			);
-			expect(entries.body.data[0]).toEqual({
-				transactionId: expect.stringMatching(/^ltx_/),
-				type: expect.any(String),
-				direction: expect.any(String),
-				amount: expect.any(Number),
-				currency: 'INR',
-				description: expect.any(String),
-				paymentId: mine.paymentId,
-				refundId: null,
-				settlementId: null,
-				postedAt: expect.any(String),
-			});
-
-			const future = new Date(Date.now() + 3600_000).toISOString();
-			const none = await asUser(team.user2).get(`/core/ledger/accounts/${account._id}/entries?from=${future}`);
-			expect(none.body.data).toEqual([]);
-			expect(none.body.pagination.totalItems).toBe(0);
-
-			for (const hidden of [foreign, platform]) {
-				const res = await asUser(team.user2).get(`/core/ledger/accounts/${hidden._id}`);
-				expect(res.status).toBe(404);
-				expect(res.body.error).toMatchObject({ code: 'NOT_FOUND', details: { resource: 'LedgerAccount' } });
-				const statement = await asUser(team.user2).get(`/core/ledger/accounts/${hidden._id}/entries`);
-				expect(statement.status).toBe(404);
-			}
-
-			const adminView = await asUser(admin).get(`/core/ledger/accounts/${platform._id}/entries`);
-			expect(adminView.status).toBe(200);
-			expect(adminView.body.pagination.totalItems).toBe(2);
-
-			const malformed = await asUser(admin).get('/core/ledger/accounts/not-an-id');
-			expect(malformed.status).toBe(400);
 		});
 
 		it('lists ledger transactions scoped to the merchant, with filters', async () => {
@@ -843,98 +746,33 @@ describe('ledger', () => {
 			expect(crossMerchant.status).toBe(403);
 		});
 
-		it('returns one transaction, and 404 for another merchant or a platform-only one', async () => {
-			const ownTxn = await LedgerTransaction.findOne({ paymentId: mine.paymentId, type: 'PAYMENT_FEE' }).lean();
-			const foreignTxn = await LedgerTransaction.findOne({ paymentId: theirs.paymentId }).lean();
-			const settlementTxn = await LedgerTransaction.findOne({ type: 'GATEWAY_SETTLEMENT' }).lean();
-
-			const res = await asUser(team.user2).get(`/core/ledger/transactions/${ownTxn._id}`);
-			expect(res.status).toBe(200);
-			expect(res.body.data).toMatchObject({
-				id: ownTxn._id,
-				type: 'PAYMENT_FEE',
-				idempotencyKey: `payment_fee:${mine.paymentId}`,
-				totalAmount: 11250,
-				lines: [
-					{ direction: 'DEBIT', amount: 11250 },
-					{ direction: 'CREDIT', amount: 10000 },
-					{ direction: 'CREDIT', amount: 1250 },
-				],
-			});
-
-			for (const hidden of [foreignTxn, settlementTxn]) {
-				const denied = await asUser(team.user2).get(`/core/ledger/transactions/${hidden._id}`);
-				expect(denied.status).toBe(404);
-				expect(denied.body.error).toMatchObject({ code: 'NOT_FOUND', details: { resource: 'LedgerTransaction' } });
+		it('no longer serves the account, balance and trial balance pages', async () => {
+			for (const path of ['accounts', 'balance', 'trial-balance', `transactions/${newId('ledgerTransaction')}`]) {
+				const res = await asUser(admin).get(`/core/ledger/${path}`);
+				expect({ path, code: res.body.error?.code }).toEqual({ path, code: 'ROUTE_NOT_FOUND' });
 			}
-			expect((await asUser(admin).get(`/core/ledger/transactions/${settlementTxn._id}`)).status).toBe(200);
-			expect((await asUser(admin).get(`/core/ledger/transactions/${newId('ledgerTransaction')}`)).status).toBe(404);
 		});
+	});
 
-		it('reports the merchant balance with its available and pending parts', async () => {
-			// The gateway still holds the money of this capture: everything is pending.
-			await GatewayTransaction.create({
-				gatewayCode: GATEWAY,
-				kind: 'PAYMENT',
-				gatewayRef: 'simb_balance00000000001',
-				paymentId: mine.paymentId,
-				merchantId: team.merchant._id,
-				currency: 'INR',
-				amount: 500000,
-				amountCaptured: 500000,
-				fee: 10000,
-				status: 'CAPTURED',
-				capturedAt: new Date(),
-			});
-			await Payment.create({
-				_id: mine.paymentId,
-				merchantId: team.merchant._id,
-				amount: 500000,
-				amountCaptured: 500000,
-				status: 'CAPTURED',
-				method: 'card',
-				fees: { gatewayFee: 10000, platformFee: 1250, totalFee: 11250 },
-				createdBy: { type: 'system', id: 'test' },
-			});
-
-			const pending = await asUser(team.user).get('/core/ledger/balance');
-			expect(pending.status).toBe(200);
-			expect(pending.body.data).toMatchObject({
-				merchantId: team.merchant._id,
-				currency: 'INR',
-				balance: 488750,
-				totalCredits: 500000,
-				totalDebits: 11250,
-				pendingBalance: 488750,
-				availableBalance: 0,
-			});
-
-			await GatewayTransaction.updateOne(
-				{ paymentId: mine.paymentId },
-				{ $set: { settlementId: 'stl_done', settledAt: new Date() } }
+	describe('getTrialBalance', () => {
+		it('lists every account of a currency and nets to zero', async () => {
+			await service.postCapture(captureInput(team.merchant._id));
+			await service.postCapture(
+				captureInput(other.merchant._id, { amount: 200000, gatewayFee: 4000, platformFee: 500 })
 			);
-			const available = await asUser(team.user).get('/core/ledger/balance?currency=INR');
-			expect(available.body.data).toMatchObject({ balance: 488750, pendingBalance: 0, availableBalance: 488750 });
+			await service.postSettlement({
+				settlementId: newId('settlement'),
+				gatewayCode: GATEWAY,
+				currency: 'INR',
+				netAmount: 100000,
+			});
 
-			const unscoped = await asUser(admin).get('/core/ledger/balance');
-			expect(unscoped.status).toBe(400);
-			expect(unscoped.body.error.code).toBe('MERCHANT_REQUIRED');
-
-			const scoped = await asUser(admin, { merchantId: other.merchant._id }).get('/core/ledger/balance');
-			expect(scoped.body.data).toMatchObject({ merchantId: other.merchant._id, balance: 195500 });
-
-			const usd = await asUser(team.user).get('/core/ledger/balance?currency=usd');
-			expect(usd.body.data).toMatchObject({ currency: 'USD', balance: 0, accountId: null });
-		});
-
-		it('serves a trial balance that nets to zero to admins only', async () => {
-			const res = await asUser(admin).get('/core/ledger/trial-balance');
-			expect(res.status).toBe(200);
-			expect(res.body.data).toMatchObject({ currency: 'INR', balanced: true });
-			expect(res.body.data.totalDebits).toBe(res.body.data.totalCredits);
-			expect(res.body.data.totalDebits).toBe(500000 + 11250 + 200000 + 4500 + 100000);
-			expect(res.body.data.accounts).toHaveLength(5);
-			expect(res.body.data.accounts[0]).toEqual({
+			const { data } = await service.getTrialBalance({ currency: 'INR' });
+			expect(data).toMatchObject({ currency: 'INR', balanced: true });
+			expect(data.totalDebits).toBe(data.totalCredits);
+			expect(data.totalDebits).toBe(500000 + 11250 + 200000 + 4500 + 100000);
+			expect(data.accounts).toHaveLength(5);
+			expect(data.accounts[0]).toEqual({
 				id: expect.stringMatching(/^acc_/),
 				code: `gateway_receivable:${GATEWAY}:INR`,
 				kind: 'GATEWAY_RECEIVABLE',
@@ -945,20 +783,13 @@ describe('ledger', () => {
 				balance: 586000,
 			});
 
-			const empty = await asUser(admin).get('/core/ledger/trial-balance?currency=AED');
-			expect(empty.body.data).toEqual({
+			expect((await service.getTrialBalance({ currency: 'AED' })).data).toEqual({
 				currency: 'AED',
 				totalDebits: 0,
 				totalCredits: 0,
 				balanced: true,
 				accounts: [],
 			});
-
-			for (const user of [team.user, team.user2, team.user2]) {
-				const denied = await asUser(user).get('/core/ledger/trial-balance');
-				expect(denied.status).toBe(403);
-				expect(denied.body.error.code).toBe('FORBIDDEN');
-			}
 		});
 	});
 });

@@ -7,20 +7,13 @@
  *  - simultaneous captures of one authorization capture it once
  */
 const { registerSimulatedGateways } = require('./fixtures/simulatedGateway');
-const {
-	asMerchant,
-	asUser,
-	clearTestDb,
-	createAdmin,
-	createGateways,
-	createMerchantWithTeam,
-	useTestDb,
-} = require('./helpers');
+const { asMerchantStored, clearTestDb, createGateways, createMerchantWithTeam, useTestDb } = require('./helpers');
 const GatewayTransaction = require('../src/database/models/gatewayTransaction.js');
 const LedgerTransaction = require('../src/database/models/ledgerTransaction.js');
 const Payment = require('../src/database/models/payment.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
 const Refund = require('../src/database/models/refund.js');
+const ledgerService = require('../src/modules/ledger/service.js');
 
 const CARD = { method: 'card', methodDetails: { cardNetwork: 'mastercard', cardLast4: '5100' } };
 
@@ -34,7 +27,7 @@ describe('concurrency across modules', () => {
 		await clearTestDb();
 		await createGateways();
 		team = await createMerchantWithTeam();
-		client = asMerchant(team.merchant._id, team.apiKeySecret);
+		client = asMerchantStored(team.merchant._id, team.apiKeySecret);
 	});
 
 	/** A captured payment made through the API (gateway row + ledger posting exist). */
@@ -42,7 +35,7 @@ describe('concurrency across modules', () => {
 		const res = await client
 			.post('/api/v1/payments')
 			.send({ amount, ...CARD, simulate: { outcome: 'SUCCESS' }, routing: { preferredGateway: 'sim_bravo' } });
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data.status).toBe('CAPTURED');
 		return res.body.data;
 	}
@@ -53,7 +46,7 @@ describe('concurrency across modules', () => {
 			Array.from({ length: 20 }, () => client.post('/api/v1/payments').set('Idempotency-Key', 'race-key-1').send(body))
 		);
 
-		const created = responses.filter((res) => res.status === 201);
+		const created = responses.filter((res) => res.status === 200);
 		const inProgress = responses.filter((res) => res.status === 409);
 		expect(created.length + inProgress.length).toBe(20);
 		expect(created.length).toBeGreaterThanOrEqual(1);
@@ -69,7 +62,7 @@ describe('concurrency across modules', () => {
 
 		// Once the first request has finished, a retry is a replay of the stored answer.
 		const retry = await client.post('/api/v1/payments').set('Idempotency-Key', 'race-key-1').send(body);
-		expect(retry.status).toBe(201);
+		expect(retry.status).toBe(200);
 		expect(retry.headers['idempotent-replayed']).toBe('true');
 		expect(retry.body.data.id).toBe(paymentId);
 	});
@@ -86,8 +79,8 @@ describe('concurrency across modules', () => {
 			)
 		);
 
-		const processed = responses.filter((res) => res.status === 201 && res.body.data.status === 'PROCESSED');
-		const refused = responses.filter((res) => res.status !== 201);
+		const processed = responses.filter((res) => res.status === 200 && res.body.data.status === 'PROCESSED');
+		const refused = responses.filter((res) => res.status !== 200);
 		expect(processed.length + refused.length).toBe(8);
 		expect(processed.length).toBeLessThanOrEqual(5);
 		for (const res of refused) {
@@ -114,9 +107,8 @@ describe('concurrency across modules', () => {
 		const ledgerRefunds = await LedgerTransaction.find({ paymentId: payment.id, type: 'REFUND' }).lean();
 		expect(ledgerRefunds.reduce((sum, txn) => sum + txn.totalAmount, 0)).toBe(refundedTotal);
 
-		const admin = await createAdmin();
-		const trial = await asUser(admin).get('/core/ledger/trial-balance');
-		expect(trial.body.data.balanced).toBe(true);
+		const integrity = await ledgerService.verifyBalances({});
+		expect(integrity.data).toMatchObject({ consistent: true, balanced: true });
 	});
 
 	it('concurrent refunds without an amount refund the payment exactly once in full', async () => {
@@ -128,7 +120,7 @@ describe('concurrency across modules', () => {
 			)
 		);
 
-		const processed = responses.filter((res) => res.status === 201 && res.body.data.status === 'PROCESSED');
+		const processed = responses.filter((res) => res.status === 200 && res.body.data.status === 'PROCESSED');
 		expect(processed).toHaveLength(1);
 		expect(processed[0].body.data.amount).toBe(300000);
 		const stored = await Payment.findById(payment.id).lean();

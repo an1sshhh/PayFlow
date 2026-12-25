@@ -1,6 +1,9 @@
 const request = require('supertest');
 
+const Payment = require('../../src/database/models/payment.js');
+const Refund = require('../../src/database/models/refund.js');
 const { signAccessToken } = require('../../src/shared/utils/jwt.js');
+const { toPublic } = require('../../src/shared/utils/serialize.js');
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'];
 
@@ -56,9 +59,47 @@ function asMerchant(merchantId, secret, options = {}) {
 	return withHeaders({ 'X-Merchant-Id': merchantId, 'X-Merchant-Secret': secret, ...(options.headers || {}) });
 }
 
+/**
+ * asMerchant() for tests of the stored result. Create payment, get payment and create refund
+ * answer with VePay's flat bodies; here `res.body` of those three is replaced by
+ * `{ status, message, data: <the stored Payment / Refund>, error: null }` and the real body is in
+ * `res.wire`. The HTTP status is untouched. Tests of the wire format use asMerchant().
+ */
+function asMerchantStored(merchantId, secret, options) {
+	const client = asMerchant(merchantId, secret, options);
+	const wrapped = {};
+	for (const method of METHODS) {
+		wrapped[method] = (url) => {
+			const pending = client[method](url);
+			const originalThen = pending.then.bind(pending);
+			pending.then = (resolve, reject) => originalThen(withStoredResource).then(resolve, reject);
+			return pending;
+		};
+	}
+	return wrapped;
+}
+
+async function withStoredResource(res) {
+	const wire = res.body;
+	let stored = null;
+	if (wire?.txn_detail) stored = await Refund.findById(wire.id).lean();
+	else if (wire?.transaction_id ?? wire?.transactionId) {
+		stored = await Payment.findById(wire.transaction_id ?? wire.transactionId).lean();
+	}
+	if (!stored) return res;
+	res.wire = wire;
+	res.body = {
+		status: true,
+		message: wire.message,
+		data: JSON.parse(JSON.stringify(toPublic(stored))),
+		error: null,
+	};
+	return res;
+}
+
 /** @returns {string} `Bearer <access token>` for the user */
 function bearer(user) {
 	return `Bearer ${signAccessToken(user)}`;
 }
 
-module.exports = { api, asUser, asMerchant, bearer, getApp };
+module.exports = { api, asUser, asMerchant, asMerchantStored, bearer, getApp };

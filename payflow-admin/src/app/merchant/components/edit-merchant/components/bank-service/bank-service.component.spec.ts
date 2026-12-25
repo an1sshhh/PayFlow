@@ -27,7 +27,7 @@ const MERCHANT: Merchant = {
   status: 'ACTIVE',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
-  settings: { allowPayin: true } as MerchantSettings,
+  settings: { paymentsEnabled: true } as MerchantSettings,
 };
 const BANKS: PaymentMethodOption[] = [{ code: 'BANK_A', name: 'Bank A', popular: true }];
 const WALLETS: PaymentMethodOption[] = [{ code: 'WALLET_A', name: 'Wallet A' }];

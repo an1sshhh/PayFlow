@@ -5,7 +5,7 @@
 }
 
 // Stack in the bottom-right corner (full width minus the page padding on mobile), above
-// modals and drawers. Only the toasts themselves take clicks.
+// modals. Only the toasts themselves take clicks.
 .pf-snackbar {
   position: fixed;
   right: var(--spacing-lg);

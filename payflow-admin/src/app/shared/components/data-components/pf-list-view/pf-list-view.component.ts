@@ -28,7 +28,7 @@ export interface PfListItem {
 }
 
 /**
- * Label / value grid for detail pages and drawers.
+ * Label / value grid for detail pages and modals.
  *
  *   <pf-list-view [columns]="2" [items]="[
  *     { label: 'Payment id', value: payment.id, type: 'code', copyable: true },

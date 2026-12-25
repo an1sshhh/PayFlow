@@ -1,4 +1,4 @@
-/** Payments, attempts, timeline events and refunds (CONTRACT 8, 13.8, 13.9, 13.15, 14). */
+/** Payments, attempts, timeline events and refunds (CONTRACT 8, 13.8, 13.15, 14). */
 import {
   ActorRef,
   CaptureMode,
@@ -48,7 +48,6 @@ export const PAYMENT_STATUSES: readonly PaymentStatus[] = [
   'PARTIALLY_REFUNDED',
   'REFUNDED',
 ];
-export const REFUND_STATUSES: readonly RefundStatus[] = ['PENDING', 'PROCESSED', 'FAILED'];
 /** A refund can be created while the payment is in one of these statuses. */
 export const REFUNDABLE_PAYMENT_STATUSES: readonly PaymentStatus[] = [
   'CAPTURED',
@@ -326,11 +325,6 @@ export interface PaymentDetail extends Payment {
   refunds: Refund[];
 }
 
-/** `GET /refunds/:id` */
-export interface RefundDetail extends Refund {
-  payment: Payment;
-}
-
 export interface CreatePaymentRoutingInput {
   preferredGateway?: string;
   excludeGateways?: string[];
@@ -391,15 +385,4 @@ export interface PaymentListQuery {
   orderId?: string;
   /** Exact payment id, order id or gateway reference, or part of the customer email. */
   q?: string;
-}
-
-export interface RefundListQuery {
-  page?: number;
-  limit?: number;
-  sort?: string;
-  from?: string;
-  to?: string;
-  status?: RefundStatus[];
-  paymentId?: string;
-  gatewayCode?: string;
 }

@@ -38,7 +38,7 @@ const acquirerEntrySchema = Joi.object({
 });
 
 const replaceAcquirersSchema = Joi.object({
-	allowPayin: Joi.boolean().strict(),
+	paymentsEnabled: Joi.boolean().strict(),
 	acquirers: Joi.array().items(acquirerEntrySchema).max(MAX_ACQUIRERS).required(),
 });
 

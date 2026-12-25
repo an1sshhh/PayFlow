@@ -97,15 +97,15 @@ input{width:100%;accent-color:#1a5fbe}label{display:block;margin:18px 0 6px;font
 <p class="muted">“Own” means the business attached to the login. “View” allows inspection only. A dash means no access. A permitted action still depends on the payment status and account settings.</p>
 <div class="grid two"><article class="box"><h3>How access works</h3><p>Staff sign in with an email and password and can switch merchants. Check the selected business before creating a payment or changing settings. A merchant login stays within one business, even with a direct link to another business’s record.</p></article><article class="box"><h3>Who controls accounts?</h3><p>Staff create accounts. There is no public sign-up. Only a Super Admin can change staff accounts, and at least one active Super Admin must remain. Disabling a user blocks that login. Suspending a merchant affects the business and its access.</p></article></div></section>
 <section id="setup"><span class="kicker">03 / Getting started</span><h2>From a new merchant to a test sale</h2>
-<ol class="steps"><li><strong>Create the business</strong>Staff open Merchant Management → Merchant List. Enter the business and first user details. Save the merchant ID and one-time secret securely.</li>
-<li><strong>Connect an account</strong>In Acquirers, add the merchant’s Razorpay test account. Save and verify its credentials, set priority, activate it and enable Pay-in.</li>
+<ol class="steps"><li><strong>Create the business</strong>Staff open Merchant Management → Merchant List. Enter the business and first user details. The merchant ID and secret are then on the merchant’s Basic tab.</li>
+<li><strong>Connect an account</strong>In Acquirers, add the merchant’s Razorpay test account. Save and verify its credentials, set priority, activate it and keep Accept payments on.</li>
 <li><strong>Set up updates</strong>PayFlow checks Razorpay for payment and refund status. Add the store’s own notification address in Webhooks and test delivery.</li>
-<li><strong>Test end to end</strong>Choose that merchant, create a small INR test payment, finish hosted checkout and check Transactions, Ledger and webhook delivery history.</li></ol>
-<p class="hint"><strong>Keep three identities separate.</strong> A person signs in with a password. The store identifies itself to PayFlow with its merchant ID and secret. PayFlow uses that merchant’s provider credentials to reach Razorpay. Replacing the merchant secret requires updating the store too.</p>
+<li><strong>Test end to end</strong>Choose that merchant, create a small INR test payment, finish hosted checkout and check Transactions, its ledger entries and webhook delivery history.</li></ol>
+<p class="hint"><strong>Keep three identities separate.</strong> A person signs in with a password. The store identifies itself to PayFlow with its merchant ID and secret. PayFlow uses that merchant’s provider credentials to reach Razorpay. The merchant secret stays the same for the life of the merchant.</p>
 <h3>Inside the merchant editor</h3>
-<details open><summary>Basic <span class="tag partial">Partly connected</span></summary><p>Review the merchant ID, business profile, contact, default currency and credentials. Staff can regenerate the secret and manage users. Extra profile fields and logo uploads depend on services that are still incomplete.</p></details>
+<details open><summary>Basic <span class="tag partial">Partly connected</span></summary><p>Review the merchant ID, business profile, contact, default currency and credentials. The secret is hidden until staff select the eye icon, and each view is logged. For an older merchant it can be shown after the store’s next request to PayFlow. Extra profile fields and logo uploads depend on services that are still incomplete.</p></details>
 <details><summary>Bank services</summary><p>Choose cards, UPI, net banking and wallets. For banks and wallets, allow all active options or select a list. Checkout offers the overlap between the requested method, merchant choices and provider services. These switches narrow checkout choices separately from routing.</p></details>
-<details><summary>Acquirers</summary><p>An acquirer is the payment provider connected to the business. Each entry holds its priority, verification, active state, checkout time limit and refund permission. The default checkout session lasts 15 minutes. Changes apply to new payments. Switching off Pay-in blocks incoming payments across the merchant’s accounts.</p></details>
+<details><summary>Acquirers</summary><p>An acquirer is the payment provider connected to the business. Each entry holds its priority, verification, active state, checkout time limit and refund permission. The default checkout session lasts 15 minutes. Changes apply to new payments. Switching off Accept payments blocks payments across the merchant’s accounts.</p></details>
 <details><summary>Velocity and monitoring</summary><p>Block selected email addresses, domains, phone numbers or UPI IDs. Restrict currencies and approved network addresses. Set amount thresholds and hard limits per transaction or period. A threshold records a warning. Exceeding a hard limit stops the payment before the provider is contacted.</p></details>
 <details><summary>Smart routing</summary><p>Decide which providers to prefer, require or exclude for matching payments. The merchant’s account priorities supply the usual order. Test the decision in the routing simulator.</p></details>
 <details><summary>Webhooks</summary><p>Choose which events the store should receive and where to send them. Test the address, review delivery attempts and replay failed notifications after correcting a problem.</p></details>
@@ -118,7 +118,7 @@ input{width:100%;accent-color:#1a5fbe}label{display:block;margin:18px 0 6px;font
 <li><strong>Filter providers</strong>Apply the rule and account order. Exclude disabled, unverified, incompatible or unavailable providers. A temporary safety block can pause an unhealthy provider.</li>
 <li><strong>Try the route</strong>Start with the first eligible account. A retryable failure may move to the next eligible option if fallback is on and attempts remain. A firm decline stops the attempt chain.</li></ol>
 <div class="grid two"><div class="box"><h3>Example · ₹1,000 by UPI</h3><p>Suppose the first matching rule prefers Razorpay for INR UPI orders below ₹2,000. The merchant has an active verified account and the amount fits both sets of limits. PayFlow sends the order there. If no rule matches, it follows the merchant’s priority list.</p></div>
-<div class="box"><h3>Why “no eligible provider”?</h3><p>Check Pay-in, active credentials, currency, payment method, amount limits, health and rule exclusions. Requiring one provider removes alternatives. With only Razorpay connected, enabling fallback cannot create a second route.</p></div></div>
+<div class="box"><h3>Why “no eligible provider”?</h3><p>Check the Accept payments switch, active credentials, currency, payment method, amount limits, health and rule exclusions. Requiring one provider removes alternatives. With only Razorpay connected, enabling fallback cannot create a second route.</p></div></div>
 <p class="hint"><strong>Where staff change defaults</strong> · Configurations → Merchant Configuration covers the business profile, automatic fallback, maximum attempts, currency, capture mode, payment limits and platform pricing. Acquirer Configuration covers provider services, bank and wallet mappings, fees, limits and status translations.</p>
 </section>
 <section id="money"><span class="kicker">05 / Follow the money</span><h2>One sale, two different balances</h2>
@@ -142,31 +142,31 @@ input{width:100%;accent-color:#1a5fbe}label{display:block;margin:18px 0 6px;font
 <p id="explain" class="muted"></p></div></div>
 <div class="grid">
 <article class="box"><h3>Ledger · Record</h3><p>Every financial entry has equal amounts on both sides. A capture records the amount due from the provider and the amount owed to the merchant. Fees and processed refunds reduce the appropriate balances. Each currency has separate accounts.</p></article>
-<article class="box"><h3>Settlement · Group</h3><p>A Super Admin selects a provider, currency and cut-off. PayFlow groups previously unsettled captures and processed refunds and records the provider net once. This is an on-demand accounting step.</p></article>
-<article class="box"><h3>Reconciliation · Compare</h3><p>PayFlow compares provider records with its payments, refunds and ledger. A missing payment, amount difference or conflicting status becomes a discrepancy to investigate. Staff can inspect reports. A Super Admin can run checks and update discrepancies.</p></article>
+<article class="box"><h3>Settlement · Group</h3><p>In Reports → Settlements, a Super Admin selects a provider, currency and cut-off. PayFlow groups previously unsettled captures and processed refunds and records the provider net once. This is an on-demand accounting step.</p></article>
+<article class="box"><h3>Provider records · Refresh</h3><p>Every hour PayFlow reads recent payments and refunds from the provider and updates its copy of the provider’s records. Settlements are built from those records, so fees and refunds the provider reports later are included.</p></article>
 </div></section>
 <section id="operations"><span class="kicker">06 / Day-to-day support</span><h2>What should I do if…?</h2>
-<details open><summary>The customer was debited, but the order is pending</summary><p>Find the order in Payments → Transactions. Check the payment timeline, attempts and provider reference. Sync the status and compare it with Razorpay. Avoid asking for a second payment while the first is uncertain. Only a verified capture confirms collection. Escalate conflicting records for reconciliation.</p></details>
+<details open><summary>The customer was debited, but the order is pending</summary><p>Find the order in Payments → Transactions. Check the payment timeline, attempts and provider reference. Sync the status and compare it with Razorpay. Avoid asking for a second payment while the first is uncertain. Only a verified capture confirms collection. Escalate conflicting records to platform staff.</p></details>
 <details><summary>The checkout expired or the payment is stuck</summary><p>Check the session time and the latest provider status. Background checks can resolve a delayed answer. Staff can close a pending payment or a sufficiently old created payment as Failed or Cancelled with a note. They cannot mark it Captured by hand. If the provider later captures a closed payment, PayFlow attempts a full reversal. Verify the reversal outcome.</p></details>
 <details><summary>The store missed a successful payment</summary><p>PayFlow checks Razorpay and sends an unsigned webhook to the store. Verify the payment through the API before fulfilling the order. Check the event subscription, destination address and delivery attempts. PayFlow retries failed deliveries. After fixing the destination, replay the event and check that the store fulfils the order only once.</p></details>
 <details><summary>The customer wants to cancel or return an order</summary><p>Before capture, cancel a pending payment or release an authorization. For Razorpay, PayFlow records the cancellation and the provider releases the hold. After capture, start a full or partial refund. A processed refund changes the payment balance. A pending refund reserves the amount, while a failed refund releases that reservation.</p></details>
 <details><summary>A refund is unavailable</summary><p>Check that the payment is captured or partly refunded. Subtract successful and pending refunds from the captured amount. Check the merchant-wide refund permission, the original provider’s refund switch and the merchant’s verified credentials. PayFlow cannot use another merchant’s account to finish the refund.</p></details>
 <details><summary>The bank reports a dispute</summary><p>Staff can open one chargeback case on a captured or partly refunded payment. Record the amount and reason, then resolve it as Won or Lost with a note. Merchants can read their own cases. This tracker does not move money, issue a refund, change the payment status or notify the store automatically.</p></details>
-<details><summary>Two attempts appear for one order</summary><p>Inspect each attempt and the final payment status. A retry or fallback can create several attempts for one payment. PayFlow recognises repeated submissions of the same request. Compare provider references in reconciliation if there are two actual charges. Avoid issuing a refund just because two attempts are listed.</p></details>
+<details><summary>Two attempts appear for one order</summary><p>Inspect each attempt and the final payment status. A retry or fallback can create several attempts for one payment. PayFlow recognises repeated submissions of the same request. Compare the provider references of the attempts if there are two actual charges. Avoid issuing a refund just because two attempts are listed.</p></details>
 </section>
 <section id="directory"><span class="kicker">07 / Panel guide</span><h2>Where to find each function</h2>
 <p>The menu follows the signed-in role. Some staff screens show forms for services that are still being built. A visible menu item alone does not confirm that changes will take effect.</p>
 <div class="grid two">
-<article class="box"><h3>Dashboard → Payin Dashboard</h3><p>Start with payment volume, success rates, refunds and fees. Check the merchant, dates and currency before comparing totals. Use Transactions to investigate individual orders.</p></article>
+<article class="box"><h3>Dashboard</h3><p>Start with payment volume, success rates, refunds and fees. Check the merchant, dates and currency before comparing totals. Use Transactions to investigate individual orders.</p></article>
 <article class="box"><h3>Merchant Management → Merchant List</h3><p>Find a business by merchant ID or name, create or edit it, change its status and open its users. Use the seven editor tabs for merchant-specific setup.</p></article>
-<article class="box"><h3>Payments</h3><p>Transactions includes test payments, order journeys, attempts and available actions. Refunds tracks individual returns. Ledger shows balances and entries. Staff also have Settlements and the menu labelled “Reconcillation” for matching records.</p></article>
-<article class="box"><h3>Reports</h3><p>Review settlement breakdowns and compare merchant fees with provider fees in Profit and Loss. The difference is the platform fee in this view. It does not include every operating expense. Saving profit-sharing allocations is unfinished.</p></article>
+<article class="box"><h3>Payments</h3><p>Transactions includes test payments, order journeys, attempts and available actions. Open a transaction to issue or track its refunds and to see its ledger entries.</p></article>
+<article class="box"><h3>Reports</h3><p>Generate and review settlements, and compare merchant fees with provider fees in Profit and Loss. The difference is the platform fee in this view. It does not include every operating expense. Saving profit-sharing allocations is unfinished.</p></article>
 <article class="box"><h3>Configurations</h3><p>Use Merchant Configuration for payment defaults, Acquirer Configuration for provider setup and performance, Routing Rules and Routing Simulator for provider selection, and Webhook Configuration for store notifications.</p></article>
 <article class="box"><h3>Masters and activity logs</h3><p>Manage staff and merchant users according to role. Review the activity history to see who changed what and when. Payment Methods maintains reference lists for checkout. BIN ranges identify cards from their opening digits. Status Codes and provider mappings help interpret external responses.</p></article>
 <article class="box"><h3>Profile and sign-in</h3><p>Use the personal profile for account details. If access fails, check the login, business status and role with staff. Repeated unsuccessful sign-ins can trigger temporary limits. A merchant integration secret cannot be used to sign in.</p></article>
 <article class="box"><h3>Still being built</h3><p>Registration approvals, KYC, scheduled tasks, panel branding, outgoing email setup, custom role and menu editors, and several reference-data screens have unfinished connections. A “Not connected yet” message means the action is unavailable. Use Merchant List for onboarding and merchant webhooks for automatic updates.</p></article>
 </div></section>
-<footer>PayFlow product guide · 23 December 2026 · Illustrative test data only. This guide works offline and makes no changes to merchant accounts. &nbsp; <a href="#top">Back to top ↑</a></footer>
+<footer>PayFlow product guide · 25 December 2026 · Illustrative test data only. This guide works offline and makes no changes to merchant accounts. &nbsp; <a href="#top">Back to top ↑</a></footer>
 </main>
 <script>
 const byId = id => document.getElementById(id);
@@ -196,7 +196,7 @@ cases.forEach(([label,status,...steps],index)=>{
 byId('choices').firstElementChild.click();
 const tasks=[
  ['Business scope','All','All','Own'],
- ['Dashboard, balances and ledger','View','View','View'],
+ ['Dashboard, balance and ledger entries','View','View','View'],
  ['Create and test payments, sync, capture or cancel','Yes','Yes','Own'],
  ['Request and track refunds','Yes','Yes','Own'],
  ['Manage store webhooks and replay deliveries','Yes','Yes','Own'],
@@ -208,7 +208,7 @@ const tasks=[
  ['Set routing rules and run simulations','Yes','Yes','—'],
  ['Configure platform providers and services','Edit','View','—'],
  ['Review provider performance and activity logs','View','View','—'],
- ['Generate settlements and run reconciliation','Run','View','—'],
+ ['Generate settlements','Run','View','—'],
  ['Review settlement and fee reports','View','View','—']
 ];
 const table=byId('permissions');
@@ -218,7 +218,7 @@ for(const [task,...rights] of tasks){
  rights.forEach(right=>row.insertCell().textContent=right);
 }
 const descriptions=[
- 'Super Admin · Responsible for platform controls. Can manage staff, change provider settings, generate settlements and resolve reconciliation findings.',
+ 'Super Admin · Responsible for platform controls. Can manage staff, change provider settings and generate settlements.',
  'Admin · Runs daily operations across businesses. Can onboard merchants, set routing rules and investigate payments. Platform provider changes and settlement runs require a Super Admin.',
  'Merchant · Operates one business. Can collect payments, issue permitted refunds, manage store notifications and review balances. Ask staff to change routing or payment defaults.'
 ];

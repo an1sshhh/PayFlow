@@ -99,7 +99,6 @@ export const CURRENCIES: readonly Currency[] = ['INR', 'USD', 'AED'];
 export const PAYMENT_METHODS: readonly PaymentMethod[] = ['card', 'upi', 'netbanking', 'wallet'];
 export const CARD_NETWORKS: readonly CardNetwork[] = ['visa', 'mastercard', 'rupay', 'amex'];
 export const DEFAULT_CURRENCY: Currency = 'INR';
-export const DEFAULT_PAGE_SIZE = 20;
 export const PAGE_SIZE_OPTIONS: readonly number[] = [10, 20, 50, 100];
 
 export const CURRENCY_OPTIONS: SelectOption<Currency>[] = [

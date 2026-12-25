@@ -18,8 +18,8 @@
     <pf-spinner label="Loading bank services..."></pf-spinner>
   } @else if (!loadError()) {
     <form class="bank-service" [formGroup]="form" novalidate>
-      <pf-field-group legend="Pay-in methods" formGroupName="enabled" [columns]="4">
-        @for (item of payinSwitches; track item.method) {
+      <pf-field-group legend="Payment methods" formGroupName="enabled" [columns]="4">
+        @for (item of methodSwitches; track item.method) {
           <pf-switch [formControlName]="item.method" [label]="item.label"></pf-switch>
         }
       </pf-field-group>

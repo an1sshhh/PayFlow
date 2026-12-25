@@ -37,8 +37,6 @@ const ID_PREFIX = Object.freeze({
 	gatewayTransaction: 'gtx',
 	settlement: 'stl',
 	settlementItem: 'sti',
-	reconciliationReport: 'rec',
-	reconciliationDiscrepancy: 'dsc',
 	job: 'job',
 	activityLog: 'act',
 	event: 'evt',

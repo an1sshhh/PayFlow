@@ -77,7 +77,7 @@ export class MerchantProfileComponent {
       return [];
     }
     return [
-      { label: 'MID', value: merchant.id, type: 'code', copyable: true },
+      { label: 'MID', value: merchant.id, type: 'code' },
       { label: 'Slug', value: merchant.slug, type: 'code' },
       { label: 'Created', value: merchant.createdAt, type: 'date' },
       { label: 'Last updated', value: merchant.updatedAt, type: 'date' },

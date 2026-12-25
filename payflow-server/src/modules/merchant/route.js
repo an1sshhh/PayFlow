@@ -51,10 +51,10 @@ router.get(
 	controller.getCredentials
 );
 router.post(
-	'/:merchantId/credentials/regenerate',
+	'/:merchantId/credentials/reveal',
 	requireRole(RoleSets.STAFF),
 	scopeToMerchantParam('merchantId'),
-	controller.regenerateCredentials
+	controller.revealSecret
 );
 
 // The merchant's acquirer list (title, priority, status, credentials, permissions): staff only,

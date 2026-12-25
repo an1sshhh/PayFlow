@@ -177,9 +177,9 @@ describe('settlements', () => {
 			expect(await balanceOf(ledgerAccountCode.gatewayReceivable(GATEWAY, 'INR'))).toBe(0);
 			expect(await balanceOf(ledgerAccountCode.platformBank('INR'))).toBe(684000);
 
-			const trial = await asUser(superAdmin).get('/core/ledger/trial-balance');
-			expect(trial.body.data).toMatchObject({ balanced: true });
-			expect(trial.body.data.totalDebits).toBe(trial.body.data.totalCredits);
+			const trial = await ledgerService.getTrialBalance({});
+			expect(trial.data).toMatchObject({ balanced: true });
+			expect(trial.data.totalDebits).toBe(trial.data.totalCredits);
 			const integrity = await ledgerService.verifyBalances({});
 			expect(integrity.data).toMatchObject({ consistent: true, balanced: true });
 		});

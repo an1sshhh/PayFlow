@@ -6,13 +6,13 @@ import {
   PaymentMethodOption,
 } from '../../../../../shared/models';
 
-/** One pay-in switch of the BANK SERVICES tab (the four PayFlow methods). */
+/** One payment method switch of the BANK SERVICES tab (the four PayFlow methods). */
 export interface MethodSwitch {
   method: PaymentMethod;
   label: string;
 }
 
-export const PAYIN_SWITCHES: readonly MethodSwitch[] = [
+export const METHOD_SWITCHES: readonly MethodSwitch[] = [
   { method: 'card', label: 'Cards' },
   { method: 'upi', label: 'UPI' },
   { method: 'netbanking', label: 'Net banking' },

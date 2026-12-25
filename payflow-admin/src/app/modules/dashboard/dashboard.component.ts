@@ -172,7 +172,7 @@ interface DashboardFilterForm {
 const NO_FILTER_OPTIONS: DashboardFilterOptions = { terminals: [] };
 
 /**
- * Payin dashboard. Nothing is requested until "Show dashboard"; then the filters (IST date
+ * Dashboard. Nothing is requested until "Show dashboard"; then the filters (IST date
  * presets, staff merchant, currency) drive every section. Only the latest load lands
  * (switchMap); a reload keeps the previous figures on screen, dimmed.
  */

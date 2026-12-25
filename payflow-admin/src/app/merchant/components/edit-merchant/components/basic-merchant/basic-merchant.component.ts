@@ -12,13 +12,12 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Observable, from, of } from 'rxjs';
+import { Observable, Subscription, from, of } from 'rxjs';
 import { catchError, finalize, map, switchMap } from 'rxjs/operators';
 
 import {
   PfButtonComponent,
   PfCardComponent,
-  PfCopyButtonComponent,
   PfFieldGroupComponent,
   PfInputComponent,
   PfSelectComponent,
@@ -41,16 +40,14 @@ import {
   UserService,
 } from '../../../../../shared/services';
 import { applyServerIssues, revealErrors } from '../../../../../shared/utils';
-import {
-  BasicMerchantFormValue,
-  MerchantTabSave,
-  SecretRevealRow,
-} from '../../../../merchant.models';
+import { BasicMerchantFormValue, MerchantTabSave } from '../../../../merchant.models';
 import { MerchantService, WEBSITE_PATTERN } from '../../../../merchant.service';
-import { SecretRevealComponent } from '../../../secret-reveal/secret-reveal.component';
 import { BasicProfileComponent } from './basic-profile/basic-profile.component';
 
-/** BASIC tab: merchant information, MID and key, base currency and status. */
+/** Shown instead of the secret; the same length whatever the secret. */
+const SECRET_MASK = '•'.repeat(24);
+
+/** BASIC tab: merchant information, MID and secret, base currency and status. */
 @Component({
   selector: 'app-basic-merchant',
   standalone: true,
@@ -59,12 +56,10 @@ import { BasicProfileComponent } from './basic-profile/basic-profile.component';
     DatePipe,
     PfButtonComponent,
     PfCardComponent,
-    PfCopyButtonComponent,
     PfFieldGroupComponent,
     PfInputComponent,
     PfSelectComponent,
     PfTextAreaComponent,
-    SecretRevealComponent,
     BasicProfileComponent,
   ],
   templateUrl: './basic-merchant.component.html',
@@ -88,9 +83,12 @@ export class BasicMerchantComponent implements OnInit, MerchantTabSave {
 
   protected readonly credentials = signal<MerchantCredentials | null>(null);
   protected readonly credentialsLoading = signal(false);
-  protected readonly regenerating = signal(false);
-  protected readonly secretOpen = signal(false);
-  protected readonly secretRows = signal<SecretRevealRow[]>([]);
+  protected readonly secretMask = SECRET_MASK;
+  /** The secret while it is shown; null = hidden (nothing is kept). */
+  protected readonly secret = signal<string | null>(null);
+  protected readonly revealing = signal(false);
+  private credentialsRequest: Subscription | null = null;
+  private revealRequest: Subscription | null = null;
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
@@ -124,6 +122,8 @@ export class BasicMerchantComponent implements OnInit, MerchantTabSave {
   /** Logo, payment services, settlement currency, timezone and domain. */
   private readonly profileSection = viewChild(BasicProfileComponent);
 
+  private readonly merchantId = computed(() => this.merchant().id);
+
   readonly invalid = computed(
     () => this.formStatus() === 'INVALID' || (this.profileSection()?.invalid() ?? false),
   );
@@ -136,7 +136,18 @@ export class BasicMerchantComponent implements OnInit, MerchantTabSave {
     effect(() => {
       const merchant = this.merchant();
       const readOnly = this.readOnly();
-      untracked(() => this.reset(merchant, readOnly));
+      untracked(() => {
+        this.hideSecret();
+        this.reset(merchant, readOnly);
+      });
+    });
+    effect(() => {
+      const id = this.merchantId();
+      untracked(() => this.loadCredentials(id));
+    });
+    this.destroyRef.onDestroy(() => {
+      this.credentialsRequest?.unsubscribe();
+      this.hideSecret();
     });
   }
 
@@ -147,7 +158,6 @@ export class BasicMerchantComponent implements OnInit, MerchantTabSave {
     this.form.controls.status.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((status) => this.statusValue.set(status));
-    this.loadCredentials();
   }
 
   /** Profile, then status, then base currency; emits the refreshed merchant. */
@@ -201,53 +211,42 @@ export class BasicMerchantComponent implements OnInit, MerchantTabSave {
     );
   }
 
-  protected loadCredentials(): void {
+  /** The eye button: requests the secret on demand, or hides it and drops it from memory. */
+  protected toggleSecret(): void {
+    if (this.secret()) {
+      this.hideSecret();
+      return;
+    }
+    this.revealRequest?.unsubscribe();
+    this.revealing.set(true);
+    this.revealRequest = this.service
+      .revealSecret(this.merchantId())
+      .pipe(finalize(() => this.revealing.set(false)))
+      .subscribe({
+        next: (secret) => this.secret.set(secret),
+        // The interceptor already said why; the secret stays masked.
+        error: () => this.secret.set(null),
+      });
+  }
+
+  /** Also cancels a request in flight, so a late answer is never shown. */
+  private hideSecret(): void {
+    this.revealRequest?.unsubscribe();
+    this.revealRequest = null;
+    this.secret.set(null);
+  }
+
+  private loadCredentials(id: string): void {
+    this.credentialsRequest?.unsubscribe();
+    this.credentials.set(null);
     this.credentialsLoading.set(true);
-    this.service
-      .getCredentials(this.merchant().id)
+    this.credentialsRequest = this.service
+      .getCredentials(id)
       .pipe(finalize(() => this.credentialsLoading.set(false)))
       .subscribe({
         next: (credentials) => this.credentials.set(credentials),
         error: () => this.credentials.set(null),
       });
-  }
-
-  protected async regenerate(): Promise<void> {
-    const merchant = this.merchant();
-    const confirmed = await this.dialog.confirm({
-      title: 'Regenerate secret',
-      message: 'The current secret stops working immediately. Continue?',
-      confirmLabel: 'Regenerate secret',
-      tone: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.regenerating.set(true);
-    this.service
-      .regenerateCredentials(merchant.id)
-      .pipe(finalize(() => this.regenerating.set(false)))
-      .subscribe({
-        next: (fresh) => {
-          this.toaster.success('Secret regenerated successfully.');
-          this.credentials.set({
-            mid: fresh.mid,
-            prefix: fresh.prefix,
-            last4: fresh.last4,
-            createdAt: fresh.createdAt,
-            lastUsedAt: null,
-          });
-          this.secretRows.set([
-            { label: 'MID (X-Merchant-Id)', value: fresh.mid, subject: 'MID' },
-            { label: 'Secret (X-Merchant-Secret)', value: fresh.secret, subject: 'secret' },
-          ]);
-          this.secretOpen.set(true);
-        },
-      });
-  }
-
-  protected onSecretDone(): void {
-    this.secretRows.set([]);
   }
 
   private persist(

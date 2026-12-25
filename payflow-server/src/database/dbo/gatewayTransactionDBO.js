@@ -4,7 +4,7 @@ const GatewayTransaction = require('../models/gatewayTransaction.js');
 
 /**
  * Writes the acquirer's own records into `gateway_transactions` - the external side that
- * settlements are generated from and reconciliation compares against. Acquirer clients call these
+ * settlements are generated from. Acquirer clients call these
  * with what the ACQUIRER reported (API responses, verified callbacks, the transaction sync); nothing
  * written here is PayFlow's own guess.
  *
@@ -13,7 +13,6 @@ const GatewayTransaction = require('../models/gatewayTransaction.js');
  *    (a failed charge can still become authorized - "late authorization" - but a captured one
  *    never becomes authorized again); refunds: PENDING < PROCESSED / FAILED
  *  - amounts that only grow (amountRefunded, fee, tax) keep their largest reported value
- *  - a row that carries a dev-only injected `anomaly` is left alone (the demo discrepancy survives)
  *  - settlement fields are never touched here
  */
 
@@ -107,7 +106,6 @@ function paymentChanges(existing, record, now) {
 
 /** @private */
 async function updateRow(row, set) {
-	if (row.anomaly) return row;
 	return GatewayTransaction.findOneAndUpdate({ _id: row._id }, { $set: set }, { returnDocument: 'after' })
 		.lean()
 		.exec();
@@ -204,7 +202,7 @@ async function recordOrder(record) {
  * Records what the acquirer reports about one charge. Finds its row by the charge id; a charge
  * seen for the first time takes the order's attempt row when that row has no charge yet (or only
  * a failed one, which then moves to a row of its own); any further charge of the same order gets
- * its own row - so a second live charge shows up as DUPLICATE_GATEWAY in reconciliation.
+ * its own row - so a second live charge stays visible.
  *
  * @param {GatewayPaymentRecord} record
  * @returns {Promise<object|null>} the row as stored
@@ -217,14 +215,13 @@ async function recordPayment(record, attempt = 0) {
 	const orderRow = await findOrderRow(record.gatewayCode, record.gatewayRef);
 	if (orderRow && !orderRow.gatewayPaymentRef) {
 		const claimed = await GatewayTransaction.findOneAndUpdate(
-			{ _id: orderRow._id, gatewayPaymentRef: null, anomaly: null },
+			{ _id: orderRow._id, gatewayPaymentRef: null },
 			{ $set: paymentChanges(orderRow, record, now) },
 			{ returnDocument: 'after' }
 		)
 			.lean()
 			.exec();
 		if (claimed) return claimed;
-		if (orderRow.anomaly) return orderRow;
 		// Somebody else attached a charge meanwhile: start over.
 		if (attempt < 2) return recordPayment(record, attempt + 1);
 	}

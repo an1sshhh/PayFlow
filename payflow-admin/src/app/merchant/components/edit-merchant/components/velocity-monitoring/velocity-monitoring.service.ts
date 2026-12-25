@@ -179,7 +179,7 @@ const withinMaxAmount: ValidatorFn = (control: AbstractControl): ValidationError
 /**
  * VELOCITY & MONITORING (staff): the merchant's monitoring rules
  * (`GET` / `PUT /merchants/:id/monitoring-rules`) and velocity limits
- * (`GET` / `PUT /merchants/:id/velocity-limits`), both Pay-In only and enforced by the API when
+ * (`GET` / `PUT /merchants/:id/velocity-limits`), both enforced by the API when
  * a payment is created. Each PUT replaces its whole object.
  */
 @Injectable({ providedIn: 'root' })

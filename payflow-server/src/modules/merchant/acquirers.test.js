@@ -237,10 +237,10 @@ describe('merchant acquirers (staff API)', () => {
 		expect(JSON.stringify(await ActivityLog.find({}).lean())).not.toContain(clientToken);
 	});
 	describe('GET /core/merchants/:merchantId/acquirers', () => {
-		it('a merchant without entries has an empty list and PAY-IN on', async () => {
+		it('a merchant without entries has an empty list and payments on', async () => {
 			const res = await asUser(admin).get(path(team.merchant._id));
 			expect(res.status).toBe(200);
-			expect(res.body.data).toEqual({ allowPayin: true, acquirers: [] });
+			expect(res.body.data).toEqual({ paymentsEnabled: true, acquirers: [] });
 		});
 
 		it('merchant users get 403 for GET and PUT, even on their own merchant', async () => {
@@ -270,7 +270,7 @@ describe('merchant acquirers (staff API)', () => {
 			const res = await asUser(admin)
 				.put(path(team.merchant._id))
 				.send({
-					allowPayin: true,
+					paymentsEnabled: true,
 					acquirers: [
 						razorpayEntry({ priority: 5, allowRefund: false, sessionTimeout: 15 }),
 						{ title: 'Bravo backup', gatewayCode: 'sim_bravo', priority: 2, active: false },
@@ -280,7 +280,7 @@ describe('merchant acquirers (staff API)', () => {
 			expect(res.status).toBe(200);
 			expect(res.body.message).toBe('Acquirers saved');
 			const [bravo, razorpay] = res.body.data.acquirers;
-			expect(res.body.data.allowPayin).toBe(true);
+			expect(res.body.data.paymentsEnabled).toBe(true);
 			expect(bravo).toMatchObject({
 				title: 'Bravo backup',
 				gatewayCode: 'sim_bravo',
@@ -339,7 +339,7 @@ describe('merchant acquirers (staff API)', () => {
 				[{ acquirers: [razorpayEntry({ sessionTimeout: 1441 })] }, 'acquirers.0.sessionTimeout'],
 				[{ acquirers: [razorpayEntry({ verify: false })] }, 'acquirers.0.verify'],
 				[{ acquirers: [razorpayEntry()], skipVerification: true }, 'skipVerification'],
-				[{ allowPayin: 'yes', acquirers: [] }, 'allowPayin'],
+				[{ paymentsEnabled: 'yes', acquirers: [] }, 'paymentsEnabled'],
 				[{}, 'acquirers'],
 				[
 					{ acquirers: [razorpayEntry({ credentials: { ...VALID, keyId: 'rzp_live_Abc123' } })] },
@@ -490,7 +490,7 @@ describe('merchant acquirers (staff API)', () => {
 			expect(mock.callsTo('GET', '/payments')).toHaveLength(1);
 		});
 
-		it('entries left out are deleted; allowPayin is stored; one activity entry with before / after, no secret', async () => {
+		it('entries left out are deleted; paymentsEnabled is stored; one activity entry with before / after, no secret', async () => {
 			await asUser(admin)
 				.put(path(team.merchant._id))
 				.send({ acquirers: [razorpayEntry(), { title: 'Bravo', gatewayCode: 'sim_bravo', priority: 2 }] })
@@ -502,15 +502,15 @@ describe('merchant acquirers (staff API)', () => {
 			try {
 				res = await asUser(admin)
 					.put(path(team.merchant._id))
-					.send({ allowPayin: false, acquirers: [{ title: 'Bravo', gatewayCode: 'sim_bravo', priority: 1 }] });
+					.send({ paymentsEnabled: false, acquirers: [{ title: 'Bravo', gatewayCode: 'sim_bravo', priority: 1 }] });
 			} finally {
 				stop();
 			}
 			expect(res.status).toBe(200);
-			expect(res.body.data.allowPayin).toBe(false);
+			expect(res.body.data.paymentsEnabled).toBe(false);
 			expect(res.body.data.acquirers.map((entry) => entry.gatewayCode)).toEqual(['sim_bravo']);
 			expect(await storedCredentials(team.merchant._id, 'razorpay')).toBeNull();
-			expect((await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean()).allowPayin).toBe(false);
+			expect((await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean()).paymentsEnabled).toBe(false);
 			// Every written entry and every removed one is announced (merchant clients are rebuilt).
 			expect(heard).toEqual(
 				expect.arrayContaining([
@@ -535,14 +535,14 @@ describe('merchant acquirers (staff API)', () => {
 				},
 			});
 			expect(entries[1].changes.before).toMatchObject({
-				allowPayin: true,
+				paymentsEnabled: true,
 				acquirers: [
 					expect.objectContaining({ gatewayCode: 'razorpay', credentials: { keyId: VALID.keyId } }),
 					expect.objectContaining({ gatewayCode: 'sim_bravo', priority: 2 }),
 				],
 			});
 			expect(entries[1].changes.after).toEqual({
-				allowPayin: false,
+				paymentsEnabled: false,
 				acquirers: [expect.objectContaining({ gatewayCode: 'sim_bravo', priority: 1 })],
 			});
 			expect(entries[1].metadata).toMatchObject({ saved: ['sim_bravo'], removed: ['razorpay'] });

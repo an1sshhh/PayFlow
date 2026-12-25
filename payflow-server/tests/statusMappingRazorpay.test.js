@@ -8,7 +8,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	createSuperAdmin,
 	createMerchantWithTeam,
@@ -42,7 +42,7 @@ describe('status mapping on Razorpay (seeded defaults)', () => {
 		restoreGateways();
 	});
 
-	const merchant = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const merchant = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	const mappingEvents = (paymentId) =>
 		PaymentEvent.find({ paymentId, type: { $regex: /^STATUS_MAPP/ } })
 			.sort({ createdAt: 1, _id: 1 })
@@ -52,7 +52,7 @@ describe('status mapping on Razorpay (seeded defaults)', () => {
 		const created = await merchant()
 			.post('/api/v1/payments')
 			.send({ ...CARD, ...fields });
-		expect(created.status).toBe(201);
+		expect(created.status).toBe(200);
 		return created.body.data;
 	}
 

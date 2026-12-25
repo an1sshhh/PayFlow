@@ -6,6 +6,7 @@ const WebhookEndpoint = require('./database/models/webhookEndpoint.js');
 const { registerCredentialsOnlyGateways } = require('./modules/gateway/credentialsOnly.js');
 const { ensureDefaultStatusMappings } = require('./modules/gateway/statusMappingDefaults.js');
 const { migrateAcquirerEntries } = require('./modules/merchant/acquirers.js');
+const { migratePaymentsEnabled } = require('./modules/merchant/migration.js');
 const { ensureDefaultPaymentMethods } = require('./modules/paymentMethod/defaults.js');
 const { migrateManualRouting } = require('./modules/routing/migration.js');
 const { validateSuperAdmin, syncSuperAdmin } = require('./modules/user/superAdmin.js');
@@ -41,6 +42,8 @@ const start = async () => {
 		{ $unset: { secret: '', secretLast4: '', previousSecret: '', previousSecretExpiresAt: '' } }
 	);
 	await migrateAcquirerEntries();
+	// The merchant setting allowPayin became paymentsEnabled (idempotent, keeps the value).
+	await migratePaymentsEnabled();
 	// Routing is manual: rules become PRIORITY and the merchant's default strategy and weights go
 	// (idempotent).
 	await migrateManualRouting();

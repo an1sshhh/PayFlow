@@ -19,7 +19,7 @@ const { ErrorCodes } = require('../../types/errorCodes.js');
 const { GatewayTxnKind, GatewayTxnStatus } = require('../../types/gatewayOutcome.js');
 const { DEFAULT_CURRENCY } = require('../../types/paymentMethods.js');
 const { PaymentStatus } = require('../../types/paymentStatus.js');
-const { SettlementStatus } = require('../../types/reconciliation.js');
+const { SettlementStatus } = require('../../types/settlementStatus.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 const ledgerService = require('../ledger/service.js');
 

@@ -11,9 +11,12 @@ const ActivityActions = Object.freeze({
 	MERCHANT_UPDATED: 'merchant.updated',
 	MERCHANT_STATUS_CHANGED: 'merchant.status_changed',
 	MERCHANT_SETTINGS_UPDATED: 'merchant.settings_updated',
+	// Staff viewed the merchant secret in the panel (metadata { apiKeyId }; never the secret).
+	MERCHANT_SECRET_VIEWED: 'merchant.secret_viewed',
+	// No longer written (the merchant secret cannot be regenerated any more). Kept so the activity-log action filter still accepts historical entries.
 	MERCHANT_CREDENTIALS_REGENERATED: 'merchant.credentials_regenerated',
 	// The merchant's acquirer list was saved (resource Merchant; changes: before / after of
-	// { allowPayin, acquirers } without secrets; metadata { saved, removed, changedFields }).
+	// { paymentsEnabled, acquirers } without secrets; metadata { saved, removed, changedFields }).
 	MERCHANT_ACQUIRERS_UPDATED: 'merchant.acquirers_updated',
 	// The merchant's payment methods (Bank Services); resource MerchantSettings, changes before / after.
 	MERCHANT_PAYMENT_METHODS_UPDATED: 'merchant.payment_methods_updated',
@@ -41,7 +44,6 @@ const ActivityActions = Object.freeze({
 	// definitions only, never a credential value).
 	GATEWAY_CREATED: 'gateway.created',
 	GATEWAY_UPDATED: 'gateway.updated',
-	GATEWAY_TRANSACTIONS_SYNCED: 'gateway.transactions_synced',
 	GATEWAY_CIRCUIT_RESET: 'gateway.circuit_reset',
 	GATEWAY_HEALTH_CHECKED: 'gateway.health_checked',
 	// The acquirer -> platform status code mapping of a gateway (changes: { before: { mappingCount }, after: { mappingCount } }).
@@ -97,6 +99,9 @@ const ActivityActions = Object.freeze({
 	WEBHOOK_TEST_SENT: 'webhook_endpoint.test_sent',
 
 	SETTLEMENT_GENERATED: 'settlement.generated',
+
+	// No longer written: kept so that stored entries can still be filtered.
+	GATEWAY_TRANSACTIONS_SYNCED: 'gateway.transactions_synced',
 	RECONCILIATION_STARTED: 'reconciliation.started',
 	DISCREPANCY_UPDATED: 'discrepancy.updated',
 	DISCREPANCY_INJECTED: 'discrepancy.injected',
@@ -121,6 +126,7 @@ const ActivityResourceTypes = Object.freeze({
 	WEBHOOK_ENDPOINT: 'WebhookEndpoint',
 	WEBHOOK_DELIVERY: 'WebhookDelivery',
 	SETTLEMENT: 'Settlement',
+	// No longer written: kept so that stored entries can still be filtered.
 	RECONCILIATION_REPORT: 'ReconciliationReport',
 	DISCREPANCY: 'Discrepancy',
 });

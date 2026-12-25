@@ -10,7 +10,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	createSuperAdmin,
 	createMerchantWithTeam,
@@ -20,6 +20,7 @@ const Gateway = require('../src/database/models/gateway.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
 const { GatewayFactory } = require('../src/modules/payment/gateways/GatewayFactory.js');
 const routingService = require('../src/modules/routing/service.js');
+const { syncGatewayTransactions } = require('../src/modules/settlement/transactionSync.js');
 const { systemContext } = require('../src/shared/utils/context.js');
 
 describe('Razorpay without platform keys and without merchant credentials', () => {
@@ -64,11 +65,11 @@ describe('Razorpay without platform keys and without merchant credentials', () =
 	});
 
 	it('a merchant without a Razorpay entry gets a FAILED payment (NO_MERCHANT_ACQUIRER); nothing on the network', async () => {
-		const res = await asMerchant(team.merchant._id, team.apiKeySecret)
+		const res = await asMerchantStored(team.merchant._id, team.apiKeySecret)
 			.post('/api/v1/payments')
 			.set('Idempotency-Key', 'no-credentials-1')
 			.send({ amount: 50000, method: 'upi' });
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data).toMatchObject({ status: 'FAILED', failure: { code: 'NO_GATEWAY_AVAILABLE' } });
 		expect(res.body.data.routing.rejected).toEqual([
 			expect.objectContaining({ gatewayCode: 'razorpay', reason: 'NO_MERCHANT_ACQUIRER' }),
@@ -119,10 +120,10 @@ describe('Razorpay without platform keys and without merchant credentials', () =
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 
-	it('a reconciliation sync skips it instead of failing', async () => {
-		const res = await asUser(admin).post('/core/reconciliation/sync').send({});
-		expect(res.status).toBe(200);
-		expect(res.body.data.results).toEqual([
+	it('the transaction sync skips it instead of failing', async () => {
+		const res = await syncGatewayTransactions({}, systemContext('test'));
+		expect(res.success).toBe(true);
+		expect(res.data.results).toEqual([
 			{ gatewayCode: 'razorpay', status: 'SKIPPED', reason: 'no merchant credentials' },
 		]);
 	});

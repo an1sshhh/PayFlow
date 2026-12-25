@@ -81,6 +81,7 @@ describe('MerchantComponent (Merchant List)', () => {
     expect(text()).toContain('Create merchant');
     expect(text()).toContain('Acme Stores');
     expect(text()).toContain('Reset');
+    expect(fixture.nativeElement.querySelector('pf-copy-button')).toBeNull();
   });
 
   it('hides Create merchant without Edit access and opens the read-only view', () => {

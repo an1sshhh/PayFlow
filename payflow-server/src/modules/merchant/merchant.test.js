@@ -1,3 +1,4 @@
+const { migratePaymentsEnabled } = require('./migration.js');
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
 	useTestDb,
@@ -356,7 +357,7 @@ describe('merchants', () => {
 					merchantId: team.merchant._id,
 					defaultCurrency: 'INR',
 					captureMode: 'auto',
-					allowPayin: true,
+					paymentsEnabled: true,
 					routing: { fallbackEnabled: true, maxAttempts: 3 },
 					pricing: { platformFeeBps: 25, platformFeeFixed: 0 },
 					limits: { minAmount: 100, maxAmount: 50000000 },
@@ -563,12 +564,12 @@ describe('merchants', () => {
 			expect(stored.limits).toEqual({ minAmount: 100, maxAmount: 50000000 });
 		});
 
-		it('refuses the retired routing settings and allowPayin (routing is manual; the acquirer list decides)', async () => {
+		it('refuses the retired routing settings and paymentsEnabled (routing is manual; the acquirer list decides)', async () => {
 			for (const body of [
 				{ routing: { enabledGateways: ['sim_bravo'] } },
 				{ routing: { defaultStrategy: 'PRIORITY' } },
 				{ routing: { weights: { cost: 60 } } },
-				{ allowPayin: false },
+				{ paymentsEnabled: false },
 			]) {
 				const res = await asUser(admin).patch(settingsUrl(team.merchant._id)).send(body);
 				expect(res.status).toBe(400);
@@ -607,6 +608,33 @@ describe('merchants', () => {
 			expect([raiseMin.status, lowerMax.status].sort()).toEqual([200, 422]);
 			const stored = await MerchantSettings.findOne({ merchantId: team.merchant._id }).lean();
 			expect(stored.limits.minAmount).toBeLessThanOrEqual(stored.limits.maxAmount);
+		});
+	});
+
+	describe('migratePaymentsEnabled (boot)', () => {
+		it('renames allowPayin and keeps its value, a stored false above all; idempotent', async () => {
+			const settings = MerchantSettings.collection;
+			const third = await createMerchantWithTeam();
+			await settings.updateOne(
+				{ merchantId: team.merchant._id },
+				{ $set: { allowPayin: false }, $unset: { paymentsEnabled: '' } }
+			);
+			await settings.updateOne(
+				{ merchantId: other.merchant._id },
+				{ $set: { allowPayin: true }, $unset: { paymentsEnabled: '' } }
+			);
+			await settings.updateOne({ merchantId: third.merchant._id }, { $set: { paymentsEnabled: false } });
+
+			expect(await migratePaymentsEnabled()).toEqual({ settingsRenamed: 2 });
+			const enabled = async (merchantId) => (await settings.findOne({ merchantId })).paymentsEnabled;
+			expect(await enabled(team.merchant._id)).toBe(false);
+			expect(await enabled(other.merchant._id)).toBe(true);
+			expect(await enabled(third.merchant._id)).toBe(false);
+			expect(await settings.countDocuments({ allowPayin: { $exists: true } })).toBe(0);
+
+			const read = await asUser(admin).get(`/core/merchants/${team.merchant._id}/acquirers`);
+			expect(read.body.data.paymentsEnabled).toBe(false);
+			expect(await migratePaymentsEnabled()).toEqual({ settingsRenamed: 0 });
 		});
 	});
 });

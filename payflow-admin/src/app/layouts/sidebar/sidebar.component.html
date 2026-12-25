@@ -12,57 +12,74 @@
     <ul class="sidebar__menu">
       @for (parent of parents(); track parent.label) {
         <li class="sidebar__item">
-          <button
-            type="button"
-            class="sidebar__parent"
-            [class.sidebar__parent--active]="isActiveParent(parent)"
-            [class.sidebar__parent--open]="collapsed() ? isFlyoutOpen(parent) : parent.expanded"
-            [attr.aria-expanded]="collapsed() ? isFlyoutOpen(parent) : parent.expanded"
-            [attr.aria-controls]="collapsed() ? null : submenuId(parent)"
-            [attr.aria-label]="collapsed() ? displayLabel(parent.label) : null"
-            [attr.title]="collapsed() ? displayLabel(parent.label) : null"
-            (click)="onParentClick(parent, $event)"
-          >
-            <pf-icon [name]="parent.icon" [size]="18"></pf-icon>
-            @if (!collapsed()) {
-              <span class="sidebar__label">{{ displayLabel(parent.label) }}</span>
-              <pf-icon
-                class="sidebar__chevron"
-                [class.sidebar__chevron--open]="parent.expanded"
-                name="chevron-down"
-                [size]="16"
-              ></pf-icon>
-            }
-          </button>
-
-          @if (!collapsed()) {
-            <div
-              class="sidebar__submenu"
-              [class.sidebar__submenu--open]="parent.expanded"
-              [id]="submenuId(parent)"
-              [attr.inert]="parent.expanded ? null : ''"
+          @if (parent.route; as route) {
+            <a
+              class="sidebar__parent sidebar__parent--link"
+              [class.sidebar__parent--active]="isActiveParent(parent)"
+              [routerLink]="route"
+              [attr.aria-current]="isActiveParent(parent) ? 'page' : null"
+              [attr.aria-label]="collapsed() ? displayLabel(parent.label) : null"
+              [attr.title]="collapsed() ? displayLabel(parent.label) : null"
+              (click)="onLinkClick()"
             >
-              <ul class="sidebar__children">
-                @for (child of parent.children; track child.route) {
-                  <li class="sidebar__child">
-                    <a
-                      class="sidebar__link"
-                      [class.sidebar__link--active]="isActiveChild(parent, child)"
-                      [routerLink]="child.route"
-                      routerLinkActive="sidebar__link--route-active"
-                      [routerLinkActiveOptions]="{ exact: false }"
-                      #childActive="routerLinkActive"
-                      [attr.aria-current]="
-                        childActive.isActive || isActiveChild(parent, child) ? 'page' : null
-                      "
-                      (click)="onLinkClick()"
-                    >
-                      <span class="sidebar__link-text">{{ displayLabel(child.label, parent.label) }}</span>
-                    </a>
-                  </li>
-                }
-              </ul>
-            </div>
+              <pf-icon [name]="parent.icon" [size]="18"></pf-icon>
+              @if (!collapsed()) {
+                <span class="sidebar__label">{{ displayLabel(parent.label) }}</span>
+              }
+            </a>
+          } @else {
+            <button
+              type="button"
+              class="sidebar__parent"
+              [class.sidebar__parent--active]="isActiveParent(parent)"
+              [class.sidebar__parent--open]="collapsed() ? isFlyoutOpen(parent) : parent.expanded"
+              [attr.aria-expanded]="collapsed() ? isFlyoutOpen(parent) : parent.expanded"
+              [attr.aria-controls]="collapsed() ? null : submenuId(parent)"
+              [attr.aria-label]="collapsed() ? displayLabel(parent.label) : null"
+              [attr.title]="collapsed() ? displayLabel(parent.label) : null"
+              (click)="onParentClick(parent, $event)"
+            >
+              <pf-icon [name]="parent.icon" [size]="18"></pf-icon>
+              @if (!collapsed()) {
+                <span class="sidebar__label">{{ displayLabel(parent.label) }}</span>
+                <pf-icon
+                  class="sidebar__chevron"
+                  [class.sidebar__chevron--open]="parent.expanded"
+                  name="chevron-down"
+                  [size]="16"
+                ></pf-icon>
+              }
+            </button>
+
+            @if (!collapsed()) {
+              <div
+                class="sidebar__submenu"
+                [class.sidebar__submenu--open]="parent.expanded"
+                [id]="submenuId(parent)"
+                [attr.inert]="parent.expanded ? null : ''"
+              >
+                <ul class="sidebar__children">
+                  @for (child of parent.children; track child.route) {
+                    <li class="sidebar__child">
+                      <a
+                        class="sidebar__link"
+                        [class.sidebar__link--active]="isActiveChild(parent, child)"
+                        [routerLink]="child.route"
+                        routerLinkActive="sidebar__link--route-active"
+                        [routerLinkActiveOptions]="{ exact: false }"
+                        #childActive="routerLinkActive"
+                        [attr.aria-current]="
+                          childActive.isActive || isActiveChild(parent, child) ? 'page' : null
+                        "
+                        (click)="onLinkClick()"
+                      >
+                        <span class="sidebar__link-text">{{ displayLabel(child.label) }}</span>
+                      </a>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
           }
         </li>
       }
@@ -91,7 +108,7 @@
               routerLinkActive="sidebar__flyout-link--route-active"
               (click)="onLinkClick()"
             >
-              {{ displayLabel(child.label, open.parent.label) }}
+              {{ displayLabel(child.label) }}
             </a>
           </li>
         }

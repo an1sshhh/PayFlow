@@ -41,7 +41,7 @@ export class PfButtonComponent {
   readonly ariaLabel = input<string>('');
   /** Native tooltip text. */
   readonly title = input<string>('');
-  /** Id of the form this button submits when it sits outside it (drawer footers). */
+  /** Id of the form this button submits when it sits outside it (modal footers). */
   readonly form = input<string | null>(null);
   /** For toggle buttons. */
   readonly pressed = input<boolean | null>(null);

@@ -2,11 +2,10 @@ const { GatewayTxnKind, GatewayTxnStatus } = require('../../types/gatewayOutcome
 const { baseOptions, idField, moneyField, defineModel, Schema } = require('../modelHelpers.js');
 
 /**
- * The gateway's OWN record of what it processed - the "external side" that reconciliation
- * compares PayFlow's books against and that settlements are generated from. Written from the
- * acquirer's answers only (API responses, verified callbacks, the transaction sync job) through
- * src/database/dbo/gatewayTransactionDBO.js; settlement sets its two fields; the dev-only
- * discrepancy injection edits rows on purpose. Nothing here is PayFlow's own guess.
+ * The gateway's OWN record of what it processed, which settlements are generated from. Written
+ * from the acquirer's answers only (API responses, verified callbacks, the transaction sync job) through
+ * src/database/dbo/gatewayTransactionDBO.js; settlement sets its two fields. Nothing here is
+ * PayFlow's own guess.
  *
  * Razorpay: one PAYMENT row per attempt, keyed by the Razorpay order (`gatewayRef` = order_...)
  * with the Razorpay payment on it (`gatewayPaymentRef` = pay_...); REFUND rows carry the
@@ -49,7 +48,6 @@ const gatewayTransactionSchema = new Schema(
 		failedAt: { type: Date, default: null },
 		settlementId: { type: String, default: null }, // set when included in a settlement
 		settledAt: { type: Date, default: null },
-		anomaly: { type: String, default: null }, // SimulatorAnomalyType injected for reconciliation demos (dev only)
 	},
 	baseOptions('gateway_transactions')
 );
@@ -64,7 +62,7 @@ gatewayTransactionSchema.index(
 	{ gatewayCode: 1, refundId: 1 },
 	{ unique: true, partialFilterExpression: { refundId: { $type: 'string' } } }
 );
-// capture / void / fetchStatus by the gateway's own id; reconciliation's duplicate detection.
+// capture / void / fetchStatus by the gateway's own id.
 gatewayTransactionSchema.index({ gatewayCode: 1, gatewayRef: 1 });
 // Razorpay charge / refund lookups (webhooks, sync).
 gatewayTransactionSchema.index(
@@ -75,11 +73,11 @@ gatewayTransactionSchema.index(
 	{ gatewayCode: 1, gatewayRefundRef: 1 },
 	{ partialFilterExpression: { gatewayRefundRef: { $type: 'string' } } }
 );
-// Reconciliation join from the internal side.
+// Gateway records of a payment.
 gatewayTransactionSchema.index({ paymentId: 1 });
 // Settlement generation: unsettled captured payments / processed refunds of a gateway + currency.
 gatewayTransactionSchema.index({ gatewayCode: 1, currency: 1, settlementId: 1, kind: 1, status: 1 });
-// Reconciliation: the gateway's records of a period; gateway transaction list in the panel.
+// Gateway transaction list in the panel.
 gatewayTransactionSchema.index({ gatewayCode: 1, createdAt: -1 });
 // Pending records that are due to resolve.
 gatewayTransactionSchema.index({ status: 1, pendingResolveAt: 1 });

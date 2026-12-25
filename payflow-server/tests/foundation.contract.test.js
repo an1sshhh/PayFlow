@@ -29,16 +29,14 @@ const MOUNT_PROBES = [
 	['get', '/core/gateways'],
 	['get', '/core/routing/rules'],
 	['get', '/core/payments'],
-	['get', '/core/refunds'],
 	['get', '/core/webhooks/endpoints'],
-	['get', '/core/ledger/accounts'],
+	['get', '/core/ledger/transactions'],
 	['get', '/core/settlements'],
-	['get', '/core/reconciliation/reports'],
 	['get', '/core/dashboard/overview'],
 	['post', '/webhooks/gateways/unknown/mer_unknown000000000000001'],
 ];
 
-const JOB_MODULES = ['gateway', 'payment', 'reconciliation', 'refund', 'webhook'];
+const JOB_MODULES = ['gateway', 'payment', 'refund', 'settlement', 'webhook'];
 
 describe('foundation contract', () => {
 	it.each(Object.entries(CROSS_MODULE_FUNCTIONS))('%s exports its cross-module functions', (modulePath, names) => {
@@ -58,7 +56,6 @@ describe('foundation contract', () => {
 			'merchant',
 			'payment',
 			'paymentMethod',
-			'reconciliation',
 			'refund',
 			'routing',
 			'settlement',
@@ -90,8 +87,7 @@ describe('foundation contract', () => {
 			PAYMENT_AUTO_CAPTURE: 'payment.auto_capture',
 			PAYMENT_REVERSE_LATE_CHARGE: 'payment.reverse_late_charge',
 			GATEWAY_HEALTH_CHECK: 'gateway.health_check',
-			RECONCILIATION_RUN: 'reconciliation.run',
-			RECONCILIATION_SYNC: 'reconciliation.sync_transactions',
+			GATEWAY_TRANSACTIONS_SYNC: 'reconciliation.sync_transactions',
 		});
 		// The simulated gateways' callback job is a test fixture, not part of the application.
 		expect(JobNames.GATEWAY_SIM_CALLBACK).toBeUndefined();

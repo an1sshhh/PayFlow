@@ -89,8 +89,8 @@ const merchantSettingsSchema = new Schema(
 		merchantId: { type: String, required: true },
 		defaultCurrency: { type: String, default: DEFAULT_CURRENCY }, // Currency
 		captureMode: { type: String, default: CaptureMode.AUTO }, // CaptureMode
-		// PAY-IN on/off (PUT /core/merchants/:id/acquirers). Off = routing rejects every gateway.
-		allowPayin: { type: Boolean, default: true },
+		// Payments on/off (PUT /core/merchants/:id/acquirers). Off = routing rejects every gateway.
+		paymentsEnabled: { type: Boolean, default: true },
 		routing: { type: routingSettingsSchema, default: () => ({}) },
 		pricing: { type: pricingSchema, default: () => ({}) },
 		limits: { type: limitsSchema, default: () => ({}) },

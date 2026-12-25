@@ -1,6 +1,6 @@
 const { Joi, runValidation, id, currency, csvList, isoDate, paginationQuery } = require('./common.js');
 const { GatewayTxnKind } = require('../types/gatewayOutcome.js');
-const { SettlementStatus } = require('../types/reconciliation.js');
+const { SettlementStatus } = require('../types/settlementStatus.js');
 
 /** Gateway codes are checked against the database by the service (unknown -> 404 GATEWAY_NOT_FOUND). */
 const gatewayCodeValue = Joi.string()

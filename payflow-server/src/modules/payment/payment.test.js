@@ -1,6 +1,6 @@
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	clearTestDb,
 	createAdmin,
@@ -90,7 +90,7 @@ describe('payments', () => {
 
 	afterAll(() => restoreGateways());
 
-	const api = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const api = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	const webhookTypes = () => mocks.dispatch.mock.calls.map(([input]) => input.type);
 
 	describe('POST /api/v1/payments', () => {
@@ -99,9 +99,9 @@ describe('payments', () => {
 				.post('/api/v1/payments')
 				.send({ ...CARD, orderId: 'order-1' });
 
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.status).toBe(true);
-			expect(res.body.message).toBe('Payment captured');
+			expect(res.body.message).toBe('Order created');
 			expect(res.body.data).toMatchObject({
 				status: 'CAPTURED',
 				amount: 500000,
@@ -151,7 +151,7 @@ describe('payments', () => {
 			const res = await api()
 				.post('/api/v1/payments')
 				.send({ ...CARD, captureMode: 'manual' });
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ status: 'AUTHORIZED', amountAuthorized: 500000, amountCaptured: 0 });
 			expect(gateways.sim_bravo.calls.authorize[0]).toMatchObject({ capture: false, amount: 500000 });
 			expect(mocks.postCapture).not.toHaveBeenCalled();
@@ -167,7 +167,7 @@ describe('payments', () => {
 
 			const res = await api().post('/api/v1/payments').send(CARD);
 
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ status: 'CAPTURED', gatewayCode: 'sim_alpha', attemptCount: 2 });
 			const attempts = await PaymentAttempt.find({ paymentId: res.body.data.id }).sort({ sequence: 1 }).lean();
 			expect(attempts).toHaveLength(2);
@@ -207,8 +207,8 @@ describe('payments', () => {
 			}
 			const res = await api().post('/api/v1/payments').send(CARD);
 
-			expect(res.status).toBe(201);
-			expect(res.body.message).toBe('Payment failed');
+			expect(res.status).toBe(200);
+			expect(res.body.message).toBe(res.body.data.failure.message);
 			expect(res.body.data).toMatchObject({
 				status: 'FAILED',
 				attemptCount: 3,
@@ -261,7 +261,7 @@ describe('payments', () => {
 		it('fails with NO_GATEWAY_AVAILABLE when routing has no candidate', async () => {
 			mocks.rank.mockResolvedValue(decision([]));
 			const res = await api().post('/api/v1/payments').send(CARD);
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				status: 'FAILED',
 				attemptCount: 0,
@@ -336,8 +336,8 @@ describe('payments', () => {
 			const first = await api().post('/api/v1/payments').set('Idempotency-Key', 'order-7-try').send(CARD);
 			const second = await api().post('/api/v1/payments').set('Idempotency-Key', 'order-7-try').send(CARD);
 
-			expect(first.status).toBe(201);
-			expect(second.status).toBe(201);
+			expect(first.status).toBe(200);
+			expect(second.status).toBe(200);
 			expect(second.headers['idempotent-replayed']).toBe('true');
 			expect(second.body.data.id).toBe(first.body.data.id);
 			expect(first.body.data.idempotencyKey).toBe('order-7-try');
@@ -358,11 +358,11 @@ describe('payments', () => {
 			);
 
 			const statuses = responses.map((res) => res.status);
-			expect(statuses.every((status) => status === 201 || status === 409)).toBe(true);
+			expect(statuses.every((status) => status === 200 || status === 409)).toBe(true);
 			for (const res of responses.filter((item) => item.status === 409)) {
 				expect(res.body.error.code).toBe('IDEMPOTENCY_IN_PROGRESS');
 			}
-			const ids = new Set(responses.filter((res) => res.status === 201).map((res) => res.body.data.id));
+			const ids = new Set(responses.filter((res) => res.status === 200).map((res) => res.body.data.id));
 			expect(ids.size).toBe(1);
 			expect(await Payment.countDocuments()).toBe(1);
 			expect(gateways.sim_bravo.calls.authorize).toHaveLength(1);
@@ -453,7 +453,7 @@ describe('payments', () => {
 			let warnCalls;
 			try {
 				const res = await api().post('/api/v1/payments').send(CARD);
-				expect(res.status).toBe(201);
+				expect(res.status).toBe(200);
 				expect(res.body.data).toMatchObject({ status: 'PENDING', gatewayCode: 'sim_bravo', sessionTimeoutSec: null });
 			} finally {
 				// mockRestore() clears the recorded calls: keep them first.

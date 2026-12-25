@@ -130,18 +130,3 @@
   [(visible)]="validationOpen"
   [message]="validationMessage()"
 ></app-show-validation-sms>
-
-<app-secret-reveal
-  [(open)]="secretOpen"
-  title="Merchant created"
-  [rows]="secretRows()"
-  message="Copy the secret now and store it safely: it cannot be shown again. The merchant sends it in the X-Merchant-Secret header, with the MID in X-Merchant-Id."
-  [note]="
-    created()
-      ? 'First user: ' +
-        created()!.user.email +
-        '. They sign in to the panel with the password you set.'
-      : ''
-  "
-  (done)="onSecretDone()"
-></app-secret-reveal>

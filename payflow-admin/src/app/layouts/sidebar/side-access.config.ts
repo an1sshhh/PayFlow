@@ -1,9 +1,11 @@
 import { PAGE_PERMISSIONS } from '../../app.permissions';
-import { SideMenuParent } from '../../shared/models/access.model';
+import { SideMenuEntry } from '../../shared/models/access.model';
 
 /**
  * The panel's side menu: the reference panel's sidebar (parents, children, order and access
- * names; Reports / Reports Server, card tokenization and analytics pages left out), plus the PayFlow-only pages at the end of their parent. Array order is display order.
+ * names; Reports / Reports Server, card tokenization and analytics pages left out), plus the
+ * PayFlow-only pages at the end of their parent. Array order is display order. An entry with a
+ * `route` is a direct link without a submenu (Dashboard); it needs only its view permission.
  * SimpleAccessService keeps a child only when the signed-in role may view its `viewPermission`
  * (API entry from `GET /core/auth/me`) and trims `availableAccess`: 'View' and 'Export' when
  * viewable, every other action only with write access on `writePermission ?? viewPermission`.
@@ -12,18 +14,12 @@ import { SideMenuParent } from '../../shared/models/access.model';
  * (app.permissions.ts), and the route of the child must use that value as `data.permission`.
  * The labels are permission keys, not display text: the sidebar shows menuDisplayLabel(label).
  */
-export const SIDE_MENU: readonly SideMenuParent[] = [
+export const SIDE_MENU: readonly SideMenuEntry[] = [
   {
     label: 'Dashboard',
     icon: 'dashboard',
-    children: [
-      {
-        label: 'Payin Dashboard',
-        route: '/dashboard',
-        availableAccess: ['View'],
-        viewPermission: PAGE_PERMISSIONS.dashboard,
-      },
-    ],
+    route: '/dashboard',
+    viewPermission: PAGE_PERMISSIONS.dashboard,
   },
   {
     label: 'Merchant Management',
@@ -48,31 +44,6 @@ export const SIDE_MENU: readonly SideMenuParent[] = [
         availableAccess: ['View', 'Edit', 'Export', 'Order Journey'],
         viewPermission: PAGE_PERMISSIONS.transactions,
       },
-      {
-        label: 'Settlements',
-        route: '/settlements',
-        availableAccess: ['View', 'Edit'],
-        viewPermission: PAGE_PERMISSIONS.settlements,
-      },
-      {
-        label: 'Reconcillation',
-        route: '/reconcillation',
-        activeMatch: ['/reconciliation'],
-        availableAccess: ['View', 'Edit'],
-        viewPermission: PAGE_PERMISSIONS.reconciliation,
-      },
-      {
-        label: 'Refunds',
-        route: '/refunds',
-        availableAccess: ['View', 'Edit'],
-        viewPermission: PAGE_PERMISSIONS.refunds,
-      },
-      {
-        label: 'Ledger',
-        route: '/ledger',
-        availableAccess: ['View'],
-        viewPermission: PAGE_PERMISSIONS.ledger,
-      },
     ],
   },
   {
@@ -83,13 +54,13 @@ export const SIDE_MENU: readonly SideMenuParent[] = [
         label: 'Settlements',
         route: '/reports/settlements',
         availableAccess: ['View', 'Edit'],
-        viewPermission: PAGE_PERMISSIONS.settlements,
+        viewPermission: PAGE_PERMISSIONS.reportSettlements,
       },
       {
         label: 'Profit and Loss',
         route: '/reports/profit-and-loss',
         availableAccess: ['View', 'Export'],
-        viewPermission: PAGE_PERMISSIONS.reconciliation,
+        viewPermission: PAGE_PERMISSIONS.profitAndLoss,
       },
     ],
   },
@@ -246,9 +217,8 @@ export const MENU_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   'Merchant Management': 'Merchant management',
   'Status Codes': 'Status codes',
   // Children
-  'Payin Dashboard': 'Payin dashboard',
   'Merchant List': 'Merchant list',
-  Reconcillation: 'Reconciliation',
+  Settlements: 'Settlements report',
   'Profit and Loss': 'Profit and loss report',
   'Acquirer Configuration': 'Acquirer configuration',
   'KYC Configuration': 'KYC configuration',
@@ -271,19 +241,7 @@ export const MENU_DISPLAY_LABELS: Readonly<Record<string, string>> = {
   'Card Schema Registry': 'Card schema registry',
 };
 
-/**
- * Display text of a child whose label is shared with a child of another parent, keyed
- * `'<parent label> > <child label>'` (both permission keys). Wins over MENU_DISPLAY_LABELS.
- */
-export const MENU_CHILD_DISPLAY_LABELS: Readonly<Record<string, string>> = {
-  'Reports > Settlements': 'Settlements report',
-};
-
-/**
- * Display text of a SIDE_MENU parent or child label (see MENU_DISPLAY_LABELS). Pass the parent
- * label for a child so a label shared by two parents can show different text.
- */
-export function menuDisplayLabel(label: string, parentLabel?: string): string {
-  const scoped = parentLabel ? MENU_CHILD_DISPLAY_LABELS[`${parentLabel} > ${label}`] : undefined;
-  return scoped ?? MENU_DISPLAY_LABELS[label] ?? label;
+/** Display text of a SIDE_MENU parent or child label (see MENU_DISPLAY_LABELS). */
+export function menuDisplayLabel(label: string): string {
+  return MENU_DISPLAY_LABELS[label] ?? label;
 }

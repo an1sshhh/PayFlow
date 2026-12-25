@@ -14,7 +14,7 @@ const SETTINGS: MerchantSettings = {
   merchantId: 'mer_1',
   defaultCurrency: 'INR',
   captureMode: 'auto',
-  allowPayin: true,
+  paymentsEnabled: true,
   routing: {
     fallbackEnabled: true,
     maxAttempts: 3,
@@ -85,14 +85,13 @@ describe('EditMerchantComponent', () => {
       error: null,
     });
     fixture.detectChanges();
-    // BASIC loads the key (prefix and last four).
+    // BASIC loads the credentials (never the secret).
     http.expectOne(`${environment.apiUrl}/merchants/mer_1/credentials`).flush({
       status: true,
       message: 'ok',
       data: {
         mid: 'mer_1',
-        prefix: 'pf_sk_ab',
-        last4: '9f3c',
+        secretAvailable: true,
         createdAt: MERCHANT.createdAt,
         lastUsedAt: null,
       },
@@ -134,7 +133,7 @@ describe('EditMerchantComponent', () => {
     // NOTIFICATIONS was removed: PayFlow sends no email.
     expect(text()).not.toContain('Notifications');
     expect(text()).toContain('Basic details');
-    expect(text()).toContain('pf_sk_ab…9f3c');
+    expect(text()).toContain('•'.repeat(24));
     expect(signalValue<boolean>('showFooter')).toBe(true);
     expect(text()).toContain('Save');
     expect(text()).toContain('Manage users');
@@ -151,7 +150,7 @@ describe('EditMerchantComponent', () => {
           status: true,
           message: 'ok',
           // The ACQUIRERS tab's own list has an object shape; every other request gets a list.
-          data: pending.request.url.endsWith('/acquirers') ? { allowPayin: true, acquirers: [] } : [],
+          data: pending.request.url.endsWith('/acquirers') ? { paymentsEnabled: true, acquirers: [] } : [],
           error: null,
         }),
       );

@@ -7,14 +7,14 @@ import { PfTab, PfTabsComponent } from './pf-tabs.component';
   standalone: true,
   imports: [PfTabsComponent],
   template: `
-    <pf-tabs [tabs]="tabs" activeTab="payin">
+    <pf-tabs [tabs]="tabs" activeTab="acquirers">
       <button pfTabsActions type="button" class="test-booking">Test booking</button>
     </pf-tabs>
   `,
 })
 class ActionsHostComponent {
   readonly tabs: PfTab[] = [
-    { id: 'payin', label: 'Pay-in' },
+    { id: 'acquirers', label: 'Acquirers' },
     { id: 'qr', label: 'QR mapping' },
   ];
 }

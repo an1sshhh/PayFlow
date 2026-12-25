@@ -40,7 +40,7 @@ const statusResolution = require('../payment/statusResolution.js');
 const webhookService = require('../webhook/service.js');
 
 /**
- * Refunds (docs/CONTRACT.md 8.4, 13.9, 13.15): full and partial refunds of captured payments.
+ * Refunds (docs/CONTRACT.md 8.4, 13.8, 13.15): full and partial refunds of captured payments.
  *
  * Over-refund protection has three layers, each sufficient on its own for what it guards:
  *   1. the payment lock serializes everything that touches one payment's refunds
@@ -747,8 +747,8 @@ async function sweepPendingRefunds(ctx) {
 }
 
 /**
- * Lists refunds of the caller's scope (docs/CONTRACT.md 13.9 / 13.15), newest first by default.
- * Filters: status[], paymentId, gatewayCode[], from / to.
+ * Lists refunds of the caller's scope (docs/CONTRACT.md 13.15), newest first by default.
+ * Filters: status[], paymentId, from / to.
  *
  * @param {object} query validated query (src/schema/refund.js)
  * @param {import('../../shared/utils/context').RequestContext} ctx ctx.merchantId null = all merchants (admin)
@@ -770,7 +770,6 @@ async function listRefunds(query, ctx) {
 	};
 	if (query.status?.length) filter.status = { $in: query.status };
 	if (query.paymentId) filter.paymentId = query.paymentId;
-	if (query.gatewayCode?.length) filter.gatewayCode = { $in: query.gatewayCode };
 
 	const { items, pagination } = await paginate(Refund, filter, { page, limit, sort });
 	return pageResult(items, pagination);
@@ -779,15 +778,12 @@ async function listRefunds(query, ctx) {
 /**
  * @param {string} refundId
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @param {{ withPayment?: boolean }} [options] withPayment: add `payment` (the panel's refund page)
- * @returns {Promise<object>} 200 -> Refund (+ `{ payment }`); 404 NOT_FOUND (also for another merchant's refund)
+ * @returns {Promise<object>} 200 -> Refund; 404 NOT_FOUND (also for another merchant's refund)
  */
-async function getRefund(refundId, ctx, options = {}) {
+async function getRefund(refundId, ctx) {
 	const refund = await refundDBO.findRefundById(refundId, { merchantId: ctx.merchantId });
 	if (!refund) return refundNotFound(refundId);
-	if (!options.withPayment) return ok(refund);
-	const payment = await paymentDBO.findPaymentById(refund.paymentId);
-	return ok({ ...refund, payment });
+	return ok(refund);
 }
 
 /**

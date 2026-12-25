@@ -6,7 +6,6 @@ describe('badge mapping', () => {
     expect(resolveBadgeStyle('CAPTURED', 'payment').tone).toBe('success');
     expect(resolveBadgeStyle('RETRYING', 'webhook-delivery').tone).toBe('warning');
     expect(resolveBadgeStyle('OPEN', 'circuit').tone).toBe('navy');
-    expect(resolveBadgeStyle('OPEN', 'discrepancy').tone).toBe('warning');
   });
 
   it('gives each role its own badge', () => {

@@ -9,6 +9,7 @@ const PaymentMethod = require('../../src/database/models/paymentMethod.js');
 const User = require('../../src/database/models/user.js');
 const { generateApiKey, hashPassword } = require('../../src/shared/utils/crypto.js');
 const { randomString } = require('../../src/shared/utils/ids.js');
+const { sealMerchantSecret } = require('../../src/shared/utils/merchantSecretBox.js');
 const { credentialAad, seal } = require('../../src/shared/utils/secretBox.js');
 const { GatewayCredentialStatus } = require('../../src/types/gatewayCredentialStatus.js');
 const { PaymentStatus } = require('../../src/types/paymentStatus.js');
@@ -94,7 +95,8 @@ async function createSuperAdmin(overrides = {}) {
  * Inserts a merchant secret directly (as provisionMerchant would). A merchant may have only one
  * ACTIVE key (unique partial index): give another merchant, or `status: 'REVOKED'`, for a second.
  * @param {string} merchantId
- * @param {object} [overrides] any ApiKey field (status, expiresAt ...)
+ * @param {object} [overrides] any ApiKey field (status, expiresAt ...); `sealedSecret: null` = issued
+ *        before encrypted copies were stored
  * @returns {Promise<{ apiKey: object, secret: string }>} the stored key and its plain secret
  */
 async function createApiKey(merchantId, overrides = {}) {
@@ -103,6 +105,7 @@ async function createApiKey(merchantId, overrides = {}) {
 		merchantId,
 		name: 'Merchant secret',
 		keyHash: generated.keyHash,
+		sealedSecret: sealMerchantSecret(merchantId, generated.secret),
 		prefix: generated.prefix,
 		last4: generated.last4,
 		status: ApiKeyStatus.ACTIVE,
@@ -110,6 +113,7 @@ async function createApiKey(merchantId, overrides = {}) {
 	});
 	const plain = apiKey.toObject();
 	delete plain.keyHash;
+	delete plain.sealedSecret;
 	return { apiKey: plain, secret: generated.secret };
 }
 

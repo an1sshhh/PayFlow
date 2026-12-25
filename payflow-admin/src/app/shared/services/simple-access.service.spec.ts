@@ -41,7 +41,7 @@ const merchant = matrix(
     'refunds',
     'webhooks',
     'webhookDeliveries',
-    'ledger',
+    'ledgerTransactions',
     'settings',
     'paymentConfiguration',
   ],
@@ -77,8 +77,8 @@ describe('SimpleAccessService', () => {
   });
 
   it('every menu label pair is a MENU_PERMISSIONS value and vice versa', () => {
-    const menuPairs = SIDE_MENU.flatMap((parent) =>
-      parent.children.map((child) => `${parent.label}/${child.label}`),
+    const menuPairs = SIDE_MENU.flatMap((entry) =>
+      'children' in entry ? entry.children.map((child) => `${entry.label}/${child.label}`) : [],
     ).sort();
     const constantPairs = Object.values(MENU_PERMISSIONS)
       .map((p) => `${p.parentLabel}/${p.childLabel}`)
@@ -95,7 +95,7 @@ describe('SimpleAccessService', () => {
       'Configurations',
     ]);
     const payments = tree?.componentAccess.find((p) => p.label === 'Payments');
-    expect(payments?.children.map((c) => c.label)).toEqual(['Transactions', 'Refunds', 'Ledger']);
+    expect(payments?.children.map((c) => c.label)).toEqual(['Transactions']);
     const configurations = tree?.componentAccess.find((p) => p.label === 'Configurations');
     expect(configurations?.children.map((c) => c.label)).toEqual([
       'Webhook Configuration',
@@ -120,7 +120,7 @@ describe('SimpleAccessService', () => {
     expect(service.can(MENU_PERMISSIONS.acquirerConfig, 'View')).toBe(true);
     expect(service.can(MENU_PERMISSIONS.acquirerConfig, 'Edit')).toBe(false);
     expect(service.can(MENU_PERMISSIONS.users, 'Delete')).toBe(true);
-    expect(service.can(MENU_PERMISSIONS.settlements, 'Edit')).toBe(false);
+    expect(service.can(MENU_PERMISSIONS.reportSettlements, 'Edit')).toBe(false);
   });
 
   it('getData emits the menu child (reference panel usage)', async () => {
@@ -134,18 +134,40 @@ describe('SimpleAccessService', () => {
   it('expands the parent of the active route and sets the connector flags', async () => {
     signIn('admin', admin);
     await firstValueFrom(service.loadUserAccess());
-    service.updateMenuVisibilityByRoute('/reconciliation/reports/rpt_1?tab=open');
+    service.updateMenuVisibilityByRoute('/activity-log?page=2');
     const parents = service.getCurrentUserAccess()?.componentAccess ?? [];
-    expect(parents.filter((p) => p.expanded).map((p) => p.label)).toEqual(['Payments']);
-    const payments = parents.find((p) => p.label === 'Payments');
-    const flags = payments?.children.map((c) => [c.label, c.hideLine, c.hideArrow]);
+    expect(parents.filter((p) => p.expanded).map((p) => p.label)).toEqual(['Masters']);
+    const masters = parents.find((p) => p.label === 'Masters');
+    const flags = masters?.children.slice(0, 4).map((c) => [c.label, c.hideLine, c.hideArrow]);
     expect(flags).toEqual([
-      ['Transactions', false, true],
-      ['Settlements', false, true],
-      ['Reconcillation', true, false],
-      ['Refunds', true, true],
-      ['Ledger', true, true],
+      ['Payment Methods', false, true],
+      ['User Management', false, true],
+      ['Activity Logs', true, false],
+      ['Bin List', true, true],
     ]);
+  });
+
+  it('keeps the dashboard as a direct link without a submenu', async () => {
+    signIn('admin', admin);
+    await firstValueFrom(service.loadUserAccess());
+    const dashboard = () => service.access()?.componentAccess[0];
+    expect(dashboard()).toEqual({
+      label: 'Dashboard',
+      icon: 'dashboard',
+      route: '/dashboard',
+      expanded: false,
+      children: [],
+    });
+    service.updateMenuVisibilityByRoute('/transactions');
+    service.updateMenuVisibilityByRoute('/dashboard?currency=INR');
+    expect(service.active()).toEqual({ parentLabel: 'Dashboard', childLabel: null });
+    expect(service.access()?.componentAccess.some((p) => p.expanded)).toBe(false);
+  });
+
+  it('hides the dashboard link from a role that may not view it', async () => {
+    signIn('admin', matrix(['transactions'], []));
+    const tree = await firstValueFrom(service.loadUserAccess());
+    expect(tree?.componentAccess.map((p) => p.label)).toEqual(['Payments']);
   });
 
   it('prefers the longest matching route', async () => {

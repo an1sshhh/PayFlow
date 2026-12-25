@@ -27,7 +27,7 @@
  *     layer is swapped for the in-memory Razorpay mock of the test suite (no network, no keys):
  *     hosted-checkout completions, declines, cancellations, Razorpay webhooks, a Razorpay outage,
  *     captures, refunds, ledger postings, gateway metrics, webhook deliveries with retries, daily
- *     settlements, a clean reconciliation report and a final one with injected discrepancies.
+ *     settlements.
  *     Every Razorpay-side record is marked as demo data (receipts demo_..., notes.demo = 'true',
  *     gateway_transactions.demo = true) so nobody mistakes it for a real Razorpay payment.
  */

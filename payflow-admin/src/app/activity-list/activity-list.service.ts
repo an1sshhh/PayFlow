@@ -31,6 +31,8 @@ export const ACTIVITY_ACTIONS: readonly string[] = [
   'merchant.updated',
   'merchant.status_changed',
   'merchant.settings_updated',
+  'merchant.secret_viewed',
+  /** Older entries only: the merchant secret can no longer be regenerated. */
   'merchant.credentials_regenerated',
   'merchant.acquirers_updated',
   'merchant.monitoring_rules_updated',
@@ -47,7 +49,6 @@ export const ACTIVITY_ACTIONS: readonly string[] = [
   'api_key.rotated',
   'api_key.revoked',
   'gateway.updated',
-  'gateway.transactions_synced',
   'gateway.circuit_reset',
   'gateway.health_checked',
   'routing_rule.created',
@@ -68,6 +69,8 @@ export const ACTIVITY_ACTIONS: readonly string[] = [
   'webhook_endpoint.test_sent',
   'webhook_delivery.replayed',
   'settlement.generated',
+  /** Older entries only: manual acquirer syncs, reconciliation runs and discrepancies were removed. */
+  'gateway.transactions_synced',
   'reconciliation.started',
   'discrepancy.updated',
   'discrepancy.injected',

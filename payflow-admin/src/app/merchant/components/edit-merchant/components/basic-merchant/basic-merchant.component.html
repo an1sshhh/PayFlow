@@ -31,14 +31,38 @@
         <dt>MID</dt>
         <dd>
           <code class="mono">{{ merchant().id }}</code>
-          <pf-copy-button [value]="merchant().id" subject="MID" [toast]="true"></pf-copy-button>
         </dd>
       </div>
       <div class="key-details__row">
         <dt>Secret</dt>
         <dd>
           @if (credentials(); as creds) {
-            <code class="mono">{{ creds.prefix }}…{{ creds.last4 }}</code>
+            @if (creds.secretAvailable) {
+              <span class="key-details__secret">
+                @if (secret(); as value) {
+                  <code class="mono">{{ value }}</code>
+                } @else {
+                  <code class="mono" aria-hidden="true">{{ secretMask }}</code>
+                  <span class="visually-hidden">Hidden</span>
+                }
+                <pf-button
+                  [icon]="secret() ? 'eye-off' : 'eye'"
+                  size="sm"
+                  variant="ghost"
+                  [ariaLabel]="secret() ? 'Hide secret' : 'Show secret'"
+                  [pressed]="!!secret()"
+                  [loading]="revealing()"
+                  (clicked)="toggleSecret()"
+                ></pf-button>
+              </span>
+            } @else if (!creds.createdAt) {
+              <span class="text-muted">No active secret</span>
+            } @else {
+              <span class="text-muted"
+                >Not available yet. It can be shown after this merchant next calls the API with
+                it.</span
+              >
+            }
             <span class="key-details__meta"
               >Last used {{ creds.lastUsedAt ? (creds.lastUsedAt | pfDate) : 'never' }}</span
             >
@@ -46,17 +70,6 @@
             <span class="text-muted">Loading…</span>
           } @else {
             <span class="text-muted">Not available</span>
-          }
-          @if (!readOnly()) {
-            <pf-button
-              label="Regenerate secret"
-              icon="refresh"
-              size="sm"
-              variant="outline"
-              [loading]="regenerating()"
-              [disabled]="!credentials()"
-              (clicked)="regenerate()"
-            ></pf-button>
           }
         </dd>
       </div>
@@ -84,11 +97,3 @@
 </pf-card>
 
 <app-basic-profile [merchant]="merchant()" [readOnly]="readOnly()"></app-basic-profile>
-
-<app-secret-reveal
-  [(open)]="secretOpen"
-  title="New merchant secret"
-  [rows]="secretRows()"
-  message="Copy the new secret now and store it safely: it cannot be shown again. The previous secret no longer works."
-  (done)="onSecretDone()"
-></app-secret-reveal>

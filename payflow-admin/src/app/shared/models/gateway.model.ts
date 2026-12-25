@@ -274,8 +274,6 @@ export interface GatewayTransaction {
   failedAt: string | null;
   settlementId: string | null;
   settledAt: string | null;
-  /** The dev-only injected anomaly type, or null. */
-  anomaly: string | null;
   createdAt: string;
   updatedAt: string;
 }

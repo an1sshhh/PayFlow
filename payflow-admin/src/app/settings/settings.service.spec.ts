@@ -14,7 +14,7 @@ const SETTINGS: MerchantSettings = {
   merchantId: 'mer_1',
   defaultCurrency: 'INR',
   captureMode: 'auto',
-  allowPayin: true,
+  paymentsEnabled: true,
   routing: {
     fallbackEnabled: true,
     maxAttempts: 3,

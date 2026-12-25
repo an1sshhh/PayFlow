@@ -8,17 +8,18 @@ import {
   SETTLEMENT_PAGE_SIZE,
   SettlementFilterValue,
   SettlementsService,
-} from '../../settlements/settlements.service';
+} from './settlements.service';
+
 /**
  * Reports > Settlements. The settlement data is PayFlow's acquirer settlements
- * (`/core/settlements`, CONTRACT 13.12), read through the Payments > Settlements service so both
- * pages make the same calls; this service adds the report's own rows and labels.
+ * (`/core/settlements`, CONTRACT 13.12), read through SettlementsService (shared with the
+ * settlement modals); this service adds the report's own rows and labels.
  */
 @Injectable({ providedIn: 'root' })
 export class ReportSettlementsService {
   private readonly settlements = inject(SettlementsService);
 
-  // ── API (same endpoints as Payments > Settlements) ──────────────────────
+  // ── API ─────────────────────────────────────────────────────────────────
 
   settled(
     filters: SettlementFilterValue,

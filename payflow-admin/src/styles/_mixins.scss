@@ -98,7 +98,7 @@
   @include surface;
 }
 
-// Floating panel: dropdowns, popovers, menus ($elevation md) or drawers / toasts (lg).
+// Floating panel: dropdowns, popovers, menus ($elevation md) or toasts (lg).
 // Radius md for dropdown panels; pass $radius: var(--radius_lg) for modals.
 @mixin floating-surface($elevation: md, $radius: var(--radius_md)) {
   background: var(--card_background);

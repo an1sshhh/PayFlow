@@ -1,0 +1,94 @@
+@use 'mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.acquirer-actions,
+.acquirer-row__actions,
+.acquirer-row__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+}
+
+.payments-switch {
+  margin-bottom: var(--spacing-md);
+}
+
+pf-notification-banner {
+  display: block;
+  margin-bottom: var(--spacing-md);
+}
+
+.acquirer-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-md) 0;
+  border-top: 1px solid var(--divider_color);
+
+  // Sits on the control row of the grid: the switch and badge centre on the 36px inputs.
+  &__status {
+    align-self: end;
+    min-height: var(--control_height);
+  }
+}
+
+.acquirer-webhook {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+
+  &__label {
+    @include label-text;
+    color: var(--color_neutral);
+  }
+
+  &__url {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    word-break: break-all;
+  }
+
+  &__hint {
+    flex-basis: 100%;
+    font-size: var(--font_size_13);
+  }
+}
+
+.acquirer-credentials {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__acquirer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    margin: 0;
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+}
+
+@include mobile {
+  .acquirer-actions {
+    width: 100%;
+  }
+
+  .acquirer-row__status {
+    align-self: start;
+    min-height: 0;
+  }
+}

@@ -1,7 +1,6 @@
 /**
- * Page scroll lock shared by pf-modal and pf-drawer. Counts open overlays so that closing one
- * (a modal opened from a drawer, or two stacked modals) does not unlock the page while another
- * is still open.
+ * Page scroll lock of pf-modal. Counts open modals so that closing one of two stacked modals does not
+ * unlock the page while the other is still open.
  */
 let openOverlays = 0;
 

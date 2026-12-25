@@ -1,15 +1,15 @@
 const { queue } = require('./index.js');
 const gatewayJobs = require('../../modules/gateway/jobs.js');
 const paymentJobs = require('../../modules/payment/jobs.js');
-const reconciliationJobs = require('../../modules/reconciliation/jobs.js');
 const refundJobs = require('../../modules/refund/jobs.js');
+const settlementJobs = require('../../modules/settlement/jobs.js');
 const webhookJobs = require('../../modules/webhook/jobs.js');
 
 // Every module that owns background jobs has a jobs.js exporting:
 //   registerJobs(queue)            - queue.registerHandler(JobNames.X, handler) for each of its jobs
 //   scheduleRecurringJobs(queue)   - optional, async: queue.schedule(JobNames.X, everyMs) for recurring ones
 // To add a module: add its jobs.js here (keep the list alphabetical).
-const jobModules = [gatewayJobs, paymentJobs, reconciliationJobs, refundJobs, webhookJobs];
+const jobModules = [gatewayJobs, paymentJobs, refundJobs, settlementJobs, webhookJobs];
 
 let registered = false;
 

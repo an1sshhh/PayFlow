@@ -136,7 +136,7 @@ paths:
   /core/dashboard/system:
     get:
       tags: [Dashboard]
-      summary: Job queue, webhook backlog, open discrepancies and unavailable gateways (staff)
+      summary: Job queue, webhook backlog and unavailable gateways (staff)
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/MerchantIdHeader'
@@ -254,5 +254,4 @@ components:
             pending: { type: integer }
             retrying: { type: integer }
             failedLast24h: { type: integer }
-        openDiscrepancies: { type: integer }
         gatewaysDown: { type: array, items: { type: string }, description: Health DOWN or circuit OPEN }

@@ -3,7 +3,6 @@ const Gateway = require('../../database/models/gateway.js');
 const LedgerAccount = require('../../database/models/ledgerAccount.js');
 const Payment = require('../../database/models/payment.js');
 const PaymentAttempt = require('../../database/models/paymentAttempt.js');
-const ReconciliationDiscrepancy = require('../../database/models/reconciliationDiscrepancy.js');
 const Refund = require('../../database/models/refund.js');
 const WebhookDelivery = require('../../database/models/webhookDelivery.js');
 const { queue } = require('../../shared/queue/index.js');
@@ -14,7 +13,6 @@ const { AttemptStatus, CircuitState, HealthStatus } = require('../../types/gatew
 const { LedgerAccountKind } = require('../../types/ledgerAccounts.js');
 const { DEFAULT_CURRENCY } = require('../../types/paymentMethods.js');
 const { CapturedPaymentStatuses, PaymentStatus } = require('../../types/paymentStatus.js');
-const { DiscrepancyStatus } = require('../../types/reconciliation.js');
 const { RefundStatus } = require('../../types/refundStatus.js');
 const { WebhookDeliveryStatus } = require('../../types/webhookTypes.js');
 const ledgerService = require('../ledger/service.js');
@@ -386,12 +384,12 @@ async function getFailureBreakdown(query = {}, ctx) {
 }
 
 /**
- * GET /core/dashboard/system (admin): job queue, webhook backlog, open discrepancies and the
- * gateways that cannot take traffic (health DOWN or circuit OPEN). Webhook figures follow the
+ * GET /core/dashboard/system (admin): job queue, webhook backlog and the gateways
+ * that cannot take traffic (health DOWN or circuit OPEN). Webhook figures follow the
  * admin's merchant selection.
  * @param {object} query unused (no window: these are current figures)
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} { jobs, webhooks: { pending, retrying, failedLast24h }, openDiscrepancies, gatewaysDown }
+ * @returns {Promise<object>} { jobs, webhooks: { pending, retrying, failedLast24h }, gatewaysDown }
  */
 async function getSystemStatus(query, ctx) {
 	const merchantFilter = ctx?.merchantId ? { merchantId: ctx.merchantId } : {};
@@ -407,10 +405,6 @@ async function getSystemStatus(query, ctx) {
 		status: WebhookDeliveryStatus.FAILED,
 		createdAt: { $gte: since },
 	});
-	const openDiscrepancies = await ReconciliationDiscrepancy.countDocuments({
-		status: DiscrepancyStatus.OPEN,
-		...(ctx?.merchantId ? { merchantId: ctx.merchantId } : {}),
-	});
 	const down = await Gateway.find({
 		$or: [{ 'health.status': HealthStatus.DOWN }, { 'circuit.state': CircuitState.OPEN }],
 	})
@@ -420,7 +414,6 @@ async function getSystemStatus(query, ctx) {
 	return ok({
 		jobs,
 		webhooks: { pending, retrying, failedLast24h },
-		openDiscrepancies,
 		gatewaysDown: down.map((gateway) => gateway.code),
 	});
 }

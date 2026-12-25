@@ -5,7 +5,7 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
  *
  *   <pf-progress-bar [value]="0.942" [max]="1" label="Success rate" [showValue]="true" format="percent"></pf-progress-bar>
  *   <pf-progress-bar [value]="7" [max]="10" label="Active API keys"></pf-progress-bar>
- *   <pf-progress-bar [indeterminate]="true" label="Reconciliation running"></pf-progress-bar>
+ *   <pf-progress-bar [indeterminate]="true" label="Loading transactions"></pf-progress-bar>
  *
  * `label` is printed above the bar. Inside a table cell or next to its own text, name the bar
  * with `ariaLabel` instead: screen readers get the name, nothing extra is printed.

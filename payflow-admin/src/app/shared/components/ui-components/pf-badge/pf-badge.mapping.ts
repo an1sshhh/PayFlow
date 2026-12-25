@@ -18,16 +18,12 @@ export type BadgeDomain =
   | 'gateway-health'
   | 'circuit'
   | 'settlement'
-  | 'reconciliation'
-  | 'discrepancy'
-  | 'severity'
   | 'merchant'
   | 'user'
   | 'role'
   | 'job'
   | 'enabled'
-  | 'acquirer'
-  | 'acquirer-sync';
+  | 'acquirer';
 
 export interface BadgeStyle {
   tone: BadgeTone;
@@ -75,9 +71,6 @@ export const BADGE_STYLES: Record<BadgeDomain, Record<string, BadgeStyle>> = {
   'gateway-health': { UP: SUCCESS, DEGRADED: ATTENTION, DOWN: S('navy', 'alert-circle') },
   circuit: { CLOSED: SUCCESS, HALF_OPEN: ATTENTION, OPEN: S('navy', 'zap') },
   settlement: { GENERATED: PENDING, POSTED: SUCCESS },
-  reconciliation: { QUEUED: PENDING, RUNNING: WORKING, COMPLETED: SUCCESS, FAILED },
-  discrepancy: { OPEN: ATTENTION, RESOLVED: SUCCESS, IGNORED: MUTED },
-  severity: { LOW: MUTED, MEDIUM: S('warning'), HIGH: S('navy', 'alert-triangle') },
   merchant: { ACTIVE: SUCCESS, SUSPENDED: S('warning', 'pause') },
   user: { ACTIVE: SUCCESS, DISABLED: MUTED },
   role: {
@@ -93,7 +86,6 @@ export const BADGE_STYLES: Record<BadgeDomain, Record<string, BadgeStyle>> = {
     NOT_CONFIGURED: ATTENTION,
     REFUSED: S('navy', 'lock'),
   },
-  'acquirer-sync': { SYNCED: SUCCESS, SKIPPED: MUTED, FAILED },
 };
 
 /** Labels that read better than the humanized value. */

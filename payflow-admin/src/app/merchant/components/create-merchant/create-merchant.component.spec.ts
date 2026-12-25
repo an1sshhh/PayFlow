@@ -6,10 +6,10 @@ import { Router, provideRouter } from '@angular/router';
 import type { MockInstance } from 'vitest';
 
 import { environment } from '../../../../environments/environment';
-import { DialogService } from '../../../shared/services';
+import { DialogService, ToasterService } from '../../../shared/services';
 import { CreateMerchantComponent } from './create-merchant.component';
 
-const SECRET = 'pf_sk_TestSecretShownOnce0000000000000001';
+const SECRET = 'pf_sk_TestSecretNeverShownHere00000000001';
 const MID = 'mer_0123456789abcdef01234567';
 
 describe('CreateMerchantComponent', () => {
@@ -79,8 +79,9 @@ describe('CreateMerchantComponent', () => {
     http.expectNone(`${environment.apiUrl}/merchants`);
   });
 
-  it('confirms, creates, shows the one-time secret, then opens the merchant on Done', async () => {
+  it('confirms, creates, then opens the new merchant without showing its secret', async () => {
     const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    const success = vi.spyOn(TestBed.inject(ToasterService), 'success');
     fill({ legalName: '' });
     await complete();
     expect(confirm).toHaveBeenCalledWith(
@@ -103,7 +104,7 @@ describe('CreateMerchantComponent', () => {
         merchant: { id: MID, name: 'Acme Stores' },
         settings: {},
         user: { id: 'usr_1', email: 'asha@acme.test' },
-        credentials: { mid: MID, secret: SECRET, prefix: 'pf_sk_Test', last4: '0001' },
+        credentials: { mid: MID, secret: SECRET },
       },
       error: null,
     });
@@ -113,13 +114,11 @@ describe('CreateMerchantComponent', () => {
       .forEach((pending) => pending.flush({ status: true, message: 'ok', data: [], error: null }));
     fixture.detectChanges();
 
-    expect(signalValue<boolean>('secretOpen')).toBe(true);
-    expect(text()).toContain(SECRET);
-    expect(text()).toContain('First user: asha@acme.test');
-
-    (instance()['onSecretDone'] as () => void).call(fixture.componentInstance);
+    expect(success).toHaveBeenCalledWith(
+      'Merchant created successfully. Its MID and secret are on the Basic tab.',
+    );
     expect(navigate).toHaveBeenCalledWith(['/merchant-route', 'edit', MID]);
-    expect(signalValue<unknown>('created')).toBeNull();
+    expect(text()).not.toContain(SECRET);
   });
 
   it('puts EMAIL_ALREADY_EXISTS on the contact Email ID and opens that tab', async () => {

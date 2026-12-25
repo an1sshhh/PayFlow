@@ -1,4 +1,4 @@
-const { SettlementStatus } = require('../../types/reconciliation.js');
+const { SettlementStatus } = require('../../types/settlementStatus.js');
 const { baseOptions, idField, moneyField, defineModel, Schema } = require('../modelHelpers.js');
 
 /** A batch of settled payments and refunds for one gateway. Its line items are SettlementItem documents. */

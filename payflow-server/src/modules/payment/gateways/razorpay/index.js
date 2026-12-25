@@ -41,7 +41,7 @@ const IGatewayClient = require('../IGatewayClient.js');
  *  - Razorpay has no "void": an authorization PayFlow never captures is released by Razorpay
  *    itself. voidPayment is a PayFlow-side cancellation (nothing is captured afterwards); a payment
  *    Razorpay captured on its own (auto-capture accounts) is reversed with a full refund
- *  - everything Razorpay reports is written to gateway_transactions (the reconciliation source)
+ *  - everything Razorpay reports is written to gateway_transactions (the source of settlements)
  *  - keys are never logged; without keys the client reports "not configured" and refuses calls
  *  - an operation has a deadline a little before callGateway()'s limit: a request (or a retry)
  *    that could not finish before it is never sent, so nothing - a refund in particular - reaches

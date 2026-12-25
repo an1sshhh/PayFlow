@@ -125,11 +125,11 @@
   // ── Shape, elevation, motion ────────────────────────────────────────────
   --radius_sm: 8px; // controls: buttons, inputs, selects, small tags
   --radius_md: 12px; // surfaces: cards, tables, filter bar, banners, dropdown panels
-  --radius_lg: 16px; // overlays: modal, drawer edge
+  --radius_lg: 16px; // overlays: modal
   --radius_pill: 999px; // chips, status badges
   --shadow_sm: 0 1px 2px rgba(13, 27, 42, 0.06); // sticky headers only
   --shadow_md: 0 6px 16px rgba(13, 27, 42, 0.12); // dropdowns, popovers
-  --shadow_lg: 0 16px 40px rgba(13, 27, 42, 0.2); // modal, drawer, toast
+  --shadow_lg: 0 16px 40px rgba(13, 27, 42, 0.2); // modal, toast
   --focus_ring: 0 0 0 3px rgba(26, 95, 190, 0.32);
   --focus_ring_warning: 0 0 0 3px rgba(183, 121, 31, 0.32);
   --focus_ring_inverse: 0 0 0 3px rgba(255, 255, 255, 0.55);
@@ -143,7 +143,6 @@
   --z_sidebar: 300;
   --z_topbar: 200;
   --z_dropdown: 400;
-  --z_drawer: 500;
   --z_dialog: 600;
   --z_snackbar: 700;
 
@@ -648,10 +647,6 @@ pre,
   color: var(--color_warning_dark);
 }
 
-.text-right {
-  text-align: right;
-}
-
 .text-nowrap {
   white-space: nowrap;
 }
@@ -762,7 +757,7 @@ pre,
   animation: pf-skeleton 1.4s ease-in-out infinite;
 }
 
-// Set on <body> by pf-drawer and pf-modal while one is open.
+// Set on <body> by pf-modal while one is open.
 .pf-scroll-locked {
   overflow: hidden;
 }

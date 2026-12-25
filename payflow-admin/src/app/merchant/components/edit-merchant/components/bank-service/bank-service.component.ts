@@ -27,7 +27,7 @@ import {
 import { Merchant, MerchantPaymentMethods } from '../../../../../shared/models';
 import { ApiService, ToasterService } from '../../../../../shared/services';
 import { MerchantTabSave } from '../../../../merchant.models';
-import { MethodChoice, PAYIN_SWITCHES } from './bank-service.models';
+import { MethodChoice, METHOD_SWITCHES } from './bank-service.models';
 import { BankServiceService } from './bank-service.service';
 
 /**
@@ -61,7 +61,7 @@ export class BankServiceComponent implements OnInit, MerchantTabSave {
   readonly merchant = input.required<Merchant>();
   readonly readOnly = input<boolean>(false);
 
-  protected readonly payinSwitches = PAYIN_SWITCHES;
+  protected readonly methodSwitches = METHOD_SWITCHES;
   protected readonly form = this.service.createForm();
 
   protected readonly loading = signal(false);

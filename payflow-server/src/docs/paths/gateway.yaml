@@ -259,7 +259,7 @@ paths:
     get:
       tags: [Gateways]
       summary: The gateway's own records (staff)
-      description: What the gateway says happened - the source of settlements and of reconciliation. Sort `createdAt` (default `-createdAt`), `amount`.
+      description: What the gateway says happened - the source of settlements. Sort `createdAt` (default `-createdAt`), `amount`.
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -654,6 +654,5 @@ components:
         captureOnResolve: { type: boolean }
         settlementId: { type: string, nullable: true }
         settledAt: { type: string, format: date-time, nullable: true }
-        anomaly: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }

@@ -3,11 +3,12 @@ const crypto = require('crypto');
 const config = require('../../config.js');
 
 /**
- * Authenticated encryption of small secret objects (a merchant's acquirer credentials) for
- * storage: AES-256-GCM with a random 12-byte IV and a 16-byte tag, under the master key
+ * Authenticated encryption of small secret objects (a merchant's acquirer credentials, its
+ * API secret) for storage: AES-256-GCM with a random 12-byte IV and a 16-byte tag, under the master key
  * config.gatewayCredentials.key (GATEWAY_CREDENTIALS_KEY).
  *
- * The additional authenticated data (AAD) binds a box to where it belongs. For gateway credentials
+ * The additional authenticated data (AAD) binds a box to where it belongs (merchantSecretBox.js has
+ * its own for the API secret). For gateway credentials
  * it is `credentialAad(merchantId, gatewayCode)` = `${merchantId}|${gatewayCode}` (gateway code
  * trimmed, in lower case): a box copied onto another merchant or gateway does not open. Every seal
  * and open of gateway credentials builds its AAD with credentialAad, so the two never disagree.

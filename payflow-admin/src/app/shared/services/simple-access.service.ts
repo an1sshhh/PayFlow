@@ -6,6 +6,7 @@ import { map } from 'rxjs/operators';
 import { SIDE_MENU } from '../../layouts/sidebar/side-access.config';
 import {
   AccessName,
+  ActiveMenuItem,
   ComponentAccessChild,
   ComponentAccessParent,
   SideMenuChild,
@@ -20,7 +21,8 @@ import { UserService } from './user.service';
  *
  * The menu is the static SIDE_MENU (layouts/sidebar/side-access.config.ts) filtered by the
  * permissions of `GET /core/auth/me`: a child is kept when the role may view its API entry, and
- * its access is 'View' (+ 'Export') plus 'Edit' / 'Delete' when the role may write.
+ * its access is 'View' (+ 'Export') plus 'Edit' / 'Delete' when the role may write. A direct link
+ * (Dashboard) is kept when the role may view its API entry.
  *
  * Pages ask with the menu labels (MENU_PERMISSIONS in app.permissions.ts):
  *   protected readonly canEdit = computed(() => this.simpleAccess.can(MENU_PERMISSIONS.transactions, 'Edit'));
@@ -44,14 +46,14 @@ export class SimpleAccessService {
 
   /** Tree rendered by the sidebar (with expanded / connector state). */
   private readonly state = signal<SimpleUserAccess | null>(null);
-  private readonly activeEntry = signal<RoutePermission | null>(null);
+  private readonly activeEntry = signal<ActiveMenuItem | null>(null);
   private readonly subject = new BehaviorSubject<SimpleUserAccess | null>(null);
 
   /** The menu tree (reference panel API): emits null while signed out. */
   readonly userAccess$: Observable<SimpleUserAccess | null> = this.subject.asObservable();
   /** The menu tree as a signal (the sidebar renders it). */
   readonly access = this.state.asReadonly();
-  /** Menu child of the current URL (last `updateMenuVisibilityByRoute` / build), or null. */
+  /** Menu item of the current URL (last `updateMenuVisibilityByRoute` / build), or null. */
   readonly active = this.activeEntry.asReadonly();
 
   constructor() {
@@ -100,7 +102,7 @@ export class SimpleAccessService {
 
   /**
    * May the user perform `action` on the menu page? Synchronous and signal-reactive (use it in
-   * `computed()`):  simpleAccess.can(MENU_PERMISSIONS.refunds, 'Edit')
+   * `computed()`):  simpleAccess.can(MENU_PERMISSIONS.transactions, 'Edit')
    */
   can(permission: RoutePermission, action: AccessName): boolean {
     return (
@@ -112,16 +114,17 @@ export class SimpleAccessService {
   /** True when the label pair is a child of SIDE_MENU (whatever the user's rights). */
   isMenuEntry(permission: RoutePermission): boolean {
     return SIDE_MENU.some(
-      (parent) =>
-        parent.label === permission.parentLabel &&
-        parent.children.some((child) => child.label === permission.childLabel),
+      (entry) =>
+        'children' in entry &&
+        entry.label === permission.parentLabel &&
+        entry.children.some((child) => child.label === permission.childLabel),
     );
   }
 
   /**
-   * Expands only the parent of the child matching `url` and sets the connector flags: children
+   * Expands only the parent of the item matching `url` and sets the connector flags: children
    * above the active one show the line, the active one shows the elbow, the rest show neither.
-   * Does nothing when no child matches.
+   * A direct link has nothing to expand. Leaves the groups alone when nothing matches.
    */
   updateMenuVisibilityByRoute(url: string): void {
     const tree = this.state();
@@ -192,7 +195,7 @@ export class SimpleAccessService {
     }
   }
 
-  private setActive(active: ActiveChild | null): void {
+  private setActive(active: ActiveMenuItem | null): void {
     const current = this.activeEntry();
     if (
       current?.parentLabel === active?.parentLabel &&
@@ -207,12 +210,19 @@ export class SimpleAccessService {
 
   private buildTree(): ComponentAccessParent[] {
     const parents: ComponentAccessParent[] = [];
-    for (const parent of SIDE_MENU) {
-      const children = parent.children
+    for (const entry of SIDE_MENU) {
+      const { label, icon } = entry;
+      if ('route' in entry) {
+        if (this.userService.canViewPage(entry.viewPermission)) {
+          parents.push({ label, icon, route: entry.route, expanded: false, children: [] });
+        }
+        continue;
+      }
+      const children = entry.children
         .filter((child) => this.userService.canViewPage(child.viewPermission))
         .map((child) => this.toAccessChild(child));
       if (children.length > 0) {
-        parents.push({ label: parent.label, icon: parent.icon, expanded: false, children });
+        parents.push({ label, icon, route: null, expanded: false, children });
       }
     }
     return parents;
@@ -227,24 +237,24 @@ export class SimpleAccessService {
   }
 }
 
-interface ActiveChild {
-  parentLabel: string;
-  childLabel: string;
-}
-
-/** The child whose route (or activeMatch prefix) is the longest prefix of the URL path. */
-function findActive(parents: readonly ComponentAccessParent[], url: string): ActiveChild | null {
+/** The item whose route (or activeMatch prefix) is the longest prefix of the URL path. */
+function findActive(parents: readonly ComponentAccessParent[], url: string): ActiveMenuItem | null {
   const path = url.split(/[?#]/)[0] || '/';
-  let best: ActiveChild | null = null;
+  let best: ActiveMenuItem | null = null;
   let bestLength = 0;
+  const consider = (prefix: string, item: ActiveMenuItem): void => {
+    if (matchesPrefix(path, prefix) && prefix.length > bestLength) {
+      best = item;
+      bestLength = prefix.length;
+    }
+  };
   for (const parent of parents) {
+    if (parent.route) {
+      consider(parent.route, { parentLabel: parent.label, childLabel: null });
+    }
     for (const child of parent.children) {
-      const prefixes = [child.route, ...activeMatchOf(parent.label, child.label)];
-      for (const prefix of prefixes) {
-        if (matchesPrefix(path, prefix) && prefix.length > bestLength) {
-          best = { parentLabel: parent.label, childLabel: child.label };
-          bestLength = prefix.length;
-        }
+      for (const prefix of [child.route, ...activeMatchOf(parent.label, child.label)]) {
+        consider(prefix, { parentLabel: parent.label, childLabel: child.label });
       }
     }
   }
@@ -252,8 +262,10 @@ function findActive(parents: readonly ComponentAccessParent[], url: string): Act
 }
 
 function activeMatchOf(parentLabel: string, childLabel: string): readonly string[] {
-  const parent = SIDE_MENU.find((item) => item.label === parentLabel);
-  return parent?.children.find((child) => child.label === childLabel)?.activeMatch ?? [];
+  const parent = SIDE_MENU.find((entry) => entry.label === parentLabel);
+  return parent && 'children' in parent
+    ? (parent.children.find((child) => child.label === childLabel)?.activeMatch ?? [])
+    : [];
 }
 
 function matchesPrefix(path: string, prefix: string): boolean {
@@ -262,7 +274,7 @@ function matchesPrefix(path: string, prefix: string): boolean {
 
 function applyActive(
   parents: readonly ComponentAccessParent[],
-  active: ActiveChild,
+  active: ActiveMenuItem,
 ): ComponentAccessParent[] {
   return parents.map((parent) => {
     if (parent.label !== active.parentLabel) {
@@ -275,7 +287,7 @@ function applyActive(
     const activeIndex = parent.children.findIndex((child) => child.label === active.childLabel);
     return {
       ...parent,
-      expanded: true,
+      expanded: parent.route === null,
       children: parent.children.map((child, index) => {
         if (index < activeIndex) {
           return { ...child, hideLine: false, hideArrow: true };

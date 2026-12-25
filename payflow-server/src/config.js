@@ -245,7 +245,7 @@ const GENERATE_GATEWAY_KEY = `node -e "console.log(require('crypto').randomBytes
 
 /**
  * GATEWAY_CREDENTIALS_KEY: the AES-256-GCM master key that encrypts each merchant's acquirer
- * credentials at rest (src/shared/utils/secretBox.js). Required in every environment: without it
+ * credentials and the copy of its API secret at rest (src/shared/utils/secretBox.js). Required in every environment: without it
  * no merchant can use a gateway, so the API refuses to start rather than boot half-working.
  * The error names the setting, never its value.
  * @returns {Buffer} 32 bytes

@@ -1,6 +1,6 @@
 const { registerSimulatedGateways } = require('../../tests/fixtures/simulatedGateway');
 const {
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	clearTestDb,
 	createGateways,
@@ -44,14 +44,14 @@ describe('Allow Status Check API (merchant settings permissions.allowStatusCheck
 
 		payment = await createPayment(team.merchant._id);
 		const made = await api().post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 1000 });
-		if (made.status !== 201) throw new Error(`refund setup failed: ${made.status}`);
+		if (made.status !== 200) throw new Error(`refund setup failed: ${made.status}`);
 		refund = made.body.data;
 	});
 
 	afterEach(() => jest.restoreAllMocks());
 	afterAll(() => restoreGateways());
 
-	const api = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const api = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	const statusCheckOff = () =>
 		MerchantSettings.updateOne({ merchantId: team.merchant._id }, { $set: { 'permissions.allowStatusCheck': false } });
 	const reads = () => [
@@ -84,7 +84,7 @@ describe('Allow Status Check API (merchant settings permissions.allowStatusCheck
 	it('never affects the panel', async () => {
 		await statusCheckOff();
 		expect((await asUser(team.user).get(`/core/payments/${payment._id}`)).status).toBe(200);
-		expect((await asUser(team.user).get('/core/refunds')).status).toBe(200);
+		expect((await asUser(team.user).get(`/core/payments/${payment._id}/refunds`)).status).toBe(200);
 	});
 
 	it('still creates and captures', async () => {
@@ -92,7 +92,7 @@ describe('Allow Status Check API (merchant settings permissions.allowStatusCheck
 		const created = await api()
 			.post('/api/v1/payments')
 			.send({ ...CARD, captureMode: 'manual' });
-		expect(created.status).toBe(201);
+		expect(created.status).toBe(200);
 		expect(created.body.data).toMatchObject({ id: expect.stringMatching(/^pay_/), status: 'AUTHORIZED' });
 
 		const captured = await api().post(`/api/v1/payments/${created.body.data.id}/capture`).send({});

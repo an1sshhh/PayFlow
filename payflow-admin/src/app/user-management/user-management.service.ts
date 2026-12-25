@@ -65,7 +65,7 @@ export function buildDeletedUserBody(
 
 export const ROLE_DESCRIPTIONS: Record<UserRole, string> = {
   super_admin:
-    'Runs the whole platform: every merchant, acquirers, reconciliation and staff users.',
+    'Runs the whole platform: every merchant, acquirers, settlements and staff users.',
   admin: 'Works across every merchant: payments, routing, merchants and merchant users.',
   merchant: 'Works inside one merchant: payments, refunds, webhooks and ledger.',
 };

@@ -23,9 +23,7 @@ const paymentApiRoute = require('./modules/payment/apiRoute.js');
 const { registerGateways } = require('./modules/payment/gateways/RegisterGateways.js');
 const paymentRoute = require('./modules/payment/route.js');
 const paymentMethodRoute = require('./modules/paymentMethod/route.js');
-const reconciliationRoute = require('./modules/reconciliation/route.js');
 const refundApiRoute = require('./modules/refund/apiRoute.js');
-const refundRoute = require('./modules/refund/route.js');
 const routingRoute = require('./modules/routing/route.js');
 const settlementRoute = require('./modules/settlement/route.js');
 const statusCodeRoute = require('./modules/statusCode/route.js');
@@ -113,11 +111,9 @@ app.use('/core/routing', routingRoute);
 app.use('/core/status-codes', statusCodeRoute);
 app.use('/core/payment-methods', paymentMethodRoute);
 app.use('/core/payments', paymentRoute);
-app.use('/core/refunds', refundRoute);
 app.use('/core/webhooks', webhookRoute);
 app.use('/core/ledger', ledgerRoute);
 app.use('/core/settlements', settlementRoute);
-app.use('/core/reconciliation', reconciliationRoute);
 app.use('/core/dashboard', dashboardRoute);
 
 // Inbound callbacks for supported gateways and the development sink

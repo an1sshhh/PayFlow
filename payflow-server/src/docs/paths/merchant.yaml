@@ -52,7 +52,7 @@ paths:
     post:
       tags: [Merchants]
       summary: Create a merchant (staff)
-      description: Onboards a merchant - the merchant, its default payment configuration, its first merchant user (role `merchant`) and its merchant secret - in one transaction. The response carries the plain secret; it is never shown again (regenerate to get a new one).
+      description: Onboards a merchant - the merchant, its default payment configuration, its first merchant user (role `merchant`) and its merchant secret - in one transaction. The response carries the plain secret; staff can view it later with `POST /core/merchants/{merchantId}/credentials/reveal`.
       security:
         - BearerAuth: []
       requestBody:
@@ -270,7 +270,7 @@ paths:
       description: |
         Every field is optional; nested objects are merged field by field. `pricing` may be changed by
         staff only. The merged result must be consistent (`422 UNPROCESSABLE`): a routing weight above 0,
-        `limits.minAmount <= limits.maxAmount`. Which gateways the merchant is routed to, and `allowPayin`,
+        `limits.minAmount <= limits.maxAmount`. Which gateways the merchant is routed to, and `paymentsEnabled`,
         are set through `PUT /core/merchants/{merchantId}/acquirers`.
       security:
         - BearerAuth: []
@@ -315,8 +315,8 @@ paths:
       - $ref: '#/components/parameters/MerchantIdPath'
     get:
       tags: [Merchants]
-      summary: Merchant credentials - MID and secret prefix (staff)
-      description: The MID and what identifies the active merchant secret. The secret itself is never returned here. `prefix`, `last4`, `createdAt` and `lastUsedAt` are null when the merchant has no active secret.
+      summary: Merchant credentials (staff)
+      description: The MID and whether the merchant secret can be viewed (`secretAvailable`). Nothing of the secret itself is returned here. `createdAt` and `lastUsedAt` are null when the merchant has no active secret.
       security:
         - BearerAuth: []
       responses:
@@ -334,18 +334,18 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-  /core/merchants/{merchantId}/credentials/regenerate:
+  /core/merchants/{merchantId}/credentials/reveal:
     parameters:
       - $ref: '#/components/parameters/MerchantIdPath'
     post:
       tags: [Merchants]
-      summary: Regenerate the merchant secret (staff)
-      description: Issues a new merchant secret and revokes the old one at once (no grace period). The plain secret is part of this response only. Written to the activity log as `merchant.credentials_regenerated`.
+      summary: View the merchant secret (staff)
+      description: Returns the plain merchant secret, sent with a `no-store` cache header. Every view is written to the activity log as `merchant.secret_viewed`. `404 MERCHANT_SECRET_UNAVAILABLE` when there is no readable stored copy - a secret issued before copies were stored gets one when the merchant next calls the merchant API with it.
       security:
         - BearerAuth: []
       responses:
         '200':
-          description: The new secret (shown once).
+          description: The secret.
           content:
             application/json:
               schema:
@@ -354,7 +354,7 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/MerchantCredentialsRegenerated'
+                        $ref: '#/components/schemas/MerchantSecret'
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -375,14 +375,9 @@ components:
           type: string
           description: The merchant id - sent as `X-Merchant-Id`.
           example: mer_demo000000000000000001
-        prefix:
-          type: string
-          nullable: true
-          example: pf_sk_DemoKe
-        last4:
-          type: string
-          nullable: true
-          example: '0001'
+        secretAvailable:
+          type: boolean
+          description: Whether `POST .../credentials/reveal` can return the secret.
         createdAt:
           type: string
           format: date-time
@@ -391,23 +386,13 @@ components:
           type: string
           format: date-time
           nullable: true
-    MerchantCredentialsRegenerated:
+    MerchantSecret:
       type: object
       properties:
-        mid:
-          type: string
-          example: mer_demo000000000000000001
         secret:
           type: string
-          description: The plain merchant secret - sent as `X-Merchant-Secret`. Shown once.
+          description: The plain merchant secret - sent as `X-Merchant-Secret`.
           example: pf_sk_3fJ9aQ0xPz7LmN2bVc4RtY6uWe8sKd1hGj5oIq0A
-        prefix:
-          type: string
-        last4:
-          type: string
-        createdAt:
-          type: string
-          format: date-time
     MerchantProvisioned:
       type: object
       properties:
@@ -425,12 +410,8 @@ components:
               example: mer_demo000000000000000001
             secret:
               type: string
-              description: The plain merchant secret. Shown once.
+              description: The plain merchant secret - sent as `X-Merchant-Secret`.
               example: pf_sk_3fJ9aQ0xPz7LmN2bVc4RtY6uWe8sKd1hGj5oIq0A
-            prefix:
-              type: string
-            last4:
-              type: string
     Merchant:
       type: object
       properties:
@@ -485,10 +466,10 @@ components:
         captureMode:
           type: string
           enum: [auto, manual]
-        allowPayin:
+        paymentsEnabled:
           type: boolean
           description: >-
-            PAY-IN switch (read only here; set by `PUT /core/merchants/{merchantId}/acquirers`). Off =
+            Payments on or off (read only here; set by `PUT /core/merchants/{merchantId}/acquirers`). Off =
             routing refuses every gateway, so the merchant's payments fail with NO_GATEWAY_AVAILABLE.
         routing:
           type: object

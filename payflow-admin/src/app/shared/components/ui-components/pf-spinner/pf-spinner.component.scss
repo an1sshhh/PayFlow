@@ -10,7 +10,7 @@
 }
 
 // Covers the nearest positioned ancestor (a table, a card) while it reloads. Stays below
-// dropdowns, drawers and dialogs; follows the parent's rounded corners.
+// dropdowns and dialogs; follows the parent's rounded corners.
 :host(.pf-spinner-host--overlay) {
   position: absolute;
   inset: 0;

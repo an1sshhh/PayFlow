@@ -35,12 +35,24 @@ export interface SideMenuChild {
   writePermission?: RoutePermission;
 }
 
-/** Static menu parent. Array order is display order. */
+/** Static menu parent with a submenu. */
 export interface SideMenuParent {
   label: string;
   icon: IconName;
   children: readonly SideMenuChild[];
 }
+
+/** Static top-level menu item that opens a page itself (no submenu). */
+export interface SideMenuLink {
+  label: string;
+  icon: IconName;
+  route: string;
+  /** API entry (PAGE_PERMISSIONS) that decides whether the link is shown. */
+  viewPermission: RoutePermission;
+}
+
+/** One top-level row of the side menu. Array order is display order. */
+export type SideMenuEntry = SideMenuParent | SideMenuLink;
 
 /** A menu child the signed-in user may open, with the actions they may use. */
 export interface ComponentAccessChild {
@@ -53,12 +65,21 @@ export interface ComponentAccessChild {
   hideArrow: boolean;
 }
 
-/** A menu parent with at least one visible child. */
+/** A top-level menu row: a parent with at least one visible child, or a direct link. */
 export interface ComponentAccessParent {
   label: string;
   icon: IconName;
+  /** The page a direct link opens (`children` is then empty); null for a parent with a submenu. */
+  route: string | null;
   expanded: boolean;
   children: ComponentAccessChild[];
+}
+
+/** The menu item of the current page. */
+export interface ActiveMenuItem {
+  parentLabel: string;
+  /** null when the page belongs to a direct link. */
+  childLabel: string | null;
 }
 
 /** The signed-in user's menu tree. */

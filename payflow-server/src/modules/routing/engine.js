@@ -79,14 +79,14 @@ function resolveStrategy(rule) {
 }
 
 /**
- * Why the merchant's acquirer list does not allow a gateway (PAY-IN off, no entry, entry
+ * Why the merchant's acquirer list does not allow a gateway (payments turned off, no entry, entry
  * DISABLED, credentials never verified), or null when its entry is ACTIVE and verified.
  * @param {object|undefined} acquirer the merchant's entry for the gateway (lean, no secret)
  * @param {object|null} settings MerchantSettings
  * @returns {string|null} the detail of NO_MERCHANT_ACQUIRER
  */
 function merchantAcquirerProblem(acquirer, settings) {
-	if (settings?.allowPayin === false) return 'PAY-IN is turned off for this merchant';
+	if (settings?.paymentsEnabled === false) return 'Payments are turned off for this merchant';
 	if (!acquirer) return 'No acquirer entry for this merchant';
 	if (isRoutable(acquirer)) return null;
 	if (acquirer.status !== GatewayCredentialStatus.ACTIVE) return "The merchant's acquirer entry is disabled";

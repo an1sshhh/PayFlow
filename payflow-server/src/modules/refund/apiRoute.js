@@ -11,7 +11,7 @@ const { requireStatusCheckAllowed } = require('../../middleware/statusCheck.js')
 const router = Router();
 router.use(validateMerchant);
 
-router.get('/', requireStatusCheckAllowed, controller.listApiRefunds);
+router.get('/', requireStatusCheckAllowed, controller.listRefunds);
 router.get('/:refundId', requireStatusCheckAllowed, controller.getRefund);
 
 module.exports = router;

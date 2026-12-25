@@ -16,7 +16,7 @@ const { useTestDb, clearTestDb, createGateways } = require('../../helpers');
 
 /*
  * Tests of the TEST FIXTURE simulated gateways (tests/fixtures/simulatedGateway): the routing,
- * fallback, circuit-breaker, concurrency and reconciliation tests rely on their behaviour.
+ * fallback, circuit-breaker and concurrency tests rely on their behaviour.
  */
 
 const PREFIX = { sim_bravo: 'simb_', sim_charlie: 'simc_', sim_alpha: 'sima_' };

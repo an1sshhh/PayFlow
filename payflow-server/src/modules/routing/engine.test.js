@@ -275,7 +275,7 @@ describe('routing engine - eligibility', () => {
 		);
 	});
 
-	it("only the merchant's ACTIVE, verified acquirer entries are eligible, and only with PAY-IN on", () => {
+	it("only the merchant's ACTIVE, verified acquirer entries are eligible, and only with payments on", () => {
 		const detailOf = (decision, code) => decision.rejected.find((entry) => entry.gatewayCode === code);
 		const decision = rank({
 			acquirers: acquirerList({
@@ -295,10 +295,10 @@ describe('routing engine - eligibility', () => {
 			"The merchant's credentials for this acquirer are not verified"
 		);
 
-		const payinOff = rank({ settings: { ...SETTINGS, allowPayin: false } });
-		expect(payinOff.candidates).toEqual([]);
-		expect(payinOff.rejected.map((entry) => entry.detail)).toEqual(
-			Array(3).fill('PAY-IN is turned off for this merchant')
+		const paymentsOff = rank({ settings: { ...SETTINGS, paymentsEnabled: false } });
+		expect(paymentsOff.candidates).toEqual([]);
+		expect(paymentsOff.rejected.map((entry) => entry.detail)).toEqual(
+			Array(3).fill('Payments are turned off for this merchant')
 		);
 		// A gateway disabled on the platform keeps that reason: platform checks come first.
 		expect(

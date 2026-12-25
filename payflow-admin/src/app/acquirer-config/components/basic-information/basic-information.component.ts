@@ -15,7 +15,7 @@ import { AcquirerModalMode } from '../../acquirer-config.models';
 import {
   ACQUIRER_PROFILE_STATUS_OPTIONS,
   ACQUIRER_SERVICES,
-  PAYIN_INTEGRATION_OPTIONS,
+  INTEGRATION_OPTIONS,
   serviceLabel,
 } from '../../acquirer-config.service';
 import { AcquirerForm } from '../edit-acquirer/acquirer-form';
@@ -49,7 +49,7 @@ export class BasicInformationComponent {
   /** Reference-panel settings (integration type, base currency, downtime count). */
   readonly profile = input<AcquirerProfileForm | null>(null);
   readonly mode = input<AcquirerModalMode>('edit');
-  protected readonly integrationOptions = PAYIN_INTEGRATION_OPTIONS;
+  protected readonly integrationOptions = INTEGRATION_OPTIONS;
   /** Base Currency options from the API (falls back to the PayFlow currencies). */
   readonly baseCurrencyOptions = input<SelectOption<string>[]>(CURRENCY_OPTIONS);
   readonly profileLoading = input<boolean>(false);

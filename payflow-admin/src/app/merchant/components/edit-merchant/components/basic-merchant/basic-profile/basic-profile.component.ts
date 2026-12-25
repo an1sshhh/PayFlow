@@ -88,7 +88,7 @@ export class BasicProfileComponent implements OnInit {
 
   protected readonly form = new FormGroup(
     {
-      allow_payin: new FormControl(true, { nonNullable: true }),
+      allow_payments: new FormControl(true, { nonNullable: true }),
       settelement_currency: new FormControl<string | null>(null),
       timezone: new FormControl<string | null>(null),
       domain_name: new FormControl('', {
@@ -131,7 +131,7 @@ export class BasicProfileComponent implements OnInit {
         next: (doc) => {
           this.apiPending.set(false);
           this.form.reset({
-            allow_payin: readBool(doc, 'allow_payin', true),
+            allow_payments: readBool(doc, 'allow_payments', true),
             settelement_currency: readString(doc, 'settelement_currency') || null,
             timezone: readString(doc, 'timezone') || null,
             domain_name: readString(doc, 'domain_name'),

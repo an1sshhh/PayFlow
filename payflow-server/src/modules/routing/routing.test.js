@@ -7,7 +7,7 @@ const {
 	createAcquirer,
 	createGateways,
 	createMerchantWithTeam,
-	asMerchant,
+	asMerchantStored,
 	asUser,
 } = require('../../../tests/helpers');
 const config = require('../../config.js');
@@ -389,7 +389,7 @@ describe('routing module', () => {
 			]);
 		});
 
-		it('an entry that was never verified, or PAY-IN off, keeps the gateway out', async () => {
+		it('an entry that was never verified, or payments turned off, keeps the gateway out', async () => {
 			await createAcquirer(listed.merchant._id, 'sim_alpha', { priority: 2, verifiedAt: null });
 			const unverified = await routingService.rankGateways(baseInput(listed.merchant._id, { dryRun: true }), ctx);
 			expect(unverified.data.candidates.map((candidate) => candidate.gatewayCode)).toEqual(['sim_charlie']);
@@ -400,21 +400,23 @@ describe('routing module', () => {
 			await asUser(admin)
 				.put(`/core/merchants/${listed.merchant._id}/acquirers`)
 				.send({
-					allowPayin: false,
+					paymentsEnabled: false,
 					acquirers: [{ title: 'Charlie main', gatewayCode: 'sim_charlie', priority: 1 }],
 				})
 				.expect(200);
 			const off = await routingService.rankGateways(baseInput(listed.merchant._id, { dryRun: true }), ctx);
 			expect(off.data.candidates).toEqual([]);
-			expect(off.data.rejected.every((entry) => entry.detail === 'PAY-IN is turned off for this merchant')).toBe(true);
+			expect(off.data.rejected.every((entry) => entry.detail === 'Payments are turned off for this merchant')).toBe(
+				true
+			);
 		});
 
 		it('a payment of a merchant without acquirer entries fails NO_GATEWAY_AVAILABLE; with one, it uses that one', async () => {
 			const bare = await createMerchantWithTeam({ acquirers: [] });
-			const refused = await asMerchant(bare.merchant._id, bare.apiKeySecret)
+			const refused = await asMerchantStored(bare.merchant._id, bare.apiKeySecret)
 				.post('/api/v1/payments')
 				.send({ amount: 100000, currency: 'INR', method: 'card' });
-			expect(refused.status).toBe(201);
+			expect(refused.status).toBe(200);
 			expect(refused.body.data).toMatchObject({
 				status: 'FAILED',
 				gatewayCode: null,
@@ -424,10 +426,10 @@ describe('routing module', () => {
 			const single = await createMerchantWithTeam({
 				acquirers: [{ gatewayCode: 'sim_alpha', title: 'Only alpha', priority: 1 }],
 			});
-			const routed = await asMerchant(single.merchant._id, single.apiKeySecret)
+			const routed = await asMerchantStored(single.merchant._id, single.apiKeySecret)
 				.post('/api/v1/payments')
 				.send({ amount: 100000, currency: 'INR', method: 'card' });
-			expect(routed.status).toBe(201);
+			expect(routed.status).toBe(200);
 			const attempts = await PaymentAttempt.find({ paymentId: routed.body.data.id }).lean();
 			expect(attempts.length).toBeGreaterThan(0);
 			expect(new Set(attempts.map((attempt) => attempt.gatewayCode))).toEqual(new Set(['sim_alpha']));

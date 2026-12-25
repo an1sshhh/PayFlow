@@ -9,7 +9,7 @@ const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asMerchant,
+	asMerchantStored,
 	asUser,
 	createAcquirer,
 	createSuperAdmin,
@@ -35,6 +35,7 @@ const {
 	cachedMerchantClientCount,
 	accountFingerprint,
 } = require('../src/modules/payment/gateways/merchantClients.js');
+const { syncGatewayTransactions } = require('../src/modules/settlement/transactionSync.js');
 const { queue } = require('../src/shared/queue/index.js');
 const { JobNames } = require('../src/types/jobNames.js');
 
@@ -89,14 +90,14 @@ describe('each merchant pays through its own Razorpay account', () => {
 		jest.restoreAllMocks();
 	});
 
-	const merchant = (team) => asMerchant(team.merchant._id, team.apiKeySecret);
+	const merchant = (team) => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	const keyIdsOf = (calls) => [...new Set(calls.map((call) => call.keyId))];
 
 	async function createPending(team, fields = {}) {
 		const created = await merchant(team)
 			.post('/api/v1/payments')
 			.send({ ...CARD, ...fields });
-		expect(created.status).toBe(201);
+		expect(created.status).toBe(200);
 		const payment = created.body.data;
 		return { payment, token: new URL(payment.nextAction.url).searchParams.get('token') };
 	}
@@ -137,11 +138,11 @@ describe('each merchant pays through its own Razorpay account', () => {
 
 		mock.calls.length = 0;
 		const refundA = await merchant(alpha).post(`/api/v1/payments/${a._id}/refunds`).send({ amount: 1000 });
-		expect(refundA.status).toBe(201);
+		expect(refundA.status).toBe(200);
 		expect(keyIdsOf(mock.calls)).toEqual([ALPHA.keyId]);
 		mock.calls.length = 0;
 		const refundB = await merchant(bravo).post(`/api/v1/payments/${b._id}/refunds`).send({ amount: 1000 });
-		expect(refundB.status).toBe(201);
+		expect(refundB.status).toBe(200);
 		expect(keyIdsOf(mock.calls)).toEqual([BRAVO.keyId]);
 
 		// The non-secret account reference is kept on the payment, its attempt and its refund.
@@ -239,7 +240,7 @@ describe('each merchant pays through its own Razorpay account', () => {
 		expect(keyIdsOf(mock.calls)).toEqual([ALPHA_ROTATED.keyId]);
 
 		const refund = await merchant(alpha).post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 1000 });
-		expect(refund.status).toBe(201);
+		expect(refund.status).toBe(200);
 
 		const events = await PaymentEvent.find({ paymentId: payment._id, type: 'ACQUIRER_ACCOUNT_CHANGED' }).lean();
 		expect(events).toHaveLength(1);
@@ -309,7 +310,7 @@ describe('each merchant pays through its own Razorpay account', () => {
 		invalidateMerchantClient(bravo.merchant._id, 'razorpay');
 		mock.calls.length = 0;
 		const res = await merchant(bravo).post('/api/v1/payments').send(CARD);
-		expect(res.status).toBe(201);
+		expect(res.status).toBe(200);
 		expect(res.body.data.status).toBe('FAILED');
 		expect(mock.calls).toEqual([]);
 	});
@@ -373,11 +374,9 @@ describe('each merchant pays through its own Razorpay account', () => {
 			mock.calls.length = 0;
 			await GatewayTransaction.deleteMany({});
 
-			const res = await asUser(superAdmin)
-				.post('/core/reconciliation/sync')
-				.send({ gatewayCodes: ['razorpay'] });
-			expect(res.status).toBe(200);
-			const [result] = res.body.data.results;
+			const res = await syncGatewayTransactions({ gatewayCodes: ['razorpay'] });
+			expect(res.success).toBe(true);
+			const [result] = res.data.results;
 			expect(result).toMatchObject({ gatewayCode: 'razorpay', status: 'SYNCED' });
 			expect(result.merchants).toEqual(
 				expect.arrayContaining([
@@ -404,12 +403,10 @@ describe('each merchant pays through its own Razorpay account', () => {
 					times: 10,
 				}
 			);
-			const res = await asUser(superAdmin)
-				.post('/core/reconciliation/sync')
-				.send({ gatewayCodes: ['razorpay'] });
-			expect(res.status).toBe(200);
-			expect(res.body.data.results[0]).toMatchObject({ gatewayCode: 'razorpay', status: 'FAILED' });
-			expect(res.body.data.results[0].merchants).toHaveLength(2);
+			const res = await syncGatewayTransactions({ gatewayCodes: ['razorpay'] });
+			expect(res.success).toBe(true);
+			expect(res.data.results[0]).toMatchObject({ gatewayCode: 'razorpay', status: 'FAILED' });
+			expect(res.data.results[0].merchants).toHaveLength(2);
 		});
 	});
 

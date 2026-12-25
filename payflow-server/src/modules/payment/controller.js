@@ -1,6 +1,8 @@
+const { intentResponse, statusResponse } = require('./merchantResponse.js');
 const service = require('./service.js');
 const ApiError = require('../../core/ApiError.js');
 const { ApiResponse } = require('../../core/ApiResponse.js');
+const { listRefundsOfPayment } = require('../../database/dbo/refundDBO.js');
 const {
 	validateApiListPayments,
 	validateCancelPayment,
@@ -12,6 +14,7 @@ const {
 } = require('../../schema/payment.js');
 const { buildContext } = require('../../shared/utils/context.js');
 const { enrichLog } = require('../../shared/utils/logger.js');
+const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { PaymentStatus } = require('../../types/paymentStatus.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 
@@ -43,12 +46,25 @@ function respond(res, result, step) {
 	return ApiResponse.fromResult(res, result);
 }
 
-/** POST /api/v1/payments, POST /core/payments */
+/** POST /core/payments */
 const createPayment = async (req, res, next) => {
 	try {
 		const input = validated(validateCreatePayment(req.body));
 		const result = await service.createPayment(req.merchantId, input, buildContext(req));
 		return respond(res, result, STEP_BY_STATUS[result.data?.status] ?? StepStatus.PAYMENT_CREATED);
+	} catch (error) {
+		return next(error);
+	}
+};
+
+/** POST /api/v1/payments: VePay's intent response (merchantResponse.js) */
+const createApiPayment = async (req, res, next) => {
+	try {
+		const input = validated(validateCreatePayment(req.body));
+		const result = await service.createPayment(req.merchantId, input, buildContext(req));
+		if (!result.success) throw ApiError.fromResult(result);
+		enrichLog(res, result.data, STEP_BY_STATUS[result.data.status] ?? StepStatus.PAYMENT_CREATED);
+		return res.status(HttpStatus.OK).json(intentResponse(result.data));
 	} catch (error) {
 		return next(error);
 	}
@@ -74,11 +90,14 @@ const listApiPayments = async (req, res, next) => {
 	}
 };
 
-/** GET /api/v1/payments/:paymentId */
+/** GET /api/v1/payments/:paymentId: VePay's status check response (merchantResponse.js) */
 const getPayment = async (req, res, next) => {
 	try {
 		const { paymentId } = validated(validatePaymentIdParam(req.params));
-		return respond(res, await service.getPayment(paymentId, buildContext(req)));
+		const result = await service.getPayment(paymentId, buildContext(req));
+		if (!result.success) throw ApiError.fromResult(result);
+		enrichLog(res, result.data);
+		return res.status(HttpStatus.OK).json(statusResponse(result.data, await listRefundsOfPayment(paymentId)));
 	} catch (error) {
 		return next(error);
 	}
@@ -160,6 +179,7 @@ const syncPayment = async (req, res, next) => {
 
 module.exports = {
 	createPayment,
+	createApiPayment,
 	listPayments,
 	listApiPayments,
 	getPayment,

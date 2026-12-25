@@ -218,15 +218,15 @@ describe('MerchantService', () => {
       entry('sim_b', 2),
     ];
     expect(
-      service.defaultPriorityOrder({ allowPayin: true, acquirers }).map((row) => row.gatewayCode),
+      service.defaultPriorityOrder({ paymentsEnabled: true, acquirers }).map((row) => row.gatewayCode),
     ).toEqual(['sim_a', 'sim_b', 'sim_c']);
-    expect(service.defaultPriorityOrder({ allowPayin: false, acquirers })).toEqual([]);
+    expect(service.defaultPriorityOrder({ paymentsEnabled: false, acquirers })).toEqual([]);
 
     service.acquirers('mer_9').subscribe();
     const request = http.expectOne(`${environment.apiUrl}/merchants/mer_9/acquirers`);
     expect(request.request.method).toBe('GET');
     expect(request.request.headers.has('X-Merchant-Id')).toBe(false);
-    request.flush({ status: true, message: 'ok', data: { allowPayin: true, acquirers: [] }, error: null });
+    request.flush({ status: true, message: 'ok', data: { paymentsEnabled: true, acquirers: [] }, error: null });
   });
 
   it('normalizes webhook events: "*" wins', () => {

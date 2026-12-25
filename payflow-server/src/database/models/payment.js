@@ -156,7 +156,7 @@ paymentSchema.index({ merchantId: 1, orderId: 1 }, { partialFilterExpression: { 
 paymentSchema.index({ merchantId: 1, currency: 1, createdAt: 1 });
 // Platform-wide list for admins and dashboard time ranges.
 paymentSchema.index({ createdAt: -1 });
-// Reconciliation (internal side per gateway and period) and gateway analytics.
+// Gateway analytics.
 paymentSchema.index({ gatewayCode: 1, createdAt: -1 });
 // Resolving a gateway callback / status poll to its payment.
 paymentSchema.index({ gatewayRef: 1 }, { partialFilterExpression: { gatewayRef: { $type: 'string' } } });

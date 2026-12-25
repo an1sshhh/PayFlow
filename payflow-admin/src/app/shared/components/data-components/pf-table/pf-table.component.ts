@@ -95,7 +95,7 @@ export class PfTableComponent<T extends object> {
   readonly emptyIcon = input<IconName>('inbox');
   /** Rows are clickable and emit `rowSelected` (also on Enter). */
   readonly rowClickable = input<boolean>(false);
-  /** Key of the row to highlight (e.g. the one open in a drawer). */
+  /** Key of the row to highlight (e.g. the one open in a modal). */
   readonly activeRowKey = input<string | number | null>(null);
   readonly expandable = input<boolean>(false);
   /** Current sort (`-createdAt`); drives the header indicators. */
@@ -384,7 +384,7 @@ export class PfTableComponent<T extends object> {
     }
   }
 
-  /** Escape closes only the row menu (not the drawer or modal around the table). */
+  /** Escape closes only the row menu (not the modal around the table). */
   @HostListener('keydown.escape', ['$event'])
   protected closeMenuOnEscape(event: Event): void {
     if (this.openMenu() !== null) {

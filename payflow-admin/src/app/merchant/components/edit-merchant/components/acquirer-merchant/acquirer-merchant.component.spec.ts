@@ -14,10 +14,10 @@ import {
 } from '../../../../../shared/models';
 import { DialogService, ToasterService } from '../../../../../shared/services';
 import { AcquirerMerchantComponent } from './acquirer-merchant.component';
-import { PayinAcquirersComponent } from './payin-acquirers/payin-acquirers.component';
-import { AcquirerRowForm, AcquirersForm } from './payin-acquirers/payin-acquirers.service';
+import { MerchantAcquirersComponent } from './merchant-acquirers/merchant-acquirers.component';
+import { AcquirerRowForm, AcquirersForm } from './merchant-acquirers/merchant-acquirers.service';
 
-const SETTINGS = { allowPayin: true } as MerchantSettings;
+const SETTINGS = { paymentsEnabled: true } as MerchantSettings;
 
 const MERCHANT: Merchant = {
   id: 'mer_1',
@@ -75,13 +75,13 @@ describe('AcquirerMerchantComponent', () => {
   let fixture: ComponentFixture<AcquirerMerchantComponent>;
   let http: HttpTestingController;
 
-  const payin = (): Record<string, unknown> =>
-    fixture.debugElement.query(By.directive(PayinAcquirersComponent))
+  const block = (): Record<string, unknown> =>
+    fixture.debugElement.query(By.directive(MerchantAcquirersComponent))
       .componentInstance as Record<string, unknown>;
   const call = (name: string, ...args: unknown[]): unknown =>
-    (payin()[name] as (...values: unknown[]) => unknown).apply(payin(), args);
-  const read = <T>(name: string): T => (payin()[name] as () => T)();
-  const form = (): AcquirersForm => payin()['form'] as AcquirersForm;
+    (block()[name] as (...values: unknown[]) => unknown).apply(block(), args);
+  const read = <T>(name: string): T => (block()[name] as () => T)();
+  const form = (): AcquirersForm => block()['form'] as AcquirersForm;
   const row = (index: number): AcquirerRowForm => form().controls.acquirers.at(index);
   const text = (): string => document.body.textContent ?? '';
 
@@ -132,15 +132,15 @@ describe('AcquirerMerchantComponent', () => {
     document.body.querySelectorAll('pf-modal').forEach((element) => element.remove());
   });
 
-  it('renders the Pay-in and QR mapping tabs and the saved entries', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
-    expect(text()).toContain('Pay-in');
+  it('renders the Acquirers and QR mapping tabs and the saved entries', () => {
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
+    expect(text()).toContain('Accept payments');
     expect(text()).toContain('QR mapping');
     expect(text()).toContain('Test booking');
     expect(text()).toContain('Acquirer mapping');
     expect(text()).toContain('Verified ');
     expect(text()).not.toContain('Not verified');
-    expect(text()).not.toContain('Pay-in is off');
+    expect(text()).not.toContain('Payments are off');
     expect(row(0).getRawValue()).toMatchObject({
       title: 'Primary',
       gatewayCode: 'razorpay',
@@ -150,10 +150,10 @@ describe('AcquirerMerchantComponent', () => {
   });
 
   it('hides callback URLs for polling integrations', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     call('openCredentials', row(0));
     fixture.detectChanges();
-    expect(document.body.querySelector('.payin-webhook')).toBeNull();
+    expect(document.body.querySelector('.acquirer-webhook')).toBeNull();
     call('cancelCredentials');
   });
 
@@ -164,29 +164,29 @@ describe('AcquirerMerchantComponent', () => {
       gatewayName: INTEGRATIONS[1].name,
       webhookUrl: 'http://localhost:4000/webhooks/gateways/acquirer_two/mer_1',
     };
-    create({ allowPayin: true, acquirers: [entry] });
-    const url = fixture.nativeElement.querySelector('.payin-webhook__url') as HTMLElement | null;
+    create({ paymentsEnabled: true, acquirers: [entry] });
+    const url = fixture.nativeElement.querySelector('.acquirer-webhook__url') as HTMLElement | null;
     expect(url?.textContent?.trim()).toBe(entry.webhookUrl);
-    expect(fixture.nativeElement.querySelector('.payin-webhook pf-copy-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.acquirer-webhook pf-copy-button')).not.toBeNull();
 
     call('openCredentials', row(0));
     fixture.detectChanges();
-    const inDialog = Array.from(document.body.querySelectorAll('.payin-webhook__url')).map((element) =>
+    const inDialog = Array.from(document.body.querySelectorAll('.acquirer-webhook__url')).map((element) =>
       element.textContent?.trim(),
     );
     expect(inDialog.filter((value) => value === entry.webhookUrl).length).toBeGreaterThanOrEqual(2);
     call('cancelCredentials');
   });
 
-  it('warns while pay-in is off and shows the empty state', () => {
-    create({ allowPayin: false, acquirers: [] });
-    expect(text()).toContain('Pay-in is off');
+  it('warns while payments are off and shows the empty state', () => {
+    create({ paymentsEnabled: false, acquirers: [] });
+    expect(text()).toContain('Payments are off');
     expect(text()).toContain('No acquirers configured for this merchant');
     expect(text()).toContain('Select "Add acquirer" to add one.');
   });
 
   it('saves the whole list: public values sent, a secret only when typed', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     const success = vi.spyOn(TestBed.inject(ToasterService), 'success');
     const changed = vi.fn();
     fixture.componentInstance.changed.subscribe(changed);
@@ -208,11 +208,11 @@ describe('AcquirerMerchantComponent', () => {
     expect(text()).toContain('Credentials: API key is required.');
 
     row(1).controls.credentials.controls['apiKey'].setValue('two_secret');
-    form().controls.allowPayin.setValue(false);
+    form().controls.paymentsEnabled.setValue(false);
     call('save');
     const request = expectPut();
     expect(request.request.body).toEqual({
-      allowPayin: false,
+      paymentsEnabled: false,
       acquirers: [
         {
           title: 'Primary',
@@ -249,7 +249,7 @@ describe('AcquirerMerchantComponent', () => {
     request.flush({
       status: true,
       message: 'Acquirers saved',
-      data: { allowPayin: false, acquirers: [PRIMARY, second] },
+      data: { paymentsEnabled: false, acquirers: [PRIMARY, second] },
       error: null,
     });
     fixture.detectChanges();
@@ -259,15 +259,15 @@ describe('AcquirerMerchantComponent', () => {
     expect(form().pristine).toBe(true);
     expect(changed).toHaveBeenCalledWith({
       ...MERCHANT,
-      settings: { ...SETTINGS, allowPayin: false },
+      settings: { ...SETTINGS, paymentsEnabled: false },
     });
   });
 
   it('applies the credentials dialog to the row and saves; Cancel puts the row back', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     call('openCredentials', row(0));
     fixture.detectChanges();
-    expect(text()).toContain('Pay-in acquirer credentials');
+    expect(text()).toContain('Acquirer credentials');
     expect(text()).toContain('Leave blank to keep the current value');
     const secret = document.body.querySelector<HTMLInputElement>('input[type="password"]');
     expect(secret?.placeholder).toBe('Saved •••• lue1');
@@ -289,7 +289,7 @@ describe('AcquirerMerchantComponent', () => {
     request.flush({
       status: true,
       message: 'Acquirers saved',
-      data: { allowPayin: true, acquirers: [{ ...PRIMARY, allowRefund: false }] },
+      data: { paymentsEnabled: true, acquirers: [{ ...PRIMARY, allowRefund: false }] },
       error: null,
     });
     fixture.detectChanges();
@@ -298,7 +298,7 @@ describe('AcquirerMerchantComponent', () => {
   });
 
   it('puts the 400 issues on their controls and the others in the banner', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     call('save');
     fail(expectPut(), 400, 'VALIDATION_ERROR', 'Validation failed', {
       issues: [
@@ -317,7 +317,7 @@ describe('AcquirerMerchantComponent', () => {
   });
 
   it('shows why the acquirer rejected the credentials', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     call('save');
     fail(
       expectPut(),
@@ -339,7 +339,7 @@ describe('AcquirerMerchantComponent', () => {
   });
 
   it('says so when the acquirer cannot be reached', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     call('save');
     fail(expectPut(), 503, 'GATEWAY_UNAVAILABLE', 'unreachable', {
       gatewayCode: 'razorpay',
@@ -349,7 +349,7 @@ describe('AcquirerMerchantComponent', () => {
   });
 
   it('blocks Save while two acquirers share a priority', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     call('add');
     row(1).controls.priority.setValue('1');
     fixture.detectChanges();
@@ -361,14 +361,14 @@ describe('AcquirerMerchantComponent', () => {
   });
 
   it('removes a row after confirmation', async () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] });
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] });
     vi.spyOn(TestBed.inject(DialogService), 'confirm').mockResolvedValue(true);
     await call('remove', 0);
     expect(form().controls.acquirers.length).toBe(0);
   });
 
   it('is view-only without write access', () => {
-    create({ allowPayin: true, acquirers: [PRIMARY] }, true);
+    create({ paymentsEnabled: true, acquirers: [PRIMARY] }, true);
     expect(text()).not.toContain('Add acquirer');
     expect(text()).not.toContain('Remove');
     expect(text()).not.toContain('Test booking');

@@ -31,6 +31,7 @@ const { validateCreateRoutingRule } = require('../../src/schema/routing.js');
 const { validateCreateEndpoint } = require('../../src/schema/webhook.js');
 const AppLogger = require('../../src/shared/loggers/AppLogger.js');
 const { hashApiKey, hashPassword } = require('../../src/shared/utils/crypto.js');
+const { sealMerchantSecret } = require('../../src/shared/utils/merchantSecretBox.js');
 const { credentialAad, seal } = require('../../src/shared/utils/secretBox.js');
 const { GatewayCredentialStatus } = require('../../src/types/gatewayCredentialStatus.js');
 const { ApiKeyStatus, Roles, UserStatus } = require('../../src/types/roles.js');
@@ -48,9 +49,24 @@ const DEMO_MERCHANT = {
 	contactEmail: 'owner@demo.payflow.local',
 };
 const DEMO_USERS = [
-	{ email: 'owner@demo.payflow.local', name: 'Demo Owner', role: Roles.OWNER },
-	{ email: 'developer@demo.payflow.local', name: 'Demo Developer', role: Roles.DEVELOPER },
-	{ email: 'analyst@demo.payflow.local', name: 'Demo Analyst', role: Roles.ANALYST },
+	{
+		key: 'owner',
+		email: 'owner@demo.payflow.local',
+		name: 'Demo Owner',
+		merchantAccess: { role: 'ADMIN', permissions: [] },
+	},
+	{
+		key: 'developer',
+		email: 'developer@demo.payflow.local',
+		name: 'Demo Developer',
+		merchantAccess: { role: 'USER', permissions: ['transactions', 'webhooks'] },
+	},
+	{
+		key: 'analyst',
+		email: 'analyst@demo.payflow.local',
+		name: 'Demo Analyst',
+		merchantAccess: { role: 'USER', permissions: ['transactions', 'refunds', 'ledger'] },
+	},
 ];
 const DEMO_ROUTING_SETTINGS = {
 	fallbackEnabled: true,
@@ -95,10 +111,11 @@ function parseOptions(argv) {
 	return options;
 }
 
-async function upsertUser({ email, name, role, password, merchantId }) {
+async function upsertUser({ email, name, role, password, merchantId, merchantAccess }) {
 	const existing = await User.findOne({ email }).lean();
 	if (existing) return { user: existing, created: false };
-	const user = await User.create({ email, name, role, merchantId, passwordHash: await hashPassword(password) });
+	const passwordHash = await hashPassword(password);
+	const user = await User.create({ email, name, role, merchantId, merchantAccess, passwordHash });
 	return { user: user.toObject(), created: true };
 }
 
@@ -188,10 +205,15 @@ async function seedIdentities() {
 
 	const users = {};
 	const created = {};
-	for (const demoUser of DEMO_USERS) {
-		const result = await upsertUser({ ...demoUser, password: DEMO_PASSWORD, merchantId: merchant._id });
-		users[demoUser.role] = result.user;
-		created[demoUser.role] = result.created;
+	for (const { key, ...demoUser } of DEMO_USERS) {
+		const result = await upsertUser({
+			...demoUser,
+			role: Roles.MERCHANT,
+			password: DEMO_PASSWORD,
+			merchantId: merchant._id,
+		});
+		users[key] = result.user;
+		created[key] = result.created;
 	}
 
 	const keyHash = hashApiKey(DEMO_API_KEY);
@@ -203,6 +225,7 @@ async function seedIdentities() {
 				merchantId: merchant._id,
 				name: 'Local development key',
 				keyHash,
+				sealedSecret: sealMerchantSecret(merchant._id, DEMO_API_KEY),
 				prefix: DEMO_API_KEY.slice(0, 12),
 				last4: DEMO_API_KEY.slice(-4),
 				status: ApiKeyStatus.ACTIVE,
@@ -282,10 +305,10 @@ function printSummary({ identities, configuration, history, dbName }) {
 	console.log(`  admin      ${mark(identities.adminCreated)}  ${ADMIN.email} / ${ADMIN.password}`);
 	for (const demoUser of DEMO_USERS) {
 		const line = `${demoUser.email} / ${DEMO_PASSWORD}`;
-		console.log(`  ${demoUser.role.padEnd(10)} ${mark(identities.created[demoUser.role])}  ${line}`);
+		console.log(`  ${demoUser.key.padEnd(10)} ${mark(identities.created[demoUser.key])}  ${line}`);
 	}
 	if (identities.apiKeyCreated) {
-		console.log(`  api key    created  ${DEMO_API_KEY}   (store it now: only its prefix is shown again)`);
+		console.log(`  api key    created  ${DEMO_API_KEY}`);
 	} else {
 		console.log(`  api key    exists   ${identities.apiKey.prefix}...${identities.apiKey.last4}`);
 	}

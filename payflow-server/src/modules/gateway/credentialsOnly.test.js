@@ -18,7 +18,7 @@ const {
 	createRazorpayGateway,
 	RAZORPAY_TEST_FIELDS,
 	asUser,
-	asMerchant,
+	asMerchantStored,
 	api,
 	restoreGateways,
 } = require('../../../tests/helpers');
@@ -90,7 +90,7 @@ describe('credentials-only acquirers', () => {
 	let fetchSpy;
 
 	const create = (overrides) => asUser(superAdmin).post('/core/gateways').send(body(overrides));
-	const merchant = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const merchant = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 	async function storedEntry(merchantId = team.merchant._id) {
 		const record = await MerchantGatewayCredential.collection.findOne({ merchantId, gatewayCode: CODE });
 		if (!record) return null;
@@ -575,7 +575,7 @@ describe('credentials-only acquirers', () => {
 			const authorizeSpy = jest.spyOn(client, 'authorize');
 
 			const res = await merchant().post('/api/v1/payments').send({ amount: 300000, currency: 'INR', method: 'card' });
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ status: 'PENDING', gatewayCode: 'razorpay' });
 			expect(res.body.data.routing.rejected).toEqual([
 				expect.objectContaining({ gatewayCode: CODE, reason: 'GATEWAY_NOT_CONFIGURED' }),
@@ -603,7 +603,7 @@ describe('credentials-only acquirers', () => {
 		it('with no other acquirer the payment fails without an attempt (nothing is sent anywhere)', async () => {
 			await MerchantGatewayCredential.deleteOne({ merchantId: team.merchant._id, gatewayCode: 'razorpay' });
 			const res = await merchant().post('/api/v1/payments').send({ amount: 300000, currency: 'INR', method: 'upi' });
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ status: 'FAILED', failure: { code: 'NO_GATEWAY_AVAILABLE' } });
 			expect(res.body.data.routing.rejected.map((entry) => [entry.gatewayCode, entry.reason]).sort()).toEqual([
 				[CODE, 'GATEWAY_NOT_CONFIGURED'],

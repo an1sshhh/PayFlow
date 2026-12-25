@@ -11,7 +11,6 @@ const {
 const Gateway = require('../../database/models/gateway.js');
 const Payment = require('../../database/models/payment.js');
 const PaymentAttempt = require('../../database/models/paymentAttempt.js');
-const ReconciliationDiscrepancy = require('../../database/models/reconciliationDiscrepancy.js');
 const Refund = require('../../database/models/refund.js');
 const WebhookDelivery = require('../../database/models/webhookDelivery.js');
 const { queue } = require('../../shared/queue/index.js');
@@ -335,7 +334,7 @@ describe('dashboard', () => {
 	});
 
 	describe('GET /core/dashboard/system', () => {
-		it('reports jobs, webhook backlog, open discrepancies and unavailable gateways to admins only', async () => {
+		it('reports jobs, webhook backlog and unavailable gateways to admins only', async () => {
 			const delivery = (merchantId, status, createdAt) => ({
 				merchantId,
 				endpointId: newId('webhookEndpoint'),
@@ -353,14 +352,6 @@ describe('dashboard', () => {
 				delivery(team.merchant._id, 'FAILED'),
 				delivery(other.merchant._id, 'DELIVERING'),
 			]);
-			await ReconciliationDiscrepancy.create({
-				reportId: newId('reconciliationReport'),
-				gatewayCode: 'sim_bravo',
-				type: 'FEE_MISMATCH',
-				severity: 'LOW',
-				entityType: 'PAYMENT',
-				merchantId: team.merchant._id,
-			});
 			await Gateway.updateOne({ code: 'sim_alpha' }, { $set: { 'health.status': 'DOWN' } });
 			await Gateway.updateOne({ code: 'sim_charlie' }, { $set: { 'circuit.state': 'OPEN' } });
 			await queue.enqueue('test.noop', {}, { delayMs: 60000 });
@@ -369,7 +360,6 @@ describe('dashboard', () => {
 			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({
 				webhooks: { pending: 2, retrying: 1, failedLast24h: 1 },
-				openDiscrepancies: 1,
 				gatewaysDown: ['sim_alpha', 'sim_charlie'],
 			});
 			expect(res.body.data.jobs).toMatchObject({ byStatus: { QUEUED: 1 }, delayed: 1 });

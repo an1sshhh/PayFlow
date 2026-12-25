@@ -41,9 +41,9 @@ import {
   SETTLEMENT_PAGE_SIZE,
   SettlementFilterValue,
   SettlementTab,
-} from '../../settlements/settlements.service';
+} from './settlements.service';
 import { SettlementSearchComponent } from './components/settlement-search/settlement-search.component';
-import { ViewSettlementComponent } from '../../settlements/components/view-settlement/view-settlement.component';
+import { ViewSettlementComponent } from './components/view-settlement/view-settlement.component';
 import { ReportSettlementsService } from './report-settlements.service';
 
 /**

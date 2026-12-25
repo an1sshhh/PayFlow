@@ -13,8 +13,8 @@ paths:
       summary: Create a payment
       description: >-
         Routing + attempt loop with automatic fallback (max attempts = merchant setting, capped at 3).
-        Answers 201 with the payment in every outcome (CAPTURED, AUTHORIZED, PENDING or FAILED).
-        With Razorpay the payment is created PENDING with `nextAction: { type: redirect, url }` - send
+        Answers 200 with VePay's intent response in every outcome (`status: false` when the payment
+        failed at once). With Razorpay the payment is created PENDING with `ref_link` - send
         the customer to that hosted checkout page (valid for a short time); PayFlow finishes the
         payment from Razorpay Checkout's signed answer or an authenticated status poll. With no acquirer
         configured (Razorpay keys missing) the answer is 503 GATEWAY_NOT_CONFIGURED and nothing is
@@ -40,7 +40,7 @@ paths:
                   metadata: { cartId: c_77 }
                   returnUrl: https://merchant.example/orders/1001/done
       responses:
-        '201': { $ref: '#/components/responses/PaymentResponse' }
+        '200': { $ref: '#/components/responses/IntentResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '409': { $ref: '#/components/responses/Conflict' }
@@ -84,7 +84,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
       responses:
-        '200': { $ref: '#/components/responses/PaymentResponse' }
+        '200': { $ref: '#/components/responses/StatusCheckResponse' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '404': { $ref: '#/components/responses/NotFound' }
         '403': { $ref: '#/components/responses/StatusCheckNotAllowed' }
@@ -415,6 +415,39 @@ components:
               - $ref: '#/components/schemas/SuccessEnvelope'
               - type: object
                 properties: { data: { $ref: '#/components/schemas/Chargeback' } }
+    IntentResponse:
+      description: VePay's intent response
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              status: { type: boolean }
+              data: { type: string }
+              transaction_id: { type: string }
+              message: { type: string }
+              status_code: { type: number }
+              ref_link: { type: string }
+          example: {"status": true, "data": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "transaction_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "message": "Order created", "status_code": 200, "ref_link": "http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1765878300.4f1c..."}
+    StatusCheckResponse:
+      description: VePay's status check response (`amount` in major units)
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              amount: { type: number }
+              currency: { type: string }
+              transactionId: { type: string }
+              orderId: { type: string }
+              refund_items: { type: array, items: { type: object } }
+              customer_details: { type: object }
+              payment_details: { type: object }
+              status: { type: string }
+              message: { type: string }
+              payment_method_type: { type: string }
+              tabSelection: { type: string }
+          example: {"amount": 5000, "currency": "INR", "transactionId": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "orderId": "order-1001", "refund_items": [{"_id": "ref_3kP9sLq2WxV7mN0bT4yHcA", "trans_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "mid": "mer_demo000000000000000001", "reason": "Customer returned the item", "amount": 100000, "total_amount": 500000, "remaining_amnt": 400000, "status": "PARTIAL_REFUNDED", "currency": "INR", "acq_refund_id": "rfnd_Nq4b2RzU8kM1yC", "mrt_refund_id": "", "cancel_points": 0, "remaining_cancel_points": null, "createdAt": "2026-12-16T10:00:00.000Z", "updatedAt": "2026-12-16T10:00:01.000Z"}], "customer_details": {"email": "a***a@example.com", "mobile": "***********00"}, "payment_details": {"type": "CARD", "card_details": {"card_type": "VISA", "card_number": "************4242"}, "payment_reference_id": "order_Mk3a9QzT2pL0xB"}, "status": "PARTIAL_REFUNDED", "message": "The payment was successful.", "payment_method_type": "CARD", "tabSelection": ""}
     PaymentResponse:
       description: The payment
       content:

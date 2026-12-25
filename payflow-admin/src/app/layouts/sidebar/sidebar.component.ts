@@ -36,6 +36,9 @@ const FLYOUT_MAX_HEIGHT = 400;
 const FLYOUT_HEADER_HEIGHT = 44;
 const FLYOUT_ITEM_HEIGHT = 40;
 
+/** The highlighted link of the current page: a submenu link or a direct link. */
+const ACTIVE_LINK = '.sidebar__link--active, .sidebar__parent--link.sidebar__parent--active';
+
 /**
  * Two-level side menu built from SIDE_MENU and the signed-in user's permissions
  * (SimpleAccessService). Labels are permission keys; the text shown comes from
@@ -43,6 +46,8 @@ const FLYOUT_ITEM_HEIGHT = 40;
  *
  * - Expanded: accordion of parents (icon, label, chevron); children are links. A connector line
  *   runs from the parent down to the active child.
+ * - A parent with a `route` (Dashboard) is a direct link in both states: no chevron, submenu or
+ *   flyout.
  * - Collapsed (desktop icon rail): parent icons only; a click opens a flyout with the parent's
  *   children, upward or downward depending on the room below.
  * - Below 992px the layout shows it as an off-canvas panel; a link tap emits `navigated`.
@@ -114,8 +119,8 @@ export class SidebarComponent implements OnInit {
         this.revealedKey = '';
         return;
       }
-      const key = `${active.parentLabel} > ${active.childLabel}`;
-      const link = this.host.nativeElement.querySelector<HTMLElement>('.sidebar__link--active');
+      const key = `${active.parentLabel} > ${active.childLabel ?? ''}`;
+      const link = this.host.nativeElement.querySelector<HTMLElement>(ACTIVE_LINK);
       if (key === this.revealedKey || !link) {
         return;
       }
@@ -212,7 +217,7 @@ export class SidebarComponent implements OnInit {
   private revealActiveLink(): void {
     const root = this.host.nativeElement;
     const scroller = root.querySelector<HTMLElement>('.sidebar__scroll');
-    const link = root.querySelector<HTMLElement>('.sidebar__link--active');
+    const link = root.querySelector<HTMLElement>(ACTIVE_LINK);
     if (!scroller || !link) {
       return;
     }

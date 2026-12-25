@@ -1,16 +1,15 @@
 /**
  * Razorpay end to end (no network: the real client on the Razorpay mock): capture, refunds,
- * cancellation (PayFlow-side void), timeouts resolved by the status jobs, the reconciliation
- * source pulled from Razorpay, and settlements generated from those records.
+ * cancellation (PayFlow-side void), timeouts resolved by the status jobs, the gateway
+ * records pulled from Razorpay, and settlements generated from those records.
  */
 const { registerRazorpayMock } = require('./fixtures/razorpayMock');
 const {
 	useTestDb,
 	clearTestDb,
 	api,
-	asMerchant,
+	asMerchantStored,
 	asUser,
-	createAdmin,
 	createSuperAdmin,
 	createMerchantWithTeam,
 	createRazorpayGateway,
@@ -23,11 +22,11 @@ const LedgerAccount = require('../src/database/models/ledgerAccount.js');
 const LedgerTransaction = require('../src/database/models/ledgerTransaction.js');
 const Payment = require('../src/database/models/payment.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
-const ReconciliationDiscrepancy = require('../src/database/models/reconciliationDiscrepancy.js');
-const ReconciliationReport = require('../src/database/models/reconciliationReport.js');
 const Refund = require('../src/database/models/refund.js');
+const ledgerService = require('../src/modules/ledger/service.js');
 const asyncResolution = require('../src/modules/payment/asyncResolution.js');
 const refundService = require('../src/modules/refund/service.js');
+const { syncGatewayTransactions } = require('../src/modules/settlement/transactionSync.js');
 const webhookService = require('../src/modules/webhook/service.js');
 const { lockManager, lockKey } = require('../src/shared/lock/index.js');
 const { queue } = require('../src/shared/queue/index.js');
@@ -40,24 +39,23 @@ describe('Razorpay payments end to end', () => {
 	useTestDb('razorpay_flow');
 	let team;
 	let superAdmin;
-	let admin;
 	let mock;
 
 	beforeEach(async () => {
 		await clearTestDb();
-		[team, superAdmin, admin] = await Promise.all([createMerchantWithTeam(), createSuperAdmin(), createAdmin()]);
+		[team, superAdmin] = await Promise.all([createMerchantWithTeam(), createSuperAdmin()]);
 		await createRazorpayGateway();
 		({ mock } = registerRazorpayMock());
 	});
 	afterEach(() => restoreGateways());
 
-	const merchant = () => asMerchant(team.merchant._id, team.apiKeySecret);
+	const merchant = () => asMerchantStored(team.merchant._id, team.apiKeySecret);
 
 	async function pay(fields = {}, outcome = 'authorized') {
 		const created = await merchant()
 			.post('/api/v1/payments')
 			.send({ ...CARD, ...fields });
-		expect(created.status).toBe(201);
+		expect(created.status).toBe(200);
 		const payment = created.body.data;
 		const token = new URL(payment.nextAction.url).searchParams.get('token');
 		const { checkout } = mock.customerPays(payment.gatewayRef, { outcome });
@@ -119,9 +117,7 @@ describe('Razorpay payments end to end', () => {
 			expect(entity.status).toBe('authorized'); // Razorpay releases it on its own
 			// The auto-release Razorpay performs later is recorded as a void of the gateway record.
 			mock.releaseAuthorization(entity.id);
-			await asUser(superAdmin)
-				.post('/core/reconciliation/sync')
-				.send({ gatewayCodes: ['razorpay'] });
+			await syncGatewayTransactions({ gatewayCodes: ['razorpay'] });
 			expect(await GatewayTransaction.findOne({ gatewayPaymentRef: entity.id }).lean()).toMatchObject({
 				status: 'VOIDED',
 			});
@@ -212,7 +208,7 @@ describe('Razorpay payments end to end', () => {
 				const res = await merchant()
 					.post(`/api/v1/payments/${payment._id}/refunds`)
 					.send({ amount, reason: 'returned' });
-				expect(res.status).toBe(201);
+				expect(res.status).toBe(200);
 				expect(res.body.data).toMatchObject({
 					status: 'PROCESSED',
 					amount,
@@ -271,7 +267,7 @@ describe('Razorpay payments end to end', () => {
 						.send({ amount: 100000 })
 				)
 			);
-			const processed = responses.filter((res) => res.status === 201 && res.body.data.status === 'PROCESSED');
+			const processed = responses.filter((res) => res.status === 200 && res.body.data.status === 'PROCESSED');
 			expect(processed.length).toBeLessThanOrEqual(3);
 			const total = [...mock.state.refunds.values()].reduce((sum, refund) => sum + refund.amount, 0);
 			expect(total).toBe(processed.length * 100000);
@@ -283,7 +279,7 @@ describe('Razorpay payments end to end', () => {
 		it('an order call that times out fails the payment; the resolve job finds the unpaid order and cancels it', async () => {
 			mock.failNext({ method: 'POST', path: '/orders' }, 'timeout', { applyFirst: true });
 			const res = await merchant().post('/api/v1/payments').send(CARD);
-			expect(res.status).toBe(201);
+			expect(res.status).toBe(200);
 			expect(res.body.data).toMatchObject({ status: 'FAILED', failure: { code: 'GATEWAY_TIMEOUT', retryable: true } });
 			const [attempt] = await PaymentAttempt.find({ paymentId: res.body.data.id }).lean();
 			expect(attempt.status).toBe('TIMEOUT');
@@ -317,8 +313,8 @@ describe('Razorpay payments end to end', () => {
 		});
 	});
 
-	describe('reconciliation source and settlements', () => {
-		it('POST /core/reconciliation/sync pulls Razorpay payments and refunds into gateway_transactions', async () => {
+	describe('transaction sync and settlements', () => {
+		it('the sync pulls Razorpay payments and refunds into gateway_transactions', async () => {
 			const payment = await pay();
 			await merchant().post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 50000 });
 			// Somebody tampers with the local copy: the sync puts Razorpay's truth back.
@@ -328,9 +324,9 @@ describe('Razorpay payments end to end', () => {
 			);
 			await GatewayTransaction.deleteMany({ kind: 'REFUND' });
 
-			const res = await asUser(superAdmin).post('/core/reconciliation/sync').send({});
-			expect(res.status).toBe(200);
-			expect(res.body.data.results).toEqual([
+			const res = await syncGatewayTransactions();
+			expect(res.success).toBe(true);
+			expect(res.data.results).toEqual([
 				expect.objectContaining({ gatewayCode: 'razorpay', status: 'SYNCED', payments: 1, refunds: 1 }),
 			]);
 			const row = await GatewayTransaction.findOne({ paymentId: payment._id, kind: 'PAYMENT' }).lean();
@@ -341,60 +337,52 @@ describe('Razorpay payments end to end', () => {
 				source: 'SYNC',
 			});
 			expect(await GatewayTransaction.countDocuments({ kind: 'REFUND', paymentId: payment._id })).toBe(1);
-
-			for (const caller of [team.user, admin]) {
-				expect((await asUser(caller).post('/core/reconciliation/sync').send({})).status).toBe(403);
-			}
-			const unknown = await asUser(superAdmin)
-				.post('/core/reconciliation/sync')
-				.send({ gatewayCodes: ['nope'] });
-			expect(unknown.status).toBe(404);
 		});
 
-		it('a reconciliation run syncs from Razorpay first and finds the books in agreement', async () => {
+		it('after a sync the gateway records, the payments and the ledger agree', async () => {
 			const captured = await pay();
-			await pay({ captureMode: 'manual' });
+			const authorized = await pay({ captureMode: 'manual' });
 			await merchant().post(`/api/v1/payments/${captured._id}/refunds`).send({ amount: 10000 });
 
-			const run = await asUser(superAdmin)
-				.post('/core/reconciliation/run')
-				.send({ gatewayCodes: ['razorpay'] });
-			expect(run.status).toBe(202);
-			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.RECONCILIATION_RUN] });
-			const report = await ReconciliationReport.findById(run.body.data.id).lean();
-			expect(report.status).toBe('COMPLETED');
-			expect(report.summary.sync).toEqual([expect.objectContaining({ gatewayCode: 'razorpay', status: 'SYNCED' })]);
-			expect(report.summary.totals.discrepancies).toBe(0);
+			const res = await syncGatewayTransactions({ gatewayCodes: ['razorpay'] });
+			expect(res.data.results).toEqual([expect.objectContaining({ gatewayCode: 'razorpay', status: 'SYNCED' })]);
+
+			const payment = await Payment.findById(captured._id).lean();
+			const rows = await GatewayTransaction.find({ paymentId: captured._id }).lean();
+			expect(rows).toHaveLength(2);
+			expect(rows.find((row) => row.kind === 'PAYMENT')).toMatchObject({
+				status: 'CAPTURED',
+				amountCaptured: payment.amountCaptured,
+				amountRefunded: payment.amountRefunded,
+				fee: payment.fees.gatewayFee,
+			});
+			const refund = await Refund.findOne({ paymentId: captured._id }).lean();
+			expect(rows.find((row) => row.kind === 'REFUND')).toMatchObject({
+				status: 'PROCESSED',
+				amount: 10000,
+				refundId: refund._id,
+			});
+			expect(await GatewayTransaction.find({ paymentId: authorized._id }).lean()).toEqual([
+				expect.objectContaining({ status: 'AUTHORIZED', amount: 300000 }),
+			]);
+			expect((await ledgerService.verifyBalances({})).data).toMatchObject({ consistent: true, balanced: true });
 		});
 
-		it('finds what Razorpay says differently: a fee Razorpay reports after the fact', async () => {
+		it('the hourly job picks up a fee Razorpay reports after the fact, and the settlement uses it', async () => {
 			const payment = await pay();
-			// Razorpay's record changes (e.g. a fee adjustment) - PayFlow's books still have the old fee.
 			const [entity] = mock.paymentsOf(payment.gatewayRef);
 			mock.state.payments.get(entity.id).fee += 50;
-			const run = await asUser(superAdmin)
-				.post('/core/reconciliation/run')
-				.send({ gatewayCodes: ['razorpay'] });
-			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.RECONCILIATION_RUN] });
-			const discrepancies = await ReconciliationDiscrepancy.find({ reportId: run.body.data.id }).lean();
-			expect(discrepancies.map((item) => item.type)).toEqual(['FEE_MISMATCH']);
-			expect(discrepancies[0]).toMatchObject({ paymentId: payment._id, differenceAmount: 50 });
-		});
 
-		it('a dev-injected anomaly survives the sync of the next run', async () => {
-			const payment = await pay();
-			const inject = await asUser(superAdmin)
-				.post('/core/reconciliation/inject-discrepancy')
-				.send({ type: 'AMOUNT_MISMATCH', paymentId: payment._id, delta: 500 });
-			expect(inject.status).toBe(201);
-			const run = await asUser(superAdmin)
-				.post('/core/reconciliation/run')
-				.send({ gatewayCodes: ['razorpay'] });
-			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.RECONCILIATION_RUN] });
-			const types = (await ReconciliationDiscrepancy.find({ reportId: run.body.data.id }).lean()).map(
-				(item) => item.type
-			);
-			expect(types).toContain('AMOUNT_MISMATCH');
+			await queue.schedule(JobNames.GATEWAY_TRANSACTIONS_SYNC, 60 * 60 * 1000);
+			await queue.runUntilIdle({ names: [JobNames.GATEWAY_TRANSACTIONS_SYNC] });
+
+			const fee = mock.feeOf(300000).fee + 50;
+			expect(await GatewayTransaction.findOne({ paymentId: payment._id }).lean()).toMatchObject({
+				fee,
+				source: 'SYNC',
+			});
+			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: 'razorpay' });
+			expect(res.body.data).toMatchObject({ feeAmount: fee, netAmount: 300000 - fee });
 		});
 
 		it('settlements are generated from the records Razorpay reported (amount, fee, refunds)', async () => {
@@ -429,9 +417,7 @@ describe('Razorpay payments end to end', () => {
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_POLL_STATUS] });
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
 			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
-			await asUser(superAdmin)
-				.post('/core/reconciliation/sync')
-				.send({ gatewayCodes: ['razorpay'] });
+			await syncGatewayTransactions({ gatewayCodes: ['razorpay'] });
 
 			const res = await asUser(superAdmin).post('/core/settlements/generate').send({ gatewayCode: 'razorpay' });
 			expect(res.status).toBe(201);
@@ -455,7 +441,7 @@ describe('Razorpay payments end to end', () => {
 			const created = await merchant()
 				.post('/api/v1/payments')
 				.send({ ...CARD, ...fields });
-			expect(created.status).toBe(201);
+			expect(created.status).toBe(200);
 			return created.body.data;
 		}
 
@@ -501,7 +487,7 @@ describe('Razorpay payments end to end', () => {
 				const payment = await pay();
 				mock.failNext({ method: 'POST', path: /\/refund$/ }, fault, { applyFirst: true, times: 5 });
 				const first = await merchant().post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 100000 });
-				expect(first.status).toBe(201);
+				expect(first.status).toBe(200);
 				expect(first.body.data).toMatchObject({ status: 'PENDING', failure: null });
 				expect(mock.state.refunds.size).toBe(1); // Razorpay has it
 				expect(await Payment.findById(payment._id).lean()).toMatchObject({

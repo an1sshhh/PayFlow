@@ -13,8 +13,9 @@ const JobNames = Object.freeze({
 	REFUND_POLL_STATUS: 'refund.poll_status', // { refundId }
 	REFUND_SWEEP_PENDING: 'refund.sweep_pending', // {} recurring
 	GATEWAY_HEALTH_CHECK: 'gateway.health_check', // {} recurring
-	RECONCILIATION_RUN: 'reconciliation.run', // { reportId }
-	RECONCILIATION_SYNC: 'reconciliation.sync_transactions', // { gatewayCodes?, periodStart?, periodEnd? } recurring
+	// { gatewayCodes?, periodStart?, periodEnd? } recurring. The stored name keeps its old prefix: a recurring
+	// job is one document keyed by its name, so a new name would add a second job and orphan the stored one.
+	GATEWAY_TRANSACTIONS_SYNC: 'reconciliation.sync_transactions',
 });
 
 const JobStatus = Object.freeze({

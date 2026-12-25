@@ -36,9 +36,9 @@ export class AuthLayoutComponent {
       text: 'Retry with another acquirer if the first times out.',
     },
     {
-      icon: 'ledger',
-      title: 'Reconciliation',
-      text: 'Match ledger entries to acquirer settlements.',
+      icon: 'settlement',
+      title: 'Settlements report',
+      text: 'See what each acquirer has settled and still holds.',
     },
   ];
 }

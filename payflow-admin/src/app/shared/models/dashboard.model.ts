@@ -103,6 +103,5 @@ export interface JobQueueStats {
 export interface DashboardSystem {
   jobs: JobQueueStats;
   webhooks: { pending: number; retrying: number; failedLast24h: number };
-  openDiscrepancies: number;
   gatewaysDown: string[];
 }

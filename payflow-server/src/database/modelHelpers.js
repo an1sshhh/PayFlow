@@ -42,6 +42,17 @@ function baseOptions(collection, options = {}) {
 /** Options for embedded sub-schemas: no own _id. */
 const SUB = Object.freeze({ _id: false, versionKey: false, minimize: false });
 
+/** AES-256-GCM box of the secret fields (src/shared/utils/secretBox.js), all base64. */
+const secretBoxSchema = new mongoose.Schema(
+	{
+		v: { type: Number, required: true }, // master key / format version
+		iv: { type: String, required: true },
+		tag: { type: String, required: true },
+		data: { type: String, required: true },
+	},
+	SUB
+);
+
 /** `_id` definition with a prefixed-id default: `_id: idField('payment')`. */
 function idField(kind) {
 	return { type: String, default: idDefault(kind) };
@@ -86,4 +97,13 @@ function acquirerAccountField() {
 	return { type: schema, default: null };
 }
 
-module.exports = { baseOptions, SUB, idField, moneyField, acquirerAccountField, defineModel, Schema: mongoose.Schema };
+module.exports = {
+	baseOptions,
+	SUB,
+	secretBoxSchema,
+	idField,
+	moneyField,
+	acquirerAccountField,
+	defineModel,
+	Schema: mongoose.Schema,
+};
