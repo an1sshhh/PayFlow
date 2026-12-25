@@ -9,12 +9,6 @@ import {
   SettlementFilterValue,
   SettlementsService,
 } from '../../settlements/settlements.service';
-import {
-  ReportSettlementRow,
-  SettlementViewAction,
-  SettlementViewTarget,
-} from './report-settlements.models';
-
 /**
  * Reports > Settlements. The settlement data is PayFlow's acquirer settlements
  * (`/core/settlements`, CONTRACT 13.12), read through the Payments > Settlements service so both
@@ -30,10 +24,8 @@ export class ReportSettlementsService {
     filters: SettlementFilterValue,
     page: number,
     limit = SETTLEMENT_PAGE_SIZE,
-  ): Observable<ApiResponse<ReportSettlementRow[]>> {
-    return this.settlements
-      .list(this.settlements.settledQuery(filters, page, limit))
-      .pipe(map((response) => ({ ...response, data: (response.data ?? []).map(toReportRow) })));
+  ): Observable<ApiResponse<Settlement[]>> {
+    return this.settlements.list(this.settlements.settledQuery(filters, page, limit));
   }
 
   pending(currency: Currency): Observable<PendingSettlement[]> {
@@ -76,34 +68,9 @@ export class ReportSettlementsService {
     return this.settlements.recordsLabel(shown, total);
   }
 
-  /** 'Edit' (record the payout) applies until the settlement carries a UTR. */
-  canEditSettlement(row: ReportSettlementRow): boolean {
-    return !row.utrId;
-  }
-
-  viewTarget(
-    row: Settlement,
-    action: SettlementViewAction,
-    acquirers: readonly SelectOption[],
-  ): SettlementViewTarget {
-    return {
-      id: row.id,
-      gatewayCode: row.gatewayCode,
-      acquirerName: this.acquirerName(row.gatewayCode, acquirers),
-      action,
-    };
-  }
-
   emptyMessage(tab: 'unsettled' | 'settled'): string {
     return tab === 'settled'
       ? 'No settled transactions for these filters'
       : 'No unsettled transactions for these filters';
   }
-}
-
-/** The settlement record, plus the payout reference once the API returns one. */
-export function toReportRow(settlement: Settlement): ReportSettlementRow {
-  const record = settlement as unknown as Record<string, unknown>;
-  const utr = record['utrId'] ?? record['utr_id'];
-  return { ...settlement, utrId: typeof utr === 'string' && utr ? utr : null };
 }

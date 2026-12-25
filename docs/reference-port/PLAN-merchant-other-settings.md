@@ -28,7 +28,7 @@ sends no email (there is no mail sender, and the SMTP Configurations page has no
 ## Non-goals
 
 - Email of any kind (status emails, retries, end-of-day reports, SMTP).
-- Every other reference field on Other Settings: the Pay-In/Pay-Out sub-tabs, templates,
+- Every other reference field on Other Settings: the payment direction sub-tabs, templates,
   encryption keys, hash configuration, OAuth, session timeout (it is on each acquirer entry),
   headers, VAC, settlement cycles, fees, costs, file encryption, and the status-check rate-limit
   switch (PayFlow has no such rate limit).
@@ -65,7 +65,7 @@ sends no email (there is no mail sender, and the SMTP Configurations page has no
   - Docs: CONTRACT.md (MerchantSettings fields, refund errors, the new code, the `/api/v1`
     reads) and OpenAPI.
 - **Panel:**
-  - Other Settings: remove the Pay-In/Pay-Out sub-tabs, the extended sections, the planned
+  - Other Settings: remove the payment direction sub-tabs, the extended sections, the planned
     `merchant/others/byid` load and save, the template load, the status-check rate-limit switch
     and the pending-API banner. Add the Permissions card (two switches saved with the tab's Save,
     in the same PATCH as capture mode and limits). Keep the More Contacts button: the modal edits

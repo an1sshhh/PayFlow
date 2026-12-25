@@ -122,7 +122,7 @@ export class AcquirerConfigComponent implements OnInit {
     !this.loading() && this.filteredRows().length > 0 ? this.pageData().pagination : null,
   );
 
-  /** Integration type, pay type and saved status per code (planned `base/filter`, model `acquirer`). */
+  /** Integration type and saved status per code (planned `base/filter`, model `acquirer`). */
   private readonly extras = signal<Record<string, AcquirerListExtras>>({});
   protected readonly typesPending = signal(false);
 
@@ -138,7 +138,6 @@ export class AcquirerConfigComponent implements OnInit {
         format: (row: AcquirerRow) => extras[row.code]?.type ?? '-',
       },
       { key: 'baseCurrency', label: 'Base currency', hideOn: 'mobile' },
-      { key: 'payType', label: 'Pay type', hideOn: 'mobile' },
       { key: 'priority', label: 'Priority', type: 'number', align: 'right', hideOn: 'tablet' },
       { key: 'status', label: 'Status', type: 'badge', badgeDomain: 'merchant' },
       ...(this.canEdit() ? [{ key: 'fields', label: 'Credentials' }] : []),
@@ -196,8 +195,8 @@ export class AcquirerConfigComponent implements OnInit {
   }
 
   /**
-   * Type, Pay Type and InActive status: quiet planned call; while it is not served the Type
-   * column shows "-", Pay Type reads Pay-In and Status follows `enabled`.
+   * Type and InActive status: quiet planned call; while it is not served the Type
+   * column shows "-" and Status follows `enabled`.
    */
   protected loadTypes(): void {
     this.service.listExtras().subscribe({

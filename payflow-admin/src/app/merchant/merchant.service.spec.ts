@@ -208,7 +208,7 @@ describe('MerchantService', () => {
       secretsStored: [],
       verifiedAt: verified ? '2026-12-01T00:00:00.000Z' : null,
       updatedAt: null,
-      webhookUrl: '',
+      webhookUrl: null,
     });
     const acquirers = [
       entry('sim_c', 3),

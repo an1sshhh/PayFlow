@@ -20,13 +20,12 @@ const FlatDialectClient = require('./flatDialect.js');
 const IntentDialectClient = require('./intentDialect.js');
 const SimulatedGatewayClient = require('./SimulatedGatewayClient.js');
 const { simulatorEngine } = require('./SimulatorEngine.js');
-const config = require('../../../src/config.js');
 const ApiError = require('../../../src/core/ApiError.js');
 const Gateway = require('../../../src/database/models/gateway.js');
 const { GatewayFactory } = require('../../../src/modules/payment/gateways/GatewayFactory.js');
 const { queue, UnrecoverableJobError } = require('../../../src/shared/queue/index.js');
 const { systemContext } = require('../../../src/shared/utils/context.js');
-const { signPayload } = require('../../../src/shared/utils/crypto.js');
+const { callbackSecret, signPayload } = require('../../helpers/gatewaySignatures.js');
 
 /** Behaviour of a simulated gateway when its row does not say otherwise. */
 const SIMULATOR_DEFAULTS = Object.freeze({
@@ -128,7 +127,7 @@ async function deliverSimulatedCallback(payload, ctx) {
 		return { status: 'SKIPPED', reason: 'no simulated client registered', gatewayCode: row.gatewayCode };
 	}
 	const callback = client.buildCallback(row, type);
-	const signature = signPayload(config.gateways.callbackSecret, callback.rawBody);
+	const signature = signPayload(callbackSecret, callback.rawBody);
 	// Required here, not at the top: the fixture is loaded by the test helpers before the app.
 	const webhookService = require('../../../src/modules/webhook/service.js');
 	const result = await webhookService.receiveGatewayCallback(row.gatewayCode, callback.rawBody, signature, ctx);

@@ -1,7 +1,7 @@
 const { SettlementStatus } = require('../../types/reconciliation.js');
 const { baseOptions, idField, moneyField, defineModel, Schema } = require('../modelHelpers.js');
 
-/** A payout batch from one gateway to PayFlow. Its line items are SettlementItem documents. */
+/** A batch of settled payments and refunds for one gateway. Its line items are SettlementItem documents. */
 const settlementSchema = new Schema(
 	{
 		_id: idField('settlement'),

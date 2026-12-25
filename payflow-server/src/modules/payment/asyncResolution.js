@@ -365,6 +365,25 @@ async function resolvePendingPayment(payment, ctx) {
 	return { resolved: false, status: PaymentStatus.PENDING };
 }
 
+// Check closed orders for up to 24 hours. An authorization can still turn into a capture.
+async function checkLateCharge(paymentId, ctx) {
+	return lockManager.withLock(
+		lockKey.payment(paymentId),
+		async () => {
+			const payment = await paymentDBO.findPaymentById(paymentId);
+			if (!payment || ![PaymentStatus.FAILED, PaymentStatus.CANCELLED].includes(payment.status)) return true;
+			const answer = await callForPayment(payment, GatewayOperation.FETCH_STATUS, ctx, (client) =>
+				client.fetchStatus(ctx.requestId, { gatewayRef: payment.gatewayRef })
+			);
+			const event = gatewayEvents.eventFromStatusResult(payment, answer);
+			if (event?.type !== GatewayCallbackTypes.PAYMENT_CAPTURED) return false;
+			await gatewayEvents.applyPaymentEvent(paymentId, event, ctx);
+			return true;
+		},
+		lockOptions()
+	);
+}
+
 /**
  * Body of `payment.poll_status`: resolves a payment a gateway holds PENDING.
  * @param {string} paymentId
@@ -644,6 +663,7 @@ Object.assign(module.exports, {
 	resolveAttemptOutcome,
 	resolveTimedOutAttempt,
 	pollPendingPayment,
+	checkLateCharge,
 	resolvePendingPayment,
 	sweepStuckPayments,
 	isReleasedAuthorization,

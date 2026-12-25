@@ -27,7 +27,6 @@ import {
   ApiResponse,
   SelectOption,
   WebhookEndpoint,
-  WebhookEndpointWithSecret,
 } from '../../../shared/models';
 import { ApiService, ToasterService } from '../../../shared/services';
 import { applyServerIssues, revealErrors } from '../../../shared/utils';
@@ -38,8 +37,6 @@ import {
   WebhooksService,
 } from '../../webhooks.service';
 
-/** Result of the modal: the saved endpoint, with `secret` when it was just created. */
-export type WebhookSaved = WebhookEndpoint | WebhookEndpointWithSecret;
 
 const LIMIT_REACHED = 'WEBHOOK_ENDPOINT_LIMIT_REACHED';
 
@@ -72,7 +69,7 @@ export class WebhookFormComponent {
   /** Without Edit access the modal is 'View webhook': inputs disabled, no Save. */
   readonly readOnly = input<boolean>(false);
   readonly eventTypeOptions = input<readonly SelectOption[]>([]);
-  readonly saved = output<WebhookSaved>();
+  readonly saved = output<WebhookEndpoint>();
 
   protected readonly saving = signal(false);
   protected readonly isEdit = computed(() => this.endpoint() !== null);
@@ -152,7 +149,7 @@ export class WebhookFormComponent {
     const description = value.description.trim();
     const endpoint = this.endpoint();
 
-    const request$: Observable<ApiResponse<WebhookSaved>> = endpoint
+    const request$: Observable<ApiResponse<WebhookEndpoint>> = endpoint
       ? this.service.updateEndpoint(
           endpoint.id,
           { url, events, description, status: value.enabled ? 'ENABLED' : 'DISABLED' },

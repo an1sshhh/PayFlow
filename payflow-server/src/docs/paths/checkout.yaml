@@ -74,7 +74,7 @@ paths:
         '303': { description: Redirect to the merchant's returnUrl or the result page }
         '202':
           {
-            description: Razorpay could not be read back yet; the webhook / poll job finishes the payment,
+            description: Razorpay could not be read back yet; the poll job finishes the payment,
             content: { text/html: { schema: { type: string } } },
           }
         '400':

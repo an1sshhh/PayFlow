@@ -21,16 +21,14 @@ const DELIVERY_LIST_PROJECTION = '-attempts -payload';
 
 /**
  * @param {string} endpointId
- * @param {{ merchantId?: string|null, withSecrets?: boolean, session?: import('mongoose').ClientSession }} [options]
+ * @param {{ merchantId?: string|null, session?: import('mongoose').ClientSession }} [options]
  *        merchantId: when given, an endpoint of another merchant is reported as not found;
- *        withSecrets: also load `secret` / `previousSecret` (signing only - never return them)
  * @returns {Promise<object|null>} lean endpoint
  */
 async function findEndpointById(endpointId, options = {}) {
 	const filter = { _id: endpointId };
 	if (options.merchantId) filter.merchantId = options.merchantId;
 	const query = WebhookEndpoint.findOne(filter).session(options.session ?? null);
-	if (options.withSecrets) query.select('+secret +previousSecret');
 	return query.lean().exec();
 }
 

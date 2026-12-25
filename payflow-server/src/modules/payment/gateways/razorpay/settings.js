@@ -16,7 +16,6 @@ const TEST_KEY_PREFIX = 'rzp_test_';
  * @property {string} mode          'test' (or 'live' when explicitly allowed)
  * @property {string} keyId         public key id (shown to the browser by Checkout)
  * @property {string} keySecret
- * @property {string} webhookSecret
  * @property {string} apiBaseUrl
  * @property {string} checkoutScriptUrl
  * @property {number} requestTimeoutMs
@@ -38,7 +37,6 @@ function resolveRazorpaySettings(overrides = {}) {
 		mode,
 		keyId,
 		keySecret,
-		webhookSecret: String(source.webhookSecret ?? '').trim(),
 		apiBaseUrl: String(source.apiBaseUrl).replace(/\/+$/, ''),
 		checkoutScriptUrl: source.checkoutScriptUrl,
 		requestTimeoutMs: source.requestTimeoutMs,
@@ -71,7 +69,6 @@ function describe(settings) {
 		status: settings.status,
 		mode: settings.mode,
 		reason: settings.reason,
-		webhookSecretSet: Boolean(settings.webhookSecret),
 	};
 }
 

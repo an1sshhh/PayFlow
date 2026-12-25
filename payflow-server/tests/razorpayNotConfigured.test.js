@@ -44,7 +44,7 @@ describe('Razorpay without platform keys and without merchant credentials', () =
 		const client = GatewayFactory.getClient('razorpay');
 		expect(client.usesMerchantCredentials).toBe(true);
 		expect(client.isConfigured()).toBe(false); // the platform keys
-		expect(client.platformAccountFingerprint).toBeNull();
+		expect(client.supportsCallbacks).toBe(false);
 	});
 
 	it('GET /health stays healthy and reports razorpay on merchant credentials (no secret, no key id)', async () => {
@@ -59,7 +59,6 @@ describe('Razorpay without platform keys and without merchant credentials', () =
 				mode: 'test',
 				reason: null,
 				platformKeys: 'not configured',
-				webhookSecretSet: false,
 			},
 		});
 	});
@@ -102,20 +101,21 @@ describe('Razorpay without platform keys and without merchant credentials', () =
 		const row = await Gateway.findOne({ code: 'razorpay' }).lean();
 		expect(row.health).toMatchObject({ status: 'UP', consecutiveFailures: 0, lastCheckedAt: null });
 
-		// The legacy platform URL is gone without platform keys; the merchant's own URL answers like
-		// a bad signature for a merchant without credentials.
 		const legacy = await api()
 			.post('/webhooks/razorpay')
-			.set({ 'Content-Type': 'application/json', 'X-Razorpay-Signature': 'a'.repeat(64) })
+			.set({ 'Content-Type': 'application/json' })
 			.send('{"event":"payment.captured","payload":{}}');
 		expect(legacy.status).toBe(404);
 		expect(legacy.body.error.code).toBe('ROUTE_NOT_FOUND');
 		const own = await api()
 			.post(`/webhooks/razorpay/${team.merchant._id}`)
-			.set({ 'Content-Type': 'application/json', 'X-Razorpay-Signature': 'a'.repeat(64) })
+			.set({ 'Content-Type': 'application/json' })
 			.send('{"event":"payment.captured","payload":{}}');
-		expect(own.status).toBe(401);
-		expect(own.body.error.code).toBe('WEBHOOK_SIGNATURE_INVALID');
+		expect(own.status).toBe(404);
+		for (const path of ['/webhooks/gateways/razorpay', '/webhooks/gateways/razorpay/' + team.merchant._id]) {
+			expect((await api().post(path).send({ event: 'payment.captured' })).status).toBe(404);
+		}
+		expect(own.body.error.code).toBe('ROUTE_NOT_FOUND');
 		expect(fetchSpy).not.toHaveBeenCalled();
 	});
 

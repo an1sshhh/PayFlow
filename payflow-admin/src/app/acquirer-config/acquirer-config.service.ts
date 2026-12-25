@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { AbstractControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { AbstractControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { Observable, catchError, forkJoin, map, of } from 'rxjs';
 
 import { PfChartSeries } from '../shared/components';
@@ -43,15 +43,11 @@ import {
 import {
   AcquirerCurrency,
   AcquirerFilterBody,
-  AcquirerIntegrationInfo,
-  AcquirerIntegrationItem,
-  AcquirerIntegrationOption,
   AcquirerListBody,
   AcquirerListExtras,
   AcquirerMappingBundle,
   AcquirerMethodConfig,
   AcquirerModalMode,
-  AcquirerPayType,
   AcquirerProfile,
   AcquirerProfileBundle,
   AcquirerProfileResponse,
@@ -81,8 +77,6 @@ export interface AcquirerRow {
   name: string;
   /** Supported currencies joined: "INR, USD". */
   baseCurrency: string;
-  /** Pay-In unless the saved settings say Pay-Out. */
-  payType: string;
   priority: number;
   status: AcquirerStatus;
 }
@@ -124,9 +118,6 @@ export interface AcquirerMetricsChart {
 }
 
 export const ACQUIRER_PAGE_SIZE = 10;
-
-export const PAY_TYPE_PAY_IN = 'Pay-In';
-export const PAY_TYPE_PAY_OUT = 'Pay-Out';
 
 /** Where the API documents how a new acquirer is onboarded (in code, by the platform owner). */
 export const ACQUIRER_ONBOARDING_DOC = 'docs/ACQUIRERS.md';
@@ -180,7 +171,6 @@ export const DEFAULT_METRIC_WINDOW = 60;
 // ── Reference-panel settings (planned endpoints, see acquirer-config.models.ts) ──
 
 const PROFILE_ENDPOINT = 'acquirer/acquirer/byid';
-const INTEGRATION_ENDPOINT = 'base/acqinfo';
 const LIST_ENDPOINT = 'base/list';
 const SAVE_ENDPOINT = 'base/create';
 const FILTER_ENDPOINT = 'base/filter';
@@ -212,22 +202,9 @@ const MAPPING_ROW_CONTROLS: Record<string, string> = {
   description: 'desc',
 };
 
-export const PAY_TYPE_OPTIONS: SelectOption<AcquirerPayType>[] = [
-  { value: 'pay_in', label: 'Pay-In' },
-  { value: 'pay_out', label: 'Pay-Out' },
-];
-
-/** Used while `base/acqinfo` lists no integration types. */
-export const PAYIN_INTEGRATION_FALLBACK: SelectOption<string>[] = [
-  { value: 'api', label: 'API' },
-  { value: 'redirect', label: 'Redirect' },
-  { value: 'web_service', label: 'Web service' },
-];
-
-export const PAYOUT_INTEGRATION_FALLBACK: SelectOption<string>[] = [
-  { value: 'api', label: 'API' },
-  { value: 'sftp', label: 'SFTP' },
-  { value: 'web_service', label: 'Web service' },
+export const PAYIN_INTEGRATION_OPTIONS: SelectOption<string>[] = [
+  { value: 'seamless', label: 'Seamless' },
+  { value: 'non_seamless', label: 'Non-seamless' },
 ];
 
 /** Raw value of the profile form. */
@@ -323,7 +300,7 @@ export class AcquirerConfigService {
 
   /**
    * Rows of the Acquirer Management table, by priority then code. `extras` (planned
-   * `base/filter`) adds the pay type and the InActive status of the saved settings.
+   * `base/filter`) adds the InActive status of the saved settings.
    */
   toRows(
     gateways: readonly Gateway[],
@@ -341,7 +318,6 @@ export class AcquirerConfigService {
           baseCurrency: gateway.supportedCurrencies.length
             ? gateway.supportedCurrencies.join(', ')
             : '-',
-          payType: extra?.payType === 'pay_out' ? PAY_TYPE_PAY_OUT : PAY_TYPE_PAY_IN,
           priority: gateway.priority,
           status: status === 'active' ? 'ACTIVE' : status === 'inactive' ? 'INACTIVE' : 'SUSPENDED',
         };
@@ -504,8 +480,7 @@ export class AcquirerConfigService {
   // ── Reference-panel settings (planned endpoints) ────────────────────────
 
   /**
-   * Saved settings (`gatewayId`) or new-acquirer defaults (null), the integration types and the
-   * currencies, in one go. Each call fails on its own; a missing endpoint sets `pending`.
+   * Load the saved settings or new-acquirer defaults and the available currencies.
    */
   loadProfileBundle(gatewayId: string | null): Observable<AcquirerProfileBundle> {
     const profileUrl = gatewayId ? `${PROFILE_ENDPOINT}/${gatewayId}` : PROFILE_ENDPOINT;
@@ -514,25 +489,17 @@ export class AcquirerConfigService {
       profile: settle(
         this.api.get<AcquirerProfileResponse | null>(profileUrl, null, QUIET).pipe(toData()),
       ),
-      info: settle(
-        this.api
-          .get<AcquirerIntegrationInfo | null>(INTEGRATION_ENDPOINT, null, QUIET)
-          .pipe(toData()),
-      ),
       currencies: settle(
         this.api.post<unknown>(LIST_ENDPOINT, currencyBody, QUIET).pipe(toData()),
       ),
     }).pipe(
-      map(({ profile, info, currencies }) => {
-        const failures = [profile, info, currencies].filter((result) => !result.ok);
+      map(({ profile, currencies }) => {
+        const failures = [profile, currencies].filter((result) => !result.ok);
         const errors = failures.map((result) => (result.ok ? null : result.error));
         const pending = errors.some((error) => isApiPending(error));
         const other = errors.find((error) => !isApiPending(error));
-        const integrations = info.ok ? info.value : null;
         return {
           profile: profile.ok && isRecord(profile.value) ? profile.value : null,
-          payin: this.integrationOptions(integrations?.payin),
-          payout: this.integrationOptions(integrations?.payout),
           currencies: currencies.ok ? this.toCurrencies(currencies.value) : [],
           pending,
           error: other === undefined ? null : apiErrorMessage(other),
@@ -542,8 +509,8 @@ export class AcquirerConfigService {
   }
 
   /**
-   * Integration type, pay type and saved status per acquirer code, for the list's Type, Pay
-   * Type and Status columns (the reference list reads them from `base/filter`, model
+   * Integration type and saved status per acquirer code, for the list's Type
+   * and Status columns (the reference list reads them from `base/filter`, model
    * `acquirer`). Quiet: the list renders its own banner.
    */
   listExtras(): Observable<Record<string, AcquirerListExtras>> {
@@ -555,7 +522,7 @@ export class AcquirerConfigService {
       pagesize: 1000,
       sortdirection: -1,
       search: '',
-      fields: ['_id', 'code', 'type', 'pay_type', 'status'],
+      fields: ['_id', 'code', 'type', 'status'],
     };
     return this.api.post<unknown>(FILTER_ENDPOINT, body, QUIET).pipe(
       toData(),
@@ -569,11 +536,9 @@ export class AcquirerConfigService {
               continue;
             }
             const type = item['type'];
-            const payType = item['pay_type'];
             const status = item['status'];
             extras[code] = {
               ...(typeof type === 'string' && type ? { type } : {}),
-              ...(payType === 'pay_in' || payType === 'pay_out' ? { payType } : {}),
               ...(typeof status === 'boolean' || status === null ? { status } : {}),
             };
           }
@@ -610,32 +575,6 @@ export class AcquirerConfigService {
   saveProfile(data: AcquirerProfile): Observable<ApiResponse<unknown>> {
     const body: AcquirerSaveBody = { model: 'acquirer', data };
     return this.api.post<unknown>(SAVE_ENDPOINT, body, QUIET);
-  }
-
-  /** Integration types sorted by title. */
-  integrationOptions(
-    record: Record<string, AcquirerIntegrationItem> | null | undefined,
-  ): AcquirerIntegrationOption[] {
-    if (!isRecord(record)) {
-      return [];
-    }
-    return Object.entries(record)
-      .map(([key, item]: [string, unknown]) => {
-        const title = isRecord(item) ? item['title'] : undefined;
-        return { key, title: typeof title === 'string' && title ? title : key };
-      })
-      .sort((a, b) => a.title.localeCompare(b.title));
-  }
-
-  /** Select options of the integration types, or the static ones while none are listed. */
-  integrationSelectOptions(
-    options: readonly AcquirerIntegrationOption[],
-    payType: AcquirerPayType,
-  ): SelectOption<string>[] {
-    if (!options.length) {
-      return payType === 'pay_out' ? PAYOUT_INTEGRATION_FALLBACK : PAYIN_INTEGRATION_FALLBACK;
-    }
-    return options.map((option) => ({ value: option.key, label: option.title }));
   }
 
   // ── Status Coding Mapping (served: CONTRACT 13.6, 13.19) ────────────────
@@ -845,8 +784,6 @@ export class AcquirerConfigService {
       response && 'config' in response ? response.config : (saved.services ?? {});
     const statusMapping =
       (response && 'config' in response ? response.status_mapping : saved.status_mapping) ?? [];
-    const payType =
-      (response && 'config' in response ? response.pay_type : saved.pay_type) ?? 'pay_in';
     const savedStatus =
       response && 'config' in response ? response.status : 'status' in saved ? saved.status : undefined;
 
@@ -869,11 +806,14 @@ export class AcquirerConfigService {
         );
       }
     }
+    form.controls.integrationType.setValidators(mode === 'create' ? Validators.required : null);
     form.reset({
       code: saved.code || gateway.code,
       status: profileStatusOf(gateway.enabled, savedStatus),
-      payType,
-      integrationType: saved.type || null,
+      integrationType:
+        mode === 'create' && !PAYIN_INTEGRATION_OPTIONS.some(({ value }) => value === saved.type)
+          ? null
+          : saved.type || null,
       baseCurrency: saved.basecurrency || gateway.supportedCurrencies[0] || 'INR',
       maxDowntimeCount: saved.maxDowntimeCount ?? 5,
       wallets: form.controls.wallets.getRawValue(),
@@ -911,7 +851,7 @@ export class AcquirerConfigService {
    * A new acquirer carries everything (services, banks, wallets, MOP codes, its status mapping).
    * An existing acquirer's services, banks, wallets and MOP codes are saved with
    * `PUT gateways/:code/services`, so here every saved service is kept as it was loaded
-   * (selection, banks, wallets, MOP codes and any key the panel does not edit) and only its fee
+   * (selection, banks, wallets and MOP codes) and only its fee
    * (percentage and fixed) is overlaid: saving the profile can never wipe what another tab or
    * endpoint owns.
    */
@@ -924,7 +864,6 @@ export class AcquirerConfigService {
   ): AcquirerProfile {
     const saved: Partial<AcquirerProfile> = loaded && !('config' in loaded) ? loaded : {};
     const create = mode === 'create';
-    const payOut = profile.payType === 'pay_out';
     const selected = (method: PaymentMethod): boolean => value.services[method] === true;
     const fee = (method: PaymentMethod) => ({
       percentfees: toWire(value.fees[method].percent),
@@ -950,13 +889,12 @@ export class AcquirerConfigService {
     const savedServices: AcquirerServices = create ? {} : (saved.services ?? {});
     const pick = (on: boolean) => (create ? { selected: on } : {});
     const services: AcquirerServices = {
-      ...savedServices,
-      creditcards: { ...savedServices.creditcards, ...pick(!payOut && selected('card')), ...fee('card') },
-      debitcards: { ...savedServices.debitcards, ...pick(!payOut && selected('card')), ...fee('card') },
+      creditcards: { ...savedServices.creditcards, ...pick(selected('card')), ...fee('card') },
+      debitcards: { ...savedServices.debitcards, ...pick(selected('card')), ...fee('card') },
       upis: { ...savedServices.upis, ...pick(selected('upi')), ...fee('upi') },
       wallets: {
         ...savedServices.wallets,
-        ...pick(!payOut && selected('wallet')),
+        ...pick(selected('wallet')),
         ...fee('wallet'),
         ...methods(profile.wallets),
       },
@@ -988,19 +926,7 @@ export class AcquirerConfigService {
           }
         : {}),
       status: profileStatusToWire(profile.status),
-      pay_type: profile.payType,
     };
-  }
-
-  /** Labels of the selected services for the pay type (a Pay-Out acquirer offers UPI only). */
-  selectedServiceLabels(
-    services: Partial<Record<PaymentMethod, boolean>>,
-    payType: AcquirerPayType,
-  ): string[] {
-    if (payType === 'pay_out') {
-      return services.upi ? [serviceLabel('upi')] : [];
-    }
-    return this.selectedServices(services).map(serviceLabel);
   }
 
   // ── Services (served: CONTRACT 13.6, gateways/:code/services) ──────────────

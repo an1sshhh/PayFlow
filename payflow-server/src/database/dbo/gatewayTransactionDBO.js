@@ -5,7 +5,7 @@ const GatewayTransaction = require('../models/gatewayTransaction.js');
 /**
  * Writes the acquirer's own records into `gateway_transactions` - the external side that
  * settlements are generated from and reconciliation compares against. Acquirer clients call these
- * with what the ACQUIRER reported (API responses, signed webhooks, the transaction sync); nothing
+ * with what the ACQUIRER reported (API responses, verified callbacks, the transaction sync); nothing
  * written here is PayFlow's own guess.
  *
  * Merging rules (webhooks arrive out of order, the sync job re-reads old records):

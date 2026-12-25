@@ -16,7 +16,6 @@ const GatewayStatusMapping = require('../../database/models/gatewayStatusMapping
 const StatusCode = require('../../database/models/statusCode.js');
 const { ActivityActions } = require('../../types/activityActions.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
-const RazorpayClient = require('../payment/gateways/razorpay/index.js');
 const razorpayMapper = require('../payment/gateways/razorpay/mapper.js');
 
 const path = (gatewayCode = 'razorpay') => `/core/gateways/${gatewayCode}/status-mapping`;
@@ -268,16 +267,16 @@ describe('gateway status mapping and integrations', () => {
 			expect(res.body.pagination).toBeUndefined();
 			expect(res.body.data.map((entry) => entry.code)).toEqual(GatewayFactory.listCodes().sort());
 			const razorpay = res.body.data.find((entry) => entry.code === 'razorpay');
-			expect(Object.keys(razorpay).sort()).toEqual(['code', 'credentialFields', 'name', 'statusCodes']);
+			expect(Object.keys(razorpay).sort()).toEqual([
+				'code',
+				'credentialFields',
+				'name',
+				'statusCodes',
+				'usesMerchantCredentials',
+			]);
 			expect(razorpay.name).toBe('Razorpay');
-			expect(razorpay.credentialFields).toEqual(JSON.parse(JSON.stringify(RazorpayClient.credentialFields)));
-			expect(razorpay.credentialFields.map((field) => field.key)).toEqual(['keyId', 'keySecret', 'webhookSecret']);
-			for (const field of razorpay.credentialFields) {
-				expect(
-					Object.keys(field).every((key) => ['key', 'label', 'secret', 'required', 'pattern', 'help'].includes(key))
-				).toBe(true);
-				expect(field).not.toHaveProperty('value');
-			}
+			expect(razorpay.usesMerchantCredentials).toBe(true);
+			expect(razorpay.credentialFields).toEqual([]);
 			const codes = razorpay.statusCodes.map((entry) => entry.code);
 			expect(codes).toEqual(
 				expect.arrayContaining([
@@ -321,7 +320,13 @@ describe('gateway status mapping and integrations', () => {
 			expect(codes).toEqual([...codes].sort());
 			expect(codes).toEqual(expect.arrayContaining(['razorpay', 'sim_alpha', 'sim_bravo', 'sim_charlie']));
 			const sim = res.body.data.find((entry) => entry.code === 'sim_alpha');
-			expect(sim).toEqual({ code: 'sim_alpha', name: 'Sim Alpha', credentialFields: [], statusCodes: [] });
+			expect(sim).toEqual({
+				code: 'sim_alpha',
+				name: 'Sim Alpha',
+				usesMerchantCredentials: false,
+				credentialFields: [],
+				statusCodes: [],
+			});
 		});
 
 		it('is not read as a gateway code, and is staff only', async () => {

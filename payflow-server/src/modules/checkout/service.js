@@ -35,7 +35,7 @@ const paymentService = require('../payment/service.js');
  *                                        Razorpay whether a payment went through meanwhile)
  *   GET  /checkout/:paymentId/result     where the customer lands when the merchant gave no returnUrl
  *
- * The same transitions arrive by webhook; whichever of the two comes second changes nothing.
+ * The status poll also confirms payments when the browser closes before completion.
  * Functions here return a "page" ({ status, view, locals } or { redirect }) - the controller
  * renders it. Customer-facing pages never show internal error details.
  */
@@ -304,18 +304,18 @@ async function syncWithRazorpay(paymentId, ctx) {
 	try {
 		await paymentService.syncPayment(paymentId, ctx);
 	} catch (error) {
-		// Busy (a webhook is being applied right now) or Razorpay unreachable: the webhook / poll
+		// Busy (another operation holds the lock) or Razorpay unreachable: the poll
 		// job finishes the payment; the customer sees the current state.
 		if (!(ApiError.isApiError(error) && error.code === ErrorCodes.RESOURCE_LOCKED)) throw error;
 	}
 }
 
-/** @private true for the error of a payment lock another operation holds (a webhook, a capture) */
+/** @private true for the error of a payment lock another operation holds (a poll, a capture) */
 function isLockBusy(error) {
 	return ApiError.isApiError(error) && error.code === ErrorCodes.RESOURCE_LOCKED;
 }
 
-/** @private the result page with a "still being confirmed" note (202): the webhook / poll job finishes it */
+/** @private the result page with a "still being confirmed" note (202): the poll job finishes it */
 async function beingConfirmedPage(paymentId) {
 	const payment = await paymentDBO.findPaymentById(paymentId);
 	const merchant = await findMerchantById(payment.merchantId);
@@ -367,7 +367,7 @@ async function completeCheckout(paymentId, body, ctx) {
 		);
 	const { client } = await razorpayClientFor(payment, context);
 	// Without the merchant's key secret the signature cannot be checked: nothing is decided here;
-	// the webhook / poll job finishes the payment once the merchant's credentials are usable again.
+	// the poll job finishes the payment once the merchant's credentials are usable again.
 	if (!client) return providerUnavailablePage();
 
 	if (body?.status === 'failed') {
@@ -464,8 +464,8 @@ async function completeCheckout(paymentId, body, ctx) {
 		)
 		.then(() => true)
 		.catch((error) => {
-			// Busy (a webhook or a capture holds the payment): the customer paid and Razorpay confirmed
-			// it; the webhook / poll job applies it. Never answer the customer's browser with JSON.
+			// Busy (a poll or a capture holds the payment): the customer paid and Razorpay confirmed
+			// it; the poll job applies it. Never answer the customer's browser with JSON.
 			if (isLockBusy(error)) return false;
 			throw error;
 		});

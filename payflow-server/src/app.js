@@ -120,7 +120,7 @@ app.use('/core/settlements', settlementRoute);
 app.use('/core/reconciliation', reconciliationRoute);
 app.use('/core/dashboard', dashboardRoute);
 
-// Inbound gateway callbacks (Razorpay webhooks: /webhooks/razorpay)
+// Inbound callbacks for supported gateways and the development sink
 app.use('/webhooks', webhookInboundRoute);
 
 // --- 404 + error handling ---

@@ -35,9 +35,7 @@ const MOUNT_PROBES = [
 	['get', '/core/settlements'],
 	['get', '/core/reconciliation/reports'],
 	['get', '/core/dashboard/overview'],
-	// Merchants' own webhook URLs (the platform ones answer ROUTE_NOT_FOUND without platform keys).
-	['post', '/webhooks/gateways/razorpay/mer_unknown000000000000001'],
-	['post', '/webhooks/razorpay/mer_unknown000000000000001'],
+	['post', '/webhooks/gateways/unknown/mer_unknown000000000000001'],
 ];
 
 const JOB_MODULES = ['gateway', 'payment', 'reconciliation', 'refund', 'webhook'];

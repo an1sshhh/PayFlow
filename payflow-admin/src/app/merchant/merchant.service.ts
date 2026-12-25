@@ -30,7 +30,6 @@ import {
   UpdateMerchantStatusRequest,
   UpdateWebhookEndpointRequest,
   WebhookEndpoint,
-  WebhookEndpointWithSecret,
   WebhookEventTypeInfo,
 } from '../shared/models';
 import { ApiRequestOptions, ApiService, GatewayOptionsService, toData } from '../shared/services';
@@ -261,9 +260,9 @@ export class MerchantService {
   createWebhook(
     merchantId: string,
     body: CreateWebhookEndpointRequest,
-  ): Observable<WebhookEndpointWithSecret> {
+  ): Observable<WebhookEndpoint> {
     return this.api
-      .post<WebhookEndpointWithSecret>('webhooks/endpoints', body, this.scoped(merchantId, true))
+      .post<WebhookEndpoint>('webhooks/endpoints', body, this.scoped(merchantId, true))
       .pipe(toData());
   }
 
@@ -283,16 +282,6 @@ export class MerchantService {
       null,
       this.scoped(merchantId, true),
     );
-  }
-
-  rotateWebhookSecret(merchantId: string, id: string): Observable<WebhookEndpointWithSecret> {
-    return this.api
-      .post<WebhookEndpointWithSecret>(
-        `webhooks/endpoints/${id}/rotate-secret`,
-        null,
-        this.scoped(merchantId),
-      )
-      .pipe(toData());
   }
 
   sendWebhookTest(merchantId: string, id: string): Observable<ApiResponse<unknown>> {

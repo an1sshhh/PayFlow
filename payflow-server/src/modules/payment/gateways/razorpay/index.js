@@ -15,7 +15,6 @@ const {
 	GatewayTxnStatus,
 } = require('../../../../types/gatewayOutcome.js');
 const { StepStatus } = require('../../../../types/stepStatus.js');
-const { accountFingerprint } = require('../accountFingerprint.js');
 const { buildGatewayResult } = require('../gatewayResult.js');
 const IGatewayClient = require('../IGatewayClient.js');
 
@@ -31,8 +30,7 @@ const IGatewayClient = require('../IGatewayClient.js');
  *   complete    the page posts razorpay_payment_id / order_id / signature; PayFlow verifies the
  *               signature, re-reads the payment (GET /payments/:id) and applies payment.authorized
  *   capture     POST /payments/:id/capture (captureMode auto: right away, by PayFlow)
- *   webhooks    payment.authorized / captured / failed, order.paid, refund.processed / failed -
- *               the same transitions; whichever of webhook and checkout arrives second is a no-op
+ *   polling     status jobs confirm payments and refunds using the merchant API keys
  *
  * Safety rules:
  *  - creating an order and capturing are never retried blindly; an unknown outcome (timeout) is
@@ -53,36 +51,6 @@ const IGatewayClient = require('../IGatewayClient.js');
 // The client stops sending this long before callGateway() gives up on the operation.
 const OPERATION_DEADLINE_MARGIN_MS = 1000;
 
-// What a merchant enters for its own Razorpay account. The key id is public (Checkout sends it to
-// the browser); the pattern accepts live ids too, and resolveRazorpaySettings refuses them unless
-// RAZORPAY_ALLOW_LIVE=true.
-const CREDENTIAL_FIELDS = Object.freeze(
-	[
-		{
-			key: 'keyId',
-			label: 'Key ID',
-			secret: false,
-			required: true,
-			pattern: '^rzp_(test|live)_[A-Za-z0-9]+$',
-			help: 'Razorpay Dashboard (Test Mode) > Account & Settings > API Keys. Starts with rzp_test_.',
-		},
-		{
-			key: 'keySecret',
-			label: 'Key secret',
-			secret: true,
-			required: true,
-			help: 'Shown by Razorpay once, when the key is generated.',
-		},
-		{
-			key: 'webhookSecret',
-			label: 'Webhook secret',
-			secret: true,
-			required: true,
-			help: 'The secret entered on the webhook in Razorpay Dashboard > Webhooks.',
-		},
-	].map((field) => Object.freeze(field))
-);
-
 class RazorpayClient extends IGatewayClient {
 	/**
 	 * @param {object} [options] overrides of config.razorpay (tests, seed) plus:
@@ -98,7 +66,7 @@ class RazorpayClient extends IGatewayClient {
 		// credentialId, fingerprint } - non-secret. null on the registered (platform) instance.
 		this.account = account ? Object.freeze({ ...account }) : null;
 		// The non-secret options (timeouts, retries, base URL, mode ...), handed to merchant clients.
-		const { keyId: _keyId, keySecret: _keySecret, webhookSecret: _webhookSecret, ...transportOptions } = overrides;
+		const { keyId: _keyId, keySecret: _keySecret, ...transportOptions } = overrides;
 		Object.defineProperty(this, 'transportOptions', { value: Object.freeze(transportOptions), enumerable: false });
 		this.transport = this.settings.configured
 			? new RazorpayTransport({
@@ -131,8 +99,28 @@ class RazorpayClient extends IGatewayClient {
 		return [...urls];
 	}
 
-	static get credentialFields() {
-		return CREDENTIAL_FIELDS;
+	get usesMerchantCredentials() {
+		return true;
+	}
+
+	static checkCredentialFields(fields) {
+		const keys = new Set(fields.map((field) => field.key.toLowerCase()));
+		if (keys.has('mid') && keys.has('keyid')) return 'Use either MID or keyId for the Razorpay key ID.';
+		if (keys.has('password') && keys.has('keysecret'))
+			return 'Use either Password or keySecret for the Razorpay key secret.';
+		for (const field of fields) {
+			const key = field.key.toLowerCase();
+			if (key === 'mid' && (field.key !== 'mid' || field.secret))
+				return 'Use mid as a public field for the Razorpay key ID.';
+			if (key === 'password' && (field.key !== 'password' || !field.secret))
+				return 'Use password as a secret field for the Razorpay key secret.';
+			if (key === 'webhooksecret') return 'Razorpay uses status polling. Remove the retired credential.';
+			if (key === 'keyid' && (field.key !== 'keyId' || field.secret))
+				return 'Use keyId as a public field for the Razorpay key ID.';
+			if (key === 'keysecret' && (field.key !== 'keySecret' || !field.secret))
+				return 'Use keySecret as a secret field.';
+		}
+		return null;
 	}
 
 	/**
@@ -160,13 +148,18 @@ class RazorpayClient extends IGatewayClient {
 	 * @returns {import('../IGatewayClient.js').CredentialIssue[]}
 	 */
 	static checkCredentials(values) {
+		const idPath = values?.mid !== undefined ? 'mid' : 'keyId';
+		const secretPath = values?.password !== undefined ? 'password' : 'keySecret';
 		if (values?.apiBaseUrl && !this.approvedBaseUrls.includes(values.apiBaseUrl))
 			return [{ path: 'apiBaseUrl', message: 'Choose a server-approved Razorpay API base URL' }];
-		const keyId = String(values?.keyId ?? '');
+		const keyId = String(values?.[idPath] ?? '');
+		if (!/^rzp_(test|live)_[A-Za-z0-9]+$/.test(keyId))
+			return [{ path: idPath, message: 'A valid Razorpay key ID is required' }];
+		if (!values[secretPath]) return [{ path: secretPath, message: 'A key secret is required' }];
 		if (keyId.startsWith(LIVE_KEY_PREFIX) && !config.razorpay.allowLive) {
 			return [
 				{
-					path: 'keyId',
+					path: idPath,
 					message: `keyId must be a test key (${TEST_KEY_PREFIX}...): PayFlow runs Razorpay in test mode only`,
 				},
 			];
@@ -179,10 +172,10 @@ class RazorpayClient extends IGatewayClient {
 	}
 
 	/**
-	 * A client on ONE merchant's Razorpay account (its key id, key secret and webhook secret), with
+	 * A client on ONE merchant's Razorpay account (its key id, key secret), with
 	 * this instance's transport options and HTTP implementation. Live keys are refused here too
 	 * (resolveRazorpaySettings) unless RAZORPAY_ALLOW_LIVE=true: the client is then not configured.
-	 * @param {{ keyId?: string, keySecret?: string, webhookSecret?: string }} credentials
+	 * @param {{ keyId?: string, keySecret?: string, mid?: string, password?: string, apiBaseUrl?: string }} credentials
 	 * @param {{ merchantId: string, credentialId: string, fingerprint: string }} account
 	 * @returns {RazorpayClient}
 	 */
@@ -191,9 +184,8 @@ class RazorpayClient extends IGatewayClient {
 		return new RazorpayClient({
 			...this.transportOptions,
 			...(credentials?.apiBaseUrl ? { apiBaseUrl: credentials.apiBaseUrl } : {}),
-			keyId: credentials?.keyId ?? '',
-			keySecret: credentials?.keySecret ?? '',
-			webhookSecret: credentials?.webhookSecret ?? '',
+			keyId: credentials?.mid ?? credentials?.keyId ?? '',
+			keySecret: credentials?.password ?? credentials?.keySecret ?? '',
 			fetchImpl: this.fetchImpl,
 			demo: this.demo,
 			account,
@@ -208,7 +200,7 @@ class RazorpayClient extends IGatewayClient {
 	/**
 	 * A merchant client describes its keys. The registered instance describes the gateway: usable
 	 * with each merchant's own credentials, plus the state of the optional platform keys (.env;
-	 * used only for the health probe and the legacy webhook route). Never a secret or a key id.
+	 * used only for the health probe). Never a secret or a key id.
 	 */
 	configurationStatus() {
 		if (this.account) return describe(this.settings);
@@ -219,27 +211,16 @@ class RazorpayClient extends IGatewayClient {
 			mode: platform.mode,
 			reason: null,
 			platformKeys: platform.status,
-			webhookSecretSet: platform.webhookSecretSet,
 		};
 	}
 
-	/**
-	 * Fingerprint of the platform keys' account (same scheme as a merchant entry's), or null without
-	 * platform keys. Lets the legacy webhook route tell the platform account's payments apart.
-	 * @returns {string|null}
-	 */
-	get platformAccountFingerprint() {
-		if (this.account || !this.settings.configured) return null;
-		return accountFingerprint(this.code, { keyId: this.settings.keyId });
+	get supportsCallbacks() {
+		return false;
 	}
 
 	/** @private the merchant a record written by this client belongs to (merchant clients only) */
 	recordExtras() {
 		return this.account?.merchantId ? { merchantId: this.account.merchantId } : {};
-	}
-
-	get callbackHeaders() {
-		return { signature: 'x-razorpay-signature', eventId: 'x-razorpay-event-id' };
 	}
 
 	/** Checkout ends in an authorized payment: PayFlow captures it (captureMode auto). */
@@ -832,17 +813,16 @@ class RazorpayClient extends IGatewayClient {
 	/**
 	 * One authenticated read with the given keys - GET /payments?count=1, not retried - whatever
 	 * keys this client itself holds. 401 / 403 -> REJECTED; a network error, a timeout, 429 or any
-	 * other answer that is not a 2xx JSON body -> UNREACHABLE. The webhook secret cannot be checked
-	 * by an API call: it is proven by the first webhook Razorpay signs with it.
+	 * other answer that is not a 2xx JSON body -> UNREACHABLE.
 	 * @param {string} reqId
-	 * @param {{ keyId?: string, keySecret?: string }} credentials
+	 * @param {{ keyId?: string, keySecret?: string, mid?: string, password?: string, apiBaseUrl?: string }} credentials
 	 * @returns {Promise<import('../IGatewayClient.js').CredentialVerification>}
 	 */
 	async verifyCredentials(reqId, credentials = {}) {
 		if (credentials.apiBaseUrl && !RazorpayClient.approvedBaseUrls.includes(credentials.apiBaseUrl))
 			return { ok: false, reason: 'REJECTED', message: 'Unapproved API base URL' };
-		const keyId = String(credentials.keyId ?? '').trim();
-		const keySecret = String(credentials.keySecret ?? '').trim();
+		const keyId = String(credentials.mid ?? credentials.keyId ?? '').trim();
+		const keySecret = String(credentials.password ?? credentials.keySecret ?? '').trim();
 		if (!keyId || !keySecret)
 			return { ok: false, reason: 'REJECTED', message: 'A key id and a key secret are required' };
 		try {
@@ -873,40 +853,6 @@ class RazorpayClient extends IGatewayClient {
 			return { ok: false, reason: 'UNREACHABLE', message };
 		} catch {
 			return { ok: false, reason: 'UNREACHABLE', message: 'Razorpay could not be reached' };
-		}
-	}
-
-	/** X-Razorpay-Signature = hex HMAC-SHA256(raw body, RAZORPAY_WEBHOOK_SECRET), constant-time compare. */
-	verifyCallback(rawBody, signatureHeader) {
-		return signature.verifyWebhookSignature(rawBody, signatureHeader, this.settings.webhookSecret);
-	}
-
-	parseCallback(rawBody, meta = {}) {
-		let body;
-		try {
-			body = JSON.parse(rawBody);
-		} catch {
-			throw new Error('razorpay: webhook body is not valid JSON');
-		}
-		return mapper.eventFromWebhook(body, rawBody, meta);
-	}
-
-	/** Writes the entities of a verified webhook into gateway_transactions. Never throws. */
-	async recordCallback(event) {
-		const payment = event?.raw?.payload?.payment?.entity ?? null;
-		const refund = event?.raw?.payload?.refund?.entity ?? null;
-		const logContext = { gatewayCode: this.code, paymentId: event?.paymentId ?? undefined };
-		if (payment) await this.rememberPayments(event.eventId, logContext, [payment], 'WEBHOOK');
-		if (refund) {
-			await this.remember(event.eventId, logContext, () =>
-				gatewayTransactionDBO.recordRefund(
-					mapper.refundRecord(refund, {
-						...this.recordExtras(),
-						source: 'WEBHOOK',
-						gatewayRef: payment?.order_id ?? null,
-					})
-				)
-			);
 		}
 	}
 

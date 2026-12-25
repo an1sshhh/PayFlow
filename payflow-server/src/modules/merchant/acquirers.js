@@ -3,6 +3,7 @@ const { DEFAULT_GATEWAYS, listGateways } = require('../../database/dbo/gatewayDB
 const { findMerchantById, getMerchantSettings } = require('../../database/dbo/merchantDBO.js');
 const credentialDBO = require('../../database/dbo/merchantGatewayCredentialDBO.js');
 const { withTransaction } = require('../../database/index.js');
+const Gateway = require('../../database/models/gateway.js');
 const MerchantGatewayCredential = require('../../database/models/merchantGatewayCredential.js');
 const MerchantSettings = require('../../database/models/merchantSettings.js');
 const { validateAcquirerCredentials } = require('../../schema/acquirers.js');
@@ -25,7 +26,7 @@ const { merchantWebhookUrl } = require('../webhook/inboundUrls.js');
  * with a title, a priority (routing order), a status, the merchant's own credentials, a session
  * timeout and the Allow Refund permission. Staff read it and save it whole.
  *
- *  - Each gateway client declares its credential fields (`credentialFields`): public ones are
+ *  - A Super Admin configures the gateway credential fields (`credentialFields`): public ones are
  *    stored and shown in plain text, secret ones are sealed (secretBox, AAD
  *    credentialAad(merchant, gateway)) and only a hint of their last 4 characters is shown.
  *  - New or changed credentials (and stored ones never verified) are verified with the acquirer
@@ -158,8 +159,7 @@ function describeEntry(record, names) {
 		secretsStored,
 		verifiedAt: record.verifiedAt ?? null,
 		updatedAt: record.updatedAt ?? null,
-		// Where the acquirer must send this merchant's webhooks (verified with this entry's secret).
-		webhookUrl: merchantWebhookUrl(record.gatewayCode, record.merchantId),
+		webhookUrl: client?.supportsCallbacks ? merchantWebhookUrl(record.gatewayCode, record.merchantId) : null,
 	};
 }
 
@@ -249,16 +249,24 @@ function planEntry(entry, index, existing, gateway) {
 			issues: validation.details.issues.map((issue) => ({ path: prefix(issue.path), message: issue.message })),
 		};
 	}
-	const publicValues = {};
-	const secrets = {};
+	// Preserve values saved before manual field configuration, even on a settings-only edit.
+	const publicValues = { ...existing?.publicValues };
+	const secrets = { ...storedSecrets };
 	for (const field of fields) {
 		const value = validation.data[field.key] ?? (field.secret ? storedSecrets[field.key] : undefined);
-		if (value === undefined) continue;
+		if (value === undefined) {
+			delete publicValues[field.key];
+			continue;
+		}
 		if (field.secret) secrets[field.key] = value;
 		else publicValues[field.key] = value;
 	}
-	const acquirerIssues =
-		fields.length > 0 ? (client.constructor.checkCredentials({ ...publicValues, ...secrets }) ?? []) : [];
+	if (client.usesMerchantCredentials && !fields.length && !existing) {
+		return { issues: [{ path: prefix(''), message: 'Configure credential fields for this acquirer first.' }] };
+	}
+	const acquirerIssues = client.usesMerchantCredentials
+		? client.constructor.checkCredentials({ ...publicValues, ...secrets })
+		: [];
 	if (acquirerIssues.length > 0) {
 		return { issues: acquirerIssues.map(({ path, message }) => ({ path: prefix(path), message })) };
 	}
@@ -277,8 +285,8 @@ function planEntry(entry, index, existing, gateway) {
 			secrets,
 			changedFields,
 			credentialsChanged,
-			// Nothing to verify for a gateway without credentials; a stored, never verified entry is.
-			needsVerification: fields.length > 0 && (credentialsChanged || existing?.verifiedAt == null),
+			// Verify new, changed and previously unverified merchant accounts.
+			needsVerification: client.usesMerchantCredentials && (credentialsChanged || existing?.verifiedAt == null),
 		},
 	};
 }
@@ -299,7 +307,7 @@ function entryChanged(plan, status) {
 /**
  * PUT /core/merchants/:merchantId/acquirers (staff) - replaces the merchant's acquirer list.
  *
- *  - Each entry's credentials are checked against its client's credentialFields and
+ *  - Each entry's credentials are checked against the gateway's configured fields and
  *    checkCredentials() (400 VALIDATION_ERROR, paths `acquirers.<i>.credentials.<key>`). A blank
  *    or omitted secret keeps the stored one.
  *  - New or changed credentials, and stored ones never verified, are verified with the acquirer
@@ -446,6 +454,34 @@ async function findAcquirer(merchantId, gatewayCode) {
 
 /* -------------------------------------------------------------- migration */
 
+// Remove retired fields and encrypt any password previously marked public. Match the original ciphertext
+// so a concurrent credential update wins. Keep all other custom fields intact.
+async function migrateRazorpayCredentials() {
+	const collection = MerchantGatewayCredential.collection;
+	const records = collection.find({
+		gatewayCode: 'razorpay',
+		$or: [
+			{ 'hints.webhookSecret': { $exists: true } },
+			{ 'publicValues.webhookSecret': { $exists: true } },
+			{ 'publicValues.password': { $exists: true } },
+		],
+	});
+	for await (const record of records) {
+		const secrets = openSecrets(record);
+		if (!secrets) continue;
+		delete secrets.webhookSecret;
+		const password = record.publicValues?.password;
+		if (password && !secrets.password) secrets.password = password;
+		await collection.updateOne(
+			{ _id: record._id, 'secret.data': record.secret.data },
+			{
+				$set: { secret: seal(secrets, credentialAad(record.merchantId, record.gatewayCode)), hints: hintsOf(secrets) },
+				$unset: { 'publicValues.webhookSecret': '', 'publicValues.password': '' },
+			}
+		);
+	}
+}
+
 /**
  * Brings records written before the acquirer list to its shape; idempotent, run at boot.
  *  1. Entries without a title get the gateway's name; without a priority, the merchant's next
@@ -456,6 +492,15 @@ async function findAcquirer(merchantId, gatewayCode) {
  * @returns {Promise<{ titled: number, prioritized: number, disabled: number, settingsCleaned: number }>}
  */
 async function migrateAcquirerEntries() {
+	await migrateRazorpayCredentials();
+	await Gateway.collection.updateOne(
+		{ code: 'razorpay', extraCredentialFields: { $elemMatch: { key: 'password', secret: false } } },
+		{ $set: { 'extraCredentialFields.$.secret': true } }
+	);
+	await Gateway.collection.updateOne(
+		{ code: 'razorpay', 'extraCredentialFields.key': 'webhookSecret' },
+		{ $pull: { extraCredentialFields: { key: 'webhookSecret' } } }
+	);
 	const names = await gatewayInfo();
 	const result = { titled: 0, prioritized: 0, disabled: 0, settingsCleaned: 0 };
 

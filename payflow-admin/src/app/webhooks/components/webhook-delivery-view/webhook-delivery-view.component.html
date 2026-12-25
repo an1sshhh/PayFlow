@@ -103,10 +103,6 @@
         @if (delivery(); as current) {
           <div class="request">
             <pf-json-viewer title="Headers" [data]="headers()" [maxHeight]="240"></pf-json-viewer>
-            <p class="hint">
-              The signature is computed for each attempt with the endpoint secret, which PayFlow
-              never shows again, so its value is not stored.
-            </p>
             @if (current.payload) {
               <pf-json-viewer
                 title="Payload"
@@ -159,6 +155,5 @@
       </pf-table>
     </pf-card>
 
-    <app-webhook-signature-help [compact]="true"></app-webhook-signature-help>
   }
 </div>

@@ -1,5 +1,5 @@
+const { WebhookHeaders } = require('./deliveryHeaders.js');
 const service = require('./service.js');
-const { WebhookHeaders } = require('./signature.js');
 const ApiError = require('../../core/ApiError.js');
 const { ApiResponse } = require('../../core/ApiResponse.js');
 const {
@@ -14,7 +14,6 @@ const {
 const { buildContext } = require('../../shared/utils/context.js');
 const { GATEWAY_SIGNATURE_HEADER } = require('../../shared/utils/crypto.js');
 const { enrichLog } = require('../../shared/utils/logger.js');
-const { GatewayCode } = require('../../types/gatewayOutcome.js');
 const { ActorType } = require('../../types/roles.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
@@ -54,7 +53,7 @@ const listEndpoints = async (req, res, next) => {
 	}
 };
 
-/** POST /core/webhooks/endpoints - registers an endpoint; the response carries the secret once. */
+/** POST /core/webhooks/endpoints - registers an endpoint. */
 const createEndpoint = async (req, res, next) => {
 	try {
 		const validation = validateCreateEndpoint(req.body);
@@ -112,22 +111,6 @@ const deleteEndpoint = async (req, res, next) => {
 		const result = await service.deleteEndpoint(params.data.endpointId, buildContext(req));
 		if (!result.success) throw ApiError.fromResult(result);
 
-		return ApiResponse.fromResult(res, result);
-	} catch (error) {
-		return next(error);
-	}
-};
-
-/** POST /core/webhooks/endpoints/:endpointId/rotate-secret - the response carries the new secret once. */
-const rotateEndpointSecret = async (req, res, next) => {
-	try {
-		const params = validateEndpointParams(req.params);
-		if (!params.success) throw ApiError.validation(params.message, params.details);
-
-		const result = await service.rotateEndpointSecret(params.data.endpointId, buildContext(req));
-		if (!result.success) throw ApiError.fromResult(result);
-
-		enrichLog(res, { merchantId: result.data.merchantId, status: result.data.status });
 		return ApiResponse.fromResult(res, result);
 	} catch (error) {
 		return next(error);
@@ -268,31 +251,6 @@ const receiveMerchantGatewayCallback = async (req, res, next) => {
 	}
 };
 
-/**
- * POST /webhooks/razorpay - LEGACY platform URL: verified with the platform RAZORPAY_WEBHOOK_SECRET;
- * answers 404 ROUTE_NOT_FOUND unless platform keys are configured (merchants use their own URL).
- */
-const receiveRazorpayWebhook = async (req, res, next) => {
-	try {
-		return await handleGatewayCallback(GatewayCode.RAZORPAY, req, res);
-	} catch (error) {
-		return next(error);
-	}
-};
-
-/**
- * POST /webhooks/razorpay/:merchantId - Razorpay webhooks of one merchant's account:
- * X-Razorpay-Signature (hex HMAC-SHA256 of the raw body with THAT merchant's webhook secret),
- * de-duplicated on X-Razorpay-Event-Id (per merchant).
- */
-const receiveMerchantRazorpayWebhook = async (req, res, next) => {
-	try {
-		return await handleGatewayCallback(GatewayCode.RAZORPAY, req, res, req.params.merchantId);
-	} catch (error) {
-		return next(error);
-	}
-};
-
 /** POST /webhooks/sink/:behavior - development receiver for outbound webhooks (ok, fail, slow, flaky). */
 const receiveSinkEvent = async (req, res, next) => {
 	try {
@@ -315,7 +273,6 @@ module.exports = {
 	getEndpoint,
 	updateEndpoint,
 	deleteEndpoint,
-	rotateEndpointSecret,
 	sendTestEvent,
 	listDeliveries,
 	getDelivery,
@@ -323,7 +280,5 @@ module.exports = {
 	listInboundEvents,
 	receiveGatewayCallback,
 	receiveMerchantGatewayCallback,
-	receiveRazorpayWebhook,
-	receiveMerchantRazorpayWebhook,
 	receiveSinkEvent,
 };

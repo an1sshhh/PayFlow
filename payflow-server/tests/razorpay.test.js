@@ -18,7 +18,6 @@ const {
 } = require('./helpers');
 const config = require('../src/config.js');
 const GatewayTransaction = require('../src/database/models/gatewayTransaction.js');
-const InboundGatewayEvent = require('../src/database/models/inboundGatewayEvent.js');
 const Job = require('../src/database/models/job.js');
 const LedgerAccount = require('../src/database/models/ledgerAccount.js');
 const LedgerTransaction = require('../src/database/models/ledgerTransaction.js');
@@ -70,11 +69,6 @@ describe('Razorpay payments end to end', () => {
 		return Payment.findById(payment.id).lean();
 	}
 
-	async function hook(event, entities) {
-		const signed = mock.webhook(event, entities);
-		return api().post(`/webhooks/razorpay/${team.merchant._id}`).set(signed.headers).send(signed.rawBody);
-	}
-
 	describe('capture and cancellation', () => {
 		it('manual capture through the API, and a second capture is refused', async () => {
 			const payment = await pay({ captureMode: 'manual' });
@@ -124,11 +118,7 @@ describe('Razorpay payments end to end', () => {
 			const [entity] = mock.paymentsOf(payment.gatewayRef);
 			expect(entity.status).toBe('authorized'); // Razorpay releases it on its own
 			// The auto-release Razorpay performs later is recorded as a void of the gateway record.
-			const released = mock.releaseAuthorization(entity.id);
-			await api()
-				.post(`/webhooks/razorpay/${team.merchant._id}`)
-				.set(mock.webhook('payment.failed', { payment: released }).headers)
-				.send(mock.webhook('payment.failed', { payment: released }).rawBody);
+			mock.releaseAuthorization(entity.id);
 			await asUser(superAdmin)
 				.post('/core/reconciliation/sync')
 				.send({ gatewayCodes: ['razorpay'] });
@@ -436,8 +426,7 @@ describe('Razorpay payments end to end', () => {
 			const raw = mock.state.payments.get(entity.id);
 			const { fee, tax } = mock.feeOf(raw.amount);
 			Object.assign(raw, { status: 'captured', captured: true, fee, tax }); // Razorpay captured it after all
-			const captured = await hook('payment.captured', { payment: { ...raw } });
-			expect(captured.status).toBe(200);
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_POLL_STATUS] });
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
 			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
 			await asUser(superAdmin)
@@ -492,9 +481,8 @@ describe('Razorpay payments end to end', () => {
 			const again = await merchant().post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 250000 });
 			expect(again.status).toBe(422);
 
-			const settled = mock.settleRefund(res.body.data.gatewayRefundRef, 'processed');
-			const processed = await hook('refund.processed', { refund: settled, payment: mock.payment(settled.payment_id) });
-			expect(processed.body.data.status).toBe('PROCESSED');
+			mock.settleRefund(res.body.data.gatewayRefundRef, 'processed');
+			await refundService.pollRefundStatus(res.body.data.id, systemContext('test', 'test'));
 			expect(await Refund.findById(res.body.data.id).lean()).toMatchObject({ status: 'PROCESSED' });
 			expect(await Payment.findById(payment._id).lean()).toMatchObject({
 				amountRefundPending: 0,
@@ -576,11 +564,14 @@ describe('Razorpay payments end to end', () => {
 			);
 			await Payment.updateOne({ _id: payment._id }, { $set: { amountRefundPending: 0 } });
 
-			const settled = mock.settleRefund(res.body.data.gatewayRefundRef, 'processed');
-			const processed = await hook('refund.processed', { refund: settled, payment: mock.payment(settled.payment_id) });
-			expect(processed.status).toBe(200);
-			const inbound = await InboundGatewayEvent.findOne({ type: 'refund.processed' }).lean();
-			expect(inbound).toMatchObject({ status: 'IGNORED', error: 'GATEWAY_CONFLICT', refundId: res.body.data.id });
+			mock.settleRefund(res.body.data.gatewayRefundRef, 'processed');
+			const processed = await refundService.applyGatewayEvent({
+				type: 'refund.processed',
+				gatewayCode: 'razorpay',
+				refundId: res.body.data.id,
+				gatewayRefundRef: res.body.data.gatewayRefundRef,
+			});
+			expect(processed.data).toMatchObject({ applied: false, reason: 'GATEWAY_CONFLICT', refundId: res.body.data.id });
 		});
 
 		it('a capture answered from Razorpay state books what Razorpay captured, without a second capture', async () => {
@@ -636,7 +627,7 @@ describe('Razorpay payments end to end', () => {
 			expect(job.maxAttempts * pendingPollMs).toBeGreaterThanOrEqual(2 * pendingMaxAgeMs);
 		});
 
-		it('an authorization reported for a payment PayFlow already failed is reversed, not left held', async () => {
+		it('a late capture on a failed payment is reversed by the status job', async () => {
 			const payment = await create({ captureMode: 'auto' });
 			await Payment.collection.updateOne(
 				{ _id: payment.id },
@@ -646,16 +637,10 @@ describe('Razorpay payments end to end', () => {
 			expect((await Payment.findById(payment.id).lean()).status).toBe('FAILED');
 
 			const { payment: entity } = mock.customerPays(payment.gatewayRef, { outcome: 'authorized' });
-			const res = await hook('payment.authorized', { payment: entity });
-			expect(res.status).toBe(200);
-			expect(await Job.countDocuments({ name: JobNames.PAYMENT_REVERSE_LATE_CHARGE })).toBe(1);
-			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
-			expect(await Job.countDocuments({ name: JobNames.PAYMENT_REVERSE_LATE_CHARGE, status: 'COMPLETED' })).toBe(1);
-
 			// Razorpay auto-captures the authorization later: that capture is reversed too.
 			const raw = mock.state.payments.get(entity.id);
 			Object.assign(raw, { status: 'captured', captured: true, ...mock.feeOf(raw.amount) });
-			await hook('payment.captured', { payment: { ...raw } });
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_POLL_STATUS] });
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
 			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
 		});

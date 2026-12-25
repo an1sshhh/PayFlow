@@ -6,7 +6,7 @@
  *   -> payments (routing decision, idempotent replay, fallback on a forced-down gateway and on a
  *      timeout, a pending payment resolved by the asynchronous gateway callback)
  *   -> manual capture -> partial refund x2 -> refund of the remainder
- *   -> signed webhook deliveries, retried after a failure
+ *   -> webhook deliveries, retried after a failure
  *   -> ledger trial balance and merchant balance -> settlement -> clean reconciliation
  *   -> injected discrepancy found by the next reconciliation.
  *
@@ -30,7 +30,6 @@ const Payment = require('../src/database/models/payment.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
 const WebhookDelivery = require('../src/database/models/webhookDelivery.js');
 const { queue } = require('../src/shared/queue/index.js');
-const { verifySignature } = require('../src/shared/utils/crypto.js');
 const { sleep } = require('../src/shared/utils/sleep.js');
 const { JobNames } = require('../src/types/jobNames.js');
 
@@ -107,8 +106,6 @@ describe('payment lifecycle across every module', () => {
 			.post('/core/webhooks/endpoints')
 			.send({ url: receiver.url, events: ['*'] });
 		expect(res.status).toBe(201);
-		expect(res.body.data.secret).toMatch(/^whsec_/);
-		state.webhookSecret = res.body.data.secret;
 	});
 
 	it('configures a routing rule and previews it in the simulator', async () => {
@@ -268,7 +265,7 @@ describe('payment lifecycle across every module', () => {
 		expect(tooMuch.body.error.code).toBe('REFUND_NOT_ALLOWED');
 	});
 
-	it('delivers every merchant webhook with a valid signature, retrying the failed first attempt', async () => {
+	it('delivers every merchant webhook with the event ID, retrying the failed first attempt', async () => {
 		await deliverAllWebhooks();
 
 		const deliveries = await WebhookDelivery.find({ merchantId: state.merchantId }).lean();
@@ -285,18 +282,10 @@ describe('payment lifecycle across every module', () => {
 
 		expect(receiver.requests).toHaveLength(deliveries.length * 2);
 		for (const request of receiver.requests) {
-			const check = verifySignature(state.webhookSecret, request.rawBody, request.headers['x-payflow-signature']);
-			expect(check.valid).toBe(true);
+			expect(request.headers['x-payflow-signature']).toBeUndefined();
 			expect(request.body.merchantId).toBe(state.merchantId);
 			expect(request.headers['x-payflow-event-id']).toBe(request.body.id);
 		}
-		expect(
-			verifySignature(
-				'whsec_wrongsecret',
-				receiver.requests[0].rawBody,
-				receiver.requests[0].headers['x-payflow-signature']
-			).valid
-		).toBe(false);
 	});
 
 	it('keeps the ledger balanced and the merchant balance equal to what the payments say', async () => {

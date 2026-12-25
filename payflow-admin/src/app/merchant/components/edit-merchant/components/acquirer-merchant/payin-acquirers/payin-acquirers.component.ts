@@ -215,6 +215,11 @@ export class PayinAcquirersComponent implements OnInit {
     this.credentialsOpen.set(true);
   }
 
+  protected fieldsNeedSetup(): boolean {
+    const code = this.editing()?.controls.gatewayCode.value;
+    return this.page()?.integrations.some((item) => item.code === code && item.usesMerchantCredentials) ?? false;
+  }
+
   protected placeholderOf(field: GatewayCredentialField): string {
     return this.service.placeholderOf(field, this.editingStored());
   }

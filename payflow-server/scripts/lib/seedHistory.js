@@ -15,9 +15,9 @@
  *  - payments spread over 14 days with a daily rhythm (Indian business hours), all methods, INR;
  *    each is created PENDING with a Razorpay order, then the customer acts on the hosted checkout
  *    page: pays (the completion is verified and captured), is declined, cancels, or pays and closes
- *    the browser (Razorpay's signed webhook finishes the payment, PayFlow captures it)
+ *    the browser (polling finishes the payment, PayFlow captures it)
  *  - manual-capture payments captured or cancelled a little later
- *  - refunds (full and partial, some twice, some pending until Razorpay's refund.processed webhook)
+ *  - refunds (full and partial, some twice, some pending until a refund status poll)
  *  - a 45-minute Razorpay outage 4 days ago (the mock answers 503): failed payments, an open
  *    circuit, health checks marking the gateway DOWN, a recorded downtime and the recovery
  *  - a settlement every night from the Razorpay records (the last two days stay unsettled)
@@ -40,13 +40,13 @@ const {
 } = require('../../src/database/models/index.js');
 const checkoutService = require('../../src/modules/checkout/service.js');
 const gatewayService = require('../../src/modules/gateway/service.js');
+const { pollPendingPayment } = require('../../src/modules/payment/asyncResolution.js');
 const { GatewayFactory } = require('../../src/modules/payment/gateways/GatewayFactory.js');
 const RazorpayClient = require('../../src/modules/payment/gateways/razorpay/index.js');
 const paymentService = require('../../src/modules/payment/service.js');
 const reconciliationService = require('../../src/modules/reconciliation/service.js');
 const refundService = require('../../src/modules/refund/service.js');
 const settlementService = require('../../src/modules/settlement/service.js');
-const webhookService = require('../../src/modules/webhook/service.js');
 const { validateCancelPayment, validateCapturePayment, validateCreatePayment } = require('../../src/schema/payment.js');
 const { validateInjectDiscrepancy, validateStartRun } = require('../../src/schema/reconciliation.js');
 const { validateCreateRefund } = require('../../src/schema/refund.js');
@@ -65,7 +65,7 @@ const HISTORY_DAYS = 14;
 
 // Jobs the seed runs right after each action. The poll jobs of PENDING payments and refunds are
 // not: run eagerly they would exhaust their attempts in a loop. Every seeded payment is finished by
-// the customer's action, every pending refund by Razorpay's refund.processed webhook.
+// the customer's action, every pending refund by a refund status poll.
 const RESOLUTION_JOBS = [
 	JobNames.PAYMENT_AUTO_CAPTURE,
 	JobNames.PAYMENT_RESOLVE_TIMEOUT,
@@ -249,16 +249,15 @@ class Timeline {
 /**
  * Replaces the app's Razorpay client for the duration of the seed with a demo client whose HTTP
  * layer is the Razorpay mock. Payments use the demo merchant's own account (its acquirer entry);
- * the mock plays that account (`credentials`: accepts its keys, signs Checkout answers and webhooks
+ * the mock plays that account (`credentials`: accepts its keys, signs Checkout answers
  * with its secrets). The demo client itself holds no platform keys. Returns the mock.
- * @param {{ keyId: string, keySecret: string, webhookSecret: string }} credentials
+ * @param {{ keyId: string, keySecret: string }} credentials
  */
 function installDemoRazorpay(credentials) {
 	const mock = createRazorpayMock({ demo: true, credentials });
 	const client = new RazorpayClient({
 		keyId: '',
 		keySecret: '',
-		webhookSecret: '',
 		fetchImpl: mock.fetch,
 		demo: true,
 		requestTimeoutMs: 5000,
@@ -287,7 +286,7 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 	const endMs = clock.realNow() - 5 * MINUTE;
 	const timeline = new Timeline();
 	const problems = [];
-	const stats = { created: 0, captures: 0, cancels: 0, refunds: 0, settlements: 0, webhooks: 0 };
+	const stats = { created: 0, captures: 0, cancels: 0, refunds: 0, settlements: 0 };
 	let orderSequence = 1000;
 	const mock = installDemoRazorpay(razorpayCredentials);
 
@@ -329,22 +328,6 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		}
 	}
 
-	/** A Razorpay webhook, signed by the mock, delivered the way POST /webhooks/razorpay/:merchantId does it. */
-	async function deliverRazorpayWebhook(event, entities) {
-		const hook = mock.webhook(event, entities);
-		const ctx = systemContext(`seed_${clock.now()}`, 'razorpay.webhook');
-		const result = await webhookService.receiveGatewayCallback(
-			'razorpay',
-			hook.rawBody,
-			hook.signature,
-			ctx,
-			{ eventId: hook.eventId },
-			{ merchantId: merchant._id }
-		);
-		if (!result.success) record(`webhook ${event}`, result.message);
-		else stats.webhooks++;
-	}
-
 	const checkoutCtx = () => systemContext(`seed_${clock.now()}`, 'checkout');
 	const tokenOf = (payment) => new URL(payment.nextAction.url).searchParams.get('token');
 
@@ -382,7 +365,7 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		if (share < 1) body.amount = Math.max(100, Math.min(available, Math.round((available * share) / 100) * 100));
 		const validation = validateCreateRefund(body);
 		if (!validation.success) return record(`refund ${paymentId}`, validation.message);
-		// Some refunds stay pending at Razorpay for a while and are announced by refund.processed.
+		// Some refunds stay pending at Razorpay for a while before the status poll confirms them.
 		const slow = chance(0.2);
 		if (slow) mock.nextRefunds('pending');
 		const result = await refundService.createRefund(
@@ -406,8 +389,8 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 			const refundRef = result.data.gatewayRefundRef;
 			const at = Math.min(clock.now() + rand(30 * MINUTE, 6 * HOUR), endMs);
 			timeline.at(at, `refund processed ${refundRef}`, async () => {
-				const entity = mock.settleRefund(refundRef, 'processed');
-				await deliverRazorpayWebhook('refund.processed', { refund: entity, payment: mock.payment(entity.payment_id) });
+				mock.settleRefund(refundRef, 'processed');
+				await refundService.pollRefundStatus(result.data.id, checkoutCtx());
 			});
 		}
 		if (followUp) {
@@ -445,7 +428,7 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 	 * What the customer does on the hosted checkout page after the merchant created the payment:
 	 *   82 % pay (Checkout's signed answer is verified, read back from Razorpay and captured),
 	 *    7 % are declined, 4 % cancel on the page, 4 % pay and close the browser (Razorpay's
-	 *    webhook finishes the payment), 3 % pay with an account that auto-captures (webhook).
+	 *    status poll finishes the payment), 3 % pay with an account that auto-captures.
 	 */
 	async function customerActs(payment) {
 		const roll = Math.random();
@@ -464,12 +447,11 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 		} else if (roll < 0.93) {
 			await checkoutService.cancelCheckout(payment._id, { token: tokenOf(payment) }, checkoutCtx());
 		} else if (roll < 0.97) {
-			const { payment: entity } = mock.customerPays(payment.gatewayRef, { method });
-			await deliverRazorpayWebhook('payment.authorized', { payment: entity });
+			mock.customerPays(payment.gatewayRef, { method });
+			await pollPendingPayment(payment._id, checkoutCtx());
 		} else {
-			const { payment: entity } = mock.customerPays(payment.gatewayRef, { method, outcome: 'captured' });
-			await deliverRazorpayWebhook('payment.captured', { payment: entity });
-			await deliverRazorpayWebhook('order.paid', { payment: entity, order: mock.order(payment.gatewayRef) });
+			mock.customerPays(payment.gatewayRef, { method, outcome: 'captured' });
+			await pollPendingPayment(payment._id, checkoutCtx());
 		}
 		await queue.runUntilIdle({ names: [JobNames.PAYMENT_AUTO_CAPTURE], ignoreRunAt: true, maxJobs: 20 });
 		return Payment.findById(payment._id).lean();
@@ -659,7 +641,6 @@ async function generateHistory({ merchant, admin, users, apiKey, razorpayCredent
 			'razorpay (demo mock)',
 			`${mock.state.orders.size} orders, ${mock.state.payments.size} payments, ${mock.state.refunds.size} refunds`,
 		],
-		['razorpay webhooks', `${stats.webhooks} delivered`],
 		['captures / cancels', `${stats.captures} manual captures, ${stats.cancels} cancellations`],
 		['refunds', await countBy(Refund, 'status', scoped)],
 		['gateway transactions', `${await GatewayTransaction.countDocuments({ demo: true })} (all marked demo)`],

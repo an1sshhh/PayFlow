@@ -4,7 +4,7 @@ const { baseOptions, idField, moneyField, defineModel, Schema } = require('../mo
 /**
  * The gateway's OWN record of what it processed - the "external side" that reconciliation
  * compares PayFlow's books against and that settlements are generated from. Written from the
- * acquirer's answers only (API responses, signed webhooks, the transaction sync job) through
+ * acquirer's answers only (API responses, verified callbacks, the transaction sync job) through
  * src/database/dbo/gatewayTransactionDBO.js; settlement sets its two fields; the dev-only
  * discrepancy injection edits rows on purpose. Nothing here is PayFlow's own guess.
  *
@@ -47,7 +47,7 @@ const gatewayTransactionSchema = new Schema(
 		voidedAt: { type: Date, default: null },
 		processedAt: { type: Date, default: null },
 		failedAt: { type: Date, default: null },
-		settlementId: { type: String, default: null }, // set once it was paid out in a settlement
+		settlementId: { type: String, default: null }, // set when included in a settlement
 		settledAt: { type: Date, default: null },
 		anomaly: { type: String, default: null }, // SimulatorAnomalyType injected for reconciliation demos (dev only)
 	},

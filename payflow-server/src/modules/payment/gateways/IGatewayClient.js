@@ -345,7 +345,7 @@ class IGatewayClient {
 	 * made with THOSE credentials (not the client's own). Called by the merchant acquirers API
 	 * before anything is saved. Never throws for acquirer-level problems.
 	 * @param {string} reqId request id for logging
-	 * @param {Record<string, string>} credentials every field of `credentialFields` (public and secret)
+	 * @param {Record<string, string>} credentials the configured values (public and secret)
 	 * @returns {Promise<CredentialVerification>}
 	 */
 	// eslint-disable-next-line no-unused-vars
@@ -366,7 +366,7 @@ class IGatewayClient {
 
 	/**
 	 * Parses the gateway-native callback body into the normalized event. An event the client does
-	 * not support keeps a `type` outside GatewayCallbackTypes (e.g. 'razorpay.payment.dispute.created'):
+	 * not support keeps a `type` outside GatewayCallbackTypes (e.g. 'payment.dispute.created'):
 	 * it is stored and answered IGNORED, so the acquirer does not redeliver it.
 	 * @param {string} rawBody
 	 * @param {CallbackMeta} [meta] header values declared in `callbackHeaders`
@@ -380,13 +380,10 @@ class IGatewayClient {
 
 	/* ------------------------------------------------- optional, with defaults */
 
-	/**
-	 * The credentials each merchant supplies for its own account with this acquirer (spec §8;
-	 * stored per merchant in merchant_gateway_credentials). Default: none.
-	 * @returns {CredentialField[]}
-	 */
-	static get credentialFields() {
-		return [];
+	/** Validate the storage policy of manually configured fields before they are saved. */
+	// eslint-disable-next-line no-unused-vars
+	static checkCredentialFields(fields) {
+		return null;
 	}
 
 	/**
@@ -423,15 +420,15 @@ class IGatewayClient {
 	}
 
 	/**
-	 * true when every merchant brings its own account (the client declares `credentialFields`):
+	 * true when every merchant brings its own account:
 	 * merchant-scoped calls then go through a client built for that merchant (`withCredentials`),
 	 * and the registered instance itself is only the platform-level one (optional platform keys:
-	 * health probe, legacy webhook route). Routing treats such a gateway as configured; whether a
+	 * health probe). Routing treats such a gateway as configured; whether a
 	 * merchant can use it is decided by its acquirer entry (NO_MERCHANT_ACQUIRER).
 	 * @returns {boolean}
 	 */
 	get usesMerchantCredentials() {
-		return (this.constructor.credentialFields ?? []).length > 0;
+		return false;
 	}
 
 	/**
@@ -440,10 +437,10 @@ class IGatewayClient {
 	 * drops it when the merchant's acquirer entry changes) with the decrypted values of the
 	 * merchant's acquirer entry. The returned instance must keep the secrets out of every
 	 * enumerable property, log line and result. Default: the registered (shared) instance - right
-	 * for a client without `credentialFields` (nothing merchant specific to hold).
-	 * Razorpay: a new RazorpayClient on the merchant's key id / key secret / webhook secret, with the
+	 * for a client without merchant credentials (nothing merchant specific to hold).
+	 * Razorpay: a new RazorpayClient on the merchant's key id / key secret, with the
 	 * registered instance's transport options.
-	 * @param {Record<string, string>} credentials every field of `credentialFields` (public and secret)
+	 * @param {Record<string, string>} credentials the configured values (public and secret)
 	 * @param {{ merchantId: string, credentialId: string, fingerprint: string }} account which
 	 *        account this is (non-secret; e.g. to tag gateway_transactions with the merchant)
 	 * @returns {IGatewayClient}
@@ -467,6 +464,11 @@ class IGatewayClient {
 	/** @returns {GatewayConfigurationStatus} shown by GET /health (never contains a secret) */
 	configurationStatus() {
 		return { configured: this.isConfigured(), status: this.isConfigured() ? 'configured' : 'not configured' };
+	}
+
+	/** Clients that rely on polling can opt out of inbound callbacks. */
+	get supportsCallbacks() {
+		return true;
 	}
 
 	/**

@@ -128,6 +128,11 @@ async function createGateways(overridesByCode = {}) {
 	return Object.fromEntries(gateways.map((gateway) => [gateway.code, gateway]));
 }
 
+const RAZORPAY_TEST_FIELDS = [
+	{ key: 'keyId', label: 'Key ID', secret: false, required: true },
+	{ key: 'keySecret', label: 'Key secret', secret: true, required: true },
+];
+
 /**
  * Inserts the production gateway row(s) - Razorpay - as the API does at boot, with the default
  * status codes and the default Razorpay status mapping (also as at boot).
@@ -180,9 +185,7 @@ async function createAcquirer(merchantId, gatewayCode, overrides = {}) {
 	const { hintsOf } = require('../../src/modules/merchant/acquirers.js');
 	const razorpay = gatewayCode === 'razorpay';
 	const publicValues = overrides.publicValues ?? (razorpay ? { keyId: MOCK_CREDENTIALS.keyId } : {});
-	const secrets =
-		overrides.secrets ??
-		(razorpay ? { keySecret: MOCK_CREDENTIALS.keySecret, webhookSecret: MOCK_CREDENTIALS.webhookSecret } : {});
+	const secrets = overrides.secrets ?? (razorpay ? { keySecret: MOCK_CREDENTIALS.keySecret } : {});
 	return credentialDBO.upsert(merchantId, gatewayCode, {
 		title: overrides.title ?? gatewayCode,
 		priority: overrides.priority ?? 1,
@@ -265,6 +268,7 @@ module.exports = {
 	createApiKey,
 	createGateways,
 	createRazorpayGateway,
+	RAZORPAY_TEST_FIELDS,
 	createMerchantWithTeam,
 	createAcquirer,
 	DEFAULT_TEST_ACQUIRERS,

@@ -5,7 +5,7 @@ Status: approved by the user on 2026-12-19 (all four recommended options).
 ## The panel tab today
 
 `merchant/components/edit-merchant/components/velocity-monitoring/` calls planned endpoints for
-four parts, on a Pay-In and a Pay-Out side (and an unreachable MCP scope):
+four parts, on the Pay-In side (and an unreachable MCP scope):
 
 1. **Monitoring rules:** ten lists saved as one `monitoring` object on the merchant
    (`merchant/velocity/byid`, then a merchant save): whitelist IP, block issuer country, BIN
@@ -34,7 +34,7 @@ four parts, on a Pay-In and a Pay-Out side (and an unreachable MCP scope):
   `bankCode`, `walletProvider`), customer name, email and phone, and the caller's IP.
 - **Never the card number or BIN:** Razorpay Checkout collects the card.
 - **Not known at creation:** debit or credit is known only after payment (`paidMethod.cardType`).
-- **No merchant timezone, no customer country, no payouts and no terminals.**
+- **No merchant timezone, no customer country and no terminals.**
 - `MerchantSettings.limits.minAmount/maxAmount` already caps a single payment.
 
 ## Proposal (recommended)
@@ -43,7 +43,6 @@ Build parts 1 and 2 for **Pay-In only**, and enforce what PayFlow can see. Remov
 the panel.
 
 - **Remove from the tab:**
-  - the Pay-Out side
   - the MCP scope (decided in session 4)
   - Card Scheme Blocking
   - Block Terminal Refund
@@ -82,7 +81,7 @@ the panel.
 ## Decisions (user, 2026-12-19)
 
 1. **Enforce** at payment creation, before routing.
-2. **Remove** the parts that can't work in PayFlow: Pay-Out, Card Scheme Blocking, Block Terminal
+2. **Remove** the parts that can't work in PayFlow: Card Scheme Blocking, Block Terminal
    Refund, and the BIN range, card number, issuer country and user country lists.
 3. **One "Card" per-transaction limit** replaces debit and credit.
 4. **Period totals** count PENDING, AUTHORIZED and CAPTURED payments (refunds don't reduce them),

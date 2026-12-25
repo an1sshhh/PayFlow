@@ -3,7 +3,7 @@ import { SideMenuParent } from '../../shared/models/access.model';
 
 /**
  * The panel's side menu: the reference panel's sidebar (parents, children, order and access
- * names; Reports / Reports Server / Payouts, card tokenization and analytics pages left out), plus the PayFlow-only pages at the end of their parent. Array order is display order.
+ * names; Reports / Reports Server, card tokenization and analytics pages left out), plus the PayFlow-only pages at the end of their parent. Array order is display order.
  * SimpleAccessService keeps a child only when the signed-in role may view its `viewPermission`
  * (API entry from `GET /core/auth/me`) and trims `availableAccess`: 'View' and 'Export' when
  * viewable, every other action only with write access on `writePermission ?? viewPermission`.

@@ -36,7 +36,6 @@ import { ToasterService } from '../../../shared/services/toaster.service';
 import { UserService } from '../../../shared/services/user.service';
 import { formatDuration } from '../../../shared/utils';
 import { WebhooksService } from '../../webhooks.service';
-import { WebhookSignatureHelpComponent } from '../webhook-signature-help/webhook-signature-help.component';
 
 /** One delivery: every attempt, the payload and headers, replay. Polls while in flight. */
 @Component({
@@ -56,7 +55,6 @@ import { WebhookSignatureHelpComponent } from '../webhook-signature-help/webhook
     PfTableComponent,
     PfTableExpandDirective,
     PfTimelineComponent,
-    WebhookSignatureHelpComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './webhook-delivery-view.component.html',

@@ -59,7 +59,7 @@ function createSecretBox(key) {
 	const ownKey = Buffer.from(key);
 
 	/**
-	 * @param {object} plainObject a plain object of JSON values, e.g. { keySecret, webhookSecret }
+	 * @param {object} plainObject a plain object of JSON values, e.g. { keySecret, clientToken }
 	 * @param {string} aad where the box belongs, e.g. 'mer_A|razorpay'
 	 * @returns {SecretBox}
 	 */

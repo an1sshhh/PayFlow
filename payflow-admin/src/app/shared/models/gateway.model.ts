@@ -75,8 +75,6 @@ export interface GatewayConfiguration {
   mode: string | null;
   /** Why it is not configured; null when configured. */
   reason: string | null;
-  /** Whether the webhook signing secret is set (the value itself is never exposed). */
-  webhookSecretSet: boolean;
 }
 
 export interface GatewayHealth {
@@ -290,7 +288,6 @@ export interface GatewayOption {
 
 /** One credential an acquirer needs; the credentials dialog is built from these. */
 export interface GatewayCredentialField {
-  custom?: boolean;
   options?: {value: string; label: string}[];
   key: string;
   label: string;
@@ -318,6 +315,7 @@ export interface GatewayIntegration {
   name: string;
   /** The fields of a merchant's acquirer entry for this acquirer; never a value. */
   credentialFields: GatewayCredentialField[];
+  usesMerchantCredentials: boolean;
   /** The acquirer codes that can be mapped. */
   statusCodes: GatewayAcquirerStatusCode[];
 }

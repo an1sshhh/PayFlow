@@ -8,11 +8,10 @@ const P = (parent, icon, children) => ({ parent, icon, children });
 const menu = [
   P('Dashboard', 'dashboard', [
     { key: 'dashboard', child: 'Payin Dashboard', existing: true, url: 'dashboard', access: ['View'], view: 'dashboard' },
-    { key: 'payoutDashboard', child: 'Payout Dashboard', url: 'payout-dashboard', folder: 'modules/payout-dashboard', base: 'payout-dashboard', access: ['View'], ref: ['modules/payout-dashboard'], batch: 'payout-dashboard-registration' },
   ]),
   P('Registrations', 'inbox', [
-    { key: 'registrationNewRequests', child: 'New Requests', url: 'registration/newreq', folder: 'registration/reg-newreq', base: 'reg-newreq', access: ['View', 'Edit'], ref: ['registration/reg-newreq'], batch: 'payout-dashboard-registration' },
-    { key: 'registrationApprove', child: 'Check/Approve Request', url: 'registration/approve', folder: 'registration/reg-approve', base: 'reg-approve', access: ['View', 'Edit'], ref: ['registration/reg-approve'], batch: 'payout-dashboard-registration' },
+    { key: 'registrationNewRequests', child: 'New Requests', url: 'registration/newreq', folder: 'registration/reg-newreq', base: 'reg-newreq', access: ['View', 'Edit'], ref: ['registration/reg-newreq'], batch: 'registration' },
+    { key: 'registrationApprove', child: 'Check/Approve Request', url: 'registration/approve', folder: 'registration/reg-approve', base: 'reg-approve', access: ['View', 'Edit'], ref: ['registration/reg-approve'], batch: 'registration' },
   ]),
   P('Merchant Management', 'merchant', [
     { key: 'merchants', child: 'Merchant List', existing: true, url: 'merchant', activeMatch: ['/merchant-route'], access: ['View', 'Edit', 'Approve', 'Change Acquirer', 'TDR Changes', 'Velocity Changes', 'Change Rules'], view: 'merchants' },
@@ -26,7 +25,6 @@ const menu = [
   ]),
   P('Reports', 'file-text', [
     { key: 'reportTransactions', child: 'Transactions', url: 'reports/transactions', folder: 'reports/transactions', base: 'report-transactions', access: ['View', 'Export'], ref: ['reports/transactions'], batch: 'reports-transactions' },
-    { key: 'reportPayoutTransactions', child: 'Payout Transactions', url: 'reports/payout-transactions', folder: 'reports/payout-transaction', base: 'payout-transaction', access: ['View', 'Export', 'Edit'], ref: ['reports/payout-transaction'], batch: 'reports-transactions' },
     { key: 'reconTransactionReport', child: 'Recon Transaction Report', url: 'reports/recon-transaction-report', folder: 'reports/recon-transaction-report', base: 'recon-transaction-report', access: ['View', 'Export'], ref: ['reports/recon-transaction-report'], batch: 'reports-transactions' },
     { key: 'reconTxnAuditLogs', child: 'Recon Transaction Audit Logs', url: 'reports/recon-txn-audit-logs', folder: 'reports/recon-txn-audit-logs', base: 'recon-txn-audit-logs', access: ['View', 'Export'], ref: ['reports/recon-txn-audit-logs'], batch: 'reports-transactions' },
     { key: 'reconTxnCompare', child: 'Recon Transaction Compare', url: 'reports/recon-txn-compare', folder: 'reports/recon-txn-compare', base: 'recon-txn-compare', access: ['View', 'Export'], ref: ['reports/recon-txn-compare'], batch: 'reports-recon-compare-subscription' },
@@ -54,15 +52,6 @@ const menu = [
   ]),
   P('Whitelabel', 'shield', [
     { key: 'whitelabel', child: 'Whitelabel List', url: 'whitelabel', folder: 'whitelabel', base: 'whitelabel', access: ['View', 'Edit'], ref: ['whitelabel'], batch: 'reseller-whitelabel' },
-  ]),
-  P('Payouts', 'wallet', [
-    { key: 'loadMoney', child: 'Load Money', url: 'payloads', folder: 'payouts/load-money', base: 'load-money', access: ['View', 'Add'], ref: ['payouts/load-money'], batch: 'payouts-a' },
-    { key: 'payoutCustomer', child: 'Customer', url: 'payout_customer', folder: 'payouts/customers', base: 'customers', access: ['View', 'Add', 'Edit'], ref: ['payouts/customers'], batch: 'payouts-a' },
-    { key: 'merchantLedger', child: 'Merchant Ledger', url: 'ledger_transactions', folder: 'payouts/merchant-ledger', base: 'merchant-ledger', access: ['View', 'Export'], ref: ['payouts/merchant-ledger'], batch: 'payouts-b' },
-    { key: 'selfLedger', child: 'Self Ledger', url: 'self_ledger', folder: 'payouts/self-ledger', base: 'self-ledger', access: ['View', 'Add'], ref: ['payouts/self-ledger'], batch: 'payouts-b' },
-    { key: 'ipWhitelisting', child: 'IP Whitelisting', url: 'ip_whitelisting', folder: 'payouts/ip-whitelisting', base: 'ip-whitelisting', access: ['View', 'Edit'], ref: ['payouts/ip-whitelisting'], batch: 'payouts-b' },
-    { key: 'payoutTransactions', child: 'Transactions', url: 'payout_transactions', folder: 'payouts/transactions', base: 'payout-transactions', access: ['View'], ref: ['payouts/transactions'], batch: 'payouts-b' },
-    { key: 'bulkPayout', child: 'Bulk Payout', url: 'bulk_payout', folder: 'payouts/bulk-payout', base: 'bulk-payout', access: ['View', 'Export'], ref: ['payouts/bulk-payout'], batch: 'payouts-a' },
   ]),
   P('Configurations', 'settings', [
     { key: 'acquirerConfig', child: 'Acquirer Configuration', existing: true, url: 'acquirer-config', activeMatch: ['/gateway-config', '/acquirer-route'], access: ['View', 'Edit'], view: 'gatewayConfig' },

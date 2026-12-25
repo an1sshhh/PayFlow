@@ -12,7 +12,7 @@ import { ToasterService } from '../../../services/toaster.service';
 import { PfIconComponent } from '../pf-icon/pf-icon.component';
 
 /**
- * Copies a value to the clipboard (ids, API key and webhook secrets, request ids).
+ * Copies a value to the clipboard (ids, API key secrets, request ids).
  *
  *   <pf-copy-button [value]="payment.id"></pf-copy-button>                  icon only
  *   <pf-copy-button [value]="secret" label="Copy secret" [toast]="true"></pf-copy-button>

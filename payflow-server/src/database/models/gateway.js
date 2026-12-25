@@ -67,8 +67,8 @@ const circuitSchema = new Schema(
 
 /**
  * Registry entry of one acquirer: commercial terms (estimated fees used by routing), limits,
- * routing eligibility and live health. The acquirer's credentials never live here: they are in
- * .env / src/config.js and are read by its client (src/modules/payment/gateways/<code>/).
+ * routing eligibility, live health and merchant credential definitions. Merchant values are
+ * stored separately in merchant_gateway_credentials.
  */
 const gatewaySchema = new Schema(
 	{

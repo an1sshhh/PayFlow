@@ -49,7 +49,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 	});
 
 	describe('POST /endpoints', () => {
-		it('creates an endpoint and returns the generated secret once', async () => {
+		it('creates an endpoint with delivery settings', async () => {
 			const res = await createAs(team.user);
 
 			expect(res.status).toBe(201);
@@ -65,26 +65,23 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 				createdBy: team.user._id,
 			});
 			expect(endpoint.id).toMatch(/^whe_/);
-			expect(endpoint.secret).toMatch(/^whsec_/);
-			expect(endpoint.secretLast4).toBe(endpoint.secret.slice(-4));
+			expect(endpoint).not.toHaveProperty('secret');
 			expect(endpoint).not.toHaveProperty('previousSecret');
 			expect(endpoint).not.toHaveProperty('_id');
 
-			const stored = await WebhookEndpoint.findById(endpoint.id).select('+secret').lean();
-			expect(stored.secret).toBe(endpoint.secret);
+			const stored = await WebhookEndpoint.findById(endpoint.id).lean();
+			expect(stored).not.toHaveProperty('secret');
 
 			const activity = await ActivityLog.findOne({ action: ActivityActions.WEBHOOK_ENDPOINT_CREATED }).lean();
 			expect(activity).toMatchObject({ resourceId: endpoint.id, merchantId: team.merchant._id });
-			expect(JSON.stringify(activity)).not.toContain(endpoint.secret);
 		});
 
-		it('never returns the secret afterwards (get and list)', async () => {
+		it('returns the endpoint on get and list', async () => {
 			const created = (await createAs(team.user2)).body.data;
 
 			const get = await asUser(team.user2).get(`${BASE}/endpoints/${created.id}`);
 			expect(get.status).toBe(200);
 			expect(get.body.data).not.toHaveProperty('secret');
-			expect(get.body.data.secretLast4).toBe(created.secretLast4);
 
 			const list = await asUser(team.user2).get(`${BASE}/endpoints`);
 			expect(list.status).toBe(200);
@@ -137,7 +134,7 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 			['unknown event type', { url: VALID_BODY.url, events: ['payment.exploded'] }, 'events.0'],
 			['test event is not subscribable', { url: VALID_BODY.url, events: ['webhook.test'] }, 'events.0'],
 			['ftp url', { url: 'ftp://merchant.example/x', events: ['*'] }, 'url'],
-			['unknown field', { ...VALID_BODY, secret: 'whsec_mine' }, 'secret'],
+			['unknown field', { ...VALID_BODY, secret: 'extra_value' }, 'secret'],
 		])('rejects %s with 400 VALIDATION_ERROR', async (_label, body, path) => {
 			const res = await createAs(team.user, body);
 			expect(res.status).toBe(400);
@@ -244,7 +241,6 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 				events: ['payment.failed'],
 				description: '',
 				status: 'DISABLED',
-				secretLast4: endpoint.secretLast4,
 			});
 			expect(res.body.data).not.toHaveProperty('secret');
 
@@ -282,30 +278,9 @@ describe('webhook endpoints (/core/webhooks/endpoints)', () => {
 			expect(again.status).toBe(404);
 		});
 
-		it('rotate-secret issues a new secret once and keeps the old one for the grace period', async () => {
-			const before = Date.now();
-			const res = await asUser(team.user2).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`);
-			expect(res.status).toBe(200);
-			expect(res.body.message).toBe('Webhook secret rotated');
-			const rotated = res.body.data;
-			expect(rotated.secret).toMatch(/^whsec_/);
-			expect(rotated.secret).not.toBe(endpoint.secret);
-			expect(rotated.secretLast4).toBe(rotated.secret.slice(-4));
-			expect(rotated).not.toHaveProperty('previousSecret');
-			const expiresAt = new Date(rotated.previousSecretExpiresAt).getTime();
-			expect(expiresAt).toBeGreaterThanOrEqual(before + config.webhooks.secretRotationGraceMs - 1000);
-
-			const stored = await WebhookEndpoint.findById(endpoint.id).select('+secret +previousSecret').lean();
-			expect(stored.secret).toBe(rotated.secret);
-			expect(stored.previousSecret).toBe(endpoint.secret);
-
-			const activity = await ActivityLog.findOne({ action: ActivityActions.WEBHOOK_ENDPOINT_SECRET_ROTATED }).lean();
-			expect(activity.resourceId).toBe(endpoint.id);
-			expect(JSON.stringify(activity)).not.toContain(rotated.secret);
-		});
-
-		it('rotate-secret refuses other merchants', async () => {
-			expect((await asUser(team.user).post(`${BASE}/endpoints/${foreign.id}/rotate-secret`)).status).toBe(404);
+		it('does not expose a rotation route', async () => {
+			const res = await asUser(team.user).post(BASE + '/endpoints/' + endpoint.id + '/rotate-secret');
+			expect(res.status).toBe(404);
 		});
 	});
 });

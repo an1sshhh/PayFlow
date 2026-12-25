@@ -17,6 +17,7 @@ const {
 	createMerchantWithTeam,
 	createAcquirer,
 	createRazorpayGateway,
+	RAZORPAY_TEST_FIELDS,
 	asUser,
 	restoreGateways,
 } = require('../../../tests/helpers');
@@ -27,8 +28,9 @@ const MerchantSettings = require('../../database/models/merchantSettings.js');
 const AppLogger = require('../../shared/loggers/AppLogger.js');
 const WinstonLogger = require('../../shared/loggers/WinstonLogger.js');
 const { systemContext } = require('../../shared/utils/context.js');
-const { credentialAad, open } = require('../../shared/utils/secretBox.js');
+const { credentialAad, open, seal } = require('../../shared/utils/secretBox.js');
 const { ActivityActions } = require('../../types/activityActions.js');
+const { resolveMerchantClient, accountFingerprint } = require('../payment/gateways/merchantClients.js');
 const RazorpayClient = require('../payment/gateways/razorpay');
 
 const VALID = Object.freeze({ ...MOCK_CREDENTIALS });
@@ -36,16 +38,8 @@ const VALID = Object.freeze({ ...MOCK_CREDENTIALS });
 const UNKNOWN = Object.freeze({
 	keyId: 'rzp_test_SomebodyElse01',
 	keySecret: 'unknown_key_secret_value_0001',
-	webhookSecret: 'unknown_webhook_secret_value_0001',
 });
-const NEW_WEBHOOK_SECRET = 'rotated_webhook_secret_value_0002';
-const ALL_SECRETS = [
-	VALID.keySecret,
-	VALID.webhookSecret,
-	UNKNOWN.keySecret,
-	UNKNOWN.webhookSecret,
-	NEW_WEBHOOK_SECRET,
-];
+const ALL_SECRETS = [VALID.keySecret, UNKNOWN.keySecret];
 
 test('verification and merchant clients use only approved Razorpay endpoints', async () => {
 	const apiBaseUrl = 'https://approved.invalid/v1';
@@ -79,10 +73,10 @@ function expectNoSecret(text) {
 	for (const secret of ALL_SECRETS) expect(text).not.toContain(secret);
 }
 
-/** Test-only: what an ACTIVE entry stores, opened the way the merchant client resolver opens it. */
+/** Test-only: what an entry stores, opened the way the merchant client resolver opens it. */
 async function storedCredentials(merchantId, gatewayCode) {
-	const record = await MerchantGatewayCredential.findOne({ merchantId, gatewayCode }).select('+secret').lean();
-	if (!record || record.status !== 'ACTIVE') return null;
+	const record = await MerchantGatewayCredential.collection.findOne({ merchantId, gatewayCode });
+	if (!record) return null;
 	let secrets;
 	try {
 		secrets = open(record.secret, credentialAad(merchantId, record.gatewayCode));
@@ -103,6 +97,7 @@ describe('merchant acquirers (staff API)', () => {
 		await clearTestDb();
 		({ mock } = registerRazorpayMock());
 		registerSimulatedGateways();
+		await createRazorpayGateway({ extraCredentialFields: RAZORPAY_TEST_FIELDS });
 		[admin, superAdmin, team] = await Promise.all([
 			createAdmin(),
 			createSuperAdmin(),
@@ -115,33 +110,110 @@ describe('merchant acquirers (staff API)', () => {
 		restoreGateways();
 	});
 
+	it('removes retired credentials on startup and preserves the merchant API keys and custom fields', async () => {
+		const merchantId = team.merchant._id;
+		await createAcquirer(merchantId, 'razorpay');
+		const secrets = { keySecret: VALID.keySecret, clientToken: 'custom', webhookSecret: 'retired' };
+		await MerchantGatewayCredential.collection.updateOne(
+			{ merchantId, gatewayCode: 'razorpay' },
+			{ $set: { secret: seal(secrets, credentialAad(merchantId, 'razorpay')), 'hints.webhookSecret': null } }
+		);
+		await acquirers.migrateAcquirerEntries();
+		await acquirers.migrateAcquirerEntries();
+		const stored = await storedCredentials(merchantId, 'razorpay');
+		expect(stored.publicValues).toEqual({ keyId: VALID.keyId });
+		expect(stored.secrets).toEqual({ keySecret: VALID.keySecret, clientToken: 'custom' });
+		const record = await MerchantGatewayCredential.collection.findOne({ merchantId, gatewayCode: 'razorpay' });
+		expect(record.hints).not.toHaveProperty('webhookSecret');
+		expect(record.status).toBe('ACTIVE');
+	});
+
+	it('verifies the MID and Password form, encrypts the password and uses the same account at checkout', async () => {
+		const url = '/core/gateways/razorpay';
+		const definitions = [
+			{ key: 'mid', label: 'MID', secret: false, required: true },
+			{ key: 'password', label: 'Password', secret: true, required: true },
+			{ key: 'statusUrl', label: 'Status_URL', secret: false, required: true },
+			{ key: 'paymentUrl', label: 'Payment_URL', secret: false, required: true },
+			{ key: 'captureUrl', label: 'Capture_URL', secret: false, required: true },
+		];
+		const configure = (fields) => asUser(superAdmin).patch(url).send({ extraCredentialFields: fields });
+		await configure(definitions.map((field) => ({ ...field, secret: false }))).expect(400);
+		await configure(definitions).expect(200);
+
+		const credentials = {
+			mid: VALID.keyId,
+			password: VALID.keySecret,
+			statusUrl: 'https://example.test/orders',
+			paymentUrl: 'https://example.test/checkout',
+			captureUrl: 'https://example.test/payments',
+		};
+		const save = (values) =>
+			asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry({ credentials: values })] });
+		const invalid = await save({ ...credentials, mid: 'invalid' }).expect(400);
+		expect(invalid.body.error.details.issues[0].path).toBe('acquirers.0.credentials.mid');
+		await save({ ...credentials, password: UNKNOWN.keySecret }).expect(422);
+		const saved = await save(credentials).expect(200);
+		expect(saved.body.data.acquirers[0].secretsStored).toEqual(['password']);
+		expect(saved.body.data.acquirers[0].credentials).not.toHaveProperty('password');
+		expectNoSecret(JSON.stringify(saved.body));
+		await save({ ...credentials, password: '' }).expect(200);
+		expect(mock.callsTo('GET', '/payments')).toHaveLength(2);
+		const stored = await storedCredentials(team.merchant._id, 'razorpay');
+		expect(stored.publicValues).not.toHaveProperty('password');
+		expect(stored.secrets).toEqual({ password: VALID.keySecret });
+		const resolved = await resolveMerchantClient('razorpay', team.merchant._id);
+		expect(resolved.ok).toBe(true);
+		expect(resolved.client.checkoutOptions.keyId).toBe(VALID.keyId);
+		expect(resolved.client.settings.apiBaseUrl).toBe(config.razorpay.apiBaseUrl);
+		expect(resolved.account.fingerprint).toBe(accountFingerprint('razorpay', { keyId: VALID.keyId }));
+	});
+
+	it('starts empty and keeps stored credentials until their fields are configured', async () => {
+		const url = '/core/gateways/razorpay';
+		await asUser(superAdmin).patch(url).send({ extraCredentialFields: [] }).expect(200);
+		const save = () =>
+			asUser(admin)
+				.put(path(team.merchant._id))
+				.send({ acquirers: [razorpayEntry({ credentials: {} })] });
+		await save().expect(400);
+		expect(mock.calls).toHaveLength(0);
+		await createAcquirer(team.merchant._id, 'razorpay');
+		const saved = await save().expect(200);
+		expect(saved.body.data.acquirers[0].credentials).toEqual({});
+		expect(saved.body.data.acquirers[0].hints).toEqual({});
+		expect((await storedCredentials(team.merchant._id, 'razorpay')).secrets.keySecret).toBe(VALID.keySecret);
+		await asUser(superAdmin).patch(url).send({ extraCredentialFields: RAZORPAY_TEST_FIELDS }).expect(200);
+		const result = await asUser(admin).get(path(team.merchant._id)).expect(200);
+		expect(result.body.data.acquirers[0].credentials).toEqual({ keyId: VALID.keyId });
+		expect(result.body.data.acquirers[0].secretsStored).toEqual(['keySecret']);
+		expectNoSecret(JSON.stringify(result.body));
+	});
+
 	it('configures merchant fields per gateway, protects secrets and checks allowed API roots', async () => {
-		await createRazorpayGateway();
 		const url = '/core/gateways/razorpay';
 		const fields = [
 			{ key: 'apiBaseUrl', label: 'Payment endpoint', required: true, secret: false },
 			{ key: 'clientToken', label: 'Client token', required: true, secret: true },
 			{ key: 'baseUrl', label: 'Base URL', required: false, secret: false },
 		];
-		const patch = (extraCredentialFields) => asUser(superAdmin).patch(url).send({ extraCredentialFields });
+		const patch = (definitions) =>
+			asUser(superAdmin)
+				.patch(url)
+				.send({ extraCredentialFields: [...RAZORPAY_TEST_FIELDS, ...definitions] });
 		expect((await asUser(admin).patch(url).send({ extraCredentialFields: fields })).status).toBe(403);
-		for (const key of ['keyId', 'KeySecret', 'constructor', 'bad.key', '__proto__', 'prototype']) {
+		for (const key of ['keyId', 'KeySecret', 'webhookSecret', 'constructor', 'bad.key', '__proto__', 'prototype']) {
 			expect((await patch([{ ...fields[2], key }])).status).toBe(400);
 		}
 		expect((await patch([fields[1], fields[1]])).status).toBe(400);
 		expect((await patch(fields)).status).toBe(200);
 		const info = await asUser(admin).get('/core/gateways/integrations');
 		const merged = info.body.data.find((g) => g.code === 'razorpay').credentialFields;
-		expect(merged.map((f) => f.key)).toEqual([
-			'keyId',
-			'keySecret',
-			'webhookSecret',
-			'apiBaseUrl',
-			'clientToken',
-			'baseUrl',
-		]);
+		expect(merged.map((f) => f.key)).toEqual(['keyId', 'keySecret', 'apiBaseUrl', 'clientToken', 'baseUrl']);
 		const apiBaseUrl = config.razorpay.apiBaseUrl;
-		expect(merged[3].options).toContainEqual({ value: apiBaseUrl, label: apiBaseUrl });
+		expect(merged[2].options).toContainEqual({ value: apiBaseUrl, label: apiBaseUrl });
 		const save = (extras) =>
 			asUser(admin)
 				.put(path(team.merchant._id))
@@ -150,8 +222,8 @@ describe('merchant acquirers (staff API)', () => {
 		expect((await save({ apiBaseUrl })).status).toBe(400);
 		expect((await save({ apiBaseUrl: 'https://example.invalid/v1', clientToken })).status).toBe(400);
 		expect(mock.calls).toHaveLength(0);
-		expect(merged[5].label).toBe('Base URL');
-		expect(merged[5].options).toBeUndefined();
+		expect(merged[4].label).toBe('Base URL');
+		expect(merged[4].options).toBeUndefined();
 		const baseUrl = 'https://merchant.invalid/custom';
 		const saved = await save({ apiBaseUrl, clientToken, baseUrl });
 		expect(saved.status).toBe(200);
@@ -232,11 +304,11 @@ describe('merchant acquirers (staff API)', () => {
 				allowRefund: false,
 				sessionTimeout: 15,
 				credentials: { keyId: VALID.keyId },
-				hints: { keySecret: hint(VALID.keySecret), webhookSecret: hint(VALID.webhookSecret) },
-				secretsStored: ['keySecret', 'webhookSecret'],
+				hints: { keySecret: hint(VALID.keySecret) },
+				secretsStored: ['keySecret'],
 				verifiedAt: expect.any(String),
 				updatedAt: expect.any(String),
-				webhookUrl: `${config.publicBaseUrl}/webhooks/razorpay/${team.merchant._id}`,
+				webhookUrl: null,
 			});
 			expect(new Date(razorpay.verifiedAt).getTime()).toBeGreaterThanOrEqual(before - 1000);
 			expectNoSecret(JSON.stringify(res.body));
@@ -282,7 +354,7 @@ describe('merchant acquirers (staff API)', () => {
 					'acquirers.0.credentials.merchantKey',
 				],
 				[
-					{ acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, keySecret: VALID.keySecret } })] },
+					{ acquirers: [razorpayEntry({ credentials: { ...VALID, webhookSecret: 'obsolete' } })] },
 					'acquirers.0.credentials.webhookSecret',
 				],
 				[
@@ -363,7 +435,7 @@ describe('merchant acquirers (staff API)', () => {
 							priority: 9,
 							active: false,
 							allowRefund: false,
-							credentials: { keyId: VALID.keyId, keySecret: '', webhookSecret: '' },
+							credentials: { keyId: VALID.keyId, keySecret: '' },
 						}),
 					],
 				});
@@ -373,33 +445,36 @@ describe('merchant acquirers (staff API)', () => {
 				priority: 9,
 				active: false,
 				allowRefund: false,
-				secretsStored: ['keySecret', 'webhookSecret'],
+				secretsStored: ['keySecret'],
 			});
 			expect(mock.callsTo('GET', '/payments')).toHaveLength(1);
 
-			// A new webhook secret: verified with the stored key secret.
 			const rotated = await asUser(admin)
 				.put(path(team.merchant._id))
-				.send({
-					acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, webhookSecret: NEW_WEBHOOK_SECRET } })],
-				});
-			expect(rotated.status).toBe(200);
-			expect(rotated.body.data.acquirers[0].hints).toEqual({
-				keySecret: hint(VALID.keySecret),
-				webhookSecret: hint(NEW_WEBHOOK_SECRET),
+				.send({ acquirers: [razorpayEntry({ credentials: { ...UNKNOWN } })] });
+			expect(rotated.status).toBe(422);
+			expect((await asUser(admin).get(path(team.merchant._id))).body.data.acquirers[0]).toMatchObject({
+				active: false,
+				credentials: { keyId: VALID.keyId },
+				hints: { keySecret: hint(VALID.keySecret) },
 			});
-			expect(mock.callsTo('GET', '/payments')).toHaveLength(2);
-			expect(await storedCredentials(team.merchant._id, 'razorpay')).toEqual({
-				publicValues: { keyId: VALID.keyId },
-				secrets: { keySecret: VALID.keySecret, webhookSecret: NEW_WEBHOOK_SECRET },
-				updatedAt: expect.any(Date),
-			});
+			expect((await storedCredentials(team.merchant._id, 'razorpay')).secrets).toEqual({ keySecret: VALID.keySecret });
 
 			// The same list again changes nothing and writes nothing.
 			const count = await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED });
 			const same = await asUser(admin)
 				.put(path(team.merchant._id))
-				.send({ acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId } })] });
+				.send({
+					acquirers: [
+						razorpayEntry({
+							title: 'Renamed',
+							priority: 9,
+							active: false,
+							allowRefund: false,
+							credentials: { keyId: VALID.keyId },
+						}),
+					],
+				});
 			expect(same.status).toBe(200);
 			expect(mock.callsTo('GET', '/payments')).toHaveLength(2);
 			expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED })).toBe(count);
@@ -456,7 +531,7 @@ describe('merchant acquirers (staff API)', () => {
 				metadata: {
 					saved: ['razorpay', 'sim_bravo'],
 					removed: [],
-					changedFields: { razorpay: ['keyId', 'keySecret', 'webhookSecret'] },
+					changedFields: { razorpay: ['keyId', 'keySecret'] },
 				},
 			});
 			expect(entries[1].changes.before).toMatchObject({
@@ -484,14 +559,14 @@ describe('merchant acquirers (staff API)', () => {
 			const raw = await collection.findOne({ merchantId: team.merchant._id });
 			expect(raw.secret).toEqual({ v: 1, iv: expect.any(String), tag: expect.any(String), data: expect.any(String) });
 			const decoded = Buffer.from(raw.secret.data, 'base64').toString('latin1');
-			for (const secret of [VALID.keySecret, VALID.webhookSecret]) {
+			for (const secret of [VALID.keySecret]) {
 				expect(raw.secret.data).not.toContain(secret);
 				expect(decoded).not.toContain(secret);
 			}
 			expectNoSecret(JSON.stringify(raw));
 			expect(raw).toMatchObject({
 				publicValues: { keyId: VALID.keyId },
-				hints: { keySecret: VALID.keySecret.slice(-4), webhookSecret: VALID.webhookSecret.slice(-4) },
+				hints: { keySecret: VALID.keySecret.slice(-4) },
 				title: 'Razorpay primary',
 				priority: 1,
 				allowRefund: true,
@@ -509,7 +584,6 @@ describe('merchant acquirers (staff API)', () => {
 		});
 
 		it('a secret shorter than 12 characters gets no hint (shown or stored)', async () => {
-			const tiny = 'Wq7!';
 			const eleven = 'Sh0rt!Secr.';
 			expect(acquirers.HINT_MIN_SECRET_LENGTH).toBe(12);
 			restoreGateways();
@@ -518,19 +592,19 @@ describe('merchant acquirers (staff API)', () => {
 			const res = await asUser(admin)
 				.put(path(team.merchant._id))
 				.send({
-					acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, keySecret: eleven, webhookSecret: tiny } })],
+					acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, keySecret: eleven } })],
 				});
 			expect(res.status).toBe(200);
 			expect(res.body.data.acquirers[0]).toMatchObject({
-				hints: { keySecret: null, webhookSecret: null },
-				secretsStored: ['keySecret', 'webhookSecret'],
+				hints: { keySecret: null },
+				secretsStored: ['keySecret'],
 			});
 			const raw = await mongoose.connection.db
 				.collection('merchant_gateway_credentials')
 				.findOne({ merchantId: team.merchant._id });
-			expect(raw.hints).toEqual({ keySecret: null, webhookSecret: null });
+			expect(raw.hints).toEqual({ keySecret: null });
 			for (const text of [JSON.stringify(res.body), JSON.stringify(raw.hints)]) {
-				expect(text).not.toContain(tiny);
+				expect(text).not.toContain(eleven);
 				expect(text).not.toContain(eleven);
 				expect(text).not.toContain(eleven.slice(-4));
 			}
@@ -558,11 +632,13 @@ describe('merchant acquirers (staff API)', () => {
 					.put(path(team.merchant._id))
 					.send({ acquirers: [razorpayEntry({ credentials: { ...UNKNOWN } })] })
 					.expect(422);
+				// The mock authenticates the request before applying a network failure.
+				({ mock } = registerRazorpayMock({}, { accounts: [VALID, UNKNOWN] }));
 				mock.failNext({ method: 'GET', path: '/payments' }, 'network');
 				await asUser(admin)
 					.put(path(team.merchant._id))
 					.send({
-						acquirers: [razorpayEntry({ credentials: { keyId: VALID.keyId, webhookSecret: NEW_WEBHOOK_SECRET } })],
+						acquirers: [razorpayEntry({ credentials: { ...UNKNOWN } })],
 					})
 					.expect(503);
 				await asUser(admin).get(path(team.merchant._id)).expect(200);

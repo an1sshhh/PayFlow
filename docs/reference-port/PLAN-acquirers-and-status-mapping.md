@@ -84,7 +84,7 @@ from that store, so it stays.
    with `409 REFUND_NOT_ALLOWED`.
 5. **Discarded:** the current `/core/merchants/:id/gateway-credentials` endpoints and the
    PayFlow-only credentials table on the merchant Acquirers tab. The ported VePay block becomes
-   the only UI. Pay-Out acquirers are not built, because PayFlow has no payouts.
+   the only UI.
 
 ## Tests and docs
 

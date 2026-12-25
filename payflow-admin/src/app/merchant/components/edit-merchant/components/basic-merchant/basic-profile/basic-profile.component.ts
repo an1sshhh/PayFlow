@@ -11,12 +11,10 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
-  AbstractControl,
   FormControl,
   FormControlStatus,
   FormGroup,
   ReactiveFormsModule,
-  ValidationErrors,
   Validators,
 } from '@angular/forms';
 import { Observable, of } from 'rxjs';
@@ -45,11 +43,6 @@ import {
 const LOGO_MAX_BYTES = 5 * 1024 * 1024;
 const LOGO_TYPES: readonly string[] = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
 const DOMAIN_PATTERN = /^(?!-)[a-z0-9-]{1,63}(?<!-)(\.[a-z0-9-]{1,63})+$/i;
-
-/** At least one of PAY-IN and PAY-OUT. */
-function onePayType(group: AbstractControl): ValidationErrors | null {
-  return group.get('allow_payin')?.value || group.get('allow_payout')?.value ? null : { payType: true };
-}
 
 function timezoneOptions(): SelectOption<string>[] {
   const intl = Intl as typeof Intl & { supportedValuesOf?: (key: string) => string[] };
@@ -96,7 +89,6 @@ export class BasicProfileComponent implements OnInit {
   protected readonly form = new FormGroup(
     {
       allow_payin: new FormControl(true, { nonNullable: true }),
-      allow_payout: new FormControl(false, { nonNullable: true }),
       settelement_currency: new FormControl<string | null>(null),
       timezone: new FormControl<string | null>(null),
       domain_name: new FormControl('', {
@@ -104,7 +96,6 @@ export class BasicProfileComponent implements OnInit {
         validators: [Validators.maxLength(253), Validators.pattern(DOMAIN_PATTERN)],
       }),
     },
-    { validators: onePayType },
   );
 
   private readonly status = signal<FormControlStatus>('VALID');
@@ -141,7 +132,6 @@ export class BasicProfileComponent implements OnInit {
           this.apiPending.set(false);
           this.form.reset({
             allow_payin: readBool(doc, 'allow_payin', true),
-            allow_payout: readBool(doc, 'allow_payout'),
             settelement_currency: readString(doc, 'settelement_currency') || null,
             timezone: readString(doc, 'timezone') || null,
             domain_name: readString(doc, 'domain_name'),
@@ -158,9 +148,6 @@ export class BasicProfileComponent implements OnInit {
 
   /** Error to show before saving, or null. */
   problem(): string | null {
-    if (this.form.hasError('payType')) {
-      return 'Please select at least one pay-type.';
-    }
     if (this.form.invalid) {
       revealErrors(this.form);
       return 'Please enter a valid domain name, e.g. pay.example.com.';

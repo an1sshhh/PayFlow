@@ -546,7 +546,7 @@ async function applyGatewayEvent(event, ctx) {
 			const refund = await refundDBO.findRefundById(found._id);
 			if (refund && refund.status !== RefundStatus.PENDING && contradictsFinalState(refund, event)) {
 				// The gateway reports the opposite of what PayFlow booked (e.g. a refund an earlier
-				// version failed on a poll timeout was paid out after all): never ignore that silently.
+				// version failed on a poll timeout was processed after all): never ignore that silently.
 				extraLogger(
 					gatewayCtx.requestId,
 					refund,

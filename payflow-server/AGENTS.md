@@ -25,9 +25,9 @@ npm run seed -- --reset   # drop + reseed the "payflow" dev database (stop the s
   `callForPayment`. Never call `GatewayFactory.getClient(code)` for a merchant's payment, and never
   fall back to another merchant's keys or platform keys: no usable credentials = no call
   (`GATEWAY_UNAVAILABLE`, the payment is not decided). `../docs/CONTRACT.md` 8.7.
-- `.env` `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` are OPTIONAL platform
+- `.env` `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` are OPTIONAL platform
   keys, never used for payments: the seed puts them in the demo merchant's entry (else the mock's
-  keys), the health probe and the platform webhook URL `POST /webhooks/razorpay` (404 without them)
+  keys), the health probe
   use them. Never print, log, commit or copy their values or a merchant's secrets; `.env.example`
   keeps them empty. Live keys (`rzp_live_`) are refused unless `RAZORPAY_ALLOW_LIVE`;
   `RAZORPAY_MODE=test`.
@@ -35,9 +35,7 @@ npm run seed -- --reset   # drop + reseed the "payflow" dev database (stop the s
   checkout page answers `503 GATEWAY_NOT_CONFIGURED`, a refund `503 GATEWAY_UNAVAILABLE`.
 - A Razorpay payment is created `PENDING` with `nextAction.url` (hosted checkout page,
   `src/modules/checkout`, views in `views/checkout/`). It is finished by the page's signed
-  completion or by the merchant's webhook `POST /webhooks/razorpay/:merchantId` (verified with that
-  merchant's webhook secret; its `webhookUrl` is on the acquirer entry); whichever is second is a
-  no-op.
+  completion or by the status job polling Razorpay with the merchant?s keys.
 - `gateway_transactions` is the acquirer's own record: write it only from the acquirer's answers via
   `src/database/dbo/gatewayTransactionDBO.js` (never PayFlow's guesses).
 - No automated test may call Razorpay: tests use `tests/fixtures/razorpayMock` (`registerRazorpayMock()`).
@@ -68,7 +66,7 @@ npm run seed -- --reset   # drop + reseed the "payflow" dev database (stop the s
 | Cross-module tests | `tests/` (helpers in `tests/helpers/`) |
 
 Mounts (`src/app.js`): `/api/v1` merchant API (API key, `req.merchant`), `/core` panel API
-(JWT + `requireRole`), `/webhooks` inbound gateway callbacks (`/webhooks/razorpay/:merchantId`), `/checkout`
+(JWT + `requireRole`), `/webhooks` supported gateway callbacks and the development sink, `/checkout`
 hosted checkout pages (signed token, HTML), `/health`, `/docs`.
 
 ## Module pattern

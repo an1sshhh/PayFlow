@@ -28,17 +28,11 @@
           ></pf-input>
         </div>
         <pf-select
-          formControlName="payType"
-          label="Pay type"
-          [options]="payTypeOptions"
-          [hint]="isCreate() ? '' : 'PayFlow acquirers take payments in'"
-        ></pf-select>
-        <pf-select
           formControlName="integrationType"
-          [label]="integrationLabel()"
-          [placeholder]="'Choose ' + integrationLabel().toLowerCase()"
-          [options]="integrationOptions()"
-          hint="Pre-fills the Status code mapping tab"
+          label="Integration type"
+          placeholder="Choose integration type"
+          [options]="integrationOptions"
+          hint="Seamless uses PayFlow?s payment page. Non-seamless redirects customers to the acquirer?s page."
         ></pf-select>
         <pf-select
           formControlName="baseCurrency"
@@ -122,21 +116,13 @@
       }
       Enable at least one service to set up services mapping.
     </p>
-    @if (!isPayOut()) {
-      <div class="services__grid" [formGroup]="form()">
-        <ng-container formGroupName="services">
-          @for (item of services; track item.method) {
-            <pf-checkbox [formControlName]="item.method" [label]="item.label"></pf-checkbox>
-          }
-        </ng-container>
-      </div>
-    } @else {
-      <div class="services__grid" [formGroup]="form()">
-        <ng-container formGroupName="services">
-          <pf-checkbox formControlName="upi" label="UPI"></pf-checkbox>
-        </ng-container>
-      </div>
-    }
+    <div class="services__grid" [formGroup]="form()">
+      <ng-container formGroupName="services">
+        @for (item of services; track item.method) {
+          <pf-checkbox [formControlName]="item.method" [label]="item.label"></pf-checkbox>
+        }
+      </ng-container>
+    </div>
     <div class="services__status" [class.is-warning]="!hasServices()" role="status">
       @if (hasServices()) {
         <pf-icon name="check-circle" [size]="16"></pf-icon>

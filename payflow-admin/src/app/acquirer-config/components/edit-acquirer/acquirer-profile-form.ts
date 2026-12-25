@@ -7,7 +7,7 @@ import {
   Validators,
 } from '@angular/forms';
 
-import { AcquirerPayType, AcquirerProfileStatus } from '../../acquirer-config.models';
+import { AcquirerProfileStatus } from '../../acquirer-config.models';
 
 /** Rejects the characters the reference panel blocks in free text: { } [ ]. */
 export const NO_BRACES_PATTERN = /^[^{}[\]]*$/;
@@ -46,7 +46,6 @@ export type AcquirerProfileForm = FormGroup<{
   code: FormControl<string>;
   /** Active / InActive / Suspended; only Active sets the PayFlow `enabled` flag. */
   status: FormControl<AcquirerProfileStatus>;
-  payType: FormControl<AcquirerPayType>;
   integrationType: FormControl<string | null>;
   baseCurrency: FormControl<string>;
   maxDowntimeCount: FormControl<number | null>;
@@ -59,7 +58,6 @@ export type AcquirerProfileForm = FormGroup<{
 export const PROFILE_ERROR_TABS: Record<string, string> = {
   code: 'basic',
   status: 'basic',
-  payType: 'basic',
   integrationType: 'basic',
   baseCurrency: 'basic',
   maxDowntimeCount: 'basic',
@@ -153,7 +151,6 @@ export function createAcquirerProfileForm(): AcquirerProfileForm {
       ],
     }),
     status: new FormControl<AcquirerProfileStatus>('active', { nonNullable: true }),
-    payType: new FormControl<AcquirerPayType>('pay_in', { nonNullable: true }),
     integrationType: new FormControl<string | null>(null),
     baseCurrency: new FormControl('INR', { nonNullable: true, validators: [Validators.required] }),
     maxDowntimeCount: new FormControl<number | null>(5, [

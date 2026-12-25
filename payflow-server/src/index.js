@@ -2,6 +2,7 @@ const app = require('./app.js');
 const config = require('./config.js');
 const { ensureDefaultGateways } = require('./database/dbo/gatewayDBO.js');
 const Database = require('./database/index.js');
+const WebhookEndpoint = require('./database/models/webhookEndpoint.js');
 const { ensureDefaultStatusMappings } = require('./modules/gateway/statusMappingDefaults.js');
 const { migrateAcquirerEntries } = require('./modules/merchant/acquirers.js');
 const { ensureDefaultPaymentMethods } = require('./modules/paymentMethod/defaults.js');
@@ -24,8 +25,18 @@ const start = async () => {
 	// Default payment-method masters: card networks, UPI apps, banks, wallets (insert-if-missing,
 	// never overwritten).
 	await ensureDefaultPaymentMethods();
-	// Merchant acquirer entries saved before the acquirer list get a title and a priority, and the
-	// retired routing.enabledGateways setting is folded into their status (idempotent).
+	// Remove old signing material before serving endpoint records.
+	await WebhookEndpoint.collection.updateMany(
+		{
+			$or: [
+				{ secret: { $exists: true } },
+				{ secretLast4: { $exists: true } },
+				{ previousSecret: { $exists: true } },
+				{ previousSecretExpiresAt: { $exists: true } },
+			],
+		},
+		{ $unset: { secret: '', secretLast4: '', previousSecret: '', previousSecretExpiresAt: '' } }
+	);
 	await migrateAcquirerEntries();
 	// Routing is manual: rules become PRIORITY and the merchant's default strategy and weights go
 	// (idempotent).

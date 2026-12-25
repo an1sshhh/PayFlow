@@ -1,8 +1,8 @@
 # Reference admin panel port: progress
 
-Last updated: 2026-12-23 (session 8c: free-hosting plan recorded, nothing deployed; session
-8b: CSS revamp finished and documented in docs/FRONTEND.md). Next session: say "continue" and
-resume from "Next steps" below.
+Last updated 2026-12-25. Session 9 covers webhook changes in `payflow-admin/` and
+`payflow-server/`. Earlier sessions use the application names and menu layout from that time.
+See [Next steps](#next-steps) for open work.
 
 ## Goal
 
@@ -20,7 +20,7 @@ payments, status codes.
   unchanged once the API serves that endpoint. No backend code was written.
 - **Dropped:**
   - Reports > ENBD EOD (no client or brand names).
-  - All new Reports pages, all of Reports Server, all of Payouts, and Dashboard > Payout Dashboard.
+  - All new Reports pages, and all of Reports Server.
   - Card tokenization, completely (user, 2026-12-19: "forget about card token"): Card Token,
     Merchant Card Token and Card Vaults pages, and the last leftovers. The hash payload keys
     `cust_id` and `card_token_details.*` were removed from `other-settings.models.ts`, so a
@@ -35,7 +35,7 @@ payments, status codes.
   Exchange Rates, Reseller, Whitelabel and Tickets. SMTP and Email Template / Alert stay. Ask
   before removing anything else.
 
-## Current menu (8 parents, 41 children)
+## Reference menu at the time of the port (8 parents, 41 children)
 
 | Parent | Children |
 |---|---|
@@ -96,7 +96,7 @@ batch's report is in `agent-reports-payment-core.txt`.
 **Merchant (`merchant/`).** Done and verified.
 
 - Create flow: Profile, Documents, Bank, GST, Contacts.
-- Edit/View with 14 tabs: Basic, Bank Services, Acquirers (Pay-In / Pay-Out / QR, credentials
+- Edit/View with 14 tabs: Basic, Bank Services, Acquirers (Pay-In / QR, credentials
   modal), TDR, Other Settings, Velocity & Monitoring, Smart Routing Rule, Webhooks,
   Notifications, SFTP Details, PGP Decryption, Terminals, MCP Access, CIF.
 - Session 2 removed:
@@ -160,7 +160,7 @@ gateway-credentials endpoints with the VePay-style acquirer list.
     rejection reason is `NO_MERCHANT_ACQUIRER`.
   - Refunds answer `409 REFUND_NOT_ALLOWED` when the entry's Allow Refund is off.
   - Removed: `/core/merchants/:id/gateway-credentials`, `routing.enabledGateways` (boot
-    migration), and the panel's old credentials table and Pay-Out block.
+    migration), and the panel's old credentials table.
   - Panel: the merchant Acquirers tab (PAY-IN) uses the new endpoints.
 - **Open points:**
   - `sessionTimeout` is stored but not applied.
@@ -186,9 +186,8 @@ gateway-credentials endpoints with the VePay-style acquirer list.
   credentials no call is made and the payment stays undecided (GATEWAY_UNAVAILABLE).
 - **Which account a payment used:** `acquirerAccount { credentialId, fingerprint }` on payments,
   attempts and refunds. If the keys change later, an `ACQUIRER_ACCOUNT_CHANGED` event is recorded.
-- **Webhooks:** each merchant has its own `POST /webhooks/razorpay/:merchantId`, checked against
-  that merchant's webhook secret. `webhookUrl` is on each acquirer entry, shown with a copy button
-  on the panel. The old `/webhooks/razorpay` answers 404 unless platform keys are set.
+- **Webhooks:** this session introduced per-merchant Razorpay callbacks. Session 9 replaced
+  those callbacks with authenticated status polling.
 - **`.env` keys:** `RAZORPAY_*` are optional and never used for payments. The seed stores them as
   the demo merchant's entry.
 - **My fix after review:** the health probe treated a merchant's refused keys (401/403) as a
@@ -235,8 +234,7 @@ Plan and decisions: `PLAN-acquirer-services-and-payment-methods.md`. The user's 
     allowed.
   - stored only: a test confirms that payments with disabled methods are still created and
     routed.
-  - the panel's Bank Services tab uses it. Its Pay-Out switches and the QR, bank transfer and
-    subscription flags were removed because PayFlow has none of these features.
+  - the panel's Bank Services tab uses it. The QR and subscription flags were removed because PayFlow has none of these features.
 - **Checkout restriction:**
   - the hosted page shows Razorpay Checkout only what both the merchant and the acquirer allow,
     for the declared method: a new `checkoutMethodConfig` hook that fills `config.display`.
@@ -374,7 +372,7 @@ duplicates give 400 with an issue path, not 409.
     Banking), in major units on screen and minor units on the wire. Each period shows "Used X of
     Y" with a bar. A warning appears when the merchant's default currency differs from the
     limits' currency.
-  - Removed: Pay-Out, the `'mcp'` scope, Card Scheme Blocking, Block Terminal Refund, bulk BIN
+  - Removed: the `'mcp'` scope, Card Scheme Blocking, Block Terminal Refund, bulk BIN
     upload, the BIN, card number and country lists, the debit/credit rows, and `country-utils.ts`.
     Onboarding now takes its country list from `payment-method.countries.ts`.
   - The payment timeline and the activity list know the new events and actions. FRONTEND.md has
@@ -518,8 +516,7 @@ Settings only what PayFlow does.
   - Tests: `merchant.test.js` (+6), `refund.test.js` (+3), new `middleware/statusCheck.test.js` (4).
 - **Panel:**
   - Other Settings: Payments, Amount limits, a Permissions card (two switches, saved with the tab in
-    one PATCH) and a More Contacts card (dialog saves `contacts` at once). The extended Pay-In /
-    Pay-Out sections, template load, status-check rate-limit switch and pending banner are gone;
+    one PATCH) and a More Contacts card (dialog saves `contacts` at once). The extended settings, template load, status-check rate-limit switch and pending banner are gone;
     `other-settings.models.ts` was deleted. The CIF tab (`cifOnly`) keeps its planned
     `merchant/others/byid` load and save.
   - Notifications tab and folder removed; `edit-merchant.component.spec.ts` checks it stays gone.
@@ -728,10 +725,31 @@ or two. Nothing is deployed or pushed yet, and the repo has no git remote.
   - `CORS_ORIGINS=<panel URL>`
   - `APP_URL` / `PUBLIC_BASE_URL=<API URL>`
   - new random `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `CHECKOUT_TOKEN_SECRET`,
-    `GATEWAY_CREDENTIALS_KEY` and `PAYFLOW_WEBHOOK_SECRET`
+    and `GATEWAY_CREDENTIALS_KEY`
   - Razorpay test keys only.
   - `.env` is git-ignored. Never commit it.
 - Seed once against the hosted DB (`npm run seed`). Then change the seed admin password.
+
+## Session 9 (2026-12-25) — Acquirer and merchant webhook changes
+
+- **PayU onboarding.** The panel can map a registered acquirer to a merchant. PayU still needs
+  an API client, registration and a default gateway entry. The Create acquirer form calls
+  the planned `POST /core/base/create` endpoint. See [Acquirer onboarding](../ACQUIRERS.md).
+- **Razorpay.** Removed the webhook credential, configuration flag and callback routes. PayFlow
+  verifies checkout and polls Razorpay using each merchant's API keys. The panel hides the
+  callback URL for Razorpay. A separate job checks failed or cancelled orders for late captures
+  every five minutes for up to 24 hours and queues a reversal when it finds one.
+- **Merchant notifications.** Removed signing, secret rotation and the signature help screen.
+  Deliveries are unsigned. Receivers that require `X-PayFlow-Signature` need to update their
+  handling. Use the event ID to deduplicate retries and replays, and verify payment or refund
+  status through the authenticated API before acting on a notification.
+- **Existing records.** At startup the API removes old endpoint signing data and reseals readable
+  Razorpay credentials without the retired field. The migration test checked that the merchant's
+  API keys and custom credentials survive repeated runs.
+- **Verification.** The Angular build passed. All 300 targeted API tests passed across 13 suites
+  using an isolated MongoDB replica set and the Razorpay mock. Targeted panel tests passed,
+  including callback URL visibility. Changed server files passed lint. Repository-wide lint
+  still reports formatting issues in unrelated files.
 
 ## Next steps
 
@@ -746,9 +764,9 @@ or two. Nothing is deployed or pushed yet, and the repo has no git remote.
 3. Not yet checked in a browser: the session 6c screens (Update Status button and modal, the
    Chargeback tab's raise / resolve forms).
 4. The user kept Routing Pages and Merchant SL Templates (2026-12-21).
-5. Nothing is committed yet. Git state on branch `roles-and-merchant-credentials`:
-   `payflow_admin_panel/` and `payflow_api/` show as deleted, and `vpay1/` and `vpay2/` (their
-   renamed copies) are untracked. Commit only when the user asks.
-6. Hosting (session 8c): when the user wants it, commit, create one private GitHub repo, point
-   `environment.prod.ts` at the hosted API, then deploy the API (Render) and the panel
+5. The working branch is `roles-and-merchant-credentials` and the repo has an `origin` remote.
+   Commit only when the user asks.
+6. Hosting (session 8c): use `payflow-server/` for the API and `payflow-admin/` for the panel.
+   Point `payflow-admin/src/environments/environment.prod.ts` at the hosted API before deploying
+   the API (Render) and the panel
    (Netlify/Vercel/Cloudflare Pages). Pushing and deploying need the user's go-ahead.

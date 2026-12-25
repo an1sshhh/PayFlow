@@ -1,4 +1,4 @@
-const { sha256Hex } = require('../../../../shared/utils/crypto.js');
+const { paidMethodFromPayment } = require('./methods.js');
 const {
 	GatewayErrorCode,
 	GatewayOperation,
@@ -7,9 +7,7 @@ const {
 	isRetryableGatewayError,
 } = require('../../../../types/gatewayOutcome.js');
 const { DefaultStatusCode } = require('../../../../types/statusMapping.js');
-const { GatewayCallbackTypes } = require('../../../../types/webhookTypes.js');
 const { buildGatewayResult } = require('../gatewayResult.js');
-const { paidMethodFromPayment } = require('./methods.js');
 
 /**
  * Pure translation between Razorpay's REST vocabulary and PayFlow's normalized one
@@ -41,16 +39,6 @@ const RazorpayRefundStatus = Object.freeze({
 	PENDING: 'pending',
 	PROCESSED: 'processed',
 	FAILED: 'failed',
-});
-
-/** Razorpay webhook event -> what PayFlow does with it. */
-const WEBHOOK_EVENTS = Object.freeze({
-	'payment.authorized': GatewayCallbackTypes.PAYMENT_AUTHORIZED,
-	'payment.captured': GatewayCallbackTypes.PAYMENT_CAPTURED,
-	'payment.failed': GatewayCallbackTypes.PAYMENT_FAILED,
-	'order.paid': GatewayCallbackTypes.PAYMENT_CAPTURED,
-	'refund.processed': GatewayCallbackTypes.REFUND_PROCESSED,
-	'refund.failed': GatewayCallbackTypes.REFUND_FAILED,
 });
 
 /** Failure reasons (error.reason / payment.error_reason) -> GatewayErrorCode. */
@@ -529,59 +517,6 @@ function resultFromFailure(operation, reply, extra = {}) {
 	});
 }
 
-/* ---------------------------------------------------------------- webhooks */
-
-/**
- * Parses a Razorpay webhook body into a NormalizedGatewayEvent. Events PayFlow does not act on
- * keep a type outside GatewayCallbackTypes (`razorpay.<event>`), so they are stored and ignored.
- *
- * @param {object} body parsed webhook body { entity: 'event', event, payload, created_at }
- * @param {string} rawBody the exact bytes (used for a stable event id when the header is missing)
- * @param {{ eventId?: string|null }} [meta] X-Razorpay-Event-Id
- * @returns {import('../IGatewayClient').NormalizedGatewayEvent}
- */
-function eventFromWebhook(body, rawBody, meta = {}) {
-	if (!body || typeof body !== 'object' || Array.isArray(body) || typeof body.event !== 'string') {
-		throw new Error('razorpay: webhook body is not a Razorpay event');
-	}
-	const payment = body.payload?.payment?.entity ?? null;
-	const refund = body.payload?.refund?.entity ?? null;
-	const order = body.payload?.order?.entity ?? null;
-	const type = WEBHOOK_EVENTS[body.event] ?? `razorpay.${body.event}`;
-	const isRefund = type === GatewayCallbackTypes.REFUND_PROCESSED || type === GatewayCallbackTypes.REFUND_FAILED;
-	const isPayment = Object.values(GatewayCallbackTypes).includes(type) && !isRefund;
-
-	if (isPayment && !payment) throw new Error(`razorpay: ${body.event} without a payment entity`);
-	if (isRefund && !refund) throw new Error(`razorpay: ${body.event} without a refund entity`);
-
-	const failure = type === GatewayCallbackTypes.PAYMENT_FAILED ? paymentFailure(payment) : null;
-	const eventId =
-		(typeof meta.eventId === 'string' && meta.eventId.trim()) || `sha256:${sha256Hex(String(rawBody ?? ''))}`;
-	const occurredAt = Number.isFinite(body.created_at) ? new Date(body.created_at * 1000).toISOString() : null;
-
-	return {
-		gatewayCode: GATEWAY_CODE,
-		eventId,
-		type,
-		gatewayRef: payment?.order_id ?? order?.id ?? payment?.id ?? null,
-		gatewayRefundRef: isRefund ? refund.id : null,
-		paymentId: (isRefund ? refund?.notes?.payflow_payment_id : null) ?? payment?.notes?.payflow_payment_id ?? null,
-		refundId: isRefund ? (refund.notes?.payflow_refund_id ?? null) : null,
-		amount: isRefund ? int(refund.amount) : int(payment?.amount),
-		fee: type === GatewayCallbackTypes.PAYMENT_CAPTURED ? int(payment?.fee) : null,
-		acquirerCode: isRefund ? (refund.status ?? null) : isPayment ? paymentAcquirerCode(payment) : null,
-		acquirerMessage: !isRefund && payment?.error_description ? String(payment.error_description) : null,
-		paidMethod: isPayment ? paidMethodFromPayment(payment) : null,
-		error:
-			failure ??
-			(type === GatewayCallbackTypes.REFUND_FAILED
-				? { code: GatewayErrorCode.GATEWAY_ERROR, message: 'Razorpay could not process the refund' }
-				: null),
-		occurredAt: occurredAt ?? new Date().toISOString(),
-		raw: body,
-	};
-}
-
 module.exports = {
 	GATEWAY_CODE,
 	RazorpayPaymentStatus,
@@ -589,7 +524,6 @@ module.exports = {
 	RazorpayApiErrorCode,
 	ACQUIRER_STATUS_CODES,
 	DEFAULT_STATUS_MAPPING,
-	WEBHOOK_EVENTS,
 	REASON_CODES,
 	codeFromReason,
 	errorFromResponse,
@@ -604,5 +538,4 @@ module.exports = {
 	resultFromPayment,
 	resultFromRefund,
 	resultFromFailure,
-	eventFromWebhook,
 };

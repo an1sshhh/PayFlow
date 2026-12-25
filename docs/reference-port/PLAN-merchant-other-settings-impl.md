@@ -248,7 +248,7 @@ Expected: lint clean; all suites pass (the known timing flakes `LockManager.test
 ```ts
 it('shows Payments, Amount limits and Permissions, and no reference sections', () => {
   for (const label of ['Capture mode', 'Amount limits', 'Allow Refund', 'Allow Status Check API', 'More Contacts']) expect(text()).toContain(label);
-  for (const gone of ['Pay-Out', 'Hash Configuration', 'OAuth', 'Settlement', 'Status Check Rate Limit']) expect(text()).not.toContain(gone);
+  for (const gone of ['Hash Configuration', 'OAuth', 'Settlement', 'Status Check Rate Limit']) expect(text()).not.toContain(gone);
   http.expectNone((req) => req.url.includes('merchant/others/byid'));
 });
 
@@ -286,7 +286,7 @@ Expected: FAIL.
 - [ ] **Step 3: Implement**
   - Form gains `permissions: FormGroup({ allowRefund, allowStatusCheck })` (nonNullable booleans), reset from `settings?.permissions ?? { allowRefund: true, allowStatusCheck: true }`. `saveCore` sends it in the same `updateSettings` body.
   - Template: a "Permissions" `pf-card` with two `pf-switch`es and descriptions: Allow Refund ("Off: every refund for this merchant is refused, from the API and the panel."), Allow Status Check API ("Off: the merchant's API credentials can't read payments or refunds. The panel is not affected."). The More Contacts button sits in that card's area. When not `cifOnly`: no sub-tabs, no extended sections, no spinner, no hash banner, no pending banner.
-  - Remove the `extended` group, `PAYIN_SECTIONS`/`PAYOUT_SECTIONS`/templates, `toggleStatusCheck`, `skipStatusCheck`, hash and JSON helpers, and the template `base/filter` call. When `cifOnly`, keep loading `merchant/others/byid` into `cifTab().apply(doc)` and saving `cifTab().values()` with `config.saveMerchant`, as today. Drop imports that are no longer used.
+  - Remove the `extended` group, `PAYIN_SECTIONS`, templates, `toggleStatusCheck`, `skipStatusCheck`, hash and JSON helpers, and the template `base/filter` call. When `cifOnly`, keep loading `merchant/others/byid` into `cifTab().apply(doc)` and saving `cifTab().values()` with `config.saveMerchant`, as today. Drop imports that are no longer used.
   - `contacts = signal<MerchantContact[]>` reset from `merchant().settings?.contacts ?? []`, passed to the modal, and replaced on its `saved` output.
   - `AddContactComponent`: no loading; start from the `contacts` input; form fields `name` (required, max 120), `phone` (optional, `^\+?[0-9]{6,15}$`), `email` (required, email); columns Name / Phone / Email; `save()` calls `MerchantService.updateSettings(merchantId, { contacts })` with `phone: ''` sent as `null`, then emits `saved(settings.contacts)` and `closed`. Errors are toasted with `apiErrorMessage`.
 

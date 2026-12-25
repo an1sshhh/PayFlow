@@ -19,7 +19,7 @@
   }
 
   @if (typesPending()) {
-    <pf-api-pending-banner message="The Type column, Pay-Out acquirers and the Inactive status are ready, but the PayFlow API does not serve them yet." />
+    <pf-api-pending-banner message="The API supplies the acquirer status through its enabled flag." />
   }
 
   <form class="filters-section" [formGroup]="filters">

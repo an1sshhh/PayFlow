@@ -92,7 +92,7 @@ describe('WebhooksService', () => {
     expect(headers['X-PayFlow-Event-Id']).toBe('evt_1');
     expect(headers['X-PayFlow-Delivery-Id']).toBe('whd_1');
     expect(headers['X-PayFlow-Attempt']).toBe('2');
-    expect(headers['X-PayFlow-Signature']).toMatch(/^t=1769851810,v1=/);
+    expect(headers['X-PayFlow-Signature']).toBeUndefined();
   });
 
   it('accepts http(s) URLs with a dotted host or localhost only', () => {
@@ -104,15 +104,13 @@ describe('WebhooksService', () => {
     expect(WEBHOOK_URL_PATTERN.test('example.com/webhook')).toBe(false);
   });
 
-  it('labels the secret, the merchant and the delivery health', () => {
+  it('labels the merchant and the delivery health', () => {
     const endpoint = {
       id: 'whe_1',
       merchantId: 'mer_1',
-      secretLast4: '9f2c',
       lastDeliveryAt: null,
       consecutiveFailures: 0,
     } as unknown as WebhookEndpoint;
-    expect(service.secretLabel(endpoint)).toBe('whsec_...9f2c');
     expect(service.deliveryHealth(endpoint)).toBe('No deliveries yet');
     const now = new Date('2026-01-31T10:00:00.000Z');
     const failing = {

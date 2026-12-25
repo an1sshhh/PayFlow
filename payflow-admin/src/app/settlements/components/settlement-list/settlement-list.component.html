@@ -134,25 +134,3 @@
     ></app-view-settlement>
   }
 </pf-modal>
-
-@if (canEdit() && !isReport()) {
-  <pf-modal
-    [(open)]="editOpen"
-    title="Edit settlement"
-    size="large"
-    [busy]="editBusy()"
-    (closed)="onModalClosed()"
-  >
-    @if (editOpen() && editRow(); as row) {
-      <app-edit-settlement
-        [(busy)]="editBusy"
-        [settlementId]="row.id"
-        [gatewayCode]="row.gatewayCode"
-        [acquirers]="acquirers()"
-        [canApprove]="canEdit()"
-        (saved)="closeEdit()"
-        (cancelled)="closeEdit()"
-      ></app-edit-settlement>
-    }
-  </pf-modal>
-}

@@ -12,16 +12,17 @@ const INTEGRATIONS: GatewayIntegration[] = [
   {
     code: 'razorpay',
     name: 'Razorpay',
+    usesMerchantCredentials: true,
     credentialFields: [
       { key: 'keyId', label: 'Key ID', secret: false, required: true, pattern: '^rzp_test_' },
       { key: 'keySecret', label: 'Key secret', secret: true, required: true },
-      { key: 'webhookSecret', label: 'Webhook secret', secret: true, required: false },
     ],
     statusCodes: [],
   },
   {
     code: 'acquirer_two',
     name: 'Acquirer Two',
+    usesMerchantCredentials: true,
     credentialFields: [{ key: 'apiKey', label: 'API key', secret: true, required: true }],
     statusCodes: [],
   },
@@ -36,11 +37,11 @@ const STORED: MerchantAcquirer = {
   allowRefund: false,
   sessionTimeout: 15,
   credentials: { keyId: 'rzp_test_abc' },
-  hints: { keySecret: '•••• lue1', webhookSecret: null },
+  hints: { keySecret: '•••• lue1' },
   secretsStored: ['keySecret'],
   verifiedAt: '2026-01-02T00:00:00.000Z',
   updatedAt: '2026-01-02T00:00:00.000Z',
-  webhookUrl: 'http://localhost:4000/webhooks/razorpay/mer_1',
+  webhookUrl: null,
 };
 
 const PAGE: AcquirersPage = {
@@ -103,7 +104,7 @@ describe('PayinAcquirersService', () => {
       active: true,
       allowRefund: false,
       sessionTimeout: '15',
-      credentials: { keyId: 'rzp_test_abc', keySecret: '', webhookSecret: '' },
+      credentials: { keyId: 'rzp_test_abc', keySecret: '' },
     });
     // The stored secret may stay blank; the optional one too.
     expect(form.valid).toBe(true);
@@ -123,21 +124,19 @@ describe('PayinAcquirersService', () => {
       ],
     });
 
-    row.controls.credentials.controls['webhookSecret'].setValue(' whsec_new ');
+    row.controls.credentials.controls['keySecret'].setValue(' changed_secret ');
     row.controls.title.setValue('  Main  ');
     expect(service.buildBody(form, PAGE).acquirers[0]).toMatchObject({
       title: 'Main',
-      credentials: { keyId: 'rzp_test_abc', webhookSecret: 'whsec_new' },
+      credentials: { keyId: 'rzp_test_abc', keySecret: 'changed_secret' },
     });
   });
 
   it('requires a secret only while none is stored and checks the pattern', () => {
     const field = INTEGRATIONS[0].credentialFields;
     expect(service.isSecretStored(field[1], STORED)).toBe(true);
-    expect(service.isSecretStored(field[2], STORED)).toBe(false);
     expect(service.placeholderOf(field[1], STORED)).toBe('Saved •••• lue1');
     expect(service.placeholderOf(field[1], { ...STORED, hints: { keySecret: null } })).toBe('Saved');
-    expect(service.placeholderOf(field[2], STORED)).toBe('Enter Webhook secret');
     expect(service.hintOf(field[1], STORED)).toBe('Leave blank to keep the current value');
 
     const form = service.createForm();
@@ -257,7 +256,6 @@ describe('PayinAcquirersService', () => {
     expect(service.fieldsOf('razorpay', page)).toEqual([
       { key: 'keyId', label: 'keyId', secret: false, required: false },
       { key: 'keySecret', label: 'keySecret', secret: true, required: false },
-      { key: 'webhookSecret', label: 'webhookSecret', secret: true, required: false },
     ]);
     expect(service.fieldsOf(null, page)).toEqual([]);
     expect(service.acquirerName('razorpay', page)).toBe('Razorpay');

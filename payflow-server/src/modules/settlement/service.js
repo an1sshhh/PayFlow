@@ -40,7 +40,7 @@ const REFERENCE_ATTEMPTS = 20;
 const SETTLEMENT_SORT_FIELDS = ['createdAt', 'netAmount'];
 const ITEM_SORT_FIELDS = ['occurredAt'];
 
-/** Rows of a gateway + currency that a settlement cut at `periodEnd` would pay out. */
+/** Transactions eligible for settlement by gateway and currency at `periodEnd`. */
 function unsettledFilter(gatewayCode, currency, periodEnd) {
 	return {
 		gatewayCode,

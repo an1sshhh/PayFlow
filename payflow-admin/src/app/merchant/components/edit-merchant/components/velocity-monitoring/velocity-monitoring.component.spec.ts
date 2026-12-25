@@ -141,7 +141,6 @@ describe('VelocityMonitoringComponent', () => {
     expect(text()).toContain('Used ₹310.00 of ₹5,000.00');
     expect(text()).toContain('Card');
     for (const removed of [
-      'Pay-Out',
       'Card Scheme',
       'Terminal Refund',
       'Bin Range',

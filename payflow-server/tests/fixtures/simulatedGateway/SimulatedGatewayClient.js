@@ -4,7 +4,6 @@ const config = require('../../../src/config.js');
 const { buildGatewayResult } = require('../../../src/modules/payment/gateways/gatewayResult.js');
 const IGatewayClient = require('../../../src/modules/payment/gateways/IGatewayClient.js');
 const { logType } = require('../../../src/shared/loggers/types.js');
-const { verifySignature } = require('../../../src/shared/utils/crypto.js');
 const { extraLogger } = require('../../../src/shared/utils/logger.js');
 const {
 	GatewayErrorCode,
@@ -15,6 +14,7 @@ const {
 } = require('../../../src/types/gatewayOutcome.js');
 const { StepStatus } = require('../../../src/types/stepStatus.js');
 const { GatewayCallbackTypes } = require('../../../src/types/webhookTypes.js');
+const { callbackSecret, verifySignature } = require('../../helpers/gatewaySignatures.js');
 
 const REFUND_OPERATIONS = [GatewayOperation.REFUND, GatewayOperation.FETCH_REFUND_STATUS];
 const REFUND_CALLBACK_TYPES = [GatewayCallbackTypes.REFUND_PROCESSED, GatewayCallbackTypes.REFUND_FAILED];
@@ -359,7 +359,7 @@ class SimulatedGatewayClient extends IGatewayClient {
 
 	verifyCallback(rawBody, signatureHeader) {
 		if (typeof rawBody !== 'string' || rawBody === '') return false;
-		return verifySignature(config.gateways.callbackSecret, rawBody, signatureHeader).valid;
+		return verifySignature(callbackSecret, rawBody, signatureHeader).valid;
 	}
 
 	parseCallback(rawBody) {

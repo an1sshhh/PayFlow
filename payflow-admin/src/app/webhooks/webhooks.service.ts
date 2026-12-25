@@ -14,7 +14,6 @@ import {
   WebhookDeliveryStatus,
   WebhookEndpoint,
   WebhookEndpointListQuery,
-  WebhookEndpointWithSecret,
   WebhookEventTypeInfo,
 } from '../shared/models/webhook.model';
 import { ApiRequestOptions, ApiService, toData } from '../shared/services/api.service';
@@ -30,7 +29,6 @@ import {
 
 /** Header names of every outbound delivery (CONTRACT 12.4). */
 export const WEBHOOK_HEADERS = {
-  signature: 'X-PayFlow-Signature',
   eventId: 'X-PayFlow-Event-Id',
   eventType: 'X-PayFlow-Event-Type',
   deliveryId: 'X-PayFlow-Delivery-Id',
@@ -39,8 +37,6 @@ export const WEBHOOK_HEADERS = {
 
 export const WEBHOOK_USER_AGENT = 'PayFlow-Webhooks/1.0';
 
-/** Signatures older than this are rejected by a receiver (replay protection). */
-export const SIGNATURE_TOLERANCE_SECONDS = 300;
 
 /** Page size of both lists (reference panel lists page by 10). */
 export const WEBHOOK_PAGE_SIZE = 10;
@@ -106,8 +102,8 @@ export class WebhooksService {
   createEndpoint(
     body: CreateWebhookEndpointRequest,
     options: ApiRequestOptions = {},
-  ): Observable<ApiResponse<WebhookEndpointWithSecret>> {
-    return this.api.post<WebhookEndpointWithSecret>('webhooks/endpoints', body, options);
+  ): Observable<ApiResponse<WebhookEndpoint>> {
+    return this.api.post<WebhookEndpoint>('webhooks/endpoints', body, options);
   }
 
   updateEndpoint(
@@ -123,12 +119,6 @@ export class WebhooksService {
     options: ApiRequestOptions = {},
   ): Observable<ApiResponse<IdOnly>> {
     return this.api.delete<IdOnly>(`webhooks/endpoints/${endpointId}`, options);
-  }
-
-  rotateSecret(endpointId: string): Observable<ApiResponse<WebhookEndpointWithSecret>> {
-    return this.api.post<WebhookEndpointWithSecret>(
-      `webhooks/endpoints/${endpointId}/rotate-secret`,
-    );
   }
 
   sendTestEvent(endpointId: string): Observable<ApiResponse<WebhookDelivery>> {
@@ -207,11 +197,6 @@ export class WebhooksService {
   /** Merchant name for the all-merchants view (falls back to the id). */
   merchantLabel(merchantId: string, merchants: readonly Merchant[]): string {
     return merchants.find((merchant) => merchant.id === merchantId)?.name ?? merchantId;
-  }
-
-  /** `whsec_...1a2b`. */
-  secretLabel(endpoint: WebhookEndpoint): string {
-    return `whsec_...${endpoint.secretLast4}`;
   }
 
   /** "No deliveries yet", "5 min ago - healthy", "2 h ago - 3 failing in a row". */
@@ -334,18 +319,12 @@ export class WebhooksService {
     return items;
   }
 
-  /**
-   * The headers sent with the latest attempt. The signature value is computed per attempt with
-   * the endpoint secret and is not stored, so it is shown as its format.
-   */
   requestHeaders(delivery: WebhookDelivery): Record<string, string> {
     const attempts = delivery.attempts ?? [];
     const last = attempts.length ? attempts[attempts.length - 1] : null;
-    const timestamp = last ? Math.floor(new Date(last.startedAt).getTime() / 1000) : null;
     return {
       'Content-Type': 'application/json',
       'User-Agent': WEBHOOK_USER_AGENT,
-      [WEBHOOK_HEADERS.signature]: `t=${timestamp ?? '<unix seconds>'},v1=<hex HMAC-SHA256 of "t.<raw body>" with the endpoint secret>`,
       [WEBHOOK_HEADERS.eventId]: delivery.eventId,
       [WEBHOOK_HEADERS.eventType]: delivery.eventType,
       [WEBHOOK_HEADERS.deliveryId]: delivery.id,
@@ -353,37 +332,4 @@ export class WebhooksService {
     };
   }
 
-  /** Receiver code sample shown in the signature help panel. */
-  verificationSample(): string {
-    return [
-      "const crypto = require('node:crypto');",
-      "const express = require('express');",
-      '',
-      'const app = express();',
-      'const secret = process.env.PAYFLOW_WEBHOOK_SECRET; // whsec_...',
-      '',
-      '// Verify against the raw bytes: do not parse JSON before checking the signature.',
-      "app.post('/webhooks/payflow', express.raw({ type: 'application/json' }), (req, res) => {",
-      `  const header = req.get('${WEBHOOK_HEADERS.signature}') || '';`,
-      "  const parts = header.split(',').map((part) => part.split('='));",
-      "  const timestamp = Number(parts.find(([key]) => key === 't')?.[1]);",
-      "  const signatures = parts.filter(([key]) => key === 'v1').map(([, value]) => value);",
-      '',
-      `  if (!timestamp || Math.abs(Date.now() / 1000 - timestamp) > ${SIGNATURE_TOLERANCE_SECONDS}) {`,
-      "    return res.status(400).send('stale or missing timestamp');",
-      '  }',
-      "  const expected = crypto.createHmac('sha256', secret)",
-      "    .update(`${timestamp}.${req.body.toString('utf8')}`)",
-      "    .digest('hex');",
-      '  const valid = signatures.some((signature) =>',
-      '    signature.length === expected.length &&',
-      "    crypto.timingSafeEqual(Buffer.from(signature, 'hex'), Buffer.from(expected, 'hex')));",
-      "  if (!valid) return res.status(400).send('invalid signature');",
-      '',
-      "  const event = JSON.parse(req.body.toString('utf8'));",
-      `  // Deduplicate on event.id (also sent as ${WEBHOOK_HEADERS.eventId}): retries and replays reuse it.`,
-      '  res.sendStatus(200);',
-      '});',
-    ].join('\n');
-  }
 }

@@ -90,7 +90,6 @@ const ActivityActions = Object.freeze({
 	WEBHOOK_ENDPOINT_CREATED: 'webhook_endpoint.created',
 	WEBHOOK_ENDPOINT_UPDATED: 'webhook_endpoint.updated',
 	WEBHOOK_ENDPOINT_DELETED: 'webhook_endpoint.deleted',
-	WEBHOOK_ENDPOINT_SECRET_ROTATED: 'webhook_endpoint.secret_rotated',
 	WEBHOOK_DELIVERY_REPLAYED: 'webhook_delivery.replayed',
 	WEBHOOK_TEST_SENT: 'webhook_endpoint.test_sent',
 

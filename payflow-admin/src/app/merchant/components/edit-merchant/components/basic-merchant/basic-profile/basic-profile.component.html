@@ -19,11 +19,7 @@
   <pf-card title="Payment services" icon="payments" [loading]="loading()">
     <div class="basic-profile__switches">
       <pf-switch formControlName="allow_payin" label="Pay-in"></pf-switch>
-      <pf-switch formControlName="allow_payout" label="Pay-out"></pf-switch>
     </div>
-    @if (form.hasError('payType')) {
-      <pf-validation-message message="Turn on at least one of pay-in or pay-out."></pf-validation-message>
-    }
   </pf-card>
 
   <pf-card title="Configuration" icon="settings" [loading]="loading()">

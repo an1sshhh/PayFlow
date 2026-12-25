@@ -44,6 +44,7 @@ paths:
         (`GET /core/gateways/integrations`: `required`, `pattern`) and its own rules (Razorpay: a
         `rzp_live_` key id is refused unless `RAZORPAY_ALLOW_LIVE=true`). Public fields are taken as
         sent; a blank or omitted secret keeps the stored one (an error when none is stored).
+        Razorpay accepts public mid and secret password as aliases for keyId and keySecret.
         Validation issues have paths such as `acquirers.0.credentials.keyId`.
 
 
@@ -101,7 +102,6 @@ components:
     MerchantGatewayCredentialField:
       type: object
       properties:
-        custom: { type: boolean }
         options:
           type: array
           items:
@@ -121,10 +121,6 @@ components:
           description: true = encrypted at rest, shown only as a hint of its last 4 characters
         required:
           type: boolean
-        pattern:
-          type: string
-          description: Regular expression source the value must match.
-          example: ^rzp_(test|live)_[A-Za-z0-9]+$
         help:
           type: string
     MerchantAcquirerInput:
@@ -171,7 +167,6 @@ components:
           example:
             keyId: rzp_test_AbCdEf123456
             keySecret: ''
-            webhookSecret: ''
     MerchantAcquirersInput:
       type: object
       required: [acquirers]
@@ -226,12 +221,11 @@ components:
             nullable: true
           example:
             keySecret: '•••• x9Qz'
-            webhookSecret: null
         secretsStored:
           type: array
           items:
             type: string
-          example: [keySecret, webhookSecret]
+          example: [keySecret]
         verifiedAt:
           type: string
           format: date-time
@@ -244,11 +238,8 @@ components:
         webhookUrl:
           type: string
           description: >-
-            Where this merchant's account with the acquirer sends its webhooks (configure it in the
-            acquirer's dashboard with the entry's webhook secret). Razorpay:
-            `<PUBLIC_BASE_URL>/webhooks/razorpay/<merchantId>`; any other acquirer:
-            `<PUBLIC_BASE_URL>/webhooks/gateways/<gatewayCode>/<merchantId>`.
-          example: https://payflow.example/webhooks/razorpay/mer_demo000000000000000001
+            The callback URL for integrations that support inbound events. Null for Razorpay.
+          nullable: true
     MerchantAcquirerList:
       type: object
       properties:

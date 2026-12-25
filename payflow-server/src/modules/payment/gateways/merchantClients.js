@@ -19,7 +19,7 @@ const { onCredentialsChanged } = require('../../merchant/acquirers.js');
  * Resolution: the registered client for the code, the merchant's acquirer entry, which must be
  * ACTIVE and verified (`verifiedAt` set, like routing requires), its sealed secrets opened HERE
  * (the only place that decrypts them for calls), then `client.withCredentials(values, account)`.
- * A client without credential fields answers with its shared instance (IGatewayClient default).
+ * A client without merchant accounts answers with its shared instance (IGatewayClient default).
  *
  * Cache: one resolved client per (merchant, gateway), dropped when the acquirer list of that
  * merchant changes in this process (acquirers.onCredentialsChanged, fired after commit) and in
@@ -89,7 +89,10 @@ async function build(gatewayCode, merchantId, shared) {
 	const publicValues = { ...(record.publicValues ?? {}) };
 	const account = Object.freeze({
 		credentialId: record._id,
-		fingerprint: accountFingerprint(code, code === 'razorpay' ? { keyId: publicValues.keyId } : publicValues),
+		fingerprint: accountFingerprint(
+			code,
+			code === 'razorpay' ? { keyId: publicValues.mid ?? publicValues.keyId } : publicValues
+		),
 	});
 	const client = shared.withCredentials({ ...publicValues, ...secrets }, { merchantId, ...account });
 	secrets = null;

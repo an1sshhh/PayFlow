@@ -7,7 +7,7 @@ const config = require('../../config.js');
 const DECRYPT_ERROR = 'credentials could not be decrypted';
 const AAD_A = 'mer_A|razorpay';
 const AAD_B = 'mer_B|razorpay';
-const SECRETS = Object.freeze({ keySecret: 's1', webhookSecret: 'w1' });
+const SECRETS = Object.freeze({ keySecret: 's1', clientSecret: 'w1' });
 
 /** @returns {Error} what fn threw (fails the test when it does not throw) */
 function thrown(fn) {
@@ -37,7 +37,7 @@ describe('config.gatewayCredentials', () => {
 });
 
 describe('secretBox', () => {
-	it('seal/open round-trips {keySecret:"s1", webhookSecret:"w1"}', () => {
+	it('seal/open round-trips {keySecret:"s1", clientSecret:"w1"}', () => {
 		const box = seal({ ...SECRETS }, AAD_A);
 		expect(box).toEqual({ v: 1, iv: expect.any(String), tag: expect.any(String), data: expect.any(String) });
 		expect(Buffer.from(box.iv, 'base64')).toHaveLength(12);
@@ -149,11 +149,11 @@ describe('credentialAad', () => {
 });
 
 describe('credential masking', () => {
-	it('maskSensitiveData masks keySecret and webhookSecret values', () => {
+	it('maskSensitiveData masks keySecret and clientSecret values', () => {
 		const masked = maskSensitiveData({
 			gatewayCode: 'razorpay',
 			publicValues: { keyId: 'rzp_test_Abc123' },
-			body: { keySecret: 'ks_plain_value', webhookSecret: 'wh_plain_value' },
+			body: { keySecret: 'ks_plain_value', clientSecret: 'client_plain_value' },
 			secret: { v: 1, iv: 'aXY=', tag: 'dGFn', data: 'ZGF0YQ==' },
 			GATEWAY_CREDENTIALS_KEY: 'cGF5Zmxvdy10ZXN0LWdhdGV3YXktY3JlZHMta2V5MDE=',
 			gatewayCredentialsKey: 'cGF5Zmxvdy10ZXN0LWdhdGV3YXktY3JlZHMta2V5MDE=',
@@ -161,7 +161,7 @@ describe('credential masking', () => {
 		expect(masked).toEqual({
 			gatewayCode: 'razorpay',
 			publicValues: { keyId: 'rzp_test_Abc123' },
-			body: { keySecret: '***', webhookSecret: '***' },
+			body: { keySecret: '***', clientSecret: '***' },
 			secret: '***',
 			GATEWAY_CREDENTIALS_KEY: '***',
 			gatewayCredentialsKey: '***',

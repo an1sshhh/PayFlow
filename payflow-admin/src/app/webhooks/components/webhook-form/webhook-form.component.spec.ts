@@ -13,7 +13,6 @@ const ENDPOINT = {
   events: ['payment.captured'],
   description: 'Orders',
   status: 'ENABLED',
-  secretLast4: '9f2c',
   lastDeliveryAt: null,
   consecutiveFailures: 0,
   createdAt: '2026-01-01T00:00:00.000Z',

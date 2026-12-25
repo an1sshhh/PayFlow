@@ -94,7 +94,6 @@ describe('AcquirerConfigService', () => {
         code: 'second_acquirer',
         name: 'Second',
         baseCurrency: '-',
-        payType: 'Pay-In',
         priority: 1,
         status: 'SUSPENDED',
       },
@@ -103,14 +102,13 @@ describe('AcquirerConfigService', () => {
         code: 'first_acquirer',
         name: 'First',
         baseCurrency: 'INR, USD',
-        payType: 'Pay-In',
         priority: 2,
         status: 'ACTIVE',
       },
     ]);
   });
 
-  it('reads pay type and the InActive status from the saved settings', () => {
+  it('reads the InActive status from the saved settings', () => {
     const rows = service.toRows(
       [
         GATEWAY,
@@ -118,13 +116,12 @@ describe('AcquirerConfigService', () => {
         { ...GATEWAY, id: 'gw_3', code: 'third_acquirer', name: 'Third', enabled: false },
       ],
       {
-        first_acquirer: { type: 'api', payType: 'pay_out', status: true },
+        first_acquirer: { type: 'api', status: true },
         second_acquirer: { status: null },
         third_acquirer: { status: false },
       },
     );
     const byCode = Object.fromEntries(rows.map((row) => [row.code, row]));
-    expect(byCode['first_acquirer'].payType).toBe('Pay-Out');
     expect(byCode['first_acquirer'].status).toBe('ACTIVE');
     expect(byCode['second_acquirer'].status).toBe('INACTIVE');
     expect(byCode['third_acquirer'].status).toBe('SUSPENDED');
@@ -329,7 +326,8 @@ describe('AcquirerConfigService', () => {
     {
       code: 'first_acquirer',
       name: 'First',
-      credentialFields: [],
+      usesMerchantCredentials: true,
+    credentialFields: [],
       statusCodes: [
         { code: 'captured', description: 'Captured' },
         { code: 'failed', description: 'Failed' },
@@ -613,12 +611,39 @@ describe('AcquirerConfigService', () => {
       expect.objectContaining({ percentfees: expect.any(Number), fixedfees: expect.any(Number) }),
     );
     expect(body.services.wallets?.selected).toBeUndefined();
-    expect(Object.keys(body.services)).not.toContain('neft');
+    expect(Object.keys(body.services).sort()).toEqual([
+      'banks',
+      'creditcards',
+      'debitcards',
+      'upis',
+      'wallets',
+    ]);
   });
 
-  it('lists a Pay-Out acquirer with UPI only', () => {
-    expect(service.selectedServiceLabels(SWITCHES, 'pay_out')).toEqual([]);
-    expect(service.selectedServiceLabels({ ...SWITCHES, upi: true }, 'pay_out')).toEqual(['UPI']);
-    expect(service.selectedServiceLabels(SWITCHES, 'pay_in')).toEqual(['Cards', 'Wallets', 'Net banking']);
+  it('requires an integration type for creation and sends the selected checkout flow', () => {
+    const profile = createAcquirerProfileForm();
+    service.fillProfile(profile, null, GATEWAY, 'create');
+    expect(profile.controls.integrationType.hasError('required')).toBe(true);
+
+    for (const type of ['seamless', 'non_seamless']) {
+      profile.controls.integrationType.setValue(type);
+      expect(profile.controls.integrationType.valid).toBe(true);
+      const body = service.buildProfile(service.toForm(GATEWAY), profile.getRawValue(), GATEWAY, 'create', null);
+      expect(body.type).toBe(type);
+    }
+  });
+
+  it('includes every selected payment method when creating an acquirer', () => {
+    const value = service.toForm(GATEWAY);
+    value.services = { card: true, upi: true, netbanking: true, wallet: true };
+    const profile = createAcquirerProfileForm();
+    const body = service.buildProfile(value, profile.getRawValue(), GATEWAY, 'create', null);
+    expect(body.services).toMatchObject({
+      creditcards: { selected: true },
+      debitcards: { selected: true },
+      upis: { selected: true },
+      wallets: { selected: true },
+      banks: { selected: true },
+    });
   });
 });

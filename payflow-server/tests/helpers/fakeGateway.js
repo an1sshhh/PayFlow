@@ -1,8 +1,7 @@
-const config = require('../../src/config.js');
+const { callbackSecret, signPayload, verifySignature } = require('./gatewaySignatures.js');
 const { GatewayFactory } = require('../../src/modules/payment/gateways/GatewayFactory.js');
 const { buildGatewayResult } = require('../../src/modules/payment/gateways/gatewayResult.js');
 const IGatewayClient = require('../../src/modules/payment/gateways/IGatewayClient.js');
-const { signPayload, verifySignature } = require('../../src/shared/utils/crypto.js');
 const { randomString } = require('../../src/shared/utils/ids.js');
 const { calcFee } = require('../../src/shared/utils/money.js');
 const { GatewayOperation, GatewayOutcome, GatewayTxnStatus } = require('../../src/types/gatewayOutcome.js');
@@ -121,7 +120,7 @@ class FakeGatewayClient extends IGatewayClient {
 	}
 
 	verifyCallback(rawBody, signatureHeader) {
-		return verifySignature(config.gateways.callbackSecret, rawBody, signatureHeader).valid;
+		return verifySignature(callbackSecret, rawBody, signatureHeader).valid;
 	}
 
 	/** The fake's native callback body IS a JSON NormalizedGatewayEvent (without gatewayCode / raw). */
@@ -185,7 +184,7 @@ function buildFakeCallback(event) {
 		occurredAt: new Date().toISOString(),
 		...event,
 	});
-	return { rawBody, signature: signPayload(config.gateways.callbackSecret, rawBody) };
+	return { rawBody, signature: signPayload(callbackSecret, rawBody) };
 }
 
 module.exports = { FakeGatewayClient, installFakeGateways, restoreGateways, buildFakeCallback };

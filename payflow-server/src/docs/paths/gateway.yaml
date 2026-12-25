@@ -1,5 +1,4 @@
-# Gateways (ENG-B): registry, health, circuit breaker, metrics, the gateway-side records, and the
-# native webhook format of Razorpay.
+# Gateways (ENG-B): registry, health, circuit breaker, metrics, the gateway-side records.
 tags:
   - name: Gateways
     description: |
@@ -239,8 +238,8 @@ paths:
       summary: Integration info of every registered gateway client (staff)
       description: |
         One entry per gateway client the API has registered, ordered by `code`. `credentialFields` is
-        the combined built-in and custom field definitions (the same fields as the merchant
-        gateway-credentials API; never a value). `statusCodes` are the raw status / error codes the
+        the manually configured field definitions, initially empty. `usesMerchantCredentials` indicates
+        whether the client supports merchant accounts. `statusCodes` are the raw status / error codes the
         client can report - the acquirer side of the gateway status mapping. `name` is the gateway
         row's name (the code when there is no row). Registered before `/{gatewayCode}`. Not paginated.
       security: [{ BearerAuth: [] }]
@@ -326,10 +325,11 @@ components:
   schemas:
     GatewayIntegration:
       type: object
-      required: [code, name, credentialFields, statusCodes]
+      required: [code, name, usesMerchantCredentials, credentialFields, statusCodes]
       properties:
         code: { type: string, example: razorpay }
         name: { type: string, example: Razorpay }
+        usesMerchantCredentials: { type: boolean }
         credentialFields:
           type: array
           items: { $ref: '#/components/schemas/MerchantGatewayCredentialField' }
@@ -402,7 +402,6 @@ components:
         status: { type: string, example: not configured, description: 'configured | not configured | refused: ...' }
         mode: { type: string, nullable: true, example: test }
         reason: { type: string, nullable: true, example: RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET are not set }
-        webhookSecretSet: { type: boolean, example: false }
     GatewayHealth:
       type: object
       properties:
@@ -425,7 +424,7 @@ components:
         reason: { type: string, nullable: true, example: 5 consecutive failures (last GATEWAY_UNAVAILABLE) }
     ExtraCredentialFields:
       type: array
-      description: Custom definitions only. Maximum 20 fields including built-ins. Keys are unique ignoring case. Use apiBaseUrl with secret false for approved Razorpay endpoints.
+      description: Complete list of manually configured definitions. Maximum 20 fields. Keys are unique ignoring case. Use apiBaseUrl with secret false for approved Razorpay endpoints.
       maxItems: 20
       items:
         type: object
@@ -543,7 +542,7 @@ components:
       type: object
       description: |
         The gateway's side of a payment or refund, written from the acquirer's own answers (API
-        responses, webhooks, the transaction sync). Razorpay: `gatewayRef` is the order
+        responses, checkout, the transaction sync). Razorpay: `gatewayRef` is the order
         (order_...), `gatewayPaymentRef` the payment (pay_...), `gatewayRefundRef` the refund (rfnd_...).
       properties:
         id: { type: string, example: gtx_8fK2mQ0vXc1LrT5yB9nHaZ }
@@ -578,35 +577,3 @@ components:
         anomaly: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
-    RazorpayWebhook:
-      type: object
-      description: |
-        A Razorpay webhook (POST /webhooks/razorpay). Signed with `X-Razorpay-Signature` = hex
-        HMAC-SHA256 of the raw body with RAZORPAY_WEBHOOK_SECRET; de-duplicated on
-        `X-Razorpay-Event-Id`. Acted on: payment.authorized, payment.captured, payment.failed,
-        order.paid, refund.processed, refund.failed - anything else is stored and IGNORED. Amounts are
-        integer paise; PayFlow ids travel in `notes`. Private to the Razorpay client.
-      example:
-        entity: event
-        account_id: acc_BFQ7uQEaa7j2z7
-        event: payment.captured
-        contains: [payment]
-        payload:
-          payment:
-            entity:
-              id: pay_Mk3bQ7tY4uI9oP
-              entity: payment
-              amount: 500000
-              currency: INR
-              status: captured
-              order_id: order_Mk3a9QzT2pL0xB
-              method: card
-              captured: true
-              amount_refunded: 0
-              fee: 11800
-              tax: 1800
-              error_code: null
-              error_reason: null
-              notes: { payflow_payment_id: pay_8fK2mQ0vXc1LrT5yB9nHaZ }
-              created_at: 1769851800
-        created_at: 1769851805

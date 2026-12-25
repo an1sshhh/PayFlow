@@ -9,15 +9,14 @@
  *   const client = new RazorpayClient({ ...mock.credentials, fetchImpl: mock.fetch });
  *   const { checkout } = mock.customerPays(orderId);              // what Razorpay Checkout returns
  *   mock.failNext({ method: 'POST', path: /\/capture$/ }, 'timeout', { applyFirst: true });
- *   const hook = mock.webhook('payment.captured', { payment });  // { rawBody, signature, eventId }
  *
  * Accounts: by default the mock knows one Razorpay account, `credentials` (MOCK_CREDENTIALS). Pass
- * `accounts: [{ keyId, keySecret, webhookSecret?, account? }, ...]` to accept several (one per
+ * `accounts: [{ keyId, keySecret, account? }, ...]` to accept several (one per
  * merchant) instead - key pairs with the same `account` are rotated keys of one account; any other key pair gets 401 "Authentication failed", as Razorpay answers. Every recorded
  * call carries the `keyId` its Basic auth header named (never the secret). Like real Razorpay
  * accounts, each account only sees its own orders, payments and refunds (another account's id
  * answers "does not exist"); Checkout answers are signed with the key secret of the order's
- * account, and `webhook(..., { account: keyId })` signs with that account's webhook secret.
+ * account.
  *
  * Behaviour follows Razorpay's documented API: amounts in paise, `order -> payments`, capture of
  * the full authorized amount only, refunds with X-Refund-Idempotency, collections with
@@ -31,7 +30,6 @@ const BASE62 = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
 const MOCK_CREDENTIALS = Object.freeze({
 	keyId: 'rzp_test_PayFlowMock0001',
 	keySecret: 'mock_key_secret_not_a_real_razorpay_secret',
-	webhookSecret: 'mock_webhook_secret_not_a_real_razorpay_secret',
 });
 
 function randomId(prefix, demo) {
@@ -68,16 +66,15 @@ const notFound = () => jsonResponse(400, errorBody('The id provided does not exi
  * @param {boolean} [options.demo] ids carry DEMO, notes.demo = 'true' on payments
  * @param {number} [options.feeBps] Razorpay fee in basis points before GST (default 200 = 2 %)
  * @param {() => number} [options.now] clock in ms (default Date.now - follows the seed's virtual clock)
- * @param {{ keyId: string, keySecret: string, webhookSecret?: string, account?: string }[]} [options.accounts]
+ * @param {{ keyId: string, keySecret: string, account?: string }[]} [options.accounts]
  *        the key pairs accepted; the same `account` = keys of one account (they see each other's data)
  *        (default: `[credentials]`, the single mock account)
  */
 function createRazorpayMock(options = {}) {
 	const credentials = { ...MOCK_CREDENTIALS, ...(options.credentials ?? {}) };
-	const accounts = (options.accounts ?? [credentials]).map(({ keyId, keySecret, webhookSecret, account }) => ({
+	const accounts = (options.accounts ?? [credentials]).map(({ keyId, keySecret, account }) => ({
 		keyId,
 		keySecret,
-		webhookSecret: webhookSecret ?? null,
 		account: account ?? keyId,
 	}));
 	const accountOf = (keyId) => accounts.find((account) => account.keyId === keyId) ?? null;
@@ -343,7 +340,7 @@ function createRazorpayMock(options = {}) {
 	 *           errorReason?: string, notes?: object, bank?: string, wallet?: string,
 	 *           card?: { network?: string, type?: string } }} [details] bank / wallet: Razorpay's
 	 *        code (default HDFC / paytm); card: the card's network and type (default Visa credit) -
-	 *        the returned payment carries it as a webhook payload does, GET /payments/:id only with
+	 *        the returned payment carries it in full, GET /payments/:id only with
 	 *        expand[]=card
 	 */
 	function customerPays(orderId, details = {}) {
@@ -451,46 +448,6 @@ function createRazorpayMock(options = {}) {
 		return { ...refund };
 	}
 
-	/**
-	 * A signed webhook as Razorpay sends it.
-	 * @param {string} event e.g. 'payment.captured'
-	 * @param {{ payment?: object, refund?: object, order?: object }} entities
-	 * @param {{ eventId?: string, secret?: string, account?: string }} [overrides] secret: sign with
-	 *        it; account: sign with the webhook secret of that key id's account (accounts option)
-	 * @returns {{ rawBody: string, signature: string, eventId: string, headers: object }}
-	 */
-	function webhook(event, entities = {}, overrides = {}) {
-		const payload = {};
-		const contains = [];
-		for (const name of ['payment', 'refund', 'order']) {
-			if (entities[name]) {
-				payload[name] = { entity: entities[name] };
-				contains.push(name);
-			}
-		}
-		const rawBody = JSON.stringify({
-			entity: 'event',
-			account_id: 'acc_PayFlowMock0001',
-			event,
-			contains,
-			payload,
-			created_at: nowSec(),
-		});
-		const eventId = overrides.eventId ?? randomId('evt', false).replace('evt_', '');
-		const accountSecret = overrides.account ? accountOf(overrides.account)?.webhookSecret : null;
-		const signature = hmac(overrides.secret ?? accountSecret ?? credentials.webhookSecret, rawBody);
-		return {
-			rawBody,
-			signature,
-			eventId,
-			headers: {
-				'X-Razorpay-Signature': signature,
-				'X-Razorpay-Event-Id': eventId,
-				'Content-Type': 'application/json',
-			},
-		};
-	}
-
 	return {
 		credentials,
 		accounts,
@@ -501,7 +458,6 @@ function createRazorpayMock(options = {}) {
 		customerPays,
 		releaseAuthorization,
 		settleRefund,
-		webhook,
 		/** Next matching request answers with `response` ('timeout' | 'network' | { status, body }). */
 		failNext(match, response, opts = {}) {
 			faults.push({
@@ -550,9 +506,8 @@ function createRazorpayMock(options = {}) {
  * Like production, the registered client holds NO platform keys by default: every payment uses its
  * merchant's own acquirer entry (the factories give merchants the mock's account), through a
  * client the registered one builds (withCredentials) on the same mock. Pass the keys explicitly
- * (`registerRazorpayMock({ ...MOCK_CREDENTIALS })`) to test the platform-level paths (legacy
- * webhook route, health probe with platform keys).
- * @param {object} [clientOptions] RazorpayClient option overrides (keyId / keySecret / webhookSecret,
+ * (`registerRazorpayMock({ ...MOCK_CREDENTIALS })`) to test the platform-level paths (health probe with platform keys).
+ * @param {object} [clientOptions] RazorpayClient option overrides (keyId / keySecret,
  *        requestTimeoutMs, maxRetries ...)
  * @param {object} [mockOptions] createRazorpayMock options
  * @returns {{ mock: ReturnType<typeof createRazorpayMock>, client: object }}
@@ -567,7 +522,6 @@ function registerRazorpayMock(clientOptions = {}, mockOptions = {}) {
 	const client = new RazorpayClient({
 		keyId: '',
 		keySecret: '',
-		webhookSecret: '',
 		requestTimeoutMs: 200,
 		maxRetries: 1,
 		retryBaseMs: 0,

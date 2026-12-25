@@ -65,7 +65,6 @@ export const ACTIVITY_ACTIONS: readonly string[] = [
   'webhook_endpoint.created',
   'webhook_endpoint.updated',
   'webhook_endpoint.deleted',
-  'webhook_endpoint.secret_rotated',
   'webhook_endpoint.test_sent',
   'webhook_delivery.replayed',
   'settlement.generated',

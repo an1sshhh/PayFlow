@@ -1,7 +1,7 @@
 <div class="page-container">
   <pf-page-header
     title="Settlements report"
-    subtitle="Unsettled and settled transactions per acquirer, with how each settlement was paid out"
+    subtitle="Unsettled and settled transactions per acquirer"
   >
     <ng-container page-actions>
       <pf-button
@@ -133,17 +133,13 @@
   [(open)]="viewOpen"
   [title]="viewTitle()"
   size="large"
-  [busy]="viewBusy()"
   (closed)="onModalClosed()"
 >
   @if (viewOpen() && viewTarget(); as target) {
-    <app-settlement-view
-      [target]="target"
-      [(busy)]="viewBusy"
+    <app-view-settlement
+      [settlementId]="target.id"
       [acquirers]="acquirers()"
-      [canEdit]="canEdit()"
-      (modalClosed)="closeView()"
-      (settlementUpdated)="onSettlementUpdated()"
-    ></app-settlement-view>
+      (closed)="closeView()"
+    ></app-view-settlement>
   }
 </pf-modal>

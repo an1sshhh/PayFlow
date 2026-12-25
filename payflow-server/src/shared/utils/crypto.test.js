@@ -1,66 +1,16 @@
 const {
 	canonicalJson,
 	generateApiKey,
-	generateWebhookSecret,
 	hashApiKey,
 	hashPassword,
 	looksLikeApiKey,
 	sha256Hex,
-	signPayload,
 	timingSafeEqualStr,
 	verifyPassword,
-	verifySignature,
 } = require('./crypto.js');
 const { ID_PREFIX, hasPrefix, newId } = require('./ids.js');
 const { maskSensitiveData } = require('./maskSensitiveData.js');
 const { buildPagination, parsePagination, parseSort } = require('./pagination.js');
-
-describe('signatures', () => {
-	const secret = 'whsec_test_secret';
-	const body = JSON.stringify({ id: 'evt_1', type: 'payment.captured' });
-	const now = 1_800_000_000;
-
-	it('signs as t=<unix>,v1=<hex> and verifies the exact bytes', () => {
-		const header = signPayload(secret, body, now);
-		expect(header).toMatch(/^t=1800000000,v1=[0-9a-f]{64}$/);
-		expect(verifySignature(secret, body, header, { nowMs: now * 1000 })).toEqual({
-			valid: true,
-			reason: null,
-			timestampSec: now,
-		});
-	});
-
-	it('rejects a tampered body, a wrong secret, an old timestamp and bad headers', () => {
-		const header = signPayload(secret, body, now);
-		const at = { nowMs: now * 1000 };
-		expect(verifySignature(secret, `${body} `, header, at)).toMatchObject({
-			valid: false,
-			reason: 'SIGNATURE_MISMATCH',
-		});
-		expect(verifySignature('other', body, header, at)).toMatchObject({ valid: false, reason: 'SIGNATURE_MISMATCH' });
-		expect(verifySignature(secret, body, header, { nowMs: (now + 301) * 1000 })).toMatchObject({
-			valid: false,
-			reason: 'TIMESTAMP_OUT_OF_TOLERANCE',
-		});
-		expect(verifySignature(secret, body, header, { nowMs: (now + 301) * 1000, toleranceSec: 0 }).valid).toBe(true);
-		expect(verifySignature(secret, body, undefined, at)).toMatchObject({ valid: false, reason: 'MISSING_HEADER' });
-		expect(verifySignature(secret, body, 'v1=abc', at)).toMatchObject({ valid: false, reason: 'MALFORMED_HEADER' });
-		expect(verifySignature(secret, body, 't=abc,v1=abc', at)).toMatchObject({
-			valid: false,
-			reason: 'MALFORMED_HEADER',
-		});
-	});
-
-	it('supports secret rotation: any current secret verifies', () => {
-		const header = signPayload(['whsec_new', 'whsec_old'], body, now);
-		expect(header.split(',')).toHaveLength(3);
-		const at = { nowMs: now * 1000 };
-		expect(verifySignature('whsec_old', body, header, at).valid).toBe(true);
-		expect(verifySignature('whsec_new', body, header, at).valid).toBe(true);
-		expect(verifySignature(['whsec_x', 'whsec_old'], body, header, at).valid).toBe(true);
-		expect(verifySignature('whsec_x', body, header, at).valid).toBe(false);
-	});
-});
 
 describe('hashing helpers', () => {
 	it('canonicalJson is independent of key order', () => {
@@ -87,7 +37,6 @@ describe('hashing helpers', () => {
 		expect(looksLikeApiKey(key.secret)).toBe(true);
 		expect(looksLikeApiKey('pf_sk_short')).toBe(false);
 		expect(generateApiKey().secret).not.toBe(key.secret);
-		expect(generateWebhookSecret()).toMatch(/^whsec_[0-9A-Za-z]{32}$/);
 	});
 
 	it('hashes and verifies passwords', async () => {
@@ -116,7 +65,7 @@ describe('ids, masking, pagination', () => {
 			apiKey: 'pf_sk_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN',
 			headers: { authorization: 'Bearer abc.def.ghi', 'x-api-key': 'pf_sk_abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMN' },
 			card: { number: '4111111111111111', cvv: '123', last4: '1111' },
-			nested: [{ secret: 'whsec_abcdefghijklmnopqrstuvwxyz012345' }],
+			nested: [{ secret: 'private_value' }],
 			amount: 500000,
 		});
 		const text = JSON.stringify(masked);

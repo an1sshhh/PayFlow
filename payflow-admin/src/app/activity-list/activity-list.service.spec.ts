@@ -51,7 +51,6 @@ describe('actionLabel', () => {
   it('turns API action codes into readable labels', () => {
     expect(actionLabel('api_key.created')).toBe('API key created');
     expect(actionLabel('routing_rule.updated')).toBe('Routing rule updated');
-    expect(actionLabel('webhook_endpoint.secret_rotated')).toBe('Webhook endpoint secret rotated');
     expect(actionLabel('auth.login')).toBe('Signed in');
     expect(actionLabel('auth.login_failed')).toBe('Sign-in failed');
     expect(actionLabel('merchant.settings_updated')).toBe('Merchant settings updated');

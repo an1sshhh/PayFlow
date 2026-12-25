@@ -1,8 +1,8 @@
 const http = require('http');
 
+const { computeRetryDelayMs } = require('./deliveryHeaders.js');
 const deliveryWorker = require('./deliveryWorker.js');
 const webhookService = require('./service.js');
-const { computeRetryDelayMs } = require('./signature.js');
 const { useTestDb, clearTestDb, createMerchantWithTeam, asUser } = require('../../../tests/helpers/index.js');
 const config = require('../../config.js');
 const webhookDBO = require('../../database/dbo/webhookDBO.js');
@@ -79,7 +79,7 @@ describe('webhook delivery engine', () => {
 		receiver = null;
 	});
 
-	/** Creates an endpoint through the API (so the secret is generated server-side). */
+	/** Creates an endpoint through the API. */
 	async function createEndpoint(url, events = ['*'], caller = team.user) {
 		const res = await asUser(caller).post(`${BASE}/endpoints`).send({ url, events });
 		expect(res.status).toBe(201);
@@ -205,26 +205,15 @@ describe('webhook delivery engine', () => {
 	});
 
 	describe('webhook.deliver worker', () => {
-		it('POSTs the signed envelope; the receiver verifies the signature with the exported helper', async () => {
-			let verification = null;
-			let endpointSecret = null;
-			receiver = await startReceiver((request) => {
-				verification = webhookService.verifySignature(
-					endpointSecret,
-					request.rawBody,
-					request.headers['x-payflow-signature']
-				);
-				return { status: 200, body: JSON.stringify({ ok: true }) };
-			});
+		it('POSTs the event envelope with delivery metadata', async () => {
+			receiver = await startReceiver();
 			const endpoint = await createEndpoint(receiver.url);
-			endpointSecret = endpoint.secret;
 			const { data } = await webhookService.dispatchEvent(paymentEvent());
 
 			const delivery = await deliverUntilFinal(data.deliveryIds[0]);
 
 			expect(receiver.requests).toHaveLength(1);
 			const [request] = receiver.requests;
-			expect(verification).toEqual({ valid: true, reason: null, timestampSec: expect.any(Number) });
 			expect(request.headers).toMatchObject({
 				'content-type': 'application/json',
 				'user-agent': 'PayFlow-Webhooks/1.0',
@@ -233,13 +222,8 @@ describe('webhook delivery engine', () => {
 				'x-payflow-delivery-id': delivery._id,
 				'x-payflow-attempt': '1',
 			});
-			expect(request.headers['x-payflow-signature']).toMatch(/^t=\d+,v1=[0-9a-f]{64}$/);
+			expect(request.headers['x-payflow-signature']).toBeUndefined();
 			expect(JSON.parse(request.rawBody)).toEqual(delivery.payload);
-
-			// A tampered body or the wrong secret does not verify.
-			const header = request.headers['x-payflow-signature'];
-			expect(webhookService.verifySignature(endpointSecret, `${request.rawBody} `, header).valid).toBe(false);
-			expect(webhookService.verifySignature('whsec_wrong', request.rawBody, header).reason).toBe('SIGNATURE_MISMATCH');
 
 			expect(delivery).toMatchObject({ status: 'SUCCEEDED', attemptCount: 1, lastStatusCode: 200, lastError: null });
 			expect(delivery.deliveredAt).toBeTruthy();
@@ -249,7 +233,7 @@ describe('webhook delivery engine', () => {
 				statusCode: 200,
 				success: true,
 				error: null,
-				responseBody: '{"ok":true}',
+				responseBody: 'ok',
 			});
 			expect(delivery.attempts[0].durationMs).toBeGreaterThanOrEqual(0);
 
@@ -393,23 +377,6 @@ describe('webhook delivery engine', () => {
 			await queue.runUntilIdle(RUN);
 			const delivery = await WebhookDelivery.findById(data.deliveryIds[0]).lean();
 			expect(delivery).toMatchObject({ status: 'RETRYING', lastStatusCode: 302, lastError: 'HTTP 302' });
-		});
-
-		it('signs with both secrets during a rotation grace period', async () => {
-			let header = null;
-			receiver = await startReceiver((request) => {
-				header = request.headers['x-payflow-signature'];
-				return { status: 200 };
-			});
-			const endpoint = await createEndpoint(receiver.url);
-			const rotated = (await asUser(team.user).post(`${BASE}/endpoints/${endpoint.id}/rotate-secret`)).body.data;
-			const { data } = await webhookService.dispatchEvent(paymentEvent());
-			await deliverUntilFinal(data.deliveryIds[0]);
-
-			expect(header.split(',').filter((part) => part.startsWith('v1='))).toHaveLength(2);
-			const rawBody = receiver.requests[0].rawBody;
-			expect(webhookService.verifySignature(endpoint.secret, rawBody, header).valid).toBe(true);
-			expect(webhookService.verifySignature(rotated.secret, rawBody, header).valid).toBe(true);
 		});
 
 		it('ends a delivery as FAILED when its endpoint is disabled or deleted', async () => {
@@ -608,13 +575,7 @@ describe('webhook delivery engine', () => {
 			expect(delivered.status).toBe('SUCCEEDED');
 			expect(receiver.requests).toHaveLength(1);
 			expect(receiver.requests[0].headers['x-payflow-event-type']).toBe('webhook.test');
-			expect(
-				webhookService.verifySignature(
-					endpoint.secret,
-					receiver.requests[0].rawBody,
-					receiver.requests[0].headers['x-payflow-signature']
-				).valid
-			).toBe(true);
+			expect(receiver.requests[0].headers['x-payflow-signature']).toBeUndefined();
 		});
 
 		it('send-test refuses a disabled endpoint and other merchants', async () => {

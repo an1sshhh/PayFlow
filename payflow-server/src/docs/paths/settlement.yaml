@@ -1,7 +1,7 @@
 # Settlements - /core/settlements (docs/CONTRACT.md sections 12.5, 13.12). Staff read; only super admins generate (`POST /core/settlements/generate`).
 tags:
   - name: Settlements
-    description: Gateway payouts to PayFlow, generated from the gateways' own records and posted to the ledger
+    description: Gateway settlements generated from payment and refund records and posted to the ledger
 paths:
   /core/settlements:
     get:

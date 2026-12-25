@@ -1,5 +1,5 @@
+const { buildDeliveryHeaders, computeRetryDelayMs } = require('./deliveryHeaders.js');
 const { sendWebhook } = require('./sender.js');
-const { activeSecrets, buildDeliveryHeaders, computeRetryDelayMs } = require('./signature.js');
 const { checkWebhookTarget } = require('./urlGuard.js');
 const config = require('../../config.js');
 const ApiError = require('../../core/ApiError.js');
@@ -133,7 +133,7 @@ async function deliverUnderLock(deliveryId, job) {
 		return { deliveryId, status: WebhookDeliveryStatus.FAILED, attempt: delivery.attemptCount };
 	}
 
-	const endpoint = await webhookDBO.findEndpointById(delivery.endpointId, { withSecrets: true });
+	const endpoint = await webhookDBO.findEndpointById(delivery.endpointId);
 	if (!endpoint || endpoint.status !== WebhookEndpointStatus.ENABLED) {
 		await webhookDBO.closeDeliveryAsFailed(deliveryId, ENDPOINT_DISABLED_ERROR);
 		extraLogger(
@@ -156,7 +156,7 @@ async function deliverUnderLock(deliveryId, job) {
 		? await sendWebhook({
 				url: claimed.url,
 				body: rawBody,
-				headers: buildDeliveryHeaders(claimed, rawBody, activeSecrets(endpoint), attemptNumber),
+				headers: buildDeliveryHeaders(claimed, attemptNumber),
 				timeoutMs: config.webhooks.timeoutMs,
 			})
 		: {

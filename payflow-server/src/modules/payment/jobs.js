@@ -30,6 +30,11 @@ function retryWhenLocked(error) {
  */
 async function pollStatus(payload, job) {
 	const ctx = systemContext(job.jobId, JobNames.PAYMENT_POLL_STATUS);
+	if (payload.checkLateCharge) {
+		const resolved = await asyncResolution.checkLateCharge(payload.paymentId, ctx).catch(retryWhenLocked);
+		if (!resolved && !job.isLastAttempt) throw new RetryJobLater(5 * 60 * 1000, 'checking for late charges');
+		return { resolved };
+	}
 	const outcome = await asyncResolution.pollPendingPayment(payload.paymentId, ctx).catch(retryWhenLocked);
 	if (!outcome.resolved) throw new RetryJobLater(config.payments.pendingPollMs, 'payment is still pending');
 	return outcome;

@@ -15,12 +15,12 @@ const {
 	createSuperAdmin,
 	createMerchantWithTeam,
 	createRazorpayGateway,
+	RAZORPAY_TEST_FIELDS,
 	restoreGateways,
 } = require('./helpers');
 const config = require('../src/config.js');
 const Gateway = require('../src/database/models/gateway.js');
 const GatewayTransaction = require('../src/database/models/gatewayTransaction.js');
-const InboundGatewayEvent = require('../src/database/models/inboundGatewayEvent.js');
 const MerchantGatewayCredential = require('../src/database/models/merchantGatewayCredential.js');
 const Payment = require('../src/database/models/payment.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
@@ -44,26 +44,23 @@ const CARD = { amount: 300000, currency: 'INR', method: 'card' };
 const ALPHA = Object.freeze({
 	keyId: 'rzp_test_MerchantAlpha001',
 	keySecret: 'alpha_key_secret_for_the_mock_only_0001',
-	webhookSecret: 'alpha_webhook_secret_for_the_mock_only_01',
 	account: 'acc_alpha',
 });
 // A rotated key pair of the same account as ALPHA.
 const ALPHA_ROTATED = Object.freeze({
 	keyId: 'rzp_test_MerchantAlpha002',
 	keySecret: 'alpha_rotated_key_secret_mock_only_0002',
-	webhookSecret: 'alpha_rotated_webhook_secret_mock_only_2',
 	account: 'acc_alpha',
 });
 const BRAVO = Object.freeze({
 	keyId: 'rzp_test_MerchantBravo001',
 	keySecret: 'bravo_key_secret_for_the_mock_only_0001',
-	webhookSecret: 'bravo_webhook_secret_for_the_mock_only_01',
 	account: 'acc_bravo',
 });
 
 const entryOf = (keys) => ({
 	publicValues: { keyId: keys.keyId },
-	secrets: { keySecret: keys.keySecret, webhookSecret: keys.webhookSecret },
+	secrets: { keySecret: keys.keySecret },
 });
 
 describe('each merchant pays through its own Razorpay account', () => {
@@ -81,7 +78,7 @@ describe('each merchant pays through its own Razorpay account', () => {
 			createMerchantWithTeam({ acquirers: [] }),
 			createSuperAdmin(),
 		]);
-		await createRazorpayGateway();
+		await createRazorpayGateway({ extraCredentialFields: RAZORPAY_TEST_FIELDS });
 		await createAcquirer(alpha.merchant._id, 'razorpay', entryOf(ALPHA));
 		await createAcquirer(bravo.merchant._id, 'razorpay', entryOf(BRAVO));
 		({ mock } = registerRazorpayMock({}, { accounts: [ALPHA, ALPHA_ROTATED, BRAVO] }));
@@ -115,11 +112,6 @@ describe('each merchant pays through its own Razorpay account', () => {
 		return Payment.findById(payment.id).lean();
 	}
 
-	function hook(team, event, entities, overrides = {}) {
-		const signed = mock.webhook(event, entities, overrides);
-		return api().post(`/webhooks/razorpay/${team.merchant._id}`).set(signed.headers).send(signed.rawBody);
-	}
-
 	it('authorize, checkout, capture and refund each use the merchant own key id', async () => {
 		const a = await pay(alpha, { captureMode: 'manual' });
 		const b = await pay(bravo, { captureMode: 'manual' });
@@ -132,7 +124,7 @@ describe('each merchant pays through its own Razorpay account', () => {
 		expect(page.status).toBe(200);
 		expect(page.text).toContain(ALPHA.keyId);
 		expect(page.text).not.toContain(BRAVO.keyId);
-		for (const secret of [ALPHA.keySecret, ALPHA.webhookSecret, BRAVO.keySecret, BRAVO.webhookSecret]) {
+		for (const secret of [ALPHA.keySecret, BRAVO.keySecret]) {
 			expect(page.text).not.toContain(secret);
 		}
 
@@ -216,15 +208,12 @@ describe('each merchant pays through its own Razorpay account', () => {
 						credentials: {
 							keyId: ALPHA_ROTATED.keyId,
 							keySecret: ALPHA_ROTATED.keySecret,
-							webhookSecret: ALPHA_ROTATED.webhookSecret,
 						},
 					},
 				],
 			});
 		expect(saved.status).toBe(200);
-		expect(saved.body.data.acquirers[0].webhookUrl).toBe(
-			`${config.publicBaseUrl}/webhooks/razorpay/${alpha.merchant._id}`
-		);
+		expect(saved.body.data.acquirers[0].webhookUrl).toBeNull();
 
 		const after = await resolveMerchantClient('razorpay', alpha.merchant._id);
 		expect(after.ok).toBe(true);
@@ -325,77 +314,6 @@ describe('each merchant pays through its own Razorpay account', () => {
 		expect(mock.calls).toEqual([]);
 	});
 
-	describe('per-merchant webhooks', () => {
-		it('accepts the merchant own secret; another merchant secret is rejected like a bad signature', async () => {
-			const { payment } = await createPending(alpha);
-			const { payment: entity } = mock.customerPays(payment.gatewayRef, { outcome: 'captured' });
-
-			const foreign = await hook(
-				alpha,
-				'payment.captured',
-				{ payment: mock.payment(entity.id) },
-				{ account: BRAVO.keyId }
-			);
-			expect(foreign.status).toBe(401);
-			expect(foreign.body.error.code).toBe('WEBHOOK_SIGNATURE_INVALID');
-			expect(await InboundGatewayEvent.countDocuments()).toBe(0);
-
-			const own = await hook(alpha, 'payment.captured', { payment: mock.payment(entity.id) }, { account: ALPHA.keyId });
-			expect(own.status).toBe(200);
-			expect(own.body.data.status).toBe('PROCESSED');
-			expect((await Payment.findById(payment.id).lean()).status).toBe('CAPTURED');
-		});
-
-		it("an event about another merchant's payment is stored IGNORED and changes nothing", async () => {
-			const { payment: bravoPayment } = await createPending(bravo);
-			const { payment: entity } = mock.customerPays(bravoPayment.gatewayRef, { outcome: 'captured' });
-
-			// Validly signed by alpha's account, about bravo's payment, on alpha's URL.
-			const res = await hook(alpha, 'payment.captured', { payment: mock.payment(entity.id) }, { account: ALPHA.keyId });
-			expect(res.status).toBe(200);
-			expect(res.body.data.status).toBe('IGNORED');
-			expect(await InboundGatewayEvent.findOne({}).lean()).toMatchObject({
-				merchantId: alpha.merchant._id,
-				status: 'IGNORED',
-				error: 'MERCHANT_MISMATCH',
-			});
-			expect((await Payment.findById(bravoPayment.id).lean()).status).toBe('PENDING');
-			expect(await GatewayTransaction.countDocuments({ gatewayPaymentRef: entity.id })).toBe(0);
-
-			// The same event on bravo's URL with bravo's secret is applied (another merchant's dedupe key).
-			const right = await hook(
-				bravo,
-				'payment.captured',
-				{ payment: mock.payment(entity.id) },
-				{ account: BRAVO.keyId }
-			);
-			expect(right.body.data.status).toBe('PROCESSED');
-			expect((await Payment.findById(bravoPayment.id).lean()).status).toBe('CAPTURED');
-		});
-
-		it('the same event id on two merchants URLs is two events', async () => {
-			const { payment: a } = await createPending(alpha);
-			const { payment: b } = await createPending(bravo);
-			const { payment: entityA } = mock.customerPays(a.gatewayRef, { outcome: 'captured' });
-			const { payment: entityB } = mock.customerPays(b.gatewayRef, { outcome: 'captured' });
-			const eventId = 'SharedEventId001';
-			const first = await hook(
-				alpha,
-				'payment.captured',
-				{ payment: mock.payment(entityA.id) },
-				{ account: ALPHA.keyId, eventId }
-			);
-			const second = await hook(
-				bravo,
-				'payment.captured',
-				{ payment: mock.payment(entityB.id) },
-				{ account: BRAVO.keyId, eventId }
-			);
-			expect([first.body.data.status, second.body.data.status]).toEqual(['PROCESSED', 'PROCESSED']);
-			expect(await InboundGatewayEvent.countDocuments()).toBe(2);
-		});
-	});
-
 	describe('platform checks', () => {
 		it('the health probe uses a merchant account (no platform keys) and reveals no key', async () => {
 			mock.calls.length = 0;
@@ -407,7 +325,7 @@ describe('each merchant pays through its own Razorpay account', () => {
 
 			const health = await api().get('/health');
 			const text = JSON.stringify(health.body);
-			for (const value of [ALPHA.keyId, ALPHA.keySecret, BRAVO.keyId, BRAVO.keySecret, BRAVO.webhookSecret]) {
+			for (const value of [ALPHA.keyId, ALPHA.keySecret, BRAVO.keyId, BRAVO.keySecret]) {
 				expect(text).not.toContain(value);
 			}
 			expect(health.body.data.checks.gateways.razorpay).toMatchObject({
@@ -539,7 +457,7 @@ describe('each merchant pays through its own Razorpay account', () => {
 		it('a merchant client holds its secrets out of sight: not enumerable, not serialized', async () => {
 			const { client } = await resolveMerchantClient('razorpay', alpha.merchant._id);
 			const text = JSON.stringify(client) + JSON.stringify(Object.keys(client)) + require('util').inspect(client);
-			for (const secret of [ALPHA.keySecret, ALPHA.webhookSecret]) expect(text).not.toContain(secret);
+			for (const secret of [ALPHA.keySecret]) expect(text).not.toContain(secret);
 		});
 	});
 });

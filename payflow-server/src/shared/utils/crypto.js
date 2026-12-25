@@ -5,15 +5,12 @@ const bcrypt = require('bcryptjs');
 const { randomString } = require('./ids.js');
 const config = require('../../config.js');
 
-/** Header carrying the signature of an outbound merchant webhook. */
-const SIGNATURE_HEADER = 'X-PayFlow-Signature';
 /** Header carrying the signature of an inbound gateway callback. */
 const GATEWAY_SIGNATURE_HEADER = 'X-Gateway-Signature';
 
 const API_KEY_PREFIX = 'pf_sk_';
 const API_KEY_RANDOM_LENGTH = 40;
 const API_KEY_DISPLAY_PREFIX_LENGTH = 12;
-const WEBHOOK_SECRET_PREFIX = 'whsec_';
 
 /** @returns {string} lowercase hex SHA-256 of `value` */
 function sha256Hex(value) {
@@ -57,69 +54,6 @@ function sortKeys(value) {
 	return sorted;
 }
 
-/**
- * Builds a signature header value: `t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<rawBody>")>`.
- * Pass several secrets to emit one `v1=` per secret (webhook secret rotation).
- *
- * @param {string|string[]} secret one secret or a list of secrets
- * @param {string} rawBody the exact bytes that are sent
- * @param {number} [timestampSec] defaults to now
- * @returns {string}
- */
-function signPayload(secret, rawBody, timestampSec = Math.floor(Date.now() / 1000)) {
-	const secrets = (Array.isArray(secret) ? secret : [secret]).filter(Boolean);
-	if (secrets.length === 0) throw new Error('signPayload: at least one secret is required');
-	const signatures = secrets.map((item) => `v1=${hmacSha256Hex(item, `${timestampSec}.${rawBody}`)}`);
-	return [`t=${timestampSec}`, ...signatures].join(',');
-}
-
-/**
- * Verifies a `t=...,v1=...` header produced by signPayload().
- *
- * @param {string|string[]} secret accepted secret(s)
- * @param {string} rawBody the exact bytes received (before JSON parsing)
- * @param {string|undefined|null} header the signature header value
- * @param {{ toleranceSec?: number, nowMs?: number }} [options] tolerance defaults to
- *        config.webhooks.signatureToleranceSec; 0 disables the timestamp check
- * @returns {{ valid: boolean, reason: string|null, timestampSec: number|null }}
- *          reason: MISSING_HEADER | MALFORMED_HEADER | TIMESTAMP_OUT_OF_TOLERANCE | SIGNATURE_MISMATCH
- */
-function verifySignature(secret, rawBody, header, options = {}) {
-	if (typeof header !== 'string' || header.trim() === '') {
-		return { valid: false, reason: 'MISSING_HEADER', timestampSec: null };
-	}
-	let timestampSec = null;
-	const candidates = [];
-	for (const part of header.split(',')) {
-		const index = part.indexOf('=');
-		if (index === -1) continue;
-		const name = part.slice(0, index).trim();
-		const value = part.slice(index + 1).trim();
-		if (name === 't' && /^\d{1,12}$/.test(value)) timestampSec = Number(value);
-		if (name === 'v1' && value) candidates.push(value);
-	}
-	if (timestampSec === null || candidates.length === 0) {
-		return { valid: false, reason: 'MALFORMED_HEADER', timestampSec };
-	}
-
-	const toleranceSec = options.toleranceSec ?? config.webhooks.signatureToleranceSec;
-	const nowSec = Math.floor((options.nowMs ?? Date.now()) / 1000);
-	if (toleranceSec > 0 && Math.abs(nowSec - timestampSec) > toleranceSec) {
-		return { valid: false, reason: 'TIMESTAMP_OUT_OF_TOLERANCE', timestampSec };
-	}
-
-	const secrets = (Array.isArray(secret) ? secret : [secret]).filter(Boolean);
-	let valid = false;
-	// No early exit: every secret/candidate pair is compared so timing does not reveal which matched.
-	for (const item of secrets) {
-		const expected = hmacSha256Hex(item, `${timestampSec}.${rawBody}`);
-		for (const candidate of candidates) {
-			if (timingSafeEqualStr(expected, candidate)) valid = true;
-		}
-	}
-	return { valid, reason: valid ? null : 'SIGNATURE_MISMATCH', timestampSec };
-}
-
 /** @returns {string} hex SHA-256 under which an API key secret is stored and looked up */
 function hashApiKey(secret) {
 	return sha256Hex(secret);
@@ -153,11 +87,6 @@ function looksLikeApiKey(value) {
 	return typeof value === 'string' && /^pf_sk_[0-9A-Za-z]{20,80}$/.test(value);
 }
 
-/** @returns {string} new webhook signing secret (`whsec_` + 32 base62 characters) */
-function generateWebhookSecret() {
-	return `${WEBHOOK_SECRET_PREFIX}${randomString(32)}`;
-}
-
 /** @returns {Promise<string>} bcrypt hash */
 async function hashPassword(password) {
 	return bcrypt.hash(password, config.bcryptRounds);
@@ -170,20 +99,16 @@ async function verifyPassword(password, passwordHash) {
 }
 
 module.exports = {
-	SIGNATURE_HEADER,
 	GATEWAY_SIGNATURE_HEADER,
 	API_KEY_PREFIX,
 	sha256Hex,
 	hmacSha256Hex,
 	timingSafeEqualStr,
 	canonicalJson,
-	signPayload,
-	verifySignature,
 	hashApiKey,
 	generateApiKey,
 	describeApiKey,
 	looksLikeApiKey,
-	generateWebhookSecret,
 	hashPassword,
 	verifyPassword,
 };

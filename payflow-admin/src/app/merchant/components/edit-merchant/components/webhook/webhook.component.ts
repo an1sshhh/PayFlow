@@ -27,9 +27,7 @@ import {
 } from '../../../../../shared/models';
 import { ApiService, DialogService, ToasterService } from '../../../../../shared/services';
 import { applyServerIssues, revealErrors } from '../../../../../shared/utils';
-import { SecretRevealRow } from '../../../../merchant.models';
 import { MerchantService, WEBSITE_PATTERN } from '../../../../merchant.service';
-import { SecretRevealComponent } from '../../../secret-reveal/secret-reveal.component';
 
 type WebhookDialogMode = 'create' | 'edit' | 'view';
 
@@ -48,7 +46,6 @@ type WebhookDialogMode = 'create' | 'edit' | 'view';
     PfSelectComponent,
     PfTableComponent,
     PfTextAreaComponent,
-    SecretRevealComponent,
   ],
   templateUrl: './webhook.component.html',
   styleUrls: ['./webhook.component.scss'],
@@ -101,7 +98,6 @@ export class WebhookComponent implements OnInit {
             icon: 'send',
             disabled: (row) => row.status !== 'ENABLED',
           },
-          { id: 'rotate', label: 'Rotate secret', icon: 'key' },
           { id: 'delete', label: 'Delete', icon: 'trash', tone: 'warning' },
         ],
   );
@@ -144,9 +140,6 @@ export class WebhookComponent implements OnInit {
     status: new FormControl<WebhookEndpointStatus>('ENABLED', { nonNullable: true }),
   });
 
-  // One-time signing secret
-  protected readonly secretOpen = signal(false);
-  protected readonly secretRows = signal<SecretRevealRow[]>([]);
 
   private listRequest: Subscription | null = null;
 
@@ -165,7 +158,7 @@ export class WebhookComponent implements OnInit {
   }
 
   protected load(): void {
-    // A reload after a save, rotate or delete replaces a list request still on its way.
+    // A reload after a save or delete replaces a list request still on its way.
     this.listRequest?.unsubscribe();
     this.loading.set(true);
     this.listRequest = this.service
@@ -191,9 +184,6 @@ export class WebhookComponent implements OnInit {
         break;
       case 'test':
         this.sendTest(event.row);
-        break;
-      case 'rotate':
-        void this.rotate(event.row);
         break;
       case 'delete':
         void this.remove(event.row);
@@ -230,13 +220,10 @@ export class WebhookComponent implements OnInit {
             ...(value.description.trim() ? { description: value.description.trim() } : {}),
           });
     request$.pipe(finalize(() => this.saving.set(false))).subscribe({
-      next: (saved) => {
+      next: () => {
         this.toaster.success('Webhook saved.');
         this.dialogOpen.set(false);
         this.load();
-        if ('secret' in saved && typeof saved.secret === 'string') {
-          this.showSecret(saved.secret);
-        }
       },
       error: (error: unknown) => {
         const apiError = ApiService.toApiError(error);
@@ -247,10 +234,6 @@ export class WebhookComponent implements OnInit {
         this.toaster.error('Failed to save webhook.');
       },
     });
-  }
-
-  protected onSecretDone(): void {
-    this.secretRows.set([]);
   }
 
   private openDialog(mode: WebhookDialogMode, endpoint: WebhookEndpoint | null): void {
@@ -277,27 +260,6 @@ export class WebhookComponent implements OnInit {
     });
   }
 
-  private async rotate(endpoint: WebhookEndpoint): Promise<void> {
-    const confirmed = await this.dialog.confirm({
-      title: 'Rotate secret',
-      message:
-        'A new signing secret is issued. The current one keeps working for a short grace period, then stops.',
-      confirmLabel: 'Rotate',
-      cancelLabel: 'Cancel',
-      tone: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.service.rotateWebhookSecret(this.merchant().id, endpoint.id).subscribe({
-      next: (rotated) => {
-        this.toaster.success('Webhook secret rotated.');
-        this.load();
-        this.showSecret(rotated.secret);
-      },
-    });
-  }
-
   private async remove(endpoint: WebhookEndpoint): Promise<void> {
     const confirmed = await this.dialog.confirm({
       title: 'Delete webhook',
@@ -316,11 +278,6 @@ export class WebhookComponent implements OnInit {
       },
       error: () => this.toaster.error('Failed to delete webhook.'),
     });
-  }
-
-  private showSecret(secret: string): void {
-    this.secretRows.set([{ label: 'Signing secret', value: secret, subject: 'signing secret' }]);
-    this.secretOpen.set(true);
   }
 
   private optionsOf(types: { type: string; description: string }[]): SelectOption<string>[] {

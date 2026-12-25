@@ -4,7 +4,7 @@ const { ErrorCodes } = require('../../../types/errorCodes.js');
 
 /**
  * Registry of gateway clients. Filled once at startup by registerGateways(). The registered
- * instance is the platform-level client (capabilities, callback headers, credential fields,
+ * instance is the platform-level client (capabilities, callback headers,
  * optional platform keys). Every MERCHANT-scoped acquirer call (authorize, capture, void, refund,
  * status reads, checkout, transaction sync) uses the client built for that merchant's own
  * credentials instead - `merchantClients.resolveMerchantClient(code, merchantId)`, or simply
@@ -50,7 +50,7 @@ class GatewayFactory {
 
 	/**
 	 * The CLASS of the registered client, for its class-level data only (static code tables such as
-	 * `defaultAcquirerCode`, `credentialFields`): no instance, no credentials, no acquirer call - so
+	 * `defaultAcquirerCode`, `usesMerchantCredentials`): no instance, no credentials, no acquirer call - so
 	 * it may be read while handling a merchant's payment, unlike getClient().
 	 * @param {string} code
 	 * @returns {typeof IGatewayClient|null} null when no client is registered for the code

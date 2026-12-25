@@ -1,5 +1,6 @@
 const webhookService = require('./service.js');
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
+const { callbackSecret, signPayload } = require('../../../tests/helpers/gatewaySignatures.js');
 const {
 	useTestDb,
 	clearTestDb,
@@ -14,7 +15,7 @@ const {
 } = require('../../../tests/helpers/index.js');
 const config = require('../../config.js');
 const InboundGatewayEvent = require('../../database/models/inboundGatewayEvent.js');
-const { signPayload, GATEWAY_SIGNATURE_HEADER } = require('../../shared/utils/crypto.js');
+const { GATEWAY_SIGNATURE_HEADER } = require('../../shared/utils/crypto.js');
 const { ok, fail } = require('../../shared/utils/serviceResult.js');
 const paymentService = require('../payment/service.js');
 const refundService = require('../refund/service.js');
@@ -146,8 +147,8 @@ describe('inbound gateway callbacks (/webhooks/gateways/:gatewayCode)', () => {
 		it('rejects a missing, malformed, wrongly keyed or stale signature', async () => {
 			const { rawBody } = capturedEvent();
 			const nowSec = Math.floor(Date.now() / 1000);
-			const stale = signPayload(config.gateways.callbackSecret, rawBody, nowSec - 600);
-			const future = signPayload(config.gateways.callbackSecret, rawBody, nowSec + 600);
+			const stale = signPayload(callbackSecret, rawBody, nowSec - 600);
+			const future = signPayload(callbackSecret, rawBody, nowSec + 600);
 			const wrongKey = signPayload('gwsec_somebody_else', rawBody);
 
 			for (const signature of [undefined, '', 'garbage', 't=abc,v1=00', stale, future, wrongKey]) {
@@ -177,7 +178,7 @@ describe('inbound gateway callbacks (/webhooks/gateways/:gatewayCode)', () => {
 			const first = await postCallback('sim_bravo', rawBody, signature);
 			const second = await postCallback('sim_bravo', rawBody, signature);
 			// The same event re-signed later (a real redelivery carries a new timestamp).
-			const resigned = await postCallback('sim_bravo', rawBody, signPayload(config.gateways.callbackSecret, rawBody));
+			const resigned = await postCallback('sim_bravo', rawBody, signPayload(callbackSecret, rawBody));
 
 			expect(first.body.data.status).toBe('PROCESSED');
 			for (const res of [second, resigned]) {
@@ -280,7 +281,7 @@ describe('inbound gateway callbacks (/webhooks/gateways/:gatewayCode)', () => {
 
 	it('answers 400 VALIDATION_ERROR for a body the gateway client cannot parse', async () => {
 		const rawBody = JSON.stringify({ type: 'payment.captured' });
-		const res = await postCallback('sim_bravo', rawBody, signPayload(config.gateways.callbackSecret, rawBody));
+		const res = await postCallback('sim_bravo', rawBody, signPayload(callbackSecret, rawBody));
 		expect(res.status).toBe(400);
 		expect(res.body.error.code).toBe('VALIDATION_ERROR');
 		expect(await InboundGatewayEvent.countDocuments({})).toBe(0);

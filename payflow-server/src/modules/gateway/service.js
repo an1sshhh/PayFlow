@@ -79,8 +79,8 @@ async function listGatewayOptions() {
 
 /**
  * GET /core/gateways/integrations - what the panel needs to configure each registered gateway
- * client: `{ code, name, credentialFields, statusCodes }`, ordered by code. `credentialFields` is
- * the built-in and configured declarations (the fields of a merchant acquirer entry's `credentials`; never a value);
+ * client: `{ code, name, usesMerchantCredentials, credentialFields, statusCodes }`, ordered by code. `credentialFields` is
+ * the manually configured declarations (the fields of a merchant acquirer entry's `credentials`; never a value);
  * `statusCodes` the raw codes the client can report (`acquirerStatusCodes`), the left-hand side
  * of the gateway status mapping. `name` is the gateway row's name (the code when there is none).
  */
@@ -90,6 +90,7 @@ async function listGatewayIntegrations() {
 		.map((client) => ({
 			code: client.code,
 			name: gateways.get(client.code)?.name ?? client.code,
+			usesMerchantCredentials: client.usesMerchantCredentials,
 			credentialFields: credentialFields(client, gateways.get(client.code)),
 			statusCodes: (client.constructor.acquirerStatusCodes ?? []).map(({ code, description }) => ({
 				code,

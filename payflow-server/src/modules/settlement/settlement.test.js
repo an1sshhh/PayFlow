@@ -173,7 +173,7 @@ describe('settlements', () => {
 				settlementId: settlement.id,
 				totalAmount: 684000,
 			});
-			// Everything the gateway held has been paid out: the receivable is back to zero.
+			// The settlement clears the gateway receivable.
 			expect(await balanceOf(ledgerAccountCode.gatewayReceivable(GATEWAY, 'INR'))).toBe(0);
 			expect(await balanceOf(ledgerAccountCode.platformBank('INR'))).toBe(684000);
 

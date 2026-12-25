@@ -26,12 +26,6 @@ export const WEBHOOKS_ROUTES: Routes = [
     loadComponent: () => import('./webhooks.component').then((c) => c.WebhooksComponent),
   },
   {
-    path: 'signatures',
-    title: 'Verify webhook signatures - PayFlow',
-    data: { tab: 'signatures' satisfies WebhooksTab },
-    loadComponent: () => import('./webhooks.component').then((c) => c.WebhooksComponent),
-  },
-  {
     path: 'deliveries/:deliveryId',
     title: 'Webhook delivery - PayFlow',
     canActivate: [adminPermissionGuard],

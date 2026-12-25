@@ -6,7 +6,7 @@ const { Joi, runValidation, gatewayCode, plainText } = require('./common.js');
  * Two steps, because the credential fields depend on the gateway:
  *  1. the controller checks the body (validateReplaceAcquirers): the shape of every entry, plus
  *     one entry per gateway code and unique priorities;
- *  2. the service checks each entry's credentials against its client's `credentialFields`
+ *  2. the service checks each entry's credentials against the gateway's configured fields
  *     (validateAcquirerCredentials): unknown fields, required fields, patterns.
  *
  * No message ever repeats a credential value: they may be secrets (Joi's default pattern message,

@@ -10,7 +10,7 @@ function credentialDoc(overrides = {}) {
 	return {
 		publicValues: { keyId: 'rzp_test_Abc123' },
 		secret: box('Y2lwaGVydGV4dA=='),
-		hints: { keySecret: 'cret', webhookSecret: 'hook' },
+		hints: { keySecret: 'cret', clientToken: 'hook' },
 		verifiedAt: new Date('2026-12-01T10:00:00Z'),
 		updatedBy: 'usr_staff',
 		...overrides,

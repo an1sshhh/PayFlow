@@ -3,7 +3,6 @@ const http = require('http');
 /**
  * A real HTTP server on 127.0.0.1:<random port> that plays the merchant's webhook endpoint in
  * cross-module tests. Every request is recorded with its headers and exact raw body, so a test can
- * verify the X-PayFlow-Signature itself.
  *
  *   const receiver = await startWebhookReceiver((request, n) => (n === 1 ? { status: 500 } : { status: 200 }));
  *   ... create an endpoint with receiver.url ...

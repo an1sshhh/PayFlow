@@ -1,10 +1,13 @@
 const ApiError = require('../../core/ApiError.js');
 const paymentDBO = require('../../database/dbo/paymentDBO.js');
 const { withTransaction } = require('../../database/index.js');
+const { queue } = require('../../shared/queue/index.js');
 const { calcFee } = require('../../shared/utils/money.js');
 const { serialize } = require('../../shared/utils/serialize.js');
 const { unwrap } = require('../../shared/utils/serviceResult.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
+const { GatewayCode } = require('../../types/gatewayOutcome.js');
+const { JobNames } = require('../../types/jobNames.js');
 const { PaymentStatus, canTransition } = require('../../types/paymentStatus.js');
 const { ActorType } = require('../../types/roles.js');
 const ledgerService = require('../ledger/service.js');
@@ -201,6 +204,27 @@ async function transition(payment, change, ctx, opts = {}) {
 			}
 
 			const extra = change.within ? await change.within(session, updated) : undefined;
+
+			// A closed order can still be paid. Check it independently of the pending poll,
+			// which may already be running or have finished before the cancellation.
+			if (
+				updated.gatewayCode === GatewayCode.RAZORPAY &&
+				updated.gatewayRef &&
+				[PaymentStatus.PENDING, PaymentStatus.AUTHORIZED].includes(payment.status) &&
+				[PaymentStatus.FAILED, PaymentStatus.CANCELLED].includes(updated.status)
+			) {
+				const intervalMs = 5 * 60 * 1000;
+				await queue.enqueue(
+					JobNames.PAYMENT_POLL_STATUS,
+					{ paymentId: updated._id, checkLateCharge: true },
+					{
+						session,
+						dedupeKey: JobNames.PAYMENT_POLL_STATUS + ':late:' + updated._id,
+						delayMs: intervalMs,
+						maxAttempts: 288,
+					}
+				);
+			}
 
 			if (change.webhook) {
 				const data = change.webhook.data ? change.webhook.data(updated, extra) : { payment: serialize(updated) };

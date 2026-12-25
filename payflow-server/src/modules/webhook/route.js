@@ -20,7 +20,6 @@ router.post('/endpoints', requireRole(RoleSets.ALL), requireMerchantScope, contr
 router.get('/endpoints/:endpointId', requireRole(RoleSets.ALL), controller.getEndpoint);
 router.patch('/endpoints/:endpointId', requireRole(RoleSets.ALL), controller.updateEndpoint);
 router.delete('/endpoints/:endpointId', requireRole(RoleSets.ALL), controller.deleteEndpoint);
-router.post('/endpoints/:endpointId/rotate-secret', requireRole(RoleSets.ALL), controller.rotateEndpointSecret);
 router.post('/endpoints/:endpointId/test', requireRole(RoleSets.ALL), controller.sendTestEvent);
 
 router.get('/deliveries', requireRole(RoleSets.ALL), controller.listDeliveries);

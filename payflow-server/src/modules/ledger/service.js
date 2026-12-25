@@ -639,7 +639,7 @@ async function postRefund(input, opts = {}) {
 }
 
 /**
- * Posts a gateway settlement (the gateway pays out what it collected):
+ * Posts a gateway settlement for the net amount collected:
  *   net > 0   GATEWAY_SETTLEMENT  DR platform_bank net        CR gateway_receivable net
  *   net < 0   GATEWAY_SETTLEMENT  DR gateway_receivable -net  CR platform_bank -net
  *   net = 0   nothing is posted (`transaction` is null)
@@ -787,7 +787,7 @@ async function getMerchantBalance(merchantId, currency, opts = {}) {
 }
 
 /**
- * The merchant's share of what the gateways hold and have not paid out to PayFlow yet:
+ * The merchant's share of unsettled gateway balances:
  * unsettled captures net of fees, minus unsettled refunds. Read from the gateways' own records.
  */
 async function unsettledMerchantAmount(merchantId, currency) {

@@ -1,5 +1,4 @@
 const deliveryWorker = require('./deliveryWorker.js');
-const signature = require('./signature.js');
 const { checkWebhookUrl } = require('./urlGuard.js');
 const config = require('../../config.js');
 const ApiError = require('../../core/ApiError.js');
@@ -13,7 +12,6 @@ const WebhookEndpoint = require('../../database/models/webhookEndpoint.js');
 const { lockManager } = require('../../shared/lock/index.js');
 const { recordActivity } = require('../../shared/utils/activity.js');
 const { systemContext } = require('../../shared/utils/context.js');
-const { generateWebhookSecret } = require('../../shared/utils/crypto.js');
 const { newId } = require('../../shared/utils/ids.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
 const { parsePagination, parseSort, paginate, dateRangeFilter } = require('../../shared/utils/pagination.js');
@@ -43,7 +41,7 @@ const refundService = require('../refund/service.js');
 /**
  * Webhook engine (docs/CONTRACT.md sections 9.5, 12.4, 13.10, 13.16).
  *
- *  Outbound  merchant endpoints (CRUD, secret shown once, rotation), dispatchEvent() - the
+ *  Outbound  merchant endpoints (CRUD), dispatchEvent() - the
  *            transactional outbox that stores one delivery per (event, endpoint) and its job -,
  *            the delivery log, manual replay and "send test event". The HTTP attempts themselves
  *            are made by deliveryWorker.js.
@@ -110,12 +108,6 @@ function unsafeUrl(reason) {
 	return fail(HttpStatus.BAD_REQUEST, reason, ErrorCodes.VALIDATION_ERROR, {
 		issues: [{ path: 'url', message: reason }],
 	});
-}
-
-/** An endpoint as it may leave the service: never with its signing secrets. */
-function withoutSecrets(endpoint) {
-	const { secret: _secret, previousSecret: _previousSecret, ...rest } = endpoint;
-	return rest;
 }
 
 /** `['*']` when everything is subscribed, otherwise the distinct types in their canonical order. */
@@ -226,11 +218,11 @@ async function listEndpoints(query, ctx) {
 }
 
 /**
- * POST /core/webhooks/endpoints - the signing secret is generated here and returned this one time.
+ * POST /core/webhooks/endpoints - register a delivery URL.
  * @param {string} merchantId merchant the endpoint belongs to
  * @param {{ url: string, events: string[], description?: string|null }} input validated body
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} ServiceResult 201 with the WebhookEndpoint + `secret`; fails with
+ * @returns {Promise<object>} ServiceResult 201 with the WebhookEndpoint; fails with
  *          400 VALIDATION_ERROR (unsafe url) or 422 WEBHOOK_ENDPOINT_LIMIT_REACHED
  */
 async function createEndpoint(merchantId, input, ctx) {
@@ -253,18 +245,15 @@ async function createEndpoint(merchantId, input, ctx) {
 				);
 			}
 
-			const secret = generateWebhookSecret();
 			const doc = await WebhookEndpoint.create({
 				merchantId,
 				url: input.url,
 				description: input.description ?? '',
 				events: normalizeEvents(input.events),
 				status: WebhookEndpointStatus.ENABLED,
-				secret,
-				secretLast4: secret.slice(-4),
 				createdBy: ctx?.actor?.type === ActorType.USER ? ctx.actor.id : null,
 			});
-			const endpoint = withoutSecrets(doc.toObject());
+			const endpoint = doc.toObject();
 
 			await recordActivity({
 				ctx,
@@ -275,7 +264,7 @@ async function createEndpoint(merchantId, input, ctx) {
 				description: `Webhook endpoint ${endpoint.url} created`,
 				changes: { before: null, after: endpointSnapshot(endpoint) },
 			});
-			return created({ ...endpoint, secret }, 'Webhook endpoint created');
+			return created(endpoint, 'Webhook endpoint created');
 		},
 		{ waitMs: ENDPOINT_LIMIT_LOCK_WAIT_MS }
 	);
@@ -365,49 +354,6 @@ async function deleteEndpoint(endpointId, ctx) {
 		changes: { before: endpointSnapshot(deleted), after: null },
 	});
 	return ok({ id: endpointId }, 'Webhook endpoint deleted');
-}
-
-/**
- * POST /core/webhooks/endpoints/:endpointId/rotate-secret - issues a new signing secret (returned
- * this one time). The old one stays valid for config.webhooks.secretRotationGraceMs: until then
- * deliveries are signed with both, so the receiver can switch without missing an event.
- * @param {string} endpointId
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<object>} ServiceResult with the WebhookEndpoint + `secret`, or 404 NOT_FOUND
- */
-async function rotateEndpointSecret(endpointId, ctx) {
-	const now = new Date();
-	const secret = generateWebhookSecret();
-	// One atomic pipeline update: "previous = current" and "current = new" can never be torn apart
-	// by a second rotation running at the same moment.
-	const updated = await WebhookEndpoint.collection.findOneAndUpdate(
-		{ _id: endpointId, ...scopeFilter(ctx) },
-		[
-			{
-				$set: {
-					previousSecret: '$secret',
-					previousSecretExpiresAt: new Date(now.getTime() + config.webhooks.secretRotationGraceMs),
-					secret: { $literal: secret },
-					secretLast4: { $literal: secret.slice(-4) },
-					updatedAt: now,
-				},
-			},
-		],
-		{ returnDocument: 'after' }
-	);
-	if (!updated) return endpointNotFound(endpointId);
-
-	const endpoint = withoutSecrets(updated);
-	await recordActivity({
-		ctx,
-		action: ActivityActions.WEBHOOK_ENDPOINT_SECRET_ROTATED,
-		resourceType: ActivityResourceTypes.WEBHOOK_ENDPOINT,
-		resourceId: endpointId,
-		merchantId: endpoint.merchantId,
-		description: `Signing secret of webhook endpoint ${endpoint.url} rotated`,
-		metadata: { secretLast4: endpoint.secretLast4, previousSecretExpiresAt: endpoint.previousSecretExpiresAt },
-	});
-	return ok({ ...endpoint, secret }, 'Webhook secret rotated');
 }
 
 /**
@@ -612,7 +558,7 @@ async function fanOutInOwnTransaction(event) {
 /**
  * Fans a merchant event out to the merchant's subscribed, enabled webhook endpoints: stores one
  * WebhookDelivery per endpoint and enqueues one `webhook.deliver` job per delivery. Sends nothing
- * itself - delivery is asynchronous, signed, retried with exponential backoff and logged.
+ * itself - delivery is asynchronous, retried with exponential backoff and logged.
  *
  * Called by payment/service.js and refund/service.js INSIDE the transaction of the state change
  * (pass `opts.session`): deliveries and jobs then exist if and only if the state change commits.
@@ -891,21 +837,21 @@ function signatureRejected(context, code, reason, bodyLength, merchantId) {
  * payment/service.applyGatewayEvent or refund/service.applyGatewayEvent (docs/CONTRACT.md 12.4).
  *
  * Two kinds of URL (docs/CONTRACT.md 13.16):
- *  - a MERCHANT's own (`options.merchantId`: POST /webhooks/razorpay/:merchantId,
+ *  - a MERCHANT's own (`options.merchantId`:
  *    POST /webhooks/gateways/:gatewayCode/:merchantId): verified with THAT merchant's credentials
- *    (its client from gateways/merchantClients.js; Razorpay: its webhook secret). An unknown
+ *    (its client from gateways/merchantClients.js). An unknown
  *    merchant, one without usable credentials and a bad signature all answer the same
  *    401 WEBHOOK_SIGNATURE_INVALID (nothing tells which merchants exist). The event may only touch
  *    that merchant's payments and refunds: one about another merchant's is stored IGNORED
  *    (MERCHANT_MISMATCH), and nothing of it reaches gateway_transactions or a payment.
- *  - the PLATFORM one (POST /webhooks/razorpay, POST /webhooks/gateways/:gatewayCode): verified
+ *  - the PLATFORM one (POST /webhooks/gateways/:gatewayCode): verified
  *    with the registered client. For a gateway whose merchants bring their own accounts it exists
  *    only while platform keys are configured (otherwise 404 ROUTE_NOT_FOUND, as if removed), and
  *    only touches payments made with the platform account or before merchants had their own
  *    (ACCOUNT_MISMATCH otherwise).
  *
- * Also called in-process by the simulated gateways' callback job (tests) and the seed. Before the
- * event is applied the client may record it (client.recordCallback: Razorpay writes the reported
+ * Also called in-process by the simulated gateways' callback job (tests). Before the
+ * event is applied the client may record it (client.recordCallback: the client may write the reported
  * payment / refund into gateway_transactions). Events the client does not act on are stored and
  * IGNORED. An event is applied by one caller at a time (lease lock per gateway event): redeliveries
  * that arrive while the first one is still being applied wait and then answer DUPLICATE.
@@ -914,13 +860,12 @@ function signatureRejected(context, code, reason, bodyLength, merchantId) {
  * @param {string} rawBody exact bytes of the callback body
  * @param {string|undefined|null} signatureHeader value of the signature header the client declares
  * @param {import('../../shared/utils/context').RequestContext} [ctx]
- * @param {import('../payment/gateways/IGatewayClient').CallbackMeta} [meta] e.g. { eventId } from
- *        X-Razorpay-Event-Id
+ * @param {import('../payment/gateways/IGatewayClient').CallbackMeta} [meta]
  * @param {{ merchantId?: string }} [options] merchantId: the callback came to that merchant's URL
  * @returns {Promise<{ success: true, statusCode: 200, message: string,
  *           data: { status: 'PROCESSED'|'DUPLICATE'|'IGNORED', inboundEventId: string } }
  *          | { success: false, statusCode: number, message: string, data: null, code: string, details: object|null }>}
- *          fails with 404 GATEWAY_NOT_FOUND, 404 ROUTE_NOT_FOUND (platform URL without platform
+ *          fails with 404 GATEWAY_NOT_FOUND, 404 ROUTE_NOT_FOUND (polling-only gateway or platform URL without platform
  *          keys), 401 WEBHOOK_SIGNATURE_INVALID, 400 VALIDATION_ERROR (unparseable body)
  */
 async function receiveGatewayCallback(gatewayCode, rawBody, signatureHeader, ctx, meta = {}, options = {}) {
@@ -930,6 +875,9 @@ async function receiveGatewayCallback(gatewayCode, rawBody, signatureHeader, ctx
 		});
 	}
 	const shared = GatewayFactory.getClient(gatewayCode);
+	if (!shared.supportsCallbacks) {
+		return fail(HttpStatus.NOT_FOUND, 'This acquirer uses status polling', ErrorCodes.ROUTE_NOT_FOUND);
+	}
 	const code = shared.code;
 	const context = ctx ?? {
 		...systemContext('', 'gateway.callback'),
@@ -1086,13 +1034,6 @@ async function receiveSinkEvent(behavior, delivery = {}) {
 	}
 }
 
-/**
- * Verifies the `X-PayFlow-Signature` header of a merchant webhook. Exported for merchants'
- * integration code and for tests; the documented example is in ./signature.js.
- * @see module:signature.verifySignature
- */
-const verifySignature = signature.verifySignature;
-
 Object.assign(module.exports, {
 	// cross-module surface (docs/CONTRACT.md 9.5)
 	dispatchEvent,
@@ -1104,7 +1045,6 @@ Object.assign(module.exports, {
 	getEndpoint,
 	updateEndpoint,
 	deleteEndpoint,
-	rotateEndpointSecret,
 	sendTestEvent,
 	listDeliveries,
 	getDelivery,
@@ -1112,5 +1052,4 @@ Object.assign(module.exports, {
 	listInboundEvents,
 	// dev sink + helpers
 	receiveSinkEvent,
-	verifySignature,
 });

@@ -10,7 +10,7 @@ info:
     - `/api/v1` - merchant-facing server API, authenticated with the merchant credentials: the MID in
       `X-Merchant-Id` and the merchant secret in `X-Merchant-Secret` (both required).
     - `/core` - panel-facing API, authenticated with a JWT (`Authorization: Bearer`), role based.
-    - `/webhooks` - inbound callbacks from payment gateways (signature verified).
+    - `/webhooks` - verified callbacks for supported integrations and the development sink.
 
     **Conventions**
     - Money is always an integer number of minor units (`500000` = INR 5,000.00).

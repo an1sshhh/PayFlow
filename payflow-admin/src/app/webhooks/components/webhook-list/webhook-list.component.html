@@ -1,33 +1,3 @@
-@if (revealedSecret(); as revealed) {
-  <pf-notification-banner
-    tone="success"
-    icon="key"
-    [title]="revealed.rotated ? 'New signing secret' : 'Webhook added: copy its signing secret'"
-    [dismissible]="true"
-    (dismissed)="revealedSecret.set(null)"
-  >
-    <div class="secret-reveal">
-      <p>
-        For <span class="mono">{{ revealed.endpointUrl }}</span>. Copy it now: it cannot be shown
-        again.
-        @if (revealed.rotated) {
-          The previous secret stays valid for a short grace period.
-        }
-      </p>
-      <div class="secret-reveal__value">
-        <code class="mono">{{ revealed.secret }}</code>
-        <pf-copy-button
-          [value]="revealed.secret"
-          label="Copy secret"
-          subject="Signing secret"
-          [toast]="true"
-          size="md"
-        ></pf-copy-button>
-      </div>
-    </div>
-  </pf-notification-banner>
-}
-
 @if (loadError(); as message) {
   <pf-notification-banner tone="warning" title="Webhooks could not be loaded" [message]="message">
     <pf-button label="Try again" size="sm" variant="outline" (clicked)="load()"></pf-button>
@@ -84,5 +54,5 @@
   [endpoint]="editing()"
   [readOnly]="!canWrite()"
   [eventTypeOptions]="eventTypeOptions()"
-  (saved)="onSaved($event)"
+  (saved)="onSaved()"
 ></app-webhook-form>

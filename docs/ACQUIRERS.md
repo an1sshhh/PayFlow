@@ -3,7 +3,7 @@
 PayFlow ships exactly one real acquirer: **Razorpay, in test mode** (`razorpay`). This guide is for
 adding another one. Everything an acquirer needs lives behind one seam - a client class that
 implements `IGatewayClient` - plus a gateway row, the credential fields each merchant fills in for
-its own account, an inbound webhook and tests. The Razorpay client (`payflow-server/src/modules/payment/gateways/razorpay/`) is the worked
+its own account, status polling and tests. The Razorpay client (`payflow-server/src/modules/payment/gateways/razorpay/`) is the worked
 example throughout.
 
 Nothing else in PayFlow knows which acquirer it talks to: routing ranks gateway rows, the payment
@@ -16,13 +16,12 @@ PAY-IN acquirers; API `PUT /core/merchants/:merchantId/acquirers`) holds the mer
 encrypted at rest. Payments, captures, refunds, status polls, the hosted checkout and transaction
 sync all use those keys; nothing falls back to another merchant's keys or to keys in `.env`.
 
-**Using Razorpay itself.** Enter the merchant's Razorpay TEST keys (key id, key secret, webhook
-secret) in that merchant's Razorpay acquirer entry, configure the entry's `webhookUrl` in that
-Razorpay account's dashboard, and run a real test-mode payment through the hosted checkout as
+**Using Razorpay itself.** As Super Admin, open Acquirer configuration > Credential fields and add
+the required public `keyId` and secret `keySecret` fields. Existing forms may use `mid` for the key ID and `password` for the encrypted key secret. Enter the merchant's test keys in its
+Pay-in acquirer entry and run a test payment through the hosted checkout as
 described step by step in the README ("Razorpay (test mode): put in your keys and run a real test
 payment"). `RAZORPAY_*` in `payflow-server/.env` are optional: the seed uses them for the demo
-merchant's entry, and when set they serve the platform-level health probe and the legacy platform
-webhook URL (section 5). Until then no real
+merchant's entry, and when set they serve the platform-level health probe. Until then no real
 Razorpay call has been made: everything was verified against `tests/fixtures/razorpayMock`, and the
 behaviours in section 9 that are not marked "confirmed" are still to be checked with real keys.
 
@@ -35,15 +34,15 @@ behaviours in section 9 that are not marked "confirmed" are still to be checked 
 | Client class (extends `IGatewayClient`) | `src/modules/payment/gateways/<code>/index.js` | `razorpay/index.js` - `RazorpayClient` |
 | HTTP transport (auth, timeouts, retries, logging) | `<code>/transport.js` | `razorpay/transport.js` |
 | Mapping native -> normalized (pure, unit-tested) | `<code>/mapper.js` | `razorpay/mapper.js` |
-| Signatures (webhooks, browser answers) | `<code>/signature.js` | `razorpay/signature.js` |
-| Credential fields a merchant fills in | Built-ins on the client plus `extraCredentialFields` on the gateway | `keyId` (public), `keySecret`, `webhookSecret` (secret) |
+| Checkout signatures | `<code>/signature.js` | `razorpay/signature.js` |
+| Credential fields a merchant fills in | Manually configured `extraCredentialFields` on the gateway | `keyId` (public), `keySecret` (secret) |
 | Per-merchant client (decrypted keys, cached) | `withCredentials()` on the client, built by `gateways/merchantClients.js` | a new `RazorpayClient` on the merchant's keys |
 | Mode, timeouts, optional platform keys (never logged) | `<code>/settings.js` + `src/config.js` + `.env` | `razorpay/settings.js`, `config.razorpay` |
 | Code constant | `src/types/gatewayOutcome.js` (`GatewayCode`) | `GatewayCode.RAZORPAY = 'razorpay'` |
 | Registration | `src/modules/payment/gateways/RegisterGateways.js` | `GatewayFactory.register('razorpay', new RazorpayClient())` |
 | Gateway row (fees, limits, methods, currencies) | `DEFAULT_GATEWAYS` in `src/database/dbo/gatewayDBO.js` | inserted at boot |
-| Inbound webhook (one URL per merchant) | `POST /webhooks/gateways/<code>/<merchantId>` (generic) or a named route in `src/modules/webhook/inboundRoute.js` | `POST /webhooks/razorpay/<merchantId>` |
-| External side for reconciliation | `gateway_transactions` via `src/database/dbo/gatewayTransactionDBO.js` | written from responses, webhooks and `syncTransactions` |
+| Inbound callback | Optional for clients that implement verification | Razorpay polls for status |
+| External side for reconciliation | `gateway_transactions` via `src/database/dbo/gatewayTransactionDBO.js` | written from API responses and `syncTransactions` |
 | Customer-facing step (if any) | hosted checkout page `src/modules/checkout` | Razorpay Checkout |
 | HTTP mock for tests | `tests/fixtures/<code>Mock/` | `tests/fixtures/razorpayMock/` |
 | Tests | colocated `<code>.test.js` + flow tests | `razorpay.test.js`, `checkout.test.js`, `razorpayWebhook.test.js`, `tests/razorpay.test.js`, `tests/merchantAccounts.test.js`, `tests/razorpayNotConfigured.test.js` |
@@ -119,22 +118,21 @@ How Razorpay is classified (`mapper.errorFromResponse`, `mapper.codeFromReason`)
 | `fetchRefundStatus(reqId, { gatewayRefundRef \| refundId, gatewayRef })` | The acquirer's truth about a refund | `GET /refunds/:id`, or the payment's refunds matched on `notes.payflow_refund_id` |
 | `healthCheck(reqId)` | Cheap liveness probe `{ healthy, latencyMs, error, credentialsRejected? }`. Set `credentialsRejected: true` when the gateway refused the keys (401/403): a probe made with a merchant's keys then tries another merchant instead of counting a failure | authenticated `GET /orders?count=1` |
 | `verifyCredentials(reqId, credentials)` | One authenticated read with a merchant's keys before they are saved: `{ ok }` or `{ ok: false, reason: REJECTED \| UNREACHABLE }` | `GET /payments?count=1` |
-| `verifyCallback(rawBody, signatureHeader)` | Verify an inbound webhook over the **raw** body, constant time | hex HMAC-SHA256(raw body, the merchant's webhook secret) vs `X-Razorpay-Signature` |
-| `parseCallback(rawBody, meta)` | Native body -> `NormalizedGatewayEvent` (`type` from `GatewayCallbackTypes`; anything else keeps a foreign type and is stored as IGNORED) | `payment.authorized/captured/failed`, `order.paid`, `refund.processed/failed`; event id from `X-Razorpay-Event-Id` (fallback: sha256 of the body) |
+| `verifyCallback` / `parseCallback` | Verify and normalize callbacks for integrations that support them | Razorpay uses polling |
 
 Optional methods (working defaults in `IGatewayClient`):
 
 | Method / getter | Default | Override when | Razorpay |
 |---|---|---|---|
-| `static credentialFields` | `[]` (no merchant credentials) | each merchant brings its own account: `[{ key, label, secret, required, pattern?, help? }]` | `keyId`, `keySecret`, `webhookSecret` |
-| `usesMerchantCredentials` | `credentialFields.length > 0` | never | `true` |
-| `withCredentials(credentials, account)` | the registered instance itself | you declare `credentialFields`: return a NEW client on those values (section 3.1) | a new `RazorpayClient` with the registered one's transport options and `fetchImpl` |
-| `isConfigured()` / `configurationStatus()` | `true` / `{ configured, status }` | credentials can be missing or refused | on a merchant client: false without keys, refuses `rzp_live_` keys and `RAZORPAY_MODE != test` unless `RAZORPAY_ALLOW_LIVE=true`. On the registered client: about the optional platform keys; `configurationStatus()` answers `{ configured: true, status: 'merchant credentials', mode, platformKeys, webhookSecretSet }` |
-| `callbackHeaders` | `{ signature: 'x-gateway-signature', eventId: null }` | the acquirer signs with its own header | `x-razorpay-signature`, `x-razorpay-event-id` |
+| `static checkCredentialFields(fields)` | `null` | validate storage policy for manually configured keys | `keyId` public, `keySecret` secret |
+| `usesMerchantCredentials` | `false` | each merchant brings its own account | `true` |
+| `withCredentials(credentials, account)` | the registered instance itself | you use merchant credentials: return a NEW client on those values (section 3.1) | a new `RazorpayClient` with the registered one's transport options and `fetchImpl` |
+| `isConfigured()` / `configurationStatus()` | `true` / `{ configured, status }` | credentials can be missing or refused | on a merchant client: false without keys, refuses `rzp_live_` keys and `RAZORPAY_MODE != test` unless `RAZORPAY_ALLOW_LIVE=true`. On the registered client: about the optional platform keys; `configurationStatus()` answers `{ configured: true, status: 'merchant credentials', mode, platformKeys }` |
+| `supportsCallbacks` | `true` by default | Set to `false` for polling-only clients | `false` |
 | `operationTimeoutMs` | `config.gateways.timeoutMs` + grace (`callGateway`'s hard deadline) | one operation makes several HTTP calls | `3 x RAZORPAY_TIMEOUT_MS + 2 s` |
 | `autoCaptureAfterAuthorization` | `false` | the acquirer's customer flow ends in an authorization PayFlow must capture | `true` (job `payment.auto_capture` for `captureMode: auto`) |
 | `supportsPartialCapture` | `true` | the acquirer captures the full authorized amount only: the payment service then refuses any other capture amount with `422 CAPTURE_AMOUNT_INVALID` before calling `capture` | `false` |
-| `recordCallback(event)` | no-op | write the webhook's entities to `gateway_transactions` | `recordPayment` / `recordRefund` |
+| `recordCallback(event)` | no-op | Persist verified callback records when supported | Razorpay records API responses |
 | `syncTransactions(reqId, { from, to })` | `null` (not supported) | the acquirer can list its transactions | `GET /payments` and `GET /refunds`, 100 per page |
 | `checkoutMethodConfig(allowed)` | `null` (the acquirer's page is not restricted) | your hosted page can show only some methods: translate `AllowedCheckoutMethods { methods, banks: [{ code, name, acquirerCode }], wallets }` into the acquirer's page options (section 7). Called only with a non-empty `methods` | Checkout `config.display` (`razorpay/methods.js`) |
 | `static defaultAcquirerCode(kind, code)` (STATIC: read through `GatewayFactory.clientClass(code)` when applying a merchant's payment answer; the instance method forwards to it) | `null` (the master code is used) | the acquirer names banks / wallets with its own codes: return yours for the seeded masters (`kind` `banks` / `wallets`); an `acquirerCode` set on the gateway's services always wins | `RAZORPAY_BANK_CODES` (`SBI` -> `SBIN`, `ICICI` -> `ICIC`, `AXIS` -> `UTIB`, `PNB` -> `PUNB_R` ...), `RAZORPAY_WALLET_CODES` (lower case) |
@@ -183,7 +181,7 @@ code only when a client is registered for it (`src/schema/common.js`).
 Register the client whether or not any keys exist. `GatewayFactory.isConfigured(code)` is true for
 a registered client that `usesMerchantCredentials` (each merchant brings its keys; whether one
 merchant can use it is decided by its acquirer entry: routing rejects it with
-`NO_MERCHANT_ACQUIRER` otherwise) and, for a client without credential fields, when
+`NO_MERCHANT_ACQUIRER` otherwise) and, for a client without merchant accounts, when
 `isConfigured()`. An unconfigured client is reported by `/health` (`checks.gateways.<code>`), shown
 in `GET /core/gateways` (`configuration`), skipped by the health-check job and rejected by routing
 with `GATEWAY_NOT_CONFIGURED`. When **no** configured client exists at all,
@@ -224,7 +222,7 @@ const resolution = await resolveMerchantClient('razorpay', payment.merchantId);
   log line are recorded. If the new keys belong to another account the acquirer answers "not
   found" and the normal rules apply.
 
-Implement `withCredentials` when you declare `credentialFields`: return a NEW instance on the given
+Implement `withCredentials` when you use merchant credentials: return a NEW instance on the given
 values (never mutate the registered one), keep the registered instance's transport options
 (timeouts, retries, `fetchImpl` so tests stay on the mock), keep secrets non-enumerable, and tag the
 records you write (`gateway_transactions.merchantId`) with `account.merchantId`.
@@ -263,7 +261,7 @@ inserts it at boot when missing and never overwrites panel edits.
   routing pickers on its own (`GET /core/gateways`). Add the code to `GATEWAY_CODES` in
   `payflow-admin/src/app/shared/models/common.model.ts` so the list filters offer it too.
 
-Credentials: declare them as `credentialFields`; each merchant's values are entered in its acquirer
+Credentials: configure the fields in the panel as Super Admin. each merchant's values are entered in its acquirer
 entry and verified with `verifyCredentials` before they are saved. Settings that are not per
 merchant (mode, timeouts, base URL, optional platform keys) go into `src/config.js` (one block per
 acquirer, like `config.razorpay`) and `.env.example` with **empty** values.
@@ -272,27 +270,7 @@ acquirer, like `config.razorpay`) and `.env.example` with **empty** values.
 
 ## 5. Inbound webhooks
 
-Each merchant's account sends its webhooks to its own URL, verified with that merchant's own
-credentials. The URL is the `webhookUrl` of the merchant's acquirer entry
-(`GET /core/merchants/:merchantId/acquirers`, shown with a copy button in the panel; built by
-`src/modules/webhook/inboundUrls.js`):
-
-- generic, for every client: `POST /webhooks/gateways/:gatewayCode/:merchantId`
-- Razorpay's named route: `POST /webhooks/razorpay/:merchantId`
-  (`src/modules/webhook/inboundRoute.js`, `controller.receiveMerchantRazorpayWebhook`)
-
-Both read the signature (and optional event id) from the headers the client declares in
-`callbackHeaders`. An unknown merchant, a merchant without usable credentials and a bad signature
-all answer the same `401 WEBHOOK_SIGNATURE_INVALID`. An event may only touch that merchant's
-payments and refunds: one about another merchant's is stored `IGNORED` (`MERCHANT_MISMATCH`) and
-changes nothing (not even `gateway_transactions`).
-
-The platform URLs without a merchant (`POST /webhooks/gateways/:gatewayCode`,
-`POST /webhooks/razorpay`) stay for clients without credential fields. For a client that
-`usesMerchantCredentials` they answer `404 ROUTE_NOT_FOUND` unless platform keys are configured
-(Razorpay: `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` in `.env`); then
-they are verified with those and only touch payments made with the platform account or before
-merchants had their own (`acquirerAccount` null) - anything else is `IGNORED` (`ACCOUNT_MISMATCH`).
+Razorpay sets `supportsCallbacks = false`. The API polls its orders and refunds using the merchant credentials. For another integration that supports verified callbacks, use `POST /webhooks/gateways/:gatewayCode/:merchantId`. Its client must verify the raw body and reject invalid requests before parsing. The platform route is `POST /webhooks/gateways/:gatewayCode` for clients that support platform callbacks.
 
 What `webhookService.receiveGatewayCallback` does for you:
 
@@ -300,7 +278,7 @@ What `webhookService.receiveGatewayCallback` does for you:
    platform URL) - false: `401 WEBHOOK_SIGNATURE_INVALID`, nothing stored. `req.rawBody` holds the
    exact bytes (express.json `verify`).
 2. `parseCallback(rawBody, { eventId })` - a throw: `400 VALIDATION_ERROR`.
-3. The scope check above, then `recordCallback(event)` - your chance to write `gateway_transactions`.
+3. The merchant and account scope check, then `recordCallback(event)` - your chance to write `gateway_transactions`.
 4. De-duplication on `(gatewayCode, eventId)` (`inbound_gateway_events`; on a merchant URL the key
    is `<merchantId>:<eventId>`, so two accounts may reuse an id): a redelivery answers `DUPLICATE`.
 5. `payment.*` -> `paymentService.applyGatewayEvent`, `refund.*` -> `refundService.applyGatewayEvent`;
@@ -324,10 +302,10 @@ guesses. Write it through `src/database/dbo/gatewayTransactionDBO.js`:
 | Function | When | Razorpay |
 |---|---|---|
 | `recordOrder(record)` | the acquirer accepted a payment that nobody paid yet | after `POST /orders` (row `PENDING`, `gatewayRef` = order id) |
-| `recordPayment(record)` | any time the acquirer reports a charge | after every `GET /orders/:id/payments`, capture, checkout read-back, webhook and sync (`gatewayPaymentRef` = `pay_...`, `fee`, `tax`, `amountRefunded`, `gatewayStatus`, `source`) |
-| `recordRefund(record)` | any time the acquirer reports a refund | refund responses, refund webhooks, sync |
+| `recordPayment(record)` | any time the acquirer reports a charge | after every `GET /orders/:id/payments`, capture, checkout read-back and sync (`gatewayPaymentRef` = `pay_...`, `fee`, `tax`, `amountRefunded`, `gatewayStatus`, `source`) |
+| `recordRefund(record)` | any time the acquirer reports a refund | refund responses, status polls, sync |
 
-The DBO merges safely: statuses never move backwards (webhooks arrive out of order), amounts that
+The DBO merges safely: statuses never move backwards (responses can arrive out of order), amounts that
 only grow keep their largest value, a second live charge on the same order gets its own row (found
 as `DUPLICATE_GATEWAY`), and rows carrying a dev-injected `anomaly` are left alone.
 
@@ -401,18 +379,17 @@ and hand it to your client as `fetchImpl` (see `tests/fixtures/razorpayMock` and
    settings (not configured, refused live keys), transport (auth header, GET retried, POST not,
    timeout vs network error, secrets absent from logs), every operation against the mock, idempotency
    (same attempt / refund id), and "timeout -> status check -> no double charge".
-2. **Webhook tests**: valid, tampered, unsigned, duplicate event id, out of order with the
+2. **Callback tests for supporting clients**: valid, tampered, unsigned, duplicate event id, out of order with the
    checkout / API path, unsupported events answered `IGNORED`.
 3. **Flow tests** (`tests/`): capture, partial / full refunds, pending refund resolved by the poll
    job, cancellation, timeouts resolved by `payment.resolve_timeout` / `payment.poll_status`,
    reconciliation sync and run, settlement from the acquirer's records.
 4. **Not configured**: `/health`, routing rejection (`NO_MERCHANT_ACQUIRER` for a merchant without
-   an entry), the platform webhook URL gone, health probe and sync skipped, nothing on the network.
+   an entry), health probe and sync skipped, nothing on the network.
 5. **Per-merchant accounts** (`tests/merchantAccounts.test.js`): two merchants with different keys
    on the mock (`registerRazorpayMock({}, { accounts: [...] })`) - every call carries the merchant's
    own key id (`mock.calls[].keyId`), the cache is dropped after `PUT .../acquirers`, disabled
-   credentials leave a payment `PENDING` with no other keys tried, webhooks verified per merchant
-   (another merchant's secret rejected, another merchant's payment `IGNORED`), the account change
+   credentials leave a payment `PENDING` with no other keys tried, the account change
    event, the health probe and per-merchant sync.
 6. Keep `tests/openapiCoverage.test.js` green: document every new route in `src/docs/paths/`.
 7. **Status mapping**: every code in `acquirerStatusCodes` has a row in `defaultStatusMapping`, and
@@ -422,7 +399,7 @@ and hand it to your client as `fetchImpl` (see `tests/fixtures/razorpayMock` and
 8. **Checkout methods and paid method** (see `src/modules/checkout/checkoutMethods.test.js`): the
    options passed to the page match the allowed methods (merchant x services x declared method, in
    your codes), an empty set opens the page unrestricted with one `CHECKOUT_METHODS_UNRESTRICTED`
-   event, `paidMethod` is stored from the completion / webhook / status read, and a different
+   event, `paidMethod` is stored from the completion / status read, and a different
    method or bank records `PAID_METHOD_MISMATCH` while the outcome stays.
 
 Tests that need several gateways (routing strategies, fallback, circuit breaker) use the simulated
@@ -436,7 +413,7 @@ never available to the application.
 Confirmed against razorpay.com/docs (December 2026) where noted; the rest is from Razorpay's
 published API behaviour and is listed so it can be checked with real test keys:
 
-- Super Admins can select Add payment endpoint in Acquirer configuration > Credential fields. Enter only trusted HTTPS API roots in the server's comma-separated `RAZORPAY_ALLOWED_BASE_URLS` and restart the API to offer additional choices. Selected endpoints receive merchant credentials. Keep previously selected endpoints approved until merchants have switched. Other custom fields are stored and passed to the integration. Using them in outbound requests requires explicit integration support.
+- Super Admins can add a public field with the key `apiBaseUrl` in Acquirer configuration > Credential fields. Enter only trusted HTTPS API roots in the server's comma-separated `RAZORPAY_ALLOWED_BASE_URLS` and restart the API to offer additional choices. Selected endpoints receive merchant credentials. Keep previously selected endpoints approved until merchants have switched. Other custom fields are stored and passed to the integration. Using them in outbound requests requires explicit integration support.
 - Base `https://api.razorpay.com/v1` (`RAZORPAY_API_BASE_URL`), HTTP Basic auth `key_id:key_secret`
   of the merchant's own account.
 - Orders: `POST /orders` `{ amount (paise, min 100 for INR), currency, receipt (max 40, acts as an
@@ -477,11 +454,7 @@ published API behaviour and is listed so it can be checked with real test keys:
   `cardless_emi`, `paylater` ...), `bank` (netbanking code), `wallet` (wallet code) and
   `card.network` (`Visa`, `MasterCard`, `RuPay`, `American Express`, `Diners Club`, `Maestro`,
   `Bajaj Finserv`) / `card.type` (`credit`, `debit`, `prepaid`). The card object comes with
-  `GET /payments/:id?expand[]=card` (used by the checkout read-back) and, as far as we know,
-  in webhook payloads (unverified); `GET /orders/:id/payments` (status reads) is not expanded, so
+  `GET /payments/:id?expand[]=card` (used by the checkout read-back) and `GET /orders/:id/payments` (status reads) is not expanded, so
   a status read never blanks card details learnt earlier.
-- Webhooks: `X-Razorpay-Signature = hex HMAC_SHA256(raw body, webhook_secret)`, de-duplicate on
-  `X-Razorpay-Event-Id`, events may arrive out of order (confirmed). Body
-  `{ entity: 'event', event, contains, payload: { payment: { entity }, refund: { entity }, order: { entity } }, created_at }`.
 - Rate limiting answers 429 (retried for idempotent requests, honouring `Retry-After` up to 5 s);
   5xx are treated as retryable gateway errors.

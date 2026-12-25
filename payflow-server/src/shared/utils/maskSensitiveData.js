@@ -28,6 +28,7 @@ const SENSITIVE_KEYS = new Set([
 	// acquirer credentials (Razorpay), should they ever reach a log line
 	'keysecret',
 	'key_secret',
+	'clientsecret',
 	'webhooksecret',
 	'webhook_secret',
 	// master key of the encrypted merchant gateway credentials (`secret` above covers their box)
@@ -39,7 +40,6 @@ const SENSITIVE_KEYS = new Set([
 const PARTIAL_KEYS = new Set(['email', 'phone', 'upivpa', 'contact', 'vpa']);
 
 const API_KEY_PATTERN = /pf_sk_[0-9A-Za-z]{8,}/g;
-const WEBHOOK_SECRET_PATTERN = /whsec_[0-9A-Za-z]{8,}/g;
 const BEARER_PATTERN = /Bearer\s+[A-Za-z0-9\-._~+/]+=*/g;
 // A card number wherever it appears in free text or under an unexpected key: 13-19 digits that
 // pass the Luhn check keep only their last four.
@@ -65,7 +65,6 @@ function maskString(value) {
 	return value
 		.replace(CARD_NUMBER_PATTERN, (match) => (passesLuhn(match) ? `${MASK}${match.slice(-4)}` : match))
 		.replace(API_KEY_PATTERN, (match) => `${match.slice(0, 10)}${MASK}`)
-		.replace(WEBHOOK_SECRET_PATTERN, (match) => `${match.slice(0, 8)}${MASK}`)
 		.replace(BEARER_PATTERN, `Bearer ${MASK}`);
 }
 
@@ -79,7 +78,7 @@ function maskPartially(value) {
 
 /**
  * Returns a deep copy of `value` that is safe to log: secrets are replaced by `***`, personal
- * identifiers are shortened, and API keys / webhook secrets / bearer tokens inside free text are
+ * identifiers are shortened, and API keys / bearer tokens inside free text are
  * cut. Never mutates its input and never throws.
  *
  * @param {*} value anything (object, array, string, Error, ...)

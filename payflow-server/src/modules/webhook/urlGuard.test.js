@@ -2,11 +2,10 @@ const http = require('http');
 
 const fc = require('fast-check');
 
+const { computeRetryDelayMs } = require('./deliveryHeaders.js');
 const { sendWebhook } = require('./sender.js');
-const { computeRetryDelayMs, verifySignature } = require('./signature.js');
 const { checkWebhookUrl, checkWebhookTarget, isPrivateAddress, pinnedLookup } = require('./urlGuard.js');
 const config = require('../../config.js');
-const { signPayload } = require('../../shared/utils/crypto.js');
 
 describe('urlGuard', () => {
 	describe('relaxed mode (development and tests)', () => {
@@ -154,29 +153,7 @@ describe('urlGuard', () => {
 	});
 });
 
-describe('signature helpers', () => {
-	it('verifySignature accepts what PayFlow signs and rejects tampering (property)', () => {
-		fc.assert(
-			fc.property(fc.string(), fc.string({ minLength: 1 }), (body, extra) => {
-				const secret = 'whsec_property_test_secret_000001';
-				const header = signPayload(secret, body);
-				expect(verifySignature(secret, body, header).valid).toBe(true);
-				expect(verifySignature(secret, body + extra, header).valid).toBe(false);
-			}),
-			{ numRuns: 200 }
-		);
-	});
-
-	it('verifySignature reports why a header is rejected', () => {
-		const secret = 'whsec_reasons_000000000000000001';
-		const body = '{"id":"evt_1"}';
-		expect(verifySignature(secret, body, undefined).reason).toBe('MISSING_HEADER');
-		expect(verifySignature(secret, body, 'v1=abc').reason).toBe('MALFORMED_HEADER');
-		const old = signPayload(secret, body, Math.floor(Date.now() / 1000) - 301);
-		expect(verifySignature(secret, body, old).reason).toBe('TIMESTAMP_OUT_OF_TOLERANCE');
-		expect(verifySignature(secret, body, old, { toleranceSec: 0 }).valid).toBe(true);
-	});
-
+describe('delivery retries', () => {
 	it('computeRetryDelayMs stays within the jittered exponential bounds (property)', () => {
 		const { retryBaseMs, retryMaxMs } = config.webhooks;
 		fc.assert(

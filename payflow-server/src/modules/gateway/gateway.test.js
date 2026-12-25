@@ -213,14 +213,13 @@ describe('gateway module', () => {
 					status: 'merchant credentials',
 					mode: 'test',
 					platformKeys: 'not configured',
-					webhookSecretSet: false,
 				},
 			});
 			expect(byCode.razorpay.simulator).toBeUndefined();
 			expect(byCode.sim_bravo.configuration).toMatchObject({ configured: true });
 			const one = await asUser(admin).get('/core/gateways/razorpay');
 			expect(one.body.data.configuration.status).toBe('merchant credentials');
-			expect(JSON.stringify(one.body)).not.toMatch(/keySecret|webhookSecret"/);
+			expect(JSON.stringify(one.body)).not.toMatch(/keySecret/);
 		});
 
 		it('the health_check job does not probe an acquirer it has no credentials for (no platform keys, no merchant)', async () => {

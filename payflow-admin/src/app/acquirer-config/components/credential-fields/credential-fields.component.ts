@@ -27,13 +27,10 @@ function generateKey(label: string, used: Set<string>): string {
 
 function fieldGroup(field?: GatewayCredentialField) {
   return new FormGroup({
-    key: new FormControl(
-      { value: field?.key ?? '', disabled: field?.key === 'apiBaseUrl' },
-      {
-        nonNullable: true,
-        validators: [Validators.pattern(/^[A-Za-z][A-Za-z0-9_]{0,39}$/)],
-      },
-    ),
+    key: new FormControl(field?.key ?? '', {
+      nonNullable: true,
+      validators: [Validators.pattern(/^[A-Za-z][A-Za-z0-9_]{0,39}$/)],
+    }),
     label: new FormControl(field?.label ?? '', {
       nonNullable: true,
       validators: [Validators.required, Validators.pattern(/\S/), Validators.maxLength(60)],
@@ -73,7 +70,7 @@ export class CredentialFieldsComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal('');
-  protected readonly builtIn = signal<GatewayCredentialField[]>([]);
+  protected readonly supported = signal(false);
   protected readonly fields = new FormArray<ReturnType<typeof fieldGroup>>([]);
 
   ngOnInit(): void {
@@ -82,6 +79,7 @@ export class CredentialFieldsComponent implements OnInit {
 
   protected load(): void {
     this.loading.set(true);
+    this.supported.set(false);
     this.error.set('');
     this.service
       .integrations()
@@ -91,53 +89,27 @@ export class CredentialFieldsComponent implements OnInit {
       )
       .subscribe({
         next: (items) => {
-          const fields = items.find((item) => item.code === this.code())?.credentialFields ?? [];
-          this.builtIn.set(fields.filter((field) => !field.custom));
+          const integration = items.find((item) => item.code === this.code());
           this.fields.clear();
-          for (const field of fields.filter((field) => field.custom))
-            this.fields.push(fieldGroup(field));
-          if (!this.builtIn().length)
+          if (!integration?.usesMerchantCredentials) {
             this.error.set('This integration does not support merchant credentials.');
+            return;
+          }
+          this.supported.set(true);
+          for (const field of integration.credentialFields) this.fields.push(fieldGroup(field));
         },
         error: (error: unknown) => this.error.set(apiErrorMessage(error)),
       });
   }
 
-  protected hasBaseUrl(): boolean {
-    return this.fields.controls.some((group) => group.controls.key.disabled);
-  }
-
-  protected add(baseUrl = false): void {
-    this.fields.push(
-      fieldGroup(
-        baseUrl
-          ? {
-              key: 'apiBaseUrl',
-              label: 'Payment API endpoint',
-              required: false,
-              secret: false,
-              help: 'Choose an approved API endpoint or leave blank to use the server default.',
-            }
-          : undefined,
-      ),
-    );
+  protected add(): void {
+    this.fields.push(fieldGroup());
     this.error.set('');
   }
 
   protected save(): void {
-    if (this.saving() || this.loading() || !this.builtIn().length) return;
+    if (this.saving() || this.loading() || !this.supported()) return;
     this.fields.markAllAsTouched();
-    if (
-      this.fields.controls.some(
-        (group) =>
-          group.controls.key.enabled && group.controls.key.value.toLowerCase() === 'apibaseurl',
-      )
-    ) {
-      this.error.set(
-        'Leave the key blank to generate it. apiBaseUrl is reserved for the payment endpoint.',
-      );
-      return;
-    }
     if (this.fields.invalid) {
       this.error.set('Check the label and key of each field.');
       return;
@@ -150,7 +122,6 @@ export class CredentialFieldsComponent implements OnInit {
         'then',
         'toJSON',
         'apiBaseUrl',
-        ...this.builtIn().map((field) => field.key),
         ...values.map((field) => field.key),
       ].map((key) => key.toLowerCase()),
     );
@@ -160,11 +131,13 @@ export class CredentialFieldsComponent implements OnInit {
       label: field.label.trim(),
       help: field.help.trim(),
     }));
-    const keys = [...this.builtIn(), ...extraCredentialFields].map((field) =>
-      field.key.toLowerCase(),
-    );
+    if (extraCredentialFields.some((field) => field.key === 'apiBaseUrl' && field.secret)) {
+      this.error.set('Clear Secret for the approved payment endpoint.');
+      return;
+    }
+    const keys = extraCredentialFields.map((field) => field.key.toLowerCase());
     if (new Set(keys).size !== keys.length) {
-      this.error.set('Each field needs a unique key, including the built-in fields.');
+      this.error.set('Each field needs a unique key.');
       return;
     }
     this.saving.set(true);

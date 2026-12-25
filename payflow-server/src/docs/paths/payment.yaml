@@ -16,7 +16,7 @@ paths:
         Answers 201 with the payment in every outcome (CAPTURED, AUTHORIZED, PENDING or FAILED).
         With Razorpay the payment is created PENDING with `nextAction: { type: redirect, url }` - send
         the customer to that hosted checkout page (valid for a short time); PayFlow finishes the
-        payment from Razorpay Checkout's signed answer or Razorpay's webhook. With no acquirer
+        payment from Razorpay Checkout's signed answer or an authenticated status poll. With no acquirer
         configured (Razorpay keys missing) the answer is 503 GATEWAY_NOT_CONFIGURED and nothing is
         stored.
       security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]

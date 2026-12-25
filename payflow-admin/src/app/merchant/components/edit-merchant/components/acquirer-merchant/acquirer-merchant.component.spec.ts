@@ -37,6 +37,7 @@ const INTEGRATIONS: GatewayIntegration[] = [
   {
     code: 'razorpay',
     name: 'Razorpay',
+    usesMerchantCredentials: true,
     credentialFields: [
       { key: 'keyId', label: 'Key ID', secret: false, required: true, pattern: '^rzp_test_' },
       { key: 'keySecret', label: 'Key secret', secret: true, required: true },
@@ -46,6 +47,7 @@ const INTEGRATIONS: GatewayIntegration[] = [
   {
     code: 'acquirer_two',
     name: 'Acquirer Two',
+    usesMerchantCredentials: true,
     credentialFields: [{ key: 'apiKey', label: 'API key', secret: true, required: true }],
     statusCodes: [],
   },
@@ -64,7 +66,7 @@ const PRIMARY: MerchantAcquirer = {
   secretsStored: ['keySecret'],
   verifiedAt: '2026-01-02T00:00:00.000Z',
   updatedAt: '2026-01-02T00:00:00.000Z',
-  webhookUrl: 'http://localhost:4000/webhooks/razorpay/mer_1',
+  webhookUrl: null,
 };
 
 const ACQUIRERS_URL = `${environment.apiUrl}/merchants/mer_1/acquirers`;
@@ -134,7 +136,6 @@ describe('AcquirerMerchantComponent', () => {
     create({ allowPayin: true, acquirers: [PRIMARY] });
     expect(text()).toContain('Pay-in');
     expect(text()).toContain('QR mapping');
-    expect(text()).not.toContain('Pay-out');
     expect(text()).toContain('Test booking');
     expect(text()).toContain('Acquirer mapping');
     expect(text()).toContain('Verified ');
@@ -148,10 +149,24 @@ describe('AcquirerMerchantComponent', () => {
     });
   });
 
-  it("shows each saved entry's webhook URL with a copy button", () => {
+  it('hides callback URLs for polling integrations', () => {
     create({ allowPayin: true, acquirers: [PRIMARY] });
+    call('openCredentials', row(0));
+    fixture.detectChanges();
+    expect(document.body.querySelector('.payin-webhook')).toBeNull();
+    call('cancelCredentials');
+  });
+
+  it('shows the callback URL with a copy button when supported', () => {
+    const entry = {
+      ...PRIMARY,
+      gatewayCode: INTEGRATIONS[1].code,
+      gatewayName: INTEGRATIONS[1].name,
+      webhookUrl: 'http://localhost:4000/webhooks/gateways/acquirer_two/mer_1',
+    };
+    create({ allowPayin: true, acquirers: [entry] });
     const url = fixture.nativeElement.querySelector('.payin-webhook__url') as HTMLElement | null;
-    expect(url?.textContent?.trim()).toBe(PRIMARY.webhookUrl);
+    expect(url?.textContent?.trim()).toBe(entry.webhookUrl);
     expect(fixture.nativeElement.querySelector('.payin-webhook pf-copy-button')).not.toBeNull();
 
     call('openCredentials', row(0));
@@ -159,7 +174,7 @@ describe('AcquirerMerchantComponent', () => {
     const inDialog = Array.from(document.body.querySelectorAll('.payin-webhook__url')).map((element) =>
       element.textContent?.trim(),
     );
-    expect(inDialog.filter((value) => value === PRIMARY.webhookUrl).length).toBeGreaterThanOrEqual(2);
+    expect(inDialog.filter((value) => value === entry.webhookUrl).length).toBeGreaterThanOrEqual(2);
     call('cancelCredentials');
   });
 

@@ -1,7 +1,7 @@
 <pf-card
   title="Webhooks"
   icon="webhook"
-  subtitle="Events PayFlow sends to this merchant's servers, signed with each endpoint's secret."
+  subtitle="Events PayFlow sends to this merchant's servers."
 >
   @if (!readOnly()) {
     <div card-actions class="webhook-actions">
@@ -85,11 +85,3 @@
     }
   </div>
 </pf-modal>
-
-<app-secret-reveal
-  [(open)]="secretOpen"
-  title="Webhook signing secret"
-  [rows]="secretRows()"
-  message="Copy it now and store it safely: it cannot be shown again. The merchant uses it to verify the X-PayFlow-Signature header."
-  (done)="onSecretDone()"
-></app-secret-reveal>

@@ -14,7 +14,6 @@ import { Subscription, finalize } from 'rxjs';
 import { MENU_PERMISSIONS, PAGE_PERMISSIONS } from '../../../app.permissions';
 import {
   PfButtonComponent,
-  PfCopyButtonComponent,
   PfNotificationBannerComponent,
   PfTableAction,
   PfTableActionEvent,
@@ -27,7 +26,6 @@ import {
   SelectOption,
   WebhookEndpoint,
   WebhookEndpointListQuery,
-  WebhookEndpointWithSecret,
 } from '../../../shared/models';
 import {
   ApiService,
@@ -37,27 +35,20 @@ import {
   UserService,
 } from '../../../shared/services';
 import { WEBHOOK_MESSAGES, WEBHOOK_PAGE_SIZE, WebhooksService } from '../../webhooks.service';
-import { WebhookFormComponent, WebhookSaved } from '../webhook-form/webhook-form.component';
-
-interface RevealedSecret {
-  endpointUrl: string;
-  secret: string;
-  rotated: boolean;
-}
+import { WebhookFormComponent } from '../webhook-form/webhook-form.component';
 
 /** Row actions that call the API and show a spinner while they run. */
-type WebhookRowAction = 'test' | 'toggle' | 'rotate' | 'delete';
+type WebhookRowAction = 'test' | 'toggle' | 'delete';
 
 /**
  * The 'Webhooks' tab: card 'Webhook List' with 'Add New', the endpoint table and its row
- * actions, the Add / Edit / View modal and the one-time signing secret banner.
+ * actions, the Add / Edit / View modal.
  */
 @Component({
   selector: 'app-webhook-list',
   standalone: true,
   imports: [
     PfButtonComponent,
-    PfCopyButtonComponent,
     PfNotificationBannerComponent,
     PfTableComponent,
     WebhookFormComponent,
@@ -102,7 +93,6 @@ export class WebhookListComponent implements OnInit {
 
   protected readonly formOpen = signal(false);
   protected readonly editing = signal<WebhookEndpoint | null>(null);
-  protected readonly revealedSecret = signal<RevealedSecret | null>(null);
 
   protected readonly columns = computed<PfTableColumn<WebhookEndpoint>[]>(() => {
     const merchants = this.userService.merchants();
@@ -129,13 +119,6 @@ export class WebhookListComponent implements OnInit {
         key: 'lastDeliveryAt',
         label: 'Last delivery',
         format: (row) => this.service.deliveryHealth(row),
-        hideOn: 'tablet',
-      },
-      {
-        key: 'secretLast4',
-        label: 'Secret',
-        format: (row) => this.service.secretLabel(row),
-        mono: true,
         hideOn: 'tablet',
       },
       {
@@ -181,14 +164,6 @@ export class WebhookListComponent implements OnInit {
       hidden: (row) => !this.canWrite() || row.status === 'ENABLED',
       disabled: (row) => this.busy()?.id === row.id,
       loading: (row) => this.isBusy(row, 'toggle'),
-    },
-    {
-      id: 'rotate',
-      label: 'Rotate secret',
-      icon: 'key',
-      hidden: () => !this.canWrite(),
-      disabled: (row) => this.busy()?.id === row.id,
-      loading: (row) => this.isBusy(row, 'rotate'),
     },
     {
       id: 'delete',
@@ -259,10 +234,7 @@ export class WebhookListComponent implements OnInit {
     this.formOpen.set(true);
   }
 
-  protected onSaved(endpoint: WebhookSaved): void {
-    if ('secret' in endpoint && endpoint.secret) {
-      this.showSecret(endpoint, false);
-    }
+  protected onSaved(): void {
     this.load();
   }
 
@@ -283,9 +255,6 @@ export class WebhookListComponent implements OnInit {
         break;
       case 'toggle':
         this.toggle(endpoint);
-        break;
-      case 'rotate':
-        void this.rotate(endpoint);
         break;
       case 'delete':
         void this.remove(endpoint);
@@ -326,32 +295,6 @@ export class WebhookListComponent implements OnInit {
       });
   }
 
-  private async rotate(endpoint: WebhookEndpoint): Promise<void> {
-    const confirmed = await this.dialog.confirm({
-      title: 'Rotate the signing secret?',
-      message:
-        'A new signing secret is generated and shown once. The current secret keeps signing deliveries for a short grace period, so update your receiver soon.',
-      confirmLabel: 'Rotate secret',
-      cancelLabel: 'Cancel',
-      tone: 'warning',
-      icon: 'key',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.busy.set({ id: endpoint.id, action: 'rotate' });
-    this.service
-      .rotateSecret(endpoint.id)
-      .pipe(finalize(() => this.busy.set(null)))
-      .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message);
-          this.showSecret(response.data, true);
-          this.load();
-        },
-      });
-  }
-
   private async remove(endpoint: WebhookEndpoint): Promise<void> {
     const confirmed = await this.dialog.confirm({
       title: 'Delete this webhook?',
@@ -372,9 +315,6 @@ export class WebhookListComponent implements OnInit {
       .subscribe({
         next: () => {
           this.toaster.success(WEBHOOK_MESSAGES.deleted);
-          if (this.revealedSecret()?.endpointUrl === endpoint.url) {
-            this.revealedSecret.set(null);
-          }
           // Step back when the last row of a page was deleted.
           if (this.endpoints().length === 1 && (this.query().page ?? 1) > 1) {
             this.query.update((query) => ({ ...query, page: (query.page ?? 2) - 1 }));
@@ -389,9 +329,5 @@ export class WebhookListComponent implements OnInit {
           });
         },
       });
-  }
-
-  private showSecret(endpoint: WebhookEndpointWithSecret, rotated: boolean): void {
-    this.revealedSecret.set({ endpointUrl: endpoint.url, secret: endpoint.secret, rotated });
   }
 }

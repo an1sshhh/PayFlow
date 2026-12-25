@@ -149,11 +149,8 @@ export interface MerchantAcquirer {
   /** Last time the acquirer accepted the credentials. */
   verifiedAt: string | null;
   updatedAt: string | null;
-  /**
-   * Where the acquirer must send this merchant's webhooks (entered in the acquirer's dashboard);
-   * verified with this entry's webhook secret. Built from the API's public base URL.
-   */
-  webhookUrl: string;
+  /** Callback address for integrations that accept inbound events. */
+  webhookUrl: string | null;
 }
 
 /** `GET` / `PUT /merchants/:id/acquirers`: entries sorted by priority. */

@@ -33,7 +33,7 @@ import {
   SelectOption,
 } from '../../shared/models/common.model';
 import { GatewayTransaction } from '../../shared/models/gateway.model';
-import { PendingSettlement } from '../../shared/models/settlement.model';
+import { PendingSettlement, Settlement } from '../../shared/models/settlement.model';
 import { SimpleAccessService } from '../../shared/services/simple-access.service';
 import { humanize, istTodayValue } from '../../shared/utils';
 import {
@@ -43,15 +43,13 @@ import {
   SettlementTab,
 } from '../../settlements/settlements.service';
 import { SettlementSearchComponent } from './components/settlement-search/settlement-search.component';
-import { SettlementViewComponent } from './components/settlement-view/settlement-view.component';
-import { ReportSettlementRow, SettlementViewTarget } from './report-settlements.models';
+import { ViewSettlementComponent } from '../../settlements/components/view-settlement/view-settlement.component';
 import { ReportSettlementsService } from './report-settlements.service';
 
 /**
  * Reports > Settlements: 'Unsettled Transactions' / 'Settled Transactions' tabs, the Date Range /
  * Acquirer / Settlement Currency filters, Reset, New Settlement ('Search Settlements' modal),
- * 'Settlements Data' with the record count, and Settlement Details (View, and Edit to record
- * how a settlement was paid out).
+ * 'Settlements Data' with the record count and Settlement Details.
  */
 @Component({
   selector: 'app-report-settlements',
@@ -66,7 +64,7 @@ import { ReportSettlementsService } from './report-settlements.service';
     PfTableComponent,
     PfTabsComponent,
     SettlementSearchComponent,
-    SettlementViewComponent,
+    ViewSettlementComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-settlements.component.html',
@@ -101,7 +99,7 @@ export class ReportSettlementsComponent implements OnInit {
   protected readonly loading = signal(false);
   protected readonly pendingRows = signal<PendingSettlement[]>([]);
   protected readonly transactionRows = signal<GatewayTransaction[]>([]);
-  protected readonly settledRows = signal<ReportSettlementRow[]>([]);
+  protected readonly settledRows = signal<Settlement[]>([]);
   protected readonly pagination = signal<Pagination | null>(null);
   private readonly page = signal(1);
   private readonly limit = signal(SETTLEMENT_PAGE_SIZE);
@@ -132,11 +130,10 @@ export class ReportSettlementsComponent implements OnInit {
   protected readonly searchBusy = signal(false);
   protected readonly searchPrefill = signal<NewSettlementPrefill | null>(null);
   protected readonly viewOpen = signal(false);
-  protected readonly viewTarget = signal<SettlementViewTarget | null>(null);
-  protected readonly viewBusy = signal(false);
+  protected readonly viewTarget = signal<Settlement | null>(null);
   protected readonly viewTitle = computed(() => {
     const target = this.viewTarget();
-    return target ? `Settlement details - ${target.acquirerName}` : 'Settlement details';
+    return target ? `Settlement details - ${this.acquirerName(target.gatewayCode)}` : 'Settlement details';
   });
 
   protected readonly pendingColumns: PfTableColumn<PendingSettlement>[] = [
@@ -186,7 +183,7 @@ export class ReportSettlementsComponent implements OnInit {
     { key: 'createdAt', label: 'Date', type: 'date', hideOn: 'mobile' },
   ];
 
-  protected readonly settledColumns: PfTableColumn<ReportSettlementRow>[] = [
+  protected readonly settledColumns: PfTableColumn<Settlement>[] = [
     { key: 'reference', label: 'Settlement ID', mono: true, subKey: 'id', subMono: true },
     { key: 'periodStart', label: 'From date', type: 'date', dateFormat: 'date', hideOn: 'tablet' },
     { key: 'periodEnd', label: 'To date', type: 'date', dateFormat: 'date', hideOn: 'tablet' },
@@ -199,15 +196,8 @@ export class ReportSettlementsComponent implements OnInit {
       hideOn: 'mobile',
     },
     { key: 'status', label: 'Status', type: 'badge', badgeDomain: 'settlement' },
-    { key: 'utrId', label: 'UTR ID', mono: true, emptyText: '-', hideOn: 'tablet' },
   ];
-  protected readonly settledActions: PfTableAction<ReportSettlementRow>[] = [
-    {
-      id: 'edit',
-      label: 'Edit',
-      icon: 'edit',
-      hidden: (row) => !this.canEdit() || !this.service.canEditSettlement(row),
-    },
+  protected readonly settledActions: PfTableAction<Settlement>[] = [
     { id: 'view', label: 'View', icon: 'eye' },
   ];
 
@@ -251,9 +241,8 @@ export class ReportSettlementsComponent implements OnInit {
     }
   }
 
-  protected onSettledAction(event: PfTableActionEvent<ReportSettlementRow>): void {
-    const action = event.action === 'edit' ? 'edit' : 'view';
-    this.viewTarget.set(this.service.viewTarget(event.row, action, this.acquirers()));
+  protected onSettledAction(event: PfTableActionEvent<Settlement>): void {
+    this.viewTarget.set(event.row);
     this.viewOpen.set(true);
   }
 
@@ -281,11 +270,6 @@ export class ReportSettlementsComponent implements OnInit {
 
   protected closeView(): void {
     this.viewOpen.set(false);
-  }
-
-  protected onSettlementUpdated(): void {
-    this.viewOpen.set(false);
-    this.load();
   }
 
   /** Closing a modal any way (Escape, backdrop, close button) reloads the list. */

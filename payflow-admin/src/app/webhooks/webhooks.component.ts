@@ -6,19 +6,16 @@ import { PfPageHeaderComponent, PfTab, PfTabsComponent } from '../shared/compone
 import { UserService } from '../shared/services';
 import { WebhookDeliveriesComponent } from './components/webhook-deliveries/webhook-deliveries.component';
 import { WebhookListComponent } from './components/webhook-list/webhook-list.component';
-import { WebhookSignatureHelpComponent } from './components/webhook-signature-help/webhook-signature-help.component';
 
-export type WebhooksTab = 'webhooks' | 'deliveries' | 'signatures';
+export type WebhooksTab = 'webhooks' | 'deliveries';
 
 const TAB_PATHS: Record<WebhooksTab, string[]> = {
   webhooks: ['/webhooks'],
   deliveries: ['/webhooks', 'deliveries'],
-  signatures: ['/webhooks', 'signatures'],
 };
 
 /**
- * Configurations > Webhook Configuration: the webhook list, the delivery log and the signature
- * guide. Each tab is a sub-route (webhooks.routes.ts).
+ * Configurations > Webhook Configuration: the webhook list, the delivery log. Each tab is a sub-route (webhooks.routes.ts).
  */
 @Component({
   selector: 'app-webhooks',
@@ -28,7 +25,6 @@ const TAB_PATHS: Record<WebhooksTab, string[]> = {
     PfTabsComponent,
     WebhookDeliveriesComponent,
     WebhookListComponent,
-    WebhookSignatureHelpComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './webhooks.component.html',
@@ -54,7 +50,6 @@ export class WebhooksComponent {
     ...(this.canViewDeliveries()
       ? [{ id: 'deliveries', label: 'Deliveries', icon: 'send' } satisfies PfTab]
       : []),
-    { id: 'signatures', label: 'Verify signatures', icon: 'shield' },
   ]);
 
   protected selectTab(tabId: string): void {

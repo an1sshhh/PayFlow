@@ -99,15 +99,12 @@ const config = {
 		retryBaseMs: int('WEBHOOK_RETRY_BASE_MS', 5000),
 		retryMaxMs: int('WEBHOOK_RETRY_MAX_MS', 3600000),
 		timeoutMs: int('WEBHOOK_TIMEOUT_MS', 5000),
-		signatureToleranceSec: int('WEBHOOK_SIGNATURE_TOLERANCE_SEC', 300),
 		maxEndpointsPerMerchant: 10,
-		secretRotationGraceMs: 24 * 60 * 60 * 1000,
 		// Accept http and loopback / private hosts as webhook targets (localhost receivers, dev sink).
 		allowInsecureTargets: bool('WEBHOOK_ALLOW_INSECURE_TARGETS', !isProd),
 	},
 
 	gateways: {
-		callbackSecret: str('GATEWAY_CALLBACK_SECRET', 'gwsec_dev_change_me_0123456789abcdef'),
 		timeoutMs: int('GATEWAY_TIMEOUT_MS', 3000),
 		healthCheckIntervalMs: int('HEALTH_CHECK_INTERVAL_MS', 15000),
 		circuit: {
@@ -128,12 +125,11 @@ const config = {
 	// The one real acquirer PayFlow ships: Razorpay, TEST mode only (docs/ACQUIRERS.md).
 	// Payments never use these keys: every merchant's payments go through that merchant's OWN
 	// Razorpay account (its acquirer entry). The optional platform keys here (never logged) serve
-	// the health probe, the legacy POST /webhooks/razorpay route, and `npm run seed`, which gives the
+	// the health probe and `npm run seed`, which gives the
 	// demo merchant its Razorpay entry from them. allowLive also guards merchants' keys.
 	razorpay: {
 		keyId: str('RAZORPAY_KEY_ID', ''),
 		keySecret: str('RAZORPAY_KEY_SECRET', ''),
-		webhookSecret: str('RAZORPAY_WEBHOOK_SECRET', ''),
 		mode: str('RAZORPAY_MODE', 'test').toLowerCase(),
 		// Live keys (rzp_live_...) or RAZORPAY_MODE=live are refused unless this is set explicitly.
 		allowLive: bool('RAZORPAY_ALLOW_LIVE', false),

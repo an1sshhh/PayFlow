@@ -9,7 +9,7 @@ import {
 import { SecretRevealRow } from '../../merchant.models';
 
 /**
- * One-time secret dialog: the values (MID, merchant secret, webhook signing secret) with copy
+ * One-time secret dialog: the values (MID, merchant secret) with copy
  * buttons and the "shown once" warning. The values live only in the parent while it is open.
  */
 @Component({

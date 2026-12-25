@@ -132,7 +132,7 @@ function checkoutMethodConfig(allowed) {
 
 /**
  * The method a Razorpay payment entity was paid with (`method`, `bank`, `wallet`, and `card` when
- * the entity carries it: GET /payments/:id?expand[]=card, webhook payloads).
+ * the entity carries it: GET /payments/:id?expand[]=card).
  * @param {object|null} entity Razorpay payment entity
  * @returns {import('../IGatewayClient').ReportedPaidMethod|null} null when the entity names no method
  */

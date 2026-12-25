@@ -17,16 +17,11 @@ import {
 } from '../shared/models/settlement.model';
 import { ApiRequestOptions, ApiService, GatewayOptionsService, toData } from '../shared/services';
 import { gatewayLabel, toApiRange } from '../shared/utils';
-import {
-  SettleSettlementRequest,
-  SettlementBankAccount,
-  SettlementPayoutType,
-} from './settlements.models';
 
 /** Rows per page of every settlement list (reference panel pages by 10). */
 export const SETTLEMENT_PAGE_SIZE = 10;
 
-/** What a settlement pays out: captured payments and processed refunds not settled yet. */
+/** Included in a settlement: captured payments and processed refunds not settled yet. */
 export const UNSETTLED_STATUSES: readonly GatewayTxnStatus[] = ['CAPTURED', 'PROCESSED'];
 
 export type SettlementTab = 'unsettled' | 'settled';
@@ -56,7 +51,7 @@ export interface SettlementTotals {
   transactionAmount: number;
   /** Gross minus the acquirer's fees. */
   settlementAmount: number;
-  /** What is paid out: gross - fees - refunds. */
+  /** Net settlement: gross - fees - refunds. */
   netAmount: number;
 }
 
@@ -120,55 +115,6 @@ export class SettlementsService {
       query,
       options,
     );
-  }
-
-  /** Planned: bank accounts a settlement of this acquirer can be paid into. */
-  bankAccounts(gatewayCode: string): Observable<SettlementBankAccount[]> {
-    return this.api
-      .post<unknown>(
-        'base/filter',
-        {
-          model: 'settlement_bank_account',
-          filters: { gatewayCode },
-          sortby: 'updatedAt',
-          page: 0,
-          pagesize: 100,
-          sortdirection: -1,
-          fields: ['name', 'acc_no'],
-        },
-        { skipErrorToast: true },
-      )
-      .pipe(map((response) => listOf(response.data).map(toBankAccount)));
-  }
-
-  /** Planned: records how a settlement was paid out ('Approve' of Edit Settlement). */
-  settle(settlementId: string, body: SettleSettlementRequest): Observable<ApiResponse<unknown>> {
-    return this.api.post<unknown>(
-      `base/settlement/${encodeURIComponent(settlementId)}/settle`,
-      body,
-      { skipErrorToast: true },
-    );
-  }
-
-  /** Approve body; null while a bank payout has no account. */
-  settleRequest(value: {
-    settlementType: string | number | boolean | null;
-    bankAccount: string | number | boolean | null;
-    note: string;
-  }): SettleSettlementRequest | null {
-    const type = typeof value.settlementType === 'string' ? value.settlementType : '';
-    if (type !== 'BANK' && type !== 'PAYOUT' && type !== 'MANUAL') {
-      return null;
-    }
-    const account = typeof value.bankAccount === 'string' ? value.bankAccount : '';
-    if (type === 'BANK' && !account) {
-      return null;
-    }
-    return {
-      settlement_type: type as SettlementPayoutType,
-      bankaccount: type === 'BANK' ? account : '',
-      note: value.note.trim(),
-    };
   }
 
   /** Acquirer picker (`GET /gateways/options`); an unreachable list leaves the picker empty. */
@@ -273,33 +219,4 @@ export class SettlementsService {
     const count = total ?? shown;
     return `${shown} of ${count} ${count === 1 ? 'record' : 'records'}`;
   }
-}
-
-// ── Narrowing helpers for planned endpoints (free-form JSON) ────────────────
-
-function asRecord(value: unknown): Record<string, unknown> | null {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function text(value: unknown): string {
-  return typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
-}
-
-function listOf(data: unknown): unknown[] {
-  if (Array.isArray(data)) {
-    return data;
-  }
-  const items = asRecord(data)?.['items'];
-  return Array.isArray(items) ? items : [];
-}
-
-function toBankAccount(entry: unknown): SettlementBankAccount {
-  const record = asRecord(entry) ?? {};
-  return {
-    id: text(record['_id']) || text(record['id']),
-    name: text(record['name']),
-    accountNumber: text(record['acc_no']) || text(record['accountNumber']),
-  };
 }

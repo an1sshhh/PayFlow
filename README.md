@@ -2,7 +2,7 @@
 
 A merchant integrates once with PayFlow. For every payment PayFlow decides which payment gateway
 processes it (smart routing), falls back to the next gateway when one fails, records every
-movement of money in a double-entry ledger, notifies the merchant through signed webhooks, and
+movement of money in a double-entry ledger, notifies the merchant through webhooks, and
 settles and reconciles with each gateway afterwards.
 
 PayFlow ships **one real acquirer: Razorpay, in TEST mode** (`razorpay`). Card / UPI entry happens
@@ -73,12 +73,12 @@ The module triplet is the same as in your backend:
   and never sees `req` / `res`.
 
 Mounts: `/api/v1` merchant server API (API key), `/core` panel API (JWT + role check),
-`/webhooks` inbound gateway callbacks (`/webhooks/razorpay/:merchantId`), `/checkout` hosted checkout pages
+`/webhooks` supported gateway callbacks and the development sink, `/checkout` hosted checkout pages
 (signed short-lived link), `/health` and `/docs`.
 
 Modules: `auth`, `user`, `merchant`, `apiKey`, `activityLog`, `gateway` (health monitor, circuit
 breaker, metrics, downtimes), `routing` (rules + engine + simulator), `payment` (state machine,
-gateway calls, fallback, async resolution), `refund`, `webhook` (endpoints, signed outbound
+gateway calls, fallback, async resolution), `refund`, `webhook` (endpoints, outbound
 deliveries, inbound callbacks), `ledger`, `settlement`, `reconciliation`, `dashboard`, `health`.
 
 ### Panel (`payflow-admin/`)
@@ -154,7 +154,7 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
    |
    v
  Mongo job queue (worker in the API process)
-   webhook.deliver  -> merchant endpoint, HMAC-signed, exponential retries
+   webhook.deliver  -> merchant endpoint, exponential retries
    payment.poll_status / payment.resolve_timeout / payment.auto_capture
    payment.reverse_late_charge / refund.poll_status / reconciliation.run
    gateway.health_check, payment.sweep_stuck, payment.sweep_authorized,
@@ -162,8 +162,7 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
 
  Customer browser -> GET /checkout/:id -> Razorpay Checkout -> POST /checkout/:id/complete
    (signature checked, payment read back from Razorpay) -> same transaction path
- Razorpay webhooks -> POST /webhooks/razorpay/:merchantId (X-Razorpay-Signature with that merchant's
-   webhook secret, X-Razorpay-Event-Id) -> same path
+ Razorpay status polls -> authenticated API reads -> same transaction path
 ```
 
 ---
@@ -242,7 +241,7 @@ npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchan
 - The seed builds 14 days of history through the real services and the **real Razorpay client**,
   whose HTTP layer is swapped for the in-memory Razorpay mock the tests use (no network, no keys
   needed): about 340 payments over every method, hosted-checkout completions, declines,
-  cancellations, Razorpay webhooks, a 45-minute Razorpay outage with a circuit-breaker trip,
+  cancellations, status polling, a 45-minute Razorpay outage with a circuit-breaker trip,
   manual captures, refunds, webhook deliveries with retries, daily settlements, a clean
   reconciliation report and one with two injected discrepancies. Everything on the Razorpay side
   is marked as demo data (receipts `demo_...`, `notes.demo = "true"`, ids containing `DEMO`,
@@ -280,27 +279,18 @@ These are development credentials only; the seed refuses to run with `NODE_ENV=p
 Razorpay account; nothing uses keys from `.env` for a payment. Never commit, paste or log keys.
 
 1. In the Razorpay Dashboard switch to **Test Mode** and generate API keys.
-2. In the panel open the merchant (Merchants > edit > ACQUIRERS > PAY-IN), add or edit its
-   Razorpay entry and enter the Key ID (`rzp_test_...`), Key Secret and a Webhook Secret, then
+2. As Super Admin, open Acquirer configuration > Credential fields. Add the required public
+   `keyId` and secret `keySecret` fields and save. Open the merchant (Merchants > edit > ACQUIRERS > PAY-IN),
+   add or edit its Razorpay entry and enter the Key ID (`rzp_test_...`) and Key Secret, then
    Save. PayFlow checks the keys with one authenticated read at Razorpay before it stores them
    (encrypted); live keys (`rzp_live_...`) are refused unless `RAZORPAY_ALLOW_LIVE=true` and
    `RAZORPAY_MODE=test` stays as it is.
-3. Optional, for webhooks (Dashboard > Webhooks, Test Mode): the URL is the entry's **Webhook URL**
-   shown on the PAY-IN row (copy button) - `<PUBLIC_BASE_URL>/webhooks/razorpay/<merchantId>` -
-   with the same webhook secret, events `payment.authorized`, `payment.captured`,
-   `payment.failed`, `order.paid`, `refund.processed`, `refund.failed`. Razorpay must be able to
-   reach the URL (use a tunnel in development). Without webhooks a checkout payment still
-   completes: the page's completion reads the payment back from Razorpay, and pending refunds are
-   polled.
-4. `PUBLIC_BASE_URL` = the address the customer's browser (and Razorpay) reaches the API on
-   (default `APP_URL`, `http://localhost:4000`); checkout links and webhook URLs are built from it.
-5. `GET http://localhost:4000/health` shows `checks.gateways.razorpay.status: "merchant credentials"`
+3. `PUBLIC_BASE_URL` = the address the customer's browser reaches the API on
+   (default `APP_URL`, `http://localhost:4000`); checkout links are built from it.
+4. `GET http://localhost:4000/health` shows `checks.gateways.razorpay.status: "merchant credentials"`
    and `mode: "test"`.
 
-`.env` keys are optional: with `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` (and
-`RAZORPAY_WEBHOOK_SECRET`) set, `npm run seed` stores them as the demo merchant's Razorpay entry
-(otherwise the built-in mock's throwaway keys), the gateway health probe uses them, and the
-platform webhook URL `POST /webhooks/razorpay` exists (it answers 404 otherwise).
+Optional `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env` supply the demo seed and health probe.
 
 **Run a real test-mode payment through the hosted checkout:**
 
@@ -356,7 +346,7 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
   Checkout's signature, reads the payment back from Razorpay, moves it to `AUTHORIZED` and, for
   `captureMode: "auto"`, captures it (`POST /payments/:id/capture` at Razorpay) - then redirects
   to `returnUrl` (optional field of the request, `?payflow_payment_id=...&status=...`) or to
-  PayFlow's result page. Razorpay's webhooks reach the same state; whichever comes second is a no-op.
+  PayFlow's result page. The status job also checks pending orders when the browser closes early.
 - Send the same request again with the same `Idempotency-Key`: you get the same payment back
   with the header `Idempotent-Replayed: true`, and nothing is charged twice.
 - `Authorization: Bearer pf_sk_...` works instead of `X-API-Key`.
@@ -399,43 +389,10 @@ decision for any amount / method without creating a payment.
 
 ---
 
-## 8. Webhooks and signature verification
+## 8. Merchant webhooks
 
-Add an endpoint in **Webhooks** (or `POST /core/webhooks/endpoints`); the signing secret
-(`whsec_...`) is shown once. Every delivery is a `POST` with:
-
-```
-X-PayFlow-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256(secret, "<t>.<raw body>")>
-X-PayFlow-Event-Id, X-PayFlow-Event-Type, X-PayFlow-Delivery-Id, X-PayFlow-Attempt
-```
-
-To verify: take the **raw** body bytes, compute `HMAC-SHA256(secret, t + "." + rawBody)` as hex,
-compare it in constant time with each `v1=` value (there are two while a secret is being
-rotated), and reject timestamps more than 300 seconds old. In Node:
-
-```js
-const crypto = require('crypto');
-
-function verifyPayFlowSignature(secret, rawBody, header, toleranceSec = 300) {
-	let t = 0;
-	const signatures = [];
-	for (const item of String(header).split(',')) {
-		const [key, value] = item.split('=');
-		if (key === 't') t = Number(value);
-		if (key === 'v1') signatures.push(value);
-	}
-	if (!t || Math.abs(Date.now() / 1000 - t) > toleranceSec) return false;
-	const expected = crypto.createHmac('sha256', secret).update(`${t}.${rawBody}`).digest('hex');
-	return signatures.some(
-		(sig) => sig.length === expected.length && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))
-	);
-}
-```
-
-The API's own helper is `verifySignature` in `payflow-server/src/modules/webhook/signature.js`, and
-the panel's **Webhooks > Signatures** page explains the same steps. Answer `2xx` to acknowledge;
-anything else (or a timeout) is retried with exponential backoff up to `WEBHOOK_MAX_ATTEMPTS`,
-and every delivery can be replayed from the panel.
+Add an endpoint in **Webhooks** or use `POST /core/webhooks/endpoints`. PayFlow sends unsigned JSON events. Check the payment or refund through the authenticated API before acting on a notification. Use `X-PayFlow-Event-Id` to deduplicate retries and replays. Respond with a 2xx status to acknowledge delivery. PayFlow retries failures with exponential backoff up to `WEBHOOK_MAX_ATTEMPTS`.
+You can replay deliveries from the panel.
 
 ---
 
@@ -480,17 +437,15 @@ and every delivery can be replayed from the panel.
   (`WEBHOOK_ALLOW_INSECURE_TARGETS`); production requires public `https` URLs.
 - **Seed and port 4000:** `npm run seed -- --reset` needs the API stopped.
 - **Not yet proven against real Razorpay.** No real test-mode payment has been run yet: no keys
-  were configured during development, so the client, checkout page and webhooks were verified only
+  were configured during development, so the client and checkout page were verified only
   against the in-memory Razorpay mock (`tests/fixtures/razorpayMock`). Run the walkthrough in
   section 5 once your test keys are in `.env`; the Razorpay behaviours not marked "confirmed" in
-  `docs/ACQUIRERS.md` section 9 should be checked then. Webhooks need a public URL (tunnel) in
-  development.
+  `docs/ACQUIRERS.md` section 9 should be checked then.
 - **Pending refunds wait for Razorpay.** PayFlow never fails a refund Razorpay still holds as
   pending: it stays `PENDING` (amount reserved) while the poll job checks it - every few seconds at
-  first, then backing off to hourly for about 7 days - and Razorpay's `refund.processed` /
-  `refund.failed` webhook still finishes it after that. A refund that never resolves needs a
+  first, then backing off to hourly for about 7 days. The recurring sweep continues to check unresolved refunds. A refund that never resolves needs a
   manual look.
-- **Late charges:** a charge Razorpay captured after PayFlow failed / cancelled the payment is
+- **Late charges:** the status job checks closed Razorpay orders every five minutes for up to 24 hours. A late capture is
   refunded in full; the fee Razorpay keeps on it is booked as a platform expense
   (`platform_expense:<currency>`, settlement `absorbedFeeAmount`).
 - **Panel:** there is no end-to-end browser test suite in the repository (Vitest unit tests and the

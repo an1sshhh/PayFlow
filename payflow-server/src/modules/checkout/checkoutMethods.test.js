@@ -18,8 +18,11 @@ const Payment = require('../../database/models/payment.js');
 const PaymentEvent = require('../../database/models/paymentEvent.js');
 const WebhookDelivery = require('../../database/models/webhookDelivery.js');
 const WebhookEndpoint = require('../../database/models/webhookEndpoint.js');
+const { systemContext } = require('../../shared/utils/context.js');
 const { Roles } = require('../../types/roles.js');
+const { pollPendingPayment, checkLateCharge } = require('../payment/asyncResolution.js');
 const { checkoutMethodConfig, paidMethodFromPayment } = require('../payment/gateways/razorpay/methods.js');
+const { applyGatewayEvent } = require('../payment/service.js');
 const statusResolution = require('../payment/statusResolution.js');
 
 /**
@@ -179,8 +182,6 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 				merchantId: team.merchant._id,
 				url: 'https://merchant.example.com/payflow',
 				events: ['*'],
-				secret: 'whsec_test_secret_for_payloads_only',
-				secretLast4: 'only',
 			});
 			const { payment, token } = await createPayment();
 			const { checkout } = mock.customerPays(payment.gatewayRef, { card: { network: 'MasterCard', type: 'debit' } });
@@ -242,19 +243,17 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 			});
 		});
 
-		it('webhook: a bank outside the allowed ones is a mismatch, recorded once across redeliveries', async () => {
+		it('polling: a bank outside the allowed ones is a mismatch, recorded once across repeated reads', async () => {
 			await setServices({ banks: [{ code: 'HDFC', selected: false, acquirerCode: '', description: '' }] });
 			const { payment } = await createPayment({ method: 'netbanking' });
-			const { payment: entity } = mock.customerPays(payment.gatewayRef, {
+			mock.customerPays(payment.gatewayRef, {
 				method: 'netbanking',
 				bank: 'HDFC',
 				outcome: 'captured',
 			});
-			const path = `/webhooks/razorpay/${team.merchant._id}`;
-			const hook = mock.webhook('payment.captured', { payment: entity });
-			expect((await api().post(path).set(hook.headers).send(hook.rawBody)).status).toBe(200);
-			const again = mock.webhook('order.paid', { payment: entity });
-			expect((await api().post(path).set(again.headers).send(again.rawBody)).status).toBe(200);
+			const ctx = systemContext('test', 'test');
+			await pollPendingPayment(payment.id, ctx);
+			await pollPendingPayment(payment.id, ctx);
 
 			const stored = await Payment.findById(payment.id).lean();
 			expect(stored.status).toBe('CAPTURED');
@@ -285,12 +284,17 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 	});
 
 	describe('the paid method: only from the attempt that paid', () => {
-		const webhookPath = () => `/webhooks/razorpay/${team.merchant._id}`;
-		const postWebhook = async (type, entity) => {
-			const hook = mock.webhook(type, { payment: entity });
-			const res = await api().post(webhookPath()).set(hook.headers).send(hook.rawBody);
-			expect(res.status).toBe(200);
-		};
+		const report = (type, entity) =>
+			applyGatewayEvent(
+				{
+					type,
+					gatewayCode: 'razorpay',
+					gatewayRef: entity.order_id,
+					amount: entity.amount,
+					paidMethod: paidMethodFromPayment(entity),
+				},
+				systemContext('test', 'test')
+			);
 		const mismatchActivity = () => ActivityLog.countDocuments({ action: 'payment.paid_method_mismatch' });
 
 		afterEach(() => jest.restoreAllMocks());
@@ -307,7 +311,7 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 			const paid = (await Payment.findById(payment.id).lean()).paidMethod;
 			expect(paid).toMatchObject({ method: 'card', cardNetwork: 'VISA', cardType: 'CREDIT' });
 
-			await postWebhook('payment.failed', failedAttempt);
+			await report('payment.failed', failedAttempt);
 			const stored = await Payment.findById(payment.id).lean();
 			expect(stored.status).toBe('CAPTURED');
 			expect(stored.paidMethod).toEqual(paid);
@@ -317,23 +321,23 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 
 		it('a failed payment stores no paid method and no mismatch; a late charge on it neither', async () => {
 			const { payment } = await createPayment();
-			const { payment: failedAttempt } = mock.customerPays(payment.gatewayRef, {
+			mock.customerPays(payment.gatewayRef, {
 				method: 'netbanking',
 				bank: 'HDFC',
 				outcome: 'failed',
 			});
-			await postWebhook('payment.failed', failedAttempt);
+			await pollPendingPayment(payment.id, systemContext('test', 'test'));
 			let stored = await Payment.findById(payment.id).lean();
 			expect(stored.status).toBe('FAILED');
 			expect(stored.paidMethod).toBeNull();
 
 			// A charge that lands after the payment failed is reversed, never recorded as paid.
-			const { payment: lateCharge } = mock.customerPays(payment.gatewayRef, {
+			mock.customerPays(payment.gatewayRef, {
 				method: 'wallet',
 				wallet: 'phonepe',
 				outcome: 'captured',
 			});
-			await postWebhook('payment.captured', lateCharge);
+			await checkLateCharge(payment.id, systemContext('test', 'test'));
 			stored = await Payment.findById(payment.id).lean();
 			expect(stored.status).toBe('FAILED');
 			expect(stored.paidMethod).toBeNull();
@@ -353,10 +357,10 @@ describe('hosted checkout methods and the paid method (Razorpay)', () => {
 				bank: 'HDFC',
 				outcome: 'failed',
 			});
-			await postWebhook('payment.failed', failedAttempt);
+			await report('payment.failed', failedAttempt);
 			expect((await Payment.findById(payment.id).lean()).paidMethod).toBeNull();
 
-			await postWebhook('payment.captured', { ...entity, status: 'captured', captured: true });
+			await report('payment.captured', { ...entity, status: 'captured', captured: true });
 			const stored = await Payment.findById(payment.id).lean();
 			expect(stored.status).toBe('CAPTURED');
 			expect(stored.paidMethod).toMatchObject({ method: 'card', cardNetwork: 'VISA' });

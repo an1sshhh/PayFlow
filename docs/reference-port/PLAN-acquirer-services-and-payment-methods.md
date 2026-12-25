@@ -74,7 +74,7 @@ hosted payment page, and PayFlow's API and panel today.
      the outcome is kept and an event is logged.
 6. **BINs:** data only (mapping CRUD, CSV upload, and the BIN list). No BIN-based routing,
    because PayFlow never sees the card number: card entry happens inside the acquirer's checkout.
-7. **Not ported:** pay-out services (NEFT, IMPS, RTGS), the INDIA-only checkbox gate, and several
+7. **Not ported:** the INDIA-only checkbox gate, and several
    acquirer setups per integration.
 
 ## Decisions (user, 2026-12-18)

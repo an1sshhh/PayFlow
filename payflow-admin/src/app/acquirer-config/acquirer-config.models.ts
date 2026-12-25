@@ -1,7 +1,7 @@
 import { GatewayIntegration, GatewayStatusMapping, StatusCodeOption } from '../shared/models';
 
 /**
- * Reference-panel acquirer settings that PayFlow's gateway model does not carry yet: pay type,
+ * Reference-panel acquirer settings that PayFlow's gateway model does not carry yet:
  * integration type and base currency, downtime count, and (for a new acquirer) its services and
  * status mapping. PayFlow's own fields (name, status, priority, services,
  * currencies, fees, limits) stay on `PATCH gateways/:code`; these ride on the planned endpoints
@@ -15,8 +15,7 @@ import { GatewayIntegration, GatewayStatusMapping, StatusCodeOption } from '../s
  *
  *   GET  acquirer/acquirer/byid/:id   saved settings of one acquirer (id = gateway id)
  *   GET  acquirer/acquirer/byid       defaults for a new acquirer ({ config: services, ... })
- *   POST base/filter                  { model: 'acquirer', fields: ['code', 'type', 'pay_type', 'status'] } (list)
- *   GET  base/acqinfo                 integration types: { payin: { key: item }, payout: { ... } }
+ *   POST base/filter                  { model: 'acquirer', fields: ['code', 'type', 'status'] } (list)
  *   POST base/list                    { model: 'currencies', fields: ['code', 'name'] } (Base Currency)
  *   POST base/create                  { model: 'acquirer', data: AcquirerProfile }
  *
@@ -31,8 +30,6 @@ import { GatewayIntegration, GatewayStatusMapping, StatusCodeOption } from '../s
  * basis points.
  */
 
-export type AcquirerPayType = 'pay_in' | 'pay_out';
-
 /**
  * Status of an acquirer as the reference panel stores it: Active (true), Suspended (false) or
  * InActive (null). Only Active routes payments (PayFlow `enabled`).
@@ -40,8 +37,7 @@ export type AcquirerPayType = 'pay_in' | 'pay_out';
 export type AcquirerProfileStatus = 'active' | 'inactive' | 'suspended';
 
 /**
- * Service keys of the reference model. PayFlow `card` maps to credit and debit cards; PayFlow
- * has no pay-out services (NEFT, IMPS, RTGS).
+ * Service keys of the reference model. PayFlow `card` maps to credit and debit cards.
  */
 export type AcquirerServiceKey = 'creditcards' | 'debitcards' | 'upis' | 'wallets' | 'banks';
 
@@ -83,7 +79,7 @@ export interface AcquirerProfile {
   _id?: string;
   code: string;
   name: string;
-  /** Integration type key (from `base/acqinfo`). */
+  /** Checkout flow for the acquirer. */
   type: string;
   basecurrency: string;
   allowedcurrency: string[];
@@ -96,34 +92,16 @@ export interface AcquirerProfile {
   status_mapping?: AcquirerStatusMapping[];
   /** true = Active, false = Suspended, null = Inactive. */
   status: boolean | null;
-  pay_type: AcquirerPayType;
 }
 
 /** `GET acquirer/acquirer/byid` without a saved record: the default services of a new acquirer. */
 export interface AcquirerProfileDefaults {
   config: AcquirerServices;
   status?: boolean | null;
-  pay_type?: AcquirerPayType;
   status_mapping?: AcquirerStatusMapping[];
 }
 
 export type AcquirerProfileResponse = Partial<AcquirerProfile> | AcquirerProfileDefaults;
-
-/** One integration type of `base/acqinfo`. */
-export interface AcquirerIntegrationItem {
-  title?: string;
-}
-
-export interface AcquirerIntegrationInfo {
-  payin: Record<string, AcquirerIntegrationItem>;
-  payout: Record<string, AcquirerIntegrationItem>;
-}
-
-/** An integration type as the Basic Information select lists it. */
-export interface AcquirerIntegrationOption {
-  key: string;
-  title: string;
-}
 
 export interface AcquirerListBody {
   model: 'currencies';
@@ -139,7 +117,6 @@ export interface AcquirerCurrency {
 /** What the list reads per acquirer code from `base/filter` (model `acquirer`). */
 export interface AcquirerListExtras {
   type?: string;
-  payType?: AcquirerPayType;
   /** true = Active, false = Suspended, null = InActive. */
   status?: boolean | null;
 }
@@ -165,8 +142,6 @@ export interface AcquirerSaveBody {
 export interface AcquirerProfileBundle {
   /** Saved settings (edit) or defaults (create); null when the API did not answer. */
   profile: AcquirerProfileResponse | null;
-  payin: AcquirerIntegrationOption[];
-  payout: AcquirerIntegrationOption[];
   /** Base Currency options; empty while the API lists none (the static list is used). */
   currencies: AcquirerCurrency[];
   /** True when one of the planned endpoints is not served yet. */

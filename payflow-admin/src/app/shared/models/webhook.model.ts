@@ -52,8 +52,6 @@ export interface WebhookEndpoint {
   /** Event types, or `['*']` for all. */
   events: string[];
   status: WebhookEndpointStatus;
-  secretLast4: string;
-  previousSecretExpiresAt: string | null;
   lastDeliveryAt: string | null;
   lastSuccessAt: string | null;
   lastFailureAt: string | null;
@@ -61,11 +59,6 @@ export interface WebhookEndpoint {
   createdBy: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-/** Create and rotate-secret responses: the only time the signing secret is returned. */
-export interface WebhookEndpointWithSecret extends WebhookEndpoint {
-  secret: string;
 }
 
 export interface CreateWebhookEndpointRequest {

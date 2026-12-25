@@ -17,7 +17,6 @@ process.env.SIMULATOR_ALLOW_HINTS = 'true';
 process.env.WEBHOOK_RETRY_BASE_MS = '50';
 process.env.WEBHOOK_TIMEOUT_MS = '1000';
 process.env.PAYMENT_PENDING_POLL_MS = '50';
-process.env.GATEWAY_CALLBACK_SECRET = 'gwsec_test_0123456789abcdef0123456789';
 // Master key of the encrypted merchant gateway credentials (32 bytes, base64). Fixed and public:
 // it only ever encrypts throwaway test credentials.
 process.env.GATEWAY_CREDENTIALS_KEY = 'cGF5Zmxvdy10ZXN0LWdhdGV3YXktY3JlZHMta2V5MDE=';
@@ -28,7 +27,6 @@ process.env.GATEWAY_CREDENTIALS_KEY = 'cGF5Zmxvdy10ZXN0LWdhdGV3YXktY3JlZHMta2V5M
 // (tests/fixtures/razorpayMock) with throwaway test credentials.
 process.env.RAZORPAY_KEY_ID = '';
 process.env.RAZORPAY_KEY_SECRET = '';
-process.env.RAZORPAY_WEBHOOK_SECRET = '';
 process.env.RAZORPAY_MODE = 'test';
 process.env.RAZORPAY_ALLOW_LIVE = 'false';
 // Merchants of the factories hold the mock's Razorpay account. A Razorpay call made without

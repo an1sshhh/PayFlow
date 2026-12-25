@@ -27,7 +27,6 @@ import {
   GatewayServicesResponse,
   PAYMENT_METHODS,
   ReplaceGatewayStatusMappingRequest,
-  SelectOption,
   StatusCodeOption,
   UpdateGatewayServicesRequest,
 } from '../../../shared/models';
@@ -40,7 +39,6 @@ import {
 } from '../../../shared/utils';
 import {
   AcquirerCurrency,
-  AcquirerIntegrationOption,
   AcquirerModalMode,
   AcquirerProfileResponse,
   AcquirerStatusMapping,
@@ -67,7 +65,7 @@ const STATUS_MAPPING_ERROR =
   'Status Code Mapping validation failed: Status Code and Acquirer Code are mandatory, and each Acquirer Code must be unique';
 
 const PENDING_EDIT_MESSAGE =
-  'Pay type, integration type, base currency and downtime count are ready, but the PayFlow API does not serve them yet. Basic information, services, services mapping, MOP settings, TDR fees, amount limits and the status code mapping still save.';
+  'You can save services, fees, amount limits and status mappings. Integration type, base currency and downtime count require API support.';
 
 const SERVICES_LOAD_ERROR = 'Failed to load the services of this acquirer.';
 const PENDING_CREATE_MESSAGE =
@@ -144,8 +142,7 @@ export class EditAcquirerComponent implements OnInit {
   /** True once every planned endpoint answered, so the profile may be saved. */
   private readonly profileReady = signal(false);
   private loadedProfile: AcquirerProfileResponse | null = null;
-  private readonly payinTypes = signal<AcquirerIntegrationOption[]>([]);
-  private readonly payoutTypes = signal<AcquirerIntegrationOption[]>([]);
+
   private readonly currencies = signal<AcquirerCurrency[]>([]);
 
   // ── Status Coding Mapping (served) ──────────────────────────────────────
@@ -198,18 +195,8 @@ export class EditAcquirerComponent implements OnInit {
     { initialValue: this.profile.getRawValue() },
   );
 
-  protected readonly payType = computed(() => this.profileValue().payType);
   protected readonly selectedServices = computed(() =>
     this.service.selectedServices(this.value().services),
-  );
-  protected readonly serviceLabels = computed(() =>
-    this.service.selectedServiceLabels(this.value().services, this.payType()),
-  );
-  protected readonly integrationOptions = computed<SelectOption<string>[]>(() =>
-    this.service.integrationSelectOptions(
-      this.payType() === 'pay_out' ? this.payoutTypes() : this.payinTypes(),
-      this.payType(),
-    ),
   );
   protected readonly statusCodeOptions = computed(() =>
     this.service.statusCodeSelectOptions(
@@ -222,23 +209,13 @@ export class EditAcquirerComponent implements OnInit {
     this.service.currencySelectOptions(this.currencies()),
   );
 
-  /**
-   * Reference panel rule: Save stays disabled until the acquirer has a code, a name and at
-   * least one service of its pay type.
-   */
+  /** New acquirers also need a code and integration type. */
   protected readonly canSave = computed(
     () =>
       this.value().name.trim().length > 0 &&
-      this.serviceLabels().length > 0 &&
-      (!this.isCreate() || this.profileValue().code.trim().length > 0) &&
-      (!this.typeRequired() || !!this.profileValue().integrationType),
-  );
-
-  /** Reference rule: the integration type is required once the API lists integration types. */
-  private readonly typeRequired = computed(
-    () =>
-      this.profileReady() &&
-      (this.payType() === 'pay_out' ? this.payoutTypes() : this.payinTypes()).length > 0,
+      this.selectedServices().length > 0 &&
+      (!this.isCreate() ||
+        (this.profileValue().code.trim().length > 0 && !!this.profileValue().integrationType)),
   );
 
   ngOnInit(): void {
@@ -250,9 +227,6 @@ export class EditAcquirerComponent implements OnInit {
           syncFeeControls(this.form, method, services[method] === true);
         }
       });
-    this.profile.controls.payType.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((payType) => this.onPayTypeChange(payType));
     this.profile.controls.integrationType.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((type) => this.onIntegrationChange(type));
@@ -291,8 +265,6 @@ export class EditAcquirerComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((bundle) => {
-        this.payinTypes.set(bundle.payin);
-        this.payoutTypes.set(bundle.payout);
         this.currencies.set(bundle.currencies);
         this.profilePending.set(bundle.pending);
         this.profileReady.set(!bundle.pending && bundle.error === null);
@@ -359,7 +331,7 @@ export class EditAcquirerComponent implements OnInit {
     if (!this.canWrite() || this.saving()) {
       return;
     }
-    if (!this.payflowFormValid()) {
+    if (!this.form.valid && !this.form.disabled) {
       revealErrors(this.form);
       this.showFirstError();
       this.toaster.warning('Please fill all required fields and select at least one service.');
@@ -665,17 +637,6 @@ export class EditAcquirerComponent implements OnInit {
       });
   }
 
-  /** The PayFlow form; a Pay-Out acquirer may have payout services only. */
-  private payflowFormValid(): boolean {
-    if (this.payType() !== 'pay_out') {
-      return this.form.valid || this.form.disabled;
-    }
-    const controlsValid = Object.values(this.form.controls).every(
-      (control) => control.valid || control.disabled,
-    );
-    return controlsValid && !this.form.hasError('limits');
-  }
-
   private fill(gateway: Gateway): void {
     const value = this.service.toForm(gateway);
     if (this.isCreate()) {
@@ -702,7 +663,6 @@ export class EditAcquirerComponent implements OnInit {
     if (!this.isCreate()) {
       // An existing acquirer keeps its code; PayFlow acquirers take payments in.
       this.profile.controls.code.disable({ emitEvent: false });
-      this.profile.controls.payType.disable({ emitEvent: false });
     }
     if (!this.canWrite()) {
       this.profile.disable({ emitEvent: false });
@@ -712,20 +672,6 @@ export class EditAcquirerComponent implements OnInit {
     }
     this.syncServiceRowState();
     this.profile.markAsPristine();
-  }
-
-  /** Reference rule: a new pay type resets the integration type, the status mapping and the services it cannot offer. */
-  private onPayTypeChange(payType: string): void {
-    if (this.filling) {
-      return;
-    }
-    this.filling = true;
-    this.profile.controls.integrationType.setValue(null);
-    this.profile.controls.statusMapping.clear();
-    if (payType === 'pay_out') {
-      this.form.controls.services.patchValue({ card: false, wallet: false });
-    }
-    this.filling = false;
   }
 
   /**

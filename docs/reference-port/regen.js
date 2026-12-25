@@ -3,7 +3,7 @@ const path = require('path');
 const { menu: full } = require('./manifest');
 const ROOT = path.resolve(__dirname, '../../payflow-admin/src/app');
 const API = path.resolve(__dirname, '../../payflow-server/src/types/permissions.js');
-const DROP = new Set(['payoutDashboard','reportTransactions','reportPayoutTransactions','reconTransactionReport','reconTxnAuditLogs','reconTxnCompare','saleRateReport','buyRateReport','reportScheduler','subscriptions','sftpSchedulerLogs','sftpSchedulerReport','orderTransactionReport','paymentTransactionReport','funnelReport','reportsServerView','reportsServerSchedule','reportsServerMisReports','reportsServerConfig','loadMoney','payoutCustomer','merchantLedger','selfLedger','ipWhitelisting','payoutTransactions','bulkPayout','cardVaults','merchantCardToken','cardToken','ga4Pages','webAnalytics','merchantAcquirerCopy','riskScoreSettings','blocklists','misConfig','mcpConfig','offers','exchangeRates','reseller','whitelabel','tickets']);
+const DROP = new Set(['reportTransactions','reconTransactionReport','reconTxnAuditLogs','reconTxnCompare','saleRateReport','buyRateReport','reportScheduler','subscriptions','sftpSchedulerLogs','sftpSchedulerReport','orderTransactionReport','paymentTransactionReport','funnelReport','reportsServerView','reportsServerSchedule','reportsServerMisReports','reportsServerConfig','cardVaults','merchantCardToken','cardToken','ga4Pages','webAnalytics','merchantAcquirerCopy','riskScoreSettings','blocklists','misConfig','mcpConfig','offers','exchangeRates','reseller','whitelabel','tickets']);
 // Access names whose feature was dropped (merchant TDR tab, 2026-12-19).
 const DROP_ACCESS = new Set(['TDR Changes']);
 const menu = full
@@ -30,7 +30,7 @@ for (const p of menu) {
   side += `    ],\n  },\n`;
 }
 side += '];\n';
-side = side.replace("names), plus the PayFlow-only pages", "names; Reports / Reports Server / Payouts, card tokenization and analytics pages left out), plus the PayFlow-only pages");
+side = side.replace("names), plus the PayFlow-only pages", "names; Reports / Reports Server, card tokenization and analytics pages left out), plus the PayFlow-only pages");
 fs.writeFileSync(path.join(ROOT, 'layouts/sidebar/side-access.config.ts'), side);
 
 // permissions

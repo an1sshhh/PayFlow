@@ -8,13 +8,12 @@ const { useTestDb, clearTestDb, restoreGateways } = require('../../../../../test
 const GatewayTransaction = require('../../../../database/models/gatewayTransaction.js');
 const AppLogger = require('../../../../shared/loggers/AppLogger.js');
 const { newId } = require('../../../../shared/utils/ids.js');
-const { GatewayCallbackTypes } = require('../../../../types/webhookTypes.js');
 const { callGateway } = require('../../gatewayCall.js');
 const { GatewayFactory } = require('../GatewayFactory.js');
 const IGatewayClient = require('../IGatewayClient.js');
 
 /**
- * Unit tests of the Razorpay client: every mapping, both signatures, error classification,
+ * Unit tests of the Razorpay client: every mapping, checkout signature, error classification,
  * retries / timeouts, and each operation against the in-memory Razorpay mock (no network).
  */
 
@@ -53,27 +52,15 @@ describe('razorpay settings', () => {
 			status: 'configured',
 			mode: 'test',
 			reason: null,
-			webhookSecretSet: true,
 		});
 		expect(JSON.stringify(shown)).not.toContain(MOCK_CREDENTIALS.keySecret);
 		expect(JSON.stringify(shown)).not.toContain(MOCK_CREDENTIALS.keyId);
 	});
 
-	it('declares its credential fields: a public key id and two secrets (IGatewayClient default: none)', () => {
-		expect(IGatewayClient.credentialFields).toEqual([]);
-		const fields = RazorpayClient.credentialFields;
-		expect(fields.map(({ key, label, secret, required }) => ({ key, label, secret, required }))).toEqual([
-			{ key: 'keyId', label: 'Key ID', secret: false, required: true },
-			{ key: 'keySecret', label: 'Key secret', secret: true, required: true },
-			{ key: 'webhookSecret', label: 'Webhook secret', secret: true, required: true },
-		]);
-		const keyIdPattern = new RegExp(fields[0].pattern);
-		expect(fields[0].pattern).toBe('^rzp_(test|live)_[A-Za-z0-9]+$');
-		expect(keyIdPattern.test('rzp_test_Abc123')).toBe(true);
-		expect(keyIdPattern.test('rzp_live_Abc123')).toBe(true);
-		expect(keyIdPattern.test('pk_test_Abc123')).toBe(false);
-		expect(Object.isFrozen(fields)).toBe(true);
-		expect(JSON.parse(JSON.stringify(fields))).toEqual(fields);
+	it('declares its credential fields: a public key id and one secret (IGatewayClient default: none)', () => {
+		expect(new RazorpayClient().usesMerchantCredentials).toBe(true);
+		expect(RazorpayClient.checkCredentialFields([{ key: 'keyId', secret: false }])).toBeNull();
+		expect(RazorpayClient.checkCredentialFields([{ key: 'keySecret', secret: false }])).toBeTruthy();
 	});
 
 	it('refuses live keys and live mode unless explicitly allowed', () => {
@@ -93,7 +80,6 @@ describe('razorpay settings', () => {
 		const result = await client.authorize('req_test', authorizeRequest());
 		expect(result).toMatchObject({ outcome: 'FAILED', retryable: true, error: { code: 'GATEWAY_UNAVAILABLE' } });
 		expect(await client.healthCheck('req_test')).toMatchObject({ healthy: false, error: 'Razorpay is not configured' });
-		expect(client.verifyCallback('{"a":1}', 'abc')).toBe(false);
 		expect(fetchImpl).not.toHaveBeenCalled();
 	});
 });
@@ -122,18 +108,6 @@ describe('razorpay signatures', () => {
 		expect(
 			signature.verifyCheckoutSignature({ orderId: 'order_ABC', paymentId: 'pay_XYZ', signature: valid }, '')
 		).toBe(false);
-	});
-
-	it('webhook signature = hex HMAC_SHA256(raw body, webhook_secret); tampered / missing are rejected', () => {
-		const raw = '{"event":"payment.captured"}';
-		const good = signature.webhookSignature(raw, secret);
-		expect(signature.verifyWebhookSignature(raw, good, secret)).toBe(true);
-		expect(signature.verifyWebhookSignature(raw, good.toUpperCase(), secret)).toBe(true);
-		expect(signature.verifyWebhookSignature(`${raw} `, good, secret)).toBe(false);
-		expect(signature.verifyWebhookSignature(raw, 'a'.repeat(64), secret)).toBe(false);
-		expect(signature.verifyWebhookSignature(raw, undefined, secret)).toBe(false);
-		expect(signature.verifyWebhookSignature(raw, good, '')).toBe(false);
-		expect(signature.verifyWebhookSignature('', good, secret)).toBe(false);
 	});
 });
 
@@ -379,80 +353,6 @@ describe('razorpay mapper', () => {
 			{ source: 'SYNC' }
 		);
 		expect(refund).toMatchObject({ refundId: 'ref_ABC', status: 'PROCESSED', gatewayRefundRef: 'rfnd_1', demo: false });
-	});
-
-	it.each([
-		['payment.authorized', GatewayCallbackTypes.PAYMENT_AUTHORIZED],
-		['payment.captured', GatewayCallbackTypes.PAYMENT_CAPTURED],
-		['payment.failed', GatewayCallbackTypes.PAYMENT_FAILED],
-		['order.paid', GatewayCallbackTypes.PAYMENT_CAPTURED],
-	])('webhook %s -> %s', (event, type) => {
-		const payment = {
-			id: 'pay_1',
-			order_id: 'order_1',
-			status: event === 'payment.failed' ? 'failed' : 'captured',
-			captured: event !== 'payment.failed',
-			amount: 5000,
-			fee: 118,
-			error_reason: event === 'payment.failed' ? 'incorrect_otp' : null,
-			error_description: event === 'payment.failed' ? 'Wrong OTP' : null,
-			notes: { payflow_payment_id: 'pay_PF1' },
-		};
-		const body = {
-			event,
-			payload: { payment: { entity: payment }, order: { entity: { id: 'order_1' } } },
-			created_at: 1769851800,
-		};
-		const parsed = mapper.eventFromWebhook(body, JSON.stringify(body), { eventId: 'evt_A' });
-		expect(parsed).toMatchObject({
-			gatewayCode: 'razorpay',
-			eventId: 'evt_A',
-			type,
-			gatewayRef: 'order_1',
-			paymentId: 'pay_PF1',
-			amount: 5000,
-			occurredAt: '2026-01-31T09:30:00.000Z',
-		});
-		if (type === GatewayCallbackTypes.PAYMENT_CAPTURED) expect(parsed.fee).toBe(118);
-		if (type === GatewayCallbackTypes.PAYMENT_FAILED) {
-			expect(parsed.error).toEqual({ code: 'AUTHENTICATION_FAILED', message: 'Wrong OTP' });
-		}
-	});
-
-	it('parses refund webhooks, keeps unsupported events ignorable and derives a stable id without the header', () => {
-		const refund = {
-			id: 'rfnd_1',
-			payment_id: 'pay_1',
-			amount: 3000,
-			status: 'processed',
-			notes: { payflow_refund_id: 'ref_PF1' },
-		};
-		const body = {
-			event: 'refund.processed',
-			payload: { refund: { entity: refund }, payment: { entity: { id: 'pay_1', order_id: 'order_1' } } },
-		};
-		const raw = JSON.stringify(body);
-		const parsed = mapper.eventFromWebhook(body, raw, {});
-		expect(parsed).toMatchObject({
-			type: 'refund.processed',
-			refundId: 'ref_PF1',
-			gatewayRefundRef: 'rfnd_1',
-			gatewayRef: 'order_1',
-			amount: 3000,
-		});
-		expect(parsed.eventId).toMatch(/^sha256:[0-9a-f]{64}$/);
-		expect(mapper.eventFromWebhook(body, raw, {}).eventId).toBe(parsed.eventId);
-		expect(mapper.eventFromWebhook({ ...body, event: 'refund.failed' }, raw, { eventId: 'e' })).toMatchObject({
-			type: 'refund.failed',
-			error: { code: 'GATEWAY_ERROR' },
-		});
-
-		const dispute = mapper.eventFromWebhook({ event: 'payment.dispute.created', payload: {} }, '{}', { eventId: 'e2' });
-		expect(dispute.type).toBe('razorpay.payment.dispute.created');
-		expect(() => mapper.eventFromWebhook({ event: 'payment.captured', payload: {} }, '{}', {})).toThrow(
-			/without a payment/
-		);
-		expect(() => mapper.eventFromWebhook([], '[]', {})).toThrow(/not a Razorpay event/);
 	});
 });
 
@@ -895,7 +795,7 @@ describe('razorpay client against the Razorpay mock', () => {
 		});
 	});
 
-	describe('health, callbacks and sync', () => {
+	describe('health and sync', () => {
 		it('health check: an authenticated GET; wrong keys are unhealthy', async () => {
 			expect(await client.healthCheck('req_test')).toMatchObject({ healthy: true, error: null });
 			const wrong = makeClient(mock, { keySecret: 'nope' });
@@ -905,25 +805,9 @@ describe('razorpay client against the Razorpay mock', () => {
 			});
 		});
 
-		it('verifies and parses webhooks, and records the entities they carry', async () => {
-			const orderId = (await client.authorize('req_test', authorizeRequest())).gatewayRef;
-			const { payment } = mock.customerPays(orderId, { outcome: 'captured' });
-			const hook = mock.webhook('payment.captured', { payment: mock.payment(payment.id) });
-			expect(client.verifyCallback(hook.rawBody, hook.signature)).toBe(true);
-			expect(client.verifyCallback(hook.rawBody.replace('captured', 'failed'), hook.signature)).toBe(false);
-			expect(client.callbackHeaders).toEqual({ signature: 'x-razorpay-signature', eventId: 'x-razorpay-event-id' });
-			// Razorpay captures the full authorized amount only: the payment service refuses a partial
-			// capture before calling it.
+		it('uses polling and supports full captures only', () => {
+			expect(client.supportsCallbacks).toBe(false);
 			expect(client.supportsPartialCapture).toBe(false);
-			const event = client.parseCallback(hook.rawBody, { eventId: hook.eventId });
-			expect(event).toMatchObject({ eventId: hook.eventId, type: 'payment.captured', gatewayRef: orderId });
-			await client.recordCallback(event);
-			expect(await GatewayTransaction.findOne({ gatewayPaymentRef: payment.id }).lean()).toMatchObject({
-				status: 'CAPTURED',
-				source: 'WEBHOOK',
-				fee: mock.feeOf(150000).fee,
-			});
-			expect(() => client.parseCallback('not json')).toThrow(/not valid JSON/);
 		});
 
 		it('syncTransactions pulls every payment and refund of the period, 100 per page', async () => {
@@ -970,7 +854,7 @@ describe('razorpay credentials of a merchant: checkCredentials and verifyCredent
 		const client = makeClient(mock, { keyId: '', keySecret: '' });
 		expect(client.isConfigured()).toBe(false);
 
-		expect(await client.verifyCredentials('req_test', { ...OTHER, webhookSecret: 'w' })).toEqual({ ok: true });
+		expect(await client.verifyCredentials('req_test', OTHER)).toEqual({ ok: true });
 		expect(await client.verifyCredentials('req_test', { ...MOCK_CREDENTIALS })).toEqual({ ok: true });
 		expect(mock.calls.map(({ method, path, query, keyId }) => ({ method, path, query, keyId }))).toEqual([
 			{ method: 'GET', path: '/payments', query: { count: '1' }, keyId: OTHER.keyId },

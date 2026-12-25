@@ -44,7 +44,7 @@ import {
   SettlementTab,
   SettlementsService,
 } from '../../settlements.service';
-import { EditSettlementComponent } from '../edit-settlement/edit-settlement.component';
+
 import { NewsettlementComponent } from '../newsettlement/newsettlement.component';
 import { ViewSettlementComponent } from '../view-settlement/view-settlement.component';
 
@@ -68,7 +68,6 @@ export type SettlementListVariant = 'payments' | 'report';
     PfSelectComponent,
     PfTableComponent,
     PfTabsComponent,
-    EditSettlementComponent,
     NewsettlementComponent,
     ViewSettlementComponent,
   ],
@@ -86,7 +85,7 @@ export class SettlementListComponent implements OnInit {
   /** One-line page subtitle under the heading. */
   readonly subtitle = input<string>('');
   readonly variant = input<SettlementListVariant>('payments');
-  /** Menu entry whose 'Edit' access shows Settle, Edit and the Approve buttons. */
+  /** Menu entry whose 'Edit' access shows Settle and Approve. */
   readonly permission = input.required<RoutePermission>();
 
   protected readonly canEdit = computed(() => this.simpleAccess.can(this.permission(), 'Edit'));
@@ -150,9 +149,6 @@ export class SettlementListComponent implements OnInit {
   protected readonly newPrefill = signal<NewSettlementPrefill | null>(null);
   protected readonly viewOpen = signal(false);
   protected readonly viewId = signal<string | null>(null);
-  protected readonly editOpen = signal(false);
-  protected readonly editRow = signal<Settlement | null>(null);
-  protected readonly editBusy = signal(false);
 
   protected readonly pendingColumns: PfTableColumn<PendingSettlement>[] = [
     {
@@ -225,13 +221,6 @@ export class SettlementListComponent implements OnInit {
     { key: 'status', label: 'Status', type: 'badge', badgeDomain: 'settlement' },
   ];
   protected readonly settledActions: PfTableAction<Settlement>[] = [
-    // 'Edit' records how the settlement was paid out (Payments > Settlements only).
-    {
-      id: 'edit',
-      label: 'Edit',
-      icon: 'edit',
-      hidden: () => !this.canEdit() || this.isReport(),
-    },
     { id: 'view', label: 'View', icon: 'eye' },
   ];
 
@@ -282,15 +271,7 @@ export class SettlementListComponent implements OnInit {
     if (event.action === 'view') {
       this.viewId.set(event.row.id);
       this.viewOpen.set(true);
-    } else if (event.action === 'edit') {
-      this.editRow.set(event.row);
-      this.editOpen.set(true);
     }
-  }
-
-  protected closeEdit(): void {
-    this.editOpen.set(false);
-    this.load();
   }
 
   protected openNew(gatewayCode: string | null = null, currency: Currency | null = null): void {
