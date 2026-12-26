@@ -4,8 +4,10 @@
       <h1 class="page-title">Merchant List</h1>
       <p class="page-subtitle">View, search and manage all merchants.</p>
     </div>
-    <vms-button size="medium" label="Create merchant" type="primary"
-    (onClick)="navigateToCreate()" (keydown.enter)="navigateToCreate()"></vms-button>
+    @if (editAccess) {
+      <vms-button size="medium" label="Create merchant" type="primary"
+      (onClick)="navigateToCreate()" (keydown.enter)="navigateToCreate()"></vms-button>
+    }
   </header>
 
   <div class="filters-bar panel">

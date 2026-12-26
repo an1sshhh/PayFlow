@@ -62,7 +62,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
   handlerOptions: { id: string; itemName: string }[] = [];
   merchantOptions: { id: string; itemName: string }[] = [];
   allMerchants: { id: string; itemName: string }[] = []; // Store all merchants
-  pgpMerchants: { id: string; itemName: string }[] = []; // Store PGP merchants
 
   ngOnInit(): void {
     this.initializeForm();
@@ -114,53 +113,11 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
         this.cdr.markForCheck();
       },
     });
-    
-    // Also load PGP merchants separately
-    this.loadPgpMerchantsData();
-  }
-
-  loadPgpMerchantsData(): void {
-    // Load PGP-specific merchants and store them separately
-    this.schedulerService.getPgpMerchantList().subscribe({
-      next: (response: any) => {
-        
-        let merchants = [];
-        if (response?.data) {
-          merchants = Array.isArray(response.data) ? response.data : [];
-        } else if (Array.isArray(response)) {
-          merchants = response;
-        }
-        
-        
-        if (Array.isArray(merchants) && merchants.length > 0) {
-          this.pgpMerchants = merchants.map((m: any) => ({
-            id: m._id || m.id || m.merchantId,
-            itemName: `${m.name || 'Unknown'} (${m.mid || m._id || 'No MID'})`
-          }));
-          
-        }
-        
-        this.cdr.markForCheck();
-      },
-      error: (error: any) => {
-        this.pgpMerchants = [];
-      },
-    });
   }
 
   loadMerchants(): void {
     // Switch to all merchants
     this.merchantOptions = this.allMerchants.slice();
-    this.selectedMerchantOption = this.findOptionById(
-      this.merchantOptions,
-      this.jobForm?.get('merchantId')?.value,
-    );
-    this.cdr.detectChanges();
-  }
-
-  loadPgpMerchants(): void {
-    // Switch to PGP merchants
-    this.merchantOptions = this.pgpMerchants.slice();
     this.selectedMerchantOption = this.findOptionById(
       this.merchantOptions,
       this.jobForm?.get('merchantId')?.value,
@@ -176,7 +133,7 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
     this.schedulerService.listHandlers().subscribe({
       next: (response: any) => {
         
-        // Response structure: { status: true, data: [{ id: 'PGP_DECRYPTION', name: 'PGP Decryption', ... }] }
+        // Response structure: { status: true, data: [{ id: 'STATUS_CHECK', name: 'Status Check', ... }] }
         const handlers = response.data || response || [];
                 
         // Map handlers to VMS select options
@@ -194,13 +151,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
           // Trigger change detection to update the view
           this.cdr.markForCheck();
           this.cdr.detectChanges();
-          
-          // If we have PGP_DECRYPTION handler, preload PGP merchants
-          const hasPgpHandler = this.handlerOptions.some(h => h.id === 'PGP_DECRYPTION');
-          if (hasPgpHandler) {
-            // Don't set it immediately, just preload the data
-            this.loadPgpMerchants();
-          }
         } else {
           this.handlerOptions = [];
         }
@@ -368,30 +318,19 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
       triggerType: ['', [Validators.required]],
       triggerConfig: this.fb.group({}),
       handler: ['', [Validators.required]],
-      merchantId: [''], // Optional - required only for PGP_DECRYPTION handler
+      merchantId: [''], // Optional
       isEnabled: [true],
       retries: [0, [Validators.required, Validators.min(0)]],
       timeoutMs: [30000, [Validators.required, Validators.min(1000)]],
     });
 
-    // Listen to handler changes to conditionally require merchantId for PGP_DECRYPTION
+    // Track the selected handler
     this.jobForm.get('handler')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((handler) => {
       const handlerId = typeof handler === 'object' ? handler?.id : handler;
    
       this.selectedHandler = handlerId; // Track the selected handler for conditional display
       
-      const merchantControl = this.jobForm.get('merchantId');
-      
-      if (handlerId === 'PGP_DECRYPTION') {
-        merchantControl?.setValidators([Validators.required]);
-        // Switch to PGP merchants
-        this.loadPgpMerchants();
-      } else if (handlerId) {
-        merchantControl?.clearValidators();
-        // Switch to all merchants
-        this.loadMerchants();
-      }
-      merchantControl?.updateValueAndValidity();
+      if (handlerId) this.loadMerchants();
     });
   }
 

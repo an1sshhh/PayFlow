@@ -1,6 +1,6 @@
 /**
  * Adds what the panel needs and does not create itself: the first administrator, the site and mail settings,
- * email templates, the merchant approval steps and Razorpay's extra status codes.
+ * email templates and Razorpay's extra status codes.
  * Local MongoDB or payflow-server's cluster only. Existing records are left as they are, so it is safe to run again.
  *
  *   ADMIN_EMAIL=you@payflow.local node scripts/seed.js
@@ -28,7 +28,7 @@ const page = (heading, body) =>
 const signIn =
 	'<p>Hi {{firstName}},</p><p>Account: {{email}}<br>Time: {{loginTime}}<br>Device: {{device}}<br>Browser: {{browser}}<br>Operating system: {{os}}<br>IP address: {{ipAddress}}</p>';
 
-// The placeholders are the ones the calling code fills in. MERCHNAT_VERIFICATION is spelled that way in the code.
+// The placeholders are the ones the calling code fills in.
 const TEMPLATES = [
 	['EMAIL_OTP', 'Your sign-in code', page('Your sign-in code', '<p>Your one-time code is <b>{{otp}}</b>. Do not share it.</p>')],
 	['LOGIN_INITIATED', 'Sign-in started on your account', page('Sign-in started', signIn)],
@@ -46,16 +46,6 @@ const TEMPLATES = [
 			'Your password was changed',
 			'<p>Hi {{firstName}},</p><p>Time: {{changedAt}}<br>Method: {{method}}<br>IP address: {{ipAddress}}</p><p>If this was not you, <a href="{{resetLink}}">reset your password</a>.</p>'
 		),
-	],
-	[
-		'MERCHANT_REGISTRATION',
-		'We received your registration',
-		page('Registration received', '<p>Hi {{name}},</p><p><a href="{{url}}">View your registration</a></p>'),
-	],
-	[
-		'MERCHNAT_VERIFICATION',
-		'Verify your registration',
-		page('Verify your registration', '<p>Hi {{name}},</p><p><a href="{{url}}">Verify</a></p>'),
 	],
 	[
 		'KEY_PASS_SHARE',
@@ -114,15 +104,6 @@ const seed = async () => {
 	for (const [code, subject, html] of TEMPLATES) {
 		await insertMissing('email_templates', { tmp_code: code }, { subject, tmp_template: html });
 	}
-	// Approving a merchant registration reads the first workflow. The panel has no working editor for it.
-	await insertMissing('workflows', {}, {
-		type: 'workflow_override',
-		nodes: [],
-		connections: [
-			{ from: { title: 'Start' }, to: { title: 'admin' } },
-			{ from: { title: 'admin' }, to: { title: 'Finish' } },
-		],
-	});
 	await insertMissing('businesses', { code: 'GENERAL' }, { name: 'General', status: true });
 	await insertMissing(
 		'integrationconfigs',

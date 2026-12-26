@@ -369,60 +369,7 @@
             }
 
             <!-- BANK ACCOUNT Tab Content -->
-            <!-- DOCUMENTS VERIFICATION Tab Content -->
             @if (activeTabIndex === 1) {
-              <div
-                class="tab-content"
-                role="tabpanel"
-                aria-labelledby="tab-documents"
-                >
-                <div class="tab-content-wrapper">
-                  <div class="documents-section">
-                    @for (data of documents?.document_data; track data) {
-                      <div
-                        class="wrapper"
-                        >
-                        <div class="box">
-                          <div class="document-header">
-                            <h3>{{ data.documentname }}</h3>
-                          </div>
-                          <div class="document-content">
-                            <div class="preview-container">
-                              <img
-                                [src]="getDocumentPreviewUrl(data.description)"
-                                [id]="'preview' + data.description"
-                                alt="Document preview"
-                                class="document-preview"
-                                (error)="onImageError($event)"
-                                />
-                            </div>
-                            <input
-                              (change)="setpreview($event, data.description)"
-                              [id]="data.description"
-                              type="file"
-                              accept="image/*"
-                              [disabled]="approver_status === 'UNDER APPROVED'"
-                              style="display: none"
-                              />
-                            <div
-                              class="upload-options"
-                              (click)="uploadClick(data.description)"
-                              (keypress)="uploadClick(data.description)"
-                              >
-                              <i class="fas fa-cloud-arrow-up upload-icon"></i>
-                              <span>Upload Document</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    }
-                  </div>
-                </div>
-              </div>
-            }
-
-            <!-- BANK ACCOUNT Tab Content (previously index 1) -->
-            @if (activeTabIndex === 2) {
               <div
                 class="tab-content"
                 role="tabpanel"
@@ -542,7 +489,7 @@
             }
 
             <!-- GST DETAILS Tab Content -->
-            @if (activeTabIndex === 3) {
+            @if (activeTabIndex === 2) {
               <div
                 class="tab-content"
                 role="tabpanel"
@@ -626,7 +573,7 @@
             }
 
             <!-- CONTACT PERSON DETAILS Tab Content -->
-            @if (activeTabIndex === 4) {
+            @if (activeTabIndex === 3) {
               <div
                 class="tab-content"
                 role="tabpanel"
@@ -760,26 +707,13 @@
         <!-- Form Actions -->
         <footer class="form-actions" role="contentinfo">
           <div class="actions-container">
-            <div class="secondary-actions">
-              <vms-button
-                label="Draft"
-                [type]="'secondary'"
-                size="medium"
-                aria-label="Save as draft"
-                [disabled]="!isProfileAndBankValid"
-                (click)="onDraftClick()"
-                (keydown.enter)="onDraftClick()"
-                >
-              </vms-button>
-            </div>
-
             <div class="primary-actions">
               <vms-button
-                label="Complete"
+                [label]="isSaving ? 'Creating...' : 'Create merchant'"
                 size="medium"
                 [type]="'primary'"
-                aria-label="Submit form"
-                [disabled]="!isFormValid"
+                aria-label="Create merchant"
+                [disabled]="!isFormValid || isSaving"
                 (click)="onCompleteClick()"
                 (keydown.enter)="onCompleteClick()"
                 >

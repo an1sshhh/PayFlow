@@ -4,7 +4,6 @@
       <h1 class="dash-title">Dashboard</h1>
       <p class="dash-subtitle">Analytics overview across merchants, acquirers and currencies.</p>
     </div>
-    @if (started) {
     <div class="dash-meta">
       @if (lastUpdated) {
         <span class="dash-meta__updated" [title]="lastUpdated | date: 'medium'">
@@ -16,25 +15,7 @@
         <i class="fas fa-file-arrow-down"></i> Export all
       </button>
     </div>
-    }
   </header>
-
-  <!-- ===== Before the click: only this — no API call has been made ===== -->
-  @if (!started) {
-    <div class="panel dash-intro">
-      <div class="dash-intro__icon"><i class="fas fa-chart-pie" aria-hidden="true"></i></div>
-      <div class="dash-intro__text">
-        <h2 class="dash-intro__title">Dashboard is ready when you are</h2>
-        <p class="dash-intro__sub">
-          Click <strong>Show dashboard</strong> to load today's data. You can change the date range,
-          merchant and acquirer once it opens. Nothing is loaded until you click.
-        </p>
-      </div>
-      <button type="button" class="dash-intro__btn" (click)="showDashboard()">
-        <i class="fas fa-chart-column" aria-hidden="true"></i> Show dashboard
-      </button>
-    </div>
-  } @else {
 
   <!-- ===== Global Filters ===== -->
   <div class="dash-filters panel">
@@ -951,6 +932,5 @@
         </div>
       }
     </div>
-  }
   }
 </div>

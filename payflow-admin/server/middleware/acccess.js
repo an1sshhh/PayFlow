@@ -21,10 +21,6 @@ module.exports.side = () => [
   createParentItem("Dashboard", "/assets/vms_images/sidebar/dashboard.svg", [
     createMenuItem("Dashboard", "/dashboard", ["View"])
   ]),
-  createParentItem('Registrations', '/assets/vms_images/sidebar/report.svg', [
-    createMenuItem("New Requests", "/registration/newreq", ["View", "Edit"]),
-    createMenuItem("Check/Approve Request", "/registration/approve", ["View", "Edit"])
-  ]),
   createParentItem('Merchant Management', '/assets/vms_images/sidebar/merchant.svg', [
     createMenuItem("Merchant List", "/merchant", ["View", "Edit", "Approve", "Change Acquirer", "TDR Changes", "Velocity Changes", "Change Rules"])
   ]),
@@ -38,7 +34,6 @@ module.exports.side = () => [
     createMenuItem('Buy Rate Report', '/reports/buy-rate-report', ["View"]),
     createMenuItem('Scheduler', '/reports/scheduler', ["View", "Edit"]),
     createMenuItem('Subscriptions', '/reports/subscriptions', ["View", "Export"]),
-    createMenuItem('SFTP Scheduler Logs', '/reports/sftp-scheduler-logs', ["View", "Export"]),
     createMenuItem('Order Transaction Report', '/reports/order-transaction-report', ["View", "Export"]),
     createMenuItem('Payment Transaction Report', '/reports/payment-transaction-report', ["View", "Export"]),
     createMenuItem('Funnel Report', '/reports/funnel-report', ["View", "Export"])
@@ -46,33 +41,23 @@ module.exports.side = () => [
   createParentItem('Reports Server', '/assets/vms_images/sidebar/report.svg', [
     createMenuItem('View Reports', '/reports-server/view', ["View", "Export"]),
     createMenuItem('Schedule Reports', '/reports-server/schedule', ["View", "Edit"]),
-    createMenuItem('MIS Reports', '/reports-server/mis-reports', ["View", "Edit"]),
     createMenuItem('Report Config', '/reports-server/config', ["View", "Edit"])
   ]),
   createParentItem('Configurations', '/assets/vms_images/sidebar/setting.svg', [
     createMenuItem('Acquirer Configuration', '/acquirer-config', ["View", "Edit"]),
     createMenuItem('Panel Configuration', '/panel-config', ["View", "Edit"]),
     createMenuItem('Scheduler Configuration', '/scheduler-config', ["View", "Edit"]),
-    createMenuItem('KYC Configuration', '/kyc-configuration', ["View", "Edit"]),
     createMenuItem('SMTP Configuration', '/smtp-config', ["View", "Edit"]),
-    createMenuItem('Email Template Configuration', '/email_template', ["View", "Edit"]),
-    createMenuItem('Email Alert Configuration', '/email-alert', ["View", "Edit"]),
-    createMenuItem('MIS Configuration', '/mis-config', ["View", "Edit"])
+    createMenuItem('Email Template Configuration', '/email_template', ["View", "Edit"])
   ]),
   createParentItem("Status Codes", "/assets/vms_images/sidebar/siren.svg", [
     createMenuItem("Status Codes List", "/status/codes", ["View", "Edit"])
-  ]),
-  createParentItem("Merchant Acquirer Copy", "/assets/vms_images/sidebar/voucher.svg", [
-    createMenuItem("Merchant Acquirer Copy", "/merchant-acquirer-copy", ["View", "Edit"])
   ]),
   createParentItem('Masters', '/assets/vms_images/sidebar/medal.svg', [
     createMenuItem('Payment Methods', '/payment-method', ["View", "Edit"]),
     createMenuItem('Business Type', '/business-type', ["View", "Edit"]),
     createMenuItem('User Management', '/user-management', ["View", "Edit", "Delete"]),
     createMenuItem('Role Management', '/role-management', ["View", "Edit"]),
-    createMenuItem('Merchant Onboarding Workflow', '/merchant-onboarding-flow', ["View", "Edit"]),
-    createMenuItem('Exchange Rates', '/exchange-rates', ["View", "Edit"]),
-    createMenuItem('Offers', '/offers', ["View", "Edit"]),
     createMenuItem('Card Vaults', '/card-vault', ["View", "Edit"]),
     createMenuItem('Merchant Card Token', '/merchant-card-token', ["View", "Edit", "Export"]),
     createMenuItem('Card Token', '/card-token', ["View", "Edit", "Export"]),
@@ -82,7 +67,6 @@ module.exports.side = () => [
     createMenuItem('Web Analytics', '/web-analytics', ["View", "Edit", "Export"]),
     createMenuItem('Merchant User Management', '/merchant-user-management', ["View", "Edit", "Delete"]),
     createMenuItem('Routing Pages', '/routing-pages', ["View", "Edit"]),
-    createMenuItem('Ga4 Pages', '/ga4-pages', ["View", "Edit"]),
     createMenuItem('Merchant SL Templates', '/merchant-templates', ["View", "Edit"]),
     createMenuItem('User-Agent Logs', '/txn-user-agent-logs', ["View", "Delete", "Export"]),
     createMenuItem('Acquirer Status Responses', '/acquirer-status-responses', ["View", "Delete", "Export"])
@@ -110,21 +94,15 @@ module.exports.side1 = () => [
     ["admin"], ["View", "Edit"]),
   createSide1Item('Merchant Management', '/merchant', './assets/media/svg/icons/Communication/Group.svg',
     ["admin", "approver"], ["View", "Edit", "Approve", "Change Acquirer", "TDR Changes", "Velocity Changes", "Change Rules"]),
-  createSide1Item('Merchant-Acquirer Copy', '/acquirer_config', './assets/media/svg/icons/General/Settings-2.svg',
-    ["admin", "approver"], ["View", "Edit"]),
   createSide1Item('Status Codes', '/status/codes', './assets/media/svg/icons/General/Thunder-move.svg',
     ["admin"], ["View", "Edit"]),
   createSide1Item('Panel Configuration', '/panel/setup', './assets/media/svg/icons/General/Shield-check.svg',
     ["admin"], ["View", "Edit"]),
   createSide1Item('Scheduler Configuration', '/scheduler/setup', './assets/media/svg/icons/General/Notifications1.svg',
     ["admin"], ["View"]),
-  createSide1Item('KYC Configuration', '/kyc-configuration', './assets/media/svg/icons/General/Shield-protected.svg',
-    ["admin"], ["View", "Edit"]),
   createSide1Item('SMTP Configuration', '/smtp_configuration', './assets/media/svg/icons/General/Lock.svg',
     ["admin"], ["View", "Edit"]),
   createSide1Item('Email Template Configuration', '/email_template', './assets/media/svg/icons/Layout/Layout-grid.svg',
-    ["admin"], ["View", "Edit"]),
-  createSide1Item('MIS Configuration', '/mis-config', './assets/media/svg/icons/General/Settings-2.svg',
     ["admin"], ["View", "Edit"])
 ]
 
@@ -177,9 +155,6 @@ module.exports.header = () => [
     createSubmenuItem('Business Type', '/business/type', CALCULATOR_SVG, ["admin"], ["View", "Edit"]),
     createSubmenuItem('User Management', '/user-management', './assets/media/svg/icons/General/User.svg', ["admin"], ["View", "Edit", "Delete"]),
     createSubmenuItem('Role Management', '/role/management', './assets/media/svg/icons/General/User.svg', undefined, ["View", "Edit"]),
-    createSubmenuItem('Merchant Onboarding Workflow', '/merchant/approval/management', './assets/media/svg/icons/General/Clip.svg', undefined, ["View", "Edit"]),
-    createSubmenuItem('Exchange Rates', '/exchange_rates', './assets/media/svg/icons/General/User.svg', ["admin"], ["View", "Edit", "Approve"]),
-    createSubmenuItem('Offers', '/offers', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
     createSubmenuItem('Card Vaults', '/card_valut', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View"]),
     createSubmenuItem('Merchant Card Token', '/merchant_card_token', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
     createSubmenuItem('Card Token', '/master_card_token_details', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
@@ -196,9 +171,5 @@ module.exports.header = () => [
     createSubmenuItem('Scheduler', '/reports/scheduler', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
     createSubmenuItem('Subscriptions', '/reports/subscription', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
     createSubmenuItem('Order Transaction Report', '/reports/order-transaction-report', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
-  ]),
-  createHeaderItem('Registrations', ["admin"], ["View"], [
-    createSubmenuItem('New Requests', '/new/requests', CREDIT_CARD_SVG, ["admin"], ["View", "Edit"]),
-    createSubmenuItem('Check/Approve Requests', '/approve/requests', CREDIT_CARD_SVG, ["admin"], ["View", "Edit"])
-  ], { page: '/material' })
+  ])
 ]

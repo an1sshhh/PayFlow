@@ -5,7 +5,6 @@
 
 const express  = require('express');
 const router   = express.Router();
-const moment   = require('moment-timezone');
 
 // Import controllers
 const viewController     = require('../controllers/view.controller');
@@ -16,7 +15,6 @@ const verifyToken   = require('../../middleware/auth');
 const crypt         = require('../../middleware/crypt');
 const resEncrypt    = crypt.resEncrypt;
 const reqDecrypt    = crypt.reqDecrypt;
-const { requireAccess } = require('../../middleware/roleAccessCheck');
 
 // Shared models used inline in this file
 const EmailTemplate      = require('../../models/email_template');
@@ -277,175 +275,6 @@ router.get(
       if (!res.headersSent) res.status(500).json({ status: false, message: err.message });
     }
   }
-);
-
-// ────────────────────────────────────────────────────────────────────────────
-// SFTP SCHEDULER LOGS — list + journey details
-// ────────────────────────────────────────────────────────────────────────────
-
-const CronJob             = require('../../models/cron_job');
-const SchedulerJourneyLog = require('../../models/scheduler_journey_log');
-
-/**
- * List cron jobs with filters + pagination
- * POST /api/reports/view/sftp-scheduler-logs/list
- */
-router.post(
-  '/view/sftp-scheduler-logs/list',
-  verifyToken,
-  async (req, res) => {
-    try {
-      const page     = Number(req.body?.page) > 0     ? Number(req.body.page)     : 1;
-      const pagesize = Number(req.body?.pagesize) > 0 ? Number(req.body.pagesize) : 10;
-      const skip     = (page - 1) * pagesize;
-      const filters  = req.body?.filters || {};
-      const query    = {};
-
-      if (filters.name && String(filters.name).trim())
-        query.name = new RegExp(String(filters.name).trim(), 'i');
-      if (filters.status && String(filters.status).trim())
-        query.status = String(filters.status).trim();
-      if (filters.from_date || filters.to_date) {
-        query.job_date = {};
-        if (filters.from_date)
-          query.job_date.$gte = new Date(moment(filters.from_date).startOf('day').toISOString());
-        if (filters.to_date)
-          query.job_date.$lte = new Date(moment(filters.to_date).endOf('day').toISOString());
-      }
-
-      const [items, total] = await Promise.all([
-        CronJob.find(query).sort({ job_date: -1, _id: -1 }).skip(skip).limit(pagesize).lean(),
-        CronJob.countDocuments(query)
-      ]);
-
-      return res.json({
-        status: true,
-        data: { items, total, total_pages: Math.ceil(total / pagesize) || 0, current_page: page }
-      });
-    } catch (err) {
-      console.error('[SFTPLogs] list error:', err);
-      return res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-/**
- * Get journey logs for a job (no resEncrypt — plain GET with cookie auth)
- * GET /api/reports/view/sftp-scheduler-logs/journey/:jobId
- */
-router.get(
-  '/view/sftp-scheduler-logs/journey/:jobId',
-  verifyToken,
-  async (req, res) => {
-    try {
-      const { jobId } = req.params;
-      const logs = await SchedulerJourneyLog.find({ job_id: jobId }).sort({ started_at: 1 }).lean();
-      return res.json({ status: true, data: logs });
-    } catch (err) {
-      console.error('[SFTPLogs] journey error:', err);
-      return res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-/**
- * Export SFTP Scheduler Logs to CSV — filters failed logs by step_status
- * POST /api/reports/export/sftp-scheduler-logs
- */
-router.post(
-  '/export/sftp-scheduler-logs',
-  verifyToken,
-  resEncrypt,
-  reqDecrypt,
-  async (req, res) => {
-    try {
-      const { filters = {} } = req.body;
-      const query = {};
-
-      // Build filter query
-      if (filters.job_id) {
-        query.job_id = filters.job_id;
-      }
-      if (filters.step) {
-        query.step = filters.step;
-      }
-      if (filters.step_status) {
-        query.step_status = filters.step_status;
-      }
-      if (filters.retry !== undefined) {
-        query.retry = filters.retry;
-      }
-
-      // Fetch all matching logs
-      const logs = await SchedulerJourneyLog.find(query).sort({ started_at: 1 }).lean();
-
-      if (!logs || logs.length === 0) {
-        return res.json({
-          status: true,
-          data: [],
-          message: 'No logs found matching filters'
-        });
-      }
-
-      // Build CSV content
-      const headers = ['Job ID', 'Step', 'Status', 'Retry', 'Started At', 'Ended At', 'Log Message', 'File Name', 'File Status', 'Result'];
-      const rows = logs.map(log => [
-        log.job_id || '',
-        log.step || '',
-        log.step_status || '',
-        log.retry || 0,
-        log.started_at ? new Date(log.started_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '',
-        log.ended_at ? new Date(log.ended_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) : '',
-        log.log_message || '',
-        log.file_name || '',
-        log.file_status || '',
-        log.result ? JSON.stringify(log.result) : ''
-      ]);
-
-      // Create CSV string
-      const csvContent = [
-        headers.map(h => `"${h}"`).join(','),
-        ...rows.map(row => row.map(cell => {
-          const str = String(cell || '');
-          return `"${str.replace(/"/g, '""')}"`;
-        }).join(','))
-      ].join('\n');
-
-      // Set response headers for CSV download
-      const fileName = `sftp-scheduler-logs-${Date.now()}.csv`;
-      res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-      res.send(csvContent);
-
-      // Log the export action via activity middleware (asynchronous)
-      if (req.user) {
-        // Activity will be logged by the audit middleware automatically
-      }
-
-    } catch (err) {
-      console.error('[SFTPLogs] export error:', err);
-      return res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-// ────────────────────────────────────────────────────────────────────────────
-// MIS REPORTS — generate a download file from an MIS Config's column mappings
-// ────────────────────────────────────────────────────────────────────────────
-
-const misReportController = require('../controllers/mis-report.controller');
-
-/**
- * Generate & download an MIS report file (CSV/TXT/WRI/RPT/XLSX per the config).
- * GET /api/reports/view/mis-reports/generate?misConfigId=&from_date=&to_date=
- * No resEncrypt/reqDecrypt — response is a raw file, request is plain query params
- * (matches the existing pattern used by /view/order-transaction/download etc).
- */
-router.get(
-  '/view/mis-reports/generate',
-  verifyToken,
-  requireAccess('MIS Configuration'),
-  (req, res) => misReportController.generate(req, res)
 );
 
 // ────────────────────────────────────────────────────────────────────────────

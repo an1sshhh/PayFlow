@@ -12,8 +12,9 @@ const JobRun = require('../modules/scheduler/models/JobRun');
 const SchedulerConfig = require('../models/scheduler_configuration');
 const { executeScheduler } = require('../controllers/scheduler_handlers.controller');
 
-const REMOVED = ['enbd-report', 'ENBD_REPORT', 'enbd_report', 'ENBD_DAILY_REPORT', 'EOD_REPORT', 'ENBD_EOD'];
-const AVAILABLE = ['STATUS_CHECK', 'TXN_NOTIFICATION', 'PGP_DECRYPTION'];
+const REMOVED = ['enbd-report', 'ENBD_REPORT', 'enbd_report', 'ENBD_DAILY_REPORT', 'EOD_REPORT', 'ENBD_EOD',
+  'PGP_DECRYPTION', 'pgp-decryption', 'TXN_NOTIFICATION'];
+const AVAILABLE = ['STATUS_CHECK'];
 const job = (handler) => ({
   jobId: `job-${handler}`, handler, isEnabled: true, triggerType: 'cron',
   triggerConfig: { cron: { cronExpression: '0 3 * * *' } },
@@ -56,7 +57,7 @@ describe('jobs of a removed handler', () => {
     expect(created).not.toHaveBeenCalled();
   });
 
-  it.each(['ENBD_REPORT', 'EOD_REPORT'])('a scheduler_configuration row with %s answers 400', async (handler) => {
+  it.each(['ENBD_REPORT', 'EOD_REPORT', 'PGP_DECRYPTION', 'TXN_NOTIFICATION'])('a scheduler_configuration row with %s answers 400', async (handler) => {
     vi.spyOn(SchedulerConfig, 'findById').mockResolvedValue({ handler, enabled: true });
     const res = fakeRes();
     await executeScheduler({ params: { configId: 'c1' } }, res);

@@ -142,32 +142,6 @@
   i { font-size: 0.825rem; }
 }
 
-.btn-download-csv {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  background: #0d7377;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 24px;
-  min-width: 130px;
-  height: 40px;
-  font-size: 0.825rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.2s;
-
-  &:hover {
-    background: #0a5d60;
-    transform: translateY(-1px);
-    box-shadow: 0 4px 8px rgba(13, 115, 119, 0.3);
-  }
-
-  i { font-size: 0.825rem; }
-}
-
 .btn-reset {
   display: flex;
   align-items: center;
@@ -270,8 +244,7 @@
     gap: 8px;
 
     .btn-fetch,
-    .btn-reset,
-    .btn-download-csv {
+    .btn-reset {
       width: 100%;
       justify-content: center;
     }

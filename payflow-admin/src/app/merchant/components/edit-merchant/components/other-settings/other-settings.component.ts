@@ -984,10 +984,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       delete (processedCustomer as Record<string, unknown>)['send_custom_webhook'];
       // Don't overwrite webhook array from other-settings; it is managed by the Webhooks tab
       delete (processedCustomer as Record<string, unknown>)['webhook'];
-      // Remove GA4 fields - now managed by the Analytics tab
-      delete (processedCustomer as Record<string, unknown>)['enableGaMeasurement'];
-      delete (processedCustomer as Record<string, unknown>)['ga4MeasurementId'];
-      delete (processedCustomer as Record<string, unknown>)['ga4Properties'];
 
       // Handle request_headers using the safe JSON parser
       processedCustomer.request_headers = this.safeJSONParse(processedCustomer.request_headers);

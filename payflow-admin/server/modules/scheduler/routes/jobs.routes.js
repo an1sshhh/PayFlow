@@ -77,14 +77,6 @@ router.post('/', resEncrypt, reqDecrypt, async (req, res) => {
       });
     }
 
-    // Validate merchantId for PGP_DECRYPTION handler
-    if (handler === 'PGP_DECRYPTION' && !merchantId) {
-      return res.status(400).json({ 
-        status: false, 
-        message: 'merchantId is required for PGP_DECRYPTION handler' 
-      });
-    }
-
     // Build job data first (needed for both create and upsert)
     const jobData = {
       jobId: jobId.trim(),
@@ -184,17 +176,6 @@ router.patch('/:jobId', resEncrypt, reqDecrypt, async (req, res) => {
 
     // Disallow changing jobId via PATCH
     const { jobId: _omit, ...updates } = req.body;
-
-    // Validate merchantId for PGP_DECRYPTION handler
-    const targetHandler = updates.handler || currentJob.handler;
-    const targetMerchantId = updates.merchantId !== undefined ? updates.merchantId : currentJob.merchantId;
-    
-    if (targetHandler === 'PGP_DECRYPTION' && !targetMerchantId) {
-      return res.status(400).json({ 
-        status: false, 
-        message: 'merchantId is required for PGP_DECRYPTION handler' 
-      });
-    }
 
     // Sanitize updates
     if (updates.merchantId) {

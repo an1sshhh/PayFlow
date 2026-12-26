@@ -26,14 +26,10 @@ async function requireMerchantEdit(req, res, next) {
 
 router.get("/merchant/byid", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_config);
 router.get("/merchant/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_config);
-router.get("/key/document/:id/:code", verifyToken, merchant_controller.getKYCdocument);
-router.post("/reject/new/request", verifyToken, resEncrypt, reqDecrypt, merchant_controller.rejectMerchant);
-router.post("/approve/new/request", verifyToken, resEncrypt, reqDecrypt, merchant_controller.approveMerchant);
 // Public: merchant/terminal logos may be shown on the hosted checkout (no admin session).
 router.get('/assets/image/merchant/:id', merchant_controller.fetchLogo);
 router.post("/logo/:id", verifyToken, resEncrypt, reqDecrypt, merchant_controller.updateMerchantLogo);
 router.get("/merchant/getMerchantList", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getMerchantList);
-router.get("/getPgpMerchantList", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getPgpMerchantList);
 router.get("/test/booking/:id", verifyToken, merchant_controller.testBooking);
 router.get("/test/booking/default-payload/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getTestBookingDefaultPayload);
 router.post("/test/booking/:id", verifyToken, resEncrypt, reqDecrypt, merchant_controller.testBookingWithCustomPayload);
@@ -50,15 +46,6 @@ router.get("/acquirer/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSe
 router.get("/others/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.otherDetails);
 router.get("/velocity/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.velocityMonitoring);
 router.get("/routingrules/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.smartRouting);
-
-// TXN email notification settings
-router.get("/txn-notifications/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getTxnEmailNotifications);
-router.put("/txn-notifications/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchant_controller.updateTxnEmailNotifications);
-router.get("/txn-email-logs/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getTxnEmailLogs);
-
-// GA4 Analytics tags
-router.get("/ga4-tags/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getGa4Tags);
-router.put("/ga4-tags/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchant_controller.updateGa4Tags);
 
 // MCP Access: dedicated routes (not /base/create) so the server resolves mid, validates tools and sets updated_by.
 // The PUT also enforces the "Edit" permission server-side, since it grants agents the ability to move money.
@@ -96,17 +83,8 @@ router.put("/skip-status-check-rate-limit/byid/:id", verifyToken, requireMerchan
 
 
 router.get("/merchant/by_parentid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_acquirer_data);
-router.post("/merchant/updateAcquirers", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, merchant_controller.merchantUpdate);
 router.post("/merchant/updateCurrencies", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, merchant_controller.updateAllowedCurrencies);
 router.get("/merchant_currencies/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_currencies);
-router.get("/merchant_onboard/byid", verifyToken, merchant_controller.merchant_registration_data);
-router.get("/merchant_onboard/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_registration_data);
-router.post('/merchant/documents_by_type', verifyToken, resEncrypt, reqDecrypt, merchant_controller.findByCategoryType);
-router.get('/assets/image/new_merchant/:id', verifyToken, merchant_controller.fetchMerchantLogo);
-router.post("/merchant/updateApproveRequests", verifyToken, resEncrypt, reqDecrypt, merchant_controller.updateMerchantRequests);
-router.get('/assets/image/merchant/document/:regid/:docid', verifyToken, merchant_controller.fetchDocumentLogo);
 
-router.get("/merchant_approved/byid", verifyToken, merchant_controller.merchant_approved_data);
-router.get("/merchant_approved/byid/:id", verifyToken, merchant_controller.merchant_approved_data);
 
 module.exports = router;

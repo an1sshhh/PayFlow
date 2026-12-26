@@ -79,12 +79,11 @@ describe('modelWriteGuard', () => {
   it('is mounted on every request-named write route', () => {
     const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'routes', f), 'utf8');
     const base_ = read('base_routes.js');
-    for (const r of ["'/createProration/:model'", "'/createScheduler'", '"/transactionUpdate"', "'/createDocument/:model'",
-      '"/chargebackUpdate"', "'/createworkflow'"]) {
+    for (const r of ["'/createProration/:model'", "'/createScheduler'", '"/transactionUpdate"',
+      '"/chargebackUpdate"']) {
       const line = base_.split('\n').find((l) => l.includes(r));
       expect(line, r).toContain('modelWriteGuard');
     }
-    expect(read('merchant.js')).toMatch(/updateAcquirers".*modelWriteGuard/);
     expect(read('merchant.js')).toMatch(/updateCurrencies".*modelWriteGuard/);
   });
 });

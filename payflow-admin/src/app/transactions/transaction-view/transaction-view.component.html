@@ -14,9 +14,6 @@
           <i class="fas fa-triangle-exclamation"></i> Chargeback
         </button>
       }
-      <button class="vms-nav-btn" [class.active]="activeTab === 'notifications'" (click)="setActiveTab('notifications')">
-        <i class="fas fa-bell"></i> Notifications
-      </button>
     </div>
   </div>
 
@@ -286,47 +283,6 @@
               </div>
             </div>
           }
-        </div>
-      }
-
-      <!-- NOTIFICATIONS TAB -->
-      @if (activeTab === 'notifications') {
-        <div class="tab-content">
-          <vms-card title="Email Notifications" elevation="small" [clickable]="false">
-            @if (isLoadingNotifications) {
-              <div class="loading-state">
-                <vms-spinner size="medium"></vms-spinner>
-              </div>
-            }
-            @if (!isLoadingNotifications) {
-              @if (notificationLogs.length > 0) {
-                <div class="notification-stats">
-                  <div class="notif-stat">
-                    <span class="notif-stat-value">{{ notificationLogs.length }}</span>
-                    <span class="notif-stat-label">Attempted</span>
-                  </div>
-                  <div class="notif-stat notif-stat--success">
-                    <span class="notif-stat-value">{{ getSentCount() }}</span>
-                    <span class="notif-stat-label">Sent</span>
-                  </div>
-                  <div class="notif-stat notif-stat--danger">
-                    <span class="notif-stat-value">{{ getFailedCount() }}</span>
-                    <span class="notif-stat-label">Failed</span>
-                  </div>
-                </div>
-                <div class="notification-table-wrapper">
-                  <vms-table [columns]="notificationTableColumns" [data]="notificationTableData"></vms-table>
-                </div>
-              }
-              @if (notificationLogs.length === 0) {
-                <div class="no-data-state">
-                  <div class="no-data-icon"><i class="fas fa-bell-slash"></i></div>
-                  <h5 style="text-align: center; color: #6b7280;">No notifications have been sent for this transaction</h5>
-                  <p style="text-align: center; color: #9ca3af; font-size: 13px;">Notifications are triggered by the scheduler when the merchant has email notifications enabled.</p>
-                </div>
-              }
-            }
-          </vms-card>
         </div>
       }
 

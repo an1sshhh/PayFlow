@@ -110,7 +110,7 @@ describe('merchant secret redaction', () => {
   it('every merchant.js GET that decrypts a request uses the redactor', () => {
     const src = fs.readFileSync(path.join(__dirname, '..', 'routes', 'merchant.js'), 'utf8');
     const gets = src.split('\n').filter((l) => l.startsWith('router.get(') && l.includes('verifyToken') && l.includes('reqDecrypt') && !l.includes('requireAccess'));
-    expect(gets.length).toBeGreaterThan(20);
+    expect(gets.length).toBeGreaterThan(15);
     for (const l of gets) expect(l).toContain('merchantSecretRedactor');
   });
 });

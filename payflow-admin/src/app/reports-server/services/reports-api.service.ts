@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 
@@ -131,27 +131,6 @@ export class ReportsApiService {
     return this.http.get(`${this.baseUrl}/view/export/excel`, {
       params,
       responseType: 'blob'
-    });
-  }
-
-  // ────────────────────────────────────────────────────────────────────────────
-  // MIS REPORTS
-  // ────────────────────────────────────────────────────────────────────────────
-
-  /**
-   * Generate & download an MIS report file for a given MIS Config + date range.
-   * Filename comes back on the Content-Disposition header, so we return the
-   * full HttpResponse (not just the Blob) and let the component read it.
-   */
-  generateMisReport(misConfigId: string, fromDate?: string, toDate?: string): Observable<HttpResponse<Blob>> {
-    let params = new HttpParams().set('misConfigId', misConfigId);
-    if (fromDate) params = params.set('from_date', fromDate);
-    if (toDate) params = params.set('to_date', toDate);
-
-    return this.http.get(`${this.baseUrl}/view/mis-reports/generate`, {
-      params,
-      responseType: 'blob',
-      observe: 'response'
     });
   }
 

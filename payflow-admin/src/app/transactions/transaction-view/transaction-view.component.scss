@@ -519,46 +519,6 @@
 }
 
 /* ============================================================
-   Notification stats
-   ============================================================ */
-.notification-stats {
-  display: flex;
-  gap: 12px;
-  margin-bottom: 16px;
-  flex-wrap: wrap;
-}
-
-.notif-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  min-width: 72px;
-  padding: 10px 18px;
-  border-radius: 10px;
-  background: var(--grey-1-color);
-  border: 1px solid var(--card_border_color);
-
-  .notif-stat-value { font-size: 20px; font-weight: 700; color: var(--font_color_tertiary); line-height: 1; }
-  .notif-stat-label { font-size: 11px; color: var(--font_color_secondary); margin-top: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
-
-  &.notif-stat--success {
-    background: rgba(60, 179, 113, 0.12);
-    border-color: rgba(60, 179, 113, 0.4);
-    .notif-stat-value { color: #3CB371; }
-    .notif-stat-label { color: #3CB371; }
-  }
-
-  &.notif-stat--danger {
-    background: rgba(183, 121, 31, 0.1);
-    border-color: rgba(183, 121, 31, 0.35);
-    .notif-stat-value { color: #9a6418; }
-    .notif-stat-label { color: #9a6418; }
-  }
-}
-
-.notification-table-wrapper { overflow-x: auto; }
-
-/* ============================================================
    Empty / no-data states
    ============================================================ */
 .no-data-state {

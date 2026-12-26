@@ -20,10 +20,6 @@ const AdminLogs = require("../models/adminLogs");
 
 const uid = require('uid');
 const base = require('./base.controller')
-const document = require('../models/document')
-const approve_merchant_requests = require("../models/approve_merchant_requests");
-const registration_documents = require('../models/registration_documents')
-const workflow = require("../models/workflow");
 const { createLegacyDecipher } = require('../utils/legacyCipher');
 const crypto1 = require("../../server/services/crypto");
 const keystore = require("../services/keystore")
@@ -284,8 +280,6 @@ module.exports.otherDetails = async function (req, res) {
         allow_merchant_refund: 1,
         merchant_hash: 1,
         enableGaMeasurement:1,
-        ga4MeasurementId:1,
-        ga4Properties:1,
         use_new_bin_config: 1,
         mask_status_response: 1,
         enable_seamless: 1,
@@ -362,251 +356,6 @@ module.exports.payin_merchant_data = async function (req, res) {
         res.send(merchantdata)
     } else {
         res.send({})
-    }
-};
-
-module.exports.getKYCdocument = async function (req, res) {
-    const file = await merchant_registration.findById(req.params.id, {
-        _id: 0,
-        kyc_documents: {
-            $elemMatch: {
-                code: req.params.code
-            }
-        }
-    });
-    try {
-        if (file && file.kyc_documents && file.kyc_documents[0].image) {
-            res.writeHead(200, {
-                'Content-Type': file.kyc_documents[0].image.contentType
-            });
-            res.end(file.kyc_documents[0].image.data, 'binary');
-        } else {
-            res.send('Not Found')
-        }
-    } catch (e) { //NOSONAR
-        res.send('Error')
-    }
-}
-
-/**
- * Reject a merchant registration request
- * @route POST /api/merchant/reject/new/request
- */
-module.exports.rejectMerchant = async function (req, res) {
-    try {
-        if (!req.body.id) {
-            return res.badRequest('Merchant registration ID is required');
-        }
-
-        const registration = await merchant_registration.findById(req.body.id, {
-            company_name: 1,
-            email: 1,
-            status: 1
-        }).lean();
-
-        if (!registration) {
-            return res.notFound('Merchant registration not found');
-        }
-
-        const previousStatus = registration.status;
-        await merchant_registration.updateOne(
-            { _id: req.body.id },
-            { status: 'D' }
-        );
-
-        // Log the rejection with field-level details
-        await AdminLogs.addLogs({
-            req,
-            action: 'Reject',
-            module_name: 'Check/Approve Request',
-            module_label: 'Merchant | Check/Approve Request',
-            action_description: 'Merchant registration rejected',
-            new_data: {
-                merchant_id: req.body.id.toString(),
-                company_name: registration.company_name,
-                email: registration.email,
-                status: 'D',
-                timestamp: new Date()
-            },
-            created_by: req.user?.id || '',
-            created_by_name: req.user?.first_name || '',
-            status: 'Success',
-            platform: 'Admin Panel'
-        }).catch(err => console.error('Reject merchant audit log failed:', err.message));
-
-        return res.success(
-            { id: req.body.id, status: 'D' },
-            'Merchant registration rejected successfully'
-        );
-    } catch (error) {
-        console.error('Error rejecting merchant:', error);
-        return res.internalError('Failed to reject merchant registration', {
-            details: error.message
-        });
-    }
-};
-
-/**
- * Approve a merchant registration request
- * @route POST /api/merchant/approve/new/request
- */
-module.exports.approveMerchant = async function (req, res) {
-    try {
-        if (!req.body.id) {
-            return res.badRequest('Merchant registration ID is required');
-        }
-
-        const registration = await merchant_registration.findById(req.body.id, {
-            fname: 1,
-            lname: 1,
-            phone: 1,
-            email: 1,
-            address1: 1,
-            address2: 1,
-            postcode: 1,
-            city: 1,
-            state: 1,
-            country: 1,
-            company_name: 1,
-            company_logo: 1,
-            buisness_type: 1,
-            company_website: 1,
-            password: 1,
-            status: 1
-        });
-
-        if (!registration) {
-            return res.notFound('Merchant registration not found');
-        }
-
-        const merchant_model = {
-            "setupcost": "0",
-            "maintenance_cost": "0",
-            "rolling_reserve": "0",
-            "rolling_reserve_type": "percentage",
-            "rolling_reserve_days": 30,
-            "refund_fees": 0,
-            "chargeback_fees": 0,
-            "settlement_cycle": 1,
-            "week_start": "Mon",
-            "week_days": 5,
-            "mid": uid.uid(20),
-            "name": registration.company_name,
-            "email": registration.email,
-            "website": registration.company_website,
-            "address": registration.address1 + (registration.address2 ? "\n" : "") + registration.address2 + "\nPostcode " + registration.postcode + "\nCity " + registration.city + "\n" + registration.state + " " + registration.country,
-            "contact": registration.phone,
-            "business_type": registration.buisness_type,
-            "basecurrency": "INR",
-            "password": uid.uid(25),
-            "acquirers": [],
-            "services": {
-                "creditcards": {
-                    "selected": true,
-                    "methods": {}
-                },
-                "debitcards": {
-                    "selected": true,
-                    "methods": {}
-                },
-                "upis": {
-                    "selected": true,
-                    "methods": {}
-                },
-                "banks": {
-                    "selected": true,
-                    "methods": {}
-                },
-                "wallets": {
-                    "selected": true,
-                    "methods": {}
-                },
-            },
-            "tdr": "",
-            "tax": [],
-            "status": "A",
-            "merchant_logo": registration.company_logo,
-            "velocityMappings": {
-                "dailyThresholdCount": 0,
-                "dailyLimitCount": 0,
-                "dailyThresholdAmount": 0,
-                "dailyLimitAmount": 0,
-                "weeklyThresholdCount": 0,
-                "weeklyLimitCount": 0,
-                "weeklyThresholdAmount": 0,
-                "weeklyLimitAmount": 0,
-                "monthlyThresholdCount": 0,
-                "monthlyLimitCount": 0,
-                "monthlyThresholdAmount": 0,
-                "monthlyLimitAmount": 0,
-                "quarterlyThresholdCount": 0,
-                "quarterlyLimitCount": 0,
-                "quarterlyThresholdAmount": 0,
-                "quarterlyLimitAmount": 0,
-                "halfYearlyThresholdCount": 0,
-                "halfYearlyLimitCount": 0,
-                "halfYearlyThresholdAmount": 0,
-                "halfYearlyLimitAmount": 0,
-                "yearlyThresholdCount": 0,
-                "yearlyLimitCount": 0,
-                "yearlyThresholdAmount": 0,
-                "yearlyLimitAmount": 0,
-                "debitCardThresholdAmount": 0,
-                "debitCardLimitAmount": 0,
-                "creditCardThresholdAmount": 0,
-                "creditCardLimitAmount": 0,
-                "upiThresholdAmount": 0,
-                "upiLimitAmount": 0,
-                "walletThresholdAmount": 0,
-                "walletLimitAmount": 0,
-                "bankThresholdAmount": 0,
-                "bankLimitAmount": 0
-            },
-            "payment_logic": "N"
-        };
-
-        const mrt = await merchant(merchant_model).save();
-        await merchant_registration.updateOne(
-            { _id: req.body.id },
-            { status: 'A' }
-        );
-        await merchant_login({
-            rid: mrt._id,
-            name: registration.fname + " " + registration.lname,
-            email: registration.email,
-            password: registration.password
-        }).save();
-
-        // Log the approval with field-level details (fire-and-forget)
-        await AdminLogs.addLogs({
-            req,
-            action: 'Approve',
-            module_name: 'Check/Approve Request',
-            module_label: 'Merchant | Check/Approve Request',
-            action_description: 'Merchant registration approved',
-            new_data: {
-                merchant_id: req.body.id.toString(),
-                company_name: registration.company_name,
-                email: registration.email,
-                mid: merchant_model.mid,
-                status: 'A',
-                timestamp: new Date()
-            },
-            created_by: req.user?.id || '',
-            created_by_name: req.user?.first_name || '',
-            status: 'Success',
-            platform: 'Admin Panel'
-        }).catch(err => console.error('Approve merchant audit log failed:', err.message));
-
-        return res.created(
-            { id: req.body.id, merchant_id: mrt._id, status: 'A' },
-            'Merchant registration approved successfully'
-        );
-    } catch (error) {
-        console.error('Error approving merchant:', error);
-        return res.internalError('Failed to approve merchant registration', {
-            details: error.message
-        });
     }
 };
 
@@ -1013,52 +762,6 @@ module.exports.getMerchantList = async function (req, res) {
             res.send({
                 status: false,
                 data: []
-            });
-        }
-    } catch (Err) { //NOSONAR
-        res.send({
-            status: false,
-            data: [],
-            error: Err.message
-        });
-    }
-}
-
-module.exports.getPgpMerchantList = async function (req, res) {
-    try {
-        // Find merchants that have PGP configuration
-        let pgpMerchantListData = await merchant.find({
-            status: "A",
-            'pgpDecryption.sourceSftp.host': { $exists: true, $ne: '' }
-        }, {
-            _id: 1,
-            name: 1,
-            email: 1,
-            'pgpDecryption.sourceSftp.host': 1,
-            'pgpDecryption.destinationSftp.host': 1
-        });
-                
-        if (pgpMerchantListData.length > 0) {
-            // Format for scheduler dropdown
-            const formattedData = pgpMerchantListData.map(m => ({
-                _id: m._id,
-                name: m.name,
-                email: m.email,
-                label: `${m.name} (${m.pgpDecryption?.sourceSftp?.host || 'No Host'})`,
-                value: m._id.toString(),
-                merchantId: m._id.toString(),
-                merchantName: m.name
-            }));
-            
-            res.send({
-                status: true,
-                data: formattedData
-            });
-        } else {
-            res.send({
-                status: false,
-                data: [],
-                message: 'No merchants with PGP configuration found'
             });
         }
     } catch (Err) { //NOSONAR
@@ -1483,40 +1186,6 @@ module.exports.merchant_acquirer_data = async function (req, res) {
 
 };
 
-module.exports.merchantUpdate = async function (req, res) {
-    let model = loadModel(req.body.model);
-    if (req.body && req.body.data) {
-        let m = "";
-        // Copied Smart Routing rules keep their status as a boolean, so a rule
-        // shown as Suspended is not copied as a 'false' string that still routes.
-        if (Array.isArray(req.body.data.smart_rules)) {
-            req.body.data.smart_rules = base.normalizeRoutingRules(req.body.data.smart_rules);
-        }
-
-        if (req.body.data.payin_type && req.body.data.payin_type == true) { // NOSONAR
-            m = await model.updateOne({
-                _id: mongoose.Types.ObjectId.isValid(req.body.data.child_merchant_id) ? new mongoose.Types.ObjectId(req.body.data.child_merchant_id) : req.body.data.child_merchant_id
-            }, {
-                acquirers: req.body.data.acquirers,
-                services: req.body.data.payin_services,
-                is_qr_code: req.body.data.is_qr_code,
-                qr_mapping_name: req.body.data.qr_mapping_name,
-                qr_mapping_code: req.body.data.qr_mapping_code,
-                qr_mapping: req.body.data.qr_mapping,
-                rules: req.body.data.smart_rules,
-                is_bank_transfer: req.body.data.is_bank_transfer,
-                bank_transfer_details: req.body.data.bank_transfer_details
-
-            });
-        }
-        return res.success(m);
-    } else {
-        res.send({
-            status: false
-        });
-    }
-}
-
 module.exports.updateAllowedCurrencies = async function (req, res) {
     try {
         let model = loadModel(req.body.model);
@@ -1562,376 +1231,6 @@ module.exports.merchant_currencies = async function (req, res) {
     }
 };
 
-module.exports.merchant_registration_data_old = async function (req, res) {
-
-    let merchantdata = await merchant_registration.findById(req.params.id);
-    if (merchantdata) {
-        res.send(merchantdata)
-    } else {
-        let merchantdata = await merchant_registration.findById(req.params.id, {
-            name: 1,
-            isd_code: 1,
-            phone_number: 1,
-            email_id: 1,
-            company_name: 1,
-            website: 1,
-            address: 1,
-            city: 1,
-            area_code: 1,
-            email_verified: 1,
-            phone_verified: 1,
-            business_type: 1,
-            business_category: 1,
-            monthly_transactions: 1,
-            employees: 1,
-            current_gatewaye: 1,
-            isstartup: 1,
-            country: 1,
-            state: 1,
-            bank_acc_number: 1,
-            bank_ifsc: 1,
-            bank_acc_holder_name: 1,
-            bank_acc_type: 1,
-            bank_acc_note: 1,
-            gst_number: 1,
-            pan_card: 1,
-            pan_card_holder: 1,
-            about_company: 1,
-            about_us: 1,
-            contact_us: 1,
-            privacy_policy: 1,
-            tandc: 1,
-            cancellation_refund_policy: 1,
-            contacts: 1,
-            assigned_to: 1,
-            website_verified: 1
-
-        });
-
-        if (merchantdata) {
-            let document_data = await document.findOne({
-                business_type: JSON.parse(JSON.stringify(merchantdata)).business_category
-            });
-            let contacts = merchantdata.contacts
-            res.send({
-                data: merchantdata,
-                platform_country: config.platform_country,
-                documents: document_data,
-                contacts: contacts
-            })
-        } else {
-            res.send({})
-        }
-    }
-}
-
-// Best-effort decrypt for legacy/PII fields. aes256Decrypt() correctly throws
-// ("wrong final block length") on anything that isn't valid, correctly-padded
-// AES-256-CBC ciphertext — which includes records saved before the missing
-// decrypter.final() call was added, or any other malformed value. Rather than
-// letting one bad field 500 the whole registration-details request, log a generic
-// error without exposing field names or implementation details, and return null so
-// the raw ciphertext is never exposed to the client or written to logs.
-function safeAesDecrypt(fieldName, value) {
-    try {
-        return crypto1.aes256Decrypt(value);
-    } catch (err) {
-        // Log the error with field name for monitoring and debugging
-        console.error(`Failed to decrypt ${fieldName}:`, err.message);
-        // Return null instead of raw ciphertext to prevent accidental exposure of encrypted data
-        return null;
-    }
-}
-
-module.exports.merchant_registration_data = async function (req, res) {
-  try {
-    let merchantdata = await merchant_registration.findById(req.params.id, {
-        name: 1,
-        isd_code: 1,
-        phone_number: 1,
-        email_id: 1,
-        company_name: 1,
-        website: 1,
-        address: 1,
-        city: 1,
-        area_code: 1,
-        email_verified: 1,
-        phone_verified: 1,
-        business_type: 1,
-        business_category: 1,
-        monthly_transactions: 1,
-        employees: 1,
-        current_gatewaye: 1,
-        isstartup: 1,
-        country: 1,
-        state: 1,
-        bank_acc_number: 1,
-        bank_ifsc: 1,
-        bank_acc_holder_name: 1,
-        bank_acc_type: 1,
-        bank_acc_note: 1,
-        gst_number: 1,
-        pan_card: 1,
-        pan_card_holder: 1,
-        about_company: 1,
-        about_us: 1,
-        contact_us: 1,
-        privacy_policy: 1,
-        tandc: 1,
-        cancellation_refund_policy: 1,
-        contacts: 1,
-        percent: 1,
-        website_verified: 1
-    });
-    if (merchantdata) {
-
-        // Decrypt encrypted PII fields. IMPORTANT: only `pan_card` is ever
-        // encrypted on write (see saveRegistration() — aes256Encrypt is only
-        // called for pan_card). bank_acc_number, bank_ifsc and gst_number
-        // are saved as PLAIN TEXT, so they must NOT be run through
-        // aes256Decrypt — doing so fails (correctly, since the value isn't
-        // ciphertext) and safeAesDecrypt() then returns null, which is why
-        // Bank Acc Number / GST Number rendered blank on the Edit screen.
-        // If these fields should be encrypted at rest, that requires adding
-        // aes256Encrypt() calls on the write path AND migrating existing
-        // plaintext records — flagged separately, not done here.
-        if (merchantdata.pan_card) {
-            merchantdata.pan_card = safeAesDecrypt('pan_card', merchantdata.pan_card);
-        }
-
-
-        let document_data = await document.findOne({
-            business_type: JSON.parse(JSON.stringify(merchantdata)).business_category
-        });
-        let contacts = merchantdata.contacts
-
-        return res.send({
-            data: merchantdata,
-            platform_country: config.platform_country,
-            documents: document_data,
-            contacts: contacts
-        })
-    } else {
-        return res.send({})
-    }
-  } catch (error) { //NOSONAR
-    return res.send({ status: false, message: 'Failed to load merchant data' });
-  }
-}
-
-module.exports.findByCategoryType = async function (req, res) {
-    if (req.body.cat_type) {
-        let m = await document.find({
-            business_type: req.body.cat_type
-        }, {
-            business_type: 1,
-            document_data: 1
-        });
-        res.send(m)
-    } else {
-        res.send({})
-    }
-};
-
-
-module.exports.fetchMerchantLogo = async function (req, res) {
-    try {
-        let merchant_data = await merchant_registration.findById(req.params.id, {
-            attachment: 1
-        });
-        if (merchant_data) {
-            res.writeHead(200, {
-                'Content-Type': merchant_data.attachment.contentType
-            });
-            res.end(merchant_data.attachment.data, 'binary');
-        } else {
-            res.send('')
-        }
-    } catch (Err) { //NOSONAR
-        res.send({
-            status: false
-        });
-    }
-};
-
-module.exports.updateMerchantRequests = async function (req, res) {
-    try {
-        let data = req.body.data;
-        let merchant_id = req.body.id, merchant_registration_data, workflow_user;
-
-        data = { data, merchant_id: merchant_id }
-
-        //Once the data is saved find out the number of rejection fields
-        let rej_arr = await getRejectedParams(data.data)
-
-        merchant_registration_data = await merchant_registration.findById(merchant_id, {});
-        if (merchant_registration_data && merchant_registration_data.assigned_to) {
-            workflow_user = await getWorkflow(merchant_registration_data.assigned_to, '');
-        }
-
-        if (rej_arr.length > 0) {
-            data.approver_status = 'REJECTED';
-            workflow_user = await getWorkflow(merchant_registration_data.assigned_to, 'R');
-        } else {
-            data.approver_status = 'UNDER APPROVED';
-        }
-
-        let final_status;
-        // Only set to APPROVED if no rejections were found AND workflow is at Finish
-        if (workflow_user.title == 'Finish' && rej_arr.length === 0) {
-            final_status = 'APPROVED';
-            data.approver_status = 'APPROVED';
-        }
-
-        // Determine registration status based on final approver status
-        let registration_status = 'D'; // default to rejected
-        if (data.approver_status === 'APPROVED') {
-            registration_status = 'A'; // set to approved
-        } else if (data.approver_status === 'REJECTED') {
-            registration_status = 'D'; // set to rejected
-        }
-
-        await merchant_registration.updateOne({
-            _id: merchant_id
-        }, {
-            status: registration_status, // Update registration status
-            approver_status: data.approver_status,
-            assigned_to: workflow_user ? workflow_user : merchant_registration_data.assigned_to, // NOSONAR
-            final_status: final_status ? final_status : merchant_registration_data.final_status // NOSONAR
-        });
-
-        let result = await new approve_merchant_requests(data).save();
-
-        // Note: Explicit AdminLogs.addLogs() below handles all activity logging
-        // Do NOT use the model's .logs() method here to avoid duplicate entries
-        // The model's logs() is designed for generic Create/Update/Delete operations
-        // but we need custom Approve/Reject/Update classification based on approver_status
-
-        // Log to AdminLogs for visibility in Activity Logs
-        const action = data.approver_status === 'APPROVED' ? 'Approve' : data.approver_status === 'REJECTED' ? 'Reject' : 'Update';
-        const action_description = data.approver_status === 'APPROVED' 
-            ? 'Merchant registration approved with notes'
-            : data.approver_status === 'REJECTED'
-            ? 'Merchant registration rejected with notes'
-            : 'Merchant registration reviewed';
-
-        await AdminLogs.addLogs({
-            req,
-            action: action,
-            module_name: 'Check/Approve Request',
-            module_label: 'Merchant | Check/Approve Request',
-            action_description: action_description,
-            new_data: {
-                merchant_id: merchant_id.toString(),
-                company_name: merchant_registration_data?.company_name || '',
-                email: merchant_registration_data?.email || '',
-                status: registration_status,
-                approver_status: data.approver_status,
-                rejected_fields: rej_arr.length > 0 ? rej_arr : null,
-                timestamp: new Date()
-            },
-            created_by: req.user?.id || '',
-            created_by_name: req.user?.first_name || '',
-            status: 'Success',
-            platform: 'Admin Panel'
-        }).catch(err => console.error('Update merchant requests audit log failed:', err.message));
-
-        if (data.approver_status == 'APPROVED' && registration_status === 'A') {
-            // Only create merchant and send approval email on the FIRST approval.
-            // If merchant_registration already has final_status = 'APPROVED', it was
-            // previously approved — skip merchant creation and email to avoid duplicates.
-            const alreadyApproved = merchant_registration_data.final_status === 'APPROVED';
-            if (!alreadyApproved) {
-                //save approved data in merchant's table
-                await saveApprovedMerchant(req.body.data);
-            }
-
-        } else if (rej_arr.length > 0 || data.approver_status === 'REJECTED' || registration_status === 'D') {
-            // Send rejection email to merchant
-            await sendMerchantCompletionEmail(merchant_registration_data);
-        }
-
-        res.send({
-            id: result._id
-        });
-    } catch (error) { //NOSONAR
-        console.error('Error updating merchant requests:', error);
-        res.send({
-            status: false,
-            error: error.message
-        });
-    }
-};
-
-async function getRejectedParams(data) {
-    let rejected_arr = []
-    
-    if (!data || typeof data !== 'object') {
-        return rejected_arr;
-    }
-    
-    // Check each item in the data for is_reject flag
-    Object.keys(data).forEach(key => {
-        const item = data[key];
-        if (item && typeof item === 'object' && item.is_reject === true) {
-            rejected_arr.push({
-                field: key,
-                note: item.note || '',
-                value: item.value
-            });
-        }
-    });
-
-    return rejected_arr;
-}
-
-
-async function sendMerchantCompletionEmail(result) {
-    try {
-        const response1 = await axios.post(
-            config.email_location + '/api/sendmail',
-            {
-                "tempcode": "MERCHANT_REGISTRATION",
-                "email_to": result.email_id,
-                "data": {
-                    "name": result.name,
-                    "url": config.merchant_location + "/registration/thankyou/" + result["id"]
-                }
-            },
-            {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
-        const response2 = await axios.post(
-            config.email_location + '/api/sendmail',
-            {
-                "tempcode": "MERCHNAT_VERIFICATION",
-                "email_to": result.email_id,
-                "data": {
-                    "name": result.name,
-                    "url": config.merchant_location + "/api/merchant/registration/verification/" + result["id"]
-                }
-            },
-            {
-                headers: {
-                    'Content-Type': 'application/json'
-                }
-            }
-        );
-
-        return {
-            registration: response1.data,
-            verification: response2.data
-        };
-
-    } catch (error) { //NOSONAR
-        return null;
-    }
-}
-
 async function sendMerchantSecretKeys(result) {
     try {
         const response = await axios.post(
@@ -1950,7 +1249,8 @@ async function sendMerchantSecretKeys(result) {
                 }
             },
             {
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json' },
+                timeout: 10000 // the admin is waiting for this response
             }
         );
         return response.data;
@@ -1959,562 +1259,198 @@ async function sendMerchantSecretKeys(result) {
     }
 }
 
-module.exports.fetchDocumentLogo = async function (req, res) {
+/**
+ * Creates a merchant from the Create Merchant form: the merchant (MID and
+ * password), its panel login, and a merchant_registration record that keeps the
+ * bank, GST, PAN and contact details the merchant model has no fields for.
+ * @route POST /api/auth/merchant/new/registration
+ */
+module.exports.createMerchant = async function (req, res) {
+    const created = [];
     try {
-        let merchant_data = await registration_documents.findOne({
-            regid: req.params.regid,
-            docid: req.params.docid,
-            status: true
+        const data = req.body || {};
+        const email = typeof data.email_id === 'string' ? data.email_id.trim() : '';
+        if (!email) {
+            return res.send({ status: false, message: 'Email is required' });
+        }
+        if (await merchant_login.findOne({ email })) {
+            return res.send({ status: false, message: 'Email already exists' });
+        }
+
+        const registration = new merchant_registration({
+            ...data,
+            email_id: email,
+            website_verified: (await isValidWebsite(data.website)) == '200' ? 'V' : 'U',
+            pan_card: data.pan_card ? crypto1.aes256Encrypt(data.pan_card) : data.pan_card,
+            status: 'A',
+            approver_status: 'APPROVED',
+            final_status: 'APPROVED'
         });
-        if (merchant_data) {
-            res.writeHead(200, {
-                'Content-Type': merchant_data.doc.contentType
-            });
-            res.end(merchant_data.doc.data, 'binary');
-        } else {
-            res.send(`photo_size_select_actual`)
-        }
-    } catch (Err) { //NOSONAR
-        res.send({
-            status: false
+        const newMerchant = new merchant({
+            ...(await newMerchantDefaults()),
+            name: registration.company_name,
+            email,
+            website: registration.website,
+            address: registration.address,
+            contact: registration.phone_number,
+            business_type: registration.business_type
         });
-    }
-};
-
-async function getWorkflow(existingApprover, status) { // NOSONAR
-
-
-    let workflow_data = await workflow.find(); // NOSONAR
-    let workflow_approver = {};
-
-
-    if (existingApprover) { // NOSONAR
-
-
-        if (status != 'R') {
-            if (workflow_data[0].connections.length > 0) { // NOSONAR
-                for (let i = 0; i < workflow_data[0].connections.length; i++) { // NOSONAR
-                    if (workflow_data[0].connections[i].from.title == existingApprover.title) { // NOSONAR
-                        workflow_approver = workflow_data[0].connections[i].to
-                    }
-                }
-            }
-        } else if (status == 'R') {
-            if (workflow_data[0].connections.length > 0) {
-                for (let i = 0; i < workflow_data[0].connections.length; i++) { // NOSONAR
-                    if (workflow_data[0].connections[i].from.title == 'Start') { // NOSONAR
-                        workflow_approver = workflow_data[0].connections[i].from
-                    }
-                }
-            }
-        }
-    } else {
-        if (workflow_data[0].connections.length > 0) { // NOSONAR
-            for (let i = 0; i < workflow_data[0].connections.length; i++) { // NOSONAR
-                if (workflow_data[0].connections[i].from.title == 'Start') { // NOSONAR
-                    workflow_approver = workflow_data[0].connections[i].to
-                }
-            }
-        }
-    }
-
-
-
-    return workflow_approver;
-}
-
-module.exports.merchant_approved_data = async function (req, res) {
-
-    let approve_data = await approve_merchant_requests.findOne({ merchant_id: req.params.id }, {}).sort({ _id: -1 });
-    if (approve_data) {
-        res.send({ data: approve_data.data })
-    } else {
-        res.send({})
-    }
-}
-
-async function saveApprovedMerchant(data) {
-
-
-    try {
-        let outdata = await getconfig();
-
-        let merchant_data = {
-            mid: uid.uid(20),
-            name: "",
-            email: "",
-            website: "",
-            address: "",
-            contact: "",
-            business_type: "",
-            basecurrency: 'INR',
-            kyc: [],
-            password: uid.uid(25),
-            isroundrobin: false,
-            roundrobin: 0,
-            acquirers: [{
-                name: "NA",
-                proprity: 1,
-                round: 0,
-                value: "A",
-                identifier: "Acquiere 1",
-                credential: {}
-            }],
-            services: outdata,
-            tdr: "",
-            tax: [],
-            setupcost: 0,
-            maintenance_cost: 0,
-            rolling_reserve: 0,
-            rolling_reserve_type: "percentage",
-            rolling_reserve_days: 30,
-            refund_fees: 0,
-            chargeback_fees: 0,
-            settlement_cycle: 1,
-            status: "A",
-            velocityMappings: {},
-            rules: {},
-            is_random_customer: "",
-            allow_payin: false,
-            is_surcharge_on: "",
-            surcharge_percentfees: 0,
-            surcharge_fixedfees: 0,
-            is_qr_code: false,
-            qr_mapping_name: "",
-            qr_mapping_code: "",
-            template: "",
-            email_trigger: false,
-            allow_international_pay: false,
-            settelement_currency: "",
-            allowed_currencies: [],
-            qr_mapping: [
-                {
-                    name: "NA",
-                    code: "NA",
-                    priority: 1,
-                    value: "A"
-                }
-            ],
-            is_bank_transfer: false,
-            bank_transfer_details: [
-                {
-                    payee_name: "NA",
-                    payee_ifsc_code: "NA",
-                    payee_acc_no: "NA",
-                    priority: 1,
-                    value: "A"
-                }
-            ],
-            min_bank_transfer_amt: 0,
-            whitelabel_id: ""
-        };
-
-        data.find(item => { // NOSONAR
-            if (item['Company Name']) {
-                merchant_data.name = item['Company Name'] ? item['Company Name'] : 'NA'
-            } else if (item['Email Id']) {
-                merchant_data.email = item['Email Id'] ? item['Email Id'] : 'NA'
-            } else if (item['Website']) {
-                merchant_data.website = item['Website'] ? item['Website'] : 'NA';
-            } else if (item['Address']) {
-                merchant_data.address = item['Address'] ? item['Address'] : 'NA'
-            } else if (item['Phone Number']) {
-                merchant_data.contact = item['Phone Number'] ? item['Phone Number'] : 'NA'
-            } else if (item['Business Type']) {
-                merchant_data.business_type = item['Business Type'] ? item['Business Type'] : 'NA'
-            }
-        })
-
-
-        let mrt = await new merchant(merchant_data).save(); // NOSONAR
-
-        //save the data in merchant's login table as well
-        let mrt_login = await new merchant_login({ // NOSONAR
-            rid: mrt._id,
-            name: merchant_data.name,
-            last_name: '-',           // required field — use placeholder when not available
-            email: merchant_data.email,
-            password: merchant_data.password, // required field — use generated password
-            phone_no: merchant_data.contact,
+        const login = new merchant_login({
+            rid: newMerchant._id,
+            name: registration.company_name,
+            last_name: '-',           // required field, not on the form
+            email,
+            password: newMerchant.password,
+            phone_no: registration.phone_number,
             status: true,
-            terminal: undefined,
             access: {}
-        }).save();
+        });
 
-
-        //call email function to share pvt keys
-        // Use findById with the saved merchant's _id for a precise lookup,
-        // avoiding ambiguity when merchant_data.email is empty or non-unique.
-        let merchantdata = await merchant.findById(mrt._id, {
-            mid: 1,
-            name: 1,
-            email: 1,
-            website: 1,
-            password: 1
-        }).lean();
-
-        if (merchantdata) {
-            // Single-use set-password link token. Only its hash is stored; the
-            // raw token goes in the email. The collection's TTL index removes
-            // records 10 hours after creation, so the link expires then too.
-            const { token: setPasswordToken, tokenHash } = generateResetToken();
-            await merchant_reset_password.findOneAndUpdate(
-                { email: merchant_data.email },
-                {
-                    $set: {
-                        token: tokenHash,
-                        expiresAt: new Date(Date.now() + MERCHANT_SET_PASSWORD_LINK_TTL_MS)
-                    }
-                },
-                { upsert: true, new: true }
-            );
-
-            // Build a plain object so arbitrary properties can be safely attached
-            const maildata = {
-                _id: merchantdata._id,
-                name: merchantdata.name,
-                email: merchantdata.email,
-                mid: merchantdata.mid,
-                password: merchantdata.password,
-                terminal_name: 'Terminal 1',
-                terminal_apikey: uid.uid(24),
-                set_password_token: setPasswordToken
-            };
-
-            const mail = await sendMerchantSecretKeys(maildata); // NOSONAR
-            if (!mail || !mail.status) {
-                console.error('saveApprovedMerchant: approval email (KEY_PASS_SHARE) failed to send for merchant:', merchantdata.email);
-            }
-        } else {
-            console.error('saveApprovedMerchant: could not find saved merchant record for email trigger, merchant _id:', mrt._id);
+        // Check everything first, so an incomplete form saves nothing.
+        await Promise.all([registration.validate(), newMerchant.validate(), login.validate()]);
+        for (const doc of [newMerchant, login, registration]) {
+            await doc.save();
+            created.push(doc);
         }
-    } catch (e) {
-        console.error('saveApprovedMerchant: unexpected error during merchant approval processing:', e);
+
+        await AdminLogs.addLogs({
+            req,
+            action: 'Create',
+            module_name: 'Merchant List',
+            module_label: 'Merchant Management | Merchant List',
+            action_description: 'Merchant created',
+            new_data: {
+                merchant_id: newMerchant._id.toString(),
+                company_name: newMerchant.name,
+                email,
+                mid: newMerchant.mid
+            },
+            created_by: req.user?.id || '',
+            created_by_name: req.user?.first_name || '',
+            status: 'Success',
+            platform: 'Admin Panel'
+        }).catch(err => console.error('Create merchant audit log failed:', err.message));
+
+        const emailSent = await emailMerchantCredentials(newMerchant);
+        return res.send({ status: true, id: newMerchant._id, email_sent: emailSent });
+    } catch (error) {
+        console.error('Error creating merchant:', error.message);
+        // Undo a partial save, so the same email can be submitted again.
+        await Promise.all(created.map(doc => doc.deleteOne()))
+            .catch(err => console.error('Create merchant cleanup failed:', err.message));
+        if (error.name === 'ValidationError') {
+            const fields = Object.keys(error.errors).join(', ');
+            return res.send({ status: false, message: `Please check these fields: ${fields}` });
+        }
+        return res.status(500).send({ status: false, message: 'Failed to create merchant' });
     }
+};
 
-
+/** Settings every new merchant starts with, including its generated MID and password. */
+async function newMerchantDefaults() {
+    const services = await getconfig();
+    return {
+        mid: uid.uid(20),
+        basecurrency: 'INR',
+        kyc: [],
+        password: uid.uid(25),
+        isroundrobin: false,
+        roundrobin: 0,
+        acquirers: [{
+            name: "NA",
+            proprity: 1,
+            round: 0,
+            value: "A",
+            identifier: "Acquiere 1",
+            credential: {}
+        }],
+        services,
+        tdr: "",
+        tax: [],
+        setupcost: 0,
+        maintenance_cost: 0,
+        rolling_reserve: 0,
+        rolling_reserve_type: "percentage",
+        rolling_reserve_days: 30,
+        refund_fees: 0,
+        chargeback_fees: 0,
+        settlement_cycle: 1,
+        status: "A",
+        velocityMappings: {},
+        rules: {},
+        is_random_customer: "",
+        allow_payin: false,
+        is_surcharge_on: "",
+        surcharge_percentfees: 0,
+        surcharge_fixedfees: 0,
+        is_qr_code: false,
+        qr_mapping_name: "",
+        qr_mapping_code: "",
+        template: "",
+        email_trigger: false,
+        allow_international_pay: false,
+        settelement_currency: "",
+        allowed_currencies: [],
+        qr_mapping: [
+            {
+                name: "NA",
+                code: "NA",
+                priority: 1,
+                value: "A"
+            }
+        ],
+        is_bank_transfer: false,
+        bank_transfer_details: [
+            {
+                payee_name: "NA",
+                payee_ifsc_code: "NA",
+                payee_acc_no: "NA",
+                priority: 1,
+                value: "A"
+            }
+        ],
+        min_bank_transfer_amt: 0,
+        whitelabel_id: ""
+    };
 }
 
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// TXN Email Notification settings
-// ─────────────────────────────────────────────────────────────────────────────
-
-const OrderEmailLog = require('../models/orderEmailLog');
-const StatusCodesModel = require('../models/status_codes');
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const DEFAULT_TXN_EMAIL_NOTIFICATIONS = {
-    enabled: false,
-    recipients: [],
-    max_retries: 3,
-    last_update_time: 0,
-};
-
-/**
- * GET /txn-notifications/byid/:id
- * Returns the txn_email_notifications config for a merchant.
- */
-module.exports.getTxnEmailNotifications = async function (req, res) {
+/** Emails the MID, password and a set-password link. Returns whether it was sent. */
+async function emailMerchantCredentials(newMerchant) {
     try {
-        if (!req.params.id) {
-            return res.error('Merchant ID is required', 400);
-        }
-        const merchantData = await merchant.findById(req.params.id, {
-            txn_email_notifications: 1,
-        });
-        if (!merchantData) {
-            return res.error('Merchant not found', 404);
-        }
-        const config_data = merchantData.txn_email_notifications || DEFAULT_TXN_EMAIL_NOTIFICATIONS;
-        return res.success({
-            enabled:               config_data.enabled          ?? false,
-            recipients:            config_data.recipients       ?? [],
-            max_retries:           config_data.max_retries      ?? 3,
-            last_update_time:      config_data.last_update_time ?? 0,
-        }, 'Notification settings retrieved successfully');
-    } catch (error) { //NOSONAR
-        console.error('getTxnEmailNotifications error:', error);
-        return res.error('Internal server error', 500);
-    }
-};
-
-/**
- * PUT /txn-notifications/byid/:id
- * Updates the txn_email_notifications config for a merchant.
- */
-module.exports.updateTxnEmailNotifications = async function (req, res) {
-    try {
-        if (!req.params.id) {
-            return res.error('Merchant ID is required', 400);
-        }
-
-        const { enabled, recipients, max_retries, last_update_time } = req.body;
-
-        // Validate recipients array
-        if (recipients && Array.isArray(recipients)) {
-            for (const recipient of recipients) {
-                if (!recipient.email || !EMAIL_REGEX.test(recipient.email)) {
-                    return res.error(`Invalid email address: ${recipient.email || '(empty)'}`, 400);
-                }
-                // Validate statuses for each recipient
-                if (recipient.statuses && Array.isArray(recipient.statuses) && recipient.statuses.length > 0) {
-                    const validDocs = await StatusCodesModel.find({ status: true }, { abbreviation: 1, _id: 0 }).lean();
-                    const validAbbreviations = validDocs.map(d => d.abbreviation);
-                    const invalid = recipient.statuses.filter(s => !validAbbreviations.includes(s));
-                    if (invalid.length > 0) {
-                        return res.error(`Invalid status value(s) for ${recipient.email}: ${invalid.join(', ')}`, 400);
-                    }
-                }
-            }
-
-            // Check for duplicate emails
-            const emails = recipients.map(r => r.email.toLowerCase());
-            const uniqueEmails = new Set(emails);
-            if (uniqueEmails.size !== emails.length) {
-                return res.error('Duplicate email addresses are not allowed', 400);
-            }
-        }
-
-        // Validate max_retries
-        if (max_retries !== undefined) {
-            const retries = Number(max_retries);
-            if (isNaN(retries) || retries < 1 || retries > 10) {
-                return res.error('max_retries must be a number between 1 and 10', 400);
-            }
-        }
-
-        // Validate last_update_time (in hours)
-        if (last_update_time !== undefined) {
-            const hours = Number(last_update_time);
-            if (isNaN(hours) || hours < 0) {
-                return res.error('last_update_time must be a non-negative number of hours', 400);
-            }
-        }
-
-        // Normalize recipients
-        const normalizedRecipients = (recipients || []).map(r => ({
-            email: r.email.toLowerCase().trim(),
-            statuses: r.statuses || [],
-        }));
-
-        // Fetch the old document before update for audit logging
-        const oldMerchant = await merchant.findById(req.params.id).lean();
-
-        const updatedMerchant = await merchant.findByIdAndUpdate(
-            req.params.id,
+        // Single-use set-password link token. Only its hash is stored; the
+        // raw token goes in the email. The collection's TTL index removes
+        // records 10 hours after creation, so the link expires then too.
+        const { token: setPasswordToken, tokenHash } = generateResetToken();
+        await merchant_reset_password.findOneAndUpdate(
+            { email: newMerchant.email },
             {
                 $set: {
-                    txn_email_notifications: {
-                        enabled:          enabled          ?? false,
-                        recipients:       normalizedRecipients,
-                        max_retries:      Number(max_retries) || 3,
-                        last_update_time: Number(last_update_time) || 0,
-                    },
-                },
+                    token: tokenHash,
+                    expiresAt: new Date(Date.now() + MERCHANT_SET_PASSWORD_LINK_TTL_MS)
+                }
             },
-            { new: true, runValidators: true, select: 'txn_email_notifications name email' }
+            { upsert: true, new: true }
         );
 
-        if (!updatedMerchant) {
-            return res.error('Merchant not found', 404);
-        }
-
-        // Create audit log entry
-        if (typeof updatedMerchant.logs === 'function') {
-            const newTxnConfig = {
-                enabled:          enabled          ?? false,
-                recipients:       normalizedRecipients,
-                max_retries:      Number(max_retries) || 3,
-                last_update_time: Number(last_update_time) || 0,
-            };
-
-            updatedMerchant._original = oldMerchant || {};
-            updatedMerchant.newDocData = {
-                txn_email_notifications: newTxnConfig,
-            };
-
-            updatedMerchant.logs({
-                req,
-                module_label: 'Merchant Notifications',
-                action: 'Update',
-                action_description: `Updated notification settings for merchant: ${updatedMerchant.name || req.params.id}`,
-                created_by_id: req.user?.id || '',
-                created_by_name: req.user?.first_name || '',
-                user_role: req.user?.role || '',
-            }).catch(err => console.error('updateTxnEmailNotifications audit log failed:', err.message));
-        }
-
-        return res.success(updatedMerchant.txn_email_notifications.toObject(), 'Notification settings updated successfully');
-    } catch (error) { //NOSONAR
-        console.error('updateTxnEmailNotifications error:', error);
-        return res.error('Internal server error', 500);
+        const mail = await sendMerchantSecretKeys({
+            _id: newMerchant._id,
+            name: newMerchant.name,
+            email: newMerchant.email,
+            mid: newMerchant.mid,
+            password: newMerchant.password,
+            terminal_name: 'Terminal 1',
+            terminal_apikey: uid.uid(24),
+            set_password_token: setPasswordToken
+        });
+        if (mail && mail.status) return true;
+        console.error('Credentials email (KEY_PASS_SHARE) was not sent for merchant:', String(newMerchant._id));
+    } catch (error) {
+        console.error('Credentials email (KEY_PASS_SHARE) failed:', error.message);
     }
-};
-
-/**
- * PUT /ga4-tags/byid/:id
- * Updates the ga4Tags configuration for a merchant.
- */
-module.exports.updateGa4Tags = async function (req, res) {
-    try {
-        if (!req.params.id) {
-            return res.error('Merchant ID is required', 400);
-        }
-
-        const { ga4Tags } = req.body;
-        const { validateGa4Tags, normalizeGa4Tags } = require('../utils/ga4-tags-validator');
-
-        const validation = validateGa4Tags(ga4Tags);
-        if (!validation.valid) {
-            return res.error(validation.error, 400);
-        }
-
-        // Normalize tags before saving
-        const normalizedTags = normalizeGa4Tags(ga4Tags);
-
-        // Fetch the old document before update for audit logging
-        const oldMerchant = await merchant.findById(req.params.id).lean();
-
-        const updatedMerchant = await merchant.findByIdAndUpdate(
-            req.params.id,
-            { $set: { ga4Tags: normalizedTags } },
-            { new: true, runValidators: true, select: 'ga4Tags name email' }
-        );
-
-        if (!updatedMerchant) {
-            return res.error('Merchant not found', 404);
-        }
-
-        // Create audit log entry
-        if (typeof updatedMerchant.logs === 'function') {
-            updatedMerchant._original = oldMerchant || {};
-            updatedMerchant.newDocData = { ga4Tags: normalizedTags };
-
-            updatedMerchant.logs({
-                req,
-                module_label: 'Analytics (GA4 Tags)',
-                action: 'Update',
-                action_description: `Updated GA4 tags for merchant: ${updatedMerchant.name || req.params.id}`,
-                created_by_id: req.user?.id || '',
-                created_by_name: req.user?.first_name || req.user?.name || '',
-                user_role: req.user?.role || '',
-            }).catch(err => console.error('updateGa4Tags audit log failed:', err.message));
-        }
-
-        return res.success({ ga4Tags: updatedMerchant.ga4Tags }, 'GA4 tags updated successfully');
-    } catch (error) { //NOSONAR
-        console.error('updateGa4Tags error:', error);
-        return res.error('Internal server error', 500);
-    }
-};
-
-/**
- * GET /txn-email-logs/byid/:id
- * Returns paginated order_email_logs for a merchant.
- * Optional query param: ?trans_id= to filter for a specific transaction.
- */
-module.exports.getTxnEmailLogs = async function (req, res) {
-    try {
-        if (!req.params.id) {
-            return res.error('Merchant ID is required', 400);
-        }
-
-        const merchantData = await merchant.findById(req.params.id, { _id: 1 });
-        if (!merchantData) {
-            return res.error('Merchant not found', 404);
-        }
-
-        const page  = Math.max(1, parseInt(req.query.page)  || 1);
-        const limit = Math.min(100, parseInt(req.query.limit) || 20);
-        const skip  = (page - 1) * limit;
-
-        const filter = { merchantId: merchantData._id };
-        if (req.query.trans_id) {
-            filter.trans_id = req.query.trans_id;
-        }
-
-        const [logs, total] = await Promise.all([
-            OrderEmailLog.find(filter)
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(limit)
-                .lean(),
-            OrderEmailLog.countDocuments(filter),
-        ]);
-
-        return res.success(
-            { logs, total, page, limit },
-            'Email logs retrieved successfully'
-        );
-    } catch (error) { //NOSONAR
-        console.error('getTxnEmailLogs error:', error);
-        return res.error('Internal server error', 500);
-    }
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-
-module.exports.saveRegistration = async function (req, res) {
-    let data = req.body;
-    if (data && data.email_id) {
-        // Check if email already exists in merchant_login
-        const existingEmail = await merchant_login.findOne({ email: data.email_id });
-        if (existingEmail) {
-            return res.send({ status: false, message: "Email already exists" });
-        }
-    }
-
-    let workflow_user = await getWorkflow('', '');
-
-    data.assigned_to = workflow_user;
-
-    //check the status of website
-    const url = data.website;
-    const curl_response = await isValidWebsite(url);
-    if (curl_response == '200') {
-        data.website_verified = 'V'
-    } else {
-        data.website_verified = 'U'
-    }
-
-    //encrypt the user details
-    if (data.pan_card) {
-        data.pan_card = crypto1.aes256Encrypt(data.pan_card);
-    }
-
-    let result = await new merchant_registration(data).save();
-
-    let mail = await sendMerchantCompletionEmail(result); // NOSONAR
-
-    res.send({ status: true, id: result._id });
+    return false;
 }
 
-/**
- * GET /merchant/ga4-tags/byid/:id
- * Returns the ga4Tags for a merchant.
- */
-module.exports.getGa4Tags = async function (req, res) {
-    try {
-        if (!req.params.id) {
-            return res.error('Merchant ID is required', 400);
-        }
-        const merchantData = await merchant.findById(req.params.id, {
-            ga4Tags: 1
-        });
-        if (!merchantData) {
-            return res.error('Merchant not found', 404);
-        }
-        return res.success({
-            ga4Tags: merchantData.ga4Tags || []
-        }, 'GA4 tags retrieved successfully');
-    } catch (error) { //NOSONAR
-        console.error('getGa4Tags error:', error);
-        return res.error('Internal server error', 500);
-    }
-};
+// ─────────────────────────────────────────────────────────────────────────────
 
 module.exports.getTokenConfig = async function (req, res) {
     try {

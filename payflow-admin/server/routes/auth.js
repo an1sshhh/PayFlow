@@ -6,6 +6,7 @@ const verifyToken = require("../middleware/auth");
 const { resEncrypt, reqDecrypt } = require("../middleware/crypt");
 const { clearAuthCookies, getAuthCookie, getRefreshCookie } = require("../utils/cookieManager");
 const { authRateLimiter, passwordResetRateLimiter, sensitiveOperationsRateLimiter } = require("../middleware/rateLimiter");
+const { requireEditAccess } = require("../middleware/roleAccessCheck");
 const SessionService = require("../services/sessionService");
 const UserSession = require("../models/user_session");
 const Users = require("../models/user_management");
@@ -89,7 +90,8 @@ router.get('/get/merchantAccess/list', verifyToken, resEncrypt, reqDecrypt, user
 router.get('/get/access/roles', verifyToken, userControl.getRolesList);
 router.post("/update/merchantpassword", sensitiveOperationsRateLimiter, reqDecrypt, userControl.changeMerchantPasswordLink);
 router.get("/update/merchantpassword/verify/:id", sensitiveOperationsRateLimiter, userControl.verifyMerchantPasswordLink);
-router.post('/merchant/new/registration', verifyToken, reqDecrypt, merchant.saveRegistration);
+// Creates a live merchant and its login, so it needs the same permission as editing one.
+router.post('/merchant/new/registration', verifyToken, requireEditAccess('Merchant List'), reqDecrypt, merchant.createMerchant);
 
 // Session management endpoints
 router.get('/sessions/active', verifyToken, userControl.getActiveSessions);

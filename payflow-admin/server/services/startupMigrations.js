@@ -76,6 +76,33 @@ const MIGRATIONS = [
         id: '2026-12-15-sync-iso4217-currencies',
         run: () => syncCurrencies(require('../models/currencies'), require('../database/currencies.json')),
     },
+    {
+        // Registrations, KYC / Email Alert / MIS Configuration, Merchant Onboarding
+        // Workflow, Exchange Rates, Offers and Ga4 Pages were removed from the panel.
+        id: '2026-12-27-remove-registration-config-and-ga4-pages',
+        run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'), REMOVED_PAGES, REMOVED_GROUP),
+    },
+    {
+        // Nothing can create an MIS configuration any more, so the report page went too.
+        id: '2026-12-27-remove-mis-reports-page',
+        run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'), [MIS_REPORTS_PAGE]),
+    },
+    {
+        // The page was the only one in its own menu group, so the group goes too.
+        id: '2026-12-27-remove-merchant-acquirer-copy-page',
+        run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'),
+            [ACQUIRER_COPY_PAGE], ACQUIRER_COPY_GROUP),
+    },
+    {
+        // Only the removed PGP job wrote these logs.
+        id: '2026-12-27-remove-sftp-scheduler-logs-page',
+        run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'), [SFTP_LOGS_PAGE]),
+    },
+    {
+        // The merchant panel's menu entry for the same logs.
+        id: '2026-12-27-remove-merchant-sftp-scheduler-page',
+        run: () => removeMerchantPage(require('../models/permission_master'), 'reports_sftp_scheduler'),
+    },
 ];
 
 const CURRENCY_FIELDS = ['name', 'symbol', 'decimals'];
@@ -282,6 +309,69 @@ async function removeAdminPage(PermissionMaster, Role, p) {
     return `permission_master: removed ${pages.deletedCount || 0} "${p.label}" page(s); roles updated ${roles}`;
 }
 
+// Pages removed together, by the group they were under. `group` is a role's parent title.
+const REMOVED_PAGES = [
+    { group: 'Registrations', pageId: 'registration-newreq', label: 'New Requests' },
+    { group: 'Registrations', pageId: 'registration-approve', label: 'Check/Approve Request' },
+    { group: 'Configurations', pageId: 'kyc-configuration', label: 'KYC Configuration' },
+    { group: 'Configurations', pageId: 'email-alert', label: 'Email Alert Configuration' },
+    { group: 'Configurations', pageId: 'mis-config', label: 'MIS Configuration' },
+    { group: 'Masters', pageId: 'merchant-onboarding-flow', label: 'Merchant Onboarding Workflow' },
+    { group: 'Masters', pageId: 'exchange-rates', label: 'Exchange Rates' },
+    { group: 'Masters', pageId: 'offers', label: 'Offers' },
+    { group: 'Masters', pageId: 'ga4-pages', label: 'Ga4 Pages' },
+];
+const MIS_REPORTS_PAGE = { group: 'Reports Server', pageId: 'reports-server-mis-reports', label: 'MIS Reports' };
+const SFTP_LOGS_PAGE = { group: 'Reports', pageId: 'reports-sftp-scheduler-logs', label: 'SFTP Scheduler Logs' };
+const REMOVED_GROUP = { pageId: 'grp-registrations', label: 'Registrations' };
+const ACQUIRER_COPY_PAGE = { group: 'Merchant Acquirer Copy', pageId: 'merchant-acquirer-copy', label: 'Merchant Acquirer Copy' };
+const ACQUIRER_COPY_GROUP = { pageId: 'grp-merchant-acquirer-copy', label: 'Merchant Acquirer Copy' };
+
+const hasGrant = (item) => (Array.isArray(item.access) && item.access.some((a) => a && a.access === true))
+    || (Array.isArray(item.children) && item.children.some(hasGrant));
+
+/**
+ * Takes several pages, and the menu group left empty by them (if any), out of
+ * permission_master and out of the saved roles.
+ * A role that would be left with no granted page is not changed: the sidebar
+ * shows the full menu to a role with no grants (see getSideMenuAccess). Its
+ * name is in the summary, so an admin can give it another page.
+ */
+async function removeAdminPages(PermissionMaster, Role, pages, group = null) {
+    const removed = await PermissionMaster.deleteMany({
+        panel: 'admin',
+        pageId: { $in: [...(group ? [group.pageId] : []), ...pages.map((p) => p.pageId)] },
+    });
+
+    const isRemoved = (parent, title) => pages.some((p) => p.label === title && (!parent || p.group === parent));
+    let updated = 0;
+    const skipped = [];
+    for (const role of await Role.find({}).lean()) {
+        if (!Array.isArray(role.access)) continue;
+        const access = role.access
+            .filter((item) => item && !(group && item.title === group.label)
+                && (Array.isArray(item.children) || !isRemoved(null, item.title)))
+            .map((item) => (Array.isArray(item.children)
+                ? { ...item, children: item.children.filter((c) => c && !isRemoved(item.title, c.title)) }
+                : item));
+        if (JSON.stringify(access) === JSON.stringify(role.access)) continue;
+        if (role.access.some((item) => item && hasGrant(item)) && !access.some(hasGrant)) {
+            skipped.push(role.name || String(role._id));
+            continue;
+        }
+        await Role.updateOne({ _id: role._id }, { $set: { access } }, { strict: false });
+        updated++;
+    }
+    return `permission_master: removed ${removed.deletedCount || 0} page(s); roles updated ${updated}`
+        + (skipped.length ? `; roles with only removed pages, give them another page: ${skipped.join(', ')}` : '');
+}
+
+/** Takes one page out of the merchant panel's menu. Saved merchant access is not changed. */
+async function removeMerchantPage(PermissionMaster, pageId) {
+    const res = await PermissionMaster.deleteMany({ panel: 'merchant', pageId });
+    return `permission_master: removed ${res.deletedCount || 0} merchant page(s)`;
+}
+
 async function runStartupMigrations({ migrations = MIGRATIONS, collection } = {}) {
     const col = collection || mongoose.connection.db.collection('startup_migrations');
     for (const migration of migrations) {
@@ -308,7 +398,8 @@ async function runStartupMigrations({ migrations = MIGRATIONS, collection } = {}
 
 module.exports = {
     runStartupMigrations, MIGRATIONS,
-    ensureAdminPage, removeAdminPage, ensureIndexes,
+    ensureAdminPage, removeAdminPage, removeAdminPages, removeMerchantPage, REMOVED_PAGES, REMOVED_GROUP, MIS_REPORTS_PAGE,
+    ACQUIRER_COPY_PAGE, ACQUIRER_COPY_GROUP, SFTP_LOGS_PAGE, ensureIndexes,
     ensureTxnUserAgentLogsPage, TXN_UA_LOGS_PAGE,
     KIBANA_LOGS_PAGE, ACQUIRER_STATUS_RESPONSES_PAGE,
     syncCurrencies,

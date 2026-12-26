@@ -9,8 +9,6 @@ const authRouter = require('./routes/auth');
 const acquirerRouter = require('./routes/acquirer');
 const merchantRouter = require('./routes/merchant');
 const usermanagementRouter = require('./routes/user_management');
-const couponmgmtRouter = require('./routes/coupon_management');
-const misConfigRouter = require('./routes/mis-config');
 const { exec } = require("child_process");
 const { centralizedLogger } = require('./middleware/logger.js');
 // DB migration endpoints disabled — re-enable by restoring this require and the app.use below.
@@ -29,11 +27,8 @@ const activityAudit = require('./middleware/activityAudit');
 
 const merchantRoutesRouter = require('./routes/merchant_routes');
 const merchantRolesRouter = require('./routes/merchant_roles');
-const merchantPgpDecryptionRouter = require('./routes/merchant_pgp_decryption');
 const adminMenuRouter = require('./routes/admin_menu');
-const ga4MastersRouter = require('./routes/ga4-masters');
 const fraudPreventionRouter = require('./routes/fraud-prevention');
-const emailConfigRouter = require('./routes/emailConfigRoutes');
 const reportsRouter = require('./reports-server/routes/reports.routes');
 const reportTemplateRouter = require('./reports-server/routes/report-template.routes');
 const reportScheduler = require('./reports-server/scheduler/report-scheduler');
@@ -341,11 +336,8 @@ app.use('/api/', activityAudit);
 app.use('/api/base', baseRouter);
 app.use('/api/acquirer', acquirerRouter);
 app.use('/api/merchant', merchantRouter);
-app.use('/api/merchant', merchantPgpDecryptionRouter);
 app.use('/api/user_management', usermanagementRouter);
 app.use('/api/restrict', fraudPreventionRouter);
-app.use('/api/coupon_mgmt', couponmgmtRouter);
-app.use('/api/email-alert', emailConfigRouter);
 app.use('/api/reports/templates', reportTemplateRouter); // Report Config templates (before /api/reports)
 app.use('/api/reports', reportsRouter); // NEW: Reports Server routes
 app.use('/api/merchant-routes', merchantRoutesRouter);
@@ -353,8 +345,6 @@ app.use('/api/merchant-roles', merchantRolesRouter);
 app.use('/api/merchant-transaction-limit', require('./routes/merchant_transaction_limit'));
 app.use('/api/admin-menu', adminMenuRouter);
 app.use('/api/scheduler', schedulerRouter); // Scheduler routes
-app.use('/api/ga4-masters', ga4MastersRouter);
-app.use('/api/mis-config', misConfigRouter);
 app.use('/api/bin-config', require('./routes/bin_config'));
 app.use('/api/card-schema-regex', require('./routes/card_schema_regex'));
 app.use('/api/txn-user-agent-logs', require('./routes/txn_user_agent_logs'));
@@ -365,22 +355,6 @@ app.use('/db-migrations', (req, res) => res.status(404).json({ success: false, m
 
 // Self-scheduling cron jobs
 require('./controllers/funnel_report_scheduler.controller');
-
-// Initialize PGP Decryption Scheduler (runs every hour)
-const cron = require('node-cron');
-const PGPDecryptionService = require('./services/pgp-decryption.service');
-
-// Schedule PGP Decryption to run every hour — processes ALL merchants with PGP config
-cron.schedule('0 * * * *', async () => {
-    
-    try {
-        const pgpService = new PGPDecryptionService();
-        await pgpService.executeAll(); // Process ALL merchants       
-    } catch (error) {
-    }
-}, {
-    timezone: 'Asia/Kolkata'
-});
 
 // BIN Config migration (idempotent — runs once when merchantbinconfigs is empty)
 const migrateBinConfig = require('./scripts/migrate-bin-config');

@@ -6,7 +6,7 @@ const { encrypt_password } = require('../../../../../config.js'); // Import encr
 const Order = require('../../../../../database/models/order.js');
 const axios = require('../../../../../shared/axios/axiosLogger.js');
 const { convertRefundAmount } = require('../../../../../shared/utils/common.js');
-const { buildGA4OrderContext } = require('../../../../../shared/utils/ga4OrderContext.js');
+const { buildOrderContext } = require('../../../../../shared/utils/orderContext.js');
 const { HttpStatus } = require('../../../../../types/enums/httpStatusCode.js');
 const { StepStatus } = require('../../../../../types/stepStatus.js');
 const { FAILURE_SOURCES, FAILURE_STEPS, toStatusFailureFields } = require('../../../failureClassifier.js');
@@ -59,7 +59,7 @@ class NetauthorizeNonSeamlessClient extends IAcquirerClient {
 				view_name: merchantInfo.template || 'hostpage_curacao',
 
 				order: {
-					...buildGA4OrderContext(order),
+					...buildOrderContext(order),
 					// Fields needed by curacao.js page logic:
 					initial_status: initial_status,
 				},
@@ -71,7 +71,6 @@ class NetauthorizeNonSeamlessClient extends IAcquirerClient {
 					name: merchantInfo.name,
 					services: merchantInfo.services,
 					logo: merchantInfo.logo,
-					ga4Tags: merchantInfo.ga4Tags || [],
 				},
 				acquirer: credential,
 				isNetauthorize: true,

@@ -62,7 +62,7 @@ every 5 minutes. It skips orders younger than 5 minutes.
 
 ## Take a payment for a merchant created in the panel
 
-1. Registrations > New Requests: register the merchant. Check/Approve Request: approve it. This creates the MID and password.
+1. Merchant Management > Merchant List > Create merchant. This creates the MID and password at once and emails them.
 2. Configurations > Acquirer: add an acquirer of type `razorpay.nonseamless` and map its status codes.
 3. Merchant List > the merchant: add the acquirer with its Razorpay test keys and turn on pay-in.
 4. Set the Manual Refund Hash (Other Settings > Permissions). The panel refuses refunds without it.

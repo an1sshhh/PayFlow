@@ -55,35 +55,17 @@
 
       @if (activeTabIndex === 8) {
         <div class="tab-content">
-          <app-notifications #appNotifications [merchantId]="merchantId"></app-notifications>
+          <app-token-config #appTokenConfig [merchantId]="merchantId"></app-token-config>
         </div>
       }
 
       @if (activeTabIndex === 9) {
         <div class="tab-content">
-          <app-pgp-decryption #appPgpDecryption [merchantId]="merchantId"></app-pgp-decryption>
-        </div>
-      }
-
-      @if (activeTabIndex === 10) {
-        <div class="tab-content">
-          <app-analytics #appAnalytics [merchantId]="merchantId"></app-analytics>
-        </div>
-      }
-
-      @if (activeTabIndex === 11) {
-        <div class="tab-content">
-          <app-token-config #appTokenConfig [merchantId]="merchantId"></app-token-config>
-        </div>
-      }
-
-      @if (activeTabIndex === 12) {
-        <div class="tab-content">
           <app-terminals [merchantId]="merchantId"></app-terminals>
         </div>
       }
 
-      @if (activeTabIndex === 13) {
+      @if (activeTabIndex === 10) {
         <div class="tab-content">
           <app-mcp-access [merchantId]="merchantId"></app-mcp-access>
         </div>

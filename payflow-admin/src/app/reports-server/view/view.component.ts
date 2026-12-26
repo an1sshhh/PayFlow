@@ -6,7 +6,6 @@ import { Router, RouterModule, ActivatedRoute } from '@angular/router';
 // VMS Components
 import { VmsSelectComponent, VmsSelectOption } from '../../shared/components/forms-components/vms-select/vms-select.component';
 import { VmsDatePickerComponent } from '../../shared/components/forms-components/vms-date-picker/vms-date-picker.component';
-import { VmsInputComponent } from '../../shared/components/forms-components/vms-input/vms-input.component';
 
 // Services
 import { ApiService } from '../../shared/services/api.service';
@@ -20,7 +19,7 @@ type ReportSelectOption = VmsSelectOption & {
 @Component({
   selector: 'app-reports-server-view',
   standalone: true,
-  imports: [FormsModule, RouterModule, VmsSelectComponent, VmsDatePickerComponent, VmsInputComponent],
+  imports: [FormsModule, RouterModule, VmsSelectComponent, VmsDatePickerComponent],
   templateUrl: './view.component.html',
   styleUrls: ['./view.component.scss']
 })
@@ -65,10 +64,6 @@ export class ReportsServerViewComponent implements OnInit {
   selectedMerchant: ReportSelectOption = this.merchantOptions[0];
   selectedAcquirer: ReportSelectOption = this.acquirerOptions[0];
 
-  // SFTP Scheduler Logs filters
-  sftpJobName: string = '';
-  sftpStatus: string = '';
-
   fromDate: string = '';
   toDate: string = '';
   maxDate: Date = new Date();
@@ -79,15 +74,9 @@ export class ReportsServerViewComponent implements OnInit {
   // vs inline fetch (Fetch Report pattern)
   private readonly asyncReportTypes = new Set(['transactions', 'order-transaction']);
 
-  // Report types that use Search + paginated table + Download CSV (not async, not funnel-style)
-  private readonly searchReportTypes = new Set(['sftp-scheduler-logs']);
-
   // Report types that render a complete page of their own (filters, table, export), so the
   // shell shows only the report-type selector for them and none of its shared filter fields.
   private readonly selfContainedReportTypes = new Set(['payment-transactions']);
-
-  // Report types that only need date + report-specific text filters (hide currency/merchant/acquirer/status)
-  private readonly dateOnlyReportTypes = new Set(['sftp-scheduler-logs']);
 
   /** True when the currently selected report uses the async generate-and-download flow */
   get isAsyncReport(): boolean {
@@ -99,35 +88,19 @@ export class ReportsServerViewComponent implements OnInit {
     return this.selfContainedReportTypes.has(this.selectedReportType?.id as string);
   }
 
-  /** True when the currently selected report uses Search + Download table pattern */
-  get isSearchReport(): boolean {
-    return this.searchReportTypes.has(this.selectedReportType?.id as string);
-  }
-
-  /** True when the generic filter row (currency, merchant, acquirer, status) should be hidden */
-  get hideGenericFilters(): boolean {
-    return this.dateOnlyReportTypes.has(this.selectedReportType?.id as string);
-  }
-
-  /** True when SFTP Scheduler Logs filter row should be shown */
-  get showSftpFilters(): boolean {
-    return this.selectedReportType?.id === 'sftp-scheduler-logs';
-  }
-
   get primaryBtnLabel(): string {
     if (this.isAsyncReport)  return 'Generate Report';
-    if (this.isSearchReport) return 'Search';
     return this.isLoading ? 'Fetching...' : 'Fetch Report';
   }
 
   onPrimaryAction(): void {
-    // All three modes dispatch the same applyReportFilters event with the current filters.
-    // fetchReport() handles the event dispatch for inline and search reports.
+    // Both modes dispatch the same applyReportFilters event with the current filters.
+    // fetchReport() handles the event dispatch for inline reports.
     // dispatchFilters() handles it for async (generate) reports.
     if (this.isAsyncReport) {
       this.dispatchFilters();
     } else {
-      this.fetchReport(); // covers both inline-fetch and search-table patterns
+      this.fetchReport();
     }
   }
 
@@ -220,8 +193,7 @@ export class ReportsServerViewComponent implements OnInit {
       { id: 'summary',              itemName: 'Summary Report' },
       { id: 'transactions',         itemName: 'Transactions Report' },
       { id: 'payment-transactions',  itemName: 'Payment Transaction Report' },
-      { id: 'order-transaction',    itemName: 'Order Transaction Report' },
-      { id: 'sftp-scheduler-logs',  itemName: 'SFTP Scheduler Logs' }
+      { id: 'order-transaction',    itemName: 'Order Transaction Report' }
     ];
 
     const currentChild = this.route.firstChild;
@@ -246,18 +218,10 @@ export class ReportsServerViewComponent implements OnInit {
     this.selectedReportType = this.reportTypes.find(r => r.id === reportId) || this.reportTypes[0];
     localStorage.setItem('selectedReportType', reportId);
 
-    // For search-type reports, clear dates so all records load without date restriction
-    if (this.searchReportTypes.has(reportId)) {
-      this.fromDate = '';
-      this.toDate   = '';
-      this.sftpJobName = '';
-      this.sftpStatus  = '';
-    } else {
-      // Restore today's date for other report types
-      const today = new Date();
-      this.fromDate = this.formatDate(today);
-      this.toDate   = this.formatDate(today);
-    }
+    // Start each report from today's date
+    const today = new Date();
+    this.fromDate = this.formatDate(today);
+    this.toDate   = this.formatDate(today);
 
     this.navigateToReport(reportId);
   }
@@ -307,77 +271,35 @@ export class ReportsServerViewComponent implements OnInit {
       reportType: this.selectedReportType?.id || ''
     };
 
-    // Only include date filters if set (search reports start with empty dates = no date restriction)
+    // Only include date filters if set
     if (this.fromDate) filters.from_date = this.formatDateForAPI(this.fromDate);
     if (this.toDate)   filters.to_date   = this.formatDateForAPI(this.toDate);
 
-    // Include generic filters only for non-search reports
-    if (!this.isSearchReport) {
-      filters.curr_code      = this.selectedCurrency.id;
-      filters.merchant_id    = this.selectedMerchant.id;
-      filters.merchant_mid   = this.selectedMerchant.mid || '';
-      filters.acquirer_id    = this.selectedAcquirer.id;
-      filters.acquirer_code  = this.selectedAcquirer.code || '';
-      filters.acquirer_name  = this.selectedAcquirer.id ? (this.selectedAcquirer.itemName || '') : '';
-      filters.status         = this.selectedStatus.id;
-    }
-
-    // Attach SFTP-specific filters
-    if (this.showSftpFilters) {
-      filters.sftp_job_name = this.sftpJobName;
-      filters.sftp_status   = this.sftpStatus;
-    }
+    filters.curr_code      = this.selectedCurrency.id;
+    filters.merchant_id    = this.selectedMerchant.id;
+    filters.merchant_mid   = this.selectedMerchant.mid || '';
+    filters.acquirer_id    = this.selectedAcquirer.id;
+    filters.acquirer_code  = this.selectedAcquirer.code || '';
+    filters.acquirer_name  = this.selectedAcquirer.id ? (this.selectedAcquirer.itemName || '') : '';
+    filters.status         = this.selectedStatus.id;
 
     localStorage.setItem('reportFilters', JSON.stringify(filters));
     window.dispatchEvent(new CustomEvent('applyReportFilters', { detail: filters }));
   }
 
   resetFilters(): void {
-    if (this.isSearchReport) {
-      // Clear all inputs, dates stay empty so all records load
-      this.fromDate    = '';
-      this.toDate      = '';
-      this.sftpJobName = '';
-      this.sftpStatus  = '';
-    } else {
-      const today = new Date();
-      this.fromDate = this.formatDate(today);
-      this.toDate   = this.formatDate(today);
-      this.selectedCurrency = this.currencyOptions[0];
-      this.selectedStatus   = this.statusOptions[0];
-      this.selectedMerchant = this.merchantOptions[0];
-      this.selectedAcquirer = this.acquirerOptions[0];
-    }
+    const today = new Date();
+    this.fromDate = this.formatDate(today);
+    this.toDate   = this.formatDate(today);
+    this.selectedCurrency = this.currencyOptions[0];
+    this.selectedStatus   = this.statusOptions[0];
+    this.selectedMerchant = this.merchantOptions[0];
+    this.selectedAcquirer = this.acquirerOptions[0];
 
     localStorage.removeItem('reportFilters');
-
-    // For search-type reports: refetch all records after reset
-    if (this.isSearchReport) {
-      window.dispatchEvent(new CustomEvent('applyReportFilters', {
-        detail: { reportType: this.selectedReportType?.id || '' }
-      }));
-    } else {
-      window.dispatchEvent(new CustomEvent('resetReportFilters', {
-        detail: { reportType: this.selectedReportType?.id || '' }
-      }));
-    }
-  }
-
-  /**
-   * Trigger CSV download using the currently applied search filters.
-   * Dispatches a 'downloadSearchCSV' event so the active child component
-   * can perform the download with its last search filter state.
-   */
-  downloadSearchCSV(): void {
-    const filters = this.buildCurrentFilters();
-    window.dispatchEvent(new CustomEvent('downloadSearchCSV', { detail: filters }));
-  }
-
-  private buildCurrentFilters(): any {
-    const filters: any = { reportType: this.selectedReportType?.id || '' };
-    if (this.fromDate) filters.from_date = this.formatDateForAPI(this.fromDate);
-    if (this.toDate)   filters.to_date   = this.formatDateForAPI(this.toDate);
-    return filters;
+    window.dispatchEvent(new CustomEvent('resetReportFilters', {
+      detail: { reportType: this.selectedReportType?.id || '' }
+    }));
   }
 
   private navigateToReport(reportType: string): void {

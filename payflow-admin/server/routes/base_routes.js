@@ -80,7 +80,6 @@ router.get('/order-transaction-report/generate', verifyToken, resEncrypt, reqDec
 router.post('/order-transaction-report/list', verifyToken, resEncrypt, reqDecrypt, baseController.getOrderTransactionReports);
 router.get('/order-transaction-report/download/:name', verifyToken, baseController.downloadOrderTransactionReport);
 router.post("/transactionUpdate", verifyToken,  resEncrypt, reqDecrypt, modelWriteGuard, baseController.transactionUpdate)
-router.post('/createDocument/:model', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.createDocument);
 router.post('/smtp/config', verifyToken, resEncrypt, reqDecrypt, smtpController.save_config);
 router.post('/transaction/status/update', verifyToken,  resEncrypt, reqDecrypt, baseController.updateSatus);
 router.post('/transaction/status/utr_update', verifyToken,  resEncrypt, reqDecrypt, baseController.updateUTRSatus);
@@ -107,7 +106,6 @@ router.get('/webanalysisreport', verifyToken, baseController.webanalysisReports)
 
 router.get('/profitandloss', verifyToken, resEncrypt, reqDecrypt, baseController.generateProfitandLoss);
 router.post("/chargebackUpdate", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.transChargebackUpdate)
-router.post('/createworkflow', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.createWorkflow);
 router.post('/subscriptionReports', verifyToken, resEncrypt, reqDecrypt, baseController.generateSubscriptionReports);
 router.post('/subscriptionReports/list', verifyToken, resEncrypt, reqDecrypt, baseController.getSubscriptionReports);
 router.get('/get/subFile/:name', verifyToken, baseController.showSubscriptionFile);
@@ -168,21 +166,6 @@ router.get('/scheduler-config', verifyToken, resEncrypt, reqDecrypt, baseControl
 router.post('/scheduler-config', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
 router.put('/scheduler-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
 router.delete('/scheduler-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
-
-// ===================== CRON JOBS =====================
-router.get('/cron-jobs', verifyToken, resEncrypt, reqDecrypt, baseController.getCronJobs);
-
-// Get specific cron job
-router.get('/cron-jobs/:jobId', verifyToken, resEncrypt, reqDecrypt, baseController.getCronJobById);
-
-// Get journey logs for a job
-router.get('/journey-logs/:jobId', verifyToken, resEncrypt, reqDecrypt, baseController.getSchedulerJourneyLogs);
-
-// Retry a failed job
-router.post('/cron-jobs/:jobId/retry', verifyToken, resEncrypt, reqDecrypt, baseController.retryCronJob);
-
-// Delete a job
-router.delete('/cron-jobs/:jobId', verifyToken, resEncrypt, reqDecrypt, baseController.deleteCronJob);
 
 // Funnel Report
 router.get('/funnel-report', verifyToken, resEncrypt, reqDecrypt, baseController.getFunnelReport);

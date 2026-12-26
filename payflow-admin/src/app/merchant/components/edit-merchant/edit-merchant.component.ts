@@ -15,9 +15,6 @@ import { OtherSettingsComponent } from './components/other-settings/other-settin
 import { VelocityMonitoringComponent } from './components/velocity-monitoring/velocity-monitoring.component';
 import { SmartRoutingRuleComponent } from './components/smart-routing-rule/smart-routing-rule.component';
 import { WebhookComponent } from './components/webhook/webhook.component';
-import { NotificationsComponent } from './components/notifications/notifications.component';
-import { PgpDecryptionComponent } from './components/pgp-decryption/pgp-decryption.component';
-import { AnalyticsComponent } from './components/analytics/analytics.component';
 import { TokenConfigComponent } from './components/token-config/token-config.component';
 import { TerminalsComponent } from './components/terminals/terminals.component';
 import { McpAccessComponent } from './components/mcp-access/mcp-access.component';
@@ -37,7 +34,7 @@ interface MerchantData {
 
 @Component({
   selector: 'app-edit-merchant',
-  imports: [VmsTabsComponent, BasicMerchantComponent, BankServiceComponent, AcquirerMerchantComponent, TdrSettingComponent, OtherSettingsComponent, VelocityMonitoringComponent, SmartRoutingRuleComponent, WebhookComponent, NotificationsComponent, PgpDecryptionComponent, AnalyticsComponent, TokenConfigComponent, TerminalsComponent, McpAccessComponent, VmsButtonComponent, VmsToastComponent],
+  imports: [VmsTabsComponent, BasicMerchantComponent, BankServiceComponent, AcquirerMerchantComponent, TdrSettingComponent, OtherSettingsComponent, VelocityMonitoringComponent, SmartRoutingRuleComponent, WebhookComponent, TokenConfigComponent, TerminalsComponent, McpAccessComponent, VmsButtonComponent, VmsToastComponent],
   templateUrl: './edit-merchant.component.html',
   styleUrl: './edit-merchant.component.scss'
 })
@@ -51,19 +48,16 @@ export class EditMerchantComponent implements OnInit {
     { label: 'VELOCITY & MONITORING', id: 6 },
     { label: 'SMART ROUTING RULE', id: 7 },
     { label: 'WEBHOOKS', id: 8 },
-    { label: 'NOTIFICATIONS', id: 9 },
-    { label: 'PGP DECRYPTION', id: 10 },
-    { label: 'ANALYTICS', id: 11 },
-    { label: 'TOKEN CONFIG', id: 12 },
-    { label: 'TERMINALS', id: 13 },
-    { label: 'MCP ACCESS', id: 14 },
+    { label: 'TOKEN CONFIG', id: 9 },
+    { label: 'TERMINALS', id: 10 },
+    { label: 'MCP ACCESS', id: 11 },
   ];
   activeTabIndex = 0;
 
   /** Terminals saves from its own Add / Edit dialog, so the shared Save and Cancel do nothing there. */
-  private readonly terminalsTabIndex = 12;
+  private readonly terminalsTabIndex = 9;
   /** The MCP Access tab acts as you go (the switch, generate, regenerate, revoke), so it has no Save or Cancel. */
-  private readonly mcpAccessTabIndex = 13;
+  private readonly mcpAccessTabIndex = 10;
 
   get showSaveSection(): boolean {
     return this.activeTabIndex !== this.terminalsTabIndex && this.activeTabIndex !== this.mcpAccessTabIndex;
@@ -77,9 +71,6 @@ export class EditMerchantComponent implements OnInit {
   readonly velocityMonitoringComponent = viewChild<VelocityMonitoringComponent>('appVelocityMonitoring');
   readonly smartRoutingRuleComponent = viewChild<SmartRoutingRuleComponent>('appSmartRoutingRule');
   readonly webhookComponent = viewChild<WebhookComponent>('appWebhook');
-  readonly notificationsComponent = viewChild<NotificationsComponent>('appNotifications');
-  readonly analyticsComponent = viewChild<AnalyticsComponent>('appAnalytics');
-  readonly pgpDecryptionComponent = viewChild<PgpDecryptionComponent>('appPgpDecryption')
   readonly tokenConfigComponent = viewChild<TokenConfigComponent>('appTokenConfig');
 
   // TODO: Skipped for migration because:
@@ -145,7 +136,7 @@ export class EditMerchantComponent implements OnInit {
     try {
       // Get the tab name for better user feedback
       const tabNames = ['Basic Details', 'Bank Services', 'Acquirers', 'TDR Settings',
-        'Other Settings', 'Velocity & Monitoring', 'Smart Routing Rule', 'Webhooks', 'Notifications', 'PGP Decryption', 'Analytics', 'Token Config', 'Terminals'];
+        'Other Settings', 'Velocity & Monitoring', 'Smart Routing Rule', 'Webhooks', 'Token Config', 'Terminals'];
       const currentTabName = tabNames[this.activeTabIndex] ?? 'Current Tab'; // NOSONAR
 
       // Call the appropriate save method based on active tab
@@ -157,9 +148,6 @@ export class EditMerchantComponent implements OnInit {
       const velocityMonitoringComponent = this.velocityMonitoringComponent();
       const smartRoutingRuleComponent = this.smartRoutingRuleComponent();
       const webhookComponent = this.webhookComponent();
-      const notificationsComponent = this.notificationsComponent();
-      const analyticsComponent = this.analyticsComponent();
-      const pgpDecryptionComponent=this.pgpDecryptionComponent();
       const tokenConfigComponent = this.tokenConfigComponent();
       switch (this.activeTabIndex) {
         case 0:
@@ -243,36 +231,6 @@ export class EditMerchantComponent implements OnInit {
           }
           break;
         case 8:
-          if (notificationsComponent?.save) {
-            notificationsComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          }
-          break;
-        case 9:
-          if (pgpDecryptionComponent?.save) {
-            pgpDecryptionComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('PGP Decryption component not available');
-          }
-          break;
-        case 10:
-          if (analyticsComponent?.save) {
-            analyticsComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          }
-          break;
-        case 11:
           if (tokenConfigComponent?.save) {
             tokenConfigComponent.save();
             clearTimeout(timeoutId);
@@ -282,7 +240,7 @@ export class EditMerchantComponent implements OnInit {
             this.handleSaveError('Token Config component not available');
           }
           break;
-        case 12:
+        case 9:
           // Terminals are saved one at a time from the Add / Edit terminal dialog.
           clearTimeout(timeoutId);
           this.isLoading = false;

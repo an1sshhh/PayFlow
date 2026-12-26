@@ -160,7 +160,6 @@ server/
 - [ ] Buy Rate Report
 - [ ] Scheduler Report
 - [ ] Subscriptions Report
-- [ ] SFTP Scheduler Logs
 - [ ] Order Transaction Report
 
 ---

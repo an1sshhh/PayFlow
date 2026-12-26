@@ -1,13 +1,11 @@
 /**
- * ga4OrderContext.js
+ * orderContext.js
  *
  * Builds the flat order context object that is serialised into the EJS template
- * and consumed by GA4.init() on the client side.
+ * for the checkout pages.
  *
- * Design intent: Every primitive field from the intent API request body (and the
- * resulting order document) must be present in this object so that merchants can
- * map any field as a GA4 parameter from the admin panel without requiring a code
- * change or redeployment.
+ * Every primitive field from the intent API request body (and the resulting order
+ * document) is present in this object, except the ones below.
  *
  * Fields intentionally excluded (server-side / security sensitive):
  *   - mask_email, mask_mobile   — internal PII masking artefacts
@@ -79,21 +77,21 @@ const EXCLUDED_FIELDS = new Set([
 ]);
 
 /**
- * Builds the GA4 order context object from an order document.
+ * Builds the order context object from an order document.
  *
  * Approach:
  * 1. Enumerate all own enumerable keys on the order object.
  * 2. Skip excluded fields and any values that are objects or arrays
- *    (keeps the context flat — GA4 params must be scalar).
+ *    (keeps the context flat).
  * 3. Apply well-known aliases / coercions for fields that need normalisation
  *    (e.g. currency fallback, payflow_txn_id alias).
  *
  * The resulting object is safe to JSON.stringify() directly into an EJS template.
  *
  * @param {object} order  — Mongoose document or plain object
- * @returns {object}      — Flat key/value map of all GA4-eligible order fields
+ * @returns {object}      — Flat key/value map of the order fields
  */
-function buildGA4OrderContext(order) {
+function buildOrderContext(order) {
 	if (!order || typeof order !== 'object') return {};
 
 	// Mongoose documents expose a .toObject() method; use it to get a plain object
@@ -111,8 +109,8 @@ function buildGA4OrderContext(order) {
 		ctx[key] = value;
 	}
 
-	// Step 2: Apply well-known aliases and coercions so GA4.init() always
-	// receives the normalised keys it documents in _buildDefaultContext().
+	// Step 2: Apply well-known aliases and coercions so the pages always
+	// receive normalised keys.
 	// These intentionally overwrite any raw key of the same name so that
 	// type coercion is guaranteed.
 
@@ -171,8 +169,8 @@ function buildGA4OrderContext(order) {
 	ctx.velocity_score = safeNum(raw.velocity_score);
 	ctx.status_check_count = safeNum(raw.status_check_count);
 
-	// additional_info: flatten one level of scalar values so merchants can
-	// reference e.g. additional_info.cust_id as a GA4 parameter key.
+	// additional_info: flatten one level of scalar values e.g.
+	// additional_info.cust_id.
 	// We do NOT expose nested objects within additional_info.
 	if (raw.additional_info && typeof raw.additional_info === 'object') {
 		for (const [k, v] of Object.entries(raw.additional_info)) {
@@ -186,4 +184,4 @@ function buildGA4OrderContext(order) {
 	return ctx;
 }
 
-module.exports = { buildGA4OrderContext };
+module.exports = { buildOrderContext };

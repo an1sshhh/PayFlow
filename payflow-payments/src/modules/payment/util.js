@@ -30,7 +30,7 @@ const { logType } = require('../../shared/loggers/types.js');
 const { checkBinRangeRestriction } = require('../../shared/utils/binRangeEvaluator.js');
 const { isValidMongoId } = require('../../shared/utils/common.js');
 const { decryptCard, isCardRestricted } = require('../../shared/utils/encrypt.js');
-const { buildGA4OrderContext } = require('../../shared/utils/ga4OrderContext.js');
+const { buildOrderContext } = require('../../shared/utils/orderContext.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
 const extraLoggerTypes = require('../../types/enums/extraLogger.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
@@ -751,10 +751,9 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 				render_type: viewTypes.RENDER,
 				render_data: {
 					view_name: viewName,
-					ga4Tags: merchantInfo.ga4Tags || [],
 					order: {
-						...buildGA4OrderContext(order),
-						// Fields needed by the checkout page logic (not just GA4):
+						...buildOrderContext(order),
+						// Fields needed by the checkout page logic:
 						amount: order.amount / 100, // Convert from paisa/fils to base currency unit
 						cancel_url: order.pg_cancel_url || '',
 						additional_info: order.additional_info || {},
@@ -940,10 +939,9 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 					render_type: viewTypes.RENDER,
 					render_data: {
 						view_name: view_name,
-						ga4Tags: merchantInfo.ga4Tags || [],
 						order: {
-							...buildGA4OrderContext(order),
-							// Fields needed by the checkout page logic (not just GA4):
+							...buildOrderContext(order),
+							// Fields needed by the checkout page logic:
 							additional_info: order.additional_info ?? {},
 						},
 						merchant: {

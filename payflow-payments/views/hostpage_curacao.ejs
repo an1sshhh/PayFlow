@@ -7,8 +7,6 @@
 		<%=merchant.name%> | Payment request
 	</title>
 
-	<%- include('partials/ga4_tracking', { ga4Tags: merchant.ga4Tags || [] }) %>
-
 	<script type="text/javascript" src="<%=acquirer.FORM_JS_URL%>" charset="utf-8">
 	</script>
 
@@ -173,7 +171,7 @@
 						<div class="payment_method" style="border-bottom: 1px #e3e1e1 solid;">
 							<ul id="pay_method">
 								<% if(merchant.services.creditcards.selected || merchant.services.debitcards.selected){%>
-									<li id="tabcards" data-interest="CARDS" onclick="swichPanel('pnlcards','<%=order.trans_id%>', true)"
+									<li id="tabcards" data-interest="CARDS" onclick="swichPanel('pnlcards','<%=order.trans_id%>')"
 										style="border-bottom: none; margin: 0px 0px 0px 0px;" class="tabcards active">
 										<h3 data-translatable>Cards // Tarjetas</h3>
 									</li>
@@ -358,16 +356,6 @@
 		<input type="hidden" id="expYear" value="">
 		<h1 id="dailyui"></h1>
 
-		<!-- GA4 module -->
-		<script src="/js/ga4.js"></script>
-		<script>
-			GA4.init({
-				order: <%- JSON.stringify(order) %>,
-				merchant: <%- JSON.stringify({ _id: merchant._id, name: merchant.name, mid: merchant.mid }) %>,
-				payment_page: 'hostpage_curacao'
-			}, window.__GA4_TAGS__);
-		</script>
-
 		<!-- Load curacao.js -->
 		<script src="/js/curacao.js" type="text/javascript"></script>
 
@@ -418,9 +406,6 @@
 						window.selectOnclick = function (value) {
 							i18n.changeLanguage(value);
 							updatePlaceholders(value);
-
-							// GA4: track language change
-							GA4.trackPaymentLanguageToggle({ selected_language: value });
 
 							// Force re-scan for any elements that might have been missed
 							setTimeout(() => {
@@ -520,8 +505,6 @@
 		<!-- Your existing window.onload script -->
 		<script>
 			window.onload = function () {
-				GA4.trackPaymentPageView();
-
 				// Set language to English
 				const langSelect = document.getElementById('tag1');
 				if (langSelect) {

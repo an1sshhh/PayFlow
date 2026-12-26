@@ -107,15 +107,6 @@ const merchantSchema = new mongoose.Schema({
         type:Boolean,
         default:false
     },
-    txn_email_notifications: {
-        enabled:          { type: Boolean,  default: false },
-        recipients:       { type: [{
-            email:    { type: String, required: true },
-            statuses: { type: [String], default: [] }
-        }], default: [] },
-        max_retries:      { type: Number,   default: 3     },
-        last_update_time: { type: Number,   default: 0     },
-    },
     VacUrl: { type: String },
     VacMerchId: { type: String },
     VacKeyId: { type: String },
@@ -126,64 +117,7 @@ const merchantSchema = new mongoose.Schema({
     'Save Card Exp': { type: Number, default: 1800 },
     allow_refund: { type: Boolean, default: true },
     allow_merchant_refund: { type: Boolean, default: false },
-    merchant_hash: { type: String, default: '' },        // PGP Decryption Configuration
-    pgpDecryption: {
-        enabled: { type: Boolean, default: false },
-        // Scheduler Configuration
-        schedulerName: { type: String, default: 'PGP Decryption Scheduler' },
-        cronExpression: { type: String, default: '0 * * * *' },
-        retryCount: { type: Number, default: 3, min: 0, max: 10 },
-        filePattern: { type: String, default: '*.gpg' },
-        // PGP Keys
-        privateKey: { type: String, default: '' },
-        passphrase: { type: String, default: '' },
-        // Source SFTP (Encrypted files)
-        sourceSftp: {
-            enabled:     { type: Boolean, default: false },
-            host: { type: String, default: '' },
-            port: { type: Number, default: 22 },
-            username: { type: String, default: '' },
-            password: { type: String, default: '' },
-            remotePath: { type: String, default: '' }
-        },
-        // Destination SFTP (Decrypted files)
-        destinationSftp: {
-            enabled:     { type: Boolean, default: false },
-            host: { type: String, default: '' },
-            port: { type: Number, default: 22 },
-            username: { type: String, default: '' },
-            password: { type: String, default: '' },
-            remotePath: { type: String, default: '' }
-        },
-        // PGP Decryption (per-environment decryption settings)
-        pgpDecryption: {
-            enabled:     { type: Boolean, default: false },
-            environment: { type: String, default: 'SIT' },
-            passphrase:  { type: String, default: '' },
-            publicKey:   { type: String, default: '' }
-        },
-        // Execution Statistics
-        lastExecutionTime: { type: Date, default: null },
-        lastExecutionStatus: { type: String, enum: ['success', 'failed', 'running', 'pending', null], default: null },
-        lastExecutionMessage: { type: String, default: null },
-        totalExecutions: { type: Number, default: 0 },
-        successfulExecutions: { type: Number, default: 0 },
-        failedExecutions: { type: Number, default: 0 },
-        nextScheduledExecution: { type: Date, default: null }
-    },
-    ga4Tags: [{
-        uuid: { type: String, required: true },
-        name: { type: String, required: true, maxlength: 50 },
-        tag: { type: String, required: true, maxlength: 30 },
-        isActive: { type: Boolean, default: true },
-        parameters: [{
-            uuid: { type: String, required: true },
-            name: { type: String, required: true, maxlength: 100 },
-            parameter: { type: String, required: true, maxlength: 500 },
-            event: { type: String, required: true, maxlength: 100 },
-            isActive: { type: Boolean, default: true }
-        }]
-    }],
+    merchant_hash: { type: String, default: '' },
     use_new_bin_config: { type: Boolean, default: false },
     mask_status_response: { type: Boolean, default: false },
     enable_seamless: { type: Boolean, default: false },

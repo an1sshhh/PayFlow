@@ -1,11 +1,11 @@
 /**
  * Activity Audit
  *
- * Validates that a mutation (POST /api/email-alert/save) is correctly
+ * Validates that a mutation (POST /api/restrict/save) is correctly
  * captured by the activityAudit middleware with:
  *
  * 1. Action "Create" (classify)
- * 2. Module label "Email Alert Configuration" (resolveLabel)
+ * 2. Module label "Fraud Prevention" (resolveLabel)
  * 3. Status "Success" on 200 response
  * 4. Correct User Name from req.user (first_name)
  * 5. No logging when req.user is absent (unauthenticated)
@@ -16,12 +16,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 // ── Paths to test ─────────────────────────────────────────────────────────────
 
-const EMAIL_ALERT_SAVE_PATH = '/api/email-alert/save';
+const RESTRICT_SAVE_PATH = '/api/restrict/save';
 const ALREADY_LOGGED_PATHS = [
   '/api/base/create',
   '/api/base/delete',
   '/api/base/create/merchant',
-  '/api/base/createDocument/document',
   '/api/base/update/merchant/abc123',
   '/api/scheduler/jobs',
   '/api/scheduler/jobs/some-job-id',
@@ -30,7 +29,6 @@ const ALREADY_LOGGED_PATHS = [
   '/api/merchant-roles/something',
   '/api/merchant-routes/something',
   '/api/admin-menu/something',
-  '/api/ga4-masters/something',
   '/api/card-schema-regex/something',
   '/api/bin-config/something',
 ];
@@ -70,12 +68,12 @@ describe('classify() — action classification', () => {
 
   let classify, resolveLabel, bodyHasRecordId, isAlreadyLogged;
 
-  it('returns "Create" for POST /api/email-alert/save', () => {
-    expect(classify('POST', EMAIL_ALERT_SAVE_PATH)).toBe('Create');
+  it('returns "Create" for POST /api/restrict/save', () => {
+    expect(classify('POST', RESTRICT_SAVE_PATH)).toBe('Create');
   });
 
   it('returns null for GET (no mutation)', () => {
-    expect(classify('GET', EMAIL_ALERT_SAVE_PATH)).toBeNull();
+    expect(classify('GET', RESTRICT_SAVE_PATH)).toBeNull();
   });
 
   it('returns null for POST read patterns', () => {
@@ -93,11 +91,11 @@ describe('classify() — action classification', () => {
   });
 
   it('returns "Delete" for DELETE method', () => {
-    expect(classify('DELETE', '/api/email-alert/save')).toBe('Delete');
+    expect(classify('DELETE', '/api/restrict/save')).toBe('Delete');
   });
 
   it('returns "Update" for PUT method', () => {
-    expect(classify('PUT', '/api/email-alert/save')).toBe('Update');
+    expect(classify('PUT', '/api/restrict/save')).toBe('Update');
   });
 });
 
@@ -115,8 +113,8 @@ describe('resolveLabel() — module label resolution', () => {
     expect(resolveLabel('/api/base/chargebackUpdate')).toBe('Transactions');
   });
 
-  it('returns "Email Alert Configuration" for /api/email-alert/save', () => {
-    expect(resolveLabel(EMAIL_ALERT_SAVE_PATH)).toBe('Email Alert Configuration');
+  it('returns "Fraud Prevention" for /api/restrict/save', () => {
+    expect(resolveLabel(RESTRICT_SAVE_PATH)).toBe('Fraud Prevention');
   });
 
   it('falls back to PREFIX_LABELS for known prefixes', () => {
@@ -143,8 +141,8 @@ describe('isAlreadyLogged() — duplicate-log prevention', () => {
     expect(isAlreadyLogged(path)).toBe(true);
   });
 
-  it('returns false for /api/email-alert/save', () => {
-    expect(isAlreadyLogged(EMAIL_ALERT_SAVE_PATH)).toBe(false);
+  it('returns false for /api/restrict/save', () => {
+    expect(isAlreadyLogged(RESTRICT_SAVE_PATH)).toBe(false);
   });
 });
 
@@ -201,7 +199,7 @@ describe('activityAudit middleware — email alert save', () => {
 
   function createMockReq({
     method = 'POST',
-    path = EMAIL_ALERT_SAVE_PATH,
+    path = RESTRICT_SAVE_PATH,
     user = { id: 'user-123', first_name: 'Rahul', email: 'rahul@test.com', role: 'admin' },
     body = {},
     headers = {},
@@ -240,8 +238,8 @@ describe('activityAudit middleware — email alert save', () => {
     expect(AdminLogs.addLogs).toHaveBeenCalledOnce();
     const callArgs = AdminLogs.addLogs.mock.calls[0][0];
     expect(callArgs.action).toBe('Create');
-    expect(callArgs.module_name).toBe('Email Alert Configuration');
-    expect(callArgs.module_label).toBe('Email Alert Configuration');
+    expect(callArgs.module_name).toBe('Fraud Prevention');
+    expect(callArgs.module_label).toBe('Fraud Prevention');
     expect(callArgs.status).toBe('Success');
     expect(callArgs.is_error).toBe(false);
     expect(callArgs.created_by).toBe('user-123');
@@ -267,7 +265,7 @@ describe('activityAudit middleware — email alert save', () => {
 
   it('uses the x-activity-page header when present', () => {
     const mockReq = createMockReq({
-      headers: { 'x-activity-page': 'Settings → Email Alerts' },
+      headers: { 'x-activity-page': 'Settings → Fraud Prevention' },
     });
     const mockRes = createMockRes();
     const mockNext = vi.fn();
@@ -277,7 +275,7 @@ describe('activityAudit middleware — email alert save', () => {
 
     expect(AdminLogs.addLogs).toHaveBeenCalledOnce();
     const callArgs = AdminLogs.addLogs.mock.calls[0][0];
-    expect(callArgs.module_name).toBe('Settings → Email Alerts');
+    expect(callArgs.module_name).toBe('Settings → Fraud Prevention');
   });
 
   it('prefers user.first_name for created_by_name', () => {
@@ -378,6 +376,6 @@ describe('activityAudit middleware — email alert save', () => {
 
     expect(AdminLogs.addLogs).toHaveBeenCalledOnce();
     const callArgs = AdminLogs.addLogs.mock.calls[0][0];
-    expect(callArgs.action_description).toBe('Create — POST /api/email-alert/save');
+    expect(callArgs.action_description).toBe('Create — POST /api/restrict/save');
   });
 });

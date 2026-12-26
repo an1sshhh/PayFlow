@@ -72,7 +72,8 @@ async function assertModelWriteAccess(req, modelName) {
 const READ_ACCESS = {
     user_management: ['User Management'],
     merchant_login: ['Merchant User Management'],
-    merchant_registration: ['Check/Approve Request', 'New Requests'],
+    // Record kept when a merchant is created (holds bank and PAN details); no page reads it.
+    merchant_registration: [],
     customer_card: ['Card Vaults'],
     mst_card_token_details: ['Card Token'],
     mrt_card_token_details: ['Merchant Card Token'],

@@ -82,9 +82,6 @@
           width="100%"
         >
         </vms-select>
-        @if ((jobForm.get('merchantId')?.touched || isFormSubmitted) && jobForm.get('merchantId')?.errors?.['required']) {
-          <small class="error">Merchant is required for PGP_DECRYPTION handler</small>
-        }
       </div>
 
       <!-- Cron Config Fields -->

@@ -67,8 +67,6 @@ let resendCount = require("../models/resendCount");
 let userModel = require("../models/user_management");
 let timezonelist = require("../models/countries");
 const { encrypt } = require("../services/crypto")
-const CronJob = require('../models/cron_job');
-const SchedulerJourneyLog = require('../models/scheduler_journey_log');
 // Registers the model whose orderId index serves the xlspoints lookups below.
 require('../models/xlsPoints');
 const terminalModel = require('../models/terminals');
@@ -4441,70 +4439,6 @@ function minetype(name) {
         return "application/octet-stream";
     }
 }
-module.exports.createDocument = async function (req, res) {
-    let model = loadModel(req.params.model);
-    if (req.body) {
-        try {
-            // A-quality audit writer: produces before→after old_data/new_data so
-            // activity-log entries show the previous values (not null).
-            const { logChange } = require("../utils/auditWrite");
-            const fallbackName = req.params.model;
-
-            if (req.body._id) {
-                // Fetch the OLD document BEFORE the update so the audit trail
-                // records the real previous values.
-                const oldDoc = await model.findById(req.body._id).lean();
-                if (!oldDoc) {
-                    return res.send({ status: false, message: "Document not found" });
-                }
-
-                let m = await model.findByIdAndUpdate(req.body._id, req.body, { new: true });
-                logChange({
-                    req,
-                    action: "Update",
-                    fallbackName,
-                    before: oldDoc || {},
-                    after: m
-                });
-                return res.send({ status: true, data: m });
-            } else {
-                const existing = await model.findOne({ business_type: req.body.business_type }).lean();
-                if (existing) {
-                    let m = await model.findByIdAndUpdate(existing._id, req.body, { new: true });
-                    logChange({
-                        req,
-                        action: "Update",
-                        fallbackName,
-                        before: existing,
-                        after: m
-                    });
-                    return res.send({ status: true, data: m });
-                } else {
-                    let m = await new model(req.body).save();
-                    logChange({
-                        req,
-                        action: "Create",
-                        fallbackName,
-                        before: {},
-                        after: m
-                    });
-                    return res.send({ status: true, data: m });
-                }
-            }
-        } catch (error) {
-            return res.send({
-                status: false,
-                message: error.message
-            });
-        }
-    } else {
-        return res.send({
-            status: false,
-            message: "No data provided"
-        });
-    }
-};
-
 module.exports.updateSatus = async function (req, res) {
     const order_status = await orders_model.updateOne({
         _id: req.body.id
@@ -5288,30 +5222,6 @@ module.exports.transChargebackUpdate = async function (req, res) {
         });
     }
 }
-
-module.exports.createWorkflow = async function (req, res) {
-    let model = loadModel(req.body.model);
-    if (req.body && req.body.data) {
-
-        const m = await model.updateOne({
-            type: "workflow_override",
-        }, {
-            nodes: req.body.data.nodes,
-            connections: req.body.data.connections,
-            type: "workflow_override",
-        }, {
-            upsert: true
-        });
-
-        res.send(m);
-    } else {
-        res.send({
-            status: false
-        });
-    }
-}
-
-
 
 module.exports.sendmailOTPVerify = async function (req, res) { // NOSONAR
     // Plain strings only (blocks {"$ne": null}-style operator injection).
@@ -6379,210 +6289,6 @@ module.exports.toggleAcquirerDowntimeStatus = async function (req, res) {
         res.error({
             status: false,
             message: "Failed to update acquirer downtime status",
-            error: error.message
-        });
-    }
-};
-
-module.exports.getCronJobs = async (req, res) => {
-    try {
-        const page = parseInt(req.query.page) || 1;
-        const pageSize = parseInt(req.query.pageSize) || 10;
-        const skip = (page - 1) * pageSize;
-
-        // Build filter object
-        const filters = {};
-
-        if (req.query.name) {
-            filters.name = { $regex: req.query.name, $options: 'i' };
-        }
-
-        if (req.query.status) {
-            filters.status = req.query.status;
-        }
-
-        if (req.query.job_date_from || req.query.job_date_to) {
-            filters.job_date = {};
-            if (req.query.job_date_from) {
-                filters.job_date.$gte = new Date(req.query.job_date_from);
-            }
-            if (req.query.job_date_to) {
-                const toDate = new Date(req.query.job_date_to);
-                toDate.setHours(23, 59, 59, 999);
-                filters.job_date.$lte = toDate;
-            }
-        }
-
-        // Query
-        const cronJobs = await CronJob.find(filters)
-            .sort({ job_date: -1, created_at: -1 })
-            .skip(skip)
-            .limit(pageSize)
-            .lean();
-
-        const total = await CronJob.countDocuments(filters);
-
-        res.json({
-            success: true,
-            data: cronJobs,
-            total,
-            page,
-            pageSize,
-            totalPages: Math.ceil(total / pageSize)
-        });
-    } catch (error) {
-        console.error('Error fetching cron jobs:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to fetch cron jobs',
-            error: error.message
-        });
-    }
-};
-
-/**
- * Get a specific cron job by ID
- */
-module.exports.getCronJobById = async (req, res) => {
-    try {
-        const { jobId } = req.params;
-
-        const cronJob = await CronJob.findById(jobId);
-
-        if (!cronJob) {
-            return res.status(404).json({
-                success: false,
-                message: 'Cron job not found'
-            });
-        }
-
-        res.json({
-            success: true,
-            data: cronJob
-        });
-    } catch (error) {
-        console.error('Error fetching cron job:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to fetch cron job',
-            error: error.message
-        });
-    }
-};
-
-/**
- * Get scheduler journey logs for a specific job
- */
-module.exports.getSchedulerJourneyLogs = async (req, res) => {
-    try {
-        const { jobId } = req.params;
-
-        // Verify job exists
-        const cronJob = await CronJob.findById(jobId);
-        if (!cronJob) {
-            return res.status(404).json({
-                success: false,
-                message: 'Cron job not found'
-            });
-        }
-
-        // Get journey logs
-        const journeyLogs = await SchedulerJourneyLog.find({ job_id: jobId })
-            .sort({ started_at: 1 })
-            .lean();
-
-        res.json({
-            success: true,
-            data: journeyLogs,
-            jobId: jobId,
-            jobName: cronJob.name
-        });
-    } catch (error) {
-        console.error('Error fetching journey logs:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to fetch journey logs',
-            error: error.message
-        });
-    }
-};
-
-/**
- * Retry a failed cron job
- */
-module.exports.retryCronJob = async (req, res) => {
-    try {
-        const { jobId } = req.params;
-
-        const cronJob = await CronJob.findById(jobId);
-        if (!cronJob) {
-            return res.status(404).json({
-                success: false,
-                message: 'Cron job not found'
-            });
-        }
-
-        // Check if job can be retried
-        if (!['failed', 'completed_with_errors'].includes(cronJob.status)) {
-            return res.status(400).json({
-                success: false,
-                message: `Cannot retry job with status: ${cronJob.status}`
-            });
-        }
-
-        // Reset job status to pending for retry
-        cronJob.status = 'pending';
-        cronJob.started_at = new Date();
-        cronJob.completed_at = undefined;
-        cronJob.error_message = undefined;
-        await cronJob.save();
-
-        // Clear previous journey logs
-        await SchedulerJourneyLog.deleteMany({ job_id: jobId });
-
-        res.json({
-            success: true,
-            message: 'Job retry initiated',
-            data: cronJob
-        });
-    } catch (error) {
-        console.error('Error retrying job:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to retry job',
-            error: error.message
-        });
-    }
-};
-
-/**
- * Delete a cron job
- */
-module.exports.deleteCronJob = async (req, res) => {
-    try {
-        const { jobId } = req.params;
-
-        const cronJob = await CronJob.findByIdAndDelete(jobId);
-        if (!cronJob) {
-            return res.status(404).json({
-                success: false,
-                message: 'Cron job not found'
-            });
-        }
-
-        // Delete associated journey logs
-        await SchedulerJourneyLog.deleteMany({ job_id: jobId });
-
-        res.json({
-            success: true,
-            message: 'Job deleted successfully',
-            data: cronJob
-        });
-    } catch (error) {
-        console.error('Error deleting job:', error);
-        res.status(500).json({
-            success: false,
-            message: 'Failed to delete job',
             error: error.message
         });
     }
@@ -7999,14 +7705,6 @@ module.exports.manageSchedulerConfig = async (req, res) => { //NOSONAR
                 return res.status(400).json({
                     status: false,
                     message: 'Interval and interval_type are required for interval trigger type'
-                });
-            }
-
-            // For PGP_DECRYPTION handler, merchant_id is required
-            if (handler === 'PGP_DECRYPTION' && !merchant_id) {
-                return res.status(400).json({
-                    status: false,
-                    message: 'Merchant ID is required for PGP_DECRYPTION handler'
                 });
             }
 

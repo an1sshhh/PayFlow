@@ -29,7 +29,7 @@ const scheduledJobSchema = new mongoose.Schema({
   triggerType:  { type: String, enum: ['cron', 'interval', 'once', 'event'], required: true },
   triggerConfig: { type: triggerConfigSchema, required: true },
   handler:      { type: String, required: true },
-  merchantId:   { type: String }, // For handlers that need merchant context (e.g., PGP_DECRYPTION)
+  merchantId:   { type: String }, // For handlers that need merchant context
   isEnabled:    { type: Boolean, default: false },
   retries:      { type: Number, default: 0 },
   timeoutMs:    { type: Number, default: 300000 },

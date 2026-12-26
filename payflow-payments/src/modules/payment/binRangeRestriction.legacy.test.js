@@ -52,7 +52,7 @@ jest.mock('../../shared/EmailService.js', () => ({}));
 jest.mock('../../shared/loggers/types.js', () => ({ logType: { info: 'info', error: 'error' } }));
 jest.mock('../../shared/utils/common.js', () => ({ isValidMongoId: jest.fn() }));
 jest.mock('../../shared/utils/encrypt.js', () => ({ decryptCard: jest.fn(), isCardRestricted: jest.fn() }));
-jest.mock('../../shared/utils/ga4OrderContext.js', () => ({ buildGA4OrderContext: jest.fn() }));
+jest.mock('../../shared/utils/orderContext.js', () => ({ buildOrderContext: jest.fn() }));
 jest.mock('../../shared/utils/logger.js', () => ({ extraLogger: jest.fn() }));
 jest.mock('../../types/enums/extraLogger.js', () => ({}));
 

@@ -247,8 +247,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   acquirerOptions: VmsSelectOption[] = [];
 
   /** First load only (no data yet) — sections show skeletons. */
-  /** Nothing is fetched until the user asks — the page opens on filters + a
-   * "Show dashboard" button, so landing here after login costs no heavy query. */
   hasLoaded = false;
   isLoading = false;
   /** Re-fetch with data already on screen — keep it visible, dimmed, with a progress bar. */
@@ -327,20 +325,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'grp-customers', label: 'Customers', sections: ['sec-customers'] },
   ];
 
-  /** Set by the "Show dashboard" button. Until then the page makes no API
-   * call at all — not even for the filter dropdowns — and renders only the
-   * button; afterwards the whole dashboard (filters + every section) shows. */
-  started = false;
-
   ngOnInit(): void {
-    // Intentionally empty: nothing is fetched until the user clicks
-    // "Show dashboard" (see showDashboard()).
-  }
-
-  /** The "Show dashboard" button: load filter options + data, reveal everything. */
-  showDashboard(): void {
-    if (this.started) return;
-    this.started = true;
     // Dropdown options come from their own endpoint (loadFilterOptions, kicked
     // off by loadDashboard), so they never depend on the applied filters.
     this.loadDashboard();
@@ -375,8 +360,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.fromDate = this.istDay(from);
     this.toDate = this.istDay(to);
     this.maxDate = this.istDay(now);
-    // Before "Show dashboard" is clicked, a preset only sets the dates.
-    if (this.started) this.loadDashboard();
+    this.loadDashboard();
   }
 
   onFromDateChange(date: Date | string): void {

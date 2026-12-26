@@ -35,20 +35,14 @@ const ALREADY_LOGGED_EXACT = [
   "/api/base/activity/export", // activityLogController.logExport — self-logs client-side export beacons
   "/api/base/usercreate", // baseController.usercreate — now self-logs (A-quality diff)
   "/api/user_management/create", // user_management_conroller.create — now self-logs (User Mgmt / Card Token / Merchant Card Token). Only /create self-logs; save/save_profile still handled by this middleware.
-  "/api/coupon_mgmt/create", // coupon_controller.create (Offers) — now self-logs
-  "/api/merchant/approve/new/request", // merchant_controller.approveMerchant — now self-logs with correct Approve action
-  "/api/merchant/reject/new/request", // merchant_controller.rejectMerchant — now self-logs with correct Reject action
-  "/api/merchant/updateApproveRequests", // merchant_controller.updateMerchantRequests — now self-logs with Approve/Reject/Update action based on status
 ];
 const ALREADY_LOGGED_PREFIX = [
   "/api/base/create/", // baseController.createFormData (/create/:model)
-  "/api/base/createDocument/", // baseController.createDocument — self-logs with before→after diff (KYC Configuration)
   "/api/base/update/", // baseController.updateById (/update/:model/:id)
   "/api/scheduler", // scheduler module self-logs (jobs create/update/delete/toggle + manual trigger)
   "/api/merchant-roles", // merchant_role_controller (self-logs, A-quality diff)
   "/api/merchant-routes", // merchant_route_controller (self-logs, A-quality diff)
   "/api/admin-menu", // admin_menu_controller (self-logs, A-quality diff)
-  "/api/ga4-masters", // ga4-masters controller (self-logs, A-quality diff)
   "/api/card-schema-regex", // card_schema_regex controller (self-logs, A-quality diff)
   "/api/bin-config", // bin_config controller (self-logs with correct Create/Update/Delete action)
   // NOTE: /api/user_management is NOT prefix-excluded — only /create self-logs
@@ -67,7 +61,7 @@ const EXPORT_PATTERN =
 // read — this app names read endpoints get*, and a denylist keyword can't be
 // remembered for every future one, so the prefix rule catches them by convention.
 const READ_PATTERN =
-  /(\/list\b|\/filter\b|\/find\b|\/byid\b|\/get(\/|$|[a-z])|\/search\b|\/statistics\b|\/count\b|\/info\b|\/balance\b|\/summary\b|\/timezones\b|\/counties\b|\/countries\b|\/states\b|\/cities\b|\/scheduler-handlers\b|\/cron-jobs\b|\/journey-logs\b|\/email-logs\b|\/funnel-email-logs\b|\/acqinfo\b|\/acquirerdowntimestatus\b|\/activity\/view\b|\/masters\/|\/documents_by_type\b|\/getmerchantsummary\b|\/getacquirersummary\b)/i;
+  /(\/list\b|\/filter\b|\/find\b|\/byid\b|\/get(\/|$|[a-z])|\/search\b|\/statistics\b|\/count\b|\/info\b|\/balance\b|\/summary\b|\/timezones\b|\/counties\b|\/countries\b|\/states\b|\/cities\b|\/scheduler-handlers\b|\/email-logs\b|\/funnel-email-logs\b|\/acqinfo\b|\/acquirerdowntimestatus\b|\/activity\/view\b|\/masters\/|\/documents_by_type\b|\/getmerchantsummary\b|\/getacquirersummary\b)/i;
 
 // ── Explicit action for mutation endpoints whose path keywords would otherwise
 // be misclassified. Matched (in order) against the lower-cased path AFTER the
@@ -85,15 +79,12 @@ const PREFIX_LABELS = {
   acquirer: "Acquirer Configuration",
   merchant: "Merchant Management",
   user_management: "User Management",
-  coupon_mgmt: "Coupon Management",
   restrict: "Fraud Prevention",
-  "email-alert": "Email Alert Configuration",
   reports: "Reports",
   "merchant-routes": "Merchant Routes",
   "merchant-roles": "Merchant Roles",
   "admin-menu": "Admin Menu",
   scheduler: "Scheduler",
-  "ga4-masters": "GA4 Masters",
   "bin-config": "BIN Configuration",
   "card-schema-regex": "Card Schema Registry",
   "merchant-card-scheme-config": "Merchant Card Scheme Config",
@@ -105,7 +96,6 @@ const PREFIX_LABELS = {
 // shared /coupon_mgmt backend, so its entries must read "Offers", not the
 // generic "Coupon Management" prefix label. More specific patterns come first.
 const BASE_LABELS = [
-  [/^\/api\/coupon_mgmt\/create\b/i, "Offers"],
   [/^\/api\/base\/transaction/i, "Transactions"],
   [/^\/api\/base\/chargeback/i, "Transactions"],
   [/^\/api\/base\/smtp/i, "SMTP Configuration"],

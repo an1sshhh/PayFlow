@@ -157,15 +157,6 @@ const merchantSchema = new mongoose.Schema(
             type:Boolean,
             default:false
         },
-		txn_email_notifications: {
-        	enabled:          { type: Boolean,  default: false },
-        	recipients:       { type: [{
-            	email:    { type: String, required: true },
-            	statuses: { type: [String], default: [] }
-        	}], default: [] },
-        	max_retries:      { type: Number,   default: 3     },
-        	last_update_time: { type: Number,   default: 0     },
-    	},
 	},
 	{ timestamps: true }
 );

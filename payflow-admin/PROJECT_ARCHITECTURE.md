@@ -14,7 +14,7 @@ The PayFlow Admin Panel is the internal operations and merchant-management conso
 
 1. **Frontend** — an Angular 19 single-page application (SSR-enabled) served to admin and merchant operators.
 2. **API server** — a Node.js/Express backend exposing the `/api` surface, backed by MongoDB.
-3. **Scheduler** — a set of standalone Node.js cron jobs for order polling and transaction notifications.
+3. **Scheduler** — a standalone Node.js cron job for order polling.
 4. **Email service** — a standalone Node.js/Express microservice for scheduled and instant email reporting.
 
 All services share a common MongoDB data layer and communicate over HTTP/JSON with request/response payload encryption.
@@ -43,7 +43,7 @@ All services share a common MongoDB data layer and communicate over HTTP/JSON wi
         ┌───────────────┐                     ┌───────────────────────┐
         │   MongoDB      │◄────────────────────│  Scheduler (cron)      │
         │  (Mongoose)    │                     │  scheduler/            │
-        └───────▲────────┘                     │  poll · txn-notify     │
+        └───────▲────────┘                     │  poll                  │
                 │                              └───────────────────────┘
                 │
         ┌───────┴────────────────┐
@@ -71,7 +71,6 @@ All services share a common MongoDB data layer and communicate over HTTP/JSON wi
 | Data store | MongoDB (Mongoose ODM) |
 | Auth | JWT (encrypted token) in httpOnly cookies + server sessions |
 | Crypto | AES-256-GCM + RSA (payload encryption), crypto-js / node-forge / WebCrypto |
-| Scheduler crypto | OpenPGP (`openpgp`), SFTP (`ssh2-sftp-client`) |
 | Email | Nodemailer, PDFKit, json2csv |
 | Tooling | Angular CLI, ESLint, Karma/Jasmine, Storybook, Compodoc, Lighthouse CI |
 
@@ -95,7 +94,7 @@ Routes are lazy-loaded via `loadComponent`. Three zones:
 - **Auth (guest-only)** — `auth/login`, `forgot-password`, `otp-verification`, `reset-password/:id`, `merchant-change-password/:id`.
 - **Protected** — everything under the `LayoutComponent` shell, guarded by `AuthGuard`.
 
-Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `registration/*`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `kyc-configuration`, `merchant-user-management`, `role-management`, `email_template`, `email-alert`, `card-token`, `card-vault`, `bin-list`, `offers`, `activity-list`, `web-analytics`, `merchant-onboarding-flow`, `user-management`, `profile`, and a large `reports/*` group.
+Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `merchant-user-management`, `role-management`, `email_template`, `card-token`, `card-vault`, `bin-list`, `activity-list`, `web-analytics`, `user-management`, `profile`, and a large `reports/*` group.
 
 **Reports** (`reports/*`): transactions, profit-and-loss, sale-rate, buy-rate, scheduler, subscriptions, order-transaction-report, funnel-report.
 
@@ -141,7 +140,7 @@ Middleware order:
 7. **Route mounting:**
    - `/api/auth` → `authRouter` (public + auth endpoints; not session-gated).
    - `/api/` → **`apiRateLimiter`** then **`validateSession`** (applied globally before feature routers).
-   - `/api/base`, `/api/acquirer`, `/api/merchant`, `/api/user_management`, `/api/restrict` (fraud), `/api/coupon_mgmt`, `/api/email-alert`.
+   - `/api/base`, `/api/acquirer`, `/api/merchant`, `/api/user_management`, `/api/restrict` (fraud).
    - `/db-migrations` → migration route.
 8. Static hosting of `public/` and the built `dist/` SPA; SPA fallback.
 9. `globalErrorHandler` + `notFoundHandler` — standardized error envelope.
@@ -188,16 +187,15 @@ Supporting flows: OTP verification (`otp_store`, `golden_otp`), password reset (
 
 ## 5. Scheduler (`scheduler/`)
 
-Standalone Node.js cron workers (`payflow-scheduler`), each an independent entry point that connects to MongoDB, runs one controller to completion, and exits — designed to be driven by an external cron/orchestrator.
+Standalone Node.js cron worker (`payflow-scheduler`): one entry point that connects to MongoDB, runs one controller to completion, and exits — designed to be driven by an external cron/orchestrator.
 
 | Entry point | npm script | Purpose |
 |-------------|-----------|---------|
 | `app.js` | `start` | Order status polling (`controller/pollstatus`). |
-| `app_txn_notify.js` | — | Transaction notifications (`txn_notification`). |
 
-- **Controllers** — `pollstatus`, `txn_notification`.
-- **Services (`sevices/`)** — `pollstatus`, `txn_notification`.
-- **Models** — a scheduler-local subset of Mongoose schemas (merchants, orders, webhooks, order email logs).
+- **Controllers** — `pollstatus`.
+- **Services (`sevices/`)** — `pollstatus`.
+- **Models** — a scheduler-local subset of Mongoose schemas (merchants, orders, webhooks).
 
 Uses Mongoose 5 (older than the main server's line) and `puppeteer-core` (report rendering).
 
@@ -219,13 +217,13 @@ A standalone Express microservice (default port **3002**) dedicated to scheduled
 
 Principal domains:
 
-- **Merchant & onboarding** — `merchant`, `merchant_registration`, `approve_merchant_requests`, `merchant_login(_attempts)`, `merchantPasswordHistory`, `businesstypes`, `document`, `account_information`, `banks`, `countries`.
+- **Merchant & onboarding** — `merchant`, `merchant_registration`, `merchant_login(_attempts)`, `merchantPasswordHistory`, `businesstypes`, `account_information`, `banks`, `countries`.
 - **Acquirer & routing** — `acquirer`, `acquirerDowntime`, `binlist`, `binsmapping`, `merchant_bin_mapping`, `integration_config`.
 - **Cards & tokenization** — `cards`, `customer_card`, `card_token_details`, `card_token_audit`, `mrt_card_token_details`, `mst_card_token_details`.
 - **Orders & transactions** — `order_model`, `order_journey`, `order_transaction_reports`, `proration`.
 - **Auth & security** — `login_attempts`, `otp_store`, `golden_otp`, `passwordHistory`, `merchant_reset_password`, `adminLogs`.
-- **Email & scheduling** — `emailConfig`, `email_template`, `email_scheduler_config`, `*_email_log` (daily/monthly/instant/funnel/order), `cron_job`, `funnel_report_config`.
-- **Reference/config** — `currencies`, `exchange_rates`, `coupons`, `documentations`.
+- **Email & scheduling** — `emailConfig`, `email_template`, `email_scheduler_config`, `*_email_log` (daily/monthly/instant/funnel/order), `funnel_report_config`.
+- **Reference/config** — `currencies`, `exchange_rates`, `documentations`.
 
 > A local JSON reference dataset for geography lives in `server/database/` (`countries.json`, `states.json`, `cities.json`).
 
@@ -233,7 +231,7 @@ Principal domains:
 
 ## 8. Cross-Cutting Concerns
 
-- **Security** — end-to-end payload encryption (AES-256-GCM + RSA) on both client and server; JWT in httpOnly cookies; helmet + permissions-policy headers; CORS origin allow-list with credentials; tiered rate limiting; server-side session validation; PGP decryption + SFTP for file exchange (the `PGP_DECRYPTION` job).
+- **Security** — end-to-end payload encryption (AES-256-GCM + RSA) on both client and server; JWT in httpOnly cookies; helmet + permissions-policy headers; CORS origin allow-list with credentials; tiered rate limiting; server-side session validation.
 - **Auditing** — `audit` middleware and `adminLogs` model record privileged actions.
 - **Logging** — `centralizedLogger` middleware; `server/shared/loggers`; sensitive-data masking (`utils/maskSensitiveData.js`). Note: `console.log` is disabled in production entry points.
 - **Error/response contract** — every response passes through `responseMiddleware` / `globalErrorHandler`, backed by `ApiResponse`/`ApiError`, giving the SPA a uniform envelope.

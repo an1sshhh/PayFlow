@@ -63,10 +63,9 @@ describe('login required', () => {
   });
 
   it.each([
-    'GET /key/document/:id/:code', 'GET /test/booking/:id', 'GET /test/confirmation/:id',
-    'GET /merchant_onboard/byid', 'GET /merchant_onboard/byid/:id', 'POST /merchant/documents_by_type',
-    'GET /assets/image/new_merchant/:id', 'GET /assets/image/merchant/document/:regid/:docid',
-    'GET /merchant_approved/byid', 'GET /merchant_approved/byid/:id',
+    'GET /test/booking/:id', 'GET /test/confirmation/:id',
+    
+    
   ])('merchant %s has verifyToken', (route) => {
     expect(merchant[route]).toBeDefined();
     expect(merchant[route]).toContain('verifyToken');

@@ -17,9 +17,7 @@ import { VmsTextAreaComponent } from "../../../shared/components/forms-component
 import { ActionOption, TableColumn } from '../../../shared/components/data-components/vms-table/vms-table.component';
 import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { BackendService } from '../../../shared/services/backend.service';
-import { ApiService } from '../../../shared/services/api.service';
 import { ShowValidationSmsComponent } from '../show-validation-sms/show-validation-sms.component';
-import { environment } from '../../../../environments/environment';
 
 @Component({
   selector: 'app-create-merchant',
@@ -160,6 +158,8 @@ export class CreateMerchantComponent implements OnInit {
 
   approver_status = '';
 
+  isSaving = false;
+
   showToast = false;
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
@@ -204,7 +204,6 @@ export class CreateMerchantComponent implements OnInit {
   };
 
   secondAcc_number = '';
-  ID: any;
   platform = 'INDIA';
 
   add_new() {
@@ -336,125 +335,24 @@ export class CreateMerchantComponent implements OnInit {
   activeTabId = 1;
   activeTabIndex = 0;
 
-  srcImg = null;
-
   // Tab configuration for merchant creation
   merchantTabs = [
     { label: 'PROFILE', id: 1 },
-    { label: 'DOCUMENTS VERIFICATION', id: 2 },
-    { label: 'BANK ACCOUNT', id: 3 },
-    { label: 'GST DETAILS', id: 4 },
-    { label: 'CONTACT PERSON DETAILS', id: 5 }
+    { label: 'BANK ACCOUNT', id: 2 },
+    { label: 'GST DETAILS', id: 3 },
+    { label: 'CONTACT PERSON DETAILS', id: 4 }
   ];
-
-  // Document upload properties
-  documents: any = null;
-  documentPreviews: { [key: string]: string } = {}; // Store preview URLs for each document
 
   route = inject(ActivatedRoute);
   cd = inject(ChangeDetectorRef);
   private readonly backendService = inject(BackendService);
-  private readonly apiService = inject(ApiService);
   router = inject(Router);
 
-  API_URL = environment.apiUrl;
 
 
   ngOnInit(): void {
     this.loadBusinessCategories();
     this.loadCountries();
-    // Load documents only if business category is already set (for edit mode)
-    if (this.formData.business_category) {
-      this.loadDocuments();
-    }
-  }
-
-  loadDocuments() {
-    // Only load documents if business category is selected
-    if (!this.formData.business_category) {
-      console.warn('Business category not selected. Cannot load documents.');
-      return;
-    }
-
-    this.backendService.getDocumentDataByType(this.formData.business_category).subscribe((data: any) => {
-    
-      if (data && Array.isArray(data) && data.length > 0) {
-        // Take the first document that matches the business category
-        this.documents = {
-          document_data: data[0].document_data || []
-        };
-      } else {
-        // No documents found for this business category
-        this.documents = {
-          document_data: []
-        };
-      }
-      this.cd.detectChanges();
-    });
-  }
-
-  setpreview(event: any, docid: string) {
-    const img = <File>event.target.files[0];
-    if (!img) {
-      return;
-    }
-
-    // Show local preview immediately and store it
-    const reader = new FileReader();
-    reader.onload = (e: any) => {
-      // Store the preview URL in our data structure
-      this.documentPreviews[docid] = e.target.result;
-      this.cd.detectChanges();
-    };
-    reader.readAsDataURL(img);
-
-    // If ID exists, upload to server
-    if (this.ID) {
-      let formData = new FormData();
-      formData.append('img', img);
-
-      this.apiService.post(`${this.API_URL}/merchant/upload/document/${this.ID}/${docid}`, formData).subscribe({
-        next: (data: any) => {
-          // Update with server URL after successful upload
-          this.documentPreviews[docid] = `${this.API_URL}/merchant/assets/image/merchant/document/${this.ID}/${docid}?t=${Date.now()}`;
-          this.showSuccessToast('Document uploaded successfully');
-          this.cd.detectChanges();
-        },
-        error: (error: any) => {
-          console.error('Document upload error:', error);
-          this.showErrorToast('Failed to upload document. Please try again.');
-          this.cd.detectChanges();
-        }
-      });
-    }
-  }
-
-  getDocumentPreviewUrl(docid: string): string {
-    // Return stored preview if exists, otherwise return server URL
-    if (this.documentPreviews[docid]) {
-      return this.documentPreviews[docid];
-    }
-
-    // Return server URL if ID exists
-    if (this.ID) {
-      return `${this.API_URL}/merchant/assets/image/merchant/document/${this.ID}/${docid}`;
-    }
-
-    // Return placeholder if no preview exists
-    return '';
-  }
-
-  uploadClick(id: string) {
-    const comp = document.getElementById(id);
-    if (comp) {
-      comp.click();
-    }
-  }
-
-  onImageError(event: any) {
-    // Set a placeholder image when the actual image fails to load
-    event.target.src = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cmVjdCB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgZmlsbD0iI2YwZjBmMCIvPjx0ZXh0IHg9IjUwJSIgeT0iNTAlIiBmb250LWZhbWlseT0iQXJpYWwiIGZvbnQtc2l6ZT0iMTQiIGZpbGw9IiM5OTkiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGR5PSIuM2VtIj5ObyBJbWFnZTwvdGV4dD48L3N2Zz4=';
-    event.target.style.border = '2px dashed #ddd';
   }
 
   loadBusinessCategories() {
@@ -556,9 +454,6 @@ export class CreateMerchantComponent implements OnInit {
     this.selectedBusinessCategory = selectedCategory;
     this.formData.business_category = selectedCategory;
     this.businessCategoryTouched = true;
-
-    // Load documents based on selected business category
-    this.loadDocuments();
   }
 
   onCityChange(selectedValue: any) {
@@ -597,11 +492,10 @@ export class CreateMerchantComponent implements OnInit {
     this.selectedFundedStartup = selectedOption;
     this.formData.isstartup = selectedOption; // Update formData
   }
-  create(type: string) {
+  create() {
+    if (this.isSaving) return;
 
-
-    // Validate form
-    const validReq = this.validateRequest(type === 'draft' ? 'draft' : 'submit');
+    const validReq = this.validateRequest();
     if (!validReq.status) {
       this.validationMessage = validReq.message;
       this.validationTabId = validReq.tabId;
@@ -609,58 +503,43 @@ export class CreateMerchantComponent implements OnInit {
       return;
     }
 
-    if (type == 'submit') {
-      const confirmSubmit = confirm(
-        "Are you sure you want to submit your profile form?\n\nChanges will be restricted once you submit this form. Use 'Save as Draft' if you want to make further changes. Either OK or Cancel."
-      );
-      if (!confirmSubmit) {
-        return;
-      }
-      this.formData.status = 'submit';
-      this.formData.approver_status = 'UNDER APPROVED';
-    } else if (type === 'draft') {
-      this.formData.status = 'draft';
-      this.formData.approver_status = 'UNAPPROVED';
-
-      // Move to the next tab if not already on the last tab
-      if (this.activeTabId < 5) {
-        this.activeTabId += 1;
-        this.activeTabIndex = this.activeTabId - 1;
-      }
+    if (!confirm(`Create ${this.formData.company_name}? The merchant becomes active and its credentials are emailed to ${this.formData.email_id}.`)) {
+      return;
     }
 
-    // Update contacts in formData
     this.formData.contacts = this.contacts;
-
-    // Call API to save/update
-    if (this.ID) {
-      this.updateMerchant(this.formData);
-    } else {
-      this.createMerchant(this.formData);
-    }
+    this.createMerchant(this.formData);
   }
 
   createMerchant(data: any) {
-    // Replace with your actual create API call
-    this.backendService.MerchantRegistration(data).subscribe((res: any) => {
-      if (!res.status) {
-        this.showErrorToast(res.message || 'Failed to create merchant');
-      } else {
-        this.ID = res.id;
-        this.showSuccessToast('Merchant created successfully!');
-        setTimeout(() => {
-          this.router.navigate(['/merchant-route']);
-        }, 1000);
+    this.isSaving = true;
+    this.backendService.MerchantRegistration(data).subscribe({
+      next: (res: any) => {
+        if (!res?.status) {
+          this.isSaving = false;
+          this.showErrorToast(res?.message || 'Failed to create merchant');
+          return;
+        }
+        // isSaving stays on: the form must not be submitted again before leaving.
+        if (res.email_sent) {
+          this.showSuccessToast('Merchant created successfully!');
+        } else {
+          this.toastMessage = 'Merchant created, but the credentials email could not be sent.';
+          this.toastType = 'warning';
+          this.showToast = true;
+          this.cd.detectChanges();
+        }
+        setTimeout(() => this.router.navigate(['/merchant-route/edit', res.id]), res.email_sent ? 1000 : 3000);
+      },
+      error: (err: any) => {
+        this.isSaving = false;
+        this.showErrorToast(err?.message || 'Failed to create merchant');
       }
     });
   }
 
-  updateMerchant(data: any) {
-    // Replace with your actual update API call
-  }
-
   // Refactored validation with reduced cognitive complexity
-  validateRequest(mode: 'draft' | 'submit' = 'submit') {
+  validateRequest() {
     // Always validate Profile tab first
     const profileFields = [
       { key: 'name', label: 'Name' },
@@ -674,7 +553,9 @@ export class CreateMerchantComponent implements OnInit {
       { key: 'country', label: 'Country' },
       { key: 'state', label: 'State' },
       { key: 'city', label: 'City' },
-      { key: 'area_code', label: 'Area Code' }
+      { key: 'area_code', label: 'Area Code' },
+      { key: 'monthly_transactions', label: 'Monthly Transaction Volume' },
+      { key: 'employees', label: 'No. of Employees' }
     ];
 
     const profileReq = this.validateRequiredFields(profileFields, 1);
@@ -683,17 +564,13 @@ export class CreateMerchantComponent implements OnInit {
     const profileFmt = this.validateProfileFormats();
     if (profileFmt) return profileFmt;
 
-    if (mode === 'draft') {
-      return { status: true, message: '', tabId: 1 };
-    }
-
     // Bank Tab
     const bankFields = [
       { key: 'bank_acc_holder_name', label: 'Account Holder Name' },
       { key: 'bank_ifsc', label: 'IFSC Code' },
       { key: 'bank_acc_number', label: 'Account Number' }
     ];
-    const bankReq = this.validateRequiredFields(bankFields, 3);
+    const bankReq = this.validateRequiredFields(bankFields, 2);
     if (bankReq) return bankReq;
 
     const bankMatch = this.validateBankAccountConsistency();
@@ -705,7 +582,7 @@ export class CreateMerchantComponent implements OnInit {
       { key: 'pan_card_holder', label: 'PAN Card Holder Name' },
       { key: 'pan_card', label: 'PAN Card' }
     ];
-    const gstReq = this.validateRequiredFields(gstFields, 4);
+    const gstReq = this.validateRequiredFields(gstFields, 3);
     if (gstReq) return gstReq;
 
     // Contacts Tab
@@ -743,10 +620,10 @@ export class CreateMerchantComponent implements OnInit {
 
   private validateBankAccountConsistency() {
     if (!this.checkValues()) {
-      return { status: false, message: 'Validation failed for field: Account Number (Numbers do not match)', tabId: 3 };
+      return { status: false, message: 'Validation failed for field: Account Number (Numbers do not match)', tabId: 2 };
     }
     if (!this.isAccountNumberValid()) {
-      return { status: false, message: 'Validation failed for field: Account Number (Must be 10-14 digits)', tabId: 3 };
+      return { status: false, message: 'Validation failed for field: Account Number (Must be 10-14 digits)', tabId: 2 };
     }
     return null;
   }
@@ -756,7 +633,7 @@ export class CreateMerchantComponent implements OnInit {
       return {
         status: false,
         message: 'Validation failed for field: Contact Persons (At least 1 contact persons are required)',
-        tabId: 5
+        tabId: 4
       };
     }
 
@@ -768,22 +645,22 @@ export class CreateMerchantComponent implements OnInit {
       const baseMsg = (suffix: string) => `Validation failed for field: Contact ${i + 1} ${suffix}`;
 
       if (!c.name || c.name.trim() === '') {
-        return { status: false, message: baseMsg('Name'), tabId: 5 };
+        return { status: false, message: baseMsg('Name'), tabId: 4 };
       }
       if (!c.designation || c.designation.trim() === '') {
-        return { status: false, message: baseMsg('Designation'), tabId: 5 };
+        return { status: false, message: baseMsg('Designation'), tabId: 4 };
       }
       if (!c.phone_number || c.phone_number.trim() === '') {
-        return { status: false, message: baseMsg('Phone Number'), tabId: 5 };
+        return { status: false, message: baseMsg('Phone Number'), tabId: 4 };
       }
       if (!c.email_id || c.email_id.trim() === '') {
-        return { status: false, message: baseMsg('Email'), tabId: 5 };
+        return { status: false, message: baseMsg('Email'), tabId: 4 };
       }
       if (!phonePattern.test(c.phone_number)) {
-        return { status: false, message: baseMsg('Phone Number (Invalid format)'), tabId: 5 };
+        return { status: false, message: baseMsg('Phone Number (Invalid format)'), tabId: 4 };
       }
       if (!emailPattern.test(c.email_id)) {
-        return { status: false, message: baseMsg('Email (Invalid format)'), tabId: 5 };
+        return { status: false, message: baseMsg('Email (Invalid format)'), tabId: 4 };
       }
     }
     return null;
@@ -1274,14 +1151,8 @@ validateNameInput(event: KeyboardEvent) {
     return tabId === this.activeTabId ? 'active' : '';
   }
 
-  // Draft and Complete actions
-
-  onDraftClick() {
-    this.create('draft');
-  }
-
   onCompleteClick() {
-    this.create('submit');
+    this.create();
   }
 
   validateNumber(event: KeyboardEvent) {
@@ -1355,44 +1226,13 @@ validateNameInput(event: KeyboardEvent) {
     this.showToast = false;
   }
 
-  // Computed property to check if only Profile (Tab 1) is valid (for Draft button)
-  get isProfileAndBankValid(): boolean {
-    // Tab 1 - Profile: Required fields
-    const profileRequiredFields = [
-      'name', 'email_id', 'phone_number', 'business_type', 'business_category',
-      'website', 'address', 'company_name', 'country', 'state', 'city', 'area_code'
-    ];
-
-    for (const field of profileRequiredFields) {
-      const value = this.formData[field];
-      if (!value || value.toString().trim() === '') {
-        return false;
-      }
-    }
-
-    // Validate Profile formats
-    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/; // NOSONAR - Standard email validation pattern
-    if (!emailPattern.test(this.formData.email_id)) return false;
-
-    const phonePattern = /^[6-9]\d{9}$/; // NOSONAR - Indian phone number validation
-    if (!phonePattern.test(this.formData.phone_number)) return false;
-
-    const urlPattern = /^(https?):\/\/[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}(\/.*)?$/; // NOSONAR - URL validation pattern
-    if (!urlPattern.test(this.formData.website)) return false;
-
-    const areaCodePattern = /^\d{6}$/; // NOSONAR - Indian area code validation
-    if (!areaCodePattern.test(this.formData.area_code)) return false;
-
-    // Draft button only requires Profile tab to be valid
-    return true;
-  }
-
   // Computed property to check if form is valid
   get isFormValid(): boolean {
     // Tab 1 - Profile: Required fields
     const profileRequiredFields = [
       'name', 'email_id', 'phone_number', 'business_type', 'business_category',
-      'website', 'address', 'company_name', 'country', 'state', 'city', 'area_code'
+      'website', 'address', 'company_name', 'country', 'state', 'city', 'area_code',
+      'monthly_transactions', 'employees'
     ];
 
     // Check if any profile required field is empty

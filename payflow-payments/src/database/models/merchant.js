@@ -157,23 +157,6 @@ const merchantSchema = new mongoose.Schema(
 		// Merchant-panel refunds: allowed only when the flag is true and the panel sends a matching hash.
 		allow_merchant_refund: { type: Boolean, default: true },
 		merchant_hash: { type: String, default: '' },
-		ga4Tags: [
-			{
-				uuid: { type: String, required: true },
-				name: { type: String, required: true, maxlength: 50 },
-				tag: { type: String, required: true, maxlength: 30 },
-				isActive: { type: Boolean, default: true },
-				parameters: [
-					{
-						uuid: { type: String, required: true },
-						name: { type: String, required: true, maxlength: 100 },
-						parameter: { type: String, required: true, maxlength: 500 },
-						event: { type: String, required: true, maxlength: 100 },
-						isActive: { type: Boolean, default: true },
-					},
-				],
-			},
-		],
 		use_new_bin_config: { type: Boolean, default: false },
 		mask_status_response: { type: Boolean, default: false },
 		// Per-merchant, temporary: skips the per-transaction status-check limit (STATUS_CHECK_LIMIT) for this

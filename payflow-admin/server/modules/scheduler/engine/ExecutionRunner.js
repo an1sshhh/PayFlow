@@ -10,8 +10,6 @@ const { registry } = require('../registry/JobRegistry');
  * than what's registered in the new registry.
  */
 const HANDLER_ALIASES = {
-  'pgp-decryption': 'PGP_DECRYPTION',
-  'pgp_decryption': 'PGP_DECRYPTION',
   'STATUS_CHECK': 'STATUS_CHECK',
 };
 
@@ -142,7 +140,7 @@ async function runJob(job, payload, triggeredBy = 'manual', userId, note) {
       handler: job.handler
     };
 
-    // Run handler directly — no timeout race (jobs like PGP decryption need time for SFTP)
+    // Run handler directly — no timeout race (a status check over many orders needs time)
     await handler(handlerPayload, step);
 
     // Classify final status based on steps

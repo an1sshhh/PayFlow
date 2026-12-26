@@ -54,11 +54,6 @@ module.exports.menus = () => [
                 title: 'Settlements',
                 page: '/settlements',
             },
-            {
-                id: 'reports_sftp_scheduler',
-                title: 'SFTP Scheduler',
-                page: '/reports/sftp-scheduler',
-            },
              {
                 id: 'reports_recon_txn_report',
                 title: 'Recon Transaction Report',

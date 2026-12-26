@@ -39,34 +39,6 @@ export class BackendService {
       fields: fields,
     });
   }
-  public rejectRequest(id: any) {
-    return this.ApiService.post("/merchant/reject/new/request", {
-      id: id,
-    });
-  }
-  public approveRequest(id: any) {
-    return this.ApiService.post("/merchant/approve/new/request", {
-      id: id,
-    });
-  }
-  public getMerchantOnboardingData(id: any) {
-    if (id == undefined) {
-      return this.ApiService.get("/merchant/merchant_onboard/byid");
-    } else {
-      return this.ApiService.get(
-        "/merchant/merchant_onboard/byid/" + id
-      );
-    }
-  }
-
-  public getDocumentDataByType(cat_type: any) {
-    return this.ApiService.post(`/merchant/merchant/documents_by_type`, { cat_type: cat_type }
-    );
-  }
-  public ApproveMerchantRequests(id: any, data: any) {
-    return this.ApiService.post('/merchant/merchant/updateApproveRequests', { id: id, data: data });
-  }
-
   public loadStatusCodes(id: string) {
     const requestBody = {
       model: "status_codes",

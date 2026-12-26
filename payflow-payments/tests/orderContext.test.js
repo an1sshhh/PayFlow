@@ -1,14 +1,14 @@
 /**
- * Unit tests for src/shared/utils/ga4OrderContext.js
+ * Unit tests for src/shared/utils/orderContext.js
  *
- * Verifies that buildGA4OrderContext():
- *  - exposes ALL intent API fields (the admin panel GA4 parameter contract)
+ * Verifies that buildOrderContext():
+ *  - exposes ALL intent API fields
  *  - excludes sensitive/internal-only fields
  *  - handles missing / malformed input safely
  *  - flattens additional_info one level deep
  */
 
-const { buildGA4OrderContext } = require('../src/shared/utils/ga4OrderContext');
+const { buildOrderContext } = require('../src/shared/utils/orderContext');
 
 // A realistic order document covering all intent API fields
 const FULL_ORDER = {
@@ -90,11 +90,11 @@ const FULL_ORDER = {
 	__v: 0,
 };
 
-describe('buildGA4OrderContext', () => {
+describe('buildOrderContext', () => {
 	describe('intent API fields are all present (admin panel contract)', () => {
 		let ctx;
 		beforeEach(() => {
-			ctx = buildGA4OrderContext(FULL_ORDER);
+			ctx = buildOrderContext(FULL_ORDER);
 		});
 
 		// Every field a merchant sends via the intent API must be in the context
@@ -117,7 +117,7 @@ describe('buildGA4OrderContext', () => {
 			'api_key',
 		];
 
-		test.each(intentApiFields)('"%s" is present in GA4 context', (field) => {
+		test.each(intentApiFields)('"%s" is present in the order context', (field) => {
 			expect(ctx).toHaveProperty(field);
 		});
 
@@ -154,7 +154,7 @@ describe('buildGA4OrderContext', () => {
 	describe('sensitive / internal fields are excluded', () => {
 		let ctx;
 		beforeEach(() => {
-			ctx = buildGA4OrderContext(FULL_ORDER);
+			ctx = buildOrderContext(FULL_ORDER);
 		});
 
 		const excludedFields = [
@@ -177,72 +177,72 @@ describe('buildGA4OrderContext', () => {
 			'__v',
 		];
 
-		test.each(excludedFields)('"%s" is NOT present in GA4 context', (field) => {
+		test.each(excludedFields)('"%s" is NOT present in the order context', (field) => {
 			expect(ctx).not.toHaveProperty(field);
 		});
 	});
 
 	describe('additional_info flattening', () => {
 		test('scalar values are flattened with additional_info_ prefix', () => {
-			const ctx = buildGA4OrderContext(FULL_ORDER);
+			const ctx = buildOrderContext(FULL_ORDER);
 			expect(ctx.additional_info_cust_id).toBe('CUST_001');
 			expect(ctx.additional_info_is_point_conversion).toBe(false);
 		});
 
 		test('nested objects within additional_info are NOT flattened', () => {
-			const ctx = buildGA4OrderContext(FULL_ORDER);
+			const ctx = buildOrderContext(FULL_ORDER);
 			expect(ctx.additional_info_nested_object).toBeUndefined();
 		});
 
 		test('additional_info itself is not present as a key', () => {
-			const ctx = buildGA4OrderContext(FULL_ORDER);
+			const ctx = buildOrderContext(FULL_ORDER);
 			expect(ctx.additional_info).toBeUndefined();
 		});
 	});
 
 	describe('safe defaults for missing / null / malformed input', () => {
 		test('null input returns empty object without throwing', () => {
-			expect(() => buildGA4OrderContext(null)).not.toThrow();
-			expect(buildGA4OrderContext(null)).toEqual({});
+			expect(() => buildOrderContext(null)).not.toThrow();
+			expect(buildOrderContext(null)).toEqual({});
 		});
 
 		test('undefined input returns empty object without throwing', () => {
-			expect(() => buildGA4OrderContext(undefined)).not.toThrow();
-			expect(buildGA4OrderContext(undefined)).toEqual({});
+			expect(() => buildOrderContext(undefined)).not.toThrow();
+			expect(buildOrderContext(undefined)).toEqual({});
 		});
 
 		test('non-object input returns empty object without throwing', () => {
-			expect(() => buildGA4OrderContext(42)).not.toThrow();
-			expect(buildGA4OrderContext(42)).toEqual({});
+			expect(() => buildOrderContext(42)).not.toThrow();
+			expect(buildOrderContext(42)).toEqual({});
 		});
 
 		test('missing success_url defaults to empty string', () => {
-			const ctx = buildGA4OrderContext({ trans_id: 'T1' });
+			const ctx = buildOrderContext({ trans_id: 'T1' });
 			expect(ctx.success_url).toBe('');
 		});
 
 		test('missing customer_first_name defaults to empty string', () => {
-			const ctx = buildGA4OrderContext({ trans_id: 'T1' });
+			const ctx = buildOrderContext({ trans_id: 'T1' });
 			expect(ctx.customer_first_name).toBe('');
 		});
 
 		test('null success_url defaults to empty string', () => {
-			const ctx = buildGA4OrderContext({ success_url: null });
+			const ctx = buildOrderContext({ success_url: null });
 			expect(ctx.success_url).toBe('');
 		});
 
 		test('amount coerced from string number', () => {
-			const ctx = buildGA4OrderContext({ amount: '250' });
+			const ctx = buildOrderContext({ amount: '250' });
 			expect(ctx.amount).toBe(250);
 		});
 
 		test('amount NaN coerced to 0', () => {
-			const ctx = buildGA4OrderContext({ amount: 'not-a-number' });
+			const ctx = buildOrderContext({ amount: 'not-a-number' });
 			expect(ctx.amount).toBe(0);
 		});
 
 		test('no additional_info: does not throw', () => {
-			expect(() => buildGA4OrderContext({ trans_id: 'T1', additional_info: null })).not.toThrow();
+			expect(() => buildOrderContext({ trans_id: 'T1', additional_info: null })).not.toThrow();
 		});
 	});
 
@@ -250,7 +250,7 @@ describe('buildGA4OrderContext', () => {
 		test('toObject() is called when available', () => {
 			const mockToObject = jest.fn().mockReturnValue({ trans_id: 'FROM_TO_OBJECT', success_url: 'https://x.com' });
 			const mockDoc = { toObject: mockToObject };
-			const ctx = buildGA4OrderContext(mockDoc);
+			const ctx = buildOrderContext(mockDoc);
 			expect(mockToObject).toHaveBeenCalled();
 			expect(ctx.trans_id).toBe('FROM_TO_OBJECT');
 			expect(ctx.success_url).toBe('https://x.com');

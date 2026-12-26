@@ -12,7 +12,6 @@ import { VmsModalComponent } from '../../shared/components/layout-components/vms
 import type { User } from '../../shared/services/auth.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { SimpleAccessService, SimpleUserAccess } from '../../shared/services/simpleaccess.service';
-import { VmsSpinnerComponent } from '../../shared/components/ui-components/vms-spinner/vms-spinner.component';
 import { VmsBadgeComponent } from '../../shared/components/ui-components/vms-badge/vms-badge.component';
 import { RefundAmountComponent } from '../refund-amount/refund-amount.component';
 import { StatusChangeComponent } from '../status-change/status-change.component';
@@ -50,7 +49,7 @@ interface TransactionData {
 
 @Component({
   selector: 'app-transaction-view',
-  imports: [CommonModule, FormsModule, VmsCardComponent, VmsTableComponent, VmsButtonComponent, VmsSpinnerComponent, VmsModalComponent, VmsBadgeComponent, RefundAmountComponent, StatusChangeComponent, VmsToastComponent
+  imports: [CommonModule, FormsModule, VmsCardComponent, VmsTableComponent, VmsButtonComponent, VmsModalComponent, VmsBadgeComponent, RefundAmountComponent, StatusChangeComponent, VmsToastComponent
   ],
   templateUrl: './transaction-view.component.html',
   styleUrl: './transaction-view.component.scss',
@@ -221,27 +220,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
   refund_details: Record<string, unknown>[] = [];
   isLoadingWebhook = false;
 
-  // Notification log properties
-  notificationLogs: any[] = [];
-  notificationTableData: TableRow[] = [];
-  isLoadingNotifications = false;
-
-  notificationTableColumns: {
-    key: string;
-    label: string;
-    width: string;
-    type?: TableColumnType;
-    badgeMapping?: { colors: { [key: string]: string } };
-  }[] = [
-    this.createTableColumn('status',           'Status',       '140px', 'badge'),
-    { key: 'email_sent_label', label: 'Email Sent', width: '110px', type: 'badge',
-      badgeMapping: { colors: { 'Sent': 'success', 'Not Sent': 'danger' } } },
-    this.createTableColumn('email_sent_at',    'Sent At',      '170px', 'date'),
-    this.createTableColumn('recipient_email',  'Recipient',    '200px', 'text'),
-    this.createTableColumn('retry_count',      'Retries',      '80px',  'number'),
-    this.createTableColumn('error',            'Error',        '200px', 'text'),
-  ];
-
   ngOnInit(): void {
     // Ensure overview tab is active by default
     this.activeTab = 'overview';
@@ -317,9 +295,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     }
     if (tab === 'chargeback') {
       this.loadChargebackData();
-    }
-    if (tab === 'notifications') {
-      this.loadNotificationLogs();
     }
   }
 
@@ -446,53 +421,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
         this.refundTableData = [];
       })
     });
-  }
-
-  private loadNotificationLogs(): void {
-    if (!this.selectedRuleData) return;
-
-    const merchantObj = this.selectedRuleData['merchant'] as Record<string, unknown> | undefined;
-    const merchantId = merchantObj?.['id'] as string | undefined;
-    const transId = (this.selectedRuleData['trans_id'] ||
-      this.selectedRuleData['transaction_id'] ||
-      this.selectedRuleData['id']) as string | undefined;
-
-    if (!merchantId || !transId) {
-      this.notificationLogs = [];
-      this.notificationTableData = [];
-      return;
-    }
-
-    this.isLoadingNotifications = true;
-    this.apiService.get(`${this.API_URL}/merchant/txn-email-logs/byid/${merchantId}?trans_id=${transId}`).subscribe({
-      next: (res: any) => {
-        const data = res.data || res;
-        this.notificationLogs = data.logs || [];
-        this.notificationTableData = this.notificationLogs.map((log: any, idx: number) => ({
-          id: log._id || `notif_${idx}`,
-          ...log,
-          email_sent_label: log.email_sent ? 'Sent' : 'Not Sent',
-          email_sent_at: log.email_sent_at
-            ? new Date(log.email_sent_at).toLocaleString()
-            : '—',
-        }));
-        this.isLoadingNotifications = false;
-        this.cdr.detectChanges();
-      },
-      error: (error: unknown) => this.handleError('Error loading notification logs', error, () => {
-        this.notificationLogs = [];
-        this.notificationTableData = [];
-        this.isLoadingNotifications = false;
-      }),
-    });
-  }
-
-  getSentCount(): number {
-    return this.notificationLogs.filter((l: any) => l.email_sent).length;
-  }
-
-  getFailedCount(): number {
-    return this.notificationLogs.filter((l: any) => !l.email_sent).length;
   }
 
   private loadChargebackData(): void {

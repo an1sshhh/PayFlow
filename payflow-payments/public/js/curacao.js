@@ -1,9 +1,5 @@
 // Curacao Payment Page JavaScript
 
-// GA4: Track which card input fields have already been marked PASS
-// Prevents re-firing payment_input_enter for the same field during the session
-const _inputEnteredFields = {};
-
 // =============================================================================
 // DOM UTILITIES
 // =============================================================================
@@ -58,7 +54,7 @@ function handleCardPanel() {
 	toggleVisibility(['selectDebitCard'], !rdcardtype1);
 }
 
-function swichPanel(type, trans_id, isUserClick) {
+function swichPanel(type, trans_id) {
 	hideAllPanels();
 	deactivateAllTabs();
 	let tab = getTabForType(type);
@@ -66,17 +62,6 @@ function swichPanel(type, trans_id, isUserClick) {
 	handlePanelSpecificLogic(type);
 	if (trans_id !== undefined) {
 		logClickEvent(trans_id, event_type);
-		// GA4: Custom event — payment_method_selected (only on user click, not page load)
-		if (isUserClick) {
-			const panelToMethod = {
-				pnlcards: 'cards',
-				pnlupiwallet: 'upi_wallet',
-				pnlbank: 'netbanking',
-				pnlqrcode: 'qrcode',
-				pnlbank_transfer: 'bank_transfer',
-			};
-			GA4.trackPaymentMethodSelected({ payment_method: panelToMethod[type] || 'unknown' });
-		}
 	}
 	activateTabAndPanel(tab, type);
 }
@@ -490,10 +475,6 @@ document.addEventListener('DOMContentLoaded', function () {
 	[rdcardtype1, rdcardtype2].forEach(function (el) {
 		if (el) {
 			el.addEventListener('change', function () {
-				// GA4: track which card sub-type the user selected
-				var cardSubType = this.id === 'rdcardtype1' ? 'credit_card' : 'debit_card';
-				GA4.trackPaymentMethodSelected({ payment_method: cardSubType });
-
 				document.getElementById('cardNumber').value = '';
 				document.getElementById('exp_date').value = '';
 				document.getElementById('cardCode').value = '';
@@ -551,41 +532,6 @@ document.addEventListener('DOMContentLoaded', function () {
 			}
 		});
 	}
-
-	// GA4: Track per-field input completion — fire payment_input_enter with 'PASS'
-	// for each card field when the user has entered a value and the field has no error.
-	function _trackInputEnter(fieldId, paramKey) {
-		var el = document.getElementById(fieldId);
-		if (!el || _inputEnteredFields[paramKey]) return;
-		var val = el.value.trim();
-		if (fieldId === 'exp_date') {
-			// Also validate expiry (curacao's blur handler already checks validity)
-			var parts = val.split('/');
-			var month = parseInt(parts[0]);
-			var year = parseInt(parts[1] ? (parts[1].length === 2 ? 2000 + parseInt(parts[1]) : parseInt(parts[1])) : 0);
-			if (!month || !year || month < 1 || month > 12) return;
-			var d = new Date(year, month - 1);
-			var today = new Date();
-			today.setHours(0, 0, 0, 0);
-			if (d <= today) return;
-		}
-		_inputEnteredFields[paramKey] = true;
-		if (typeof GA4 !== 'undefined' && typeof GA4.trackPaymentInputEnter === 'function') {
-			var params = {};
-			params[paramKey] = 'PASS';
-			GA4.trackPaymentInputEnter(params);
-		}
-	}
-
-	['cardNumber', 'exp_date', 'cardCode', 'card_holder_name'].forEach(function (fieldId) {
-		var el = document.getElementById(fieldId);
-		if (el) {
-			el.addEventListener('blur', function () {
-				var paramKey = fieldId === 'cardNumber' ? 'card_number' : fieldId;
-				_trackInputEnter(fieldId, paramKey);
-			});
-		}
-	});
 });
 
 function proceedToQuery(orderid, key, trans_id) {
@@ -848,7 +794,6 @@ function createPaymentData(CLIENT_KEY, YOUR_API_LOGIN_ID) {
 }
 
 function sendPaymentDataToAnet(orderid, CLIENT_KEY, YOUR_API_LOGIN_ID, lang) {
-	GA4.trackPaymentCheckoutClick({ outcome: 'initiated' });
 	toggleSubmitButton(true);
 	const dynamicError = dynamicErrorMsg(lang);
 	const formValues = getFormValues();
@@ -905,22 +850,14 @@ function paymentFormUpdate(opaqueData, orderid) {
 		})
 		.then((data) => {
 			if (data.success && data.url) {
-				// GA4: Custom event — payment_success
-				GA4.trackPaymentCheckoutClick({ outcome: 'success' });
 				window.location.href = data.url;
 			} else if (data.url) {
-				// GA4: Custom event — payment_success
-				GA4.trackPaymentCheckoutClick({ outcome: 'success' });
 				window.location.href = data.url;
 			} else {
 				alert('Payment processed, but no redirect URL provided. Please contact support.');
 			}
 		})
 		.catch((error) => {
-			// GA4: payment_checkout_click — outcome: failed
-			const statusMatch = error.message ? error.message.match(/status: (\d+)/) : null;
-			const httpStatus = statusMatch ? parseInt(statusMatch[1], 10) : 0;
-			GA4.trackPaymentCheckoutClick({ outcome: 'failed', http_status: httpStatus });
 			alert('An error occurred while processing the payment. Please try again.');
 			const submitBtn = document.getElementById('submit');
 			if (submitBtn) {

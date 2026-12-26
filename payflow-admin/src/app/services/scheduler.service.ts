@@ -164,20 +164,11 @@ export class SchedulerService {
   }
 
   /**
-   * Get list of active merchants for PGP_DECRYPTION job assignment.
+   * Get list of active merchants for job assignment.
    * Uses ApiService for proper encryption/decryption handling.
    * Route: GET /api/merchant/getMerchantList
    */
   getMerchantList(): Observable<{ data: any[] }> {
-    return this.apiService.get('/merchant/merchant/getMerchantList');
-  }
-
-  /**
-   * Get list of merchants with PGP configuration for PGP_DECRYPTION job assignment.
-   * Uses ApiService for proper encryption/decryption handling.
-   * Route: GET /api/merchant/getPgpMerchantList
-   */
-  getPgpMerchantList(): Observable<{ data: any[] }> {
     return this.apiService.get('/merchant/merchant/getMerchantList');
   }
 
