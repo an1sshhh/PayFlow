@@ -119,7 +119,7 @@ const ACQUIRER_STATUS_CODES = (() => {
 		{ code: RazorpayPaymentStatus.CAPTURED, description: 'Payment status: captured' },
 		{
 			code: RazorpayPaymentStatus.REFUNDED,
-			description: 'Payment status: refunded (also an authorization released without a capture)',
+			description: 'Payment status: refunded without a capture (the authorization was released)',
 		},
 		{ code: RazorpayPaymentStatus.FAILED, description: 'Payment or refund status: failed' },
 		{ code: RazorpayRefundStatus.PENDING, description: 'Refund status: pending' },
@@ -152,9 +152,8 @@ const ACQUIRER_STATUS_CODES = (() => {
 /**
  * The status mapping seeded for Razorpay (IGatewayClient defaultStatusMapping): every acquirer
  * code onto the default status code that names what the client's own outcome already means, so
- * the seeded mapping changes nothing. `refunded` without a capture is an authorization Razorpay
- * released (CANCELLED); after a capture the payment stays captured, and CANCELLED is then not
- * applied by the payment flow (it is not a transition a captured payment can make).
+ * the seeded mapping changes nothing. `refunded` is an authorization Razorpay released without a
+ * capture (CANCELLED); a payment refunded after its capture is reported as `captured`.
  */
 const DEFAULT_STATUS_MAPPING = Object.freeze(
 	ACQUIRER_STATUS_CODES.map(({ code }) => {
@@ -248,12 +247,15 @@ function errorFromResponse(reply) {
 /**
  * The raw acquirer code of a payment entity (looked up in the gateway's status mapping): its
  * status, or for a failed payment the failure reason when it is one of the reasons the mapper
- * knows. A payment entity that does not exist yet (an order nobody paid) is `created`.
+ * knows. A payment entity that does not exist yet (an order nobody paid) is `created`. A captured
+ * payment that was refunded is `captured` (its refunds are their own records), so `refunded` always
+ * means an authorization released without a capture.
  * @param {object|null} entity Razorpay payment entity
  * @returns {string|null}
  */
 function paymentAcquirerCode(entity) {
 	if (!entity) return RazorpayPaymentStatus.CREATED;
+	if (entity.status === RazorpayPaymentStatus.REFUNDED && entity.captured) return RazorpayPaymentStatus.CAPTURED;
 	if (entity.status === RazorpayPaymentStatus.FAILED) {
 		const reason = String(entity.error_reason ?? '')
 			.trim()
@@ -388,6 +390,8 @@ function refundRecord(entity, extras) {
 		gatewayPaymentRef: entity.payment_id ?? null,
 		paymentId: extras.paymentId ?? entity.notes?.payflow_payment_id ?? null,
 		refundId: entity.notes?.payflow_refund_id ?? (receipt?.startsWith('ref_') ? receipt : null),
+		// voidPayment() reversed a charge: PayFlow's own refund, but not one of its Refund records.
+		reversal: receipt?.startsWith('void_') === true,
 		...(extras.merchantId ? { merchantId: extras.merchantId } : {}),
 		currency: entity.currency,
 		amount: int(entity.amount),

@@ -19,7 +19,7 @@ paths:
         content:
           application/json:
             schema: { $ref: '#/components/schemas/CreateRefundInput' }
-            example: { amount: 100000, reason: Customer returned the item }
+            example: { amount: 100000, reason: Customer returned the item, merchantRefundId: RMA-2026-0001 }
       responses:
         '200': { $ref: '#/components/responses/MerchantRefundResponse' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -48,6 +48,7 @@ paths:
         - $ref: '#/components/parameters/To'
         - $ref: '#/components/parameters/RefundStatusFilter'
         - { name: paymentId, in: query, schema: { type: string } }
+        - { name: merchantRefundId, in: query, description: Exact match, schema: { type: string, maxLength: 80 } }
       responses:
         '200': { $ref: '#/components/responses/RefundListResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
@@ -68,7 +69,7 @@ paths:
   /core/payments/{paymentId}/refunds:
     post:
       tags: [Refunds]
-      summary: Refund a captured payment (panel, role WRITE)
+      summary: Refund a captured payment (panel)
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
@@ -119,7 +120,7 @@ components:
               txn_detail: { type: object }
               refund_createdAt: { type: string }
               message: { type: string }
-          example: {"id": "ref_3kP9sLq2WxV7mN0bT4yHcA", "status": true, "status_code": "PARTIAL_REFUNDED", "acquirer_status_code": "processed", "txn_detail": {"txn_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "refund_id": "rfnd_Nq4b2RzU8kM1yC", "mrt_refund_id": "", "cancel_points": 0, "remaining_cancel_points": null, "txn_amount": 500000, "tax_amount": null, "amount": 100000, "surcharge_amount": null, "status": "PARTIAL_REFUNDED", "order_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "net_amount": 500000, "remaining_amnt": 400000, "gateway": "razorpay", "error_message": "", "error_code": "", "currency": "INR", "created": "2026-12-16T09:30:00.000Z"}, "refund_createdAt": "16/12/2026 10:00:00", "message": "Transaction has been partially refunded"}
+          example: {"id": "ref_3kP9sLq2WxV7mN0bT4yHcA", "status": true, "status_code": "PARTIAL_REFUNDED", "acquirer_status_code": "processed", "txn_detail": {"txn_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "refund_id": "rfnd_Nq4b2RzU8kM1yC", "mrt_refund_id": "RMA-2026-0001", "cancel_points": 0, "remaining_cancel_points": null, "txn_amount": 500000, "tax_amount": null, "amount": 100000, "surcharge_amount": null, "status": "PARTIAL_REFUNDED", "order_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "net_amount": 500000, "remaining_amnt": 400000, "gateway": "razorpay", "error_message": "", "error_code": "", "currency": "INR", "created": "2026-12-16T09:30:00.000Z"}, "refund_createdAt": "16/12/2026 10:00:00", "message": "Transaction has been partially refunded"}
     RefundResponse:
       description: The refund
       content:
@@ -171,6 +172,14 @@ components:
         amount:
           { type: integer, minimum: 1, description: 'Minor units. Default: everything that can still be refunded' }
         reason: { type: string, maxLength: 200 }
+        merchantRefundId:
+          {
+            type: string,
+            nullable: true,
+            maxLength: 80,
+            pattern: '^[0-9A-Za-z_.:/-]+$',
+            description: "The merchant's own reference, unique per merchant (a second use is 409 DUPLICATE_MERCHANT_REFUND_ID)",
+          }
         metadata: { type: object, additionalProperties: { type: string, maxLength: 500 }, maxProperties: 20 }
         simulate:
           {
@@ -195,6 +204,7 @@ components:
           type: object
           nullable: true
           properties: { code: { type: string }, message: { type: string }, retryable: { type: boolean } }
+        merchantRefundId: { type: string, nullable: true, description: The merchant's own reference }
         idempotencyKey: { type: string, nullable: true }
         createdBy: { type: object, properties: { type: { type: string }, id: { type: string } } }
         acquirerCode:

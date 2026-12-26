@@ -21,6 +21,7 @@ const {
 	asMerchantStored,
 	api,
 	restoreGateways,
+	FakeGatewayClient,
 } = require('../../../tests/helpers');
 const ActivityLog = require('../../database/models/activityLog.js');
 const Gateway = require('../../database/models/gateway.js');
@@ -33,7 +34,6 @@ const { systemContext } = require('../../shared/utils/context.js');
 const { credentialAad, open } = require('../../shared/utils/secretBox.js');
 const CredentialsOnlyClient = require('../payment/gateways/credentialsOnly/index.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
-const IGatewayClient = require('../payment/gateways/IGatewayClient.js');
 const { clearMerchantClients } = require('../payment/gateways/merchantClients.js');
 const { registerGateways } = require('../payment/gateways/RegisterGateways.js');
 const routingService = require('../routing/service.js');
@@ -687,12 +687,6 @@ describe('credentials-only acquirers', () => {
 	});
 
 	describe('registerCredentialsOnlyGateways() (boot)', () => {
-		class CodeBackedClient extends IGatewayClient {
-			get code() {
-				return 'backed_pay';
-			}
-		}
-
 		it('registers the stored credentials-only rows, ignores ordinary rows and keeps code-backed clients', async () => {
 			expect((await create()).status).toBe(201);
 			expect((await create({ code: 'zeta_pay', name: 'Zeta Pay' })).status).toBe(201);
@@ -704,7 +698,7 @@ describe('credentials-only acquirers', () => {
 			// A new process: only what the code registers.
 			GatewayFactory.clear();
 			registerGateways();
-			const backed = new CodeBackedClient();
+			const backed = new FakeGatewayClient('backed_pay');
 			GatewayFactory.register('backed_pay', backed);
 			expect(GatewayFactory.listCodes().sort()).toEqual(['backed_pay', 'razorpay']);
 			const razorpay = GatewayFactory.getClient('razorpay');

@@ -6,5 +6,6 @@
 		</div>
 		<p><%= message %></p>
 		<p class="pf-note">Reference: <code><%= code %></code></p>
+		<% if (locals.returnUrl) { %><a class="pf-button" href="<%= returnUrl %>">Return to the merchant</a><% } %>
 	</section>
 <%- include('_foot') %>

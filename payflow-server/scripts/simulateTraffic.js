@@ -1,11 +1,11 @@
 /**
  * Live traffic generator: plays a merchant's backend against a RUNNING PayFlow API through the
- * public merchant API only (X-API-Key), so the dashboard, routing metrics and webhook deliveries
- * move while you watch the admin panel.
+ * public merchant API only (X-Merchant-Id + X-Merchant-Secret), so the dashboard, routing metrics
+ * and webhook deliveries move while you watch the admin panel.
  *
  * With Razorpay (the acquirer PayFlow ships) a payment is created PENDING with a Razorpay TEST
- * order and `nextAction.url` - the hosted checkout page a customer pays on in a browser. This script
- * has no browser: it creates orders (and prints a few checkout links to open by hand); it never pays.
+ * order and answered with `ref_link` - the hosted checkout page a customer pays on in a browser.
+ * This script has no browser: it creates orders (and prints a few checkout links to open by hand); it never pays.
  * Orders are created with the merchant's own Razorpay keys (its acquirer entry); a merchant
  * without a usable Razorpay entry gets FAILED payments (NO_MERCHANT_ACQUIRER). Keep --count small:
  * with real test keys every payment is a real Razorpay test-mode order.
@@ -16,8 +16,9 @@
  *
  * Options (all optional):
  *   --url <base url>          default http://localhost:4000
- *   --key <api key>           default: the seeded development key
- *   --count <n>               payments to send (ignored when --duration is set), default 100
+ *   --merchant <merchant id>  default: the seeded demo merchant
+ *   --key <merchant secret>   default: the seeded development secret of that merchant
+ *   --count <n>               payments to send (ignored when --duration is set), default 10
  *   --duration <seconds>      keep sending for this long instead of a fixed count
  *   --rate <per second>       upper bound on new payments per second, default 5 (0 = no limit)
  *   --concurrency <n>         payments in flight at once, default 4
@@ -33,6 +34,7 @@ const { randomUUID } = require('crypto');
 
 const DEFAULTS = {
 	url: 'http://localhost:4000',
+	merchant: 'mer_demo000000000000000001',
 	key: 'pf_sk_DemoKeyPayFlowLocalDevelopment0000000001',
 	count: 10,
 	duration: 0,
@@ -140,7 +142,11 @@ function buildPayment(options, index) {
 
 async function call(options, method, path, body, idempotencyKey) {
 	const startedAt = Date.now();
-	const headers = { 'Content-Type': 'application/json', 'X-API-Key': options.key };
+	const headers = {
+		'Content-Type': 'application/json',
+		'X-Merchant-Id': options.merchant,
+		'X-Merchant-Secret': options.key,
+	};
 	if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
 	try {
 		const response = await fetch(`${options.url}${path}`, {

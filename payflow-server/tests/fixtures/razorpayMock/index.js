@@ -250,7 +250,7 @@ function createRazorpayMock(options = {}) {
 		if ((match = /^\/payments\/([^/]+)\/refunds$/.exec(path)) && method === 'GET') {
 			if (!state.payments.has(match[1]) || !visible(match[1])) return notFound();
 			const items = [...state.refunds.values()].filter((refund) => refund.payment_id === match[1]);
-			return jsonResponse(200, collection(items, { count: 100 }));
+			return jsonResponse(200, collection(items, query));
 		}
 		if ((match = /^\/payments\/([^/]+)$/.exec(path)) && method === 'GET') {
 			const payment = visible(match[1]) ? state.payments.get(match[1]) : null;

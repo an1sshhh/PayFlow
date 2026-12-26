@@ -47,6 +47,10 @@ const RESOLVE_TIMEOUT_MAX_ATTEMPTS = 5;
 // `raw.inProgress`) expires only after this many times its max age (sessionTimeout.js: the
 // acquirer entry's session timeout, else config.payments.pendingMaxAgeMs).
 const IN_PROGRESS_MAX_AGE_FACTOR = 2;
+// Most customers finish within two minutes: until then a PENDING payment is polled every
+// config.payments.pendingPollMs, afterwards SLOW_POLL_FACTOR times less often.
+const FAST_POLL_AGE_MS = 2 * 60 * 1000;
+const SLOW_POLL_FACTOR = 3;
 // PaymentEvent data.reason of an AUTHORIZED payment cancelled because the acquirer released the
 // authorization without a capture (Razorpay auto-refunds an uncaptured payment).
 const AUTHORIZATION_RELEASED = 'AUTHORIZATION_RELEASED';
@@ -85,9 +89,25 @@ async function enqueuePendingPoll(paymentId, options = {}) {
 			delayMs: pendingPollMs,
 			dedupeKey: `${JobNames.PAYMENT_POLL_STATUS}:${paymentId}`,
 			maxAttempts: Math.ceil((IN_PROGRESS_MAX_AGE_FACTOR * maxAgeMs) / pendingPollMs) + 5,
+			priority: stateMachine.STATUS_POLL_PRIORITY,
 			session: options.session,
 		}
 	);
+}
+
+/**
+ * When to poll a payment that is still PENDING again: slower once it is older than
+ * FAST_POLL_AGE_MS, but never later than its pendingExpiresAt.
+ * @param {object} payment lean payment
+ * @param {number} [now]
+ * @returns {number} ms
+ */
+function pendingPollDelayMs(payment, now = Date.now()) {
+	const { pendingPollMs } = config.payments;
+	const age = now - new Date(payment.createdAt).getTime();
+	const delay = age < FAST_POLL_AGE_MS ? pendingPollMs : SLOW_POLL_FACTOR * pendingPollMs;
+	const untilExpiry = payment.pendingExpiresAt ? new Date(payment.pendingExpiresAt).getTime() - now : 0;
+	return untilExpiry > 0 ? Math.min(delay, untilExpiry) : delay;
 }
 
 /**
@@ -309,6 +329,7 @@ async function expirePendingPayment(payment, ctx, options = {}) {
 					retryable: true,
 				},
 				failedAt: new Date(),
+				...statusResolution.NO_ACQUIRER_STATUS,
 			},
 			event: {
 				type: StepStatus.PENDING_EXPIRED,
@@ -472,7 +493,8 @@ async function withLockOrSkip(paymentId, fn) {
  *    payment. Its unanswered attempts are resolved (late charges voided), then it is FAILED.
  *  - PENDING more than 60 s past its own `pendingExpiresAt` (payments made before that field
  *    existed: not updated for pendingMaxAgeMs + 60 s): resolved exactly like `payment.poll_status`.
- * One payment that cannot be handled never stops the sweep.
+ * PENDING payments are taken least recently checked first (`pendingCheckedAt`), so those that cannot
+ * be resolved never keep the others out. One payment that cannot be handled never stops the sweep.
  *
  * @param {import('../../shared/utils/context').RequestContext} ctx
  * @returns {Promise<{ examined: number, failedCreated: number, resolvedPending: number, errors: number }>}
@@ -489,13 +511,13 @@ async function sweepStuckPayments(ctx) {
 			.select('_id')
 			.lean()
 			.exec(),
-		// PENDING past its own pendingExpiresAt (index { status, pendingExpiresAt })
+		// PENDING past its own pendingExpiresAt (index { status, pendingCheckedAt, pendingExpiresAt })
 		firstIds(
 			Payment.find({
 				status: PaymentStatus.PENDING,
 				pendingExpiresAt: { $ne: null, $lt: new Date(now - SWEEP_PENDING_GRACE_MS) },
 			}),
-			{ pendingExpiresAt: 1 }
+			{ pendingCheckedAt: 1, pendingExpiresAt: 1 }
 		),
 		// Payments made before pendingExpiresAt existed: the former updatedAt rule
 		firstIds(
@@ -504,7 +526,7 @@ async function sweepStuckPayments(ctx) {
 				pendingExpiresAt: null,
 				updatedAt: { $lt: new Date(now - config.payments.pendingMaxAgeMs - SWEEP_PENDING_GRACE_MS) },
 			}),
-			{ updatedAt: 1 }
+			{ pendingCheckedAt: 1, updatedAt: 1 }
 		),
 	]);
 	const stuckPending = [...expiredPending, ...legacyPending];
@@ -526,7 +548,11 @@ async function sweepStuckPayments(ctx) {
 			const outcome = await withLockOrSkip(paymentId, async () => {
 				const current = await paymentDBO.findPaymentById(paymentId);
 				if (!current || current.status !== PaymentStatus.PENDING) return { resolved: false };
-				return resolvePendingPayment(current, ctx);
+				try {
+					return await resolvePendingPayment(current, ctx);
+				} finally {
+					await paymentDBO.markPendingChecked(paymentId, new Date());
+				}
 			});
 			if (outcome?.resolved) summary.resolvedPending++;
 		} catch (error) {
@@ -595,41 +621,60 @@ async function cancelReleasedAuthorization(payment, status, ctx, extra = {}) {
 }
 
 /**
- * Asks the acquirer about ONE AUTHORIZED payment and cancels it when the authorization was
- * released. The caller holds the payment lock.
- * @returns {Promise<{ cancelled: boolean }>}
+ * Applies a status read to an AUTHORIZED payment. Captured at the acquirer without PayFlow (its
+ * dashboard, a delayed auto-capture of the account) -> CAPTURED like a `payment.captured` callback:
+ * the ledger posting, the fees and the webhook. Released without a capture -> CANCELLED. Anything
+ * else changes nothing. The caller holds the payment lock.
+ *
+ * @param {object} payment lean payment (AUTHORIZED)
+ * @param {import('./gateways/IGatewayClient').GatewayResult} status the status read, already mapped
+ * @param {import('../../shared/utils/context').RequestContext} ctx
+ * @returns {Promise<{ captured: boolean, cancelled: boolean }>}
+ */
+async function applyStatusToAuthorized(payment, status, ctx) {
+	if (isReleasedAuthorization(status)) {
+		return { captured: false, cancelled: Boolean(await cancelReleasedAuthorization(payment, status, ctx)) };
+	}
+	const event = gatewayEvents.eventFromStatusResult(payment, status);
+	if (event?.type !== GatewayCallbackTypes.PAYMENT_CAPTURED) return { captured: false, cancelled: false };
+	const { applied } = await gatewayEvents.applyPaymentEvent(payment._id, event, ctx);
+	return { captured: applied, cancelled: false };
+}
+
+/**
+ * Asks the acquirer about ONE AUTHORIZED payment and applies its answer (applyStatusToAuthorized).
+ * The caller holds the payment lock.
+ * @returns {Promise<{ captured: boolean, cancelled: boolean }>}
  */
 async function checkAuthorizedPayment(paymentId, ctx) {
 	const payment = await paymentDBO.findPaymentById(paymentId);
 	if (!payment || payment.status !== PaymentStatus.AUTHORIZED || !payment.gatewayCode || !payment.gatewayRef) {
-		return { cancelled: false };
+		return { captured: false, cancelled: false };
 	}
 	const answer = await callForPayment(payment, GatewayOperation.FETCH_STATUS, ctx, (client) =>
 		client.fetchStatus(ctx.requestId, { gatewayRef: payment.gatewayRef })
 	);
 	const status = await statusResolution.resolvePaymentResult(payment, answer, ctx, statusResolution.AnswerSite.STATUS);
-	if (isReleasedAuthorization(status)) {
-		return { cancelled: Boolean(await cancelReleasedAuthorization(payment, status, ctx)) };
-	}
-	await paymentDBO.markAuthorizationChecked(paymentId, new Date());
-	return { cancelled: false };
+	const outcome = await applyStatusToAuthorized(payment, status, ctx);
+	if (!outcome.captured && !outcome.cancelled) await paymentDBO.markAuthorizationChecked(paymentId, new Date());
+	return outcome;
 }
 
 /**
  * Body of `payment.sweep_authorized` (recurring): an authorization the acquirer released without a
- * capture (Razorpay refunds an uncaptured payment after its auto-capture window) must not leave
- * the payment AUTHORIZED forever. AUTHORIZED payments authorized longer than
+ * capture (Razorpay refunds an uncaptured payment after its auto-capture window), or captured
+ * without PayFlow, must not leave the payment AUTHORIZED forever. AUTHORIZED payments authorized longer than
  * config.payments.authorizedCheckAfterMs ago, and not checked within authorizedRecheckMs, are read
- * with fetchStatus (least recently checked first, SWEEP_BATCH_SIZE per run); a released one is
- * CANCELLED. A payment busy right now is left for the next run; one that cannot be handled never
- * stops the sweep.
+ * with fetchStatus (least recently checked first, SWEEP_BATCH_SIZE per run); a captured one is
+ * booked as CAPTURED, a released one is CANCELLED. A payment busy right now is left for the next
+ * run; one that cannot be handled never stops the sweep.
  *
  * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<{ examined: number, cancelled: number, errors: number }>}
+ * @returns {Promise<{ examined: number, captured: number, cancelled: number, errors: number }>}
  */
 async function sweepAuthorizedPayments(ctx) {
 	const now = Date.now();
-	const summary = { examined: 0, cancelled: 0, errors: 0 };
+	const summary = { examined: 0, captured: 0, cancelled: 0, errors: 0 };
 	const due = await Payment.find({
 		status: PaymentStatus.AUTHORIZED,
 		authorizedAt: { $lt: new Date(now - config.payments.authorizedCheckAfterMs) },
@@ -648,6 +693,7 @@ async function sweepAuthorizedPayments(ctx) {
 		summary.examined++;
 		try {
 			const outcome = await withLockOrSkip(paymentId, () => checkAuthorizedPayment(paymentId, ctx));
+			if (outcome?.captured) summary.captured++;
 			if (outcome?.cancelled) summary.cancelled++;
 		} catch (error) {
 			summary.errors++;
@@ -660,6 +706,7 @@ async function sweepAuthorizedPayments(ctx) {
 Object.assign(module.exports, {
 	enqueueAttemptResolution,
 	enqueuePendingPoll,
+	pendingPollDelayMs,
 	resolveAttemptOutcome,
 	resolveTimedOutAttempt,
 	pollPendingPayment,
@@ -668,6 +715,7 @@ Object.assign(module.exports, {
 	sweepStuckPayments,
 	isReleasedAuthorization,
 	cancelReleasedAuthorization,
+	applyStatusToAuthorized,
 	sweepAuthorizedPayments,
 	AUTHORIZATION_RELEASED,
 });

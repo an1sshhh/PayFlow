@@ -12,7 +12,8 @@ const { GatewayCode } = require('../../../types/gatewayOutcome.js');
  * To onboard an acquirer (docs/ACQUIRERS.md):
  *  1. create gateways/<code>/index.js exporting a class that extends IGatewayClient
  *  2. add its code to GatewayCode (src/types/gatewayOutcome.js), its gateway row to
- *     DEFAULT_GATEWAYS (src/database/dbo/gatewayDBO.js), and register it below
+ *     DEFAULT_GATEWAYS (src/database/dbo/gatewayDBO.js), and register it below (a client that
+ *     leaves a contract method unimplemented is refused, so the process does not start)
  *  3. add its tests (client unit tests with a mocked HTTP layer, webhook tests)
  *
  * Simulated gateways exist only as a test fixture (tests/fixtures/simulatedGateway) and cannot be

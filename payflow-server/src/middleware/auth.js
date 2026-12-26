@@ -75,7 +75,11 @@ async function authenticate(req, res, next) {
 	} catch (error) {
 		if (ApiError.isApiError(error) && error.statusCode === 401) {
 			AppLogger.warn(
-				{ step: StepStatus.JWT_AUTH_FAILED, reqId: req.requestId, apiEndPoint: `${req.method} ${req.originalUrl}` },
+				{
+					step: StepStatus.JWT_AUTH_FAILED,
+					reqId: req.requestId,
+					apiEndPoint: `${req.method} ${req.originalUrl.split('?')[0]}`,
+				},
 				{ code: error.code, ip: req.ip }
 			);
 		}

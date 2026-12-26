@@ -42,6 +42,7 @@ const createMerchant = async (req, res, next) => {
 		const result = await service.createMerchant(validation.data, buildContext(req));
 		if (!result.success) throw ApiError.fromResult(result);
 
+		res.set('Cache-Control', 'no-store'); // the body carries the plain merchant secret
 		enrichLog(res, { merchantId: result.data.merchant._id, status: result.data.merchant.status });
 		return ApiResponse.fromResult(res, result);
 	} catch (error) {

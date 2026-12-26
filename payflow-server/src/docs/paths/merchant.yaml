@@ -52,7 +52,7 @@ paths:
     post:
       tags: [Merchants]
       summary: Create a merchant (staff)
-      description: Onboards a merchant - the merchant, its default payment configuration, its first merchant user (role `merchant`) and its merchant secret - in one transaction. The response carries the plain secret; staff can view it later with `POST /core/merchants/{merchantId}/credentials/reveal`.
+      description: Onboards a merchant - the merchant, its default payment configuration, its first merchant user (role `merchant`) and its merchant secret - in one transaction. The response carries the plain secret and a `no-store` cache header; staff can view it later with `POST /core/merchants/{merchantId}/credentials/reveal`.
       security:
         - BearerAuth: []
       requestBody:
@@ -340,7 +340,7 @@ paths:
     post:
       tags: [Merchants]
       summary: View the merchant secret (staff)
-      description: Returns the plain merchant secret, sent with a `no-store` cache header. Every view is written to the activity log as `merchant.secret_viewed`. `404 MERCHANT_SECRET_UNAVAILABLE` when there is no readable stored copy - a secret issued before copies were stored gets one when the merchant next calls the merchant API with it.
+      description: Returns the plain merchant secret, sent with a `no-store` cache header. At most 20 views in 15 minutes per user (`429 RATE_LIMITED`). Every view is written to the activity log as `merchant.secret_viewed`. `404 MERCHANT_SECRET_UNAVAILABLE` when there is no readable stored copy - a secret issued before copies were stored gets one when the merchant next calls the merchant API with it.
       security:
         - BearerAuth: []
       responses:

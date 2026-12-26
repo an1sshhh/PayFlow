@@ -21,6 +21,8 @@ const INPUT = {
 	customer: { name: 'Asha Rao', email: 'asha@example.com', phone: '+919800000099' },
 };
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/;
+
 describe('merchant API responses in the shape of VePay', () => {
 	useTestDb('merchant_response');
 	let team;
@@ -47,6 +49,11 @@ describe('merchant API responses in the shape of VePay', () => {
 			message: 'Order created',
 			status_code: 200,
 			ref_link: expect.stringContaining(`/checkout/${id}?token=`),
+			payment_status: 'PENDING',
+			order_id: 'order-1001',
+			amount_minor: 500050,
+			currency: 'INR',
+			expires_at: expect.stringMatching(ISO_DATE),
 		});
 		const replay = await merchant().post('/api/v1/payments').set('Idempotency-Key', 'k1').send(INPUT);
 		expect(replay.headers['idempotent-replayed']).toBe('true');
@@ -70,6 +77,12 @@ describe('merchant API responses in the shape of VePay', () => {
 			message: expect.any(String),
 			payment_method_type: 'CARD',
 			tabSelection: '',
+			amount_captured: 0,
+			amount_refunded: 0,
+			failure_code: '',
+			created_at: expect.stringMatching(ISO_DATE),
+			expires_at: created.body.expires_at,
+			ref_link: created.body.ref_link,
 		});
 
 		const { checkout } = mock.customerPays(pending.body.payment_details.payment_reference_id);
@@ -78,7 +91,10 @@ describe('merchant API responses in the shape of VePay', () => {
 			.post(`/checkout/${id}/complete`)
 			.type('form')
 			.send({ token, ...checkout });
-		expect((await merchant().get(`/api/v1/payments/${id}`)).body.status).toBe('CAPTURED');
+		const captured = (await merchant().get(`/api/v1/payments/${id}`)).body;
+		expect(captured).toMatchObject({ status: 'CAPTURED', amount_captured: 500050, amount_refunded: 0 });
+		expect(captured).not.toHaveProperty('ref_link');
+		expect(captured).not.toHaveProperty('expires_at');
 
 		const partial = await merchant()
 			.post(`/api/v1/payments/${id}/refunds`)
@@ -116,7 +132,7 @@ describe('merchant API responses in the shape of VePay', () => {
 		expect(rest.body).toMatchObject({ status_code: 'REFUNDED', txn_detail: { amount: 400000, remaining_amnt: '' } });
 
 		const after = (await merchant().get(`/api/v1/payments/${id}`)).body;
-		expect(after.status).toBe('REFUNDED');
+		expect(after).toMatchObject({ status: 'REFUNDED', amount_captured: 500050, amount_refunded: 500050 });
 		expect(after.refund_items).toMatchObject([
 			{ _id: partial.body.id, trans_id: id, amount: 100050, remaining_amnt: 400000, status: 'PARTIAL_REFUNDED' },
 			{ _id: rest.body.id, trans_id: id, amount: 400000, remaining_amnt: 0, status: 'REFUNDED' },
@@ -127,14 +143,44 @@ describe('merchant API responses in the shape of VePay', () => {
 	const REFUND = { _id: 'ref_1', amount: 400, currency: 'INR', gatewayCode: 'razorpay', createdAt: new Date(0) };
 
 	it('a declined payment has status false, the reason and no ref_link', () => {
-		const payment = { ...PAYMENT, status: 'FAILED', failure: { message: 'The card was declined' }, nextAction: null };
+		const failure = { code: 'CARD_DECLINED', message: 'The card was declined' };
+		const payment = { ...PAYMENT, status: 'FAILED', failure, nextAction: null };
 		expect(intentResponse(payment)).toEqual({
 			status: false,
 			data: 'pay_1',
 			transaction_id: 'pay_1',
 			message: 'The card was declined',
 			status_code: 200,
+			payment_status: 'FAIL',
+			order_id: '',
+			amount_minor: 1000,
+			currency: 'INR',
+			error_code: 'CARD_DECLINED',
 		});
+	});
+
+	it('the status check says why a payment failed, and never leaves a cancelled one without a message', () => {
+		const failure = { code: 'PENDING_EXPIRED', message: 'The customer did not pay in time' };
+		const failed = { ...PAYMENT, status: 'FAILED', method: 'card', failure, statusMessage: 'Order created' };
+		expect(statusResponse(failed, [])).toMatchObject({ failure_code: failure.code, message: failure.message });
+		const cancelled = { ...PAYMENT, status: 'CANCELLED', method: 'card' };
+		expect(statusResponse(cancelled, []).message).toBe('Payment cancelled');
+		expect(statusResponse({ ...cancelled, statusMessage: 'Cancelled by the customer' }, []).message).toBe(
+			'Cancelled by the customer'
+		);
+	});
+
+	it('the status check gives the payment link only while the customer can use it', () => {
+		const link = (status, expiresAt) => {
+			const nextAction = { type: 'redirect', url: 'https://pay.example/1', expiresAt };
+			const { ref_link, expires_at } = statusResponse({ ...PAYMENT, status, method: 'card', nextAction }, []);
+			return { ref_link, expires_at };
+		};
+		const later = new Date(Date.now() + 60000);
+		expect(link('PENDING', later)).toEqual({ ref_link: 'https://pay.example/1', expires_at: later });
+		expect(link('PENDING', null)).toEqual({ ref_link: 'https://pay.example/1', expires_at: null });
+		expect(link('PENDING', new Date(Date.now() - 1000))).toEqual({});
+		expect(link('CAPTURED', later)).toEqual({});
 	});
 
 	it.each([
@@ -151,12 +197,33 @@ describe('merchant API responses in the shape of VePay', () => {
 		});
 	});
 
-	it('pending and failed refunds leave the remaining amount unchanged', () => {
+	it('overlapping refunds: the status follows the processed amounts, the remaining amount also the pending ones', () => {
+		const at = (seconds) => new Date(seconds * 1000);
+		const first = { ...REFUND, status: 'PROCESSED', createdAt: at(1), processedAt: at(4) };
+		const second = { ...REFUND, _id: 'ref_2', amount: 600, status: 'PENDING', createdAt: at(2) };
+		const rows = (...refunds) =>
+			statusResponse({ ...PAYMENT, status: 'PARTIALLY_REFUNDED', method: 'card' }, refunds).refund_items.map((row) => [
+				row._id,
+				row.status,
+				row.remaining_amnt,
+			]);
+		expect(rows(second, first)).toEqual([
+			['ref_1', 'PARTIAL_REFUNDED', 0],
+			['ref_2', 'REFUND_PENDING', 0],
+		]);
+		// The refund created last finished first.
+		expect(rows(first, { ...second, status: 'PROCESSED', processedAt: at(3) })).toEqual([
+			['ref_1', 'REFUNDED', 0],
+			['ref_2', 'PARTIAL_REFUNDED', 400],
+		]);
+	});
+
+	it('a pending refund reserves its amount, a failed one leaves the remaining amount unchanged', () => {
 		const pending = refundResponse(PAYMENT, [{ ...REFUND, status: 'PENDING' }], 'ref_1');
 		expect(pending).toMatchObject({
 			status: true,
 			status_code: 'REFUND_PENDING',
-			txn_detail: { remaining_amnt: 1000 },
+			txn_detail: { remaining_amnt: 600 },
 			refund_createdAt: '01/01/1970 00:00:00',
 		});
 		const failure = { code: 'REFUND_DECLINED', message: 'No balance' };

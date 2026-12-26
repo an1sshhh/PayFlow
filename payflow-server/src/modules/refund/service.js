@@ -4,12 +4,13 @@ const { getMerchantSettings } = require('../../database/dbo/merchantDBO.js');
 const credentialDBO = require('../../database/dbo/merchantGatewayCredentialDBO.js');
 const paymentDBO = require('../../database/dbo/paymentDBO.js');
 const refundDBO = require('../../database/dbo/refundDBO.js');
-const { withTransaction } = require('../../database/index.js');
+const { isDuplicateKeyError, withTransaction } = require('../../database/index.js');
 const Refund = require('../../database/models/refund.js');
 const { lockManager, lockKey } = require('../../shared/lock/index.js');
 const { queue } = require('../../shared/queue/index.js');
 const { recordActivity } = require('../../shared/utils/activity.js');
 const { systemContext } = require('../../shared/utils/context.js');
+const { canonicalJson, sha256Hex } = require('../../shared/utils/crypto.js');
 const { newId } = require('../../shared/utils/ids.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
 const { formatMinor } = require('../../shared/utils/money.js');
@@ -109,6 +110,45 @@ function exceedsAvailable(available) {
 	);
 }
 
+/** What makes a repeated refund request the same one (Refund.requestHash). */
+function refundRequestHash(input) {
+	return sha256Hex(
+		canonicalJson({
+			amount: input.amount ?? null,
+			reason: input.reason || null,
+			merchantRefundId: input.merchantRefundId || null,
+		})
+	);
+}
+
+/**
+ * The answer to a refund request that was made before: the refund its Idempotency-Key created (a
+ * replay), or a failure when the key belongs to another request or the merchant already used the
+ * merchantRefundId.
+ * @returns {Promise<object|null>} lean refund or failed ServiceResult; null for a new request
+ */
+async function findRepeatedRefund(payment, input, requestHash, ctx) {
+	const replayed = await refundDBO.findRefundByIdempotencyKey(payment._id, ctx.idempotencyKey);
+	if (replayed) {
+		const { requestHash: storedHash, ...refund } = replayed;
+		if (!storedHash || storedHash === requestHash) return refund;
+		return fail(
+			HttpStatus.UNPROCESSABLE_ENTITY,
+			'The Idempotency-Key was already used for a different refund of this payment. Use a new key for a new request.',
+			ErrorCodes.IDEMPOTENCY_KEY_REUSED,
+			{ refundId: refund._id }
+		);
+	}
+	const taken = await refundDBO.findRefundByMerchantRefundId(payment.merchantId, input.merchantRefundId);
+	if (!taken) return null;
+	return fail(
+		HttpStatus.CONFLICT,
+		'A refund with this merchantRefundId already exists',
+		ErrorCodes.DUPLICATE_MERCHANT_REFUND_ID,
+		{ merchantRefundId: taken.merchantRefundId, refundId: taken._id, paymentId: taken.paymentId }
+	);
+}
+
 const refundPollDedupeKey = (refundId) => `${JobNames.REFUND_POLL_STATUS}:${refundId}`;
 
 /** Enqueues (once per refund) the job that finishes a refund whose outcome is not known yet. */
@@ -178,9 +218,10 @@ async function completeRefund(refund, details, ctx) {
 /**
  * PENDING -> FAILED: the refund, the release of its reservation, the timeline entry and the
  * merchant webhook in one transaction. The caller holds the payment lock.
+ * @param {string|null} [gatewayRefundRef] the gateway's refund id, when its answer names one
  * @returns {Promise<{ refund: object, payment: object }|null>} null when the refund was not PENDING any more
  */
-async function rejectRefund(refund, error, ctx) {
+async function rejectRefund(refund, error, ctx, gatewayRefundRef) {
 	const failure = {
 		code: error?.code ?? GatewayErrorCode.GATEWAY_ERROR,
 		message: error?.message ?? 'The refund failed',
@@ -189,7 +230,10 @@ async function rejectRefund(refund, error, ctx) {
 	return withTransaction(async (session) => {
 		const updatedRefund = await refundDBO.transitionRefund(
 			refund._id,
-			{ to: RefundStatus.FAILED, set: { failure, failedAt: new Date() } },
+			{
+				to: RefundStatus.FAILED,
+				set: { gatewayRefundRef: gatewayRefundRef ?? refund.gatewayRefundRef ?? null, failure, failedAt: new Date() },
+			},
 			{ session }
 		);
 		if (!updatedRefund) return null;
@@ -222,18 +266,20 @@ async function rejectRefund(refund, error, ctx) {
 	});
 }
 
+/** Stores the gateway's refund id on a PENDING refund once an answer names it. */
+async function rememberGatewayRefundRef(refund, result, options = {}) {
+	if (!result.gatewayRefundRef || result.gatewayRefundRef === refund.gatewayRefundRef) return refund;
+	const set = { gatewayRefundRef: result.gatewayRefundRef };
+	return (await refundDBO.updatePendingRefund(refund._id, set, options)) ?? refund;
+}
+
 /**
  * The gateway has no final answer yet: the refund stays PENDING with its reservation, the
  * merchant is told once (`refund.pending`) and the poll job takes over.
  */
 async function keepRefundPending(refund, result) {
 	return withTransaction(async (session) => {
-		let current = refund;
-		if (result.gatewayRefundRef && result.gatewayRefundRef !== refund.gatewayRefundRef) {
-			current =
-				(await refundDBO.updatePendingRefund(refund._id, { gatewayRefundRef: result.gatewayRefundRef }, { session })) ??
-				refund;
-		}
+		const current = await rememberGatewayRefundRef(refund, result, { session });
 		const payment = await paymentDBO.findPaymentById(refund.paymentId, { session });
 		unwrap(
 			await webhookService.dispatchEvent(
@@ -272,23 +318,30 @@ async function sendRefundToGateway(refund, ctx, resolved) {
 	if (resolved) {
 		return callGateway(refund.gatewayCode, GatewayOperation.REFUND, ctx.requestId, invoke, {
 			merchantId: refund.merchantId,
+			paymentId: refund.paymentId,
+			refundId: refund._id,
 			resolved,
 		});
 	}
 	return callForRefund(refund, GatewayOperation.REFUND, ctx, invoke);
 }
 
+/** @private the refund's payment (whose timeline gets an account change) */
+async function paymentOfRefund(refund) {
+	const payment = (await paymentDBO.findPaymentById(refund.paymentId)) ?? { _id: refund.paymentId };
+	return { ...payment, merchantId: refund.merchantId };
+}
+
+/** @private the gateway and account a follow-up call about a refund belongs to (merchantAccount.js) */
+const refundAccount = (refund) => ({
+	gatewayCode: refund.gatewayCode,
+	expected: refund.acquirerAccount ?? null,
+	refundId: refund._id,
+});
+
 /** @private callForPayment() about a refund: the refund's gateway and account, on its payment's timeline */
 async function callForRefund(refund, operation, ctx, invoke) {
-	const payment = (await paymentDBO.findPaymentById(refund.paymentId)) ?? {
-		_id: refund.paymentId,
-		merchantId: refund.merchantId,
-	};
-	return callForPayment({ ...payment, merchantId: refund.merchantId }, operation, ctx, invoke, {
-		gatewayCode: refund.gatewayCode,
-		expected: refund.acquirerAccount ?? null,
-		refundId: refund._id,
-	});
+	return callForPayment(await paymentOfRefund(refund), operation, ctx, invoke, refundAccount(refund));
 }
 
 /**
@@ -304,6 +357,48 @@ function isFinalRefundFailure(result) {
 	);
 }
 
+const isNotFound = (result) =>
+	result.outcome === GatewayOutcome.FAILED && result.error?.code === GatewayErrorCode.TRANSACTION_NOT_FOUND;
+
+/** @private logs an answer that does not say what happened to the refund, and turns it into "unknown" */
+function undecided(refund, result, message, ctx) {
+	extraLogger(
+		ctx.requestId,
+		refund,
+		{
+			message: `${message}; left PENDING with its reservation`,
+			gatewayCode: refund.gatewayCode,
+			gatewayRefundRef: refund.gatewayRefundRef ?? result.gatewayRefundRef ?? null,
+			errorCode: result.error?.code ?? null,
+		},
+		StepStatus.REFUND_UNRESOLVED,
+		'warn'
+	);
+	return { ...result, outcome: GatewayOutcome.TIMEOUT };
+}
+
+/**
+ * Repeats a refund call the gateway knows nothing about (idempotent on the refund id). The merchant
+ * may have changed its account since the refund was first sent, and the account asked now cannot know
+ * what the other one did: its refusal ("no such payment", or any refusal that is not a failed refund)
+ * never fails the refund, which would release the reservation of money that may have been paid out.
+ */
+async function resendRefund(refund, ctx) {
+	const resolved = await resolveForPayment(await paymentOfRefund(refund), ctx, refundAccount(refund)).catch(
+		() => undefined
+	);
+	const result = await sendRefundToGateway(refund, ctx, resolved);
+	if (!isFinalRefundFailure(result)) return result;
+
+	if (isNotFound(result)) return undecided(refund, result, 'the gateway does not know the refunded payment', ctx);
+	const sentWith = refund.acquirerAccount?.fingerprint;
+	const otherAccount = Boolean(sentWith) && resolved?.account?.fingerprint !== sentWith;
+	if (otherAccount && result.gatewayStatus !== GatewayTxnStatus.FAILED) {
+		return undecided(refund, result, 'refused by another acquirer account than the refund was sent with', ctx);
+	}
+	return result;
+}
+
 /**
  * Applies the answer of the gateway's refund call (or of a repeated one) to a PENDING refund.
  * @returns {Promise<object>} the refund as it is afterwards
@@ -317,7 +412,12 @@ async function applyRefundResult(reserved, answer, ctx, options = {}) {
 		const done = await completeRefund(refund, { gatewayRefundRef: result.gatewayRefundRef }, ctx);
 		if (done) extraLogger(ctx.requestId, done.refund, { gatewayCode: refund.gatewayCode }, StepStatus.REFUND_PROCESSED);
 	} else if (isFinalRefundFailure(result)) {
-		const done = await rejectRefund(refund, { ...result.error, retryable: result.retryable }, ctx);
+		const done = await rejectRefund(
+			refund,
+			{ ...result.error, retryable: result.retryable },
+			ctx,
+			result.gatewayRefundRef
+		);
 		if (done) {
 			extraLogger(
 				ctx.requestId,
@@ -341,7 +441,8 @@ async function applyRefundResult(reserved, answer, ctx, options = {}) {
 				'warn'
 			);
 		}
-		if (!options.alreadyAnnounced) await keepRefundPending(refund, result);
+		if (options.alreadyAnnounced) await rememberGatewayRefundRef(refund, result);
+		else await keepRefundPending(refund, result);
 	}
 	return refundDBO.findRefundById(refund._id);
 }
@@ -352,16 +453,18 @@ async function applyRefundResult(reserved, answer, ctx, options = {}) {
  *
  * A refund the gateway rejects is NOT a failure of this function: the result is `201` with the
  * refund in status FAILED. With an Idempotency-Key the same refund is returned for a repeated
- * request, however the first one ended.
+ * request, however the first one ended. A `merchantRefundId` is accepted once per merchant.
  *
  * @param {string|null} merchantId the caller's merchant scope (null: admin without a merchant)
- * @param {{ paymentId: string, amount?: number, reason?: string|null, metadata?: object, simulate?: object|null }} input
+ * @param {{ paymentId: string, amount?: number, reason?: string|null, merchantRefundId?: string|null,
+ *          metadata?: object, simulate?: object|null }} input
  *        amount defaults to everything that can still be refunded
  * @param {import('../../shared/utils/context').RequestContext} ctx
  * @returns {Promise<{ success: boolean, statusCode: number, message: string, data: object|null }>}
  *          201 -> Refund (PROCESSED | PENDING | FAILED); fails with 404 NOT_FOUND,
  *          409 REFUND_NOT_ALLOWED (status, MERCHANT_REFUND_DISABLED, ACQUIRER_REFUND_DISABLED),
- *          422 REFUND_AMOUNT_EXCEEDS_AVAILABLE
+ *          409 DUPLICATE_MERCHANT_REFUND_ID, 422 REFUND_AMOUNT_EXCEEDS_AVAILABLE,
+ *          422 IDEMPOTENCY_KEY_REUSED
  * @throws {ApiError} 409 RESOURCE_LOCKED when the payment is busy
  */
 async function createRefund(merchantId, input, ctx) {
@@ -375,7 +478,8 @@ async function createRefund(merchantId, input, ctx) {
 			const payment = await paymentDBO.findPaymentById(paymentId);
 			if (!payment) return paymentNotFound(paymentId);
 
-			const earlier = await refundDBO.findRefundByIdempotencyKey(paymentId, ctx.idempotencyKey);
+			const requestHash = refundRequestHash(input);
+			const earlier = await findRepeatedRefund(payment, input, requestHash, ctx);
 			if (earlier) return earlier;
 
 			if (!RefundablePaymentStatuses.includes(payment.status)) {
@@ -418,7 +522,7 @@ async function createRefund(merchantId, input, ctx) {
 			if (available === 0 || amount > available) return exceedsAvailable(available);
 
 			const refundId = newId('refund');
-			const reserved = await withTransaction(async (session) => {
+			const reserve = async (session) => {
 				const updatedPayment = await stateMachine.transition(
 					payment,
 					{
@@ -443,7 +547,9 @@ async function createRefund(merchantId, input, ctx) {
 									status: RefundStatus.PENDING,
 									reason: input.reason || null,
 									metadata: input.metadata ?? {},
+									merchantRefundId: input.merchantRefundId || null,
 									idempotencyKey: ctx.idempotencyKey ?? null,
+									requestHash,
 									acquirerAccount: accountReference(resolved.account),
 									createdBy: stateMachine.actorOf(ctx),
 									simulate: config.simulator.allowHints ? (input.simulate ?? null) : null,
@@ -460,7 +566,17 @@ async function createRefund(merchantId, input, ctx) {
 				);
 				if (!updatedPayment) return null;
 				return refundDBO.findRefundById(refundId, { session });
-			});
+			};
+			let reserved;
+			try {
+				reserved = await withTransaction(reserve);
+			} catch (error) {
+				// The lock is per payment: of two payments refunded at once with the same merchantRefundId
+				// the unique index lets one through, the other reserved nothing.
+				const repeated = isDuplicateKeyError(error) ? await findRepeatedRefund(payment, input, requestHash, ctx) : null;
+				if (!repeated) throw error;
+				return repeated;
+			}
 			if (!reserved) {
 				const current = await paymentDBO.findPaymentById(paymentId);
 				return exceedsAvailable(current ? paymentDBO.refundableAmount(current) : 0);
@@ -570,7 +686,7 @@ async function applyGatewayEvent(event, ctx) {
 			const done =
 				mapped.type === GatewayCallbackTypes.REFUND_PROCESSED
 					? await completeRefund(refund, { gatewayRefundRef: mapped.gatewayRefundRef }, gatewayCtx)
-					: await rejectRefund(refund, { ...mapped.error, retryable: false }, gatewayCtx);
+					: await rejectRefund(refund, { ...mapped.error, retryable: false }, gatewayCtx, mapped.gatewayRefundRef);
 			if (!done) return gatewayEvents.notApplied(gatewayEvents.EventReason.ALREADY_FINAL, ids);
 			extraLogger(
 				gatewayCtx.requestId,
@@ -589,7 +705,10 @@ async function applyGatewayEvent(event, ctx) {
  * Body of the `refund.poll_status` job: finishes a refund that is still PENDING.
  *
  *   gateway processed it / rejected it       -> PROCESSED / FAILED
- *   gateway never received the refund call   -> the call is repeated with the same refund id
+ *   gateway never received the refund call   -> the call is repeated with the same refund id. Not when
+ *                                               the gateway's refund id is known (it did receive it);
+ *                                               a repeat another account refuses decides nothing
+ *                                               (resendRefund)
  *   gateway has no answer yet / pending      -> `resolved: false` (the job runs again later). The
  *                                               refund is never FAILED for want of an answer: on
  *                                               the job's last attempt it stays PENDING with its
@@ -627,9 +746,12 @@ async function pollRefundStatus(refundId, ctx, options = {}) {
 					paymentId: refund.paymentId,
 				})
 			);
-			if (result.outcome === GatewayOutcome.FAILED && result.error?.code === GatewayErrorCode.TRANSACTION_NOT_FOUND) {
+			if (isNotFound(result) && (refund.gatewayRefundRef || result.gatewayRefundRef)) {
+				// The gateway gave this refund an id, so it did receive it: the account asked now is another one.
+				result = undecided(refund, result, 'the gateway no longer finds a refund it had accepted', ctx);
+			} else if (isNotFound(result)) {
 				// The original call never reached the gateway: send it again (idempotent on the refund id).
-				result = await sendRefundToGateway(refund, ctx);
+				result = await resendRefund(refund, ctx);
 			} else if (result.outcome === GatewayOutcome.FAILED && result.gatewayStatus !== GatewayTxnStatus.FAILED) {
 				// The status call itself failed: that says nothing about the refund.
 				result = { ...result, outcome: GatewayOutcome.TIMEOUT };
@@ -748,7 +870,7 @@ async function sweepPendingRefunds(ctx) {
 
 /**
  * Lists refunds of the caller's scope (docs/CONTRACT.md 13.15), newest first by default.
- * Filters: status[], paymentId, from / to.
+ * Filters: status[], paymentId, merchantRefundId (exact), from / to.
  *
  * @param {object} query validated query (src/schema/refund.js)
  * @param {import('../../shared/utils/context').RequestContext} ctx ctx.merchantId null = all merchants (admin)
@@ -770,6 +892,7 @@ async function listRefunds(query, ctx) {
 	};
 	if (query.status?.length) filter.status = { $in: query.status };
 	if (query.paymentId) filter.paymentId = query.paymentId;
+	if (query.merchantRefundId) filter.merchantRefundId = query.merchantRefundId;
 
 	const { items, pagination } = await paginate(Refund, filter, { page, limit, sort });
 	return pageResult(items, pagination);

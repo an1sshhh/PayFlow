@@ -86,6 +86,17 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+        '409':
+          description: >-
+            Nothing was saved. `CONCURRENT_MODIFICATION` - another save changed the list meanwhile;
+            `ACQUIRER_ACCOUNT_IN_USE` - an entry is removed or gets another account (Razorpay: another
+            key id) while CREATED, PENDING or AUTHORIZED payments or PENDING refunds use the stored one,
+            or a charge made with it still has to be reversed or resolved
+            (`details: { gatewayCode, openPayments, pendingRefunds, openCharges }`). A new secret alone is allowed.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorEnvelope'
         '422':
           description: >-
             `GATEWAY_CREDENTIALS_REJECTED` - the acquirer refused the keys of entry `index`

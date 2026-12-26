@@ -41,7 +41,10 @@ const refundSchema = new Schema(
 		reason: { type: String, default: null, maxlength: 500 },
 		metadata: { type: Schema.Types.Mixed, default: () => ({}) },
 		failure: { type: failureSchema, default: null },
+		merchantRefundId: { type: String, default: null }, // the merchant's own reference, unique per merchant
 		idempotencyKey: { type: String, default: null },
+		// SHA-256 of what was asked for: tells a repeated request from a reused key. Internal.
+		requestHash: { type: String, default: null, select: false },
 		createdBy: { type: actorSchema, required: true },
 		simulate: { type: Schema.Types.Mixed, default: null }, // SimulateHint as supplied
 		// The merchant's acquirer account the refund was sent with ({ credentialId, fingerprint }).
@@ -65,6 +68,20 @@ refundSchema.index({ merchantId: 1, createdAt: -1 });
 refundSchema.index({ merchantId: 1, status: 1, createdAt: -1 });
 // Platform-wide list for admins.
 refundSchema.index({ createdAt: -1 });
+// The merchant's own refund reference.
+refundSchema.index(
+	{ merchantId: 1, merchantRefundId: 1 },
+	{ unique: true, partialFilterExpression: { merchantRefundId: { $type: 'string' } } }
+);
+// One refund per payment and Idempotency-Key. Refunds without a requestHash (older versions) are
+// left out: a duplicate among them would otherwise stop the index build, and with it the boot.
+refundSchema.index(
+	{ paymentId: 1, idempotencyKey: 1 },
+	{
+		unique: true,
+		partialFilterExpression: { idempotencyKey: { $type: 'string' }, requestHash: { $type: 'string' } },
+	}
+);
 // Resolving a gateway refund callback.
 refundSchema.index({ gatewayRefundRef: 1 }, { partialFilterExpression: { gatewayRefundRef: { $type: 'string' } } });
 // Sweeps: refunds stuck in PENDING.

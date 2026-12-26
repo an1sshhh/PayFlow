@@ -124,6 +124,8 @@ const paymentSchema = new Schema(
 		// PENDING and on payments made before these fields existed.
 		sessionTimeoutSec: { type: Number, default: null },
 		pendingExpiresAt: { type: Date, default: null },
+		// Last time payment.sweep_stuck asked the acquirer about this expired PENDING payment.
+		pendingCheckedAt: { type: Date, default: null },
 		// The merchant's acquirer account the payment was made with: { credentialId, fingerprint }
 		// (the attempt that carries the payment; follow-up calls compare it with the current one).
 		acquirerAccount: acquirerAccountField(),
@@ -152,6 +154,12 @@ paymentSchema.index({ merchantId: 1, createdAt: -1 });
 paymentSchema.index({ merchantId: 1, status: 1, createdAt: -1 });
 // Lookup by the merchant's own order reference.
 paymentSchema.index({ merchantId: 1, orderId: 1 }, { partialFilterExpression: { orderId: { $type: 'string' } } });
+// Finding the payment an Idempotency-Key already created. Not unique: a key can be used again after
+// config.idempotency.ttlMs.
+paymentSchema.index(
+	{ merchantId: 1, idempotencyKey: 1 },
+	{ partialFilterExpression: { idempotencyKey: { $type: 'string' } } }
+);
 // Velocity period totals: a merchant's payments in one currency inside a time window.
 paymentSchema.index({ merchantId: 1, currency: 1, createdAt: 1 });
 // Platform-wide list for admins and dashboard time ranges.
@@ -162,7 +170,7 @@ paymentSchema.index({ gatewayCode: 1, createdAt: -1 });
 paymentSchema.index({ gatewayRef: 1 }, { partialFilterExpression: { gatewayRef: { $type: 'string' } } });
 // Sweeps: payments stuck in CREATED / PENDING for too long.
 paymentSchema.index({ status: 1, updatedAt: 1 });
-// payment.sweep_stuck: PENDING payments past their own pendingExpiresAt.
-paymentSchema.index({ status: 1, pendingExpiresAt: 1 });
+// payment.sweep_stuck: PENDING payments past their own pendingExpiresAt, least recently checked first.
+paymentSchema.index({ status: 1, pendingCheckedAt: 1, pendingExpiresAt: 1 });
 
 module.exports = defineModel('Payment', paymentSchema, 'payments');

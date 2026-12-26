@@ -11,14 +11,25 @@ const {
 	restoreGateways,
 	useTestDb,
 } = require('../../../tests/helpers');
+const config = require('../../config.js');
+const ApiError = require('../../core/ApiError.js');
 const ActivityLog = require('../../database/models/activityLog.js');
+const IdempotencyKey = require('../../database/models/idempotencyKey.js');
+const Job = require('../../database/models/job.js');
+const Merchant = require('../../database/models/merchant.js');
 const Payment = require('../../database/models/payment.js');
 const PaymentAttempt = require('../../database/models/paymentAttempt.js');
 const PaymentEvent = require('../../database/models/paymentEvent.js');
+const Refund = require('../../database/models/refund.js');
+const { queue } = require('../../shared/queue/index.js');
+const { systemContext } = require('../../shared/utils/context.js');
 const { ok } = require('../../shared/utils/serviceResult.js');
+const { sleep } = require('../../shared/utils/sleep.js');
+const { JobNames } = require('../../types/jobNames.js');
 const { PaymentStatus } = require('../../types/paymentStatus.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 const ledgerService = require('../ledger/service.js');
+const refundService = require('../refund/service.js');
 const routingService = require('../routing/service.js');
 const webhookService = require('../webhook/service.js');
 
@@ -367,6 +378,142 @@ describe('payments', () => {
 			expect(await Payment.countDocuments()).toBe(1);
 			expect(gateways.sim_bravo.calls.authorize).toHaveLength(1);
 		});
+
+		it('refuses a suspended merchant before anything is stored, also for staff', async () => {
+			await Merchant.updateOne({ _id: team.merchant._id }, { $set: { status: 'SUSPENDED' } });
+			const admin = await createAdmin();
+			const pay = () =>
+				asUser(admin, { merchantId: team.merchant._id })
+					.post('/core/payments')
+					.set('Idempotency-Key', 'panel-try-1')
+					.send(CARD);
+			const res = await pay();
+			expect(res.status).toBe(403);
+			expect(res.body.error.code).toBe('MERCHANT_SUSPENDED');
+			expect(await Payment.countDocuments()).toBe(0);
+			expect(gateways.sim_bravo.calls.authorize).toHaveLength(0);
+
+			// The refusal is not kept: the same try works once the merchant is active again.
+			await Merchant.updateOne({ _id: team.merchant._id }, { $set: { status: 'ACTIVE' } });
+			expect((await pay()).status).toBe(201);
+		});
+
+		describe('a retried Idempotency-Key without a stored answer', () => {
+			const KEY = 'order-9-try';
+			const pay = (body = CARD) => api().post('/api/v1/payments').set('Idempotency-Key', KEY).send(body);
+
+			/** Makes the next authorize wait until `open()` is called. */
+			function holdAuthorize() {
+				const client = gateways.sim_bravo;
+				const authorize = client.authorize.bind(client);
+				const hold = {};
+				const gate = new Promise((resolve) => (hold.open = resolve));
+				hold.reached = new Promise((resolve) => {
+					client.authorize = async (...args) => {
+						resolve();
+						await gate;
+						return authorize(...args);
+					};
+				});
+				return hold;
+			}
+
+			it('returns the payment of the first request, whatever became of it', async () => {
+				const first = await pay({ ...CARD, orderId: 'order-9' });
+				await IdempotencyKey.deleteMany({});
+				const retry = await pay({ ...CARD, orderId: 'order-9' });
+				expect(retry.status).toBe(200);
+				expect(retry.headers['idempotent-replayed']).toBeUndefined();
+				expect(retry.wire).toEqual(first.wire);
+				expect(await Payment.countDocuments()).toBe(1);
+				expect(gateways.sim_bravo.calls.authorize).toHaveLength(1);
+			});
+
+			it.each([{ amount: 1000 }, { currency: 'USD' }, { method: 'upi', methodDetails: {} }, { orderId: 'other' }])(
+				'answers 422 IDEMPOTENCY_KEY_REUSED for another payment (%j)',
+				async (change) => {
+					await pay();
+					await IdempotencyKey.deleteMany({});
+					const res = await pay({ ...CARD, ...change });
+					expect(res.status).toBe(422);
+					expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
+					expect(await Payment.countDocuments()).toBe(1);
+				}
+			);
+
+			it('answers 409 while the payment is CREATED, and does not keep that answer', async () => {
+				const stuck = await createPayment(team.merchant._id, { ...CARD, status: 'CREATED', idempotencyKey: KEY });
+				const during = await pay();
+				expect(during.status).toBe(409);
+				expect(during.body.error.code).toBe('IDEMPOTENCY_IN_PROGRESS');
+				expect(during.headers['retry-after']).toBe('1');
+
+				const failure = { code: 'GATEWAY_TIMEOUT', message: 'No answer', gatewayCode: 'sim_bravo' };
+				await Payment.updateOne({ _id: stuck._id }, { $set: { status: 'FAILED', failure } });
+				const after = await pay();
+				expect(after.status).toBe(200);
+				expect(after.wire).toMatchObject({ status: false, transaction_id: stuck._id, error_code: 'GATEWAY_TIMEOUT' });
+				expect(await Payment.countDocuments()).toBe(1);
+			});
+
+			it('a key older than its lifetime, or of another merchant, creates a new payment', async () => {
+				const createdAt = new Date(Date.now() - config.idempotency.ttlMs - 1000);
+				await createPayment(team.merchant._id, { ...CARD, idempotencyKey: KEY, createdAt });
+				await createPayment('mer_other', { ...CARD, idempotencyKey: KEY });
+				expect((await pay()).status).toBe(200);
+				expect(await Payment.countDocuments()).toBe(3);
+			});
+
+			it('two concurrent creations with one key insert one payment', async () => {
+				const paymentService = require('./service.js');
+				const ctx = { ...systemContext('req_race', 'test'), idempotencyKey: KEY };
+				const results = await Promise.allSettled(
+					Array.from({ length: 5 }, () => paymentService.createPayment(team.merchant._id, CARD, ctx))
+				);
+				expect(await Payment.countDocuments()).toBe(1);
+				const ids = results.filter((item) => item.status === 'fulfilled').map((item) => item.value.data._id);
+				expect(new Set(ids).size).toBe(1);
+				for (const { reason } of results.filter((item) => item.status === 'rejected')) {
+					expect(reason.code).toBe('IDEMPOTENCY_IN_PROGRESS');
+				}
+				expect(gateways.sim_bravo.calls.authorize).toHaveLength(1);
+			});
+
+			it('a client that disconnects during authorize: 409, then the replay, one payment', async () => {
+				const hold = holdAuthorize();
+				const server = require('../../app.js').listen(0);
+				const client = new AbortController();
+				const aborted = fetch(`http://127.0.0.1:${server.address().port}/api/v1/payments`, {
+					method: 'POST',
+					headers: {
+						'Content-Type': 'application/json',
+						'X-Merchant-Id': team.merchant._id,
+						'X-Merchant-Secret': team.apiKeySecret,
+						'Idempotency-Key': KEY,
+					},
+					body: JSON.stringify(CARD),
+					signal: client.signal,
+				}).catch((error) => error.name);
+				await hold.reached;
+				client.abort();
+				expect(await aborted).toBe('AbortError');
+				// Resolves when the server has seen the connection close.
+				await new Promise((resolve) => server.close(resolve));
+				const during = await pay();
+				expect(during.status).toBe(409);
+				expect(during.body.error.code).toBe('IDEMPOTENCY_IN_PROGRESS');
+
+				hold.open();
+				for (let i = 0; i < 400 && (await IdempotencyKey.countDocuments({ state: 'COMPLETED' })) === 0; i++) {
+					await sleep(5);
+				}
+				const replay = await pay();
+				expect(replay.status).toBe(200);
+				expect(replay.headers['idempotent-replayed']).toBe('true');
+				expect(await Payment.countDocuments()).toBe(1);
+				expect(gateways.sim_bravo.calls.authorize).toHaveLength(1);
+			});
+		});
 	});
 
 	describe('acquirer session timeout (sessionTimeout of the merchant acquirer entry)', () => {
@@ -659,6 +806,26 @@ describe('payments', () => {
 			expect(webhookTypes()).toEqual(['payment.cancelled']);
 		});
 
+		it.each([PaymentStatus.PENDING, PaymentStatus.AUTHORIZED])(
+			'cancelling a %s payment clears the last acquirer answer, also in the webhook',
+			async (status) => {
+				const cleared = { acquirerCode: null, statusCode: null, statusMessage: null, supplierMessage: null };
+				const payment = await createPayment(team.merchant._id, {
+					status,
+					captureMode: 'manual',
+					gatewayRef: 'fake_cleared',
+					acquirerCode: 'held_00',
+					statusCode: status,
+					statusMessage: 'The amount is held.',
+					supplierMessage: 'Approved',
+				});
+				const res = await api().post(`/api/v1/payments/${payment._id}/cancel`).send({});
+				expect(res.body.data).toMatchObject({ status: 'CANCELLED', ...cleared });
+				expect(await Payment.findById(payment._id).lean()).toMatchObject(cleared);
+				expect(mocks.dispatch.mock.calls[0][0].data.payment).toMatchObject({ status: 'CANCELLED', ...cleared });
+			}
+		);
+
 		it('refuses to void a captured payment', async () => {
 			const payment = await createPayment(team.merchant._id);
 			const res = await api().post(`/api/v1/payments/${payment._id}/cancel`).send({});
@@ -929,6 +1096,112 @@ describe('payments', () => {
 				fromStatus: 'AUTHORIZED',
 				toStatus: 'CANCELLED',
 				data: { gatewayStatus: 'VOIDED', changed: true },
+			});
+		});
+
+		const sync = (payment) => asUser(team.user2).post(`/core/payments/${payment._id}/sync`).send();
+
+		it('sync books an AUTHORIZED payment the gateway captured, at the amount it reports, once', async () => {
+			const payment = await createPayment(team.merchant._id, {
+				status: PaymentStatus.AUTHORIZED,
+				captureMode: 'manual',
+			});
+			const partial = { outcome: 'SUCCESS', gatewayStatus: 'CAPTURED', amount: 200000, fee: 4000 };
+			gateways.sim_bravo.script('fetchStatus', partial, partial);
+
+			const res = await sync(payment);
+			expect(res.status).toBe(200);
+			expect(res.body.data).toMatchObject({ status: 'CAPTURED', amountCaptured: 200000, fees: { gatewayFee: 4000 } });
+			expect((await sync(payment)).body.message).toBe('Payment is up to date');
+
+			expect(mocks.postCapture.mock.calls.map(([input]) => input.amount)).toEqual([200000]);
+			expect(webhookTypes()).toEqual(['payment.captured']);
+			const captured = await PaymentEvent.findOne({ paymentId: payment._id, type: StepStatus.PAYMENT_CAPTURED }).lean();
+			expect(captured.data).toMatchObject({ reportedAmount: 200000, amountAuthorized: 500000 });
+		});
+
+		describe('sync of a FAILED or CANCELLED payment', () => {
+			const closed = (status) => createPayment(team.merchant._id, { status, gatewayRef: 'fake_closed' });
+			const CAPTURED = { outcome: 'SUCCESS', gatewayStatus: 'CAPTURED', amount: 500000 };
+			const reversals = () => Job.find({ name: JobNames.PAYMENT_REVERSE_LATE_CHARGE }).lean();
+
+			it.each([PaymentStatus.FAILED, PaymentStatus.CANCELLED])(
+				'queues one reversal of a charge found on a %s payment, and starts a dead one again',
+				async (status) => {
+					const payment = await closed(status);
+					gateways.sim_bravo.script('fetchStatus', CAPTURED, CAPTURED, CAPTURED, CAPTURED);
+
+					const res = await sync(payment);
+					expect(res.status).toBe(200);
+					expect(res.body.data.status).toBe(status);
+					expect(res.body.message).toContain('Its reversal is queued');
+					const synced = await PaymentEvent.findOne({ type: StepStatus.STATUS_SYNCED }).lean();
+					expect(synced.data).toMatchObject({ changed: false, lateCharge: true });
+					await sync(payment);
+					expect(await reversals()).toMatchObject([{ status: 'QUEUED' }]);
+
+					await Job.updateOne({ name: JobNames.PAYMENT_REVERSE_LATE_CHARGE }, { $set: { status: 'DEAD' } });
+					expect((await sync(payment)).body.message).toContain('Its reversal is queued');
+					expect(await reversals()).toMatchObject([{ status: 'QUEUED' }]);
+
+					await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
+					expect(gateways.sim_bravo.calls.voidPayment).toHaveLength(1);
+					expect((await sync(payment)).body.message).toContain('It was already reversed');
+					expect(mocks.postCapture).not.toHaveBeenCalled();
+					expect(mocks.dispatch).not.toHaveBeenCalled();
+				}
+			);
+
+			it('does nothing when the gateway only holds an authorization', async () => {
+				const payment = await closed(PaymentStatus.CANCELLED);
+				gateways.sim_bravo.script('fetchStatus', { outcome: 'SUCCESS', gatewayStatus: 'AUTHORIZED', amount: 500000 });
+				const res = await sync(payment);
+				expect(res.body).toMatchObject({ message: 'Payment is up to date', data: { status: 'CANCELLED' } });
+				expect(await reversals()).toEqual([]);
+			});
+		});
+
+		describe('sync and PENDING refunds', () => {
+			const withPendingRefunds = async (count) => {
+				const payment = await createPayment(team.merchant._id);
+				gateways.sim_bravo.script('refund', ...Array(count).fill({ outcome: 'PENDING', gatewayStatus: 'PENDING' }));
+				for (let index = 0; index < count; index++) {
+					const res = await api().post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 100000 });
+					expect(res.body.data.status).toBe('PENDING');
+				}
+				return payment;
+			};
+
+			it('finishes a pending refund and answers the payment as it is afterwards', async () => {
+				const payment = await withPendingRefunds(1);
+				const res = await sync(payment);
+				expect(res.status).toBe(200);
+				expect(res.body.message).toBe('Payment is up to date. Pending refunds: 1 of 1 finished');
+				expect(res.body.data).toMatchObject({ status: 'PARTIALLY_REFUNDED', amountRefunded: 100000 });
+				expect(await Refund.findOne({ paymentId: payment._id }).lean()).toMatchObject({ status: 'PROCESSED' });
+				expect(mocks.postRefund).toHaveBeenCalledTimes(1);
+
+				expect((await sync(payment)).body.message).toBe('Payment is up to date');
+				expect(mocks.postRefund).toHaveBeenCalledTimes(1);
+			});
+
+			it('one refund that cannot be asked about stops neither the sync nor the other refund', async () => {
+				const payment = await withPendingRefunds(2);
+				jest.spyOn(gateways.sim_bravo, 'fetchRefundStatus').mockRejectedValueOnce(new Error('no answer'));
+				const res = await sync(payment);
+				expect(res.status).toBe(200);
+				expect(res.body.message).toContain('Pending refunds: 1 of 2 finished');
+				expect(await Refund.countDocuments({ paymentId: payment._id, status: 'PENDING' })).toBe(1);
+			});
+
+			it('a refund whose payment is locked meanwhile is left to its poll job', async () => {
+				const payment = await withPendingRefunds(1);
+				jest
+					.spyOn(refundService, 'pollRefundStatus')
+					.mockRejectedValue(new ApiError(409, 'The payment is busy', 'RESOURCE_LOCKED'));
+				const res = await sync(payment);
+				expect(res.status).toBe(200);
+				expect(res.body.message).toContain('Pending refunds: 0 of 1 finished');
 			});
 		});
 	});

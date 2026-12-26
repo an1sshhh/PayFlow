@@ -35,8 +35,10 @@ const {
 	cachedMerchantClientCount,
 	accountFingerprint,
 } = require('../src/modules/payment/gateways/merchantClients.js');
+const refundService = require('../src/modules/refund/service.js');
 const { syncGatewayTransactions } = require('../src/modules/settlement/transactionSync.js');
 const { queue } = require('../src/shared/queue/index.js');
+const { systemContext } = require('../src/shared/utils/context.js');
 const { JobNames } = require('../src/types/jobNames.js');
 
 const CARD = { amount: 300000, currency: 'INR', method: 'card' };
@@ -255,6 +257,57 @@ describe('each merchant pays through its own Razorpay account', () => {
 		expect((await Refund.findById(refund.body.data.id).lean()).acquirerAccount.fingerprint).toBe(
 			accountFingerprint('razorpay', { keyId: ALPHA_ROTATED.keyId })
 		);
+	});
+
+	it('keys of another account: "not found" never cancels, expires or captures the payment', async () => {
+		const pending = await createPending(alpha);
+		mock.customerPays(pending.payment.gatewayRef); // money is held on ALPHA's account
+		const authorized = await pay(alpha, { captureMode: 'manual' });
+		await createAcquirer(alpha.merchant._id, 'razorpay', entryOf(BRAVO)); // a direct write
+		invalidateMerchantClient(alpha.merchant._id, 'razorpay');
+
+		for (const id of [pending.payment.id, authorized._id]) {
+			const cancelled = await asUser(superAdmin).post(`/core/payments/${id}/cancel`).send({});
+			expect(cancelled.status).toBe(502);
+			expect(cancelled.body.error.details).toMatchObject({ errorCode: 'GATEWAY_UNAVAILABLE', retryable: true });
+		}
+		const captured = await merchant(alpha).post(`/api/v1/payments/${authorized._id}/capture`).send({});
+		expect(captured.status).toBe(502);
+		await asUser(superAdmin).post(`/core/payments/${authorized._id}/sync`).expect(200);
+
+		// Past its limit the PENDING payment is still not expired.
+		const longAgo = new Date(Date.now() - 10 * config.payments.pendingMaxAgeMs);
+		await Payment.updateOne({ _id: pending.payment.id }, { $set: { createdAt: longAgo, pendingExpiresAt: longAgo } });
+		await queue.enqueue(JobNames.PAYMENT_SWEEP_STUCK, {});
+		await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_SWEEP_STUCK] });
+		expect(await Payment.findById(pending.payment.id).lean()).toMatchObject({ status: 'PENDING', failure: null });
+		expect((await Payment.findById(authorized._id).lean()).status).toBe('AUTHORIZED');
+
+		// The old account is back: the payment the customer made is found.
+		await createAcquirer(alpha.merchant._id, 'razorpay', entryOf(ALPHA));
+		invalidateMerchantClient(alpha.merchant._id, 'razorpay');
+		await asUser(superAdmin).post(`/core/payments/${pending.payment.id}/sync`).expect(200);
+		expect((await Payment.findById(pending.payment.id).lean()).status).toBe('AUTHORIZED');
+	});
+
+	it('keys of another account: a pending refund is neither failed nor given back', async () => {
+		const payment = await pay(alpha);
+		mock.failNext({ method: 'POST', path: /\/refund$/ }, 'timeout', { applyFirst: true, times: 5 });
+		const refund = await merchant(alpha).post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 1000 });
+		expect(refund.body.data).toMatchObject({ status: 'PENDING', gatewayRefundRef: null });
+		mock.clearFaults();
+		await createAcquirer(alpha.merchant._id, 'razorpay', entryOf(BRAVO)); // a direct write
+		invalidateMerchantClient(alpha.merchant._id, 'razorpay');
+
+		const poll = () => refundService.pollRefundStatus(refund.body.data.id, systemContext('test', 'test'));
+		expect((await poll()).data).toEqual({ resolved: false, status: 'PENDING' });
+		expect(await Payment.findById(payment._id).lean()).toMatchObject({ amountRefundPending: 1000 });
+
+		// The old account is back: the refund it made is found.
+		await createAcquirer(alpha.merchant._id, 'razorpay', entryOf(ALPHA));
+		invalidateMerchantClient(alpha.merchant._id, 'razorpay');
+		expect((await poll()).data).toEqual({ resolved: true, status: 'PROCESSED' });
+		expect(mock.state.refunds.size).toBe(1);
 	});
 
 	it('disabled credentials: polls leave the payment PENDING, nothing is called with any other keys', async () => {

@@ -1,7 +1,7 @@
 const asyncResolution = require('./asyncResolution.js');
 const paymentService = require('./service.js');
-const config = require('../../config.js');
 const ApiError = require('../../core/ApiError.js');
+const paymentDBO = require('../../database/dbo/paymentDBO.js');
 const { RetryJobLater } = require('../../shared/queue/index.js');
 const { systemContext } = require('../../shared/utils/context.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
@@ -26,7 +26,7 @@ function retryWhenLocked(error) {
 
 /**
  * `payment.poll_status { paymentId }` - resolves a payment a gateway holds PENDING; polls again
- * every config.payments.pendingPollMs until the gateway answers or the payment expires.
+ * (asyncResolution.pendingPollDelayMs) until the gateway answers or the payment expires.
  */
 async function pollStatus(payload, job) {
 	const ctx = systemContext(job.jobId, JobNames.PAYMENT_POLL_STATUS);
@@ -36,7 +36,10 @@ async function pollStatus(payload, job) {
 		return { resolved };
 	}
 	const outcome = await asyncResolution.pollPendingPayment(payload.paymentId, ctx).catch(retryWhenLocked);
-	if (!outcome.resolved) throw new RetryJobLater(config.payments.pendingPollMs, 'payment is still pending');
+	if (!outcome.resolved) {
+		const payment = await paymentDBO.findPaymentById(payload.paymentId);
+		throw new RetryJobLater(asyncResolution.pendingPollDelayMs(payment), 'payment is still pending');
+	}
 	return outcome;
 }
 
@@ -59,8 +62,8 @@ async function sweepStuck(payload, job) {
 }
 
 /**
- * `payment.sweep_authorized {}` (recurring) - cancels AUTHORIZED payments whose authorization the
- * acquirer released without a capture (checked with fetchStatus).
+ * `payment.sweep_authorized {}` (recurring) - checks old AUTHORIZED payments with fetchStatus: books
+ * a capture made outside PayFlow, cancels those whose authorization the acquirer released.
  */
 async function sweepAuthorized(payload, job) {
 	return asyncResolution.sweepAuthorizedPayments(systemContext(job.jobId, JobNames.PAYMENT_SWEEP_AUTHORIZED));

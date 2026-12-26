@@ -15,6 +15,7 @@ process.env.BCRYPT_ROUNDS = '4'; // fast password hashing
 process.env.JOBS_ENABLED = 'false'; // the worker loop never runs by itself: use queue.runUntilIdle()
 process.env.SIMULATOR_ALLOW_HINTS = 'true';
 process.env.WEBHOOK_RETRY_BASE_MS = '50';
+process.env.WEBHOOK_MAX_ATTEMPTS = '6'; // the default (14) would back off for minutes
 process.env.WEBHOOK_TIMEOUT_MS = '1000';
 process.env.PAYMENT_PENDING_POLL_MS = '50';
 // Master key of the encrypted merchant gateway credentials (32 bytes, base64). Fixed and public:

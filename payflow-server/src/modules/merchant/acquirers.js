@@ -1,11 +1,16 @@
 const config = require('../../config.js');
+const ApiError = require('../../core/ApiError.js');
 const { DEFAULT_GATEWAYS, listGateways } = require('../../database/dbo/gatewayDBO.js');
 const { findMerchantById, getMerchantSettings } = require('../../database/dbo/merchantDBO.js');
 const credentialDBO = require('../../database/dbo/merchantGatewayCredentialDBO.js');
 const { withTransaction } = require('../../database/index.js');
 const Gateway = require('../../database/models/gateway.js');
+const Job = require('../../database/models/job.js');
 const MerchantGatewayCredential = require('../../database/models/merchantGatewayCredential.js');
 const MerchantSettings = require('../../database/models/merchantSettings.js');
+const Payment = require('../../database/models/payment.js');
+const PaymentAttempt = require('../../database/models/paymentAttempt.js');
+const Refund = require('../../database/models/refund.js');
 const { validateAcquirerCredentials } = require('../../schema/acquirers.js');
 const AppLogger = require('../../shared/loggers/AppLogger.js');
 const { recordActivity } = require('../../shared/utils/activity.js');
@@ -15,8 +20,12 @@ const { ActivityActions, ActivityResourceTypes } = require('../../types/activity
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
 const { GatewayCredentialStatus } = require('../../types/gatewayCredentialStatus.js');
+const { JobNames, JobStatus } = require('../../types/jobNames.js');
+const { PaymentStatus } = require('../../types/paymentStatus.js');
+const { RefundStatus } = require('../../types/refundStatus.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 const { credentialFields } = require('../gateway/credentialFields.js');
+const { accountFingerprintOf } = require('../payment/gateways/accountFingerprint.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
 const { merchantWebhookUrl } = require('../webhook/inboundUrls.js');
 
@@ -40,6 +49,8 @@ const { merchantWebhookUrl } = require('../webhook/inboundUrls.js');
 const HINT_MIN_SECRET_LENGTH = 12;
 const HINT_PREFIX = '•••• ';
 const VERIFICATION_REJECTED = 'REJECTED';
+// Payments that still need the acquirer account they were made with.
+const OPEN_PAYMENT_STATUSES = [PaymentStatus.CREATED, PaymentStatus.PENDING, PaymentStatus.AUTHORIZED];
 
 /* ------------------------------------------------------------ change events */
 
@@ -304,6 +315,90 @@ function entryChanged(plan, status) {
 	);
 }
 
+/** @returns {string} changes whenever an entry is added, removed or saved */
+function versionOf(records) {
+	return records
+		.map((record) => `${record.gatewayCode}|${record.secret?.data}|${record.updatedAt?.getTime()}`)
+		.sort()
+		.join('\n');
+}
+
+const LIVE_JOB = [JobStatus.QUEUED, JobStatus.ACTIVE];
+
+/** @private distinct `payload[key]` of the jobs that match (platform-wide: only few are ever open) */
+async function jobSubjects(filter, key, session) {
+	const jobs = await Job.find(filter).select('payload').session(session).lean().exec();
+	return [...new Set(jobs.map((job) => job.payload?.[key]).filter(Boolean))];
+}
+
+/**
+ * @private Charges on closed payments, or on attempts the payment moved away from, that PayFlow still
+ * has to give back through the account. A reversal that gave up (DEAD) counts: a sync starts it again.
+ * A resolve job that gave up does not: nothing would ever end the block.
+ */
+async function countOpenCharges(filter, session) {
+	const [paymentIds, attemptIds] = await Promise.all([
+		jobSubjects(
+			{ name: JobNames.PAYMENT_REVERSE_LATE_CHARGE, status: { $in: [...LIVE_JOB, JobStatus.DEAD] } },
+			'paymentId',
+			session
+		),
+		jobSubjects({ name: JobNames.PAYMENT_RESOLVE_TIMEOUT, status: { $in: LIVE_JOB } }, 'attemptId', session),
+	]);
+	const reversals = await Payment.countDocuments({ ...filter, _id: { $in: paymentIds } }, { session });
+	const attempts = await PaymentAttempt.countDocuments(
+		{ ...filter, _id: { $in: attemptIds }, resolution: null },
+		{ session }
+	);
+	return reversals + attempts;
+}
+
+/** @private closed payments of the account that the 24-hour late-charge watch still asks about */
+async function countWatchedPayments(filter, session) {
+	const paymentIds = await jobSubjects(
+		{ name: JobNames.PAYMENT_POLL_STATUS, status: { $in: LIVE_JOB }, 'payload.checkLateCharge': true },
+		'paymentId',
+		session
+	);
+	return Payment.countDocuments({ ...filter, _id: { $in: paymentIds } }, { session });
+}
+
+/**
+ * Refuses to take away an acquirer account that open work still needs: the acquirer would no longer
+ * know those payments and refunds, and money held on the old account could not be followed up.
+ * Closed payments that are only watched for a late charge do not block (that would take 24 hours
+ * after every cancelled payment); they are counted for the log and the activity entry.
+ * @param {string} merchantId
+ * @param {object[]} records stored entries that are removed or get another account
+ * @param {import('mongoose').ClientSession} session
+ * @returns {Promise<number>} closed payments whose late-charge watch loses its account
+ * @throws {ApiError} 409 ACQUIRER_ACCOUNT_IN_USE
+ */
+async function assertAccountsUnused(merchantId, records, session) {
+	let watched = 0;
+	for (const record of records) {
+		const client = clientFor(record.gatewayCode);
+		if (!client) continue; // nothing can be called with it either
+		const filter = { merchantId, 'acquirerAccount.fingerprint': accountFingerprintOf(client, record.publicValues) };
+		const openPayments = await Payment.countDocuments(
+			{ ...filter, status: { $in: OPEN_PAYMENT_STATUSES } },
+			{ session }
+		);
+		const pendingRefunds = await Refund.countDocuments({ ...filter, status: RefundStatus.PENDING }, { session });
+		const openCharges = await countOpenCharges(filter, session);
+		if (openPayments + pendingRefunds + openCharges === 0) {
+			watched += await countWatchedPayments(filter, session);
+			continue;
+		}
+		throw ApiError.conflict(
+			`${record.gatewayCode}: this account still has open work (open payments: ${openPayments}, pending refunds: ${pendingRefunds}, charges to reverse or resolve: ${openCharges}). Wait until it is finished before changing or removing the account. Nothing was saved.`,
+			ErrorCodes.ACQUIRER_ACCOUNT_IN_USE,
+			{ gatewayCode: record.gatewayCode, openPayments, pendingRefunds, openCharges }
+		);
+	}
+	return watched;
+}
+
 /**
  * PUT /core/merchants/:merchantId/acquirers (staff) - replaces the merchant's acquirer list.
  *
@@ -315,6 +410,10 @@ function entryChanged(plan, status) {
  *    503 GATEWAY_UNAVAILABLE; nothing is saved. Entries of a credentials-only acquirer (created
  *    with POST /core/gateways, no integration) are the exception: stored without verification,
  *    `verifiedAt` null.
+ *  - 409 CONCURRENT_MODIFICATION when another save changed the list meanwhile (a blank secret would
+ *    bring back the one this request read); 409 ACQUIRER_ACCOUNT_IN_USE when an entry is removed or
+ *    gets another account while open payments, refunds or charges to give back use it (a new secret
+ *    alone is fine).
  *  - Then, in one transaction: every new or changed entry is written, entries missing from the
  *    list are deleted, `paymentsEnabled` is stored, and one activity entry records before / after.
  *
@@ -388,8 +487,21 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 		return listAcquirers(merchantId, 'Acquirers saved (nothing changed)');
 	}
 
+	const accountChanged = ({ existing, client, publicValues }) =>
+		existing && accountFingerprintOf(client, existing.publicValues) !== accountFingerprintOf(client, publicValues);
+	const accountsLeft = [...removed, ...writes.filter(accountChanged).map((plan) => plan.existing)];
 	const before = stored.map((record) => auditOf(describeEntry(record, names)));
+	let watched = 0;
 	await withTransaction(async (session) => {
+		const current = await credentialDBO.listByMerchant(merchantId, { session, withSecret: true });
+		if (versionOf(current) !== versionOf(stored)) {
+			throw ApiError.conflict(
+				'The acquirer list was changed by someone else. Reload it and save again.',
+				ErrorCodes.CONCURRENT_MODIFICATION,
+				{ merchantId }
+			);
+		}
+		watched = await assertAccountsUnused(merchantId, accountsLeft, session);
 		for (const plan of writes) {
 			const { entry } = plan;
 			await credentialDBO.upsert(
@@ -441,9 +553,19 @@ async function replaceAcquirers(merchantId, input, ctx, { verify = true } = {}) 
 						.filter((plan) => plan.changedFields.length > 0)
 						.map((plan) => [plan.entry.gatewayCode, plan.changedFields])
 				),
+				...(watched > 0 ? { closedPaymentsStillWatched: watched } : {}),
 			},
 		});
 	});
+	if (watched > 0) {
+		AppLogger.warn(
+			{ step: StepStatus.ACQUIRER_ACCOUNT_CHANGED, reqId: ctx?.requestId, merchantId },
+			{
+				message: 'late charges on recently closed payments can no longer be found: their acquirer account was replaced',
+				closedPaymentsStillWatched: watched,
+			}
+		);
+	}
 	// Any change of an entry (credentials, status, verification...) drops its cached client.
 	for (const plan of writes) emitChanged(merchantId, plan.entry.gatewayCode);
 	for (const record of removed) emitChanged(merchantId, record.gatewayCode);

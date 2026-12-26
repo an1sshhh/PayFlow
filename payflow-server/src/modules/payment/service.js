@@ -9,7 +9,8 @@ const { pendingTimingFor } = require('./sessionTimeout.js');
 const stateMachine = require('./stateMachine.js');
 const statusResolution = require('./statusResolution.js');
 const config = require('../../config.js');
-const { getMerchantSettings } = require('../../database/dbo/merchantDBO.js');
+const ApiError = require('../../core/ApiError.js');
+const { findActiveMerchantById, getMerchantSettings } = require('../../database/dbo/merchantDBO.js');
 const paymentAttemptDBO = require('../../database/dbo/paymentAttemptDBO.js');
 const paymentDBO = require('../../database/dbo/paymentDBO.js');
 const refundDBO = require('../../database/dbo/refundDBO.js');
@@ -36,14 +37,17 @@ const {
 	GatewayTxnStatus,
 	PaymentFailureCode,
 } = require('../../types/gatewayOutcome.js');
+const { JobStatus } = require('../../types/jobNames.js');
 const { CaptureMode } = require('../../types/paymentMethods.js');
 const { PaymentStatus } = require('../../types/paymentStatus.js');
 const { hasMerchantAccess } = require('../../types/permissions.js');
+const { RefundStatus } = require('../../types/refundStatus.js');
 const { ActorType } = require('../../types/roles.js');
 const { StepStatus } = require('../../types/stepStatus.js');
-const { WebhookEventTypes } = require('../../types/webhookTypes.js');
-const { checkoutRedirect } = require('../checkout/token.js');
+const { GatewayCallbackTypes, WebhookEventTypes } = require('../../types/webhookTypes.js');
+const { acquirerReturnUrl, checkoutRedirect } = require('../checkout/token.js');
 const merchantRiskSettings = require('../merchant/riskSettings.js');
+const refundService = require('../refund/service.js');
 const routingService = require('../routing/service.js');
 
 /**
@@ -174,7 +178,7 @@ async function failPayment(payment, failure, ctx, extra = {}) {
 		payment,
 		{
 			to: PaymentStatus.FAILED,
-			set: { failure, failedAt: new Date() },
+			set: { ...extra.set, failure, failedAt: new Date() },
 			events: extra.events,
 			event: {
 				type: StepStatus.PAYMENT_FAILED,
@@ -351,7 +355,8 @@ async function completeAuthorization(payment, attempt, result, capture, settings
  * What the customer has to do to finish a PENDING payment, as stored on the payment and returned
  * to the merchant: a gateway that needs the hosted checkout page gets a short-lived signed link.
  * The link expires with the payment's session timeout when the merchant's acquirer entry sets one
- * (at `pendingExpiresAt`), else config.checkout.tokenTtlSec after it is issued.
+ * (at `pendingExpiresAt`), else config.checkout.tokenTtlSec after it is issued. null = nothing to
+ * do; an answer PayFlow cannot act on never gets here (isUsableNextAction).
  * @param {object} payment
  * @param {import('./gateways/IGatewayClient').NextAction|null} nextAction from the GatewayResult
  * @param {{ sessionTimeoutSec: number|null, pendingExpiresAt: Date }} [timing] sessionTimeout.pendingTimingFor()
@@ -362,10 +367,47 @@ function buildNextAction(payment, nextAction, timing = null) {
 	if (nextAction.type === 'hosted_checkout') {
 		return checkoutRedirect(payment._id, { expiresAt: timing?.sessionTimeoutSec ? timing.pendingExpiresAt : null });
 	}
-	if (nextAction.type === 'redirect' && typeof nextAction.url === 'string') {
-		return { type: 'redirect', url: nextAction.url, expiresAt: nextAction.expiresAt ?? null };
-	}
-	return null;
+	return { type: 'redirect', url: nextAction.url, expiresAt: nextAction.expiresAt ?? null };
+}
+
+/** @returns {boolean} false when the gateway asks the customer for something PayFlow cannot offer */
+function isUsableNextAction(nextAction) {
+	if (!nextAction || nextAction.type === 'hosted_checkout') return true;
+	return nextAction.type === 'redirect' && URL.canParse(nextAction.url);
+}
+
+/**
+ * Gateway said PENDING with a next action PayFlow does not know: nobody could ever pay it, so the
+ * payment is not left waiting. It is reversed at the gateway (or by the resolve job when that does
+ * not work right now) and FAILED. Not tried on another gateway: this is a fault of the client. The
+ * payment keeps the gateway reference: the customer may still approve what the gateway asked for, so
+ * the late-charge watch looks after it like after any closed payment.
+ */
+async function refuseNextAction(payment, attempt, result, ctx) {
+	const { gatewayCode } = attempt;
+	extraLogger(
+		ctx.requestId,
+		payment,
+		{
+			message: 'the gateway client answered PENDING with a next action PayFlow cannot use; reversing',
+			gatewayCode,
+			attemptId: attempt._id,
+			nextActionType: String(result.nextAction.type),
+		},
+		StepStatus.ATTEMPT_FAILED,
+		'error'
+	);
+	await reverseOrphanedCharge(payment, attempt, result, ctx);
+	const failure = {
+		code: GatewayErrorCode.GATEWAY_ERROR,
+		message: `${gatewayCode} asked for a customer step that is not supported`,
+		gatewayCode,
+		retryable: false,
+	};
+	return failPayment(payment, failure, ctx, {
+		attemptId: attempt._id,
+		set: { gatewayCode, gatewayRef: result.gatewayRef ?? null },
+	});
 }
 
 /**
@@ -604,8 +646,13 @@ async function processNewPayment(created, input, settings, ctx) {
 					methodDetails: payment.methodDetails,
 					capture,
 					simulate: payment.simulate,
+					// For acquirers that take the payment on their own page.
+					returnUrl: acquirerReturnUrl(payment._id),
+					customer: payment.customer,
+					description: payment.description,
+					orderId: payment.orderId,
 				}),
-			{ merchantId: payment.merchantId, resolved }
+			{ merchantId: payment.merchantId, paymentId: payment._id, resolved }
 		);
 		// Routing learns what the acquirer did (not a call that was never made for want of the
 		// merchant's credentials); the payment follows the gateway's status mapping.
@@ -622,6 +669,7 @@ async function processNewPayment(created, input, settings, ctx) {
 			return completeAuthorization(payment, attempt, result, capture, settings, ctx);
 		}
 		if (result.outcome === GatewayOutcome.PENDING) {
+			if (!isUsableNextAction(result.nextAction)) return refuseNextAction(payment, attempt, result, ctx);
 			return markPending(payment, attempt, result, ctx);
 		}
 		if (result.outcome === GatewayOutcome.FAILED && !result.retryable) {
@@ -745,41 +793,51 @@ async function insertPayment(merchantId, input, { currency, captureMode }, thres
 }
 
 /**
- * Creates a payment and processes it: routing, primary gateway, automatic fallback
- * (docs/CONTRACT.md 8.2). Used by `POST /api/v1/payments` and `POST /core/payments`.
- *
- * A declined or failed payment is NOT a failure of this function: the result is `201` with the
- * payment in status FAILED and `failure` set.
- *
- * @param {string} merchantId
- * @param {object} input validated CreatePaymentInput (src/schema/payment.js)
- * @param {import('../../shared/utils/context').RequestContext} ctx
- * @returns {Promise<{ success: boolean, statusCode: number, message: string, data: object|null }>}
- *          201 -> Payment (CAPTURED | AUTHORIZED | PENDING | FAILED); fails with 422 AMOUNT_OUT_OF_RANGE,
- *          503 GATEWAY_NOT_CONFIGURED (no usable gateway client is registered at all). A merchant
- *          without a usable acquirer entry gets a FAILED payment (routing: NO_MERCHANT_ACQUIRER); a payment
- *          the merchant's risk controls refuse is a FAILED payment too (RISK_RULE_BLOCKED,
- *          VELOCITY_LIMIT_EXCEEDED; no gateway call). 409 RESOURCE_LOCKED when the merchant's velocity
- *          lock stays busy longer than config.payments.lockWaitMs (nothing is stored).
+ * The payment an earlier request with the same Idempotency-Key created. The middleware replays
+ * finished requests; this covers the ones it has no answer for (the process died, a 5xx, an
+ * expired lock), so that a retry never creates a second payment.
+ * @returns {Promise<{ payment: object, repeated: true }|object|null>} null: the key is new; a
+ *          failed ServiceResult (422 IDEMPOTENCY_KEY_REUSED) when the earlier payment is another one
+ * @throws {ApiError} 409 IDEMPOTENCY_IN_PROGRESS while the earlier payment is still CREATED
  */
-async function createPayment(merchantId, input, ctx) {
-	const configured = GatewayFactory.listConfiguredCodes();
-	if (configured.length === 0) {
-		// Not a payment failure: the platform has no acquirer client it can use at all (clients whose
-		// merchants bring their own credentials always count). Nothing is stored.
-		const acquirers = Object.fromEntries(
-			GatewayFactory.listClients().map((client) => [client.code, client.configurationStatus()?.status ?? 'unknown'])
-		);
+async function findRepeatedPayment(merchantId, input, currency, ctx) {
+	const since = new Date(Date.now() - config.idempotency.ttlMs);
+	const payment = await paymentDBO.findPaymentByIdempotencyKey(merchantId, ctx.idempotencyKey, since);
+	if (!payment) return null;
+	const same =
+		payment.amount === input.amount &&
+		payment.currency === currency &&
+		payment.method === input.method &&
+		payment.orderId === (input.orderId || null);
+	if (!same) {
 		return fail(
-			HttpStatus.SERVICE_UNAVAILABLE,
-			'No payment gateway is configured on this PayFlow installation',
-			ErrorCodes.GATEWAY_NOT_CONFIGURED,
-			{ gateways: acquirers }
+			HttpStatus.UNPROCESSABLE_ENTITY,
+			'The Idempotency-Key was already used for a different payment. Use a new key for a new payment.',
+			ErrorCodes.IDEMPOTENCY_KEY_REUSED,
+			{ paymentId: payment._id }
 		);
 	}
-	const settings = await getMerchantSettings(merchantId);
-	const currency = input.currency ?? settings.defaultCurrency;
-	const captureMode = input.captureMode ?? settings.captureMode ?? CaptureMode.AUTO;
+	if (payment.status === PaymentStatus.CREATED) {
+		throw new ApiError(
+			HttpStatus.CONFLICT,
+			'The payment of this Idempotency-Key is still being processed. Retry shortly.',
+			ErrorCodes.IDEMPOTENCY_IN_PROGRESS,
+			{ paymentId: payment._id },
+			{ 'Retry-After': '1' }
+		);
+	}
+	return { payment, repeated: true };
+}
+
+/**
+ * Checks a new payment (amount limits, then the risk controls of section 8.9: monitoring rules,
+ * velocity limits) and inserts it. While the merchant's velocity limits apply, the check and the
+ * insert hold the merchant's velocity lock (a refused payment is failed inside it too, so it never
+ * counts toward a total).
+ * @returns {Promise<{ payment: object, refused: boolean }|object>} or a failed ServiceResult
+ *          (422 AMOUNT_OUT_OF_RANGE; nothing is stored)
+ */
+async function admitPayment(merchantId, input, { settings, currency, captureMode }, ctx) {
 	const { minAmount, maxAmount } = settings.limits;
 	if (input.amount < minAmount || input.amount > maxAmount) {
 		return fail(
@@ -790,9 +848,6 @@ async function createPayment(merchantId, input, ctx) {
 		);
 	}
 
-	// Risk controls (section 8.9): monitoring rules, then velocity limits, before routing. While the
-	// merchant's limits apply, the check and the insert hold the merchant's velocity lock (a refused
-	// payment is failed inside it too, so it never counts toward a total).
 	const risk = await merchantRiskSettings.loadRiskSettings(merchantId);
 	const draft = {
 		merchantId,
@@ -816,9 +871,65 @@ async function createPayment(merchantId, input, ctx) {
 		const failed = await failPayment(inserted, refusal.failure, ctx, { events: [refusal.event] });
 		return { payment: failed, refused: true };
 	};
-	const admitted = velocityApplies
-		? await lockManager.withLock(lockKey.merchantVelocity(merchantId), admit, lockOptions())
+	return velocityApplies ? lockManager.withLock(lockKey.merchantVelocity(merchantId), admit, lockOptions()) : admit();
+}
+
+/**
+ * Creates a payment and processes it: routing, primary gateway, automatic fallback
+ * (docs/CONTRACT.md 8.2). Used by `POST /api/v1/payments` and `POST /core/payments`.
+ *
+ * A declined or failed payment is NOT a failure of this function: the result is `201` with the
+ * payment in status FAILED and `failure` set. A repeated Idempotency-Key gives the payment the
+ * first request created, in its current state.
+ *
+ * @param {string} merchantId
+ * @param {object} input validated CreatePaymentInput (src/schema/payment.js)
+ * @param {import('../../shared/utils/context').RequestContext} ctx
+ * @returns {Promise<{ success: boolean, statusCode: number, message: string, data: object|null }>}
+ *          201 -> Payment (CAPTURED | AUTHORIZED | PENDING | FAILED); fails with 422 AMOUNT_OUT_OF_RANGE,
+ *          403 MERCHANT_SUSPENDED, 422 IDEMPOTENCY_KEY_REUSED,
+ *          503 GATEWAY_NOT_CONFIGURED (no usable gateway client is registered at all). A merchant
+ *          without a usable acquirer entry gets a FAILED payment (routing: NO_MERCHANT_ACQUIRER); a payment
+ *          the merchant's risk controls refuse is a FAILED payment too (RISK_RULE_BLOCKED,
+ *          VELOCITY_LIMIT_EXCEEDED; no gateway call). 409 RESOURCE_LOCKED when the merchant's velocity
+ *          lock (or the lock of the Idempotency-Key) stays busy longer than config.payments.lockWaitMs
+ *          (nothing is stored).
+ * @throws {ApiError} 409 IDEMPOTENCY_IN_PROGRESS while the payment of the same key is being created
+ */
+async function createPayment(merchantId, input, ctx) {
+	const configured = GatewayFactory.listConfiguredCodes();
+	if (configured.length === 0) {
+		// Not a payment failure: the platform has no acquirer client it can use at all (clients whose
+		// merchants bring their own credentials always count). Nothing is stored.
+		const acquirers = Object.fromEntries(
+			GatewayFactory.listClients().map((client) => [client.code, client.configurationStatus()?.status ?? 'unknown'])
+		);
+		return fail(
+			HttpStatus.SERVICE_UNAVAILABLE,
+			'No payment gateway is configured on this PayFlow installation',
+			ErrorCodes.GATEWAY_NOT_CONFIGURED,
+			{ gateways: acquirers }
+		);
+	}
+	if (!(await findActiveMerchantById(merchantId))) {
+		return fail(HttpStatus.FORBIDDEN, 'The merchant account is suspended', ErrorCodes.MERCHANT_SUSPENDED);
+	}
+	const settings = await getMerchantSettings(merchantId);
+	const currency = input.currency ?? settings.defaultCurrency;
+	const captureMode = input.captureMode ?? settings.captureMode ?? CaptureMode.AUTO;
+
+	const admit = () => admitPayment(merchantId, input, { settings, currency, captureMode }, ctx);
+	const admitted = ctx.idempotencyKey
+		? await lockManager.withLock(
+				lockKey.paymentIdempotency(merchantId, ctx.idempotencyKey),
+				async () => (await findRepeatedPayment(merchantId, input, currency, ctx)) ?? admit(),
+				lockOptions()
+			)
 		: await admit();
+	if (admitted.success === false) return admitted;
+	if (admitted.repeated) {
+		return created(admitted.payment, STATUS_MESSAGES[admitted.payment.status] ?? 'Payment created');
+	}
 
 	const payment = admitted.refused
 		? admitted.payment
@@ -1118,7 +1229,7 @@ async function cancelPayment(paymentId, input, ctx) {
 				payment,
 				{
 					to: PaymentStatus.CANCELLED,
-					set: { cancelledAt: new Date() },
+					set: { cancelledAt: new Date(), ...statusResolution.NO_ACQUIRER_STATUS },
 					event: {
 						type: StepStatus.PAYMENT_CANCELLED,
 						gatewayCode: payment.gatewayCode,
@@ -1223,7 +1334,7 @@ async function changePaymentStatus(paymentId, input, ctx) {
 				payment,
 				{
 					to: status,
-					set,
+					set: { ...set, ...statusResolution.NO_ACQUIRER_STATUS },
 					event: {
 						type: step,
 						gatewayCode: payment.gatewayCode ?? null,
@@ -1267,11 +1378,42 @@ async function changePaymentStatus(paymentId, input, ctx) {
 	);
 }
 
+/** @private the answer of a sync that found a charge on a FAILED / CANCELLED payment */
+function lateChargeMessage(payment, reversal) {
+	const found = `The acquirer reports a charge on this ${payment.status} payment`;
+	return reversal === JobStatus.COMPLETED
+		? `${found}. It was already reversed`
+		: `${found}. Its reversal is queued (what was already refunded is not refunded again)`;
+}
+
+/**
+ * Asks the gateway about the PENDING refunds of a payment, exactly like `refund.poll_status`. Each
+ * one takes the payment lock itself; one that is busy or fails is left to its poll job.
+ * @returns {Promise<string>} what to add to the sync message; '' without pending refunds
+ */
+async function syncPendingRefunds(paymentId, ctx) {
+	const refunds = await refundDBO.listRefundsOfPayment(paymentId);
+	const pending = refunds.filter((refund) => refund.status === RefundStatus.PENDING);
+	let finished = 0;
+	for (const refund of pending) {
+		try {
+			const { data } = await refundService.pollRefundStatus(refund._id, ctx);
+			if (data.resolved) finished++;
+		} catch (error) {
+			if (ApiError.isApiError(error) && error.code === ErrorCodes.RESOURCE_LOCKED) continue;
+			extraLogger(ctx.requestId, refund, { operation: 'sync', error }, StepStatus.UNHANDLED_ERROR, 'error');
+		}
+	}
+	return pending.length > 0 ? `. Pending refunds: ${finished} of ${pending.length} finished` : '';
+}
+
 /**
  * Asks the gateway for the truth about a payment (panel only, docs/CONTRACT.md 8.3). A PENDING
- * payment is finished exactly as a gateway callback would finish it; an AUTHORIZED payment whose
- * authorization the gateway released without a capture is CANCELLED; any other status is left
- * alone. Always writes STATUS_SYNCED to the timeline.
+ * payment is finished exactly as a gateway callback would finish it; an AUTHORIZED payment the
+ * gateway captured is booked as CAPTURED, one whose authorization it released without a capture is
+ * CANCELLED; a charge found on a FAILED / CANCELLED payment is reversed (section 8.10). Any other
+ * status is left alone. Always writes STATUS_SYNCED to the timeline, then asks about the payment's
+ * PENDING refunds.
  *
  * @param {string} paymentId
  * @param {import('../../shared/utils/context').RequestContext} ctx
@@ -1283,7 +1425,7 @@ async function syncPayment(paymentId, ctx) {
 	const visible = await paymentDBO.findPaymentById(paymentId, { merchantId: ctx.merchantId });
 	if (!visible) return paymentNotFound(paymentId);
 
-	return lockManager.withLock(
+	const synced = await lockManager.withLock(
 		lockKey.payment(paymentId),
 		async () => {
 			const payment = await paymentDBO.findPaymentById(paymentId);
@@ -1303,12 +1445,19 @@ async function syncPayment(paymentId, ctx) {
 			);
 
 			let changed = false;
+			let lateCharge = null;
+			const event = gatewayEvents.eventFromStatusResult(payment, result);
 			if (payment.status === PaymentStatus.PENDING) {
-				const event = gatewayEvents.eventFromStatusResult(payment, result);
 				if (event) changed = (await gatewayEvents.applyPaymentEvent(payment._id, event, ctx)).applied;
-			} else if (payment.status === PaymentStatus.AUTHORIZED && asyncResolution.isReleasedAuthorization(result)) {
-				// The acquirer released the authorization without a capture: it can never be captured.
-				changed = Boolean(await asyncResolution.cancelReleasedAuthorization(payment, result, ctx));
+			} else if (payment.status === PaymentStatus.AUTHORIZED) {
+				const outcome = await asyncResolution.applyStatusToAuthorized(payment, result, ctx);
+				changed = outcome.captured || outcome.cancelled;
+			} else if (
+				[PaymentStatus.FAILED, PaymentStatus.CANCELLED].includes(payment.status) &&
+				event?.type === GatewayCallbackTypes.PAYMENT_CAPTURED
+			) {
+				const { reversal } = await gatewayEvents.applyPaymentEvent(payment._id, event, ctx);
+				lateCharge = lateChargeMessage(payment, reversal);
 			}
 
 			const current = await paymentDBO.findPaymentById(paymentId);
@@ -1321,10 +1470,11 @@ async function syncPayment(paymentId, ctx) {
 					toStatus: current.status,
 					message: changed
 						? `Status synchronized with ${payment.gatewayCode}: ${payment.status} -> ${current.status}`
-						: `Status checked with ${payment.gatewayCode}: no change`,
+						: `Status checked with ${payment.gatewayCode}: ${lateCharge ?? 'no change'}`,
 					data: {
 						gatewayStatus: result.gatewayStatus ?? null,
 						changed,
+						...(lateCharge ? { lateCharge: true } : {}),
 						outcome: result.outcome,
 						errorCode: result.error?.code ?? null,
 					},
@@ -1344,10 +1494,14 @@ async function syncPayment(paymentId, ctx) {
 				`Payment ${current._id} synchronized with ${payment.gatewayCode}`,
 				{ gatewayStatus: result.gatewayStatus ?? null, changed }
 			);
-			return ok(current, changed ? `Payment is now ${current.status}` : 'Payment is up to date');
+			return ok(current, changed ? `Payment is now ${current.status}` : (lateCharge ?? 'Payment is up to date'));
 		},
 		lockOptions()
 	);
+	if (!synced.success || !hasMerchantAccess(ctx.merchantAccess, 'refunds')) return synced;
+
+	const refunds = await syncPendingRefunds(paymentId, ctx);
+	return refunds ? ok(await paymentDBO.findPaymentById(paymentId), synced.message + refunds) : synced;
 }
 
 /**
@@ -1447,6 +1601,7 @@ async function reverseLateCharge({ paymentId, gatewayCode, gatewayRef }, ctx) {
  * @property {string|null} refundId
  * @property {string|null} reason       when not applied: PAYMENT_NOT_FOUND | REFUND_NOT_FOUND |
  *                                      ALREADY_FINAL | GATEWAY_CONFLICT | GATEWAY_MISMATCH | UNSUPPORTED_EVENT
+ * @property {string|null} [reversal]   late charge on a FAILED / CANCELLED payment: JobStatus of its reversal
  */
 
 /**

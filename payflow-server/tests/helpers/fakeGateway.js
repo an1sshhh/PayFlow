@@ -32,6 +32,11 @@ class FakeGatewayClient extends IGatewayClient {
 		return this.gatewayCode;
 	}
 
+	/** No late-charge watch job on closed payments, so tests can count jobs and gateway calls. */
+	get canChargeAfterClose() {
+		return false;
+	}
+
 	/** Forgets scripts and recorded calls. */
 	reset() {
 		this.scripts = { authorize: [], capture: [], voidPayment: [], refund: [], fetchStatus: [], fetchRefundStatus: [] };

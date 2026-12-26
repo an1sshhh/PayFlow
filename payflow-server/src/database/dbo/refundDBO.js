@@ -33,11 +33,21 @@ async function findRefundByGatewayRefundRef(gatewayCode, gatewayRefundRef, optio
 /**
  * The refund a payment already has for an Idempotency-Key (second line of defence behind the
  * idempotency middleware: a retried request must never refund twice).
- * @returns {Promise<object|null>} lean refund
+ * @returns {Promise<object|null>} lean refund with its `requestHash` (null on older refunds)
  */
 async function findRefundByIdempotencyKey(paymentId, idempotencyKey, options = {}) {
 	if (!idempotencyKey) return null;
 	return Refund.findOne({ paymentId, idempotencyKey })
+		.select('+requestHash')
+		.session(options.session ?? null)
+		.lean()
+		.exec();
+}
+
+/** @returns {Promise<object|null>} the refund a merchant gave this reference of its own (lean) */
+async function findRefundByMerchantRefundId(merchantId, merchantRefundId, options = {}) {
+	if (!merchantRefundId) return null;
+	return Refund.findOne({ merchantId, merchantRefundId })
 		.session(options.session ?? null)
 		.lean()
 		.exec();
@@ -158,6 +168,7 @@ module.exports = {
 	findRefundById,
 	findRefundByGatewayRefundRef,
 	findRefundByIdempotencyKey,
+	findRefundByMerchantRefundId,
 	createRefund,
 	transitionRefund,
 	updatePendingRefund,

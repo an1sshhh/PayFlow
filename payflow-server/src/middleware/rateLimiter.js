@@ -15,18 +15,21 @@ const TOO_MANY_REQUESTS_MESSAGE = 'Too many requests, please try again later';
 // Liveness / readiness probes must never be throttled.
 const UNTHROTTLED_PREFIXES = ['/health'];
 
-const isUnthrottled = (req) =>
-	UNTHROTTLED_PREFIXES.some((prefix) => req.path === prefix || req.path.startsWith(`${prefix}/`));
+const isUnthrottled = (req) => {
+	const path = `${req.baseUrl}${req.path}`;
+	return UNTHROTTLED_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`));
+};
 
 /**
  * Builds a limiter, per client (IP) unless `keyGenerator` says otherwise. A breach is logged
  * (RATE_LIMIT_EXCEEDED) and answered with 429 RATE_LIMITED through the standard error envelope,
- * with a `Retry-After` header. Limiters are switched off while tests run (config.rateLimit.enabled).
+ * with a `Retry-After` header: the seconds until the caller's window ends. Limiters are switched off while tests run (config.rateLimit.enabled).
  *
  * @param {{ windowMs?: number, max?: number, name?: string,
  *           keyGenerator?: (req: import('express').Request) => string|Promise<string>,
  *           skip?: (req: import('express').Request) => boolean,
- *           skipSuccessfulRequests?: boolean }} [options] skip: requests this limiter ignores
+ *           skipSuccessfulRequests?: boolean, rateLimitHeaders?: boolean }} [options]
+ *        skip: requests this limiter ignores; rateLimitHeaders: send `RateLimit-*` (default true)
  * @returns {import('express').RequestHandler}
  */
 function createRateLimiter(options = {}) {
@@ -37,15 +40,21 @@ function createRateLimiter(options = {}) {
 	return rateLimit({
 		windowMs,
 		limit: max,
-		standardHeaders: 'draft-7',
+		standardHeaders: options.rateLimitHeaders === false ? false : 'draft-7',
 		legacyHeaders: false,
 		...(options.keyGenerator ? { keyGenerator: options.keyGenerator } : {}),
 		skipSuccessfulRequests: options.skipSuccessfulRequests === true,
 		skip: (req) => !config.rateLimit.enabled || isUnthrottled(req) || options.skip?.(req) === true,
 		handler: (req, res, next) => {
-			const retryAfterSec = Math.max(1, Math.ceil(windowMs / 1000));
+			const resetAt = req.rateLimit?.resetTime?.getTime() ?? Date.now() + windowMs;
+			const retryAfterSec = Math.max(1, Math.ceil((resetAt - Date.now()) / 1000));
 			AppLogger.warn(
-				{ step: StepStatus.RATE_LIMIT_EXCEEDED, reqId: req.requestId, apiEndPoint: `${req.method} ${req.originalUrl}` },
+				{
+					step: StepStatus.RATE_LIMIT_EXCEEDED,
+					reqId: req.requestId,
+					merchantId: req.merchantId ?? undefined,
+					apiEndPoint: `${req.method} ${req.originalUrl.split('?')[0]}`,
+				},
 				{ limiter: name, ip: req.ip, limit: max, windowMs }
 			);
 			next(
@@ -60,8 +69,20 @@ function createRateLimiter(options = {}) {
 	});
 }
 
-/** Global limiter for /api/v1, /core and /webhooks (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS). */
+/** Global limiter, every path but /health (RATE_LIMIT_MAX per RATE_LIMIT_WINDOW_MS, per IP). */
 const apiRateLimiter = createRateLimiter({ name: 'api' });
+
+/**
+ * Per-MERCHANT limiter of the merchant API, after validateMerchant: one merchant cannot use up the
+ * platform from many addresses (RATE_LIMIT_MERCHANT_MAX per RATE_LIMIT_WINDOW_MS). The `RateLimit-*`
+ * headers stay those of the global limiter.
+ */
+const merchantRateLimiter = createRateLimiter({
+	name: 'merchant',
+	max: config.rateLimit.merchantMax,
+	keyGenerator: (req) => req.merchantId,
+	rateLimitHeaders: false,
+});
 
 /** Strict limiter for credential endpoints: login, refresh (AUTH_RATE_LIMIT_MAX per window). */
 const authRateLimiter = createRateLimiter({ name: 'auth', max: config.rateLimit.authMax });
@@ -110,4 +131,11 @@ const loginAccountRateLimiter = createRateLimiter({
 	skipSuccessfulRequests: true,
 });
 
-module.exports = { createRateLimiter, apiRateLimiter, authRateLimiter, loginAccountKey, loginAccountRateLimiter };
+module.exports = {
+	createRateLimiter,
+	apiRateLimiter,
+	merchantRateLimiter,
+	authRateLimiter,
+	loginAccountKey,
+	loginAccountRateLimiter,
+};

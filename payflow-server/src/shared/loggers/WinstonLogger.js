@@ -3,7 +3,7 @@ const fs = require('fs');
 const { createLogger, format, transports } = require('winston');
 const DailyRotateFile = require('winston-daily-rotate-file');
 
-const { maskSensitiveData } = require('../utils/maskSensitiveData.js');
+const { maskSensitiveData, maskString } = require('../utils/maskSensitiveData.js');
 
 /**
  * @typedef {import('./types').LogData} LogData
@@ -11,12 +11,16 @@ const { maskSensitiveData } = require('../utils/maskSensitiveData.js');
 
 // One line has to stay readable in a terminal and cheap to ship; longer payloads are cut.
 const MAX_RAW_MESSAGE_LENGTH = 8000;
+// A log file that cannot be written (disk full, permissions) is reported on stderr at most this often.
+const SINK_ERROR_REPORT_MS = 60 * 1000;
+// How long close() waits for the last lines to reach the files.
+const CLOSE_TIMEOUT_MS = 1000;
 
 // Structured slots are printed between brackets, so brackets and line breaks inside a value
 // would let a caller forge or split a line.
 const cleanSlot = (value) => {
 	if (value === undefined || value === null) return '';
-	return String(value)
+	return maskString(String(value))
 		.replace(/[[\]\r\n]/g, ' ')
 		.slice(0, 200);
 };
@@ -81,7 +85,7 @@ class WinstonLogger {
 			return `${slots.map((slot) => `[${cleanSlot(slot)}]`).join('')} : ${info.raw || ''}`;
 		});
 
-		const sinks = [
+		this.files = [
 			new DailyRotateFile({
 				filename: `${directory}/${fileName}_%DATE%.log`,
 				datePattern: 'YYYY_MM_DD',
@@ -95,7 +99,7 @@ class WinstonLogger {
 				level: 'error',
 			}),
 		];
-		if (toConsole) sinks.push(new transports.Console({ level }));
+		const sinks = toConsole ? [...this.files, new transports.Console({ level })] : this.files;
 
 		this.winstonLogger = createLogger({
 			level,
@@ -103,6 +107,21 @@ class WinstonLogger {
 			transports: sinks,
 			exitOnError: false,
 		});
+
+		// An 'error' event nobody listens to would stop the process. The rotating file reports write
+		// errors on its logStream only; everything else arrives at the logger.
+		this.lastSinkErrorAt = -Infinity;
+		const report = (error) => this.reportSinkError(error);
+		for (const file of this.files) file.logStream.on('error', report);
+		this.winstonLogger.on('error', report);
+	}
+
+	/** @private */
+	reportSinkError(error) {
+		const now = Date.now();
+		if (now - this.lastSinkErrorAt < SINK_ERROR_REPORT_MS) return;
+		this.lastSinkErrorAt = now;
+		process.stderr.write(`WinstonLogger: log file error: ${error?.message}\n`);
 	}
 
 	/** @private */
@@ -130,9 +149,18 @@ class WinstonLogger {
 		this.write('debug', data, rawMessage);
 	}
 
-	/** Flushes and closes the file handles (graceful shutdown). */
+	/**
+	 * Flushes and closes the file handles (graceful shutdown).
+	 * @returns {Promise<void>} resolves when the last lines are written, or after CLOSE_TIMEOUT_MS
+	 */
 	close() {
+		const flushed = Promise.all(this.files.map((file) => new Promise((resolve) => file.once('finish', resolve))));
 		this.winstonLogger.close();
+		let timer = null;
+		const deadline = new Promise((resolve) => {
+			timer = setTimeout(resolve, CLOSE_TIMEOUT_MS);
+		});
+		return Promise.race([flushed, deadline]).then(() => clearTimeout(timer));
 	}
 }
 

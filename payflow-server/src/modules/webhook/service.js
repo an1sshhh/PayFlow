@@ -911,7 +911,7 @@ async function receiveGatewayCallback(gatewayCode, rawBody, signatureHeader, ctx
 
 	let verified = false;
 	try {
-		verified = body !== '' && client.verifyCallback(body, signatureHeader) === true;
+		verified = body !== '' && client.verifyCallback(body, signatureHeader, meta ?? {}) === true;
 	} catch {
 		verified = false;
 	}

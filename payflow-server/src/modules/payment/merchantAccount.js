@@ -1,7 +1,9 @@
 const { callGateway } = require('./gatewayCall.js');
+const { buildGatewayResult } = require('./gateways/gatewayResult.js');
 const { resolveMerchantClient } = require('./gateways/merchantClients.js');
 const PaymentEvent = require('../../database/models/paymentEvent.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
+const { GatewayErrorCode, GatewayOperation, GatewayOutcome } = require('../../types/gatewayOutcome.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 
 /**
@@ -12,10 +14,17 @@ const { StepStatus } = require('../../types/stepStatus.js');
  * { credentialId, fingerprint }` (the entry's id and gateways/accountFingerprint.js). Follow-up
  * calls (capture, void, status reads, refunds, polls, sweeps) always use the merchant's CURRENT
  * credentials. When those belong to another account (another fingerprint: the merchant replaced
- * its key id), the call is still made - the acquirer will answer "not found" if it really is
- * another account - and the change is recorded once per payment and fingerprint as a payment
- * event ACQUIRER_ACCOUNT_CHANGED plus a warning log line.
+ * its key id), the call is still made and the change is recorded once per payment and fingerprint
+ * as a payment event ACQUIRER_ACCOUNT_CHANGED plus a warning log line. A "not found" from the
+ * other account says nothing about the payment: callForPayment() makes it undecided.
  */
+
+/** Payment operations whose "not found" under another account is undecided (refunds decide themselves). */
+const ACCOUNT_BOUND_OPERATIONS = new Set([
+	GatewayOperation.CAPTURE,
+	GatewayOperation.VOID,
+	GatewayOperation.FETCH_STATUS,
+]);
 
 /**
  * @param {object} account resolveMerchantClient().account
@@ -76,6 +85,13 @@ async function noteAccountChange(payment, gatewayCode, expected, current, ctx, r
 	}
 }
 
+/** @private the account the payment (or the attempt / refund of `options`) was made with */
+function expectedAccount(payment, options) {
+	if (options.expected !== undefined) return options.expected;
+	const gatewayCode = options.gatewayCode ?? payment.gatewayCode;
+	return gatewayCode === payment.gatewayCode ? (payment.acquirerAccount ?? null) : null;
+}
+
 /**
  * The merchant's current client for a follow-up call about `payment`, noting an account change.
  * @param {object} payment lean payment (merchantId, gatewayCode, acquirerAccount)
@@ -88,12 +104,7 @@ async function noteAccountChange(payment, gatewayCode, expected, current, ctx, r
  */
 async function resolveForPayment(payment, ctx, options = {}) {
 	const gatewayCode = options.gatewayCode ?? payment.gatewayCode;
-	const expected =
-		options.expected !== undefined
-			? options.expected
-			: gatewayCode === payment.gatewayCode
-				? (payment.acquirerAccount ?? null)
-				: null;
+	const expected = expectedAccount(payment, options);
 	const resolution = await resolveMerchantClient(gatewayCode, payment.merchantId);
 	if (resolution.ok && expected?.fingerprint && expected.fingerprint !== resolution.account.fingerprint) {
 		await noteAccountChange(payment, gatewayCode, expected, resolution.account, ctx, options.refundId);
@@ -101,10 +112,36 @@ async function resolveForPayment(payment, ctx, options = {}) {
 	return resolution;
 }
 
+/** @private the acquirer does not know the transaction, or a void succeeded only because of that */
+function restsOnNotFound(result) {
+	return result.error?.code === GatewayErrorCode.TRANSACTION_NOT_FOUND || result.raw?.orderUnknown === true;
+}
+
+/**
+ * @private FAILED GATEWAY_UNAVAILABLE without a gateway status, like missing credentials: no caller
+ * decides a payment on it.
+ */
+function undecidedOnOtherAccount(gatewayCode, operation, latencyMs) {
+	return buildGatewayResult({
+		outcome: GatewayOutcome.FAILED,
+		operation,
+		gatewayCode,
+		retryable: true,
+		error: {
+			code: GatewayErrorCode.GATEWAY_UNAVAILABLE,
+			message: `The merchant's ${gatewayCode} account changed since this payment was made and the current account does not know it`,
+		},
+		latencyMs,
+		raw: { accountChanged: true },
+	});
+}
+
 /**
  * callGateway() for a follow-up call about `payment`, with the merchant's current credentials
  * (resolveForPayment). Without usable credentials the answer is FAILED GATEWAY_UNAVAILABLE with
- * `raw.merchantCredentials` UNAVAILABLE - never a decision about the payment.
+ * `raw.merchantCredentials` UNAVAILABLE - never a decision about the payment. The same holds for a
+ * "not found" on a capture, void or status read when the account is not the recorded one
+ * (`raw.accountChanged`): the old account may still hold a charge.
  * @param {object} payment lean payment
  * @param {string} operation GatewayOperation
  * @param {import('../../shared/utils/context').RequestContext} ctx
@@ -120,7 +157,17 @@ async function callForPayment(payment, operation, ctx, invoke, options = {}) {
 	} catch {
 		resolved = undefined; // callGateway resolves (and reports a store problem) itself
 	}
-	return callGateway(gatewayCode, operation, ctx.requestId, invoke, { merchantId: payment.merchantId, resolved });
+	const result = await callGateway(gatewayCode, operation, ctx.requestId, invoke, {
+		merchantId: payment.merchantId,
+		paymentId: payment._id,
+		refundId: options.refundId,
+		resolved,
+	});
+	const recorded = expectedAccount(payment, options)?.fingerprint;
+	const accountChanged = Boolean(recorded) && recorded !== resolved?.account?.fingerprint;
+	return accountChanged && ACCOUNT_BOUND_OPERATIONS.has(operation) && restsOnNotFound(result)
+		? undecidedOnOtherAccount(gatewayCode, operation, result.latencyMs)
+		: result;
 }
 
 module.exports = { accountReference, resolveForPayment, callForPayment };

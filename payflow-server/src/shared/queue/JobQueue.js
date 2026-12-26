@@ -16,6 +16,11 @@ const DEFAULT_JOB_BACKOFF = Object.freeze({
 	jitter: 0.2,
 });
 
+// Lower-priority jobs (priority > 0) are claimed after the others, but a backlog must not shut them
+// out: every OVERDUE_CLAIM_EVERY-th claim takes one that has been due for OVERDUE_AFTER_MS first.
+const OVERDUE_AFTER_MS = 30 * 1000;
+const OVERDUE_CLAIM_EVERY = 4;
+
 /** Throw from a job handler to move the job straight to DEAD (no further attempts). */
 class UnrecoverableJobError extends Error {
 	constructor(message) {
@@ -76,6 +81,8 @@ function computeBackoffMs(backoff, attempt, random = Math.random) {
  *  - Lease + heartbeat: an ACTIVE job carries lockedBy / lockedUntil; the worker extends the
  *    lease while the handler runs. If the worker dies the lease expires and recoverStalled()
  *    re-queues the job (or kills it when its attempts are used up) -> at-least-once execution.
+ *  - Order: priority (lower first), then age. One claim in OVERDUE_CLAIM_EVERY is reserved for
+ *    overdue low-priority jobs, so they are delayed by a backlog but never starved.
  *  - Finishing a job is guarded by lockedBy, so a worker that lost its lease cannot overwrite the
  *    outcome recorded by the worker that took over.
  *  - Retries: exponential backoff with jitter (computeBackoffMs); DEAD after maxAttempts.
@@ -102,6 +109,7 @@ class MongoJobQueue {
 		this.wake = null;
 		this.lastRecoveryAt = 0;
 		this.active = new Map();
+		this.claimCount = 0;
 	}
 
 	/** @private native collection: claim / finish use pipelines and must bypass Mongoose casting */
@@ -144,7 +152,8 @@ class MongoJobQueue {
 	 * @param {{ type?: 'exponential'|'fixed', delayMs?: number, maxDelayMs?: number, jitter?: number }} [options.backoff]
 	 * @param {string} [options.dedupeKey] a second enqueue with the same key returns the existing
 	 *        job for as long as that job document exists (also after it completed)
-	 * @param {number} [options.priority] lower runs first (default 0)
+	 * @param {number} [options.priority] lower runs first (default 0); an overdue job with a higher
+	 *        number still gets a share of the claims
 	 * @param {import('mongoose').ClientSession} [options.session] enqueue inside the caller's
 	 *        transaction: the job becomes visible only if the transaction commits
 	 * @returns {Promise<{ jobId: string, deduplicated: boolean }>}
@@ -360,6 +369,16 @@ class MongoJobQueue {
 		const filter = { status: JobStatus.QUEUED, name: { $in: names } };
 		if (!options.ignoreRunAt) filter.runAt = { $lte: now };
 		if (options.excludeIds && options.excludeIds.length > 0) filter._id = { $nin: options.excludeIds };
+		if (!options.ignoreRunAt && ++this.claimCount % OVERDUE_CLAIM_EVERY === 0) {
+			const overdueSince = new Date(now.getTime() - OVERDUE_AFTER_MS);
+			const overdue = await this.take({ ...filter, priority: { $gt: 0 }, runAt: { $lte: overdueSince } }, now);
+			if (overdue) return overdue;
+		}
+		return this.take(filter, now);
+	}
+
+	/** @private the first job that matches, now ACTIVE and leased by this worker */
+	async take(filter, now) {
 		return this.collection.findOneAndUpdate(
 			filter,
 			{

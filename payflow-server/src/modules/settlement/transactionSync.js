@@ -1,12 +1,19 @@
+const gatewayTransactionDBO = require('../../database/dbo/gatewayTransactionDBO.js');
+const { findPaymentById } = require('../../database/dbo/paymentDBO.js');
+const { findRefundByGatewayRefundRef } = require('../../database/dbo/refundDBO.js');
+const { withTransaction } = require('../../database/index.js');
 const Gateway = require('../../database/models/gateway.js');
 const { logType } = require('../../shared/loggers/types.js');
+const { systemContext } = require('../../shared/utils/context.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
+const { formatMinor } = require('../../shared/utils/money.js');
 const { ok, fail } = require('../../shared/utils/serviceResult.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
 const { listUsableMerchants, resolveMerchantClient } = require('../payment/gateways/merchantClients.js');
+const stateMachine = require('../payment/stateMachine.js');
 
 /**
  * Transaction sync: refreshes gateway_transactions, the records settlements are generated from,
@@ -64,11 +71,13 @@ async function syncCodes(gatewayCodes, periodStart, periodEnd, requestId) {
 
 /** @private one client's syncTransactions as `{ status, payments?, refunds?, requests?, reason? }` */
 async function syncOne(client, gatewayCode, periodStart, periodEnd, requestId, merchantId) {
+	const startedAt = new Date();
 	try {
 		const summary = await client.syncTransactions(requestId, { from: periodStart, to: periodEnd });
 		if (summary === null || summary === undefined) {
 			return { status: 'SKIPPED', reason: 'the client does not support transaction sync' };
 		}
+		await reportExternalRefunds(gatewayCode, merchantId, startedAt, requestId);
 		return { status: 'SYNCED', ...summary };
 	} catch (error) {
 		const reason = String(error?.message ?? error).slice(0, 300);
@@ -80,6 +89,44 @@ async function syncOne(client, gatewayCode, periodStart, periodEnd, requestId, m
 			logType.warn
 		);
 		return { status: 'FAILED', reason };
+	}
+}
+
+/**
+ * @private Refunds made outside PayFlow (in the acquirer's own dashboard) are settled like any other,
+ * but the payment and the ledger do not know them. Each one is told once: a payment event and a
+ * warning. Nothing is booked from it.
+ */
+async function reportExternalRefunds(gatewayCode, merchantId, syncedSince, requestId) {
+	const rows = await gatewayTransactionDBO.listUnreportedExternalRefunds({ gatewayCode, merchantId, syncedSince });
+	for (const row of rows) {
+		const payment = await findPaymentById(row.paymentId, { merchantId: row.merchantId });
+		if (!payment || (await findRefundByGatewayRefundRef(gatewayCode, row.gatewayRefundRef))) continue;
+		const amount = formatMinor(row.amount, row.currency);
+		const data = { gatewayRefundRef: row.gatewayRefundRef, amount: row.amount, currency: row.currency };
+		const reported = await withTransaction(async (session) => {
+			if (!(await gatewayTransactionDBO.markExternalRefundReported(row._id, { session }))) return false;
+			await stateMachine.recordEvent(
+				payment,
+				{
+					type: StepStatus.EXTERNAL_REFUND_DETECTED,
+					gatewayCode,
+					message: `Refund of ${amount} was made at ${gatewayCode} outside PayFlow; the payment's refundable amount does not include it`,
+					data,
+				},
+				systemContext(requestId, 'transaction-sync'),
+				{ session }
+			);
+			return true;
+		});
+		if (!reported) continue;
+		extraLogger(
+			requestId,
+			{ merchantId: payment.merchantId, paymentId: payment._id, gatewayCode },
+			{ message: 'a refund was made at the acquirer outside PayFlow', ...data },
+			StepStatus.EXTERNAL_REFUND_DETECTED,
+			logType.warn
+		);
 	}
 }
 

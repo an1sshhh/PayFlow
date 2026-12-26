@@ -287,6 +287,26 @@ describe('inbound gateway callbacks (/webhooks/gateways/:gatewayCode)', () => {
 		expect(await InboundGatewayEvent.countDocuments({})).toBe(0);
 	});
 
+	it('hands the headers a client declared, and no others, to verifyCallback and parseCallback', async () => {
+		const { sim_bravo: client } = installFakeGateways();
+		jest.spyOn(client, 'callbackHeaders', 'get').mockReturnValue({
+			signature: GATEWAY_SIGNATURE_HEADER,
+			extra: ['X-Acquirer-Timestamp', 'X-Not-Sent'],
+		});
+		const verify = jest.spyOn(client, 'verifyCallback');
+		const parse = jest.spyOn(client, 'parseCallback');
+		const { rawBody, signature } = capturedEvent();
+		const res = await api()
+			.post(CALLBACK('sim_bravo'))
+			.set({ 'Content-Type': 'application/json', [GATEWAY_SIGNATURE_HEADER]: signature })
+			.set({ 'X-Acquirer-Timestamp': '1700000000', 'X-Undeclared': 'x' })
+			.send(rawBody);
+		expect(res.status).toBe(200);
+		const meta = expect.objectContaining({ headers: { 'x-acquirer-timestamp': '1700000000', 'x-not-sent': null } });
+		expect(verify).toHaveBeenCalledWith(rawBody, signature, meta);
+		expect(parse).toHaveBeenCalledWith(rawBody, meta);
+	});
+
 	it('is callable in-process by the simulator job (receiveGatewayCallback without HTTP)', async () => {
 		const { rawBody, signature } = capturedEvent({ eventId: 'evt_gw_inprocess_01' });
 		const first = await webhookService.receiveGatewayCallback('sim_bravo', rawBody, signature);

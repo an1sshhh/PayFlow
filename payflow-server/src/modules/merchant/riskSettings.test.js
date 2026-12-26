@@ -199,7 +199,10 @@ describe('merchant risk settings (/core/merchants/:merchantId/monitoring-rules, 
 		const activity = await ActivityLog.findOne({ action: ActivityActions.MERCHANT_MONITORING_RULES_UPDATED }).lean();
 		expect(activity).toMatchObject({ resourceType: 'MerchantRiskSettings', merchantId: team.merchant._id });
 		expect(activity.changes.before).toEqual(EMPTY_RULES);
-		expect(activity.changes.after.blockedDomains).toEqual(['spam-mail.com', 'temp.example.org']);
+		// The audit trail names the entries: a masked one could look the same before and after.
+		for (const list of ['blockedEmails', 'blockedPhones', 'blockedVpas', 'blockedDomains']) {
+			expect(activity.changes.after[list]).toEqual(expected[list]);
+		}
 
 		// The whole object is replaced: omitted lists become empty; the limits are untouched.
 		await asUser(admin)

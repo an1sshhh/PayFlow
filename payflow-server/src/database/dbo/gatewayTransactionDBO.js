@@ -63,6 +63,7 @@ const LIVE_STATUSES = [GatewayTxnStatus.AUTHORIZED, GatewayTxnStatus.CAPTURED];
  * @property {string|null} gatewayPaymentRef the refunded charge
  * @property {string|null} [paymentId]
  * @property {string|null} [refundId]
+ * @property {boolean} [reversal]         a charge PayFlow reversed, not one of its refunds
  * @property {string|null} [merchantId]
  * @property {string} currency
  * @property {number} amount
@@ -272,6 +273,7 @@ async function recordRefund(record) {
 	const set = { source: record.source, lastSyncedAt: now, gatewayRefundRef: record.gatewayRefundRef };
 	if (record.gatewayPaymentRef) set.gatewayPaymentRef = record.gatewayPaymentRef;
 	if (existing && record.refundId && !existing.refundId) set.refundId = record.refundId;
+	if (record.reversal) set.reversal = true;
 	if (record.demo) set.demo = true;
 	if (advances && existing?.status !== record.status) {
 		set.status = record.status;
@@ -299,6 +301,37 @@ async function recordRefund(record) {
 	return inserted ?? findRefundRow(record.gatewayCode, record);
 }
 
+/**
+ * Processed refunds the acquirer reported since `syncedSince` that no PayFlow refund or reversal
+ * stands behind and that were not reported yet.
+ * @param {{ gatewayCode: string, merchantId?: string|null, syncedSince: Date }} input
+ * @returns {Promise<object[]>} lean REFUND rows
+ */
+async function listUnreportedExternalRefunds({ gatewayCode, merchantId, syncedSince }) {
+	return GatewayTransaction.find({
+		gatewayCode,
+		kind: GatewayTxnKind.REFUND,
+		lastSyncedAt: { $gte: syncedSince },
+		...(merchantId ? { merchantId } : {}),
+		status: GatewayTxnStatus.PROCESSED,
+		refundId: null,
+		reversal: { $ne: true },
+		externalReportedAt: null,
+	})
+		.lean()
+		.exec();
+}
+
+/** @returns {Promise<boolean>} false when somebody else already reported this refund */
+async function markExternalRefundReported(rowId, options = {}) {
+	const result = await GatewayTransaction.updateOne(
+		{ _id: rowId, externalReportedAt: null },
+		{ $set: { externalReportedAt: new Date() } },
+		{ session: options.session ?? null }
+	).exec();
+	return result.modifiedCount === 1;
+}
+
 module.exports = {
 	PAYMENT_STATUS_RANK,
 	findOrderRow,
@@ -309,4 +342,6 @@ module.exports = {
 	recordOrder,
 	recordPayment,
 	recordRefund,
+	listUnreportedExternalRefunds,
+	markExternalRefundReported,
 };

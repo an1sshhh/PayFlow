@@ -5,6 +5,8 @@
  *
  *   npm run seed                         # identities, configuration and 14 days of history
  *   npm run seed -- --reset              # first DROPS the database named in MONGODB_URI
+ *                                        # (refused unless it is "payflow" on this machine)
+ *   npm run seed -- --reset --confirm-reset <database>   # drops another or a remote database: name it
  *   npm run seed -- --payments 500       # size of the history (default 320, plus an outage burst)
  *   npm run seed -- --no-history         # identities and configuration only
  *

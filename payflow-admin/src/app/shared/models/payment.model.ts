@@ -309,6 +309,8 @@ export interface Refund {
   reason: string | null;
   metadata: Metadata;
   failure: RefundFailure | null;
+  /** The merchant's own reference, unique per merchant; absent on older refunds. */
+  merchantRefundId?: string | null;
   idempotencyKey: string | null;
   createdBy: ActorRef;
   processedAt: string | null;
@@ -366,6 +368,8 @@ export interface CreateRefundRequest {
   /** Minor units; omitted = everything that is still refundable. */
   amount?: number;
   reason?: string;
+  /** The merchant's own reference (max 80 characters, unique per merchant). */
+  merchantRefundId?: string;
   metadata?: Metadata;
 }
 

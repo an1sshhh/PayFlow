@@ -5,8 +5,11 @@ tags:
       PayFlow's hosted payment page for acquirers whose card / UPI entry happens in the customer's
       browser (Razorpay Checkout). A PENDING Razorpay payment carries
       `nextAction.url` = `<PUBLIC_BASE_URL>/checkout/<paymentId>?token=<short-lived signed token>`.
-      The pages answer HTML; errors are HTML pages with the matching status. The page's
-      Content-Security-Policy allows Razorpay's checkout domains only.
+      The pages answer HTML; every error is an HTML page with the matching status. The pay page's
+      Content-Security-Policy allows only the hosts the payment's acquirer declares. An acquirer with
+      its own payment page is redirected to directly and sends the customer back to `/return`.
+      The redirect to the merchant's `returnUrl` is a hint: confirm the payment with
+      `GET /api/v1/payments/{paymentId}`.
 paths:
   /checkout/{paymentId}:
     get:
@@ -15,7 +18,8 @@ paths:
       description: |
         PENDING payment: loads Razorpay Checkout for the payment's order (public key id, order id,
         amount, merchant name). Any other status: the result page. 404 for an unknown payment, 401
-        for a missing / wrong / expired token, 503 when Razorpay is not configured.
+        for a missing / wrong / expired token, 403 while the merchant is not active (nothing can be
+        paid; completing, returning and cancelling still work), 503 when Razorpay is not configured.
 
         Method restriction (docs/CONTRACT.md 8.8): Checkout shows only the methods allowed for the
         payment = the merchant's payment methods x the gateway's services (enabled; selected and
@@ -29,6 +33,7 @@ paths:
       responses:
         '200': { description: The page, content: { text/html: { schema: { type: string } } } }
         '401': { description: Invalid or expired link, content: { text/html: { schema: { type: string } } } }
+        '403': { description: The merchant is not active, content: { text/html: { schema: { type: string } } } }
         '404': { description: Unknown payment, content: { text/html: { schema: { type: string } } } }
         '503': { description: Razorpay is not configured, content: { text/html: { schema: { type: string } } } }
   /checkout/{paymentId}/result:
@@ -54,8 +59,8 @@ paths:
         a mismatch with the declared / allowed methods is recorded, the outcome is kept) (and
         captures it - POST /payments/:id/capture - when the payment's
         captureMode is auto). Idempotent: a replay, or a webhook that already did it, changes
-        nothing. Then 303 to the merchant's returnUrl (`?payflow_payment_id=...&status=...`) or to the
-        result page. `status=failed` (Checkout reported a failure): Razorpay is asked and the payment
+        nothing. Then 303 to the merchant's returnUrl (`?payflow_payment_id=...&payflow_order_id=...&status=...`) or to
+        the result page. `status=failed` (Checkout reported a failure): Razorpay is asked and the payment
         fails. 400 for a bad signature or a mismatch (nothing changes), 401 for a bad token.
       parameters:
         - { name: paymentId, in: path, required: true, schema: { type: string } }
@@ -81,6 +86,34 @@ paths:
           { description: Signature invalid or payment mismatch, content: { text/html: { schema: { type: string } } } }
         '401': { description: Invalid or expired link, content: { text/html: { schema: { type: string } } } }
         '404': { description: Unknown payment, content: { text/html: { schema: { type: string } } } }
+  /checkout/{paymentId}/return:
+    get:
+      tags: [Hosted checkout]
+      summary: The customer comes back from the acquirer's own page
+      description: |
+        For acquirers that take the payment on their own page. Only the token (made for this route,
+        valid 3 days) is read; a status in the query or the body is ignored. PayFlow asks the
+        acquirer with the merchant's keys and applies its answer. Repeating it changes nothing.
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses: &returnResponses
+        '303': { description: Redirect to the merchant's returnUrl or the result page }
+        '202':
+          {
+            description: No final answer yet; the poll job finishes the payment,
+            content: { text/html: { schema: { type: string } } },
+          }
+        '401': { description: Invalid or expired link, content: { text/html: { schema: { type: string } } } }
+        '404': { description: Unknown payment, content: { text/html: { schema: { type: string } } } }
+    post:
+      tags: [Hosted checkout]
+      summary: The same, for acquirers that send the customer back with a form post
+      description: Like GET; the body is ignored.
+      parameters:
+        - { name: paymentId, in: path, required: true, schema: { type: string } }
+        - { name: token, in: query, required: true, schema: { type: string } }
+      responses: *returnResponses
   /checkout/{paymentId}/cancel:
     post:
       tags: [Hosted checkout]

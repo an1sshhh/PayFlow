@@ -1,5 +1,6 @@
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
+	asMerchant,
 	asMerchantStored,
 	asUser,
 	clearTestDb,
@@ -12,7 +13,9 @@ const {
 	restoreGateways,
 	useTestDb,
 } = require('../../../tests/helpers');
+const Database = require('../../database/index.js');
 const ActivityLog = require('../../database/models/activityLog.js');
+const IdempotencyKey = require('../../database/models/idempotencyKey.js');
 const Job = require('../../database/models/job.js');
 const MerchantSettings = require('../../database/models/merchantSettings.js');
 const Payment = require('../../database/models/payment.js');
@@ -152,6 +155,48 @@ describe('refunds', () => {
 			expect(first.body.data.idempotencyKey).toBe('refund-key-1');
 			expect(await Refund.countDocuments()).toBe(1);
 			expect(gateways.sim_bravo.calls.refund).toHaveLength(1);
+		});
+
+		it('an Idempotency-Key used again for another refund is refused once the stored answer has expired', async () => {
+			const payment = await createPayment(team.merchant._id);
+			const first = await refundOf(payment, { amount: 50000 }, 'refund-key-2');
+			await IdempotencyKey.deleteMany({}); // expired
+			const replay = await refundOf(payment, { amount: 50000 }, 'refund-key-2');
+			expect(replay.body.data.id).toBe(first.body.data.id);
+			expect(replay.body.data).not.toHaveProperty('requestHash');
+
+			await IdempotencyKey.deleteMany({});
+			const other = await refundOf(payment, { amount: 60000 }, 'refund-key-2');
+			expect(other.status).toBe(422);
+			expect(other.body.error).toMatchObject({
+				code: 'IDEMPOTENCY_KEY_REUSED',
+				details: { refundId: first.body.data.id },
+			});
+
+			// A refund of an earlier version has no hash: it is answered as before.
+			await Refund.collection.updateMany({}, { $unset: { requestHash: '' } });
+			await IdempotencyKey.deleteMany({});
+			expect((await refundOf(payment, { amount: 60000 }, 'refund-key-2')).body.data.id).toBe(first.body.data.id);
+			expect(await Refund.countDocuments()).toBe(1);
+		});
+
+		it('the unique index on (paymentId, idempotencyKey) builds over duplicates of an earlier version', async () => {
+			const payment = await createPayment(team.merchant._id);
+			const refund = (await refundOf(payment, { amount: 1000 }, 'refund-key-3')).body.data;
+			const { requestHash: _none, ...legacy } = await Refund.collection.findOne({ _id: refund.id });
+			const duplicate = { ...legacy, _id: 'ref_legacy2' };
+			await expect(Refund.collection.insertOne({ ...duplicate, requestHash: 'another request' })).rejects.toMatchObject(
+				{ code: 11000 }
+			);
+
+			await Refund.collection.dropIndexes();
+			await Refund.collection.updateOne({ _id: refund.id }, { $unset: { requestHash: '' } });
+			await Refund.collection.insertOne(duplicate);
+			await Database.ensureIndexes();
+			const { key } = (await Refund.collection.indexes()).find(
+				(index) => index.name === 'paymentId_1_idempotencyKey_1'
+			);
+			expect(key).toEqual({ paymentId: 1, idempotencyKey: 1 });
 		});
 
 		it('refuses to refund a payment that was not captured', async () => {
@@ -350,6 +395,159 @@ describe('refunds', () => {
 				expect(invalid.status).toBe(400);
 				expect(invalid.body.error.code).toBe('VALIDATION_ERROR');
 			}
+		});
+	});
+
+	describe('merchantRefundId', () => {
+		const wire = () => asMerchant(team.merchant._id, team.apiKeySecret);
+
+		it('is stored, echoed as mrt_refund_id and found with an exact filter', async () => {
+			const payment = await createPayment(team.merchant._id);
+			const refund = await wire()
+				.post(`/api/v1/payments/${payment._id}/refunds`)
+				.send({ amount: 1000, merchantRefundId: ' RMA-2026/001 ' });
+			expect(refund.status).toBe(200);
+			expect(refund.body.txn_detail.mrt_refund_id).toBe('RMA-2026/001');
+			await refundOf(payment, { amount: 1000, merchantRefundId: 'RMA-2026/0011' });
+			const [first] = (await wire().get(`/api/v1/payments/${payment._id}`)).body.refund_items;
+			expect(first).toMatchObject({ _id: refund.body.id, mrt_refund_id: 'RMA-2026/001' });
+			expect(mocks.dispatch.mock.calls[0][0].data.refund.merchantRefundId).toBe('RMA-2026/001');
+
+			const found = await api().get('/api/v1/refunds').query({ merchantRefundId: 'RMA-2026/001' });
+			expect(found.body.data.map((item) => item.id)).toEqual([refund.body.id]);
+			expect((await api().get('/api/v1/refunds').query({ merchantRefundId: 'RMA' })).body.data).toEqual([]);
+		});
+
+		it('refuses unsafe characters and more than 80 characters; empty means none', async () => {
+			const payment = await createPayment(team.merchant._id);
+			for (const merchantRefundId of ['a b', '<script>', 'x$y', 'x'.repeat(81), 5]) {
+				const res = await refundOf(payment, { amount: 100, merchantRefundId });
+				expect(res.status).toBe(400);
+				expect(res.body.error.code).toBe('VALIDATION_ERROR');
+			}
+			for (const merchantRefundId of ['', null]) {
+				const res = await refundOf(payment, { amount: 100, merchantRefundId });
+				expect(res.body.data.merchantRefundId).toBeNull();
+			}
+		});
+
+		it('a duplicate is 409 with the existing refund, also after a full refund; a replay is not', async () => {
+			const payment = await createPayment(team.merchant._id);
+			const body = { merchantRefundId: 'RMA-1' };
+			const first = await refundOf(payment, body, 'rma-key');
+			await IdempotencyKey.deleteMany({});
+			expect((await refundOf(payment, body, 'rma-key')).body.data.id).toBe(first.body.data.id);
+
+			const again = await refundOf(payment, body);
+			expect(again.status).toBe(409);
+			expect(again.body.error).toMatchObject({
+				code: 'DUPLICATE_MERCHANT_REFUND_ID',
+				details: { refundId: first.body.data.id, paymentId: payment._id, merchantRefundId: 'RMA-1' },
+			});
+
+			const other = await createMerchantWithTeam();
+			const foreign = await createPayment(other.merchant._id);
+			const elsewhere = await asMerchantStored(other.merchant._id, other.apiKeySecret)
+				.post(`/api/v1/payments/${foreign._id}/refunds`)
+				.send(body);
+			expect(elsewhere.status).toBe(200);
+		});
+
+		it('N concurrent refunds with one merchantRefundId create one refund, on one payment or on several', async () => {
+			const one = await createPayment(team.merchant._id);
+			const several = await Promise.all(Array.from({ length: 5 }, () => createPayment(team.merchant._id)));
+			for (const [merchantRefundId, targets] of [
+				['RMA-SAME', Array(6).fill(one)],
+				['RMA-MANY', several],
+			]) {
+				const responses = await Promise.all(
+					targets.map((payment) => refundOf(payment, { amount: 10000, merchantRefundId }))
+				);
+				const accepted = responses.filter((res) => res.status === 200);
+				expect(accepted).toHaveLength(1);
+				for (const res of responses.filter((item) => item !== accepted[0])) {
+					expect(res.status).toBe(409);
+					expect(['DUPLICATE_MERCHANT_REFUND_ID', 'RESOURCE_LOCKED']).toContain(res.body.error.code);
+				}
+				expect(await Refund.countDocuments({ merchantRefundId })).toBe(1);
+			}
+			// The losers reserved nothing, sent nothing and left no poll job.
+			expect(gateways.sim_bravo.calls.refund).toHaveLength(2);
+			expect(await Job.countDocuments({ name: 'refund.poll_status' })).toBe(2);
+			const payments = await Payment.find({ merchantId: team.merchant._id }).lean();
+			expect(payments.reduce((sum, payment) => sum + payment.amountRefunded, 0)).toBe(20000);
+			expect(payments.every((payment) => payment.amountRefundPending === 0)).toBe(true);
+		});
+	});
+
+	describe('what a poll may decide', () => {
+		const NOT_FOUND = { outcome: 'FAILED', error: { code: 'TRANSACTION_NOT_FOUND', message: 'unknown' } };
+		const poll = () => queue.runUntilIdle({ ignoreRunAt: true, names: ['refund.poll_status'] });
+		const expectPending = async (payment, refundId) => {
+			expect(await Refund.findById(refundId).lean()).toMatchObject({ status: 'PENDING', failure: null });
+			expect(await Payment.findById(payment._id).lean()).toMatchObject({ amountRefundPending: 100000 });
+		};
+		async function pending(answer) {
+			const payment = await createPayment(team.merchant._id);
+			gateways.sim_bravo.script('refund', answer);
+			const { id } = (await refundOf(payment, { amount: 100000 })).body.data;
+			await Job.updateOne({ name: 'refund.poll_status' }, { $set: { maxAttempts: 1 } });
+			return { payment, id };
+		}
+
+		it('a refund the gateway gave an id is never sent again nor failed when it is not found', async () => {
+			const { payment, id } = await pending({ outcome: 'PENDING', gatewayRefundRef: 'fake_rf_known' });
+			gateways.sim_bravo.script('fetchRefundStatus', NOT_FOUND);
+			await poll();
+			expect(gateways.sim_bravo.calls.refund).toHaveLength(1);
+			await expectPending(payment, id);
+		});
+
+		it('a repeated refund whose payment is not found stays PENDING', async () => {
+			const { payment, id } = await pending({ outcome: 'TIMEOUT' });
+			gateways.sim_bravo.script('fetchRefundStatus', NOT_FOUND);
+			gateways.sim_bravo.script('refund', { ...NOT_FOUND, retryable: false });
+			await poll();
+			expect(gateways.sim_bravo.calls.refund).toHaveLength(2);
+			await expectPending(payment, id);
+		});
+
+		it('a refusal decides a repeated refund only on the account it was sent with', async () => {
+			const refusal = { outcome: 'FAILED', retryable: false, error: { code: 'INVALID_STATE', message: 'no' } };
+			const { payment, id } = await pending({ outcome: 'TIMEOUT' });
+			const { acquirerAccount } = await Refund.findById(id).lean();
+			await Refund.updateOne({ _id: id }, { $set: { 'acquirerAccount.fingerprint': 'fp_another' } });
+			gateways.sim_bravo.script('fetchRefundStatus', NOT_FOUND);
+			gateways.sim_bravo.script('refund', refusal);
+			await poll();
+			await expectPending(payment, id);
+
+			await Refund.updateOne({ _id: id }, { $set: { acquirerAccount } });
+			gateways.sim_bravo.script('fetchRefundStatus', NOT_FOUND);
+			gateways.sim_bravo.script('refund', refusal);
+			await require('./service.js').pollRefundStatus(id, { requestId: 'req_test' });
+			expect(await Refund.findById(id).lean()).toMatchObject({ status: 'FAILED', failure: { code: 'INVALID_STATE' } });
+			expect(await Payment.findById(payment._id).lean()).toMatchObject({ amountRefundPending: 0 });
+		});
+
+		it("keeps the gateway's refund id a poll first learns, and the one of a failed refund", async () => {
+			const { payment, id } = await pending({ outcome: 'TIMEOUT' });
+			const { pollRefundStatus } = require('./service.js');
+			const answer = { gatewayRefundRef: 'fake_rf_late' };
+			gateways.sim_bravo.script('fetchRefundStatus', { ...answer, outcome: 'PENDING', gatewayStatus: 'PENDING' });
+			await pollRefundStatus(id, { requestId: 'req_test' });
+			await expectPending(payment, id);
+			expect((await Refund.findById(id).lean()).gatewayRefundRef).toBe('fake_rf_late');
+			expect(webhookTypes()).toEqual(['refund.pending']);
+
+			gateways.sim_bravo.script('refund', {
+				outcome: 'FAILED',
+				gatewayStatus: 'FAILED',
+				gatewayRefundRef: 'fake_rf_failed',
+				error: { code: 'GATEWAY_ERROR', message: 'no' },
+			});
+			const failed = await refundOf(payment, { amount: 1000 });
+			expect(failed.body.data).toMatchObject({ status: 'FAILED', gatewayRefundRef: 'fake_rf_failed' });
 		});
 	});
 

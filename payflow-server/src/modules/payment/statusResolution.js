@@ -56,6 +56,17 @@ const AnswerSite = Object.freeze({
 
 const RecordKind = Object.freeze({ PAYMENT: 'payment', REFUND: 'refund' });
 
+/**
+ * Set with a transition PayFlow decides itself (expiry, cancel, manual close): the acquirer's last
+ * answer describes the state the payment leaves, not the new one. It stays on the timeline.
+ */
+const NO_ACQUIRER_STATUS = Object.freeze({
+	acquirerCode: null,
+	statusCode: null,
+	statusMessage: null,
+	supplierMessage: null,
+});
+
 /* ------------------------------------------------------------------ meaning */
 
 /**
@@ -94,7 +105,10 @@ function paymentAdapterStatus(site, result, options = {}) {
 /**
  * The statuses a mapped answer can select at a payment site from the current status: each one is
  * an outcome path the flow already has. (CAPTURE / VOID: the current status = "the call failed,
- * the payment stays".)
+ * the payment stays".) A status read that found a capture never selects CANCELLED: money moved.
+ * @param {string} site AnswerSite
+ * @param {string} current the payment's status
+ * @param {{ capture?: boolean, adapterStatus?: string|null }} [options]
  * @returns {string[]}
  */
 function paymentPaths(site, current, options = {}) {
@@ -112,7 +126,10 @@ function paymentPaths(site, current, options = {}) {
 		case AnswerSite.STATUS:
 			if (current === PaymentStatus.PENDING)
 				return [PaymentStatus.PENDING, PaymentStatus.AUTHORIZED, PaymentStatus.CAPTURED, PaymentStatus.FAILED];
-			if (current === PaymentStatus.AUTHORIZED) return [PaymentStatus.AUTHORIZED, PaymentStatus.CANCELLED];
+			if (current === PaymentStatus.AUTHORIZED)
+				return options.adapterStatus === PaymentStatus.CAPTURED
+					? [PaymentStatus.AUTHORIZED, PaymentStatus.CAPTURED]
+					: [PaymentStatus.AUTHORIZED, PaymentStatus.CAPTURED, PaymentStatus.CANCELLED];
 			return [];
 		case AnswerSite.CALLBACK:
 			if (current === PaymentStatus.PENDING)
@@ -430,7 +447,7 @@ async function resolvePaymentResult(payment, result, ctx, site, options = {}) {
 		acquirerCode: result.acquirerCode ?? null,
 		acquirerMessage: result.acquirerMessage ?? null,
 		adapterStatus,
-		paths: paymentPaths(site, payment.status, options),
+		paths: paymentPaths(site, payment.status, { ...options, adapterStatus }),
 		site,
 		attemptId: options.attemptId ?? null,
 		ctx,
@@ -565,6 +582,7 @@ async function resolveRefundEvent(refund, event, ctx) {
 
 Object.assign(module.exports, {
 	AnswerSite,
+	NO_ACQUIRER_STATUS,
 	resolvePaymentResult,
 	resolvePaymentEvent,
 	resolveRefundResult,

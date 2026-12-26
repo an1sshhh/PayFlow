@@ -1,5 +1,4 @@
 const { TokenScope, verifyCheckoutToken, createCheckoutToken } = require('./token.js');
-const config = require('../../config.js');
 const ApiError = require('../../core/ApiError.js');
 const { findMerchantById } = require('../../database/dbo/merchantDBO.js');
 const paymentDBO = require('../../database/dbo/paymentDBO.js');
@@ -7,32 +6,33 @@ const { logType } = require('../../shared/loggers/types.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
 const { formatMinor } = require('../../shared/utils/money.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
-const { GatewayCode } = require('../../types/gatewayOutcome.js');
-const { CaptureMode } = require('../../types/paymentMethods.js');
 const { PaymentStatus } = require('../../types/paymentStatus.js');
-const { ActorType } = require('../../types/roles.js');
+const { ActorType, MerchantStatus } = require('../../types/roles.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 const { GatewayCallbackTypes } = require('../../types/webhookTypes.js');
 const checkoutMethods = require('../payment/checkoutMethods.js');
+const { needsAutoCapture } = require('../payment/gatewayEvents.js');
 const { GatewayFactory } = require('../payment/gateways/GatewayFactory.js');
-const { paymentTxnStatus } = require('../payment/gateways/razorpay/mapper.js');
-const { paidMethodFromPayment } = require('../payment/gateways/razorpay/methods.js');
 const { resolveForPayment } = require('../payment/merchantAccount.js');
 const paymentService = require('../payment/service.js');
 
 /**
- * PayFlow's hosted checkout page (docs/CONTRACT.md 13.18). Razorpay card / UPI entry happens in
- * Razorpay Checkout, in the customer's browser, so a PENDING Razorpay payment carries
- * `nextAction: { type: 'redirect', url: <publicBaseUrl>/checkout/<paymentId>?token=... }`.
+ * The pages a customer's browser sees (docs/CONTRACT.md 13.18). Nothing here knows an acquirer: what
+ * is specific to one comes from its client (IGatewayClient checkoutView, hostedCheckoutPage,
+ * verifyCheckoutCompletion) and its partial in views/checkout/acquirers/.
  *
- *   GET  /checkout/:paymentId            the page: loads Razorpay Checkout for the payment's order
- *   POST /checkout/:paymentId/complete   what Checkout reports back. PayFlow believes nothing the
- *                                        browser says: it checks the Razorpay signature (constant
- *                                        time), re-reads the payment from Razorpay (order, amount,
- *                                        currency must match) and only then drives the state
- *                                        machine (AUTHORIZED, then CAPTURED for captureMode auto)
+ *   GET  /checkout/:paymentId            the hosted page of an acquirer whose payment form runs in
+ *                                        PayFlow's page (nextAction hosted_checkout)
+ *   POST /checkout/:paymentId/complete   what that form reports back. PayFlow believes nothing the
+ *                                        browser says: the client proves it (signature, read-back),
+ *                                        amount and currency are compared with the payment again and
+ *                                        only then the state machine moves (AUTHORIZED, then
+ *                                        CAPTURED for captureMode auto)
  *   POST /checkout/:paymentId/cancel     the customer gives up: PENDING -> CANCELLED (after asking
- *                                        Razorpay whether a payment went through meanwhile)
+ *                                        the acquirer whether a payment went through meanwhile)
+ *   GET, POST /checkout/:paymentId/return   where an acquirer with its own page sends the customer
+ *                                        back. Only a reason to ask the acquirer: nothing in the
+ *                                        request but the token is read
  *   GET  /checkout/:paymentId/result     where the customer lands when the merchant gave no returnUrl
  *
  * The status poll also confirms payments when the browser closes before completion.
@@ -40,12 +40,8 @@ const paymentService = require('../payment/service.js');
  * renders it. Customer-facing pages never show internal error details.
  */
 
-const RAZORPAY_CHECKOUT_HOSTS = Object.freeze([
-	'https://checkout.razorpay.com',
-	'https://api.razorpay.com',
-	'https://cdn.razorpay.com',
-	'https://lumberjack.razorpay.com',
-]);
+/** Shown when the merchant's own name is not known. */
+const PLATFORM_NAME = 'PayFlow';
 
 /** Customer-facing wording of each payment status. */
 const RESULT_TEXT = Object.freeze({
@@ -64,9 +60,9 @@ function checkoutContext(ctx) {
 	return { ...ctx, actor: { type: ActorType.SYSTEM, id: 'checkout' }, merchantId: null, source: 'api' };
 }
 
-/** @private an error page */
-function errorPage(status, code, title, message) {
-	return { status, view: 'checkout/error', locals: { title, message, code } };
+/** @private an error page; returnUrl: only for a link that proved to be authentic */
+function errorPage(status, code, title, message, returnUrl = null) {
+	return { status, view: 'checkout/error', locals: { title, message, code, returnUrl } };
 }
 
 const notFoundPage = () =>
@@ -78,42 +74,66 @@ const notFoundPage = () =>
 	);
 
 /**
- * Content-Security-Policy of the checkout pages: own resources by nonce, Razorpay's checkout
- * domains only, and the merchant's return origin as a form target (the completion redirects there).
+ * Content-Security-Policy of the checkout pages: own resources by nonce, on the pay page the hosts
+ * its acquirer declares, and the merchant's return origin as a form target (the completion
+ * redirects there).
  * @param {string} nonce
- * @param {string|null} returnUrl
+ * @param {{ returnUrl?: string|null, hosts?: import('../payment/gateways/IGatewayClient').CheckoutPage['csp'] }} [options]
  */
-function contentSecurityPolicy(nonce, returnUrl = null) {
+function contentSecurityPolicy(nonce, { returnUrl = null, hosts = {} } = {}) {
 	let returnOrigin = '';
 	try {
 		returnOrigin = returnUrl ? new URL(returnUrl).origin : '';
 	} catch {
 		returnOrigin = '';
 	}
-	const razorpay = RAZORPAY_CHECKOUT_HOSTS.join(' ');
+	const directive = (name, own, extra = []) => [name, ...own, ...extra].join(' ');
 	return [
 		"default-src 'none'",
-		`script-src 'nonce-${nonce}' https://checkout.razorpay.com`,
-		"style-src 'self' 'unsafe-inline' https://checkout.razorpay.com",
-		`img-src 'self' data: ${razorpay}`,
-		"font-src 'self' data: https://checkout.razorpay.com https://cdn.razorpay.com",
-		'frame-src https://api.razorpay.com https://checkout.razorpay.com',
-		`connect-src 'self' ${razorpay}`,
-		`form-action 'self'${returnOrigin ? ` ${returnOrigin}` : ''}`,
+		directive('script-src', [`'nonce-${nonce}'`], hosts.script),
+		directive('style-src', ["'self'", "'unsafe-inline'"], hosts.style),
+		directive('img-src', ["'self'", 'data:'], hosts.img),
+		directive('font-src', ["'self'", 'data:'], hosts.font),
+		directive('frame-src', hosts.frame?.length ? hosts.frame : ["'none'"]),
+		directive('connect-src', ["'self'"], hosts.connect),
+		directive('form-action', ["'self'", ...(returnOrigin ? [returnOrigin] : [])], hosts.form),
 		"base-uri 'none'",
 		"frame-ancestors 'none'",
 	].join('; ');
 }
 
-/** @private the 401 page of a link that is not (or no longer) valid */
-function invalidLinkPage(expired) {
+/**
+ * The merchant's returnUrl with what the customer's browser tells it. A HINT only: the customer can
+ * edit it, so the merchant confirms the payment through the status API.
+ * @returns {string|null} null when the payment has no returnUrl
+ */
+function merchantReturnUrl(payment) {
+	if (!payment.returnUrl) return null;
+	const url = new URL(payment.returnUrl);
+	url.searchParams.set('payflow_payment_id', payment._id);
+	if (payment.orderId) url.searchParams.set('payflow_order_id', payment.orderId);
+	url.searchParams.set('status', payment.status);
+	return url.toString();
+}
+
+/** @private the 401 page of a link that is not PayFlow's: nothing about the payment is shown */
+function invalidLinkPage() {
 	return errorPage(
 		401,
 		ErrorCodes.CHECKOUT_TOKEN_INVALID,
-		expired ? 'This payment link has expired' : 'This payment link is not valid',
-		expired
-			? 'Payment links are valid for a short time only. Go back to the merchant to start again.'
-			: 'Open the payment link you received from the merchant again.'
+		'This payment link is not valid',
+		'Open the payment link you received from the merchant again.'
+	);
+}
+
+/** @private the 401 page of an authentic link that has expired, with the way back to the merchant */
+function expiredLinkPage(payment) {
+	return errorPage(
+		401,
+		ErrorCodes.CHECKOUT_TOKEN_INVALID,
+		'This payment link has expired',
+		'Payment links are valid for a short time only. Go back to the merchant to start again.',
+		merchantReturnUrl(payment)
 	);
 }
 
@@ -122,44 +142,43 @@ function invalidLinkPage(expired) {
  * @param {{ allowExpired?: boolean, scope?: string }} [options]
  *        scope: TokenScope the link must allow (default checkout: a payment link)
  *        allowExpired: an authentic link that has expired is not refused here; the caller gets
- *        `expiredPage` (the 401 page) and must refuse with it unless Razorpay's signature proves
+ *        `expiredPage` (the 401 page) and must refuse with it unless the acquirer's client proves
  *        the payment (the completion: a customer who paid after the link expired is confirmed)
- * @returns {Promise<{ payment?: object, page: object|null, expiredPage?: object|null }>}
+ * @returns {Promise<{ payment?: object, page: object|null, expiredPage?: object|null, expiresAt?: Date|null }>}
  */
 async function loadForToken(paymentId, token, options = {}) {
 	const payment = await paymentDBO.findPaymentById(paymentId);
 	if (!payment) return { page: notFoundPage() };
 	const check = verifyCheckoutToken(paymentId, token, { scope: options.scope ?? TokenScope.CHECKOUT });
 	const expired = check.reason === 'EXPIRED';
-	if (!check.valid && !(options.allowExpired && expired)) return { payment, page: invalidLinkPage(expired) };
-	return { payment, page: null, expiredPage: expired ? invalidLinkPage(true) : null };
+	if (!check.valid && !expired) return { payment, page: invalidLinkPage() };
+	const expiredPage = expired ? expiredLinkPage(payment) : null;
+	if (expired && !options.allowExpired) return { payment, page: expiredPage };
+	return { payment, page: null, expiredPage, expiresAt: check.expiresAt };
 }
 
-/** @private true when the payment is paid on this page (Razorpay Checkout) */
-function paidOnThisPage(payment) {
-	return payment.gatewayCode === GatewayCode.RAZORPAY && GatewayFactory.has(GatewayCode.RAZORPAY);
+/** @private the acquirer's partial when the payment is paid on PayFlow's hosted page, else null */
+function checkoutViewOf(payment) {
+	return (payment.gatewayCode && GatewayFactory.clientClass(payment.gatewayCode)?.checkoutView) || null;
 }
 
 /**
- * @private The Razorpay client of the payment's MERCHANT (its own key id for Checkout, its key
- * secret for the signature, its account for the read-back) - never another account's.
- * @returns {Promise<{ client: object|null, unavailable: boolean }>} client null + unavailable false:
- *          not a payment of this page; unavailable true: the merchant has no usable credentials
+ * @private The client of the payment's MERCHANT (its own keys for the page, for the proof of a
+ * completion and for the read-back) - never another account's.
+ * @returns {Promise<object|null>} null: not a payment of this page, or no usable credentials
  */
-async function razorpayClientFor(payment, ctx) {
-	if (!paidOnThisPage(payment)) return { client: null, unavailable: false };
+async function checkoutClientFor(payment, ctx) {
+	if (!checkoutViewOf(payment)) return null;
 	const resolved = await resolveForPayment(payment, ctx);
-	if (!resolved.ok || typeof resolved.client.verifyCheckoutSignature !== 'function') {
-		extraLogger(
-			ctx?.requestId ?? '',
-			payment,
-			{ message: 'checkout without usable merchant credentials', reason: resolved.reason ?? null },
-			StepStatus.GATEWAY_RESPONSE,
-			logType.warn
-		);
-		return { client: null, unavailable: true };
-	}
-	return { client: resolved.client, unavailable: false };
+	if (resolved.ok) return resolved.client;
+	extraLogger(
+		ctx?.requestId ?? '',
+		payment,
+		{ message: 'checkout without usable merchant credentials', reason: resolved.reason ?? null },
+		StepStatus.GATEWAY_RESPONSE,
+		logType.warn
+	);
+	return null;
 }
 
 /** @private the page of a payment whose merchant has no usable credentials right now */
@@ -172,19 +191,24 @@ function providerUnavailablePage() {
 	);
 }
 
+/** @private the page of an open payment whose merchant may not collect money */
+function merchantUnavailablePage() {
+	return errorPage(
+		403,
+		ErrorCodes.FORBIDDEN,
+		'Payment cannot be taken',
+		'This merchant cannot take payments at the moment. If you have already paid, do not pay again: your payment is still being confirmed. Contact the merchant if you have questions.'
+	);
+}
+
 /**
  * Where the customer goes once the payment is final: the merchant's returnUrl, else our result
  * page with a RESULT token (it opens the result page only, never the pay page or a cancellation,
  * so an answer of these routes never renews a payment link).
  */
 function finalRedirect(payment) {
-	const status = payment.status;
-	if (payment.returnUrl) {
-		const url = new URL(payment.returnUrl);
-		url.searchParams.set('payflow_payment_id', payment._id);
-		url.searchParams.set('status', status);
-		return { redirect: url.toString() };
-	}
+	const url = merchantReturnUrl(payment);
+	if (url) return { redirect: url };
 	const { token } = createCheckoutToken(payment._id, { scope: TokenScope.RESULT });
 	return { redirect: `/checkout/${encodeURIComponent(payment._id)}/result?token=${encodeURIComponent(token)}` };
 }
@@ -201,9 +225,9 @@ function resultPage(payment, merchant, extra = {}) {
 			status: payment.status,
 			paymentId: payment._id,
 			amount: formatMinor(payment.amount, payment.currency),
-			merchantName: merchant?.name ?? config.razorpay.displayName,
+			merchantName: merchant?.name ?? PLATFORM_NAME,
 			message: extra.message ?? null,
-			returnUrl: payment.returnUrl ?? null,
+			returnUrl: merchantReturnUrl(payment),
 		},
 	};
 }
@@ -236,56 +260,46 @@ async function methodRestriction(payment, client, ctx) {
 	}
 }
 
+/** @private how long the page may still start a payment: until the link or the payment expires */
+function payableMs(payment, linkExpiresAt) {
+	const ends = [linkExpiresAt, payment.pendingExpiresAt].filter(Boolean).map((date) => new Date(date).getTime());
+	return Math.max(0, Math.min(...ends) - Date.now());
+}
+
 /**
  * GET /checkout/:paymentId?token=...
  * @returns {Promise<{ status: number, view: string, locals: object, csp?: string }>}
  */
 async function getCheckoutPage(paymentId, token, { nonce, ctx } = {}) {
-	const { payment, page } = await loadForToken(paymentId, token);
+	const { payment, page, expiresAt } = await loadForToken(paymentId, token);
 	if (page) return page;
 	const merchant = await findMerchantById(payment.merchantId);
 	if (payment.status !== PaymentStatus.PENDING) return resultPage(payment, merchant);
+	if (merchant?.status !== MerchantStatus.ACTIVE) return merchantUnavailablePage();
 
-	const { client } = await razorpayClientFor(payment, ctx);
+	const client = await checkoutClientFor(payment, ctx);
 	if (!client || !client.isConfigured()) return providerUnavailablePage();
-	const options = client.checkoutOptions;
-	const merchantName = merchant?.name ?? options.displayName;
+	const merchantName = merchant.name;
 	const restriction = await methodRestriction(payment, client, checkoutContext(ctx));
+	const acquirerPage = client.hostedCheckoutPage({ payment, merchantName, restriction });
 	return {
 		status: 200,
 		view: 'checkout/pay',
-		csp: contentSecurityPolicy(nonce, payment.returnUrl),
+		csp: contentSecurityPolicy(nonce, { returnUrl: payment.returnUrl, hosts: acquirerPage.csp }),
 		locals: {
 			nonce,
 			title: `Pay ${merchantName}`,
 			merchantName,
 			amount: formatMinor(payment.amount, payment.currency),
 			description: payment.description ?? null,
-			testMode: options.mode === 'test',
-			scriptUrl: options.scriptUrl,
+			testMode: acquirerPage.testMode === true,
 			paymentId: payment._id,
 			token,
-			// Everything Razorpay Checkout needs - public values only (the key id is public). The
-			// method restriction comes first: it can add options, never replace these.
-			checkout: {
-				...restriction,
-				key: options.keyId,
-				amount: payment.amount,
-				currency: payment.currency,
-				name: merchantName,
-				description: payment.description ?? `Payment ${payment._id}`,
-				order_id: payment.gatewayRef,
-				prefill: {
-					name: payment.customer?.name ?? undefined,
-					email: payment.customer?.email ?? undefined,
-					contact: payment.customer?.phone ?? undefined,
-				},
-				notes: { payflow_payment_id: payment._id, ...(payment.metadata?.demo === 'true' ? { demo: 'true' } : {}) },
-				// One Razorpay payment per PayFlow payment: a failed attempt fails the payment
-				// (the merchant creates a new one), so no late success can follow a reported failure.
-				retry: { enabled: false },
-				theme: { color: '#1A5FBE' },
-			},
+			returnUrl: merchantReturnUrl(payment),
+			expiresInMs: payableMs(payment, expiresAt),
+			// Named by the registered client, never by the request.
+			acquirerView: checkoutViewOf(payment),
+			acquirer: acquirerPage.data,
 		},
 	};
 }
@@ -299,13 +313,13 @@ async function getResultPage(paymentId, token) {
 	return resultPage(payment, await findMerchantById(payment.merchantId));
 }
 
-/** @private asks Razorpay about a PENDING payment and applies the answer (failures, late successes). */
-async function syncWithRazorpay(paymentId, ctx) {
+/** @private asks the acquirer about a PENDING payment and applies the answer (failures, late successes). */
+async function syncWithAcquirer(paymentId, ctx) {
 	try {
 		await paymentService.syncPayment(paymentId, ctx);
 	} catch (error) {
-		// Busy (another operation holds the lock) or Razorpay unreachable: the poll
-		// job finishes the payment; the customer sees the current state.
+		// Busy (another operation holds the lock): the poll job finishes the payment; the customer
+		// sees the current state.
 		if (!(ApiError.isApiError(error) && error.code === ErrorCodes.RESOURCE_LOCKED)) throw error;
 	}
 }
@@ -331,7 +345,7 @@ async function beingConfirmedPage(paymentId) {
 /** @private PayFlow captures (captureMode auto) right after the authorization; the job is the safety net. */
 async function captureIfAutomatic(paymentId, ctx) {
 	const payment = await paymentDBO.findPaymentById(paymentId);
-	if (payment?.status !== PaymentStatus.AUTHORIZED || payment.captureMode !== CaptureMode.AUTO) return;
+	if (payment?.status !== PaymentStatus.AUTHORIZED || !needsAutoCapture(payment)) return;
 	try {
 		await paymentService.autoCapturePayment(paymentId, ctx);
 	} catch (error) {
@@ -339,16 +353,28 @@ async function captureIfAutomatic(paymentId, ctx) {
 	}
 }
 
+/** @private the ways a proven completion can still differ from the payment ([] = none) */
+function completionMismatch(payment, event) {
+	const mismatch = [];
+	if (event?.gatewayCode !== payment.gatewayCode) mismatch.push('gatewayCode');
+	if (event?.gatewayRef !== payment.gatewayRef) mismatch.push('gatewayRef');
+	if (event?.amount !== payment.amount) mismatch.push('amount');
+	if (event?.currency !== payment.currency) mismatch.push('currency');
+	if (![GatewayCallbackTypes.PAYMENT_AUTHORIZED, GatewayCallbackTypes.PAYMENT_CAPTURED].includes(event?.type))
+		mismatch.push('type');
+	return mismatch;
+}
+
 /**
- * POST /checkout/:paymentId/complete - Razorpay Checkout's answer, posted by the page.
+ * POST /checkout/:paymentId/complete - the answer of the acquirer's payment form, posted by the page.
  *
- * Success body: { token, razorpay_payment_id, razorpay_order_id, razorpay_signature }.
- * Failure body: { token, status: 'failed' } (Checkout's payment.failed): Razorpay is asked for the
- * truth, which fails the payment (Checkout retry is disabled: one attempt per payment).
+ * Success body: { token, ...the acquirer's own fields }.
+ * Failure body: { token, status: 'failed' }: the acquirer is asked for the truth, which fails the
+ * payment.
  *
  * The payment link must be valid, with ONE exception: an expired (but authentic) link is accepted
- * on the success path once Razorpay's signature over the order and payment checks out - a customer
- * who paid after the link expired is still confirmed. Nothing else is done for an expired link.
+ * on the success path once the acquirer's client proved the completion - a customer who paid after
+ * the link expired is still confirmed. Nothing else is done for an expired link.
  *
  * @returns {Promise<{ redirect: string }|{ status: number, view: string, locals: object }>}
  */
@@ -356,28 +382,26 @@ async function completeCheckout(paymentId, body, ctx) {
 	const context = checkoutContext(ctx);
 	const { payment, page, expiredPage } = await loadForToken(paymentId, body?.token, { allowExpired: true });
 	if (page) return page;
-	// Only Razorpay's signature (checked below) can stand in for an expired link.
+	// Only the acquirer's proof (checked below) can stand in for an expired link.
 	if (expiredPage && body?.status === 'failed') return expiredPage;
-	if (!paidOnThisPage(payment))
+	if (!checkoutViewOf(payment))
 		return errorPage(
 			409,
 			ErrorCodes.INVALID_PAYMENT_STATE,
 			'Payment cannot be completed here',
 			'This payment is not paid through this page.'
 		);
-	const { client } = await razorpayClientFor(payment, context);
-	// Without the merchant's key secret the signature cannot be checked: nothing is decided here;
-	// the poll job finishes the payment once the merchant's credentials are usable again.
+	const client = await checkoutClientFor(payment, context);
+	// Without the merchant's credentials nothing can be proven or decided here: the poll job finishes
+	// the payment once they are usable again.
 	if (!client) return providerUnavailablePage();
 
 	if (body?.status === 'failed') {
-		if (payment.status === PaymentStatus.PENDING) await syncWithRazorpay(paymentId, context);
+		if (payment.status === PaymentStatus.PENDING) await syncWithAcquirer(paymentId, context);
 		return finalRedirect(await paymentDBO.findPaymentById(paymentId));
 	}
 
-	const orderId = body?.razorpay_order_id;
-	const razorpayPaymentId = body?.razorpay_payment_id;
-	const reject = (status, code, message, details) => {
+	const reject = ({ code, message, details }) => {
 		extraLogger(
 			ctx.requestId,
 			payment,
@@ -385,86 +409,35 @@ async function completeCheckout(paymentId, body, ctx) {
 			StepStatus.INBOUND_CALLBACK_REJECTED,
 			logType.warn
 		);
-		return errorPage(status, code, 'We could not confirm this payment', message);
+		return errorPage(400, code, 'We could not confirm this payment', message);
 	};
 
-	const signatureValid = client.verifyCheckoutSignature({
-		orderId,
-		paymentId: razorpayPaymentId,
-		signature: body?.razorpay_signature,
-	});
-	if (!signatureValid) {
-		return reject(
-			400,
-			ErrorCodes.CHECKOUT_SIGNATURE_INVALID,
-			'The payment confirmation is not valid. Nothing was charged by PayFlow.',
-			{
-				orderId: orderId ?? null,
-			}
-		);
-	}
-	if (orderId !== payment.gatewayRef) {
-		return reject(400, ErrorCodes.CHECKOUT_MISMATCH, 'The payment confirmation belongs to another order.', {
-			orderId,
-			expected: payment.gatewayRef,
-		});
-	}
-
-	// Never trust the browser: read the payment back from Razorpay.
-	const fetched = await client.fetchPayment(ctx.requestId, razorpayPaymentId, { paymentId: payment._id });
-	if (!fetched.ok) {
+	const completion = await client.verifyCheckoutCompletion(ctx.requestId, { payment, fields: body ?? {} });
+	if (completion.rejected) return reject(completion.rejected);
+	if (!completion.ok) {
 		extraLogger(
 			ctx.requestId,
 			payment,
-			{ message: 'Razorpay payment could not be read back', error: fetched.error },
+			{ message: 'the acquirer could not be read back', error: completion.unreadable },
 			StepStatus.GATEWAY_RESPONSE,
 			logType.warn
 		);
 		return beingConfirmedPage(paymentId);
 	}
-	const entity = fetched.entity;
-	const status = paymentTxnStatus(entity);
-	const mismatch = [];
-	if (entity.order_id !== payment.gatewayRef) mismatch.push('order_id');
-	if (entity.amount !== payment.amount) mismatch.push('amount');
-	if (String(entity.currency).toUpperCase() !== payment.currency) mismatch.push('currency');
-	if (!['authorized', 'captured'].includes(entity.status)) mismatch.push('status');
+	const mismatch = completionMismatch(payment, completion.event);
 	if (mismatch.length > 0) {
-		return reject(400, ErrorCodes.CHECKOUT_MISMATCH, 'The payment does not match this order. Contact the merchant.', {
-			mismatch,
-			razorpayPaymentId,
-			razorpayStatus: entity.status,
+		return reject({
+			code: ErrorCodes.CHECKOUT_MISMATCH,
+			message: 'The payment does not match this order. Contact the merchant.',
+			details: { mismatch },
 		});
 	}
 
-	const type =
-		entity.status === 'captured' ? GatewayCallbackTypes.PAYMENT_CAPTURED : GatewayCallbackTypes.PAYMENT_AUTHORIZED;
 	const applied = await paymentService
-		.applyGatewayEvent(
-			{
-				gatewayCode: GatewayCode.RAZORPAY,
-				eventId: `checkout:${entity.id}:${entity.status}`,
-				type,
-				gatewayRef: payment.gatewayRef,
-				gatewayRefundRef: null,
-				paymentId: payment._id,
-				refundId: null,
-				amount: entity.amount,
-				fee: status === 'CAPTURED' ? (entity.fee ?? null) : null,
-				error: null,
-				// Looked up in the gateway's status mapping like any acquirer answer.
-				acquirerCode: entity.status,
-				acquirerMessage: null,
-				// What the customer paid with (read back with the card expanded).
-				paidMethod: paidMethodFromPayment(entity),
-				occurredAt: new Date().toISOString(),
-				raw: { source: 'checkout', paymentId: entity.id, status: entity.status },
-			},
-			context
-		)
+		.applyGatewayEvent({ ...completion.event, paymentId: payment._id }, context)
 		.then(() => true)
 		.catch((error) => {
-			// Busy (a poll or a capture holds the payment): the customer paid and Razorpay confirmed
+			// Busy (a poll or a capture holds the payment): the customer paid and the acquirer confirmed
 			// it; the poll job applies it. Never answer the customer's browser with JSON.
 			if (isLockBusy(error)) return false;
 			throw error;
@@ -475,7 +448,24 @@ async function completeCheckout(paymentId, body, ctx) {
 }
 
 /**
- * POST /checkout/:paymentId/cancel - the customer gives up on the page. Razorpay is asked first:
+ * GET / POST /checkout/:paymentId/return?token=... - the customer comes back from the acquirer's own
+ * page. Whatever the browser or the acquirer's redirect says is ignored: the acquirer is asked with
+ * the merchant's keys, and only its answer moves the payment. Repeating it changes nothing.
+ * @returns {Promise<{ redirect: string }|{ status: number, view: string, locals: object }>}
+ */
+async function returnFromAcquirer(paymentId, token, ctx) {
+	const context = checkoutContext(ctx);
+	const { payment, page } = await loadForToken(paymentId, token, { scope: TokenScope.RETURN });
+	if (page) return page;
+	if (payment.status === PaymentStatus.PENDING) await syncWithAcquirer(paymentId, context);
+	await captureIfAutomatic(paymentId, context);
+	const current = await paymentDBO.findPaymentById(paymentId);
+	if ([PaymentStatus.CREATED, PaymentStatus.PENDING].includes(current.status)) return beingConfirmedPage(paymentId);
+	return finalRedirect(current);
+}
+
+/**
+ * POST /checkout/:paymentId/cancel - the customer gives up on the page. The acquirer is asked first:
  * a payment that went through meanwhile is completed, not cancelled.
  */
 async function cancelCheckout(paymentId, body, ctx) {
@@ -483,7 +473,7 @@ async function cancelCheckout(paymentId, body, ctx) {
 	const { payment, page } = await loadForToken(paymentId, body?.token);
 	if (page) return page;
 	if (payment.status === PaymentStatus.PENDING) {
-		if (paidOnThisPage(payment)) await syncWithRazorpay(paymentId, context);
+		await syncWithAcquirer(paymentId, context);
 		const current = await paymentDBO.findPaymentById(paymentId);
 		if (current.status === PaymentStatus.PENDING) {
 			const result = await paymentService
@@ -501,7 +491,7 @@ async function cancelCheckout(paymentId, body, ctx) {
 					StepStatus.VOID_FAILED,
 					logType.warn
 				);
-				// Razorpay could not be asked right now: nothing was cancelled, say so.
+				// The acquirer could not be asked right now: nothing was cancelled, say so.
 				const merchant = await findMerchantById(current.merchantId);
 				return {
 					...resultPage(await paymentDBO.findPaymentById(paymentId), merchant, {
@@ -518,10 +508,10 @@ async function cancelCheckout(paymentId, body, ctx) {
 }
 
 module.exports = {
-	RAZORPAY_CHECKOUT_HOSTS,
 	contentSecurityPolicy,
 	getCheckoutPage,
 	getResultPage,
 	completeCheckout,
+	returnFromAcquirer,
 	cancelCheckout,
 };

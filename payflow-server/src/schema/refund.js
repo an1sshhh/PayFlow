@@ -6,10 +6,18 @@ const { RefundStatus } = require('../types/refundStatus.js');
  * Every function returns `{ success, message, data }` (see runValidation in common.js).
  */
 
+/** The merchant's own reference of a refund: letters, digits and _ . : / - */
+const merchantRefundId = Joi.string()
+	.trim()
+	.max(80)
+	.pattern(/^[0-9A-Za-z_.:/-]+$/)
+	.messages({ 'string.pattern.base': '{{#label}} may contain only A-Z a-z 0-9 _ . : / -' });
+
 /** Body of POST .../payments/:paymentId/refunds - the payment comes from the path. */
 const createRefundSchema = Joi.object({
 	amount,
 	reason: Joi.string().trim().max(200).allow('', null),
+	merchantRefundId: merchantRefundId.allow('', null),
 	metadata,
 	simulate: simulateHint.allow(null),
 });
@@ -25,6 +33,7 @@ const listRefundsSchema = Joi.object({
 	to: paginationQuery.to,
 	status: csvList(Object.values(RefundStatus)),
 	paymentId: id('payment'),
+	merchantRefundId,
 });
 
 function checkDateRange(result) {

@@ -194,12 +194,20 @@ const listInboundEvents = async (req, res, next) => {
 	}
 };
 
-/** @private the callback headers a gateway's client reads (signature, optional event id) */
+/** @private the callback headers a gateway's client reads (signature, optional event id and others) */
 function callbackHeadersOf(gatewayCode) {
 	if (typeof gatewayCode === 'string' && GatewayFactory.has(gatewayCode)) {
 		return GatewayFactory.getClient(gatewayCode).callbackHeaders;
 	}
 	return { signature: GATEWAY_SIGNATURE_HEADER, eventId: null };
+}
+
+/** @private the declared header values besides the signature (CallbackMeta); no other header is passed on */
+function callbackMetaOf(headers, req) {
+	return {
+		eventId: headers.eventId ? (req.get(headers.eventId) ?? null) : null,
+		headers: Object.fromEntries((headers.extra ?? []).map((name) => [name.toLowerCase(), req.get(name) ?? null])),
+	};
 }
 
 /**
@@ -214,7 +222,7 @@ async function handleGatewayCallback(gatewayCode, req, res, merchantId) {
 		req.rawBody,
 		req.get(headers.signature),
 		ctx,
-		{ eventId: headers.eventId ? (req.get(headers.eventId) ?? null) : null },
+		callbackMetaOf(headers, req),
 		merchantId === undefined ? {} : { merchantId: String(merchantId) }
 	);
 	if (!result.success) {

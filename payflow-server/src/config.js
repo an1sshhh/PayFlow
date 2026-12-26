@@ -1,3 +1,4 @@
+const net = require('net');
 const path = require('path');
 
 const dotenv = require('dotenv');
@@ -27,6 +28,44 @@ const list = (name, fallback) =>
 		.map((item) => item.trim())
 		.filter(Boolean);
 
+/** A setting that must be a whole number of at least 1: anything else stops the start. */
+const positiveInt = (name, fallback) => {
+	const value = str(name, String(fallback)).trim();
+	if (!/^[1-9]\d{0,8}$/.test(value)) {
+		throw new Error(`PayFlow refuses to start: ${name} must be a whole number of at least 1.`);
+	}
+	return Number(value);
+};
+
+// Address ranges Express knows by name (see "trust proxy" in its documentation).
+const PROXY_RANGE_NAMES = Object.freeze(['loopback', 'linklocal', 'uniquelocal']);
+
+/** @returns {boolean} true for an IP address or a CIDR range; a /0 range (everybody) is not accepted */
+const isProxyAddress = (value) => {
+	const [address, prefix, ...rest] = value.split('/');
+	const version = address.includes('%') ? 0 : net.isIP(address);
+	if (version === 0 || rest.length > 0) return false;
+	if (prefix === undefined) return true;
+	return /^[1-9]\d{0,2}$/.test(prefix) && Number(prefix) <= (version === 4 ? 32 : 128);
+};
+
+/**
+ * TRUST_PROXY: the proxies whose X-Forwarded-For is believed, as range names, IP addresses or CIDR
+ * ranges. `true` and hop counts are refused: with them any caller could choose its own req.ip, which
+ * the rate limits and the merchants' IP whitelists rely on.
+ */
+const trustedProxies = () => {
+	const proxies = list('TRUST_PROXY', 'loopback');
+	const invalid = proxies.filter((item) => !PROXY_RANGE_NAMES.includes(item) && !isProxyAddress(item));
+	if (proxies.length === 0 || invalid.length > 0) {
+		throw new Error(
+			`PayFlow refuses to start: TRUST_PROXY must be a comma separated list of ${PROXY_RANGE_NAMES.join(', ')}, ` +
+				`IP addresses or CIDR ranges${invalid.length > 0 ? ` (not accepted: ${invalid.join(', ')})` : ''}.`
+		);
+	}
+	return proxies;
+};
+
 // Development conveniences (public default secrets, http / private webhook targets, the dev sink,
 // error details in 500s) are opt-in: only NODE_ENV=development or test get them. An unset or any
 // other NODE_ENV runs with production strictness.
@@ -49,6 +88,7 @@ const config = {
 	publicBaseUrl: str('PUBLIC_BASE_URL', str('APP_URL', 'http://localhost:4000')).replace(/\/+$/, ''),
 	corsOrigins: list('CORS_ORIGINS', 'http://localhost:4200'),
 	bodyLimit: '100kb',
+	trustProxy: trustedProxies(),
 
 	db: {
 		uri: str('MONGODB_URI', 'mongodb://127.0.0.1:27017/payflow?replicaSet=rs0'),
@@ -95,7 +135,7 @@ const config = {
 	},
 
 	webhooks: {
-		maxAttempts: int('WEBHOOK_MAX_ATTEMPTS', 6),
+		maxAttempts: int('WEBHOOK_MAX_ATTEMPTS', 14),
 		retryBaseMs: int('WEBHOOK_RETRY_BASE_MS', 5000),
 		retryMaxMs: int('WEBHOOK_RETRY_MAX_MS', 3600000),
 		timeoutMs: int('WEBHOOK_TIMEOUT_MS', 5000),
@@ -186,6 +226,8 @@ const config = {
 		enabled: !isTest,
 		windowMs: int('RATE_LIMIT_WINDOW_MS', 60000),
 		max: int('RATE_LIMIT_MAX', 600),
+		// Merchant API requests per merchant, from any number of IP addresses.
+		merchantMax: positiveInt('RATE_LIMIT_MERCHANT_MAX', 1200),
 		authMax: int('AUTH_RATE_LIMIT_MAX', 20),
 		// Failed sign-ins per account (normalized email), from any number of IP addresses.
 		authAccountMax: int('AUTH_ACCOUNT_RATE_LIMIT_MAX', 10),

@@ -11,8 +11,8 @@ tags:
       - `User-Agent: PayFlow-Webhooks/1.0`
 
       Any 2xx answer within 5 seconds counts as delivered. Anything else is retried with
-      exponential backoff (5 s, 10 s, 20 s, 40 s, 80 s, +-20 % jitter; 6 attempts in total),
-      after which the delivery is `FAILED` and can be replayed from the panel.
+      exponential backoff (5 s doubling up to 1 h, +-20 % jitter; 14 attempts in total, over about
+      4.5 hours), after which the delivery is `FAILED` and can be replayed from the panel.
       Verify payment or refund status through the authenticated API before acting on an event.
   - name: Gateway callbacks
     description: |

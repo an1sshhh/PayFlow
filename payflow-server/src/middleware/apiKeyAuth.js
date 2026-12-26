@@ -35,7 +35,11 @@ function extractMerchantCredentials(req) {
 
 function reject(req, error) {
 	AppLogger.warn(
-		{ step: StepStatus.API_KEY_AUTH_FAILED, reqId: req.requestId, apiEndPoint: `${req.method} ${req.originalUrl}` },
+		{
+			step: StepStatus.API_KEY_AUTH_FAILED,
+			reqId: req.requestId,
+			apiEndPoint: `${req.method} ${req.originalUrl.split('?')[0]}`,
+		},
 		{ code: error.code, ip: req.ip }
 	);
 	return error;

@@ -5,6 +5,7 @@
 
 const mongoose = require('mongoose');
 
+const { assertResetAllowed } = require('./resetGuard.js');
 const { seedContext } = require('./seedContext.js');
 const { generateHistory } = require('./seedHistory.js');
 const app = require('../../src/app.js');
@@ -96,10 +97,11 @@ const ROUTING_RULES = [
 ];
 
 function parseOptions(argv) {
-	const options = { reset: false, history: true, payments: 320 };
+	const options = { reset: false, confirmReset: null, history: true, payments: 320 };
 	for (let i = 0; i < argv.length; i++) {
 		const arg = argv[i];
 		if (arg === '--reset') options.reset = true;
+		else if (arg === '--confirm-reset') options.confirmReset = argv[++i] ?? null;
 		else if (arg === '--no-history') options.history = false;
 		else if (arg === '--payments') {
 			options.payments = Number(argv[++i]);
@@ -341,6 +343,7 @@ async function runSeed(argv) {
 	if (config.isProd) {
 		throw new Error('The seed script creates well-known credentials and must not run in production');
 	}
+	if (options.reset) assertResetAllowed(config.db.uri, options.confirmReset);
 
 	const credentials = validateSuperAdmin();
 	if ([ADMIN, ...DEMO_USERS].some((user) => user.email === credentials.email)) {
@@ -394,7 +397,7 @@ async function runSeed(argv) {
 			});
 		}
 		await Database.disconnect().catch(() => undefined);
-		AppLogger.close();
+		await AppLogger.close();
 	}
 }
 

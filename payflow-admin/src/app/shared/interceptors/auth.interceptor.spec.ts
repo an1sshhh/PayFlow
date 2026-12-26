@@ -8,6 +8,7 @@ import { environment } from '../../../environments/environment';
 import { AuthSession, User } from '../models/auth.model';
 import { ApiService } from '../services/api.service';
 import { StorageKeys, StorageService } from '../services/storage.service';
+import { ToasterService } from '../services/toaster.service';
 import { UserService } from '../services/user.service';
 import { AuthInterceptor } from './auth.interceptor';
 
@@ -107,5 +108,38 @@ describe('AuthInterceptor', () => {
 
     expect((await result).data).toEqual(['ok']);
     expect(storage.get<string>(StorageKeys.ACCESS_TOKEN)).toBe('access-2');
+  });
+
+  describe('403 MERCHANT_SUSPENDED', () => {
+    const refuse = (code = 'MERCHANT_SUSPENDED') => {
+      const message = 'The merchant account is suspended';
+      api.get('payments').subscribe({ error: () => undefined });
+      http
+        .expectOne(`${environment.apiUrl}/payments`)
+        .flush(
+          { status: false, message, data: null, error: { code, type: 'FORBIDDEN', details: null } },
+          { status: 403, statusText: 'Forbidden' },
+        );
+      return message;
+    };
+
+    it('is about the selected merchant for staff: the message, and the session stays', () => {
+      const toast = vi.spyOn(TestBed.inject(ToasterService), 'error');
+      const message = refuse();
+      expect(toast).toHaveBeenCalledWith(message, expect.anything());
+      expect(storage.get<string>(StorageKeys.ACCESS_TOKEN)).toBe('access-1');
+    });
+
+    it('signs a merchant user out', () => {
+      const user: User = { ...admin, role: 'merchant', merchantId: 'mer_demo' };
+      users.setSession({ user, merchant: null, permissions: [] });
+      refuse();
+      expect(storage.get<string>(StorageKeys.ACCESS_TOKEN)).toBeNull();
+    });
+
+    it('USER_DISABLED still signs staff out', () => {
+      refuse('USER_DISABLED');
+      expect(storage.get<string>(StorageKeys.ACCESS_TOKEN)).toBeNull();
+    });
   });
 });

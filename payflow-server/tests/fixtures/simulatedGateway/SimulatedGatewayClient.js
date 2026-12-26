@@ -76,6 +76,11 @@ class SimulatedGatewayClient extends IGatewayClient {
 		throw new Error('Getter "refPrefix" must be implemented.');
 	}
 
+	/** No late-charge watch job on closed payments, so tests can count jobs and gateway calls. */
+	get canChargeAfterClose() {
+		return false;
+	}
+
 	/* ------------------------------------------------------------- dialect */
 
 	/** @param {object} row gateway_transactions PAYMENT row @returns {object} native payment body */

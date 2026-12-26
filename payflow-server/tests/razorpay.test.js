@@ -22,6 +22,7 @@ const LedgerAccount = require('../src/database/models/ledgerAccount.js');
 const LedgerTransaction = require('../src/database/models/ledgerTransaction.js');
 const Payment = require('../src/database/models/payment.js');
 const PaymentAttempt = require('../src/database/models/paymentAttempt.js');
+const PaymentEvent = require('../src/database/models/paymentEvent.js');
 const Refund = require('../src/database/models/refund.js');
 const ledgerService = require('../src/modules/ledger/service.js');
 const asyncResolution = require('../src/modules/payment/asyncResolution.js');
@@ -201,6 +202,83 @@ describe('Razorpay payments end to end', () => {
 		});
 	});
 
+	describe('a payment Razorpay captured without PayFlow (dashboard, auto-capture of the account)', () => {
+		const sync = (paymentId) => asUser(superAdmin).post(`/core/payments/${paymentId}/sync`).send();
+		const sweep = async () => {
+			const old = new Date(Date.now() - config.payments.authorizedCheckAfterMs - 1000);
+			await Payment.collection.updateMany({}, { $set: { authorizedAt: old, authorizationCheckedAt: null } });
+			return asyncResolution.sweepAuthorizedPayments(systemContext('test', 'test'));
+		};
+		const capturedOutside = async () => {
+			const payment = await pay({ captureMode: 'manual' });
+			expect(payment.status).toBe('AUTHORIZED');
+			const [entity] = mock.paymentsOf(payment.gatewayRef);
+			Object.assign(mock.state.payments.get(entity.id), {
+				status: 'captured',
+				captured: true,
+				...mock.feeOf(entity.amount),
+			});
+			return payment;
+		};
+		const refundedOutside = async () => {
+			const payment = await capturedOutside();
+			const [entity] = mock.paymentsOf(payment.gatewayRef);
+			mock.releaseAuthorization(entity.id); // status refunded; captured stays true
+			return payment;
+		};
+		const expectBookedOnce = async (paymentId, dispatch) => {
+			const { fee } = mock.feeOf(300000);
+			const current = await Payment.findById(paymentId).lean();
+			expect(current).toMatchObject({ status: 'CAPTURED', amountCaptured: 300000, fees: { gatewayFee: fee } });
+			const booked = await LedgerTransaction.find({ paymentId }).lean();
+			expect(booked.map((item) => item.type).sort()).toEqual(['PAYMENT_CAPTURE', 'PAYMENT_FEE']);
+			const [capture] = booked.filter((item) => item.type === 'PAYMENT_CAPTURE');
+			expect(capture.lines.map((line) => line.amount)).toEqual([300000, 300000]);
+			const types = dispatch.mock.calls.map(([input]) => input.type);
+			expect(types.filter((type) => type === 'payment.captured')).toHaveLength(1);
+			expect(mock.callsTo('POST', /\/(capture|refund)$/)).toHaveLength(0);
+		};
+
+		it('the sweep books it once: ledger, fee and webhook; repeated sweeps and syncs change nothing', async () => {
+			const dispatch = jest.spyOn(webhookService, 'dispatchEvent');
+			const payment = await capturedOutside();
+
+			expect(await sweep()).toMatchObject({ examined: 1, captured: 1, cancelled: 0, errors: 0 });
+			await expectBookedOnce(payment._id, dispatch);
+
+			expect(await sweep()).toMatchObject({ examined: 0, captured: 0 });
+			expect((await sync(payment._id)).body.data.status).toBe('CAPTURED');
+			await expectBookedOnce(payment._id, dispatch);
+		});
+
+		it.each([
+			['the sweep', () => sweep()],
+			['a sync', (payment) => sync(payment._id)],
+		])('%s books it also when it was refunded there before PayFlow looked', async (_name, look) => {
+			const dispatch = jest.spyOn(webhookService, 'dispatchEvent');
+			const payment = await refundedOutside();
+			await look(payment);
+			await expectBookedOnce(payment._id, dispatch);
+			expect(await Payment.findById(payment._id).lean()).toMatchObject({ acquirerCode: 'captured' });
+			await look(payment);
+			await expectBookedOnce(payment._id, dispatch);
+		});
+
+		it('a sync from the panel books it once, however often it is repeated', async () => {
+			const dispatch = jest.spyOn(webhookService, 'dispatchEvent');
+			const payment = await capturedOutside();
+
+			const res = await sync(payment._id);
+			expect(res.status).toBe(200);
+			expect(res.body).toMatchObject({ message: 'Payment is now CAPTURED', data: { status: 'CAPTURED' } });
+			await expectBookedOnce(payment._id, dispatch);
+
+			await Promise.all([sync(payment._id), sync(payment._id)]);
+			await sweep();
+			await expectBookedOnce(payment._id, dispatch);
+		});
+	});
+
 	describe('refunds', () => {
 		it('partial, partial, then the rest - each a Razorpay refund with the PayFlow refund id', async () => {
 			const payment = await pay();
@@ -337,6 +415,38 @@ describe('Razorpay payments end to end', () => {
 				source: 'SYNC',
 			});
 			expect(await GatewayTransaction.countDocuments({ kind: 'REFUND', paymentId: payment._id })).toBe(1);
+		});
+
+		it('the sync reports a refund made in the Razorpay dashboard once, never one of its own or a reversal', async () => {
+			const payment = await pay();
+			await merchant().post(`/api/v1/payments/${payment._id}/refunds`).send({ amount: 50000 });
+			const [charge] = mock.paymentsOf(payment.gatewayRef);
+			const refundRow = (id, receipt) => ({
+				...[...mock.state.refunds.values()][0],
+				id,
+				amount: 1000,
+				receipt,
+				notes: {},
+				payment_id: charge.id,
+			});
+			mock.state.refunds.set('rfnd_dashboard', refundRow('rfnd_dashboard', null));
+			mock.state.refunds.set('rfnd_reversal', refundRow('rfnd_reversal', `void_${charge.id}`));
+
+			for (let run = 0; run < 2; run++) {
+				expect((await syncGatewayTransactions({ gatewayCodes: ['razorpay'] })).data.results[0]).toMatchObject({
+					status: 'SYNCED',
+					refunds: 3,
+				});
+			}
+			const events = await PaymentEvent.find({ type: 'EXTERNAL_REFUND_DETECTED' }).lean();
+			expect(events).toHaveLength(1);
+			expect(events[0]).toMatchObject({
+				paymentId: payment._id,
+				data: { gatewayRefundRef: 'rfnd_dashboard', amount: 1000, currency: 'INR' },
+			});
+			// Told, not booked.
+			expect(await Refund.countDocuments({ paymentId: payment._id })).toBe(1);
+			expect(await Payment.findById(payment._id).lean()).toMatchObject({ amountRefunded: 50000 });
 		});
 
 		it('after a sync the gateway records, the payments and the ledger agree', async () => {
@@ -629,6 +739,48 @@ describe('Razorpay payments end to end', () => {
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_POLL_STATUS] });
 			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
 			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
+		});
+
+		it('a sync of a cancelled payment Razorpay captured queues its reversal; the money goes back once', async () => {
+			const payment = await pay({ captureMode: 'manual' });
+			await merchant().post(`/api/v1/payments/${payment._id}/cancel`).send({});
+			const [entity] = mock.paymentsOf(payment.gatewayRef);
+			const raw = mock.state.payments.get(entity.id);
+			Object.assign(raw, { status: 'captured', captured: true, ...mock.feeOf(raw.amount) });
+			const sync = () => asUser(superAdmin).post(`/core/payments/${payment._id}/sync`).send();
+
+			for (let round = 0; round < 2; round++) {
+				const res = await sync();
+				expect(res.status).toBe(200);
+				expect(res.body.data.status).toBe('CANCELLED');
+				expect(res.body.message).toContain('Its reversal is queued');
+			}
+			expect(await Job.countDocuments({ name: JobNames.PAYMENT_REVERSE_LATE_CHARGE })).toBe(1);
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
+			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
+
+			await sync();
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
+			expect(mock.callsTo('POST', /\/refund$/)).toHaveLength(1);
+			expect(await LedgerTransaction.countDocuments({ paymentId: payment._id, type: 'PAYMENT_CAPTURE' })).toBe(0);
+		});
+
+		it("the merchant's account stays until the reversal of a late charge is done", async () => {
+			const payment = await pay({ captureMode: 'manual' });
+			await merchant().post(`/api/v1/payments/${payment._id}/cancel`).send({});
+			const [entity] = mock.paymentsOf(payment.gatewayRef);
+			const raw = mock.state.payments.get(entity.id);
+			Object.assign(raw, { status: 'captured', captured: true, ...mock.feeOf(raw.amount) });
+			await asUser(superAdmin).post(`/core/payments/${payment._id}/sync`).send().expect(200);
+
+			const removeAccount = () =>
+				asUser(superAdmin).put(`/core/merchants/${team.merchant._id}/acquirers`).send({ acquirers: [] });
+			const refused = await removeAccount();
+			expect(refused.status).toBe(409);
+			expect(refused.body.error).toMatchObject({ code: 'ACQUIRER_ACCOUNT_IN_USE', details: { openCharges: 1 } });
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
+			expect(mock.payment(entity.id).amount_refunded).toBe(300000);
+			await removeAccount().expect(200);
 		});
 
 		it('a completion posted after the link expired is still confirmed by the Razorpay signature', async () => {

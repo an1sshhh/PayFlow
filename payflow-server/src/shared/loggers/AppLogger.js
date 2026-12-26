@@ -67,11 +67,11 @@ class AppLogger {
 		this.dispatch('debug', data, rawMessage);
 	}
 
-	/** Closes every sink (graceful shutdown). */
-	close() {
+	/** Closes every sink (graceful shutdown); resolves when their last lines are written. */
+	async close() {
 		for (const logger of this.loggers) {
 			try {
-				if (typeof logger.close === 'function') logger.close();
+				if (typeof logger.close === 'function') await logger.close();
 			} catch (error) {
 				process.stderr.write(`AppLogger: closing a sink failed: ${error?.message}\n`);
 			}

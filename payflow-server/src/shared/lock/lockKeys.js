@@ -5,6 +5,8 @@
  */
 const lockKey = Object.freeze({
 	payment: (paymentId) => `payment:${paymentId}`,
+	// The lookup of a payment by its Idempotency-Key and the insert of a new one are one step.
+	paymentIdempotency: (merchantId, idempotencyKey) => `payment-idempotency:${merchantId}:${idempotencyKey}`,
 	refund: (refundId) => `refund:${refundId}`,
 	settlement: (gatewayCode) => `settlement:${gatewayCode}`,
 	gatewayProbe: (gatewayCode) => `gateway-probe:${gatewayCode}`,

@@ -1,9 +1,11 @@
 const crypto = require('crypto');
 
 const service = require('./service.js');
+const { resolveError } = require('../../middleware/errorHandler.js');
 const { validatePaymentIdParam } = require('../../schema/payment.js');
 const { buildContext } = require('../../shared/utils/context.js');
 const { enrichLog } = require('../../shared/utils/logger.js');
+const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 
 /**
@@ -65,6 +67,14 @@ const completeCheckout = handle((paymentId, req) =>
 	)
 );
 
+/**
+ * GET / POST /checkout/:paymentId/return?token=... (the acquirer sends the customer back). Only the
+ * token of the URL is read; the first one, because the acquirer may append a `token` of its own.
+ */
+const returnFromAcquirer = handle((paymentId, req) =>
+	service.returnFromAcquirer(paymentId, [req.query?.token].flat()[0], buildContext(req))
+);
+
 /** POST /checkout/:paymentId/cancel (form post of the page) */
 const cancelCheckout = handle((paymentId, req) =>
 	service.cancelCheckout(
@@ -74,4 +84,29 @@ const cancelCheckout = handle((paymentId, req) =>
 	)
 );
 
-module.exports = { showCheckout, showResult, completeCheckout, cancelCheckout };
+/** @private what the customer reads: never the error's own message */
+function errorText(statusCode) {
+	if (statusCode === HttpStatus.TOO_MANY_REQUESTS)
+		return ['Too many requests', 'Please wait a minute and reload this page.'];
+	if (statusCode < HttpStatus.INTERNAL_SERVER_ERROR)
+		return ['This page cannot be shown', 'Open the payment link you received from the merchant again.'];
+	return [
+		'Something went wrong',
+		'Please try again in a moment. If you have already paid, do not pay again: the merchant is notified once the payment is confirmed.',
+	];
+}
+
+/**
+ * Error handler of every /checkout path, also for errors raised before the router (rate limit,
+ * unreadable body): the customer gets a page, not the JSON envelope.
+ */
+function renderError(error, req, res, next) {
+	if (res.headersSent) return next(error);
+	const apiError = resolveError(error, req);
+	if (apiError.headers) res.set(apiError.headers);
+	const [title, message] = errorText(apiError.statusCode);
+	const page = { status: apiError.statusCode, view: 'checkout/error', locals: { title, message, code: apiError.code } };
+	return send(res, page, crypto.randomBytes(16).toString('base64'));
+}
+
+module.exports = { showCheckout, showResult, completeCheckout, returnFromAcquirer, cancelCheckout, renderError };

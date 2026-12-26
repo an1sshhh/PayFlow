@@ -21,6 +21,8 @@ routing, fallback and circuit-breaker tests; the application cannot register the
 | `docs/CONTRACT.md` | The API and data contract: every endpoint, model, status and job. | |
 | `docs/FRONTEND.md` | Panel guide: page standard, shared services, every `pf-` component. | |
 | `docs/ACQUIRERS.md` | How to onboard an acquirer (gateway client contract, Razorpay as the example). | |
+| `docs/architecture/PAYMENT-LIFECYCLE.md` | One payment from onboarding to refund: identifiers, states, URLs, failure cases. | |
+| `docs/architecture/GAP-ANALYSIS.md` | Comparison with VePay: every gap, its outcome and the breaking changes. | |
 
 ---
 
@@ -47,9 +49,10 @@ src/
                         logger (assigns req.requestId), errorHandler, securityHeader
   modules/<name>/       route.js + controller.js + service.js (+ *.test.js, + helpers)
     payment/gateways/   IGatewayClient.js, GatewayFactory.js, RegisterGateways.js,
+                        merchantClients.js (the merchant's own client), accountFingerprint.js,
                         razorpay/  (index.js client, transport.js HTTP, mapper.js, signature.js,
-                        settings.js) - the "acquirer" pattern: one client class per acquirer
-    checkout/           hosted checkout page (Razorpay Checkout in the browser) + signed links
+                        settings.js, checkout.js) - the "acquirer" pattern: one client class per acquirer
+    checkout/           hosted checkout page, return route for acquirers with their own page, signed links
   schema/*.js           Joi schemas: validateX(body) -> { success, message, data }
   shared/
     loggers/            Winston + daily rotate (no console.log for app logging)
@@ -58,10 +61,12 @@ src/
     queue/              Mongo-backed job queue (JobQueue, RegisterJobs)
   types/                string-constant enums (paymentStatus.js, webhookTypes.js, enums/...)
   docs/                 openapi.yaml + paths/ (served at /docs)
-views/checkout/         EJS templates of the hosted checkout page (pay, result, error)
+views/checkout/         EJS templates of the hosted checkout page (pay, result, error);
+                        acquirers/<code>.ejs is the acquirer's part of the pay page
 scripts/                seed.js (+ lib/), simulateTraffic.js
 tests/                  cross-module flows (payment lifecycle, concurrency, Razorpay, OpenAPI coverage)
-  fixtures/             razorpayMock/ (in-memory Razorpay API), simulatedGateway/ (test-only gateways)
+  fixtures/             razorpayMock/ (in-memory Razorpay API), simulatedGateway/ and redirectGateway/
+                        (test-only gateways)
 logs/                   rotated log files
 ```
 
@@ -124,8 +129,9 @@ src/styles/                 _variables.scss, _mixins.scss (mobile / tablet / des
    | MID + merchant secret + Idempotency-Key          |
    v                                                  v
  +-------------------------------------------------------------------------+
- | Express pipeline: requestId logger -> rate limit -> API-key / JWT auth  |
- |                   -> idempotency (stored response replay)                |
+ | Express pipeline: request id -> rate limit per IP -> body -> logger     |
+ |   -> API-key / JWT auth -> rate limit per merchant (merchant API)       |
+ |   -> idempotency (stored response replay)                               |
  +-------------------------------------------------------------------------+
    |
    v
@@ -234,6 +240,7 @@ npm run lint                  # ESLint + Prettier rules
 npm test                      # Jest + Supertest against the local MongoDB
 npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchant API (server running,
                               # the merchant's Razorpay keys set) and prints checkout links; never pays
+                              # (add --merchant <MID> to use another merchant than the demo one)
 ```
 
 - Set `SUPER_EMAIL` and `SUPER_PASS` in `payflow-server/.env` before starting or seeding. Use a separate email and an 8-72 character password (at most 72 bytes) with uppercase, lowercase, a digit and a symbol. Quote passwords containing `#`. Restart the server to apply changes and revoke previous Super Admin sessions. No database reset is needed. Startup stops if the email belongs to another account or multiple Super Admins already exist.
@@ -247,8 +254,18 @@ npm run simulate -- --count 5 # creates Razorpay TEST orders through the merchan
   manual captures, refunds, webhook deliveries with retries and daily settlements.
   Everything on the Razorpay side is marked as demo data (receipts `demo_...`, `notes.demo = "true"`, ids containing `DEMO`,
   `gateway_transactions.demo = true`, payments' `metadata.demo = "true"`).
+- `--reset` refuses a database that is not local or not named `payflow`, unless you repeat its name:
+  `npm run seed -- --reset --confirm-reset <database>`.
 - Tests never touch the `payflow` database: each test file creates its own uniquely named
   database and drops it afterwards.
+
+Settings to check for a deployment (all are explained in `payflow-server/.env.example`):
+
+| Setting | Default | Purpose |
+|---|---|---|
+| `TRUST_PROXY` | `loopback` | The reverse proxies whose `X-Forwarded-For` is believed. A wrong value gives all clients one IP rate limit |
+| `RATE_LIMIT_MERCHANT_MAX` | `1200` | Requests per merchant and window on the merchant API, on top of the limit per IP |
+| `WEBHOOK_MAX_ATTEMPTS` | `14` | Delivery attempts of a merchant webhook, about 4.5 hours |
 
 ### Panel
 
@@ -306,9 +323,10 @@ Optional `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env` supply the demo s
 **Run a real test-mode payment through the hosted checkout:**
 
 1. Create a payment - either in the panel (Transactions > New test payment) or through the merchant API
-   (the `curl` in section 6). The answer is `201` with `status: "PENDING"`,
-   `gatewayRef: "order_..."` (a real Razorpay test order) and `nextAction.url`.
-2. Open `nextAction.url` in a browser before `nextAction.expiresAt`: 15 minutes by default
+   (the `curl` in section 6). The panel API answers `201` with `status: "PENDING"`,
+   `gatewayRef: "order_..."` (a real Razorpay test order) and the link in `nextAction.url`. The merchant
+   API answers `200` with the same link in `ref_link`.
+2. Open the link in a browser before `nextAction.expiresAt` (`expires_at` in the merchant API): 15 minutes by default
    (`CHECKOUT_TOKEN_TTL_SEC`), or the Session Timeout of the merchant's acquirer entry, counted from
    the payment's creation. The panel's
    "Open checkout page" button does the same. Razorpay Checkout opens on PayFlow's page.
@@ -318,6 +336,7 @@ Optional `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` in `.env` supply the demo s
    `AUTHORIZED` and, with `captureMode: "auto"` (the default unless the request or the merchant
    settings say `manual`), captures it at Razorpay -> `CAPTURED`.
    The browser lands on `returnUrl` (if you sent one) or on PayFlow's result page.
+   What `returnUrl` receives is a hint, not proof of payment.
 5. Check it: `GET /api/v1/payments/<id>` (or "Refresh status" on the test-payment page / the
    payment's page in the panel, which keeps polling while it is pending), the Razorpay Dashboard (Test Mode > Transactions) shows the same payment, and a refund
    (`POST /api/v1/payments/<id>/refunds`) creates a real test-mode refund at Razorpay.
@@ -352,13 +371,16 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
 
 - `amount` is in minor units: `125000` = INR 1,250.00.
 - The response (`200`) has VePay's shape: `{ "status": true, "data": "pay_...", "transaction_id": "pay_...",
-  "message": "Order created", "status_code": 200, "ref_link": "<PUBLIC_BASE_URL>/checkout/pay_...?token=..." }`.
+  "message": "Order created", "status_code": 200, "ref_link": "<PUBLIC_BASE_URL>/checkout/pay_...?token=...",
+  "payment_status": "PENDING", "order_id": "order-1001", "amount_minor": 125000, "currency": "INR", "expires_at": "..." }`.
   Send the customer to `ref_link` (valid 15 minutes by default, `CHECKOUT_TOKEN_TTL_SEC`, or the acquirer entry's Session Timeout from payment creation): Razorpay Checkout
   opens, and in test mode a Razorpay test card or test UPI id completes it. PayFlow verifies
   Checkout's signature, reads the payment back from Razorpay, moves it to `AUTHORIZED` and, for
   `captureMode: "auto"`, captures it (`POST /payments/:id/capture` at Razorpay) - then redirects
-  to `returnUrl` (optional field of the request, `?payflow_payment_id=...&status=...`) or to
-  PayFlow's result page. The status job also checks pending orders when the browser closes early.
+  to `returnUrl` (optional field of the request,
+  `?payflow_payment_id=...&payflow_order_id=...&status=...`) or to PayFlow's result page. The status job also checks pending orders when the browser closes early.
+- **The `returnUrl` query is a hint.** The customer can edit it. Confirm the payment with
+  `GET /api/v1/payments/:id` before you deliver anything.
 - Send the same request again with the same `Idempotency-Key`: you get the same payment back
   with the header `Idempotent-Replayed: true`, and nothing is charged twice.
 - Both headers are required; `X-API-Key` and `Authorization: Bearer` are not accepted.
@@ -404,7 +426,7 @@ decision for any amount / method without creating a payment.
 
 ## 8. Merchant webhooks
 
-Add an endpoint in **Webhooks** or use `POST /core/webhooks/endpoints`. PayFlow sends unsigned JSON events. Check the payment or refund through the authenticated API before acting on a notification. Use `X-PayFlow-Event-Id` to deduplicate retries and replays. Respond with a 2xx status to acknowledge delivery. PayFlow retries failures with exponential backoff up to `WEBHOOK_MAX_ATTEMPTS`.
+Add an endpoint in **Webhooks** or use `POST /core/webhooks/endpoints`. PayFlow sends unsigned JSON events. Check the payment or refund through the authenticated API before acting on a notification. Use `X-PayFlow-Event-Id` to deduplicate retries and replays. Respond with a 2xx status to acknowledge delivery. PayFlow retries failures with exponential backoff up to `WEBHOOK_MAX_ATTEMPTS` (14 by default, about 4.5 hours).
 You can replay deliveries from the panel.
 
 ---
@@ -455,14 +477,14 @@ You can replay deliveries from the panel.
 - **Not yet proven against real Razorpay.** No real test-mode payment has been run yet: no keys
   were configured during development, so the client and checkout page were verified only
   against the in-memory Razorpay mock (`tests/fixtures/razorpayMock`). Run the walkthrough in
-  section 5 once your test keys are in `.env`; the Razorpay behaviours not marked "confirmed" in
+  section 5 once your test keys are on the merchant's Razorpay entry; the Razorpay behaviours not marked "confirmed" in
   `docs/ACQUIRERS.md` section 9 should be checked then.
 - **Pending refunds wait for Razorpay.** PayFlow never fails a refund Razorpay still holds as
   pending: it stays `PENDING` (amount reserved) while the poll job checks it - every few seconds at
   first, then backing off to hourly for about 7 days. The recurring sweep continues to check unresolved refunds. A refund that never resolves needs a
   manual look.
-- **Late charges:** the status job checks closed Razorpay orders every five minutes for up to 24 hours. A late capture is
-  refunded in full; the fee Razorpay keeps on it is booked as a platform expense
+- **Late charges:** the status job checks closed payments at the acquirer every five minutes for up to 24 hours (every
+  acquirer, unless its client opts out). A late capture is reversed, at Razorpay with a full refund; the fee Razorpay keeps on it is booked as a platform expense
   (`platform_expense:<currency>`, settlement `absorbedFeeAmount`).
 - **Panel:** there is no end-to-end browser test suite in the repository (Vitest unit tests and the
   production build only), and the panel's Razorpay screens (credential state, hosted-checkout link)

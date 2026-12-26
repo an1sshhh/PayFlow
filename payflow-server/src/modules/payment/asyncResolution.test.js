@@ -1,6 +1,7 @@
 const fc = require('fast-check');
 
 const asyncResolution = require('./asyncResolution.js');
+const IGatewayClient = require('./gateways/IGatewayClient.js');
 const stateMachine = require('./stateMachine.js');
 const { registerSimulatedGateways } = require('../../../tests/fixtures/simulatedGateway');
 const {
@@ -218,6 +219,10 @@ describe('payment state machine and asynchronous resolution', () => {
 				status: PaymentStatus.PENDING,
 				gatewayRef: 'fake_old',
 				createdAt: old,
+				acquirerCode: 'created',
+				statusCode: 'PENDING',
+				statusMessage: 'Waiting for the customer.',
+				supplierMessage: 'Order created',
 			});
 			await Payment.collection.updateOne({ _id: payment._id }, { $set: { createdAt: old } });
 			await addAttempt(payment, { status: 'PENDING', gatewayRef: 'fake_old' });
@@ -234,7 +239,13 @@ describe('payment state machine and asynchronous resolution', () => {
 			expect(await Payment.findById(payment._id).lean()).toMatchObject({
 				status: 'FAILED',
 				failure: { code: 'PENDING_EXPIRED' },
+				// The last answer (still pending) no longer describes the payment.
+				acquirerCode: null,
+				statusCode: null,
+				statusMessage: null,
+				supplierMessage: null,
 			});
+			expect(mocks.dispatch.mock.calls[0][0].data.payment).toMatchObject({ statusCode: null, statusMessage: null });
 			expect((await PaymentAttempt.findOne({ paymentId: payment._id }).lean()).resolution).toBe('VOIDED');
 			expect(mocks.dispatch.mock.calls.map(([input]) => input.type)).toEqual(['payment.failed']);
 		});
@@ -417,6 +428,56 @@ describe('payment state machine and asynchronous resolution', () => {
 			expect(gateways.sim_bravo.calls.fetchStatus).toHaveLength(2);
 		});
 
+		const CAPTURED = { outcome: 'SUCCESS', gatewayStatus: 'CAPTURED' };
+
+		it('books a capture made at the acquirer once, with its fee and one webhook', async () => {
+			const payment = await aged();
+			gateways.sim_bravo.script('fetchStatus', { ...CAPTURED, amount: 500000, fee: 9000 });
+
+			expect(await asyncResolution.sweepAuthorizedPayments(ctx)).toEqual({
+				examined: 1,
+				captured: 1,
+				cancelled: 0,
+				errors: 0,
+			});
+			await asyncResolution.sweepAuthorizedPayments(ctx);
+
+			const booked = await Payment.findById(payment._id).lean();
+			expect(booked).toMatchObject({ status: 'CAPTURED', amountCaptured: 500000, fees: { gatewayFee: 9000 } });
+			expect(mocks.postCapture).toHaveBeenCalledTimes(1);
+			expect(mocks.postCapture.mock.calls[0][0]).toMatchObject({ amount: 500000, gatewayFee: 9000 });
+			expect(mocks.dispatch.mock.calls.map(([input]) => input.type)).toEqual(['payment.captured']);
+			const event = await PaymentEvent.findOne({ paymentId: payment._id, type: StepStatus.PAYMENT_CAPTURED }).lean();
+			expect(event).toMatchObject({ fromStatus: 'AUTHORIZED', message: 'Payment captured on sim_bravo' });
+			expect(event.data).not.toHaveProperty('reportedAmount');
+			expect(gateways.sim_bravo.calls.fetchStatus).toHaveLength(1);
+		});
+
+		it.each([
+			['part of the authorization is booked as that part', 200000, 200000],
+			['more than authorized is never booked', 700000, 500000],
+			['a missing amount books the authorized amount', null, 500000],
+		])('a capture of another amount is flagged: %s', async (_title, reported, bookedAmount) => {
+			const payment = await aged();
+			gateways.sim_bravo.script('fetchStatus', { ...CAPTURED, amount: reported });
+
+			expect(await asyncResolution.sweepAuthorizedPayments(ctx)).toMatchObject({ captured: 1, errors: 0 });
+
+			expect(await Payment.findById(payment._id).lean()).toMatchObject({
+				status: 'CAPTURED',
+				amountAuthorized: 500000,
+				amountCaptured: bookedAmount,
+			});
+			expect(mocks.postCapture.mock.calls.map(([input]) => input.amount)).toEqual([bookedAmount]);
+			const event = await PaymentEvent.findOne({ paymentId: payment._id, type: StepStatus.PAYMENT_CAPTURED }).lean();
+			expect(event.message).toContain('the reported amount is not the authorized amount');
+			expect(event.data).toMatchObject({
+				amount: bookedAmount,
+				reportedAmount: reported,
+				amountAuthorized: 500000,
+			});
+		});
+
 		it('leaves the payment alone when the gateway cannot answer', async () => {
 			const unknown = await aged();
 			gateways.sim_bravo.script('fetchStatus', { outcome: 'TIMEOUT' });
@@ -525,6 +586,137 @@ describe('payment state machine and asynchronous resolution', () => {
 				fake_sw_legacy: 'FAILED',
 				fake_sw_legacy_fresh: 'PENDING',
 			});
+		});
+
+		it.each([
+			['past pendingExpiresAt', (old) => ({ pendingExpiresAt: old })],
+			['made before pendingExpiresAt existed', () => ({ pendingExpiresAt: null })],
+		])('more unresolvable payments than one batch never keep the others out (%s)', async (_title, timing) => {
+			const old = new Date(Date.now() - config.payments.pendingMaxAgeMs - 10 * 60 * 1000);
+			const total = 103;
+			await Payment.insertMany(
+				Array.from({ length: total }, (_, index) => ({
+					merchantId: team.merchant._id,
+					amount: 500000,
+					currency: 'INR',
+					method: 'card',
+					status: PaymentStatus.PENDING,
+					gatewayCode: 'sim_bravo',
+					gatewayRef: `fake_rot_${index}`,
+					createdBy: { type: 'system', id: 'test' },
+				}))
+			);
+			await Payment.collection.updateMany({}, { $set: { createdAt: old, updatedAt: old, ...timing(old) } });
+			const fetchStatus = jest.spyOn(gateways.sim_bravo, 'fetchStatus').mockRejectedValue(new Error('no answer'));
+			jest.spyOn(gateways.sim_bravo, 'voidPayment').mockRejectedValue(new Error('no answer'));
+
+			await asyncResolution.sweepStuckPayments(ctx);
+			expect(await Payment.countDocuments({ pendingCheckedAt: { $ne: null } })).toBe(100);
+			await asyncResolution.sweepStuckPayments(ctx);
+
+			const asked = new Set(fetchStatus.mock.calls.map(([, request]) => request.gatewayRef));
+			expect(asked.size).toBe(total);
+			// The check is no change of the payment: neither its version nor updatedAt moves.
+			expect(await Payment.countDocuments({ status: 'PENDING', version: 0, updatedAt: old })).toBe(total);
+			expect(await Payment.countDocuments({ pendingCheckedAt: null })).toBe(0);
+		});
+	});
+
+	describe('polling: priority and back-off', () => {
+		const SECOND = 1000;
+		const at = (ageMs, expiresInMs) => {
+			const now = Date.now();
+			return [
+				{
+					createdAt: new Date(now - ageMs),
+					pendingExpiresAt: expiresInMs === null ? null : new Date(now + expiresInMs),
+				},
+				now,
+			];
+		};
+
+		it('slows down after two minutes and never waits past pendingExpiresAt', () => {
+			const { pendingPollMs } = config.payments;
+			const delay = asyncResolution.pendingPollDelayMs;
+			expect(delay(...at(10 * SECOND, 600 * SECOND))).toBe(pendingPollMs);
+			expect(delay(...at(119 * SECOND, 600 * SECOND))).toBe(pendingPollMs);
+			expect(delay(...at(121 * SECOND, 600 * SECOND))).toBe(3 * pendingPollMs);
+			expect(delay(...at(121 * SECOND, 100))).toBe(100);
+			// Past the expiry (the customer is still paying), and payments without the field.
+			expect(delay(...at(900 * SECOND, -1 * SECOND))).toBe(3 * pendingPollMs);
+			expect(delay(...at(900 * SECOND, null))).toBe(3 * pendingPollMs);
+		});
+
+		it('the poll job of an older payment is put back with the slower interval', async () => {
+			const payment = await createPayment(team.merchant._id, {
+				status: PaymentStatus.PENDING,
+				gatewayRef: 'fake_slow',
+			});
+			const now = Date.now();
+			await Payment.collection.updateOne(
+				{ _id: payment._id },
+				{ $set: { createdAt: new Date(now - 180 * SECOND), pendingExpiresAt: new Date(now + 600 * SECOND) } }
+			);
+			gateways.sim_bravo.script('fetchStatus', { outcome: 'PENDING', gatewayStatus: 'PENDING' });
+			const { jobId } = await asyncResolution.enqueuePendingPoll(payment._id);
+			await queue.runUntilIdle({ ignoreRunAt: true, maxJobs: 1, names: ['payment.poll_status'] }).catch(() => 0);
+			const job = await Job.findById(jobId).lean();
+			expect(job).toMatchObject({ status: 'QUEUED', priority: stateMachine.STATUS_POLL_PRIORITY });
+			expect(new Date(job.runAt).getTime()).toBeGreaterThanOrEqual(now + 3 * config.payments.pendingPollMs);
+		});
+
+		it('a capture queued after many polls is claimed first', async () => {
+			for (let index = 0; index < 5; index++) await asyncResolution.enqueuePendingPoll(`pay_poll_${index}`);
+			await queue.enqueue(JobNames.PAYMENT_AUTO_CAPTURE, { paymentId: 'pay_missing' }, { delayMs: 60 * SECOND });
+			const names = [JobNames.PAYMENT_POLL_STATUS, JobNames.PAYMENT_AUTO_CAPTURE];
+			await queue.runUntilIdle({ ignoreRunAt: true, maxJobs: 1, names }).catch(() => 0);
+			expect((await Job.findOne({ status: 'COMPLETED' }).lean()).name).toBe(JobNames.PAYMENT_AUTO_CAPTURE);
+			expect(await Job.countDocuments({ name: JobNames.PAYMENT_POLL_STATUS, status: 'QUEUED' })).toBe(5);
+		});
+	});
+
+	describe('late-charge watch of a closed payment', () => {
+		const close = async (overrides = {}) => {
+			const payment = await createPayment(team.merchant._id, {
+				status: PaymentStatus.PENDING,
+				gatewayRef: 'fake_closed',
+				...overrides,
+			});
+			await stateMachine.transition(
+				payment,
+				{ to: PaymentStatus.CANCELLED, event: { type: StepStatus.PAYMENT_CANCELLED } },
+				ctx
+			);
+			return Job.findOne({ 'payload.checkLateCharge': true }).lean();
+		};
+		const canCharge = (value) =>
+			Object.defineProperty(gateways.sim_bravo, 'canChargeAfterClose', { get: () => value, configurable: true });
+
+		it('is on for every acquirer that does not say otherwise', async () => {
+			class NewAcquirer extends IGatewayClient {}
+			expect(new NewAcquirer().canChargeAfterClose).toBe(true);
+
+			canCharge(true);
+			expect(await close()).toMatchObject({
+				name: JobNames.PAYMENT_POLL_STATUS,
+				priority: stateMachine.STATUS_POLL_PRIORITY,
+			});
+		});
+
+		it('a charge it finds is reversed, on any acquirer', async () => {
+			canCharge(true);
+			await close();
+			gateways.sim_bravo.script('fetchStatus', { outcome: 'SUCCESS', gatewayStatus: 'CAPTURED', amount: 500000 });
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_POLL_STATUS] });
+			await queue.runUntilIdle({ ignoreRunAt: true, names: [JobNames.PAYMENT_REVERSE_LATE_CHARGE] });
+			expect(gateways.sim_bravo.calls.voidPayment).toMatchObject([{ gatewayRef: 'fake_closed' }]);
+		});
+
+		it('is off when the acquirer opts out, without a reference, and for an unregistered acquirer', async () => {
+			expect(await close()).toBeNull();
+			canCharge(true);
+			expect(await close({ gatewayRef: null })).toBeNull();
+			expect(await close({ gatewayCode: 'gone_acquirer' })).toBeNull();
 		});
 	});
 });

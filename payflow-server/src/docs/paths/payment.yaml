@@ -4,8 +4,9 @@ tags:
   - name: Payments
     description: >-
       Create a payment once; PayFlow ranks the gateways, tries the best one and falls back to the
-      next on a gateway failure or timeout. A declined or failed payment is answered with 201 and
-      `status: FAILED` - it is not an HTTP error.
+      next on a gateway failure or timeout. A declined or failed payment is not an
+      HTTP error: the merchant API answers 200 with `status: false`, the panel API 201 with
+      `status: FAILED`.
 paths:
   /api/v1/payments:
     post:
@@ -18,7 +19,8 @@ paths:
         the customer to that hosted checkout page (valid for a short time); PayFlow finishes the
         payment from Razorpay Checkout's signed answer or an authenticated status poll. With no acquirer
         configured (Razorpay keys missing) the answer is 503 GATEWAY_NOT_CONFIGURED and nothing is
-        stored.
+        stored. A repeated Idempotency-Key never creates a second payment: the first request's
+        payment is the answer (409 IDEMPOTENCY_IN_PROGRESS while it is being created).
       security: [{ MerchantIdAuth: [], MerchantSecretAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -43,6 +45,7 @@ paths:
         '200': { $ref: '#/components/responses/IntentResponse' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/Unprocessable' }
         '503':
@@ -169,7 +172,9 @@ paths:
     post:
       tags: [Payments]
       summary: Create a test payment (panel)
-      description: Same behaviour as POST /api/v1/payments with source panel. Role WRITE; an admin must select a merchant.
+      description: >-
+        Same behaviour as POST /api/v1/payments with source panel. Every panel role; staff must select a
+        merchant. A suspended merchant is refused (`403 MERCHANT_SUSPENDED`).
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/MerchantIdHeader'
@@ -242,7 +247,7 @@ paths:
   /core/payments/{paymentId}/capture:
     post:
       tags: [Payments]
-      summary: Capture an authorized payment (panel, role WRITE)
+      summary: Capture an authorized payment (panel)
       description: >-
         One capture per payment. Razorpay captures the full authorized amount only: an `amount`
         different from `amountAuthorized` is refused with 422 CAPTURE_AMOUNT_INVALID
@@ -268,7 +273,7 @@ paths:
   /core/payments/{paymentId}/cancel:
     post:
       tags: [Payments]
-      summary: Cancel an authorized or pending payment (panel, role WRITE)
+      summary: Cancel an authorized or pending payment (panel)
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
@@ -286,11 +291,14 @@ paths:
   /core/payments/{paymentId}/sync:
     post:
       tags: [Payments]
-      summary: Ask the gateway for the current status (panel, role WRITE)
+      summary: Ask the gateway for the current status (panel)
       description: >-
         A PENDING payment is finished exactly like a gateway callback would; an AUTHORIZED payment
-        whose authorization the gateway released without a capture becomes CANCELLED (webhook
-        `payment.cancelled`); other statuses are not changed.
+        the gateway captured becomes CAPTURED (ledger posting, webhook `payment.captured`), one whose
+        authorization it released without a capture becomes CANCELLED (webhook
+        `payment.cancelled`). A charge found on a FAILED or CANCELLED payment is reversed and
+        `message` says so; the payment keeps its status. Other statuses are not changed. The
+        payment's PENDING refunds are then checked too (their result is part of `message`).
       security: [{ BearerAuth: [] }]
       parameters:
         - $ref: '#/components/parameters/PaymentIdPath'
@@ -428,9 +436,15 @@ components:
               message: { type: string }
               status_code: { type: number }
               ref_link: { type: string }
-          example: {"status": true, "data": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "transaction_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "message": "Order created", "status_code": 200, "ref_link": "http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1765878300.4f1c..."}
+              payment_status: { type: string, description: The status names of the status check }
+              order_id: { type: string }
+              amount_minor: { type: integer, description: Minor units }
+              currency: { type: string }
+              expires_at: { type: string, format: date-time, nullable: true, description: 'Only with `ref_link`: when the link stops working' }
+              error_code: { type: string, description: Only when the payment failed }
+          example: {"status": true, "data": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "transaction_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "message": "Order created", "status_code": 200, "ref_link": "http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1765878300.4f1c...", "payment_status": "PENDING", "order_id": "order-1001", "amount_minor": 500000, "currency": "INR", "expires_at": "2026-12-16T09:45:00.000Z"}
     StatusCheckResponse:
-      description: VePay's status check response (`amount` in major units)
+      description: VePay's status check response (`amount` in major units, every other amount in minor units)
       content:
         application/json:
           schema:
@@ -447,7 +461,13 @@ components:
               message: { type: string }
               payment_method_type: { type: string }
               tabSelection: { type: string }
-          example: {"amount": 5000, "currency": "INR", "transactionId": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "orderId": "order-1001", "refund_items": [{"_id": "ref_3kP9sLq2WxV7mN0bT4yHcA", "trans_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "mid": "mer_demo000000000000000001", "reason": "Customer returned the item", "amount": 100000, "total_amount": 500000, "remaining_amnt": 400000, "status": "PARTIAL_REFUNDED", "currency": "INR", "acq_refund_id": "rfnd_Nq4b2RzU8kM1yC", "mrt_refund_id": "", "cancel_points": 0, "remaining_cancel_points": null, "createdAt": "2026-12-16T10:00:00.000Z", "updatedAt": "2026-12-16T10:00:01.000Z"}], "customer_details": {"email": "a***a@example.com", "mobile": "***********00"}, "payment_details": {"type": "CARD", "card_details": {"card_type": "VISA", "card_number": "************4242"}, "payment_reference_id": "order_Mk3a9QzT2pL0xB"}, "status": "PARTIAL_REFUNDED", "message": "The payment was successful.", "payment_method_type": "CARD", "tabSelection": ""}
+              amount_captured: { type: integer, description: Minor units }
+              amount_refunded: { type: integer, description: 'Minor units, processed refunds only' }
+              failure_code: { type: string, description: Empty without a failure }
+              created_at: { type: string, format: date-time }
+              ref_link: { type: string, description: Only while PENDING with a link that still works }
+              expires_at: { type: string, format: date-time, nullable: true, description: 'Only with `ref_link`' }
+          example: {"amount": 5000, "currency": "INR", "transactionId": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "orderId": "order-1001", "refund_items": [{"_id": "ref_3kP9sLq2WxV7mN0bT4yHcA", "trans_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ", "mid": "mer_demo000000000000000001", "reason": "Customer returned the item", "amount": 100000, "total_amount": 500000, "remaining_amnt": 400000, "status": "PARTIAL_REFUNDED", "currency": "INR", "acq_refund_id": "rfnd_Nq4b2RzU8kM1yC", "mrt_refund_id": "", "cancel_points": 0, "remaining_cancel_points": null, "createdAt": "2026-12-16T10:00:00.000Z", "updatedAt": "2026-12-16T10:00:01.000Z"}], "customer_details": {"email": "a***a@example.com", "mobile": "***********00"}, "payment_details": {"type": "CARD", "card_details": {"card_type": "VISA", "card_number": "************4242"}, "payment_reference_id": "order_Mk3a9QzT2pL0xB"}, "status": "PARTIAL_REFUNDED", "message": "The payment was successful.", "payment_method_type": "CARD", "tabSelection": "", "amount_captured": 500000, "amount_refunded": 100000, "failure_code": "", "created_at": "2026-12-16T09:30:00.000Z"}
     PaymentResponse:
       description: The payment
       content:
@@ -628,7 +648,11 @@ components:
           format: uri
           maxLength: 2048
           nullable: true
-          description: Where the hosted checkout page sends the customer afterwards (`?payflow_payment_id=...&status=...`)
+          description: >-
+            Where the customer is sent afterwards
+            (`?payflow_payment_id=...&payflow_order_id=...&status=...`; `payflow_order_id` when the payment
+            has an `orderId`). A hint only: the customer can edit it. Confirm the payment with
+            `GET /api/v1/payments/{paymentId}` before you deliver anything
         simulate:
           type: object
           description: >-
@@ -823,7 +847,7 @@ components:
       nullable: true
       description: >-
         Which of the merchant's acquirer accounts the money moved through - non-secret: the
-        merchant acquirer entry's id and a fingerprint of its public values (`fp_` + 16 hex). Null
+        merchant acquirer entry's id and a fingerprint of its account identity (Razorpay: the key id) (`fp_` + 16 hex). Null
         for payments made before merchants had their own accounts, and for attempts that never
         reached an acquirer. When the merchant's keys change later, follow-up calls use the current
         keys and an ACQUIRER_ACCOUNT_CHANGED payment event is recorded.

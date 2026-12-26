@@ -1,3 +1,4 @@
+const { GatewayFactory } = require('./gateways/GatewayFactory.js');
 const ApiError = require('../../core/ApiError.js');
 const paymentDBO = require('../../database/dbo/paymentDBO.js');
 const { withTransaction } = require('../../database/index.js');
@@ -6,7 +7,6 @@ const { calcFee } = require('../../shared/utils/money.js');
 const { serialize } = require('../../shared/utils/serialize.js');
 const { unwrap } = require('../../shared/utils/serviceResult.js');
 const { ErrorCodes } = require('../../types/errorCodes.js');
-const { GatewayCode } = require('../../types/gatewayOutcome.js');
 const { JobNames } = require('../../types/jobNames.js');
 const { PaymentStatus, canTransition } = require('../../types/paymentStatus.js');
 const { ActorType } = require('../../types/roles.js');
@@ -30,6 +30,17 @@ const webhookService = require('../webhook/service.js');
  */
 
 const RefundOperation = Object.freeze({ RESERVE: 'RESERVE', APPLY: 'APPLY', RELEASE: 'RELEASE' });
+
+// Queue priority of `payment.poll_status` jobs: after every other job (0), so that many open
+// checkouts never hold back captures, reversals and webhooks. The queue keeps a share of its claims
+// for overdue ones, so a backlog of the others does not stop them either.
+const STATUS_POLL_PRIORITY = 10;
+
+/** @returns {boolean} true when the payment's acquirer may still charge it after PayFlow closed it */
+function canChargeAfterClose(payment) {
+	if (!payment.gatewayCode || !payment.gatewayRef || !GatewayFactory.has(payment.gatewayCode)) return false;
+	return GatewayFactory.getClient(payment.gatewayCode).canChargeAfterClose;
+}
 
 let lastEventAt = 0;
 
@@ -206,12 +217,12 @@ async function transition(payment, change, ctx, opts = {}) {
 			const extra = change.within ? await change.within(session, updated) : undefined;
 
 			// A closed order can still be paid. Check it independently of the pending poll,
-			// which may already be running or have finished before the cancellation.
+			// which may already be running or have finished before the cancellation. A payment that
+			// never left CREATED has a gateway reference only when its open order was refused.
 			if (
-				updated.gatewayCode === GatewayCode.RAZORPAY &&
-				updated.gatewayRef &&
-				[PaymentStatus.PENDING, PaymentStatus.AUTHORIZED].includes(payment.status) &&
-				[PaymentStatus.FAILED, PaymentStatus.CANCELLED].includes(updated.status)
+				[PaymentStatus.CREATED, PaymentStatus.PENDING, PaymentStatus.AUTHORIZED].includes(payment.status) &&
+				[PaymentStatus.FAILED, PaymentStatus.CANCELLED].includes(updated.status) &&
+				canChargeAfterClose(updated)
 			) {
 				const intervalMs = 5 * 60 * 1000;
 				await queue.enqueue(
@@ -222,6 +233,7 @@ async function transition(payment, change, ctx, opts = {}) {
 						dedupeKey: JobNames.PAYMENT_POLL_STATUS + ':late:' + updated._id,
 						delayMs: intervalMs,
 						maxAttempts: 288,
+						priority: STATUS_POLL_PRIORITY,
 					}
 				);
 			}
@@ -249,6 +261,7 @@ async function transition(payment, change, ctx, opts = {}) {
 
 Object.assign(module.exports, {
 	RefundOperation,
+	STATUS_POLL_PRIORITY,
 	transition,
 	recordEvent,
 	assertTransition,

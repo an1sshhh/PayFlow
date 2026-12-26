@@ -2,7 +2,7 @@ const express = require('express');
 const request = require('supertest');
 
 const { apiErrorHandler } = require('./errorHandler.js');
-const { centralizedLogger } = require('./logger.js');
+const { assignRequestId, centralizedLogger } = require('./logger.js');
 const ApiError = require('../core/ApiError.js');
 const AppLogger = require('../shared/loggers/AppLogger.js');
 const { ErrorCodes } = require('../types/errorCodes.js');
@@ -19,6 +19,7 @@ describe('centralizedLogger RESPONSE_SENT level', () => {
 
 	beforeAll(() => {
 		app = express();
+		app.use(assignRequestId);
 		app.use(centralizedLogger);
 		app.get('/not-configured', (req, res, next) =>
 			next(ApiError.serviceUnavailable('No payment gateway is configured', ErrorCodes.GATEWAY_NOT_CONFIGURED))
@@ -58,5 +59,13 @@ describe('centralizedLogger RESPONSE_SENT level', () => {
 	it('a 4xx is logged at warn', async () => {
 		await request(app).get('/rejected');
 		expect(responseSentLevel()).toBe('warn');
+	});
+
+	it('both lines carry the request id of the response; an unsafe caller id is replaced', async () => {
+		const res = await request(app).get('/rejected').set('X-Request-Id', 'bad][id');
+		expect(res.headers['x-request-id']).toMatch(/^[0-9a-f-]{36}$/);
+		const steps = [StepStatus.REQUEST_RECEIVED, StepStatus.RESPONSE_SENT];
+		const lines = logged.filter((entry) => steps.includes(entry.data.step));
+		expect(lines.map((entry) => entry.data.reqId)).toEqual(Array(2).fill(res.headers['x-request-id']));
 	});
 });

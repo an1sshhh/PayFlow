@@ -13,7 +13,38 @@ const { validateSuperAdmin, syncSuperAdmin } = require('./modules/user/superAdmi
 const AppLogger = require('./shared/loggers/AppLogger.js');
 const { queue } = require('./shared/queue/index.js');
 const { scheduleRecurringJobs } = require('./shared/queue/RegisterJobs.js');
+const { registerFatalHandlers } = require('./shared/utils/fatalHandlers.js');
+const { listen } = require('./shared/utils/listen.js');
 const { StepStatus } = require('./types/stepStatus.js');
+
+let server = null;
+let shuttingDown = false;
+
+/**
+ * Shutdown: stop accepting requests, let running jobs finish, close the database, exit.
+ * @param {string} reason signal or failure, for the log
+ * @param {{ exitCode?: number, timeoutMs?: number }} [options] timeoutMs: exit 1 when it takes longer
+ */
+const shutdown = async (reason, { exitCode = 0, timeoutMs = 20000 } = {}) => {
+	if (shuttingDown) return;
+	shuttingDown = true;
+	AppLogger.info({ step: StepStatus.SERVER_STOPPED }, { message: `shutting down: ${reason}` });
+
+	const forceExit = setTimeout(() => process.exit(1), timeoutMs);
+	forceExit.unref();
+
+	const closeError = server ? await new Promise((resolve) => server.close(resolve)) : null;
+	try {
+		await queue.stop({ timeoutMs: 10000 });
+		await Database.disconnect();
+	} catch (stopError) {
+		AppLogger.error({ step: StepStatus.SERVER_STOPPED }, { message: 'error during shutdown', error: stopError });
+	}
+	await AppLogger.close();
+	process.exit(closeError ? 1 : exitCode);
+};
+
+const fail = registerFatalHandlers(shutdown);
 
 const start = async () => {
 	// Database first: indexes are correctness-critical (idempotency, locks, job dedupe, ledger).
@@ -48,48 +79,21 @@ const start = async () => {
 	// (idempotent).
 	await migrateManualRouting();
 
+	// HTTP server, before the worker: a process that cannot listen must not run jobs either.
+	server = await listen(app, config.port);
+	AppLogger.info(
+		{ step: StepStatus.SERVER_STARTED },
+		{ message: `PayFlow API is running on port ${config.port}`, environment: config.environment }
+	);
+
 	// Background job worker
 	if (config.jobs.enabled) {
 		await scheduleRecurringJobs();
 		queue.start();
 	}
 
-	// HTTP server
-	const server = app.listen(config.port, () => {
-		AppLogger.info(
-			{ step: StepStatus.SERVER_STARTED },
-			{ message: `PayFlow API is running on port ${config.port}`, environment: config.environment }
-		);
-	});
-
-	// Graceful shutdown: stop accepting requests, let running jobs finish, close the database.
-	let shuttingDown = false;
-	const shutdown = async (signal) => {
-		if (shuttingDown) return;
-		shuttingDown = true;
-		AppLogger.info({ step: StepStatus.SERVER_STOPPED }, { message: `received ${signal}, shutting down` });
-
-		const forceExit = setTimeout(() => process.exit(1), 20000);
-		forceExit.unref();
-
-		server.close(async (error) => {
-			try {
-				await queue.stop({ timeoutMs: 10000 });
-				await Database.disconnect();
-			} catch (stopError) {
-				AppLogger.error({ step: StepStatus.SERVER_STOPPED }, { message: 'error during shutdown', error: stopError });
-			}
-			AppLogger.close();
-			process.exit(error ? 1 : 0);
-		});
-	};
-
 	process.on('SIGINT', () => shutdown('SIGINT'));
 	process.on('SIGTERM', () => shutdown('SIGTERM'));
 };
 
-start().catch((error) => {
-	AppLogger.error({ step: StepStatus.UNHANDLED_ERROR }, { message: 'startup error', error, stack: error?.stack });
-	process.stderr.write(`PayFlow API failed to start: ${error?.stack || error}\n`);
-	process.exit(1);
-});
+start().catch((error) => fail('failed to start', error));

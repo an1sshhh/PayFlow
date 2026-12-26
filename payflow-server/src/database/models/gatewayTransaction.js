@@ -24,6 +24,10 @@ const gatewayTransactionSchema = new Schema(
 		paymentId: { type: String, required: true }, // PayFlow payment id = the merchant reference sent
 		attemptId: { type: String, default: null },
 		refundId: { type: String, default: null },
+		// Refunds only: PayFlow reversed a charge it did not keep (no Refund record exists for it).
+		reversal: { type: Boolean, default: false },
+		// When the sync reported this refund as made outside PayFlow (once).
+		externalReportedAt: { type: Date, default: null },
 		merchantId: { type: String, default: null },
 		method: { type: String, default: null },
 		currency: { type: String, required: true },
@@ -77,6 +81,8 @@ gatewayTransactionSchema.index(
 gatewayTransactionSchema.index({ paymentId: 1 });
 // Settlement generation: unsettled captured payments / processed refunds of a gateway + currency.
 gatewayTransactionSchema.index({ gatewayCode: 1, currency: 1, settlementId: 1, kind: 1, status: 1 });
+// Refunds the last sync read (the ones made outside PayFlow).
+gatewayTransactionSchema.index({ gatewayCode: 1, kind: 1, lastSyncedAt: -1 });
 // Gateway transaction list in the panel.
 gatewayTransactionSchema.index({ gatewayCode: 1, createdAt: -1 });
 // Pending records that are due to resolve.

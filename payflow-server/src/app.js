@@ -8,11 +8,12 @@ const hpp = require('hpp');
 const config = require('./config.js');
 const { createDocsRouter } = require('./docs/index.js');
 const { apiErrorHandler, notFoundHandler } = require('./middleware/errorHandler.js');
-const { centralizedLogger } = require('./middleware/logger.js');
+const { assignRequestId, centralizedLogger } = require('./middleware/logger.js');
 const { apiRateLimiter } = require('./middleware/rateLimiter.js');
 const securityHeaders = require('./middleware/securityHeader.js');
 const activityLogRoute = require('./modules/activityLog/route.js');
 const authRoute = require('./modules/auth/route.js');
+const { renderError: renderCheckoutError } = require('./modules/checkout/controller.js');
 const checkoutRoute = require('./modules/checkout/route.js');
 const dashboardRoute = require('./modules/dashboard/route.js');
 const gatewayRoute = require('./modules/gateway/route.js');
@@ -35,8 +36,8 @@ const { registerJobs } = require('./shared/queue/RegisterJobs.js');
 const app = express();
 app.disable('x-powered-by');
 
-// Behind a local reverse proxy req.ip is the forwarded client address.
-app.set('trust proxy', 'loopback');
+// Behind a trusted reverse proxy (TRUST_PROXY) req.ip is the forwarded client address.
+app.set('trust proxy', config.trustProxy);
 
 // Server-rendered pages: only the hosted checkout (payflow-server/views/checkout, EJS).
 app.set('views', path.join(__dirname, '..', 'views'));
@@ -46,21 +47,9 @@ app.set('view engine', 'ejs');
 registerGateways();
 registerJobs();
 
-// --- Body parsing ---
-// `captureRawBody` keeps the exact bytes before JSON parsing: gateway callbacks are signed over
-// the raw payload, and re-serialising req.body would not reproduce it byte for byte.
-const captureRawBody = (req, _res, buffer) => {
-	if (buffer?.length) {
-		req.rawBody = buffer.toString('utf8');
-	}
-};
-
-app.use(express.json({ limit: config.bodyLimit, verify: captureRawBody }));
-app.use(express.urlencoded({ extended: true, limit: config.bodyLimit, verify: captureRawBody }));
-app.use(cookieParser());
-
-// --- HTTP parameter pollution ---
-app.use(hpp());
+// --- Request id (req.requestId) ---
+// First, so that every response carries X-Request-Id, also when the body cannot be parsed.
+app.use(assignRequestId);
 
 // --- Security headers + CORS ---
 app.use(securityHeaders);
@@ -81,12 +70,30 @@ app.use(
 	})
 );
 
-// --- Request logging (assigns req.requestId) ---
-app.use(centralizedLogger);
-
 // --- Rate limiting ---
-// After the logger, so a rejected request still leaves a request / response pair in the log.
+// Before the parsers, so requests with an unreadable body count too. A rejected request leaves its
+// RATE_LIMIT_EXCEEDED line in the log instead of the request / response pair.
 app.use(apiRateLimiter);
+
+// --- Body parsing ---
+// `captureRawBody` keeps the exact bytes before JSON parsing: gateway callbacks are signed over
+// the raw payload, and re-serialising req.body would not reproduce it byte for byte.
+const captureRawBody = (req, _res, buffer) => {
+	if (buffer?.length) {
+		req.rawBody = buffer.toString('utf8');
+	}
+};
+
+app.use(express.json({ limit: config.bodyLimit, verify: captureRawBody }));
+app.use(express.urlencoded({ extended: true, limit: config.bodyLimit, verify: captureRawBody }));
+app.use(cookieParser());
+
+// --- HTTP parameter pollution ---
+app.use(hpp());
+
+// --- Request logging ---
+// After the parsers: the request line shows the (masked) body.
+app.use(centralizedLogger);
 
 // --- Routes ---
 
@@ -121,6 +128,7 @@ app.use('/webhooks', webhookInboundRoute);
 
 // --- 404 + error handling ---
 app.use(notFoundHandler);
+app.use('/checkout', renderCheckoutError);
 app.use(apiErrorHandler);
 
 // Export only the app. Boot logic (database, job worker, listen) lives in index.js.

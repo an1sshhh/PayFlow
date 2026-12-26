@@ -16,20 +16,27 @@ const {
 	createSuperAdmin,
 	createMerchantWithTeam,
 	createAcquirer,
+	createPayment,
 	createRazorpayGateway,
 	RAZORPAY_TEST_FIELDS,
 	asUser,
 	restoreGateways,
 } = require('../../../tests/helpers');
 const config = require('../../config.js');
+const credentialDBO = require('../../database/dbo/merchantGatewayCredentialDBO.js');
 const ActivityLog = require('../../database/models/activityLog.js');
+const Job = require('../../database/models/job.js');
 const MerchantGatewayCredential = require('../../database/models/merchantGatewayCredential.js');
 const MerchantSettings = require('../../database/models/merchantSettings.js');
+const PaymentAttempt = require('../../database/models/paymentAttempt.js');
+const Refund = require('../../database/models/refund.js');
 const AppLogger = require('../../shared/loggers/AppLogger.js');
 const WinstonLogger = require('../../shared/loggers/WinstonLogger.js');
+const { queue } = require('../../shared/queue/index.js');
 const { systemContext } = require('../../shared/utils/context.js');
 const { credentialAad, open, seal } = require('../../shared/utils/secretBox.js');
 const { ActivityActions } = require('../../types/activityActions.js');
+const { JobNames } = require('../../types/jobNames.js');
 const { resolveMerchantClient, accountFingerprint } = require('../payment/gateways/merchantClients.js');
 const RazorpayClient = require('../payment/gateways/razorpay');
 
@@ -488,6 +495,183 @@ describe('merchant acquirers (staff API)', () => {
 			expect(res.status).toBe(200);
 			expect(res.body.data.acquirers[0].verifiedAt).toEqual(expect.any(String));
 			expect(mock.callsTo('GET', '/payments')).toHaveLength(1);
+		});
+
+		it('a save that waited while another one stored a new secret: 409, the new secret stays', async () => {
+			const merchantId = team.merchant._id;
+			await createAcquirer(merchantId, 'razorpay', {
+				secrets: { keySecret: 'retired_key_secret_0001' },
+				verifiedAt: null,
+			});
+			// While this request verifies the stored (old) secret, somebody else saves the new one.
+			jest.spyOn(RazorpayClient.prototype, 'verifyCredentials').mockImplementationOnce(async () => {
+				await createAcquirer(merchantId, 'razorpay');
+				return { ok: true };
+			});
+			const res = await asUser(admin)
+				.put(path(merchantId))
+				.send({ acquirers: [razorpayEntry({ priority: 7, credentials: { keyId: VALID.keyId, keySecret: '' } })] });
+			expect(res.status).toBe(409);
+			expect(res.body.error.code).toBe('CONCURRENT_MODIFICATION');
+			expect((await storedCredentials(merchantId, 'razorpay')).secrets.keySecret).toBe(VALID.keySecret);
+			expect((await MerchantGatewayCredential.findOne({ merchantId }).lean()).priority).toBe(1);
+			expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED })).toBe(0);
+		});
+
+		it('two saves at the same moment: one wins, the other gets 409', async () => {
+			const merchantId = team.merchant._id;
+			await createAcquirer(merchantId, 'razorpay');
+			const list = credentialDBO.listByMerchant;
+			const waiting = [];
+			// Both requests have read the list before either writes.
+			jest.spyOn(credentialDBO, 'listByMerchant').mockImplementation(async (id, options = {}) => {
+				const records = await list(id, options);
+				if (options.withSecret && !options.session) {
+					await new Promise((resolve) => {
+						waiting.push(resolve);
+						if (waiting.length === 2) waiting.forEach((release) => release());
+					});
+				}
+				return records;
+			});
+			const save = (priority) =>
+				asUser(admin)
+					.put(path(merchantId))
+					.send({ acquirers: [razorpayEntry({ priority })] });
+			const results = await Promise.all([save(3), save(4)]);
+			expect(results.map((res) => res.status).sort()).toEqual([200, 409]);
+			expect(results.find((res) => res.status === 409).body.error.code).toBe('CONCURRENT_MODIFICATION');
+		});
+
+		describe('while payments or refunds use the account', () => {
+			const OTHER = Object.freeze({ keyId: 'rzp_test_OtherAccount01', keySecret: 'other_account_key_secret_0001' });
+			const account = (keyId = VALID.keyId) => ({
+				credentialId: 'mgc_test',
+				fingerprint: accountFingerprint('razorpay', { keyId }),
+			});
+			const openPayment = (status, overrides = {}) =>
+				createPayment(team.merchant._id, {
+					status,
+					gatewayCode: 'razorpay',
+					acquirerAccount: account(),
+					...overrides,
+				});
+			const save = (acquirerList) => asUser(admin).put(path(team.merchant._id)).send({ acquirers: acquirerList });
+
+			beforeEach(async () => {
+				await createAcquirer(team.merchant._id, 'razorpay');
+				({ mock } = registerRazorpayMock(
+					{},
+					{ accounts: [VALID, { ...VALID, keySecret: 'rotated_secret_0001' }, OTHER] }
+				));
+			});
+
+			it('another key id or a removed entry: 409 ACQUIRER_ACCOUNT_IN_USE with the counts, nothing saved', async () => {
+				await openPayment('CREATED');
+				await openPayment('PENDING');
+				await openPayment('AUTHORIZED');
+				const captured = await openPayment('CAPTURED');
+				await Refund.create({
+					paymentId: captured._id,
+					merchantId: team.merchant._id,
+					amount: 100,
+					currency: 'INR',
+					gatewayCode: 'razorpay',
+					gatewayRef: 'order_test',
+					createdBy: { type: 'SYSTEM', id: 'test' },
+					status: 'PENDING',
+					acquirerAccount: account(),
+				});
+				for (const list of [[razorpayEntry({ credentials: { ...OTHER } })], []]) {
+					const res = await save(list);
+					expect(res.status).toBe(409);
+					expect(res.body.error).toMatchObject({
+						code: 'ACQUIRER_ACCOUNT_IN_USE',
+						details: { gatewayCode: 'razorpay', openPayments: 3, pendingRefunds: 1, openCharges: 0 },
+					});
+					expect(res.body.message).toContain('open payments: 3, pending refunds: 1');
+				}
+				expect((await storedCredentials(team.merchant._id, 'razorpay')).publicValues).toEqual({ keyId: VALID.keyId });
+				expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED })).toBe(0);
+			});
+
+			describe('charges PayFlow still has to give back through the account', () => {
+				const enqueue = async (name, payload, status) => {
+					const { jobId } = await queue.enqueue(name, payload, { delayMs: 60000 });
+					await Job.collection.updateOne({ _id: jobId }, { $set: { status } });
+				};
+				const timedOutAttempt = (payment, fields = {}) =>
+					PaymentAttempt.create({
+						paymentId: payment._id,
+						merchantId: team.merchant._id,
+						gatewayCode: 'razorpay',
+						sequence: 1,
+						amount: 1000,
+						currency: 'INR',
+						method: 'card',
+						status: 'TIMEOUT',
+						acquirerAccount: account(),
+						...fields,
+					});
+				const expectBlocked = async (openCharges) => {
+					for (const list of [[razorpayEntry({ credentials: { ...OTHER } })], []]) {
+						const res = await save(list);
+						expect(res.status).toBe(409);
+						expect(res.body.error).toMatchObject({ code: 'ACQUIRER_ACCOUNT_IN_USE', details: { openCharges } });
+					}
+				};
+
+				it.each(['QUEUED', 'ACTIVE', 'DEAD'])('a %s reversal of a late charge blocks', async (status) => {
+					const payment = await openPayment('CANCELLED');
+					await enqueue(JobNames.PAYMENT_REVERSE_LATE_CHARGE, { paymentId: payment._id }, status);
+					await expectBlocked(1);
+				});
+
+				it('an unresolved attempt on an acquirer the payment moved away from blocks', async () => {
+					const payment = await openPayment('CAPTURED', { gatewayCode: 'sim_bravo', acquirerAccount: null });
+					const attempt = await timedOutAttempt(payment);
+					await enqueue(JobNames.PAYMENT_RESOLVE_TIMEOUT, { paymentId: payment._id, attemptId: attempt._id }, 'QUEUED');
+					await expectBlocked(1);
+				});
+
+				it('finished work, another account and the late-charge watch do not; the watch is reported', async () => {
+					const reversed = await openPayment('CANCELLED');
+					await enqueue(JobNames.PAYMENT_REVERSE_LATE_CHARGE, { paymentId: reversed._id }, 'COMPLETED');
+					const elsewhere = await openPayment('FAILED', { acquirerAccount: account(OTHER.keyId) });
+					await enqueue(JobNames.PAYMENT_REVERSE_LATE_CHARGE, { paymentId: elsewhere._id }, 'QUEUED');
+					// The resolve job gave up: a block would never end.
+					const attempt = await timedOutAttempt(reversed);
+					await enqueue(JobNames.PAYMENT_RESOLVE_TIMEOUT, { paymentId: reversed._id, attemptId: attempt._id }, 'DEAD');
+					const watched = await openPayment('CANCELLED');
+					await enqueue(JobNames.PAYMENT_POLL_STATUS, { paymentId: watched._id, checkLateCharge: true }, 'QUEUED');
+
+					await save([razorpayEntry({ credentials: { ...OTHER } })]).expect(200);
+					const entry = await ActivityLog.findOne({ action: ActivityActions.MERCHANT_ACQUIRERS_UPDATED }).lean();
+					expect(entry.metadata.closedPaymentsStillWatched).toBe(1);
+				});
+			});
+
+			it('a new secret, other settings and switching off stay allowed', async () => {
+				await openPayment('AUTHORIZED');
+				const rotated = { keyId: VALID.keyId, keySecret: 'rotated_secret_0001' };
+				await save([razorpayEntry({ title: 'Renamed', active: false, credentials: rotated })]).expect(200);
+				expect((await storedCredentials(team.merchant._id, 'razorpay')).secrets.keySecret).toBe(rotated.keySecret);
+			});
+
+			it('finished payments, other accounts and other merchants do not block a change', async () => {
+				const other = await createMerchantWithTeam({ acquirers: [] });
+				await openPayment('CAPTURED');
+				await openPayment('FAILED');
+				await openPayment('PENDING', { acquirerAccount: account(OTHER.keyId) });
+				await openPayment('PENDING', { acquirerAccount: null });
+				await createPayment(other.merchant._id, {
+					status: 'PENDING',
+					gatewayCode: 'razorpay',
+					acquirerAccount: account(),
+				});
+				const res = await save([razorpayEntry({ credentials: { ...OTHER } })]);
+				expect(res.status).toBe(200);
+			});
 		});
 
 		it('entries left out are deleted; paymentsEnabled is stored; one activity entry with before / after, no secret', async () => {

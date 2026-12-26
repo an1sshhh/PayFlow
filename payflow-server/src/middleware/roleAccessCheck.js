@@ -19,7 +19,11 @@ function requestedMerchantId(req) {
 
 function denied(req, message, details) {
 	AppLogger.warn(
-		{ step: StepStatus.ACCESS_DENIED, reqId: req.requestId, apiEndPoint: `${req.method} ${req.originalUrl}` },
+		{
+			step: StepStatus.ACCESS_DENIED,
+			reqId: req.requestId,
+			apiEndPoint: `${req.method} ${req.originalUrl.split('?')[0]}`,
+		},
 		{ actor: req.actor, ...details }
 	);
 	return ApiError.forbidden(message, ErrorCodes.FORBIDDEN);

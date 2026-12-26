@@ -29,7 +29,7 @@ describe('CredentialsOnlyClient', () => {
 		expect(client.configurationStatus()).toEqual({ configured: false, status: 'credentials only' });
 		expect(client.supportsCallbacks).toBe(false);
 		expect(client.verifyCallback('{}', 'signature')).toBe(false);
-		expect(CredentialsOnlyClient.approvedBaseUrls).toBeUndefined();
+		expect(CredentialsOnlyClient.approvedBaseUrls).toEqual([]);
 		expect(CredentialsOnlyClient.acquirerStatusCodes).toEqual([]);
 		expect(CredentialsOnlyClient.defaultStatusMapping).toEqual([]);
 	});

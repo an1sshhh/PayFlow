@@ -355,6 +355,24 @@ describe('runtime status mapping', () => {
 			expect(await Payment.findById(payment._id).lean()).toMatchObject({ status: 'PENDING', statusCode: 'PENDING' });
 		});
 
+		it('a capture found by a status read is booked, whatever the mapping says about cancelling', async () => {
+			await GatewayStatusMapping.updateOne(
+				{ gatewayCode: 'sim_bravo' },
+				{ $push: { mappings: { acquirerCode: 'st_void', statusCode: 'CANCELLED' } } }
+			);
+			const payment = await createPayment(team.merchant._id, {
+				status: PaymentStatus.AUTHORIZED,
+				gatewayRef: 'fake_st1',
+				amountAuthorized: 500000,
+			});
+			gateway.script('fetchStatus', { gatewayStatus: 'CAPTURED', acquirerCode: 'st_void', amount: 500000 });
+			const admin = await createAdmin();
+			const synced = await asUser(admin).post(`/core/payments/${payment._id}/sync`).send({});
+			expect(synced.body.data.status).toBe('CAPTURED');
+			expect(mocks.postCapture).toHaveBeenCalledTimes(1);
+			expect((await timeline(payment._id)).map((item) => item.type)).toContain(StepStatus.STATUS_MAPPING_NOT_APPLIED);
+		});
+
 		it('records an unmapped status read once, however often it is polled', async () => {
 			const payment = await createPayment(team.merchant._id, {
 				status: PaymentStatus.PENDING,

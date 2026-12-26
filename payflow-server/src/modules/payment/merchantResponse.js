@@ -8,7 +8,8 @@ const { RefundStatus } = require('../../types/refundStatus.js');
  * bodies (docs/CONTRACT.md 13.15): flat objects, not the { status, message, data, error } envelope
  * of the other endpoints. Pure mapping of stored Payment / Refund documents, no I/O.
  *
- * VePay's `amount` of a status check is in MAJOR units; every refund amount is in minor units.
+ * VePay's `amount` of a status check is in MAJOR units; every other amount (refunds, and PayFlow's
+ * own `amount_minor`, `amount_captured`, `amount_refunded`) is in minor units.
  */
 
 const OK = 200;
@@ -81,29 +82,64 @@ function paymentDetails(payment) {
 	}
 }
 
+/** When a refund got its final status. */
+const finishedAt = (refund) => new Date(refund.processedAt ?? refund.failedAt ?? refund.createdAt).getTime();
+
 /**
- * The refunds of one payment, oldest first, each with VePay's status and what was left to refund
- * after it.
+ * The refunds of one payment, oldest first, each with VePay's status and what can still be refunded
+ * after it: the captured amount minus the refunds processed up to it (a pending refund: all of them)
+ * and minus the refunds pending now. Refunds count in the order they finished; the status depends on
+ * the processed ones only.
  * @param {object} payment
  * @param {object[]} refunds every refund of the payment, in any order
  */
 function refundPositions(payment, refunds) {
 	const ordered = [...refunds].sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
 	const total = payment.amountCaptured;
-	const done = [];
+	const isPending = (refund) => refund.status === RefundStatus.PENDING;
+	const reserved = sumMinor(ordered.filter(isPending).map((refund) => refund.amount));
+	const refundedAfter = new Map();
+	let refunded = 0;
+	const finished = ordered.filter((refund) => !isPending(refund)).sort((a, b) => finishedAt(a) - finishedAt(b));
+	for (const refund of finished) {
+		if (refund.status === RefundStatus.PROCESSED) refunded += refund.amount;
+		refundedAfter.set(refund._id, refunded);
+	}
 	return ordered.map((refund) => {
-		if (refund.status === RefundStatus.PROCESSED) done.push(refund.amount);
-		const remaining = total - sumMinor(done);
+		const unrefunded = total - (refundedAfter.get(refund._id) ?? refunded);
 		let status = VepayRefundStatus.PENDING;
 		if (refund.status === RefundStatus.FAILED) status = VepayRefundStatus.FAILED;
 		if (refund.status === RefundStatus.PROCESSED) {
-			status = remaining > 0 ? VepayRefundStatus.PARTIAL : VepayRefundStatus.FULL;
+			status = unrefunded > 0 ? VepayRefundStatus.PARTIAL : VepayRefundStatus.FULL;
 		}
-		return { refund, status, remaining };
+		return { refund, status, remaining: unrefunded - reserved };
 	});
 }
 
-/** VePay's intent response. A payment that failed at once has `status: false` and no `ref_link`. */
+/** The payment link and when it expires (null: the acquirer's link carries no expiry). */
+function paymentLink(nextAction) {
+	return { ref_link: nextAction.url, expires_at: nextAction.expiresAt ?? null };
+}
+
+/** Whether the customer can still pay with the payment's link. */
+function linkIsOpen(payment) {
+	if (payment.status !== PaymentStatus.PENDING || !payment.nextAction?.url) return false;
+	const { expiresAt } = payment.nextAction;
+	return !expiresAt || new Date(expiresAt).getTime() > Date.now();
+}
+
+/** The status check's `message`: what the merchant can tell its customer. */
+function statusMessage(payment) {
+	const answered = payment.supplierMessage || payment.statusMessage || '';
+	if (payment.status === PaymentStatus.FAILED) return payment.failure?.message || answered;
+	if (payment.status === PaymentStatus.CANCELLED) return answered || 'Payment cancelled';
+	return answered || payment.failure?.message || '';
+}
+
+/**
+ * VePay's intent response, plus PayFlow's own fields (payment_status ... error_code). A payment
+ * that failed at once has `status: false`, an `error_code` and no `ref_link`.
+ */
 function intentResponse(payment) {
 	const failed = payment.status === PaymentStatus.FAILED;
 	const response = {
@@ -112,12 +148,17 @@ function intentResponse(payment) {
 		transaction_id: payment._id,
 		message: failed ? payment.failure?.message || 'Payment failed' : 'Order created',
 		status_code: OK,
+		payment_status: VEPAY_STATUS[payment.status] ?? payment.status,
+		order_id: payment.orderId ?? '',
+		amount_minor: payment.amount,
+		currency: payment.currency,
 	};
-	if (payment.nextAction?.url) response.ref_link = payment.nextAction.url;
+	if (payment.nextAction?.url) Object.assign(response, paymentLink(payment.nextAction));
+	if (failed) response.error_code = payment.failure?.code ?? '';
 	return response;
 }
 
-/** VePay's status check response. */
+/** VePay's status check response, plus PayFlow's own fields (amount_captured ... ref_link). */
 function statusResponse(payment, refunds) {
 	return {
 		amount: Number(payment.amount) / 100,
@@ -135,7 +176,7 @@ function statusResponse(payment, refunds) {
 			status,
 			currency: refund.currency,
 			acq_refund_id: refund.gatewayRefundRef ?? '',
-			mrt_refund_id: '',
+			mrt_refund_id: refund.merchantRefundId ?? '',
 			cancel_points: 0,
 			remaining_cancel_points: null,
 			createdAt: refund.createdAt,
@@ -147,9 +188,14 @@ function statusResponse(payment, refunds) {
 		},
 		payment_details: paymentDetails(payment),
 		status: VEPAY_STATUS[payment.status] ?? payment.status,
-		message: payment.supplierMessage || payment.statusMessage || payment.failure?.message || '',
+		message: statusMessage(payment),
 		payment_method_type: (payment.paidMethod?.method ?? payment.method).toUpperCase(),
 		tabSelection: '',
+		amount_captured: payment.amountCaptured,
+		amount_refunded: payment.amountRefunded,
+		failure_code: payment.failure?.code ?? '',
+		created_at: payment.createdAt,
+		...(linkIsOpen(payment) ? paymentLink(payment.nextAction) : {}),
 	};
 }
 
@@ -165,7 +211,7 @@ function refundResponse(payment, refunds, refundId) {
 		txn_detail: {
 			txn_id: payment._id,
 			refund_id: refund.gatewayRefundRef ?? '',
-			mrt_refund_id: '',
+			mrt_refund_id: refund.merchantRefundId ?? '',
 			cancel_points: 0,
 			remaining_cancel_points: null,
 			txn_amount: payment.amount,

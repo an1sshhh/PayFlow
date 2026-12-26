@@ -2,6 +2,7 @@ const { Router } = require('express');
 
 const controller = require('./controller.js');
 const { authenticate } = require('../../middleware/auth.js');
+const { createRateLimiter } = require('../../middleware/rateLimiter.js');
 const { requireMerchantAccess, requireRole, scopeToMerchantParam } = require('../../middleware/roleAccessCheck.js');
 const { RoleSets } = require('../../types/roles.js');
 
@@ -12,6 +13,15 @@ const { RoleSets } = require('../../types/roles.js');
  * merchant user may only name their own (403 otherwise).
  */
 const router = Router();
+
+// Views of merchant secrets per staff user, whichever merchants and addresses they come from.
+const revealRateLimiter = createRateLimiter({
+	name: 'merchant_secret_reveal',
+	max: 20,
+	windowMs: 15 * 60 * 1000,
+	keyGenerator: (req) => req.user.id,
+});
+
 router.use(authenticate, requireMerchantAccess('settings'));
 
 router.get('/', requireRole(RoleSets.STAFF), controller.listMerchants);
@@ -53,6 +63,7 @@ router.get(
 router.post(
 	'/:merchantId/credentials/reveal',
 	requireRole(RoleSets.STAFF),
+	revealRateLimiter,
 	scopeToMerchantParam('merchantId'),
 	controller.revealSecret
 );

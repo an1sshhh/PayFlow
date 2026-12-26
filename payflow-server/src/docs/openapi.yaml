@@ -14,7 +14,10 @@ info:
 
     **Conventions**
     - Money is always an integer number of minor units (`500000` = INR 5,000.00).
-    - Every response uses the envelope `{ status, message, data, error, pagination? }`.
+    - Responses use the envelope `{ status, message, data, error, pagination? }`; only the success
+      bodies of the merchant API's create payment, get payment and create refund are flat objects.
+    - Over a rate limit (per client address; on `/api/v1` also per merchant) the answer is
+      `429 RATE_LIMITED` with `Retry-After` in seconds.
     - Mutating payment endpoints accept an `Idempotency-Key` header.
 servers:
   - url: http://localhost:4000
@@ -201,7 +204,8 @@ components:
       description: >-
         `REFUND_NOT_ALLOWED` - the payment is not refundable (`details.status`), the merchant turned
         refunds off (`details.reason: MERCHANT_REFUND_DISABLED`) or the merchant's acquirer entry did
-        (`details.reason: ACQUIRER_REFUND_DISABLED`); or `RESOURCE_LOCKED`.
+        (`details.reason: ACQUIRER_REFUND_DISABLED`); `DUPLICATE_MERCHANT_REFUND_ID` - the merchant
+        already has a refund with this `merchantRefundId` (`details.refundId`); or `RESOURCE_LOCKED`.
       content:
         application/json:
           schema:

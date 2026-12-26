@@ -57,6 +57,7 @@ describe('merchant credentials (MID + secret) and merchant API auth', () => {
 			const res = await asUser(admin).post('/core/merchants').send(NEW_MERCHANT);
 
 			expect(res.status).toBe(201);
+			expect(res.headers['cache-control']).toBe('no-store');
 			const { merchant, settings, user, credentials } = res.body.data;
 			expect(merchant).toMatchObject({ id: expect.stringMatching(/^mer_/), name: 'Delta Diner', status: 'ACTIVE' });
 			expect(settings).toMatchObject({ merchantId: merchant.id });
@@ -169,6 +170,23 @@ describe('merchant credentials (MID + secret) and merchant API auth', () => {
 	describe('POST /core/merchants/:merchantId/credentials/reveal', () => {
 		const reveal = (user, merchantId = team.merchant._id) =>
 			asUser(user).post(`/core/merchants/${merchantId}/credentials/reveal`);
+
+		it('is limited to 20 views in 15 minutes per user, whichever merchant is named', async () => {
+			config.rateLimit.enabled = true;
+			try {
+				for (let view = 0; view < 20; view++) {
+					expect((await reveal(admin, view % 2 ? other.merchant._id : team.merchant._id)).status).toBe(200);
+				}
+				const refused = await reveal(admin);
+				expect(refused.status).toBe(429);
+				expect(refused.body.error.code).toBe('RATE_LIMITED');
+				expect(JSON.stringify(refused.body)).not.toContain('pf_sk_');
+				expect((await reveal(superAdmin)).status).toBe(200); // another user has its own count
+				expect(await ActivityLog.countDocuments({ action: ActivityActions.MERCHANT_SECRET_VIEWED })).toBe(21);
+			} finally {
+				config.rateLimit.enabled = false;
+			}
+		});
 
 		it('returns the secret to staff, uncached, and audits the view without the secret', async () => {
 			for (const user of [admin, superAdmin]) {

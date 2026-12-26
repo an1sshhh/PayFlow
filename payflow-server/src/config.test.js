@@ -1,6 +1,9 @@
 const { spawnSync } = require('child_process');
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
+
+const dotenv = require('dotenv');
 
 /**
  * src/config.js under different environments. Each case loads the config in a fresh Node process
@@ -13,11 +16,13 @@ const NO_DOTENV_CWD = path.parse(process.cwd()).root;
 
 const strong = () => crypto.randomBytes(32).toString('hex');
 
+const DEFAULT_PICK =
+	'{ environment: c.environment, isProd: c.isProd, allowInsecureTargets: c.webhooks.allowInsecureTargets }';
+
 /** @returns {{ status: number, stdout: string, stderr: string, config: object|null }} */
-function loadConfig(env) {
+function loadConfig(env, pick = DEFAULT_PICK) {
 	const script = `const c = require(${JSON.stringify(CONFIG_PATH)});
-process.stdout.write(JSON.stringify({ environment: c.environment, isProd: c.isProd,
-	allowInsecureTargets: c.webhooks.allowInsecureTargets }));`;
+process.stdout.write(JSON.stringify(${pick}));`;
 	const result = spawnSync(process.execPath, ['-e', script], {
 		cwd: NO_DOTENV_CWD,
 		env: { PATH: process.env.PATH, ...env },
@@ -145,5 +150,45 @@ process.stdout.write(String(Buffer.isBuffer(c.gatewayCredentials.key) && c.gatew
 		});
 		expect(result.status).toBe(0);
 		expect(result.stdout).toBe('true');
+	});
+
+	describe('TRUST_PROXY', () => {
+		const trustProxy = (value) =>
+			loadConfig(withKey({ NODE_ENV: 'development', TRUST_PROXY: value }), '{ list: c.trustProxy }');
+
+		it('defaults to loopback and accepts range names, addresses and CIDR ranges', () => {
+			expect(trustProxy('').config).toEqual({ list: ['loopback'] });
+			expect(trustProxy('loopback, 10.0.0.5, 10.1.0.0/16, fd00::/8').config).toEqual({
+				list: ['loopback', '10.0.0.5', '10.1.0.0/16', 'fd00::/8'],
+			});
+		});
+
+		it.each(['true', '1', 'all', '0.0.0.0/0', '::/0', '10.0.0.0/33', '10.0.0.5/', 'loopback,lb.example.com', ','])(
+			'refuses to start with "%s"',
+			(value) => {
+				const result = trustProxy(value);
+				expect(result.status).not.toBe(0);
+				expect(result.stderr).toContain('TRUST_PROXY must be');
+			}
+		);
+	});
+
+	it('refuses a RATE_LIMIT_MERCHANT_MAX that is not a whole number of at least 1', () => {
+		const load = (value) =>
+			loadConfig(withKey({ NODE_ENV: 'development', RATE_LIMIT_MERCHANT_MAX: value }), 'c.rateLimit');
+		expect(load('').config).toMatchObject({ max: 600, merchantMax: 1200 });
+		expect(load('50').config).toMatchObject({ merchantMax: 50 });
+		for (const value of ['0', '-1', '10x', 'none']) {
+			expect(load(value).stderr).toContain('RATE_LIMIT_MERCHANT_MAX must be');
+		}
+	});
+
+	it('.env.example loads, names the local "payflow" database and matches the defaults', () => {
+		const example = dotenv.parse(fs.readFileSync(path.resolve(__dirname, '../.env.example')));
+		const pick = '{ uri: c.db.uri, trustProxy: c.trustProxy, webhooks: c.webhooks, rateLimit: c.rateLimit }';
+		const sample = loadConfig({ ...example, ...withKey({}) }, pick);
+		expect(sample.config.uri).toBe('mongodb://127.0.0.1:27017/payflow?replicaSet=rs0');
+		expect(sample.config).toEqual(loadConfig(withKey({ NODE_ENV: 'development' }), pick).config);
+		expect(sample.config.webhooks.maxAttempts).toBe(14);
 	});
 });

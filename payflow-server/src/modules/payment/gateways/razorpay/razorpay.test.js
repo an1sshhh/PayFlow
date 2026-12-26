@@ -518,6 +518,20 @@ describe('razorpay client against the Razorpay mock', () => {
 			const none = await client.fetchStatus('req_test', { attemptId: newId('paymentAttempt') });
 			expect(none).toMatchObject({ outcome: 'FAILED', error: { code: 'TRANSACTION_NOT_FOUND' } });
 		});
+
+		it('an unexpected exception leaves the outcome unknown (TIMEOUT): the order may exist', async () => {
+			const client = makeClient(mock);
+			jest.spyOn(client.transport, 'request').mockRejectedValue(new TypeError('broken'));
+			expect(await client.authorize('req_test', authorizeRequest())).toMatchObject({
+				outcome: 'TIMEOUT',
+				error: { code: 'GATEWAY_TIMEOUT' },
+				raw: { clientError: 'broken' },
+			});
+			expect(await client.capture('req_test', { gatewayRef: 'order_x', amount: 100 })).toMatchObject({
+				outcome: 'FAILED',
+				error: { code: 'GATEWAY_ERROR' },
+			});
+		});
 	});
 
 	describe('fetchStatus (GET /orders/:id/payments)', () => {
@@ -727,6 +741,55 @@ describe('razorpay client against the Razorpay mock', () => {
 		});
 	});
 
+	describe('looking a refund up by its PayFlow id', () => {
+		const refundId = newId('refund');
+		const refundRow = (index) => ({ id: `rfnd_${index}`, entity: 'refund', amount: 100, currency: 'INR', notes: {} });
+		let orderId;
+		let serve;
+
+		beforeEach(async () => {
+			orderId = (await client.authorize('req_test', authorizeRequest())).gatewayRef;
+			mock.customerPays(orderId, { outcome: 'captured' });
+			// `serve(refunds)`: Razorpay lists these refunds of the payment, page by page.
+			serve = (refunds) => {
+				const skips = [];
+				const paged = makeClient(mock, {
+					fetchImpl: (url, init) => {
+						const { pathname, searchParams } = new URL(url);
+						if (!pathname.endsWith('/refunds')) return mock.fetch(url, init);
+						const skip = Number(searchParams.get('skip'));
+						skips.push(skip);
+						const items = refunds.slice(skip, skip + Number(searchParams.get('count')));
+						return Promise.resolve(new Response(JSON.stringify({ entity: 'collection', items }), { status: 200 }));
+					},
+				});
+				return { skips, lookup: () => paged.fetchRefundStatus('req_test', { refundId, gatewayRef: orderId }) };
+			};
+		});
+
+		it('reads on until the refund or a short page', async () => {
+			const rows = Array.from({ length: 150 }, (_, index) => refundRow(index));
+			const absent = serve(rows);
+			expect(await absent.lookup()).toMatchObject({ outcome: 'FAILED', error: { code: 'TRANSACTION_NOT_FOUND' } });
+			expect(absent.skips).toEqual([0, 100]);
+
+			const match = { ...refundRow('match'), status: 'processed', notes: { payflow_refund_id: refundId } };
+			const present = serve([...rows, match]);
+			expect(await present.lookup()).toMatchObject({ outcome: 'SUCCESS', gatewayRefundRef: 'rfnd_match' });
+			expect(present.skips).toEqual([0, 100]);
+		});
+
+		it('gives up after a bounded number of pages without calling the refund unknown', async () => {
+			const endless = serve(Array.from({ length: 2000 }, (_, index) => refundRow(index)));
+			expect(await endless.lookup()).toMatchObject({
+				outcome: 'FAILED',
+				retryable: true,
+				error: { code: 'GATEWAY_ERROR' },
+			});
+			expect(endless.skips).toHaveLength(10);
+		});
+	});
+
 	describe('voidPayment (PayFlow-side cancellation: Razorpay has no void)', () => {
 		it('an authorized payment is left to Razorpay to release: no capture, no refund', async () => {
 			const orderId = (await client.authorize('req_test', authorizeRequest())).gatewayRef;
@@ -789,8 +852,12 @@ describe('razorpay client against the Razorpay mock', () => {
 
 		it('an order nobody paid, or no order at all, is cancelled without any Razorpay call that moves money', async () => {
 			const orderId = (await client.authorize('req_test', authorizeRequest())).gatewayRef;
-			expect((await client.voidPayment('req_test', { gatewayRef: orderId })).outcome).toBe('SUCCESS');
-			expect((await client.voidPayment('req_test', { gatewayRef: 'order_Unknown0000001' })).outcome).toBe('SUCCESS');
+			const unpaid = await client.voidPayment('req_test', { gatewayRef: orderId });
+			expect(unpaid.outcome).toBe('SUCCESS');
+			expect(unpaid.raw).not.toHaveProperty('orderUnknown');
+			// Flagged: this SUCCESS rests on "not found" (docs/CONTRACT.md 8.7).
+			const unknown = await client.voidPayment('req_test', { gatewayRef: 'order_Unknown0000001' });
+			expect(unknown).toMatchObject({ outcome: 'SUCCESS', raw: { orderUnknown: true } });
 			expect((await client.voidPayment('req_test', { gatewayRef: null })).outcome).toBe('SUCCESS');
 		});
 	});

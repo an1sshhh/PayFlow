@@ -3,6 +3,7 @@ const { Router } = require('express');
 const controller = require('./controller.js');
 const { validateMerchant } = require('../../middleware/apiKeyAuth.js');
 const { idempotency } = require('../../middleware/idempotency.js');
+const { merchantRateLimiter } = require('../../middleware/rateLimiter.js');
 const { requireStatusCheckAllowed } = require('../../middleware/statusCheck.js');
 const refundController = require('../refund/controller.js');
 
@@ -14,7 +15,7 @@ const refundController = require('../refund/controller.js');
  * (merchantResponse.js).
  */
 const router = Router();
-router.use(validateMerchant);
+router.use(validateMerchant, merchantRateLimiter);
 
 router.post('/', idempotency(), controller.createApiPayment);
 router.get('/', requireStatusCheckAllowed, controller.listApiPayments);

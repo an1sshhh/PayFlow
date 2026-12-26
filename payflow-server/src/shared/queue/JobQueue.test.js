@@ -245,6 +245,25 @@ describe('MongoJobQueue', () => {
 		expect(await Job.countDocuments({ status: JobStatus.COMPLETED })).toBe(total);
 	});
 
+	it('a backlog of priority 0 jobs delays an overdue low-priority job but never starves it', async () => {
+		const order = [];
+		queue.registerHandler('test.urgent', async () => order.push('urgent'));
+		queue.registerHandler('test.poll', async () => order.push('poll'));
+		const ago = (ms) => ({ runAt: new Date(Date.now() - ms) });
+		for (let n = 0; n < 12; n++) await queue.enqueue('test.urgent', {}, ago(3600 * 1000));
+		for (let n = 0; n < 2; n++) await queue.enqueue('test.poll', {}, { priority: 10, ...ago(60 * 1000) });
+		await queue.runUntilIdle();
+		expect(order.filter((name) => name === 'poll')).toHaveLength(2);
+		expect(order.lastIndexOf('poll')).toBeLessThan(8);
+
+		// Not overdue yet: after every other job.
+		order.length = 0;
+		await queue.enqueue('test.poll', {}, { priority: 10 });
+		for (let n = 0; n < 6; n++) await queue.enqueue('test.urgent');
+		await queue.runUntilIdle();
+		expect(order.at(-1)).toBe('poll');
+	});
+
 	it('enqueues inside a transaction: the job exists only if the transaction commits', async () => {
 		queue.registerHandler('test.tx', async () => {});
 

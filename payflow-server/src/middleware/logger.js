@@ -26,9 +26,19 @@ function responseLevel(statusCode, body) {
 }
 
 /**
- * Layer 1 of logging - runs on EVERY request:
- *  - assigns `req.requestId` (the caller's `X-Request-Id` when it is a safe token, else a new
- *    UUID) and echoes it in the `X-Request-Id` response header
+ * Assigns `req.requestId` (the caller's `X-Request-Id` when it is a safe token, else a new UUID)
+ * and echoes it in the `X-Request-Id` response header. The first middleware of the app.
+ */
+function assignRequestId(req, res, next) {
+	const incomingId = req.get('x-request-id');
+	req.requestId = typeof incomingId === 'string' && SAFE_REQUEST_ID.test(incomingId) ? incomingId : uuidv4();
+	res.setHeader('X-Request-Id', req.requestId);
+	next();
+}
+
+/**
+ * Layer 1 of logging - runs on every request whose body could be read (a refused body or a
+ * rate-limited request leaves the line of the error handler / the limiter):
  *  - writes one REQUEST_RECEIVED line when the request arrives and one RESPONSE_SENT line when
  *    the response has been sent (status code, duration, response body)
  *  - keeps the log state in `res.locals.__payflowLog`; controllers add business context to both
@@ -38,10 +48,6 @@ function responseLevel(statusCode, body) {
  */
 function centralizedLogger(req, res, next) {
 	const startedAt = process.hrtime.bigint();
-	const incomingId = req.get('x-request-id');
-	req.requestId = typeof incomingId === 'string' && SAFE_REQUEST_ID.test(incomingId) ? incomingId : uuidv4();
-	res.setHeader('X-Request-Id', req.requestId);
-
 	const path = req.originalUrl.split('?')[0];
 	if (isUnlogged(path)) return next();
 
@@ -90,4 +96,4 @@ function centralizedLogger(req, res, next) {
 	return next();
 }
 
-module.exports = { centralizedLogger };
+module.exports = { assignRequestId, centralizedLogger };

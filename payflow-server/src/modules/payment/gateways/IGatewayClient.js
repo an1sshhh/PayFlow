@@ -87,8 +87,44 @@
  * @typedef {object} NextAction
  * @property {'hosted_checkout'|'redirect'} type hosted_checkout = the customer pays on PayFlow's
  *           hosted checkout page (GET /checkout/:paymentId); the payment service turns it into
- *           `{ type: 'redirect', url, expiresAt }` with a short-lived signed link
+ *           `{ type: 'redirect', url, expiresAt }` with a short-lived signed link. redirect = the
+ *           customer pays on the acquirer's own page and comes back to AuthorizeRequest.returnUrl.
+ *           Any other type (or a redirect without a url) is refused: the attempt is reversed and
+ *           the payment fails
  * @property {string} [url]   redirect only: where to send the customer
+ */
+
+/**
+ * @typedef {object} CheckoutPageRequest
+ * @property {object} payment      lean payment (PENDING)
+ * @property {string|null} merchantName shown to the customer
+ * @property {object} restriction  answer of checkoutMethodConfig() ({} = not restricted)
+ */
+
+/**
+ * @typedef {object} CheckoutPage
+ * What the hosted checkout page needs to show the acquirer's own payment form. Public values only.
+ * @property {boolean} testMode    shows the "no real money moves" badge
+ * @property {object} data         passed to the acquirer's partial as `acquirer`
+ * @property {{ script?: string[], style?: string[], img?: string[], font?: string[], frame?: string[],
+ *             connect?: string[], form?: string[] }} csp origins the page may use, per directive;
+ *             everything else stays blocked
+ */
+
+/**
+ * @typedef {object} CheckoutCompletion
+ * The answer of verifyCheckoutCompletion():
+ *   { ok: true, event }                    proven: a payment.authorized / payment.captured event with
+ *                                          `amount` AND `currency` as the acquirer reports them
+ *   { ok: false, rejected: { code, message, details } }  not proven (400 page, nothing changes); code
+ *                                          CHECKOUT_SIGNATURE_INVALID or CHECKOUT_MISMATCH, message
+ *                                          is shown to the customer, details are only logged
+ *   { ok: false, unreadable: { code, message } }  genuine, but the acquirer cannot be read right now:
+ *                                          the page says so and the status poll finishes the payment
+ * @property {boolean} ok
+ * @property {NormalizedGatewayEvent} [event]
+ * @property {{ code: string, message: string, details?: object }} [rejected]
+ * @property {{ code: string, message: string }} [unreadable]
  */
 
 /**
@@ -130,6 +166,8 @@
  * @typedef {object} CallbackMeta
  * Values of the inbound callback's HTTP headers the client declared in `callbackHeaders`.
  * @property {string|null} [eventId] the acquirer's event id header (Razorpay: X-Razorpay-Event-Id)
+ * @property {Record<string, string|null>} [headers] the headers declared in `callbackHeaders.extra`,
+ *           by lowercase name (null = not sent)
  */
 
 /**
@@ -149,6 +187,11 @@
  * @property {string} method      PaymentMethod
  * @property {object} [methodDetails] { cardNetwork, cardLast4, upiVpa, bankCode, walletProvider }
  * @property {boolean} capture    true = authorize and capture in one call (captureMode auto)
+ * @property {string} [returnUrl] where the acquirer's own page sends the customer back: PayFlow's
+ *           signed return route (GET or POST /checkout/:paymentId/return), never the merchant's URL
+ * @property {{ name?: string, email?: string, phone?: string }} [customer] personal data: never log it
+ * @property {string|null} [description]
+ * @property {string|null} [orderId] the merchant's own order reference
  * @property {SimulateHint|null} [simulate]
  */
 
@@ -223,6 +266,7 @@
  * @property {string|null} paymentId PayFlow payment id echoed by the gateway
  * @property {string|null} refundId  PayFlow refund id echoed by the gateway
  * @property {number} amount         minor units
+ * @property {string} [currency]     required on the event of a checkout completion
  * @property {number|null} fee       gateway fee, for payment.captured
  * @property {GatewayError|null} error for *.failed
  * @property {string|null} [acquirerCode]    the acquirer's raw status / error code (see GatewayResult)
@@ -242,7 +286,7 @@
  *  - never throw for gateway-level failures: return a GatewayResult with outcome FAILED / TIMEOUT
  *    built with buildGatewayResult(); `retryable` true only when ANOTHER gateway may succeed
  *    (outage, rate limit, technical error) - a decline is never retryable
- *  - an unknown outcome (timeout after the request was sent) is TIMEOUT, never FAILED: the
+ *  - an unknown outcome (timeout or crash after the request was sent) is TIMEOUT, never FAILED: the
  *    payment jobs then ask `fetchStatus` and never charge twice
  *  - authorize is idempotent on attemptId, refund on refundId
  *  - write what the acquirer reports into `gateway_transactions` (gatewayTransactionDBO) - the
@@ -356,11 +400,12 @@ class IGatewayClient {
 	/**
 	 * Verifies the signature of an inbound callback.
 	 * @param {string} rawBody exact bytes received
-	 * @param {string|undefined|null} signatureHeader value of the X-Gateway-Signature header
+	 * @param {string|undefined|null} signatureHeader value of the `callbackHeaders.signature` header
+	 * @param {CallbackMeta} [meta] the other header values declared in `callbackHeaders`
 	 * @returns {boolean}
 	 */
 	// eslint-disable-next-line no-unused-vars
-	verifyCallback(rawBody, signatureHeader) {
+	verifyCallback(rawBody, signatureHeader, meta) {
 		throw new Error('Method "verifyCallback()" must be implemented.');
 	}
 
@@ -384,6 +429,34 @@ class IGatewayClient {
 	// eslint-disable-next-line no-unused-vars
 	static checkCredentialFields(fields) {
 		return null;
+	}
+
+	/**
+	 * Base URLs a merchant may pick in a configured `apiBaseUrl` field: only these may receive its
+	 * credentials. Default: none, so the field cannot be configured.
+	 * @returns {string[]}
+	 */
+	static get approvedBaseUrls() {
+		return [];
+	}
+
+	/**
+	 * Keys of credential fields that are always secret, whatever their stored definition says.
+	 * @returns {string[]}
+	 */
+	static get secretCredentialFields() {
+		return [];
+	}
+
+	/**
+	 * The public credential values that say WHICH account this is (gateways/accountFingerprint.js).
+	 * A change of any of them is a change of account. Never return a secret. Default: every public
+	 * value. The fingerprint is stored on payments: changing the answer orphans the stored ones.
+	 * @param {Record<string, string>} publicValues
+	 * @returns {Record<string, string>}
+	 */
+	static accountIdentity(publicValues) {
+		return publicValues;
 	}
 
 	/**
@@ -485,8 +558,9 @@ class IGatewayClient {
 
 	/**
 	 * HTTP headers of an inbound callback (lowercase names): `signature` is passed to
-	 * verifyCallback, `eventId` (optional) to parseCallback as `meta.eventId`.
-	 * @returns {{ signature: string, eventId: string|null }}
+	 * verifyCallback, `eventId` (optional) as `meta.eventId`, and `extra` (optional; e.g. a signed
+	 * timestamp or nonce) as `meta.headers`. verifyCallback and parseCallback both get `meta`.
+	 * @returns {{ signature: string, eventId: string|null, extra?: string[] }}
 	 */
 	get callbackHeaders() {
 		return { signature: 'x-gateway-signature', eventId: null };
@@ -510,6 +584,17 @@ class IGatewayClient {
 	 * @returns {boolean}
 	 */
 	get supportsPartialCapture() {
+		return true;
+	}
+
+	/**
+	 * true when the acquirer can still charge a payment PayFlow closed (FAILED / CANCELLED), e.g. an
+	 * order that stays payable or a callback that got lost: PayFlow then asks fetchStatus every
+	 * 5 minutes for 24 hours and reverses a charge it finds. false only when the acquirer guarantees
+	 * that nothing is charged after voidPayment.
+	 * @returns {boolean}
+	 */
+	get canChargeAfterClose() {
 		return true;
 	}
 
@@ -557,6 +642,42 @@ class IGatewayClient {
 	// eslint-disable-next-line no-unused-vars
 	checkoutMethodConfig(allowed) {
 		return null;
+	}
+
+	/**
+	 * Name of the acquirer's partial in views/checkout/acquirers/ when its customers pay on
+	 * PayFlow's hosted page (`nextAction: hosted_checkout`). Such a client also implements
+	 * hostedCheckoutPage() and verifyCheckoutCompletion(). Default: null = no hosted page. STATIC:
+	 * read through `GatewayFactory.clientClass(code)`.
+	 * @returns {string|null}
+	 */
+	static get checkoutView() {
+		return null;
+	}
+
+	/**
+	 * What the hosted page needs to show the acquirer's payment form for a PENDING payment.
+	 * @param {CheckoutPageRequest} request
+	 * @returns {CheckoutPage}
+	 */
+	// eslint-disable-next-line no-unused-vars
+	hostedCheckoutPage(request) {
+		throw new Error('Method "hostedCheckoutPage()" must be implemented.');
+	}
+
+	/**
+	 * Decides whether what the browser posted after paying is true. The browser proves nothing by
+	 * itself: check the acquirer's signature (or equivalent) FIRST, then read the payment back from
+	 * the acquirer. Also called for an expired link, so never answer `ok` or `unreadable` without
+	 * that proof. The checkout service compares amount and currency with the payment again.
+	 * @param {string} reqId
+	 * @param {{ payment: object, fields: Record<string, unknown> }} request lean payment and the
+	 *        posted form fields
+	 * @returns {Promise<CheckoutCompletion>}
+	 */
+	// eslint-disable-next-line no-unused-vars
+	async verifyCheckoutCompletion(reqId, request) {
+		throw new Error('Method "verifyCheckoutCompletion()" must be implemented.');
 	}
 
 	/**

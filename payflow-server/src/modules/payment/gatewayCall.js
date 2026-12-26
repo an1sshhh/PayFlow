@@ -2,7 +2,7 @@ const { buildGatewayResult } = require('./gateways/gatewayResult.js');
 const { resolveMerchantClient, UnavailableReason } = require('./gateways/merchantClients.js');
 const config = require('../../config.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
-const { GatewayErrorCode, GatewayOutcome } = require('../../types/gatewayOutcome.js');
+const { GatewayErrorCode, GatewayOperation, GatewayOutcome } = require('../../types/gatewayOutcome.js');
 const { StepStatus } = require('../../types/stepStatus.js');
 
 // A client that neither answers nor fails is cut off a little after the gateway's own timeout.
@@ -45,8 +45,9 @@ function isCredentialsUnavailable(result) {
  *   - the client answered                      -> its result
  *   - the merchant has no usable credentials   -> FAILED, GATEWAY_UNAVAILABLE, retryable,
  *     (or no client is registered for the code)   raw.merchantCredentials UNAVAILABLE
- *   - the client threw                         -> FAILED, GATEWAY_ERROR, retryable
- *   - the client returned something unusable   -> FAILED, GATEWAY_ERROR, retryable
+ *   - the client threw or returned something   -> AUTHORIZE: TIMEOUT, the acquirer may have taken the
+ *     unusable                                    payment (raw.clientError says what happened); any
+ *                                                 other operation: FAILED, GATEWAY_ERROR, retryable
  *   - the client did not answer in time        -> TIMEOUT (the outcome is unknown: the caller
  *                                                 must find out later, never assume a failure)
  *
@@ -61,14 +62,18 @@ function isCredentialsUnavailable(result) {
  * @param {string} operation GatewayOperation
  * @param {string} reqId request id for logging
  * @param {(client: import('./gateways/IGatewayClient')) => Promise<import('./gateways/IGatewayClient').GatewayResult>} invoke
- * @param {{ merchantId?: string, resolved?: object, timeoutMs?: number }} options merchantId: whose
- *        account to use; resolved: a resolveMerchantClient() answer to use instead; timeoutMs: hard
- *        limit (default the client's operationTimeoutMs, else config.gateways.timeoutMs + grace)
+ * @param {{ merchantId?: string, paymentId?: string, refundId?: string|null, resolved?: object,
+ *          timeoutMs?: number }} options merchantId: whose account to use; paymentId, refundId: what
+ *        the call is about (log lines only); resolved: a resolveMerchantClient() answer to use
+ *        instead; timeoutMs: hard limit (default the client's operationTimeoutMs, else
+ *        config.gateways.timeoutMs + grace)
  * @returns {Promise<import('./gateways/IGatewayClient').GatewayResult>}
  */
 async function callGateway(gatewayCode, operation, reqId, invoke, options = {}) {
 	const startedAt = Date.now();
 	const elapsed = () => Date.now() - startedAt;
+	const { merchantId, paymentId, refundId } = options;
+	const about = { gatewayCode, merchantId, paymentId, refundId };
 
 	let resolution = options.resolved;
 	if (!resolution) {
@@ -88,8 +93,8 @@ async function callGateway(gatewayCode, operation, reqId, invoke, options = {}) 
 		const unavailable = resolution ?? { reason: UnavailableReason.NO_CLIENT, message: 'No client' };
 		extraLogger(
 			reqId,
-			{ gatewayCode, merchantId: options.merchantId },
-			{ operation, reason: unavailable.reason, message: unavailable.message },
+			about,
+			{ operation, ...about, reason: unavailable.reason, message: unavailable.message },
 			StepStatus.GATEWAY_RESPONSE,
 			'warn'
 		);
@@ -107,7 +112,7 @@ async function callGateway(gatewayCode, operation, reqId, invoke, options = {}) 
 	try {
 		const result = await Promise.race([Promise.resolve().then(() => invoke(client)), deadline]);
 		if (result === null) {
-			extraLogger(reqId, { gatewayCode }, { operation, timeoutMs }, StepStatus.GATEWAY_RESPONSE, 'warn');
+			extraLogger(reqId, about, { operation, ...about, timeoutMs }, StepStatus.GATEWAY_RESPONSE, 'warn');
 			return buildGatewayResult({
 				outcome: GatewayOutcome.TIMEOUT,
 				operation,
@@ -121,7 +126,17 @@ async function callGateway(gatewayCode, operation, reqId, invoke, options = {}) 
 		}
 		return result;
 	} catch (error) {
-		extraLogger(reqId, { gatewayCode }, { operation, error: error.message }, StepStatus.GATEWAY_RESPONSE, 'error');
+		extraLogger(reqId, about, { operation, ...about, error: error.message }, StepStatus.GATEWAY_RESPONSE, 'error');
+		if (operation === GatewayOperation.AUTHORIZE) {
+			return buildGatewayResult({
+				outcome: GatewayOutcome.TIMEOUT,
+				operation,
+				gatewayCode,
+				error: { code: GatewayErrorCode.GATEWAY_TIMEOUT, message: `${gatewayCode} gave no usable answer` },
+				latencyMs: elapsed(),
+				raw: { clientError: String(error?.message ?? error).slice(0, 300) },
+			});
+		}
 		return buildGatewayResult({
 			outcome: GatewayOutcome.FAILED,
 			operation,

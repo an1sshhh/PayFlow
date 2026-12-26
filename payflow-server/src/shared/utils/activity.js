@@ -1,4 +1,4 @@
-const { maskSensitiveData } = require('./maskSensitiveData.js');
+const { maskForAudit } = require('./maskSensitiveData.js');
 const { toPublic } = require('./serialize.js');
 const ActivityLog = require('../../database/models/activityLog.js');
 const { ActorType } = require('../../types/roles.js');
@@ -13,7 +13,7 @@ const AppLogger = require('../loggers/AppLogger.js');
  *     resourceId: merchant._id, merchantId: merchant._id, description: `Merchant "${merchant.name}" updated`,
  *   });
  *
- * `changes` and `metadata` are masked (secrets never reach the log). Without a session a failure
+ * `changes` and `metadata` are masked (maskForAudit: secrets never reach the log). Without a session a failure
  * to write is logged and swallowed - auditing must not fail the business action. With a session
  * the write is part of the caller's transaction and errors propagate.
  *
@@ -42,11 +42,11 @@ async function recordActivity(input) {
 		description: input.description ?? '',
 		changes: input.changes
 			? {
-					before: maskSensitiveData(toPublic(input.changes.before ?? null)),
-					after: maskSensitiveData(toPublic(input.changes.after ?? null)),
+					before: maskForAudit(toPublic(input.changes.before ?? null)),
+					after: maskForAudit(toPublic(input.changes.after ?? null)),
 				}
 			: null,
-		metadata: maskSensitiveData(toPublic(input.metadata ?? {})),
+		metadata: maskForAudit(toPublic(input.metadata ?? {})),
 		requestId: ctx?.requestId || null,
 		ip: ctx?.ip ?? null,
 		userAgent: ctx?.userAgent ? String(ctx.userAgent).slice(0, 300) : null,

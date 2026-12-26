@@ -14,58 +14,53 @@
 				<button type="submit" class="pf-button pf-secondary">Cancel payment</button>
 			</form>
 		</div>
+		<div class="pf-panel" id="expired" role="status" hidden>
+			<p><strong>This payment link has expired.</strong> Go back to the merchant to start again.</p>
+			<% if (returnUrl) { %><a class="pf-button pf-secondary" href="<%= returnUrl %>">Return to <%= merchantName %></a><% } %>
+		</div>
 		<p class="pf-note" id="script-missing" hidden>The payment window could not be loaded. Check your connection and reload this page.</p>
 	</section>
 
-	<form method="post" action="/checkout/<%= encodeURIComponent(paymentId) %>/complete" id="complete-form">
-		<input type="hidden" name="token" value="<%= token %>">
-		<input type="hidden" name="razorpay_payment_id" value="">
-		<input type="hidden" name="razorpay_order_id" value="">
-		<input type="hidden" name="razorpay_signature" value="">
-	</form>
-	<form method="post" action="/checkout/<%= encodeURIComponent(paymentId) %>/complete" id="failed-form">
-		<input type="hidden" name="token" value="<%= token %>">
-		<input type="hidden" name="status" value="failed">
-	</form>
-
-	<script type="application/json" id="checkout-data" nonce="<%= nonce %>"><%- JSON.stringify(checkout).replace(/</g, '\\u003c') %></script>
-	<script src="<%= scriptUrl %>" nonce="<%= nonce %>"></script>
+	<%# What the acquirer's partial builds on: start(open) opens its payment window now and on every
+	    click of the pay button, never after the link expired; dismissed() / unavailable() when the
+	    customer closed the window / when its script did not load. %>
 	<script nonce="<%= nonce %>">
-		(function () {
+		window.payflowCheckout = (function () {
 			var payButton = document.getElementById('pay-button');
 			var dismissed = document.getElementById('dismissed');
-			if (typeof window.Razorpay !== 'function') {
-				document.getElementById('script-missing').hidden = false;
+			// Counted from now on this device: its clock may differ from the server's.
+			var expiresAt = Date.now() + <%= expiresInMs %>;
+			function expired() {
+				if (Date.now() < expiresAt) return false;
 				payButton.disabled = true;
-				return;
+				dismissed.hidden = true;
+				document.getElementById('expired').hidden = false;
+				return true;
 			}
-			var options = JSON.parse(document.getElementById('checkout-data').textContent);
-			var form = document.getElementById('complete-form');
-			options.handler = function (response) {
-				form.elements.razorpay_payment_id.value = response.razorpay_payment_id;
-				form.elements.razorpay_order_id.value = response.razorpay_order_id;
-				form.elements.razorpay_signature.value = response.razorpay_signature;
-				payButton.disabled = true;
-				form.submit();
-			};
-			options.modal = {
-				confirm_close: true,
-				ondismiss: function () {
+			setTimeout(expired, <%= expiresInMs %> + 50);
+			document.addEventListener('visibilitychange', expired);
+			return {
+				start: function (open) {
+					function run() {
+						if (expired()) return;
+						dismissed.hidden = true;
+						payButton.disabled = true;
+						open();
+					}
+					payButton.addEventListener('click', run);
+					run();
+				},
+				dismissed: function () {
+					if (expired()) return;
 					dismissed.hidden = false;
 					payButton.disabled = false;
 				},
+				unavailable: function () {
+					document.getElementById('script-missing').hidden = false;
+					payButton.disabled = true;
+				},
 			};
-			var checkout = new window.Razorpay(options);
-			checkout.on('payment.failed', function () {
-				document.getElementById('failed-form').submit();
-			});
-			function open() {
-				dismissed.hidden = true;
-				payButton.disabled = true;
-				checkout.open();
-			}
-			payButton.addEventListener('click', open);
-			open();
 		})();
 	</script>
+<%- include(`acquirers/${acquirerView}`) %>
 <%- include('_foot') %>

@@ -33,6 +33,21 @@ async function findPaymentByGatewayRef(gatewayCode, gatewayRef, options = {}) {
 }
 
 /**
+ * The payment a merchant created with an Idempotency-Key.
+ * @param {string} merchantId
+ * @param {string|null} idempotencyKey null: no key was sent, nothing is found
+ * @param {Date} since ignore older payments (their key has expired)
+ * @returns {Promise<object|null>} lean payment
+ */
+async function findPaymentByIdempotencyKey(merchantId, idempotencyKey, since) {
+	if (!idempotencyKey) return null;
+	return Payment.findOne({ merchantId, idempotencyKey, createdAt: { $gte: since } })
+		.sort({ createdAt: -1 })
+		.lean()
+		.exec();
+}
+
+/**
  * THE way to change a payment's status: one guarded, atomic update.
  *
  *   filter { _id, status in `from` }   update { $set: { ...set, status: to }, $inc: { version: 1, ...inc } }
@@ -104,6 +119,20 @@ async function markAuthorizationChecked(paymentId, at) {
 		{ timestamps: false }
 	).exec();
 	return result.modifiedCount === 1;
+}
+
+/**
+ * Notes that payment.sweep_stuck asked the acquirer about an expired PENDING payment. Bookkeeping
+ * only, like markAuthorizationChecked.
+ * @param {string} paymentId
+ * @param {Date} at
+ */
+async function markPendingChecked(paymentId, at) {
+	await Payment.updateOne(
+		{ _id: paymentId, status: PaymentStatus.PENDING },
+		{ $set: { pendingCheckedAt: at } },
+		{ timestamps: false }
+	).exec();
 }
 
 /**
@@ -270,9 +299,11 @@ function refundableAmount(payment) {
 module.exports = {
 	findPaymentById,
 	findPaymentByGatewayRef,
+	findPaymentByIdempotencyKey,
 	transitionPayment,
 	updatePaymentFields,
 	markAuthorizationChecked,
+	markPendingChecked,
 	setAcquirerStatus,
 	setPaidMethod,
 	appendPaymentEvent,

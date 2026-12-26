@@ -77,6 +77,23 @@ describe('manual status change', () => {
 		expect(activity.metadata).toMatchObject({ fromStatus: 'PENDING', toStatus: 'FAILED', notifyMerchant: true });
 	});
 
+	it.each(['FAILED', 'CANCELLED'])(
+		'closing as %s clears the last acquirer answer, also in the webhook',
+		async (status) => {
+			const cleared = { acquirerCode: null, statusCode: null, statusMessage: null, supplierMessage: null };
+			const payment = await pending({
+				acquirerCode: 'created',
+				statusCode: 'PENDING',
+				statusMessage: 'Waiting for the customer.',
+				supplierMessage: 'Order created',
+			});
+			const res = await close(payment, { status, note: 'Closed by hand' });
+			expect(res.body.data).toMatchObject({ status, ...cleared });
+			expect(await Payment.findById(payment._id).lean()).toMatchObject(cleared);
+			expect(dispatch.mock.calls[0][0].data.payment).toMatchObject({ status, ...cleared });
+		}
+	);
+
 	it('cancels without a webhook when notifyMerchant is false', async () => {
 		const payment = await pending();
 

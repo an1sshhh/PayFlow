@@ -4,8 +4,8 @@ function credentialFields(client, gateway) {
 	if (!client?.usesMerchantCredentials) return [];
 	return (gateway?.extraCredentialFields ?? []).map((field) => ({
 		...field,
-		// Older Razorpay definitions may have marked Password as public. Never expose it in the form.
-		...(client.code === 'razorpay' && field.key === 'password' ? { secret: true } : {}),
+		// An older definition may have marked a secret as public. Never expose it in the form.
+		...(client.constructor.secretCredentialFields.includes(field.key) ? { secret: true } : {}),
 		...(field.key === 'apiBaseUrl'
 			? { options: client.constructor.approvedBaseUrls.map((value) => ({ value, label: value })) }
 			: {}),
@@ -19,7 +19,10 @@ async function fieldError(client, gateway, fields) {
 		const key = field.key.toLowerCase();
 		if (keys.has(key)) return 'Each field key must be unique';
 		keys.add(key);
-		if (key === 'apibaseurl' && (field.key !== 'apiBaseUrl' || field.secret || !client.constructor.approvedBaseUrls))
+		if (
+			key === 'apibaseurl' &&
+			(field.key !== 'apiBaseUrl' || field.secret || client.constructor.approvedBaseUrls.length === 0)
+		)
 			return 'apiBaseUrl is reserved for the approved payment endpoint';
 	}
 	const policyError = client.constructor.checkCredentialFields(fields);

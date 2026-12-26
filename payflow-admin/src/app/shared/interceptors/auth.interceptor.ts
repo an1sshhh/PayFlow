@@ -24,7 +24,6 @@ import { UserService } from '../services/user.service';
 
 const MERCHANT_HEADER = 'X-Merchant-Id';
 const REFRESHABLE_CODES = ['TOKEN_EXPIRED', 'INVALID_TOKEN'];
-const SIGN_OUT_CODES = ['USER_DISABLED', 'MERCHANT_SUSPENDED'];
 
 /**
  * Cross-cutting HTTP behaviour for every call to the PayFlow API:
@@ -32,7 +31,8 @@ const SIGN_OUT_CODES = ['USER_DISABLED', 'MERCHANT_SUSPENDED'];
  *  2. sends the admin's selected merchant as `X-Merchant-Id`;
  *  3. on `401 TOKEN_EXPIRED / INVALID_TOKEN` refreshes the session once (shared by all
  *     requests in flight), retries the request, and signs out when the refresh fails;
- *  4. on `403 USER_DISABLED / MERCHANT_SUSPENDED` signs out and shows the reason;
+ *  4. on `403 USER_DISABLED`, and for a merchant user on `403 MERCHANT_SUSPENDED`, signs out and
+ *     shows the reason (for staff the latter is about the selected merchant, not their account);
  *  5. shows every other failure in the snackbar (unless the caller opted out).
  */
 @Injectable()
@@ -130,7 +130,7 @@ export class AuthInterceptor implements HttpInterceptor {
 
     if (
       apiError.status === 403 &&
-      SIGN_OUT_CODES.includes(apiError.code) &&
+      this.isAccountBlocked(apiError.code) &&
       !request.context.get(SKIP_AUTH)
     ) {
       this.endSession('disabled', apiError.message);
@@ -148,6 +148,12 @@ export class AuthInterceptor implements HttpInterceptor {
 
     this.announce(error, request);
     return throwError(() => error);
+  }
+
+  private isAccountBlocked(code: string): boolean {
+    return (
+      code === 'USER_DISABLED' || (code === 'MERCHANT_SUSPENDED' && !this.userService.isStaff())
+    );
   }
 
   /** One refresh call shared by every request that failed while the token was expired. */

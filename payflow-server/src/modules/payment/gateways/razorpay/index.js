@@ -1,3 +1,4 @@
+const checkout = require('./checkout.js');
 const mapper = require('./mapper.js');
 const methods = require('./methods.js');
 const { resolveRazorpaySettings, describe, LIVE_KEY_PREFIX, TEST_KEY_PREFIX } = require('./settings.js');
@@ -50,6 +51,9 @@ const IGatewayClient = require('../IGatewayClient.js');
 
 // The client stops sending this long before callGateway() gives up on the operation.
 const OPERATION_DEADLINE_MARGIN_MS = 1000;
+// Looking a refund up by its PayFlow id: page size asked for, and pages read before giving up.
+const REFUND_LOOKUP_PAGE = 100;
+const REFUND_LOOKUP_MAX_PAGES = 10;
 
 class RazorpayClient extends IGatewayClient {
 	/**
@@ -97,6 +101,16 @@ class RazorpayClient extends IGatewayClient {
 				urls.add(url.href.replace(/\/+$/, ''));
 		}
 		return [...urls];
+	}
+
+	/** Older field definitions may have marked Password as public. */
+	static get secretCredentialFields() {
+		return ['password'];
+	}
+
+	/** The key id alone (stored as `mid` or `keyId`): other public fields may change freely. */
+	static accountIdentity(publicValues) {
+		return { keyId: publicValues?.mid ?? publicValues?.keyId };
 	}
 
 	get usesMerchantCredentials() {
@@ -301,7 +315,8 @@ class RazorpayClient extends IGatewayClient {
 
 	/**
 	 * @private One client operation: logs it, refuses it without keys, and turns an unexpected
-	 * exception into a retryable GATEWAY_ERROR result (never throws).
+	 * exception into a result (never throws): a retryable GATEWAY_ERROR, or TIMEOUT for authorize,
+	 * where the order may have been created.
 	 */
 	async execute(operation, reqId, request, run) {
 		const logContext = {
@@ -327,13 +342,17 @@ class RazorpayClient extends IGatewayClient {
 			try {
 				result = await run(logContext);
 			} catch (error) {
+				const unknown = operation === GatewayOperation.AUTHORIZE;
 				result = buildGatewayResult({
-					outcome: GatewayOutcome.FAILED,
+					outcome: unknown ? GatewayOutcome.TIMEOUT : GatewayOutcome.FAILED,
 					operation,
 					gatewayCode: this.code,
 					retryable: true,
 					amount: request?.amount ?? null,
-					error: { code: GatewayErrorCode.GATEWAY_ERROR, message: 'Razorpay call failed unexpectedly' },
+					error: {
+						code: unknown ? GatewayErrorCode.GATEWAY_TIMEOUT : GatewayErrorCode.GATEWAY_ERROR,
+						message: 'Razorpay call failed unexpectedly',
+					},
 					raw: { clientError: String(error?.message ?? error).slice(0, 300) },
 				});
 			}
@@ -607,9 +626,10 @@ class RazorpayClient extends IGatewayClient {
 			const { reply, items } = await this.orderPayments(reqId, logContext, request.gatewayRef);
 			if (!reply.ok) {
 				const failure = mapper.resultFromFailure(operation, reply, { gatewayRef: request.gatewayRef });
-				// No such order at Razorpay: nothing can be charged on it.
+				// No such order at Razorpay: nothing can be charged on it. `orderUnknown` tells callers
+				// that this rests on "not found", which proves nothing on another account.
 				if (failure.error?.code === GatewayErrorCode.TRANSACTION_NOT_FOUND)
-					return voided({ released: [], reversed: [] });
+					return voided({ released: [], reversed: [], orderUnknown: true });
 				return failure;
 			}
 			const released = items
@@ -771,16 +791,32 @@ class RazorpayClient extends IGatewayClient {
 			const { reply: lookup, items } = await this.orderPayments(reqId, logContext, gatewayRef);
 			if (!lookup.ok) return mapper.resultFromFailure(operation, lookup, { gatewayRef });
 			for (const item of items.filter((payment) => payment.captured)) {
-				const reply = await this.request(reqId, logContext, {
-					method: 'GET',
-					path: `/payments/${encodeURIComponent(item.id)}/refunds`,
-				});
-				if (!reply.ok) return mapper.resultFromFailure(operation, reply, { gatewayRef });
-				const match = (reply.body?.items ?? []).find(
-					(refund) =>
-						refund.notes?.payflow_refund_id === request.refundId || refund.receipt === this.receipt(request.refundId)
-				);
-				if (match) return answer(match, lookup.latencyMs + reply.latencyMs);
+				for (let page = 0; ; page++) {
+					if (page === REFUND_LOOKUP_MAX_PAGES) {
+						// Not read to the end: unknown, never "not found" (the poll would send the refund again).
+						return buildGatewayResult({
+							outcome: GatewayOutcome.FAILED,
+							operation,
+							gatewayCode: this.code,
+							retryable: true,
+							gatewayRef,
+							error: { code: GatewayErrorCode.GATEWAY_ERROR, message: 'The payment has too many refunds to search' },
+						});
+					}
+					const reply = await this.request(reqId, logContext, {
+						method: 'GET',
+						path: `/payments/${encodeURIComponent(item.id)}/refunds`,
+						query: { count: REFUND_LOOKUP_PAGE, skip: page * REFUND_LOOKUP_PAGE },
+					});
+					if (!reply.ok) return mapper.resultFromFailure(operation, reply, { gatewayRef });
+					const refunds = Array.isArray(reply.body?.items) ? reply.body.items : [];
+					const match = refunds.find(
+						(refund) =>
+							refund.notes?.payflow_refund_id === request.refundId || refund.receipt === this.receipt(request.refundId)
+					);
+					if (match) return answer(match, lookup.latencyMs + reply.latencyMs);
+					if (refunds.length < REFUND_LOOKUP_PAGE) break;
+				}
 			}
 			return this.notFound(operation, { gatewayRef });
 		});
@@ -907,6 +943,18 @@ class RazorpayClient extends IGatewayClient {
 	}
 
 	/* ------------------------------------------------- hosted checkout support */
+
+	static get checkoutView() {
+		return 'razorpay';
+	}
+
+	hostedCheckoutPage(request) {
+		return checkout.checkoutPage(this.checkoutOptions, request);
+	}
+
+	async verifyCheckoutCompletion(reqId, request) {
+		return checkout.verifyCompletion(this, reqId, request);
+	}
 
 	/** Checks the signature Razorpay Checkout handed the browser (constant-time). */
 	verifyCheckoutSignature({ orderId, paymentId, signature: value }) {

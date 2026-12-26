@@ -2,6 +2,31 @@ const IGatewayClient = require('./IGatewayClient.js');
 const ApiError = require('../../../core/ApiError.js');
 const { ErrorCodes } = require('../../../types/errorCodes.js');
 
+const REQUIRED_METHODS = [
+	'authorize',
+	'capture',
+	'voidPayment',
+	'refund',
+	'fetchStatus',
+	'fetchRefundStatus',
+	'healthCheck',
+];
+const CALLBACK_METHODS = ['verifyCallback', 'parseCallback'];
+// Without its own withCredentials() every merchant would share the registered instance.
+const MERCHANT_ACCOUNT_METHODS = ['withCredentials', 'verifyCredentials'];
+const CHECKOUT_METHODS = ['hostedCheckoutPage', 'verifyCheckoutCompletion'];
+
+/** @returns {string[]} the methods the client must implement itself and does not */
+function missingMethods(client) {
+	const required = [
+		...REQUIRED_METHODS,
+		...(client.supportsCallbacks ? CALLBACK_METHODS : []),
+		...(client.usesMerchantCredentials && !client.credentialsOnly ? MERCHANT_ACCOUNT_METHODS : []),
+		...(client.constructor.checkoutView ? CHECKOUT_METHODS : []),
+	];
+	return required.filter((method) => client[method] === IGatewayClient.prototype[method]);
+}
+
 /**
  * Registry of gateway clients. Filled once at startup by registerGateways(). The registered
  * instance is the platform-level client (capabilities, callback headers,
@@ -23,12 +48,18 @@ class GatewayFactory {
 	}
 
 	/**
+	 * Registers a client, replacing the one registered for the code (tests and the seed do).
 	 * @param {string} code gateway code or its upper-cased key
 	 * @param {IGatewayClient} client
+	 * @throws {Error} when the client leaves a method of the contract unimplemented
 	 */
 	static register(code, client) {
 		if (!(client instanceof IGatewayClient)) {
 			throw new Error(`GatewayFactory.register: client for "${code}" must extend IGatewayClient`);
+		}
+		const missing = missingMethods(client);
+		if (missing.length > 0) {
+			throw new Error(`GatewayFactory.register: client for "${code}" must implement ${missing.join(', ')}`);
 		}
 		this.registry.set(this.toKey(code), client);
 	}

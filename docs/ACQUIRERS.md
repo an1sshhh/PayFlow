@@ -6,10 +6,14 @@ implements `IGatewayClient` - plus a gateway row, the credential fields each mer
 its own account, status polling and tests. The Razorpay client (`payflow-server/src/modules/payment/gateways/razorpay/`) is the worked
 example throughout.
 
-Nothing else in PayFlow knows which acquirer it talks to: routing ranks gateway rows, the payment
+The payment flow does not know which acquirer it talks to: routing ranks gateway rows, the payment
 and refund services call the merchant's own client (`resolveMerchantClient(code, merchantId)`,
-section 3.1) through `callGateway`, the webhook module asks that client to verify and parse
-callbacks, settlements read `gateway_transactions`.
+section 3.1) through `callGateway`, the checkout pages and the webhook module ask that client for
+what is specific to it, settlements read `gateway_transactions`. Outside its own directory a new
+acquirer touches only: the code constant (`src/types/gatewayOutcome.js`), one line in
+`RegisterGateways.js`, its default row (`src/database/dbo/gatewayDBO.js`), a block in `src/config.js`
+and `.env.example` if it has settings, and its partial in `views/checkout/acquirers/` if its form runs
+in PayFlow's page.
 
 **Every merchant pays through its own account.** A merchant's acquirer entry (panel: merchant ->
 Acquirers; API `PUT /core/merchants/:merchantId/acquirers`) holds the merchant's keys,
@@ -43,7 +47,7 @@ behaviours in section 9 that are not marked "confirmed" are still to be checked 
 | Gateway row (fees, limits, methods, currencies) | `DEFAULT_GATEWAYS` in `src/database/dbo/gatewayDBO.js` | inserted at boot |
 | Inbound callback | Optional for clients that implement verification | Razorpay polls for status |
 | Source of settlements | `gateway_transactions` via `src/database/dbo/gatewayTransactionDBO.js` | written from API responses and `syncTransactions` |
-| Customer-facing step (if any) | hosted checkout page `src/modules/checkout` | Razorpay Checkout |
+| Customer-facing step (if any) | hosted page hooks (`<code>/checkout.js`) + `views/checkout/acquirers/<code>.ejs`, or a redirect to the acquirer's page (section 7) | `razorpay/checkout.js`, `acquirers/razorpay.ejs` |
 | HTTP mock for tests | `tests/fixtures/<code>Mock/` | `tests/fixtures/razorpayMock/` |
 | Tests | colocated `<code>.test.js` + flow tests | `razorpay.test.js`, `checkout.test.js`, `razorpayWebhook.test.js`, `tests/razorpay.test.js`, `tests/merchantAccounts.test.js`, `tests/razorpayNotConfigured.test.js` |
 
@@ -70,12 +74,14 @@ Every operation returns a `GatewayResult`, always built with `buildGatewayResult
 | `acquirerMessage` | the acquirer's own text about the answer (a decline description); stored as the payment's / refund's `supplierMessage` |
 | `amount`, `fee` | integer minor units (paise). `fee` whenever `gatewayStatus` is `CAPTURED` (what the acquirer charged, tax included) |
 | `error` | `{ code, message }` for `FAILED` / `TIMEOUT`; `code` is a `GatewayErrorCode` |
-| `nextAction` | `PENDING` only: `{ type: 'hosted_checkout' }` sends the customer to PayFlow's hosted page; the payment service turns it into `{ type: 'redirect', url, expiresAt }` with a signed link |
+| `nextAction` | `PENDING` only: `{ type: 'hosted_checkout' }` sends the customer to PayFlow's hosted page; the payment service turns it into `{ type: 'redirect', url, expiresAt }` with a signed link. `{ type: 'redirect', url }` sends the customer to the acquirer's own page. Nothing else is accepted (section 7) |
 | `latencyMs`, `raw` | timing; a small native summary (never secrets, never full card data) |
 
 **Never throw** for acquirer-level problems - return `FAILED` or `TIMEOUT`. An unexpected
-exception is caught by `callGateway` and becomes a retryable `GATEWAY_ERROR`, but your client
-should not rely on that.
+exception (or an answer without a known `outcome`) is caught by `callGateway`: for `authorize` it
+becomes `TIMEOUT`, because the acquirer may have taken the payment (the resolve job asks
+`fetchStatus` and voids a charge it finds), for every other operation a retryable `GATEWAY_ERROR`.
+Your client should not rely on that.
 
 ### 2.2 Retryable vs hard decline
 
@@ -110,9 +116,9 @@ How Razorpay is classified (`mapper.errorFromResponse`, `mapper.codeFromReason`)
 | Method | Contract | Razorpay implementation |
 |---|---|---|
 | `get code()` | the gateway code | `'razorpay'` |
-| `authorize(reqId, { paymentId, attemptId, merchantId, amount, currency, method, capture, ... })` | Start (and with `capture` capture) a payment. **Idempotent on `attemptId`.** | `POST /orders` (amount in paise, `receipt` = attempt id, PayFlow ids in `notes`) -> `PENDING` + `nextAction: hosted_checkout`; a repeated attempt answers from the existing order. Card / UPI entry happens later in the browser |
+| `authorize(reqId, { paymentId, attemptId, merchantId, amount, currency, method, capture, returnUrl, customer, description, orderId, ... })` | Start (and with `capture` capture) a payment. **Idempotent on `attemptId`.** `returnUrl` is for acquirers with their own page (section 7.2); `customer`, `description` and `orderId` are the merchant's (may be null). Never log `customer` | `POST /orders` (amount in paise, `receipt` = attempt id, PayFlow ids in `notes`) -> `PENDING` + `nextAction: hosted_checkout`; a repeated attempt answers from the existing order. Card / UPI entry happens later in the browser |
 | `capture(reqId, { gatewayRef, amount, currency })` | Capture an authorization | finds the authorized payment of the order (`GET /orders/:id/payments`), `POST /payments/:id/capture`. Already captured -> answered from its state (no second capture). Razorpay captures the full amount only (`supportsPartialCapture` false: PayFlow never asks for less). No authorized payment -> `FAILED` `INVALID_STATE` with the order's `gatewayStatus` (`VOIDED` when Razorpay released the authorization) |
-| `voidPayment(reqId, { gatewayRef })` | Make sure nothing is (or stays) charged. `SUCCESS` = PayFlow may mark the payment cancelled | Razorpay has **no void**: an authorized payment is left alone (PayFlow never captures it; Razorpay releases it automatically); a payment Razorpay captured on its own is reversed with a full refund (`X-Refund-Idempotency: void_<id>`). Documented as a PayFlow-side cancellation |
+| `voidPayment(reqId, { gatewayRef })` | Make sure nothing is (or stays) charged. `SUCCESS` = PayFlow may mark the payment cancelled. A void that creates a refund at the acquirer must record it with `reversal: true` (section 6) | Razorpay has **no void**: an authorized payment is left alone (PayFlow never captures it; Razorpay releases it automatically); a payment Razorpay captured on its own is reversed with a full refund (`X-Refund-Idempotency: void_<id>`). Documented as a PayFlow-side cancellation |
 | `refund(reqId, { refundId, gatewayRef, amount, ... })` | Refund (part of) a capture. **Idempotent on `refundId`.** | `POST /payments/:id/refund` with `X-Refund-Idempotency: <refundId>`, `receipt` and `notes.payflow_refund_id`; pending / processed / failed mapped |
 | `fetchStatus(reqId, { gatewayRef \| attemptId \| paymentId })` | The acquirer's truth about a payment (pending poll, timeout resolution, sync) | `GET /orders/:id/payments` (order found by `gatewayRef`, by the attempt's row, or by `GET /orders?receipt=<attemptId>`); the deciding payment: captured > authorized > released > in progress > failed |
 | `fetchRefundStatus(reqId, { gatewayRefundRef \| refundId, gatewayRef })` | The acquirer's truth about a refund | `GET /refunds/:id`, or the payment's refunds matched on `notes.payflow_refund_id` |
@@ -125,6 +131,9 @@ Optional methods (working defaults in `IGatewayClient`):
 | Method / getter | Default | Override when | Razorpay |
 |---|---|---|---|
 | `static checkCredentialFields(fields)` | `null` | validate storage policy for manually configured keys | `keyId` public, `keySecret` secret |
+| `static accountIdentity(publicValues)` | every public value | the public values that say which account this is; changing them is refused while payments are open | the key id |
+| `static get secretCredentialFields` | `[]` | field keys that are always secret | `password` |
+| `static get approvedBaseUrls` | `[]` | base URLs a merchant may pick in an `apiBaseUrl` field | `RAZORPAY_API_BASE_URL` and the allowed ones |
 | `usesMerchantCredentials` | `false` | each merchant brings its own account | `true` |
 | `withCredentials(credentials, account)` | the registered instance itself | you use merchant credentials: return a NEW client on those values (section 3.1) | a new `RazorpayClient` with the registered one's transport options and `fetchImpl` |
 | `isConfigured()` / `configurationStatus()` | `true` / `{ configured, status }` | credentials can be missing or refused | on a merchant client: false without keys, refuses `rzp_live_` keys and `RAZORPAY_MODE != test` unless `RAZORPAY_ALLOW_LIVE=true`. On the registered client: about the optional platform keys; `configurationStatus()` answers `{ configured: true, status: 'merchant credentials', mode, platformKeys }` |
@@ -132,6 +141,9 @@ Optional methods (working defaults in `IGatewayClient`):
 | `operationTimeoutMs` | `config.gateways.timeoutMs` + grace (`callGateway`'s hard deadline) | one operation makes several HTTP calls | `3 x RAZORPAY_TIMEOUT_MS + 2 s` |
 | `autoCaptureAfterAuthorization` | `false` | the acquirer's customer flow ends in an authorization PayFlow must capture | `true` (job `payment.auto_capture` for `captureMode: auto`) |
 | `supportsPartialCapture` | `true` | the acquirer captures the full authorized amount only: the payment service then refuses any other capture amount with `422 CAPTURE_AMOUNT_INVALID` before calling `capture` | `false` |
+| `canChargeAfterClose` | `true` | the acquirer guarantees that nothing is charged once `voidPayment` answered: return `false`. With `true`, PayFlow asks `fetchStatus` about a payment it closed (`FAILED` / `CANCELLED` from `PENDING` or `AUTHORIZED`) every 5 minutes for 24 hours and reverses a charge it finds. Keep the default when unsure: a callback can get lost too | `true` (default): an order stays payable after PayFlow closed the payment |
+| `callbackHeaders` | `{ signature: 'x-gateway-signature', eventId: null }` | your callbacks use other header names; `extra: ['x-acquirer-timestamp']` hands more headers to `verifyCallback` / `parseCallback` as `meta.headers` (lower-case names) | default (no callbacks) |
+| `static checkoutView`, `hostedCheckoutPage(request)`, `verifyCheckoutCompletion(reqId, request)` | `null` / throw | the customer pays in PayFlow's hosted page: all three (section 7.1) | `'razorpay'`, `razorpay/checkout.js` |
 | `recordCallback(event)` | no-op | Persist verified callback records when supported | Razorpay records API responses |
 | `syncTransactions(reqId, { from, to })` | `null` (not supported) | the acquirer can list its transactions | `GET /payments` and `GET /refunds`, 100 per page |
 | `checkoutMethodConfig(allowed)` | `null` (the acquirer's page is not restricted) | your hosted page can show only some methods: translate `AllowedCheckoutMethods { methods, banks: [{ code, name, acquirerCode }], wallets }` into the acquirer's page options (section 7). Called only with a non-empty `methods` | Checkout `config.display` (`razorpay/methods.js`) |
@@ -152,7 +164,9 @@ Optional methods (working defaults in `IGatewayClient`):
   and lets `refund.poll_status` / `refund.sweep_pending` read the truth back.
 - **Never trust the browser.** A completion posted by a customer's browser is verified with the
   acquirer's signature and re-read from the acquirer before anything changes
-  (`src/modules/checkout/service.js`).
+  (`verifyCheckoutCompletion`), and its amount and currency are compared with the payment again in
+  `src/modules/checkout/service.js`. A customer returning from the acquirer's page proves nothing: it
+  only makes PayFlow ask `fetchStatus`.
 - **Money is integer minor units.** No floats, no decimal strings in your mapping.
 - **Secrets stay sealed.** A merchant's secrets are stored encrypted (`secretBox`, bound to the
   merchant and gateway) and are decrypted in ONE place, `gateways/merchantClients.js`, right before
@@ -175,7 +189,12 @@ function registerGateways() {
 
 `GatewayFactory` (`gateways/GatewayFactory.js`): `register`, `getClient(code)` (404
 `GATEWAY_NOT_FOUND` for an unknown code), `has`, `isConfigured(code)`, `listCodes`,
-`listConfiguredCodes`, `listClients`, `unregister`, `clear`. Request validation accepts a gateway
+`listConfiguredCodes`, `listClients`, `unregister`, `clear`. `register` throws, so the server does
+not start, when the client leaves out a required method: `authorize`, `capture`, `voidPayment`,
+`refund`, `fetchStatus`, `fetchRefundStatus`, `healthCheck`; `verifyCallback` and `parseCallback`
+unless `supportsCallbacks` is false; `withCredentials` and `verifyCredentials` when it
+`usesMerchantCredentials` (the default `withCredentials` would give every merchant the same shared
+client); both checkout hooks when it has a `checkoutView`. Request validation accepts a gateway
 code only when a client is registered for it (`src/schema/common.js`).
 
 Register the client whether or not any keys exist. `GatewayFactory.isConfigured(code)` is true for
@@ -216,11 +235,15 @@ const resolution = await resolveMerchantClient('razorpay', payment.merchantId);
   with `503 GATEWAY_UNAVAILABLE` before anything is reserved.
 - **Account reference.** The payment, its attempt and its refunds keep `acquirerAccount =
   { credentialId, fingerprint }` (non-secret; fingerprint = `fp_` + 16 hex of sha256 over the code
-  and the public values, `gateways/accountFingerprint.js`). When a follow-up finds another
+  and the client's `accountIdentity(publicValues)`, `gateways/accountFingerprint.js`). When a follow-up finds another
   fingerprint (the merchant changed its key id), the call is still made with the CURRENT keys, and
   a payment event `ACQUIRER_ACCOUNT_CHANGED` (once per payment and new fingerprint) plus a warning
   log line are recorded. If the new keys belong to another account the acquirer answers "not
-  found" and the normal rules apply.
+  found": on a capture, void or status read that decides nothing (`FAILED` `GATEWAY_UNAVAILABLE`,
+  `raw.accountChanged`). A client whose void answers `SUCCESS` for an unknown transaction must set
+  `raw.orderUnknown: true`. Saving the acquirer list refuses another account while open payments
+  or pending refunds use the stored one, or a charge on it still has to be given back
+  (`409 ACQUIRER_ACCOUNT_IN_USE`).
 
 Implement `withCredentials` when you use merchant credentials: return a NEW instance on the given
 values (never mutate the registered one), keep the registered instance's transport options
@@ -301,8 +324,7 @@ inserts it at boot when missing and never overwrites panel edits.
 - Admins edit name, priority, methods, currencies, fees and limits in the panel
   (`PATCH /core/gateways/:code`).
 - Panel: the new row (with its `configuration` state) appears on Gateway Configuration and in the
-  routing pickers on its own (`GET /core/gateways`). Add the code to `GATEWAY_CODES` in
-  `payflow-admin/src/app/shared/models/common.model.ts` so the list filters offer it too.
+  routing pickers and list filters on its own (`GET /core/gateways`). No panel change is needed.
 
 Credentials: configure the fields in the panel as Super Admin. each merchant's values are entered in its acquirer
 entry and verified with `verifyCredentials` before they are saved. Settings that are not per
@@ -317,10 +339,11 @@ Razorpay sets `supportsCallbacks = false`. The API polls its orders and refunds 
 
 What `webhookService.receiveGatewayCallback` does for you:
 
-1. `verifyCallback(rawBody, signature)` on the merchant's client (or the registered one for a
+1. `verifyCallback(rawBody, signature, meta)` on the merchant's client (or the registered one for a
    platform URL) - false: `401 WEBHOOK_SIGNATURE_INVALID`, nothing stored. `req.rawBody` holds the
-   exact bytes (express.json `verify`).
-2. `parseCallback(rawBody, { eventId })` - a throw: `400 VALIDATION_ERROR`.
+   exact bytes (express.json `verify`). `meta` = `{ eventId, headers }`: only the headers the client
+   declares in `callbackHeaders`.
+2. `parseCallback(rawBody, meta)` - a throw: `400 VALIDATION_ERROR`.
 3. The merchant and account scope check, then `recordCallback(event)` - your chance to write `gateway_transactions`.
 4. De-duplication on `(gatewayCode, eventId)` (`inbound_gateway_events`; on a merchant URL the key
    is `<merchantId>:<eventId>`, so two accounts may reuse an id): a redelivery answers `DUPLICATE`.
@@ -345,7 +368,7 @@ guesses. Write it through `src/database/dbo/gatewayTransactionDBO.js`:
 |---|---|---|
 | `recordOrder(record)` | the acquirer accepted a payment that nobody paid yet | after `POST /orders` (row `PENDING`, `gatewayRef` = order id) |
 | `recordPayment(record)` | any time the acquirer reports a charge | after every `GET /orders/:id/payments`, capture, checkout read-back and sync (`gatewayPaymentRef` = `pay_...`, `fee`, `tax`, `amountRefunded`, `gatewayStatus`, `source`) |
-| `recordRefund(record)` | any time the acquirer reports a refund | refund responses, status polls, sync |
+| `recordRefund(record)` | any time the acquirer reports a refund. **`reversal: true` on every refund that `voidPayment` created**, in its answer and in `syncTransactions` (recognise it by the receipt or note you gave it): it has no PayFlow refund, and without the flag the sync reports it as made in the acquirer's dashboard (`EXTERNAL_REFUND_DETECTED`) | refund responses, status polls, sync; reversals carry the receipt `void_<id>` |
 
 The DBO merges safely: statuses never move backwards (responses can arrive out of order), amounts that
 only grow keep their largest value, and a second live charge on the same order gets its own row.
@@ -369,18 +392,52 @@ payments (`amount`, `fee`) minus processed refunds.
 
 ---
 
-## 7. A customer-facing step (hosted checkout)
+## 7. A customer-facing step
 
-If card / UPI entry has to happen in the acquirer's own UI in the browser, return `PENDING` with
-`nextAction: { type: 'hosted_checkout' }` from `authorize`. The payment service stores
-`nextAction: { type: 'redirect', url: '<PUBLIC_BASE_URL>/checkout/<paymentId>?token=...', expiresAt }`
-(token: HMAC-signed, bound to the payment, valid `CHECKOUT_TOKEN_TTL_SEC`, or until the payment's
-`pendingExpiresAt` when the merchant's acquirer entry sets a `sessionTimeout`: CONTRACT.md 8.5). The page and its
-completion live in `src/modules/checkout` + `payflow-server/views/checkout`; today they speak
-Razorpay Checkout. For another acquirer, add its widget to the view and its completion check
-(signature + read-back) to `checkout/service.js`, following the Razorpay branch. The page's
-Content-Security-Policy is built per response in `contentSecurityPolicy()` - allow the acquirer's
-checkout domains only.
+`authorize` answers `PENDING` with a `nextAction` when the customer has to act in a browser. There
+are two kinds; the merchant sees `{ type: 'redirect', url, expiresAt }` in both. Any other `type`, or
+a `redirect` without a valid `url`, is a fault of the client: it is logged as an error, the attempt
+is reversed (`voidPayment`, or the resolve job) and the payment fails with `GATEWAY_ERROR`. The late-charge watch
+(`canChargeAfterClose`) then covers a customer who approves it anyway.
+
+### 7.1 The acquirer's form in PayFlow's page (`hosted_checkout`)
+
+Return `nextAction: { type: 'hosted_checkout' }`. The payment service turns it into a signed link to
+`<PUBLIC_BASE_URL>/checkout/<paymentId>?token=...` (valid `CHECKOUT_TOKEN_TTL_SEC`, or until the
+payment's `pendingExpiresAt` when the merchant's acquirer entry sets a `sessionTimeout`: CONTRACT.md
+8.5). `src/modules/checkout` serves the page and knows no acquirer; you bring (Razorpay:
+`razorpay/checkout.js` and `views/checkout/acquirers/razorpay.ejs`):
+
+1. `static checkoutView = '<code>'`: the name of your partial `views/checkout/acquirers/<code>.ejs`.
+   It gets your `data` as `acquirer`, loads your script (`nonce="<%= nonce %>"` on every script) and
+   uses `window.payflowCheckout` of the page: `start(open)` opens your form now and on every click of
+   the pay button, never after the link expired; `dismissed()` when the customer closed it;
+   `unavailable()` when your script did not load. It posts the answer to
+   `/checkout/<paymentId>/complete` with the `token`, or `status=failed` for a failure.
+2. `hostedCheckoutPage({ payment, merchantName, restriction })` -> `{ testMode, data, csp }`. Public
+   values only. `csp` lists the origins your form needs, per directive; everything else is blocked.
+3. `verifyCheckoutCompletion(reqId, { payment, fields })` -> `{ ok: true, event }`, or
+   `{ ok: false, rejected: { code, message, details } }` (not proven: 400 page), or
+   `{ ok: false, unreadable: { code, message } }` (genuine, but the acquirer cannot be read right now:
+   the poll finishes it). Check the signature first, then read the payment back. The checkout service
+   compares gateway, reference, amount and currency of `event` with the payment once more.
+
+### 7.2 The acquirer's own page (`redirect`)
+
+Return `nextAction: { type: 'redirect', url }` with the acquirer's page, and give the acquirer
+`request.returnUrl` as the place to send the customer back. That is PayFlow's own return route,
+`GET` or `POST /checkout/:paymentId/return?token=...`, never the merchant's URL. Send it unchanged.
+
+When the customer comes back, PayFlow checks the token, ignores everything else in the request and asks
+`fetchStatus`. A final answer moves the payment (with automatic capture when
+`autoCaptureAfterAuthorization`) and the customer goes on to the merchant's `returnUrl`; without one
+the customer sees "being confirmed" and the status poll finishes the payment. So `fetchStatus` must be
+right; the client has no return code of its own to write. The token stays valid for 3 days so that a
+late customer still gets back to the merchant, and it opens nothing but this route.
+
+Worked example: `tests/fixtures/redirectGateway` and `tests/redirectAcquirer.test.js`.
+
+### 7.3 Both kinds
 
 **Methods on the page** (`../docs/CONTRACT.md` 8.8): the page computes the methods allowed for the
 payment (merchant payment methods x the gateway's services x the declared method; bank / wallet
@@ -421,7 +478,8 @@ and hand it to your client as `fetchImpl` (see `tests/fixtures/razorpayMock` and
    checkout / API path, unsupported events answered `IGNORED`.
 3. **Flow tests** (`tests/`): capture, partial / full refunds, pending refund resolved by the poll
    job, cancellation, timeouts resolved by `payment.resolve_timeout` / `payment.poll_status`,
-   transaction sync, settlement from the acquirer's records.
+   transaction sync, settlement from the acquirer's records. When a void creates a refund: reverse a
+   late charge, sync, and check that no `EXTERNAL_REFUND_DETECTED` event appears.
 4. **Not configured**: `/health`, routing rejection (`NO_MERCHANT_ACQUIRER` for a merchant without
    an entry), health probe and sync skipped, nothing on the network.
 5. **Per-merchant accounts** (`tests/merchantAccounts.test.js`): two merchants with different keys
@@ -439,6 +497,8 @@ and hand it to your client as `fetchImpl` (see `tests/fixtures/razorpayMock` and
    your codes), an empty set opens the page unrestricted with one `CHECKOUT_METHODS_UNRESTRICTED`
    event, `paidMethod` is stored from the completion / status read, and a different
    method or bank records `PAID_METHOD_MISMATCH` while the outcome stays.
+9. **Return from the acquirer's page** (section 7.2; see `tests/redirectAcquirer.test.js`): success,
+   failure, still pending, a forged status in the query, the same return twice.
 
 Tests that need several gateways (routing strategies, fallback, circuit breaker) use the simulated
 **fixture** gateways (`tests/fixtures/simulatedGateway`, `registerSimulatedGateways()`); they are

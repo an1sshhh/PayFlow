@@ -27,6 +27,15 @@ function normalizeError(error) {
 		return new ApiError(HttpStatus.UNSUPPORTED_MEDIA_TYPE, 'Unsupported content encoding', ErrorCodes.BAD_REQUEST);
 	}
 
+	// Anything else the body parser or the router refused as the client's fault: too many form fields,
+	// a path that cannot be decoded, a request that was cut off ...
+	const status = error?.status ?? error?.statusCode;
+	const refused = error?.expose === true || error?.name === 'URIError';
+	if (refused && Number.isInteger(status) && status >= 400 && status < 500) {
+		const code = status === HttpStatus.PAYLOAD_TOO_LARGE ? ErrorCodes.PAYLOAD_TOO_LARGE : ErrorCodes.BAD_REQUEST;
+		return new ApiError(status, 'The request could not be read', code);
+	}
+
 	// A malformed id in a path or filter
 	if (error?.name === 'CastError') {
 		return ApiError.badRequest(`Invalid value for "${error.path}"`, ErrorCodes.VALIDATION_ERROR, {
@@ -64,7 +73,13 @@ function isExpectedApiError(apiError) {
  *  - any other 5xx               -> error UNHANDLED_ERROR, with the stack
  */
 function logHandledError(apiError, original, req) {
-	const data = { reqId: req.requestId, merchantId: req.merchantId, statusCode: apiError.statusCode };
+	const data = {
+		reqId: req.requestId,
+		merchantId: req.merchantId,
+		// A body the parser refused has no request line: this line names the endpoint.
+		apiEndPoint: `${req.method} ${req.originalUrl.split('?')[0]}`,
+		statusCode: apiError.statusCode,
+	};
 	if (isExpectedApiError(apiError)) {
 		const level = apiError.statusCode < HttpStatus.INTERNAL_SERVER_ERROR ? 'info' : 'warn';
 		AppLogger[level](
@@ -80,7 +95,27 @@ function logHandledError(apiError, original, req) {
 }
 
 /**
- * The terminal Express error handler - the ONLY place an error response is written.
+ * Logs an error and gives the ApiError it is answered with.
+ * @returns {ApiError} an unknown error becomes a generic 500 INTERNAL_ERROR
+ */
+function resolveError(error, req) {
+	const normalized = normalizeError(error);
+	if (normalized) {
+		logHandledError(normalized, error, req);
+		return normalized;
+	}
+
+	AppLogger.error(
+		{ step: StepStatus.UNHANDLED_ERROR, reqId: req.requestId, merchantId: req.merchantId, statusCode: 500 },
+		{ name: error?.name, message: error?.message, stack: error?.stack }
+	);
+	const details = config.isProd ? null : { name: error?.name, message: error?.message };
+	return ApiError.internal('Internal Server Error', ErrorCodes.INTERNAL_ERROR, details);
+}
+
+/**
+ * The terminal Express error handler - the ONLY place an error response is written, except the HTML
+ * pages of /checkout (modules/checkout/controller.js renderError).
  * Controllers `throw ApiError.x(...)` inside try/catch and call `next(error)`.
  *
  *  - ApiError            -> its status, message, code and details (logged by logHandledError:
@@ -94,19 +129,7 @@ function apiErrorHandler(error, req, res, next) {
 	if (res.headersSent) {
 		return next(error);
 	}
-
-	const normalized = normalizeError(error);
-	if (normalized) {
-		logHandledError(normalized, error, req);
-		return ApiResponse.error(res, normalized);
-	}
-
-	AppLogger.error(
-		{ step: StepStatus.UNHANDLED_ERROR, reqId: req.requestId, merchantId: req.merchantId, statusCode: 500 },
-		{ name: error?.name, message: error?.message, stack: error?.stack }
-	);
-	const details = config.isProd ? null : { name: error?.name, message: error?.message };
-	return ApiResponse.error(res, ApiError.internal('Internal Server Error', ErrorCodes.INTERNAL_ERROR, details));
+	return ApiResponse.error(res, resolveError(error, req));
 }
 
-module.exports = { apiErrorHandler, notFoundHandler, normalizeError, isExpectedApiError };
+module.exports = { apiErrorHandler, notFoundHandler, normalizeError, resolveError, isExpectedApiError };

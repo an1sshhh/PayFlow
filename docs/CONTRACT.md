@@ -4,7 +4,7 @@ Version 2 (Node.js / CommonJS structure). This file is the single source of trut
 
 **Acquirers (December 2026).** PayFlow ships exactly one real acquirer: **Razorpay in TEST mode** (`razorpay`). The three simulated gateways (`razorpay_sim`, `stripe_sim`, `payu_sim`) were removed from the application; the simulator survives only as a **test fixture** (`payflow-server/tests/fixtures/simulatedGateway`, codes `sim_alpha`, `sim_bravo`, `sim_charlie`) that tests register explicitly. How to onboard another acquirer: [`docs/ACQUIRERS.md`](ACQUIRERS.md).
 
-**What exists already (the foundation, built and tested):** project scaffold, config, Express app with every route mounted, response envelope and error handling, all Mongoose models and DBO helpers, all status constants, loggers, utilities, the Mongo lease lock, the Mongo job queue, authentication / role / idempotency / rate-limit middleware, the health module, OpenAPI base, test helpers, seed and traffic scripts. Every other module is a mounted placeholder that answers `501 NOT_IMPLEMENTED` until its owner replaces it.
+**What exists already (the foundation, built and tested):** project scaffold, config, Express app with every route mounted, response envelope and error handling, all Mongoose models and DBO helpers, all status constants, loggers, utilities, the Mongo lease lock, the Mongo job queue, authentication / role / idempotency / rate-limit middleware, the health module, OpenAPI base, test helpers, seed and traffic scripts. Every other module of section 13 is implemented on top of it.
 
 **How to read it:** sections 1-6 are rules for everybody. Section 7 is the data model. Sections 8-12 are the business rules and the cross-module function signatures. Section 13 lists every REST endpoint. Sections 14-17 are resource shapes, OpenAPI, testing and panel notes. Section 18 lists the decisions that differ from the first draft of the project.
 
@@ -30,7 +30,7 @@ Fixed decisions:
 | No Redis | Locks = Mongo lease locks (`shared/lock`). Background work = Mongo job queue (`shared/queue`). Idempotency = Mongo collection. |
 | Money | Integer **minor units** (paise) everywhere, default currency `INR`. Never a float, never a decimal string. |
 | Gateways | Acquirer clients behind `IGatewayClient` + `GatewayFactory` (Razorpay; others onboarded by the owner, docs/ACQUIRERS.md). The acquirer's own record of every payment / refund is copied into `gateway_transactions` from its responses and an hourly sync job - the source of settlements. |
-| Panel auth | JWT (HS256) access + refresh token, roles `admin`, `owner`, `developer`, `analyst`. |
+| Panel auth | JWT (HS256) access + refresh token, roles `super_admin`, `admin` (staff) and `merchant` (with a merchant access level, section 10). |
 | Merchant API auth | MID in `X-Merchant-Id` + merchant secret in `X-Merchant-Secret` (one active secret per merchant, issued at onboarding); the secret is stored as a SHA-256 hash (authentication) and as an encrypted copy that staff can view in the panel (section 13.2). |
 | Events | No in-process event bus. A state change calls `webhookService.dispatchEvent(...)` inside its own transaction (transactional outbox: deliveries + jobs commit with the state change). |
 
@@ -48,9 +48,12 @@ Plus `/health` (no auth) and `/docs` (Swagger UI, no auth).
 ### 1.2 Request lifecycle
 
 ```
-express.json (keeps req.rawBody) -> cookieParser -> hpp -> securityHeaders (helmet) -> cors
-  -> centralizedLogger   assigns req.requestId, sets X-Request-Id, logs REQUEST_RECEIVED / RESPONSE_SENT
-  -> apiRateLimiter
+assignRequestId          assigns req.requestId, sets X-Request-Id
+  -> securityHeaders (helmet) -> cors
+  -> apiRateLimiter      per client IP; a refused request logs RATE_LIMIT_EXCEEDED (no request / response pair)
+  -> express.json / urlencoded (keeps req.rawBody) -> cookieParser -> hpp
+                         an unreadable body goes straight to apiErrorHandler, which logs REQUEST_REJECTED
+  -> centralizedLogger   logs REQUEST_RECEIVED / RESPONSE_SENT
   -> router of the mount
        route.js:      auth middleware -> requireRole(...) -> [requireMerchantScope] -> [idempotency()] -> controller
        controller.js: validate (src/schema) -> service -> ApiResponse        (try/catch -> next(error))
@@ -59,7 +62,7 @@ express.json (keeps req.rawBody) -> cookieParser -> hpp -> securityHeaders (helm
   -> apiErrorHandler  (the only place an error response is written)
 ```
 
-`src/app.js` builds the app and exports it (no I/O). `src/index.js` boots: connect -> `ensureIndexes()` -> `ensureDefaultGateways()` (the `razorpay` row only) -> the other default records and the idempotent boot migrations (`migrateAcquirerEntries`, `migratePaymentsEnabled`, `migrateManualRouting`) -> schedule recurring jobs + start the job worker (when `JOBS_ENABLED`) -> listen; `SIGINT` / `SIGTERM` shut down gracefully (stop accepting, drain the worker, disconnect).
+`src/app.js` builds the app and exports it (no I/O). `src/index.js` boots: connect -> `ensureIndexes()` -> `ensureDefaultGateways()` (the `razorpay` row only) -> the other default records and the idempotent boot migrations (`migrateAcquirerEntries`, `migratePaymentsEnabled`, `migrateManualRouting`) -> listen -> schedule recurring jobs + start the job worker (when `JOBS_ENABLED`; never when the port cannot be opened); `SIGINT` / `SIGTERM` shut down gracefully (stop accepting, drain the worker, disconnect). A failed start (also a port that is in use), an unhandled rejection or an uncaught exception is logged once as `UNHANDLED_ERROR` and written to stderr, then takes the same shutdown with a 5 s deadline and exits 1 (`src/shared/utils/fatalHandlers.js`): the process never keeps running in an unknown state.
 
 ---
 
@@ -117,7 +120,7 @@ Acquirer clients: `src/modules/payment/gateways/<code>/index.js` exports a class
 GatewayFactory.register(GatewayCode.RAZORPAY, new RazorpayClient());
 ```
 
-The simulated gateways live in `payflow-server/tests/fixtures/simulatedGateway/` (test fixture; nothing under `src/` can register them). The hosted checkout page is `src/modules/checkout/` + `payflow-server/views/checkout/` (EJS).
+The simulated gateways live in `payflow-server/tests/fixtures/simulatedGateway/` (test fixture; nothing under `src/` can register them). The hosted checkout page is `src/modules/checkout/` + `payflow-server/views/checkout/` (EJS; each acquirer's own part in `views/checkout/acquirers/`).
 
 ---
 
@@ -131,7 +134,8 @@ npm run seed                # idempotent: razorpay row, admin, demo merchant + t
                             # entry (RAZORPAY_KEY_ID / _KEY_SECRET from .env when set, else the mock's keys), routing rules,
                             # webhook endpoints (dev sink) and 14 days of DEMO history generated through the real
                             # Razorpay client on the in-memory Razorpay mock - no network, no keys (scripts/seed.js)
-npm run seed -- --reset     # DROPS the database named in MONGODB_URI first, then seeds (dev only)
+npm run seed -- --reset     # DROPS the database named in MONGODB_URI first, then seeds (dev only). Refused unless it is
+                            # "payflow" on this machine; any other: --reset --confirm-reset <database name>
                             # the API server must be stopped while seeding (the seed serves the sink on port 4000)
 npm start                   # node src/index.js (port 4000)      npm run start:dev = nodemon
 npm test                    # jest, real MongoDB, throwaway databases payflow_test_*
@@ -160,13 +164,14 @@ Seeded identities (development only):
 | `PORT`, `APP_URL` | `port`, `appUrl` | `4000`, `http://localhost:4000` |
 | `MONGODB_URI`, `DB_MAX_POOL_SIZE` | `db.uri`, `db.maxPoolSize` (`db.testDbPrefix` = `payflow_test_`) | see above, `50` |
 | `CORS_ORIGINS` | `corsOrigins` (array) | `http://localhost:4200` |
+| `TRUST_PROXY` | `trustProxy` (array) - the reverse proxies whose `X-Forwarded-For` sets `req.ip`: comma separated `loopback`, `linklocal`, `uniquelocal`, IP addresses or CIDR ranges. Config loading throws on anything else, including `true`, hop counts and `/0` ranges (any caller could then choose its address). Behind a load balancer on another host it must name that host or subnet, else every caller has the balancer's address: one shared rate limit, and IP whitelists refuse valid merchants | `loopback` |
 | `LOG_DIR`, `LOG_FILE_NAME`, `LOG_LEVEL`, `LOG_CONSOLE`, `LOG_MAX_FILES` | `logging.*` | `./logs`, `payflow-server`, `info`, `true`, `14d` |
 | `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`, `JWT_ACCESS_TTL_SEC`, `JWT_REFRESH_TTL_SEC` | `jwt.accessSecret`, `jwt.refreshSecret`, `jwt.accessTtlSec`, `jwt.refreshTtlSec` (`jwt.issuer` = `payflow`). When `isProd`, both secrets are required (see below) | a development secret (development / test only), same, `3600`, `604800` |
 | `BCRYPT_ROUNDS` | `bcryptRounds` | `10` |
 | `IDEMPOTENCY_TTL_HOURS`, `IDEMPOTENCY_LOCK_MS` | `idempotency.ttlMs`, `idempotency.lockMs` | 24 h, `60000` |
 | `JOBS_ENABLED`, `JOBS_POLL_MS`, `JOBS_CONCURRENCY`, `JOBS_LEASE_MS` | `jobs.enabled`, `jobs.pollMs`, `jobs.concurrency`, `jobs.leaseMs` (`jobs.completedRetentionMs` 24 h, `jobs.deadRetentionMs` 7 d) | `true`, `500`, `5`, `30000` |
 | `LOCK_DEFAULT_TTL_MS` | `locks.defaultTtlMs` | `10000` |
-| `WEBHOOK_MAX_ATTEMPTS`, `WEBHOOK_RETRY_BASE_MS`, `WEBHOOK_RETRY_MAX_MS`, `WEBHOOK_TIMEOUT_MS` | `webhooks.maxAttempts`, `.retryBaseMs`, `.retryMaxMs`, `.timeoutMs` (`.maxEndpointsPerMerchant` 10) | `6`, `5000`, `3600000`, `5000` |
+| `WEBHOOK_MAX_ATTEMPTS`, `WEBHOOK_RETRY_BASE_MS`, `WEBHOOK_RETRY_MAX_MS`, `WEBHOOK_TIMEOUT_MS` | `webhooks.maxAttempts`, `.retryBaseMs`, `.retryMaxMs`, `.timeoutMs` (`.maxEndpointsPerMerchant` 10) | `14`, `5000`, `3600000`, `5000` |
 | `GATEWAY_TIMEOUT_MS`, `HEALTH_CHECK_INTERVAL_MS`, `CB_FAILURE_THRESHOLD`, `CB_OPEN_MS` | `gateways.timeoutMs`, `.healthCheckIntervalMs`, `.circuit.failureThreshold`, `.circuit.openMs` | `3000`, `15000`, `5`, `30000` |
 | `SIMULATOR_ALLOW_HINTS` | `simulator.allowHints` (the `simulate` hint, understood only by the test fixture gateways) | `true` under test, else `false` |
 | `GATEWAY_CREDENTIALS_KEY` | `gatewayCredentials.key` (a 32-byte `Buffer`, not enumerable: serializing the config never carries it) - the AES-256-GCM master key of `merchant_gateway_credentials` and of the merchant secrets' stored copies (`ApiKey.sealedSecret`) (`src/shared/utils/secretBox.js`). After a change of the key the stored values cannot be opened: staff re-enter the acquirer credentials; merchant secrets keep authenticating (by hash), and each can be viewed again after the merchant's next successful API call, which replaces its copy. **Required in every environment**: config loading throws when it is missing or does not decode from base64 to exactly 32 bytes; the error names the setting and the generate command (`node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`), never the value | none (required) |
@@ -182,6 +187,7 @@ Seeded identities (development only):
 | `PAYMENT_AUTHORIZED_CHECK_AFTER_MS`, `PAYMENT_AUTHORIZED_RECHECK_MS` | `payments.authorizedCheckAfterMs`, `.authorizedRecheckMs` (job `payment.sweep_authorized`) | `3600000`, `3600000` |
 | `PLATFORM_FEE_BPS_DEFAULT` | `platform.defaultFeeBps` | `25` |
 | `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `AUTH_RATE_LIMIT_MAX` | `rateLimit.windowMs`, `.max`, `.authMax` (`rateLimit.enabled` = not test) | `60000`, `600`, `20` |
+| `RATE_LIMIT_MERCHANT_MAX` | `rateLimit.merchantMax`: merchant API requests per merchant per `RATE_LIMIT_WINDOW_MS` (section 4.9). Config loading throws unless it is a whole number of at least 1 | `1200` |
 | `AUTH_ACCOUNT_RATE_LIMIT_MAX`, `AUTH_ACCOUNT_RATE_LIMIT_WINDOW_MS` | `rateLimit.authAccountMax`, `.authAccountWindowMs`: failed sign-ins per account (normalized email) from any IP, on `POST /core/auth/login` (section 4.9) | `10`, `900000` |
 | - | `apiKeys.lastUsedThrottleMs` 60000, `health.diskUsageThreshold` 95, `bodyLimit` `100kb` |  |
 
@@ -245,7 +251,7 @@ router.use(authenticate);
 
 router.get('/', requireRole(RoleSets.ALL), controller.listRefunds);
 router.get('/:refundId', requireRole(RoleSets.ALL), controller.getRefund);
-router.post('/', requireRole(RoleSets.WRITE), requireMerchantScope, idempotency(), controller.createRefund);
+router.post('/', requireRole(RoleSets.ALL), requireMerchantScope, idempotency(), controller.createRefund);
 
 module.exports = router;
 ```
@@ -370,17 +376,17 @@ return page(items, pagination);      // serviceResult.page
 
 | Helper | Effect |
 |---|---|
-| `requireRole(...roles)` | `403 FORBIDDEN` unless the user's role is listed. Then sets `req.merchantId`: **owner / developer / analyst -> always their own merchant** (naming another one in `X-Merchant-Id` or `?merchantId=` is `403 FORBIDDEN`); **admin -> the merchant named in `X-Merchant-Id` / `?merchantId=`** (`404 MERCHANT_NOT_FOUND` if unknown) **or `null` = all merchants**. |
-| `requireMerchantScope` | `400 MERCHANT_REQUIRED` when `req.merchantId` is null (an admin must pick a merchant for actions that need one). |
-| `scopeToMerchantParam('merchantId')` | for `/core/merchants/:merchantId/...`: the path parameter becomes the scope; non-admins may only name their own merchant (`403`). |
-| `merchantFilter(req)` | `{ merchantId }` or `{}` (unscoped admin). |
+| `requireRole(...roles)` | `403 FORBIDDEN` unless the user's role is listed. Then sets `req.merchantId`: **`merchant` -> always their own merchant** (naming another one in `X-Merchant-Id` or `?merchantId=` is `403 FORBIDDEN`); **`super_admin` / `admin` (staff) -> the merchant named in `X-Merchant-Id` / `?merchantId=`** (`404 MERCHANT_NOT_FOUND` if unknown) **or `null` = all merchants**. |
+| `requireMerchantScope` | `400 MERCHANT_REQUIRED` when `req.merchantId` is null (staff must pick a merchant for actions that need one). |
+| `scopeToMerchantParam('merchantId')` | for `/core/merchants/:merchantId/...`: the path parameter becomes the scope; merchant users may only name their own merchant (`403`). |
+| `merchantFilter(req)` | `{ merchantId }` or `{}` (unscoped staff). |
 | `assertMerchantAccess(ctx, resource.merchantId, 'Payment', id)` | throws `404 NOT_FOUND` when a resource loaded by id belongs to another merchant (existence is never revealed). |
 
-Role sets (`RoleSets` in `src/types/roles.js`): `ALL` = admin, owner, developer, analyst (reads); `WRITE` = admin, owner, developer; `MANAGE` = admin, owner; `ADMIN` = admin. The role required by each endpoint is stated in section 13.
+Role sets (`RoleSets` in `src/types/roles.js`): `ALL` = super_admin, admin, merchant; `STAFF` = super_admin, admin; `SUPER` = super_admin. What a merchant user may do inside `ALL` routes is narrowed by its merchant access (`requireMerchantAccess(permission)`, section 10). The role required by each endpoint is stated in section 13.
 
-**The scoping rule every service must obey:** `ctx.merchantId` is the caller's scope. When it is not null, every query filters by it and every resource loaded by id is checked against it. When it is null the caller is an admin looking at all merchants. A user must never be able to read or change another merchant's data by guessing an id.
+**The scoping rule every service must obey:** `ctx.merchantId` is the caller's scope. When it is not null, every query filters by it and every resource loaded by id is checked against it. When it is null the caller is staff looking at all merchants. A user must never be able to read or change another merchant's data by guessing an id.
 
-`buildContext(req)` -> `ctx = { requestId, actor, merchantId, role, isAdmin, source: 'api' | 'panel', idempotencyKey, ip, userAgent }`. Job handlers and scripts use `systemContext(jobId, 'payment.poll_status')` (actor `{ type: 'system', id: name }`).
+`buildContext(req)` -> `ctx = { requestId, actor, merchantId, merchantAccess, role, isStaff, isSuperAdmin, source: 'api' | 'panel', idempotencyKey, ip, userAgent }`. Job handlers and scripts use `systemContext(jobId, 'payment.poll_status')` (actor `{ type: 'system', id: name }`).
 
 **Tokens** (`shared/utils/jwt.js`): HS256, issuer `payflow`. Access claims `{ sub, role, merchantId, tv, type: 'access' }` (1 h). Refresh claims `{ sub, tv, type: 'refresh' }` (7 d). `issueTokens(user)` returns `{ tokenType: 'Bearer', accessToken, refreshToken, expiresIn, refreshExpiresIn }`.
 
@@ -399,7 +405,7 @@ Role sets (`RoleSets` in `src/types/roles.js`): `ALL` = admin, owner, developer,
 | Same key while the first request is still running | `409 IDEMPOTENCY_IN_PROGRESS`, header `Retry-After: 1` |
 | Key not 1-255 printable ASCII without spaces | `400 IDEMPOTENCY_KEY_INVALID` |
 
-Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ method, path, body }` (key order irrelevant). Responses with status >= 500, `429`, and `409` with code `RESOURCE_LOCKED` / `CONCURRENT_MODIFICATION` are **not** stored (the client may retry with the same key). Business failures (4xx) are stored and replayed. Keys expire after 24 h. `ctx.idempotencyKey` carries the accepted key; payment and refund services store it on the document.
+Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ method, path, body }` (key order irrelevant). Responses with status >= 500, `429`, `403 MERCHANT_SUSPENDED` (it ends when the merchant is activated), and `409` with code `RESOURCE_LOCKED` / `CONCURRENT_MODIFICATION` / `IDEMPOTENCY_IN_PROGRESS` are **not** stored (the client may retry with the same key). A client that disconnects does not free the key: the request goes on, a retry gets `409` until it finishes and then its stored response. Business failures (4xx) are stored and replayed. Keys expire after 24 h. `ctx.idempotencyKey` carries the accepted key; payment and refund services store it on the document and look it up before creating another one, so a retry that has no stored response (after a crash, a 5xx or an expired lock) never creates a second payment (section 8.2) or refund (section 8.4).
 
 ### 4.8 Error codes
 
@@ -412,7 +418,7 @@ Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ 
 | 401 | `UNAUTHENTICATED`, `INVALID_TOKEN`, `TOKEN_EXPIRED`, `INVALID_CREDENTIALS` (login, and every wrong merchant API credential), `WEBHOOK_SIGNATURE_INVALID`, `CHECKOUT_TOKEN_INVALID` (checkout page) |
 | 403 | `FORBIDDEN`, `USER_DISABLED`, `MERCHANT_SUSPENDED`, `STATUS_CHECK_NOT_ALLOWED` (the merchant turned the status check API off: `/api/v1` payment and refund reads) |
 | 404 | `NOT_FOUND` (any resource; `details: { resource, id }`), `ROUTE_NOT_FOUND`, `GATEWAY_NOT_FOUND`, `MERCHANT_NOT_FOUND`, `MERCHANT_SECRET_UNAVAILABLE` (there is no readable stored copy of the merchant secret) |
-| 409 | `CONFLICT`, `CONCURRENT_MODIFICATION`, `RESOURCE_LOCKED`, `IDEMPOTENCY_IN_PROGRESS`, `EMAIL_ALREADY_EXISTS`, `LAST_SUPER_ADMIN`, `INVALID_PAYMENT_STATE`, `REFUND_NOT_ALLOWED`, `WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `JOB_NOT_RETRYABLE`, `CHARGEBACK_EXISTS` (the payment already has a chargeback), `CHARGEBACK_RESOLVED` (the chargeback is already WON / LOST), `STATUS_CODE_ALREADY_EXISTS` (another status code has this code), `GATEWAY_ALREADY_EXISTS` (`POST /core/gateways`: a gateway row or a registered acquirer client already has this code; `details: { field: 'code', value }`), `STATUS_CODE_IN_USE` (renaming a status code that a gateway status mapping uses; `details: { code, gatewayCodes }`), `PAYMENT_METHOD_ALREADY_EXISTS` (another master of the kind has this code; cards: code + cardType), `PAYMENT_METHOD_IN_USE` (renaming a bank / wallet master that gateway services or merchant payment methods list; `details: { kind, code, gatewayCodes, merchantIds }`), `BIN_RANGE_OVERLAP` (an active BIN range of the same length overlaps; `details: { conflictingId, binFrom, binTo }`) |
+| 409 | `CONFLICT`, `CONCURRENT_MODIFICATION`, `RESOURCE_LOCKED`, `ACQUIRER_ACCOUNT_IN_USE` (changing or removing a merchant's acquirer account that open payments, pending refunds or charges to give back use, section 13.2; `details: { gatewayCode, openPayments, pendingRefunds, openCharges }`), `IDEMPOTENCY_IN_PROGRESS`, `EMAIL_ALREADY_EXISTS`, `LAST_SUPER_ADMIN`, `INVALID_PAYMENT_STATE`, `REFUND_NOT_ALLOWED`, `DUPLICATE_MERCHANT_REFUND_ID` (the merchant already has a refund with this `merchantRefundId`), `WEBHOOK_DELIVERY_NOT_REPLAYABLE`, `JOB_NOT_RETRYABLE`, `CHARGEBACK_EXISTS` (the payment already has a chargeback), `CHARGEBACK_RESOLVED` (the chargeback is already WON / LOST), `STATUS_CODE_ALREADY_EXISTS` (another status code has this code), `GATEWAY_ALREADY_EXISTS` (`POST /core/gateways`: a gateway row or a registered acquirer client already has this code; `details: { field: 'code', value }`), `STATUS_CODE_IN_USE` (renaming a status code that a gateway status mapping uses; `details: { code, gatewayCodes }`), `PAYMENT_METHOD_ALREADY_EXISTS` (another master of the kind has this code; cards: code + cardType), `PAYMENT_METHOD_IN_USE` (renaming a bank / wallet master that gateway services or merchant payment methods list; `details: { kind, code, gatewayCodes, merchantIds }`), `BIN_RANGE_OVERLAP` (an active BIN range of the same length overlaps; `details: { conflictingId, binFrom, binTo }`) |
 | 413 | `PAYLOAD_TOO_LARGE` (JSON body over the limit; a multipart upload over its endpoint's limit: logo 200 KB, BIN CSV 1 MB) |
 | 422 | `UNPROCESSABLE`, `IDEMPOTENCY_KEY_REUSED`, `AMOUNT_OUT_OF_RANGE`, `CAPTURE_AMOUNT_INVALID`, `REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `CHARGEBACK_AMOUNT_EXCEEDS_AVAILABLE`, `INVALID_ROUTING_RULE`, `WEBHOOK_ENDPOINT_LIMIT_REACHED`, `NOTHING_TO_SETTLE`, `LEDGER_CURRENCY_MISMATCH`, `GATEWAY_CREDENTIALS_REJECTED` (the gateway refused a merchant's keys; nothing saved) |
 | 429 | `RATE_LIMITED` (header `Retry-After`) |
@@ -421,18 +427,19 @@ Scope of a key = the merchant. "Same request" = SHA-256 of canonical JSON of `{ 
 | 502 | `GATEWAY_ERROR` |
 | 503 | `SERVICE_UNAVAILABLE`, `NO_GATEWAY_AVAILABLE`, `GATEWAY_NOT_CONFIGURED` (no acquirer has credentials: create payment, checkout page), `GATEWAY_UNAVAILABLE` (the gateway could not be reached to verify a merchant's credentials; nothing saved) |
 
-A **declined or failed payment is not an HTTP error**: `POST /payments` answers `201` with `data.status = "FAILED"` and `data.failure` (section 8.2). HTTP errors are for requests that could not be processed.
+A **declined or failed payment is not an HTTP error**: `POST /core/payments` answers `201` with `data.status = "FAILED"` and `data.failure` (section 8.2), `POST /api/v1/payments` answers `200` with `status: false` (section 13.15). HTTP errors are for requests that could not be processed.
 
-The error handler also maps: malformed JSON -> `400 BAD_REQUEST`; body over `100kb` -> `413 PAYLOAD_TOO_LARGE`; Mongoose `CastError` -> `400 VALIDATION_ERROR`; an untranslated duplicate key -> `409 CONFLICT`; anything unknown -> `500 INTERNAL_ERROR` with the message `Internal Server Error` (the real error is logged with the request id, never sent).
+The error handler also maps: malformed JSON -> `400 BAD_REQUEST`; body over `100kb` -> `413 PAYLOAD_TOO_LARGE`; any other request the parser or the router refuses (more than 1000 form fields, a path that cannot be decoded) -> its own 4xx status with `BAD_REQUEST` (`PAYLOAD_TOO_LARGE` for 413); Mongoose `CastError` -> `400 VALIDATION_ERROR`; an untranslated duplicate key -> `409 CONFLICT`; anything unknown -> `500 INTERNAL_ERROR` with the message `Internal Server Error` (the real error is logged with the request id, never sent).
 
 Logging of errors the handler answers: an expected `ApiError` - any 4xx, and the deliberate 5xx `503 GATEWAY_NOT_CONFIGURED` and `503 GATEWAY_UNAVAILABLE` - is logged as step `REQUEST_REJECTED` (4xx at `info`, the expected 5xx at `warn`; code, message and details, no stack). Every other 5xx `ApiError` and every unknown error is logged at `error` as `UNHANDLED_ERROR` with the stack.
 
 ### 4.9 Rate limiting, CORS, security headers
 
-- `apiRateLimiter` (global, already applied in `app.js`): 600 requests / minute per client IP; `/health` and `/docs` are exempt. `authRateLimiter`: 20 / minute per IP - ENG-A puts it on `POST /core/auth/login`, `/refresh`. Over the limit: `429 RATE_LIMITED` + `Retry-After`. Standard `RateLimit-*` headers are sent. Disabled under test. `createRateLimiter({ windowMs, max, name })` builds another one.
+- `apiRateLimiter` (global, already applied in `app.js`): 600 requests / minute per client IP (`req.ip`, see `TRUST_PROXY` in section 3); only `/health` is exempt. `authRateLimiter`: 20 / minute per IP - ENG-A puts it on `POST /core/auth/login`, `/refresh`. Over the limit: `429 RATE_LIMITED` + `Retry-After` (the seconds until the caller's window ends). Standard `RateLimit-*` headers are sent. Disabled under test. `createRateLimiter({ windowMs, max, name })` builds another one.
+- `merchantRateLimiter` on `/api/v1`, right after `validateMerchant`: `RATE_LIMIT_MERCHANT_MAX` (1200) requests per window per merchant, from any number of IP addresses, payments and refunds together. It comes on top of the per-IP limit; the `RateLimit-*` headers stay those of the per-IP limit.
 - `loginAccountRateLimiter` on `POST /core/auth/login`, after `authRateLimiter`: `AUTH_ACCOUNT_RATE_LIMIT_MAX` failed sign-ins per account per `AUTH_ACCOUNT_RATE_LIMIT_WINDOW_MS`, from any IP (fixed window). Successful sign-ins and bodies that fail validation (`400`, no password is checked) do not count. Key: `login:` + SHA-256 of the normalized email (fixed size, whether or not the user exists), or of email + client network when the user signed in successfully from that network before (`User.knownLoginNetworks`: IPv4 address / IPv6 /56, the last 5). Trade-off: anybody who knows an email can throttle it - while it is throttled a sign-in from a NEW network is refused with `429` even with the right password (otherwise the limiter would tell the attacker which password is right). The user is not locked out of a network they signed in from before (failures from there are counted in their own bucket); a user who has never signed in from their current network waits for the window to pass.
 - CORS: origins from `CORS_ORIGINS`; allowed headers `Content-Type, Authorization, X-Merchant-Id, X-Merchant-Secret, Idempotency-Key, X-Request-Id`; exposed headers `X-Request-Id, Idempotent-Replayed, Retry-After`.
-- helmet defaults (relaxed CSP only under `/docs`; `/checkout` pages set their own nonce-based CSP that allows Razorpay's checkout domains only), `x-powered-by` off, `hpp`, JSON body limit `100kb`.
+- helmet defaults (relaxed CSP only under `/docs`; `/checkout` pages set their own nonce-based CSP; the pay page adds only the hosts the payment's acquirer declares), `x-powered-by` off, `hpp`, JSON body limit `100kb`.
 
 ### 4.10 Logging
 
@@ -444,11 +451,11 @@ Winston with daily-rotated files in `logs/` (`payflow-server_YYYY_MM_DD.log`, `p
 
 Three layers, all writing that format:
 
-1. **Request / response** - `centralizedLogger` middleware, automatic (`REQUEST_RECEIVED`, `RESPONSE_SENT`). Skips `/health` and `/docs`. `RESPONSE_SENT` is written at `info` below 400, `warn` for 4xx and for the expected `503 GATEWAY_NOT_CONFIGURED` (same rule as the error handler, section 4.8), `error` for any other 5xx.
+1. **Request / response** - `centralizedLogger` middleware, automatic (`REQUEST_RECEIVED`, `RESPONSE_SENT`). Skips `/health` and `/docs`. A rate-limited request and a body that cannot be parsed never reach it: they leave `RATE_LIMIT_EXCEEDED` / `REQUEST_REJECTED` lines with the same request id and endpoint. `RESPONSE_SENT` is written at `info` below 400, `warn` for 4xx and for the expected `503 GATEWAY_NOT_CONFIGURED` (same rule as the error handler, section 4.8), `error` for any other 5xx.
 2. **Controller enrichment** - `enrichLog(res, paymentOrRefundOrContext, StepStatus.X)` adds merchant / payment / amount / status columns and the step to the `RESPONSE_SENT` line of this request.
 3. **Service steps** - `extraLogger(ctx.requestId, context, payload, StepStatus.X, 'info' | 'warn' | 'error')` for gateway calls, fallbacks, ledger postings, webhook deliveries, job steps.
 
-`AppLogger.info | warn | error | debug(columns, payload)` is the underlying facade. Payloads are masked (`maskSensitiveData`: passwords, tokens, merchant secrets (`X-Merchant-Secret`, any `pf_sk_...` in text), card numbers, partial emails) and truncated at 8000 characters. **`console.*` is a lint error** outside `scripts/`. Steps are `StepStatus` values (section 7.1); add new ones additively.
+`AppLogger.info | warn | error | debug(columns, payload)` is the underlying facade. Payloads are masked (`maskSensitiveData`: passwords, tokens, merchant secrets (`X-Merchant-Secret`, any `pf_sk_...` in text), card numbers, the `token=` value of checkout links, partial emails (also inside text), phones and UPI IDs, block lists item by item) and truncated at 8000 characters. **`console.*` is a lint error** outside `scripts/`. Steps are `StepStatus` values (section 7.1); add new ones additively. The columns are masked for the same text patterns, and a path is logged without its query. A log file that cannot be written (disk full, permissions) is reported on stderr at most once a minute and never stops the process; that file may stay silent until the next daily rotation or a restart. The warnings of `callGateway` name the gateway, merchant, payment and refund.
 
 ### 4.11 Activity log
 
@@ -464,7 +471,7 @@ await recordActivity({
 });
 ```
 
-It never throws outside a transaction (a logging problem must not fail the action); inside a transaction (`session` given) it takes part in it. `changes` and `metadata` are masked. Actions: `ActivityActions`; resource types: `ActivityResourceTypes` (section 7.1). Payment creation through the merchant API is not an activity (the payment timeline covers it); panel-initiated payment actions are.
+It never throws outside a transaction (a logging problem must not fail the action); inside a transaction (`session` given) it takes part in it. `changes` and `metadata` are masked with `maskForAudit`: like log lines, but the block lists, `contactEmail` and emails inside text stay readable, so that `before` / `after` always show what changed. Actions: `ActivityActions`; resource types: `ActivityResourceTypes` (section 7.1). Payment creation through the merchant API is not an activity (the payment timeline covers it); panel-initiated payment actions are.
 
 ### 4.12 Code style
 
@@ -527,9 +534,9 @@ Paths relative to `payflow-server/src`. Read the JSDoc in each file for details.
 | `database/dbo/paymentDBO.js` | section 9.6 |
 | `middleware/apiKeyAuth.js` | `validateMerchant`, `extractMerchantCredentials(req)` -> `{ merchantId, secret }` or `null` |
 | `middleware/auth.js` | `authenticate`, `extractBearerToken(req)` |
-| `middleware/roleAccessCheck.js` | `requireRole`, `requireMerchantScope`, `scopeToMerchantParam`, `isAdmin(req)`, `merchantFilter(req)`, `assertMerchantAccess`, `requestedMerchantId(req)` |
+| `middleware/roleAccessCheck.js` | `requireRole`, `requireMerchantScope`, `requireMerchantAccess(permission)`, `scopeToMerchantParam`, `isStaff(req)`, `merchantFilter(req)`, `assertMerchantAccess`, `requestedMerchantId(req)` |
 | `middleware/idempotency.js` | `idempotency({ required })`, `computeRequestHash(req)`, `IDEMPOTENCY_HEADER`, `IDEMPOTENCY_REPLAYED_HEADER` |
-| `middleware/rateLimiter.js` | `createRateLimiter(options)`, `apiRateLimiter`, `authRateLimiter` |
+| `middleware/rateLimiter.js` | `createRateLimiter(options)`, `apiRateLimiter`, `merchantRateLimiter`, `authRateLimiter`, `loginAccountRateLimiter` |
 | `middleware/errorHandler.js` | `apiErrorHandler`, `notFoundHandler`, `normalizeError` |
 | `shared/utils/serviceResult.js` | `ok`, `created`, `page`, `fail`, `unwrap`, `notImplemented` |
 | `shared/utils/context.js` | `buildContext(req)`, `systemContext(requestId, name)` |
@@ -542,7 +549,7 @@ Paths relative to `payflow-server/src`. Read the JSDoc in each file for details.
 | `shared/utils/serialize.js` | `toPublic(value)`, `serialize(doc, hiddenFields)`, `serializeMany(docs, hiddenFields)` |
 | `shared/utils/activity.js` | `recordActivity({ ctx, action, resourceType, resourceId, merchantId, description, changes, metadata, actor, session })` |
 | `shared/utils/logger.js` | `enrichLog(res, context, step)`, `extraLogger(reqId, context, rawMessage, step, type)` |
-| `shared/utils/maskSensitiveData.js` | `maskSensitiveData(value)`, `MASK` |
+| `shared/utils/maskSensitiveData.js` | `maskSensitiveData(value)` (log lines), `maskForAudit(value)` (activity log, section 4.11), `MASK` |
 | `shared/utils/sleep.js` | `sleep(ms)` |
 | `shared/loggers/AppLogger.js` | `AppLogger.info(columns, payload)`, `.warn`, `.error`, `.debug` (same arguments), `close()` |
 | `shared/lock/index.js` | `{ lockManager, lockKey, MongoLockManager }` - section 9.6 |
@@ -658,13 +665,12 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/roles.js`
 
-- `Roles`: `ADMIN`=`"admin"`, `OWNER`=`"owner"`, `DEVELOPER`=`"developer"`, `ANALYST`=`"analyst"`
+- `Roles`: `SUPER_ADMIN`=`"super_admin"`, `ADMIN`=`"admin"`, `MERCHANT`=`"merchant"`
+- `StaffRoles` = `["super_admin","admin"]`, `isStaffRole(role)`
 - `RoleSets`:
-  - `ALL`: `["admin","owner","developer","analyst"]`
-  - `WRITE`: `["admin","owner","developer"]`
-  - `MANAGE`: `["admin","owner"]`
-  - `ADMIN`: `["admin"]`
-- `MerchantRoles` = `["owner","developer","analyst"]`
+  - `ALL`: `["super_admin","admin","merchant"]`
+  - `STAFF`: `["super_admin","admin"]`
+  - `SUPER`: `["super_admin"]`
 - `ActorType`: `USER`=`"user"`, `API_KEY`=`"api_key"`, `SYSTEM`=`"system"`, `GATEWAY`=`"gateway"`
 - `UserStatus`: `ACTIVE` `DISABLED`
 - `MerchantStatus`: `ACTIVE` `SUSPENDED`
@@ -719,12 +725,12 @@ Generated from the code. `NAME` alone means the value equals the key (`PaymentSt
 
 #### `src/types/stepStatus.js`
 
-- `StepStatus`: `REQUEST_RECEIVED` `RESPONSE_SENT` `INVALID_REQUEST` `RATE_LIMIT_EXCEEDED` `UNHANDLED_ERROR` `REQUEST_REJECTED` `API_KEY_AUTH_FAILED` `MERCHANT_SECRET_UNREADABLE` `MERCHANT_SECRET_NOT_STORED` `JWT_AUTH_FAILED` `ACCESS_DENIED` `LOGIN_SUCCEEDED` `LOGIN_FAILED` `IDEMPOTENT_REPLAY` `IDEMPOTENCY_CONFLICT` `PAYMENT_CREATED` `ROUTING_DECIDED` `ATTEMPT_STARTED` `ATTEMPT_SUCCEEDED` `ATTEMPT_FAILED` `ATTEMPT_TIMEOUT` `ATTEMPT_PENDING` `FALLBACK_TRIGGERED` `PAYMENT_PENDING` `PAYMENT_AUTHORIZED` `PAYMENT_CAPTURED` `PAYMENT_FAILED` `PAYMENT_CANCELLED` `CAPTURE_FAILED` `VOID_FAILED` `REFUND_CREATED` `REFUND_PROCESSED` `REFUND_FAILED` `STATUS_SYNCED` `GATEWAY_CALLBACK_RECEIVED` `TIMEOUT_RESOLVED` `PENDING_EXPIRED` `STATUS_MAPPED` `STATUS_MAPPING_NOT_APPLIED` `STATUS_MAPPING_FAILED` `ACQUIRER_ACCOUNT_CHANGED` `CHECKOUT_METHODS_UNRESTRICTED` `PAID_METHOD_MISMATCH` `RISK_RULE_BLOCKED` `VELOCITY_LIMIT_EXCEEDED` `VELOCITY_THRESHOLD_REACHED` `CHARGEBACK_OPENED` `CHARGEBACK_RESOLVED` `REFUND_UNRESOLVED` `REFUND_GATEWAY_CONFLICT` `GATEWAY_REQUEST` `GATEWAY_RESPONSE` `GATEWAY_HEALTH_CHANGED` `GATEWAY_CIRCUIT_CHANGED` `GATEWAY_DOWNTIME_STARTED` `GATEWAY_DOWNTIME_ENDED` `WEBHOOK_DISPATCHED` `WEBHOOK_DELIVERED` `WEBHOOK_DELIVERY_FAILED` `WEBHOOK_DELIVERY_EXHAUSTED` `INBOUND_CALLBACK_RECEIVED` `INBOUND_CALLBACK_DUPLICATE` `INBOUND_CALLBACK_REJECTED` `LEDGER_POSTED` `SETTLEMENT_GENERATED` `GATEWAY_SYNC_FAILED` `JOB_STARTED` `JOB_COMPLETED` `JOB_RETRY_SCHEDULED` `JOB_DEAD` `JOB_STALLED` `LOCK_LEASE_LOST` `SERVER_STARTED` `SERVER_STOPPED` `DB_CONNECTED` `DB_ERROR` `DB_INDEXES_SYNCED`
-- `PaymentEventTypes` = `["PAYMENT_CREATED","ROUTING_DECIDED","ATTEMPT_STARTED","ATTEMPT_SUCCEEDED","ATTEMPT_FAILED","ATTEMPT_TIMEOUT","ATTEMPT_PENDING","FALLBACK_TRIGGERED","PAYMENT_PENDING","PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED","PAYMENT_CANCELLED","CAPTURE_FAILED","VOID_FAILED","REFUND_CREATED","REFUND_PROCESSED","REFUND_FAILED","STATUS_SYNCED","GATEWAY_CALLBACK_RECEIVED","TIMEOUT_RESOLVED","PENDING_EXPIRED","STATUS_MAPPED","STATUS_MAPPING_NOT_APPLIED","STATUS_MAPPING_FAILED","ACQUIRER_ACCOUNT_CHANGED","CHECKOUT_METHODS_UNRESTRICTED","PAID_METHOD_MISMATCH","RISK_RULE_BLOCKED","VELOCITY_LIMIT_EXCEEDED","VELOCITY_THRESHOLD_REACHED","CHARGEBACK_OPENED","CHARGEBACK_RESOLVED"]`
+- `StepStatus`: `REQUEST_RECEIVED` `RESPONSE_SENT` `INVALID_REQUEST` `RATE_LIMIT_EXCEEDED` `UNHANDLED_ERROR` `REQUEST_REJECTED` `API_KEY_AUTH_FAILED` `MERCHANT_SECRET_UNREADABLE` `MERCHANT_SECRET_NOT_STORED` `JWT_AUTH_FAILED` `ACCESS_DENIED` `LOGIN_SUCCEEDED` `LOGIN_FAILED` `IDEMPOTENT_REPLAY` `IDEMPOTENCY_CONFLICT` `PAYMENT_CREATED` `ROUTING_DECIDED` `ATTEMPT_STARTED` `ATTEMPT_SUCCEEDED` `ATTEMPT_FAILED` `ATTEMPT_TIMEOUT` `ATTEMPT_PENDING` `FALLBACK_TRIGGERED` `PAYMENT_PENDING` `PAYMENT_AUTHORIZED` `PAYMENT_CAPTURED` `PAYMENT_FAILED` `PAYMENT_CANCELLED` `CAPTURE_FAILED` `VOID_FAILED` `REFUND_CREATED` `REFUND_PROCESSED` `REFUND_FAILED` `STATUS_SYNCED` `GATEWAY_CALLBACK_RECEIVED` `TIMEOUT_RESOLVED` `PENDING_EXPIRED` `STATUS_MAPPED` `STATUS_MAPPING_NOT_APPLIED` `STATUS_MAPPING_FAILED` `ACQUIRER_ACCOUNT_CHANGED` `CHECKOUT_METHODS_UNRESTRICTED` `PAID_METHOD_MISMATCH` `RISK_RULE_BLOCKED` `VELOCITY_LIMIT_EXCEEDED` `VELOCITY_THRESHOLD_REACHED` `CHARGEBACK_OPENED` `CHARGEBACK_RESOLVED` `REFUND_UNRESOLVED` `REFUND_GATEWAY_CONFLICT` `EXTERNAL_REFUND_DETECTED` `GATEWAY_REQUEST` `GATEWAY_RESPONSE` `GATEWAY_HEALTH_CHANGED` `GATEWAY_CIRCUIT_CHANGED` `GATEWAY_DOWNTIME_STARTED` `GATEWAY_DOWNTIME_ENDED` `WEBHOOK_DISPATCHED` `WEBHOOK_DELIVERED` `WEBHOOK_DELIVERY_FAILED` `WEBHOOK_DELIVERY_EXHAUSTED` `INBOUND_CALLBACK_RECEIVED` `INBOUND_CALLBACK_DUPLICATE` `INBOUND_CALLBACK_REJECTED` `LEDGER_POSTED` `SETTLEMENT_GENERATED` `GATEWAY_SYNC_FAILED` `JOB_STARTED` `JOB_COMPLETED` `JOB_RETRY_SCHEDULED` `JOB_DEAD` `JOB_STALLED` `LOCK_LEASE_LOST` `SERVER_STARTED` `SERVER_STOPPED` `DB_CONNECTED` `DB_ERROR` `DB_INDEXES_SYNCED`
+- `PaymentEventTypes` = `["PAYMENT_CREATED","ROUTING_DECIDED","ATTEMPT_STARTED","ATTEMPT_SUCCEEDED","ATTEMPT_FAILED","ATTEMPT_TIMEOUT","ATTEMPT_PENDING","FALLBACK_TRIGGERED","PAYMENT_PENDING","PAYMENT_AUTHORIZED","PAYMENT_CAPTURED","PAYMENT_FAILED","PAYMENT_CANCELLED","CAPTURE_FAILED","VOID_FAILED","REFUND_CREATED","REFUND_PROCESSED","REFUND_FAILED","EXTERNAL_REFUND_DETECTED","STATUS_SYNCED","GATEWAY_CALLBACK_RECEIVED","TIMEOUT_RESOLVED","PENDING_EXPIRED","STATUS_MAPPED","STATUS_MAPPING_NOT_APPLIED","STATUS_MAPPING_FAILED","ACQUIRER_ACCOUNT_CHANGED","CHECKOUT_METHODS_UNRESTRICTED","PAID_METHOD_MISMATCH","RISK_RULE_BLOCKED","VELOCITY_LIMIT_EXCEEDED","VELOCITY_THRESHOLD_REACHED","CHARGEBACK_OPENED","CHARGEBACK_RESOLVED"]`
 
 #### `src/types/errorCodes.js`
 
-- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `STATUS_CHECK_NOT_ALLOWED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `MERCHANT_SECRET_UNAVAILABLE` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `JOB_NOT_RETRYABLE` `STATUS_CODE_ALREADY_EXISTS` `STATUS_CODE_IN_USE` `GATEWAY_ALREADY_EXISTS` `PAYMENT_METHOD_ALREADY_EXISTS` `PAYMENT_METHOD_IN_USE` `BIN_RANGE_OVERLAP` `CHARGEBACK_EXISTS` `CHARGEBACK_RESOLVED` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `CHARGEBACK_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `GATEWAY_CREDENTIALS_REJECTED` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `GATEWAY_UNAVAILABLE` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
+- `ErrorCodes`: `VALIDATION_ERROR` `BAD_REQUEST` `MERCHANT_REQUIRED` `IDEMPOTENCY_KEY_REQUIRED` `IDEMPOTENCY_KEY_INVALID` `UNAUTHENTICATED` `INVALID_TOKEN` `TOKEN_EXPIRED` `INVALID_CREDENTIALS` `WEBHOOK_SIGNATURE_INVALID` `FORBIDDEN` `USER_DISABLED` `MERCHANT_SUSPENDED` `STATUS_CHECK_NOT_ALLOWED` `NOT_FOUND` `ROUTE_NOT_FOUND` `GATEWAY_NOT_FOUND` `MERCHANT_NOT_FOUND` `MERCHANT_SECRET_UNAVAILABLE` `CONFLICT` `CONCURRENT_MODIFICATION` `RESOURCE_LOCKED` `ACQUIRER_ACCOUNT_IN_USE` `IDEMPOTENCY_IN_PROGRESS` `EMAIL_ALREADY_EXISTS` `LAST_SUPER_ADMIN` `INVALID_PAYMENT_STATE` `REFUND_NOT_ALLOWED` `DUPLICATE_MERCHANT_REFUND_ID` `WEBHOOK_DELIVERY_NOT_REPLAYABLE` `JOB_NOT_RETRYABLE` `STATUS_CODE_ALREADY_EXISTS` `STATUS_CODE_IN_USE` `GATEWAY_ALREADY_EXISTS` `PAYMENT_METHOD_ALREADY_EXISTS` `PAYMENT_METHOD_IN_USE` `BIN_RANGE_OVERLAP` `CHARGEBACK_EXISTS` `CHARGEBACK_RESOLVED` `PAYLOAD_TOO_LARGE` `UNPROCESSABLE` `IDEMPOTENCY_KEY_REUSED` `AMOUNT_OUT_OF_RANGE` `CAPTURE_AMOUNT_INVALID` `REFUND_AMOUNT_EXCEEDS_AVAILABLE` `CHARGEBACK_AMOUNT_EXCEEDS_AVAILABLE` `INVALID_ROUTING_RULE` `WEBHOOK_ENDPOINT_LIMIT_REACHED` `NOTHING_TO_SETTLE` `LEDGER_CURRENCY_MISMATCH` `GATEWAY_CREDENTIALS_REJECTED` `RATE_LIMITED` `INTERNAL_ERROR` `LEDGER_UNBALANCED` `NOT_IMPLEMENTED` `GATEWAY_ERROR` `SERVICE_UNAVAILABLE` `NO_GATEWAY_AVAILABLE` `GATEWAY_NOT_CONFIGURED` `GATEWAY_UNAVAILABLE` `CHECKOUT_TOKEN_INVALID` `CHECKOUT_SIGNATURE_INVALID` `CHECKOUT_MISMATCH`
 
 `ledgerAccountCode` and `ledgerIdempotencyKey` are builders (functions), section 12.3. `PaymentFailureCode` = every `GatewayErrorCode` plus `NO_GATEWAY_AVAILABLE`, `ALL_GATEWAYS_FAILED`, `PENDING_EXPIRED`, `MANUALLY_CLOSED` (section 8.10), `RISK_RULE_BLOCKED`, `VELOCITY_LIMIT_EXCEEDED`.
 
@@ -1034,6 +1040,8 @@ Timestamps: `createdAt`, `updatedAt`.
 | `paymentId` | string | yes |  | PayFlow payment id (`external:<charge id>` for a charge PayFlow never created) |
 | `attemptId` | string |  | `null` |  |
 | `refundId` | string |  | `null` |  |
+| `reversal` | boolean |  | `false` | refunds only: PayFlow reversed a charge it did not keep (no Refund exists) |
+| `externalReportedAt` | date |  | `null` | when the sync reported this refund as made outside PayFlow (section 12.6) |
 | `merchantId` | string |  | `null` |  |
 | `method` | string |  | `null` |  |
 | `currency` | string | yes |  |  |
@@ -1070,6 +1078,7 @@ Indexes:
 - `{"gatewayCode":1,"gatewayRefundRef":1}` `{"partialFilterExpression":{"gatewayRefundRef":{"$type":"string"}}}`
 - `{"paymentId":1}`
 - `{"gatewayCode":1,"currency":1,"settlementId":1,"kind":1,"status":1}`
+- `{"gatewayCode":1,"kind":1,"lastSyncedAt":-1}`
 - `{"gatewayCode":1,"createdAt":-1}`
 - `{"status":1,"pendingResolveAt":1}`
 
@@ -1438,10 +1447,11 @@ Timestamps: `createdAt`, `updatedAt`.
 | `createdBy.type` | string | yes |  |  |
 | `createdBy.id` | string | yes |  |  |
 | `simulate` | mixed |  | `null` | test fixture hint |
-| `nextAction` | mixed |  | `null` | while `PENDING`: `{ type: 'redirect', url, expiresAt }` (hosted checkout link); cleared when the payment leaves `PENDING` |
-| `returnUrl` | string |  | `null` | maxlength 2048; where the hosted checkout sends the customer afterwards |
+| `nextAction` | mixed |  | `null` | while `PENDING`: `{ type: 'redirect', url, expiresAt }` (hosted checkout link, or the acquirer's own page); cleared when the payment leaves `PENDING` |
+| `returnUrl` | string |  | `null` | maxlength 2048; where the customer is sent after paying or giving up (section 13.18) |
 | `sessionTimeoutSec` | number |  | `null` | the `sessionTimeout` of the merchant's acquirer entry for the gateway the payment became `PENDING` on, in seconds, copied at that moment (section 8.5, "Session timeout"); `null` = PayFlow's default, or the payment never was `PENDING` |
 | `pendingExpiresAt` | date |  | `null` | set when the payment becomes `PENDING`: `createdAt + (sessionTimeoutSec * 1000 \|\| config.payments.pendingMaxAgeMs)`. When the `PENDING` payment expires (twice as long while the customer is still paying) and, with a `sessionTimeoutSec`, when its hosted checkout link expires. `null` on payments that never were `PENDING` and on older payments |
+| `pendingCheckedAt` | date |  | `null` | last time `payment.sweep_stuck` asked the gateway about this expired `PENDING` payment (bookkeeping: no `version` change) |
 | `acquirerCode` | string |  | `null` | the acquirer's raw status / error code of the last answer the status mapping recorded (section 8.6), for the latest attempt only: a fallback attempt clears the four status-mapping fields when it starts |
 | `statusCode` | string |  | `null` | the `StatusCode.code` that answer maps to; `null` when it has no mapping |
 | `statusMessage` | string |  | `null` | that status code's `message` (shown to merchants) |
@@ -1462,12 +1472,13 @@ Indexes:
 - `{"merchantId":1,"createdAt":-1}`
 - `{"merchantId":1,"status":1,"createdAt":-1}`
 - `{"merchantId":1,"orderId":1}` `{"partialFilterExpression":{"orderId":{"$type":"string"}}}`
+- `{"merchantId":1,"idempotencyKey":1}` `{"partialFilterExpression":{"idempotencyKey":{"$type":"string"}}}` (not unique: a key can be used again after 24 h; section 8.2)
 - `{"merchantId":1,"currency":1,"createdAt":1}` (velocity period totals, section 8.9)
 - `{"createdAt":-1}`
 - `{"gatewayCode":1,"createdAt":-1}`
 - `{"gatewayRef":1}` `{"partialFilterExpression":{"gatewayRef":{"$type":"string"}}}`
 - `{"status":1,"updatedAt":1}`
-- `{"status":1,"pendingExpiresAt":1}`
+- `{"status":1,"pendingCheckedAt":1,"pendingExpiresAt":1}`
 
 #### PaymentAttempt - collection `payment_attempts`
 
@@ -1613,7 +1624,9 @@ Timestamps: `createdAt`, `updatedAt`.
 | `failure.code` | string | yes |  |  |
 | `failure.message` | string |  | `""` |  |
 | `failure.retryable` | boolean |  | `false` |  |
+| `merchantRefundId` | string |  | `null` | the merchant's own reference, unique per merchant |
 | `idempotencyKey` | string |  | `null` |  |
+| `requestHash` | string |  | `null` | SHA-256 of the requested amount, reason and `merchantRefundId`; never returned (`select: false`); `null` on older refunds |
 | `createdBy` | object | yes |  |  |
 | `createdBy.type` | string | yes |  |  |
 | `createdBy.id` | string | yes |  |  |
@@ -1635,6 +1648,8 @@ Indexes:
 - `{"merchantId":1,"createdAt":-1}`
 - `{"merchantId":1,"status":1,"createdAt":-1}`
 - `{"createdAt":-1}`
+- `{"merchantId":1,"merchantRefundId":1}` `{"unique":true,"partialFilterExpression":{"merchantRefundId":{"$type":"string"}}}`
+- `{"paymentId":1,"idempotencyKey":1}` `{"unique":true,"partialFilterExpression":{"idempotencyKey":{"$type":"string"},"requestHash":{"$type":"string"}}}` (refunds without a hash are left out, so duplicates of earlier versions never stop the index build at boot)
 - `{"gatewayRefundRef":1}` `{"partialFilterExpression":{"gatewayRefundRef":{"$type":"string"}}}`
 - `{"status":1,"updatedAt":1}`
 
@@ -1864,7 +1879,7 @@ Indexes:
 
 `Payment.simulate`, `Refund.simulate` - the `SimulateHint` of the request (section 9.1), or `null`. Only the test suite's fixture gateways understand it; stored only when `config.simulator.allowHints` (default: under test), else `null`. Razorpay ignores it.
 
-`Payment.nextAction` - `{ "type": "redirect", "url": "<PUBLIC_BASE_URL>/checkout/pay_...?token=<expiresAtSec>.<hex hmac>", "expiresAt": "..." }` while the payment is `PENDING` at an acquirer that needs the customer in a browser; `null` otherwise.
+`Payment.nextAction` - `{ "type": "redirect", "url": "<PUBLIC_BASE_URL>/checkout/pay_...?token=<expiresAtSec>.<hex hmac>", "expiresAt": "..." }` while the payment is `PENDING` at an acquirer that needs the customer in a browser; `null` otherwise. For an acquirer with its own payment page `url` is that page and `expiresAt` may be `null`; the customer comes back through PayFlow's return route (section 13.18).
 
 `PaymentAttempt.rawResponse` - `GatewayResult.raw`. `PaymentEvent.data` - free-form details of the event (`{ gatewayCode, errorCode, latencyMs }`, `{ amount }`, ...), never secrets.
 
@@ -1888,7 +1903,7 @@ CREATED --> PENDING --> AUTHORIZED --> CAPTURED --> PARTIALLY_REFUNDED --> REFUN
 |---|---|---|
 | `CREATED` | `PENDING`, `AUTHORIZED`, `CAPTURED`, `FAILED`, `CANCELLED` | create payment (the status while gateways are being tried; never returned to the caller) |
 | `PENDING` | `AUTHORIZED`, `CAPTURED`, `FAILED`, `CANCELLED` | gateway callback, poll job, sync, cancel |
-| `AUTHORIZED` | `CAPTURED`, `CANCELLED` | capture; cancel (void) |
+| `AUTHORIZED` | `CAPTURED`, `CANCELLED` | capture; cancel (void); gateway callback, sweep, sync (captured or released at the gateway) |
 | `CAPTURED` | `PARTIALLY_REFUNDED`, `REFUNDED` | processed refund |
 | `PARTIALLY_REFUNDED` | `PARTIALLY_REFUNDED`, `REFUNDED` | processed refund |
 | `FAILED`, `CANCELLED`, `REFUNDED` | none (terminal) | |
@@ -1904,20 +1919,22 @@ Amount invariants (all integers): `amountCaptured <= amountAuthorized <= amount`
 `paymentService.createPayment(merchantId, input, ctx)` - used by `POST /api/v1/payments` and `POST /core/payments` (identical behaviour; `source` = `ctx.source`).
 
 0. No registered gateway client is configured (`GatewayFactory.listConfiguredCodes()` empty; a client that uses merchant credentials, like Razorpay, always counts as configured - section 12.1) -> `503 GATEWAY_NOT_CONFIGURED` (`details: { gateways: { <code>: 'not configured' } }`). Nothing is stored. A merchant without a usable acquirer entry is handled by routing instead (`NO_MERCHANT_ACQUIRER`: the payment is created `FAILED`, `NO_GATEWAY_AVAILABLE`).
+0a. The merchant is not `ACTIVE` -> `403 MERCHANT_SUSPENDED`, also when staff create the payment in the panel. Nothing is stored, and the answer is not kept for the `Idempotency-Key`.
+0b. With an `Idempotency-Key`: the payment this merchant created with the same key in the last 24 h (`IDEMPOTENCY_TTL_HOURS`) is the answer, in its current state, before the limits and risk controls are checked. While it is still `CREATED` -> `409 IDEMPOTENCY_IN_PROGRESS` (`Retry-After: 1`; `payment.sweep_stuck` closes a payment whose process died). A different `amount`, `currency`, `method` or `orderId` -> `422 IDEMPOTENCY_KEY_REUSED` (`details: { paymentId }`). The lookup and steps 1-2 run under `lockKey.paymentIdempotency(merchantId, key)`, so two requests with one key insert one payment; a lock still busy after `lockWaitMs` -> `409 RESOURCE_LOCKED`.
 1. Load `settings = getMerchantSettings(merchantId)`. `currency = input.currency ?? settings.defaultCurrency`; `captureMode = input.captureMode ?? settings.captureMode`. `amount` outside `settings.limits.minAmount..maxAmount` -> `422 AMOUNT_OUT_OF_RANGE` (`details: { minAmount, maxAmount }`). Nothing is stored for a rejected request.
 1a. **Risk controls** (section 8.9): the merchant's monitoring rules, then (when they apply) its velocity limits. A refusal still stores the payment (step 2) and moves it straight to `FAILED` (`RISK_RULE_BLOCKED` / `VELOCITY_LIMIT_EXCEEDED`, events `PAYMENT_CREATED`, `<code>`, `PAYMENT_FAILED`, `payment.failed` dispatched); steps 3-5 are skipped (no routing, no attempt, no gateway call) and the answer is `201` with the failed payment, as for a routing rejection.
 2. Insert the payment (`CREATED`, `idempotencyKey: ctx.idempotencyKey`, `source`, `createdBy: { type: ctx.actor.type, id: ctx.actor.id }`, `returnUrl`, `simulate` only when `config.simulator.allowHints`) and the event `PAYMENT_CREATED`. Take `lockKey.payment(id)` for the rest of the call (`ttlMs: config.payments.lockTtlMs`, auto-extend).
 3. `decision = unwrap(await routingService.rankGateways({ merchantId, amount, currency, method, cardNetwork: input.methodDetails?.cardNetwork, preferredGateway: input.routing?.preferredGateway, excludeGateways: input.routing?.excludeGateways, paymentId }, ctx))`. Store the snapshot in `payment.routing`; event `ROUTING_DECIDED`. No candidates -> the payment becomes `FAILED` with `failure = { code: 'NO_GATEWAY_AVAILABLE', message, gatewayCode: null, retryable: true }`, `payment.failed` is dispatched, the response is `201` with the failed payment.
 4. Attempt loop over `decision.candidates` in rank order. Maximum attempts = `min(settings.routing.maxAttempts, config.payments.maxAttempts, candidates.length)`; `1` when `settings.routing.fallbackEnabled` is false. For attempt `n` (1-based):
    1. Insert `PaymentAttempt` (`sequence: n`, `status: INITIATED`, `isFallback: n > 1`, `routingRank`, `routingScore`, `capture: captureMode === 'auto'`), `$inc attemptCount`, event `ATTEMPT_STARTED`.
-   2. The merchant's own client (`resolveMerchantClient(code, merchantId)`, section 8.7) is resolved first; the attempt and the payment record its `acquirerAccount`. `result = await callGateway(code, AUTHORIZE, reqId, (client) => client.authorize(ctx.requestId, { paymentId, attemptId, merchantId, amount, currency, method, methodDetails, capture, simulate }), { merchantId, resolved })`. A thrown error is treated as `{ outcome: 'FAILED', retryable: true, error: { code: 'GATEWAY_ERROR' } }`; credentials that cannot be used (e.g. disabled between routing and the call) give `FAILED` `GATEWAY_UNAVAILABLE` (retryable, nothing sent) and the next candidate is tried.
+   2. The merchant's own client (`resolveMerchantClient(code, merchantId)`, section 8.7) is resolved first; the attempt and the payment record its `acquirerAccount`. `result = await callGateway(code, AUTHORIZE, reqId, (client) => client.authorize(ctx.requestId, { paymentId, attemptId, merchantId, amount, currency, method, methodDetails, capture, simulate, returnUrl, customer, description, orderId }), { merchantId, resolved })`. `returnUrl` is PayFlow's own signed return route (section 13.18), never the merchant's URL. A thrown error or an answer without a known outcome is treated as `TIMEOUT` (`GATEWAY_TIMEOUT`): the acquirer may have taken the payment; credentials that cannot be used (e.g. disabled between routing and the call) give `FAILED` `GATEWAY_UNAVAILABLE` (retryable, nothing sent) and the next candidate is tried.
    3. `await routingService.reportOutcome({ gatewayCode, method, outcome, retryable, errorCode, latencyMs, amount, paymentId, attemptId })` - after every attempt that reached the gateway, whatever the outcome (not for an attempt refused for want of the merchant's credentials).
    4. By outcome:
 
 | `result.outcome` | Attempt | Payment | Then |
 |---|---|---|---|
 | `SUCCESS` | `SUCCESS` | transaction: `CREATED -> CAPTURED` (auto: `amountAuthorized = amountCaptured = amount`, `fees`, `capturedAt`, `authorizedAt`) or `CREATED -> AUTHORIZED` (manual: `amountAuthorized = amount`, `authorizedAt`); set `gatewayCode`, `gatewayRef`; auto: `ledgerService.postCapture`; event `PAYMENT_CAPTURED` / `PAYMENT_AUTHORIZED`; `dispatchEvent('payment.captured' / 'payment.authorized')` | stop |
-| `PENDING` | `PENDING` | read the merchant's acquirer entry for the attempt's gateway (the fallback gateway when one was used) -> `sessionTimeoutSec` (`sessionTimeout * 60`, `null` for 0), `pendingExpiresAt`, `maxAgeMs` (section 8.5, "Session timeout"); transaction: `CREATED -> PENDING`, set `gatewayCode`, `gatewayRef`, `sessionTimeoutSec`, `pendingExpiresAt`, `nextAction` (a `hosted_checkout` next action becomes `{ type: 'redirect', url: '<PUBLIC_BASE_URL>/checkout/<paymentId>?token=...', expiresAt }`, `expiresAt` = `pendingExpiresAt` when `sessionTimeoutSec` is set, else now + `CHECKOUT_TOKEN_TTL_SEC`); event `PAYMENT_PENDING` (`data: { gatewayRef, sessionTimeoutSec, pendingExpiresAt }`); `dispatchEvent('payment.pending')`; `queue.enqueue('payment.poll_status', { paymentId }, { delayMs: config.payments.pendingPollMs, dedupeKey: 'payment.poll_status:' + paymentId, maxAttempts: ceil(2 * maxAgeMs / pendingPollMs) + 5, session })` | stop - no fallback while a gateway holds the payment |
+| `PENDING` | `PENDING` | read the merchant's acquirer entry for the attempt's gateway (the fallback gateway when one was used) -> `sessionTimeoutSec` (`sessionTimeout * 60`, `null` for 0), `pendingExpiresAt`, `maxAgeMs` (section 8.5, "Session timeout"); transaction: `CREATED -> PENDING`, set `gatewayCode`, `gatewayRef`, `sessionTimeoutSec`, `pendingExpiresAt`, `nextAction` (a `hosted_checkout` next action becomes `{ type: 'redirect', url: '<PUBLIC_BASE_URL>/checkout/<paymentId>?token=...', expiresAt }`, `expiresAt` = `pendingExpiresAt` when `sessionTimeoutSec` is set, else now + `CHECKOUT_TOKEN_TTL_SEC`); event `PAYMENT_PENDING` (`data: { gatewayRef, sessionTimeoutSec, pendingExpiresAt }`); `dispatchEvent('payment.pending')`; `queue.enqueue('payment.poll_status', { paymentId }, { delayMs: config.payments.pendingPollMs, dedupeKey: 'payment.poll_status:' + paymentId, maxAttempts: ceil(2 * maxAgeMs / pendingPollMs) + 5, session })`. A `nextAction` PayFlow cannot use (unknown `type`, `redirect` without a valid `url`) is never stored: logged as an error, the attempt is voided (or left to `payment.resolve_timeout`), `CREATED -> FAILED` with `GATEWAY_ERROR`, `retryable: false` | stop - no fallback while a gateway holds the payment |
 | `TIMEOUT` | `TIMEOUT` | unchanged; event `ATTEMPT_TIMEOUT`; `queue.enqueue('payment.resolve_timeout', { paymentId, attemptId }, { delayMs: 10000, dedupeKey: 'payment.resolve_timeout:' + attemptId })` | next candidate (event `FALLBACK_TRIGGERED`) |
 | `FAILED`, `retryable: true` | `FAILED` | unchanged; event `ATTEMPT_FAILED` | next candidate (event `FALLBACK_TRIGGERED`) |
 | `FAILED`, `retryable: false` (a decline) | `FAILED` | transaction: `CREATED -> FAILED`, `failure = { code: error.code, message: error.message, gatewayCode, retryable: false }`, `failedAt`; event `PAYMENT_FAILED`; `dispatchEvent('payment.failed')` | stop - **a decline is never retried on another gateway** |
@@ -1927,7 +1944,7 @@ Amount invariants (all integers): `amountCaptured <= amountAuthorized <= amount`
 
 **Razorpay.** After a pending or authorized order is closed as failed or cancelled, a separate status job checks for late captures every five minutes for up to 24 hours. A confirmed late capture queues a reversal. `authorize` creates a Razorpay order and answers `PENDING` with `nextAction: hosted_checkout`, so a Razorpay payment is created `PENDING` (`gatewayRef` = the order id). The customer pays on the hosted checkout page (section 13.18); the completion (signature verified, payment read back from Razorpay) or the status poll applies `payment.authorized` (section 8.5), and for `captureMode: auto` PayFlow then captures it (`payment.auto_capture`). A payment that is never paid expires through `payment.poll_status` after its session timeout (the merchant's acquirer entry `sessionTimeout`, else `pendingMaxAgeMs`; section 8.5, "Session timeout").
 
-Attempt fields set from the result: `status`, `gatewayRef`, `error`, `latencyMs`, `rawResponse`, `completedAt`. With an `Idempotency-Key`, a retried request never creates a second payment (section 4.7); the gateway call is idempotent on `attemptId` as a second line of defence.
+Attempt fields set from the result: `status`, `gatewayRef`, `error`, `latencyMs`, `rawResponse`, `completedAt`. With an `Idempotency-Key`, a retried request never creates a second payment (section 4.7 and step 0b); the gateway call is idempotent on `attemptId` as a second line of defence.
 
 ### 8.3 Capture, cancel, sync
 
@@ -1950,14 +1967,14 @@ All three run under `lockManager.withLock(lockKey.payment(id), fn, { ttlMs: conf
 - **Razorpay has no void API.** Its `voidPayment` is a PayFlow-side cancellation: an authorized Razorpay payment is never captured by PayFlow and Razorpay refunds the uncaptured authorization automatically; a payment Razorpay captured on its own (auto-capture accounts) is reversed with a full refund. The gateway record stays `AUTHORIZED` until Razorpay releases it (then `VOIDED`).
 - `FAILED` / `TIMEOUT` -> unchanged; event `VOID_FAILED`; `502 GATEWAY_ERROR`.
 
-**`syncPayment(paymentId, ctx)`** (panel only) - asks the gateway for the truth: `client.fetchStatus(reqId, { gatewayRef })`. For a `PENDING` payment the result is applied exactly like a callback (section 8.5). For an `AUTHORIZED` payment whose transaction the gateway reports `VOIDED` (authorization released without a capture) -> `CANCELLED` exactly as in `capturePayment` above (`payment.cancelled` dispatched, no ledger posting). For any other status nothing is changed. Always writes the event `STATUS_SYNCED` (`data: { gatewayStatus, changed }`) and answers `200` with the payment. A payment without `gatewayCode` -> `409 INVALID_PAYMENT_STATE`.
+**`syncPayment(paymentId, ctx)`** (panel only) - asks the gateway for the truth: `client.fetchStatus(reqId, { gatewayRef })`. For a `PENDING` payment the result is applied exactly like a callback (section 8.5). For an `AUTHORIZED` payment whose transaction the gateway reports `VOIDED` (authorization released without a capture) -> `CANCELLED` exactly as in `capturePayment` above (`payment.cancelled` dispatched, no ledger posting); one whose transaction the gateway reports `CAPTURED` (captured outside PayFlow, e.g. in the acquirer's dashboard) -> `CAPTURED` exactly like a `payment.captured` event (section 8.5: ledger posting, fees, webhook). For a `FAILED` / `CANCELLED` payment the gateway reports `CAPTURED`, the payment keeps its status and the late charge is reversed (section 8.5); the response message and the event say whether the reversal is queued or was already made. For any other status nothing is changed. Always writes the event `STATUS_SYNCED` (`data: { gatewayStatus, changed }`, plus `lateCharge: true`) and answers `200` with the payment. Then, after the payment lock is released, each `PENDING` refund of the payment is asked about as in `refund.poll_status` (skipped for a merchant user without the `refunds` access; a busy one is left to its job) and the message ends with `Pending refunds: <n> of <m> finished`. A payment without `gatewayCode` -> `409 INVALID_PAYMENT_STATE`.
 
 ### 8.4 Refunds (over-refund protection)
 
-`refundService.createRefund(merchantId, { paymentId, amount?, reason?, metadata?, simulate? }, ctx)` - used by `POST /api/v1/payments/:paymentId/refunds` and `POST /core/payments/:paymentId/refunds`.
+`refundService.createRefund(merchantId, { paymentId, amount?, reason?, merchantRefundId?, metadata?, simulate? }, ctx)` - used by `POST /api/v1/payments/:paymentId/refunds` and `POST /core/payments/:paymentId/refunds`.
 
-1. Under `lockKey.payment(paymentId)`: load the payment (merchant-scoped, `404 NOT_FOUND`). Status must be `CAPTURED` or `PARTIALLY_REFUNDED`, else `409 REFUND_NOT_ALLOWED` (`details: { status }`). The merchant's settings must not have `permissions.allowRefund: false`, else `409 REFUND_NOT_ALLOWED` (`details: { reason: 'MERCHANT_REFUND_DISABLED' }`). The merchant's acquirer entry for `payment.gatewayCode` must not have `allowRefund: false`, else `409 REFUND_NOT_ALLOWED` (`details: { gatewayCode, reason: 'ACQUIRER_REFUND_DISABLED' }`; section 13.2). The merchant's own client for that gateway must resolve (section 8.7: entry present, `ACTIVE`, verified, readable), else `503 GATEWAY_UNAVAILABLE` (`details: { gatewayCode, reason }`) - nothing is reserved and no other account's keys are tried. The refund records the resolved `acquirerAccount`. `amount` defaults to `refundableAmount(payment)` = `amountCaptured - amountRefunded - amountRefundPending`; when that is 0 -> `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`.
-2. Transaction: `reserveRefundAmount(paymentId, amount, { session })` - the atomic guard `amountRefunded + amountRefundPending + amount <= amountCaptured`. `null` -> `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE` (`details: { available }`). Insert the refund (`PENDING`, `gatewayCode`, `gatewayRef` of the payment, `idempotencyKey`, `createdBy`); payment event `REFUND_CREATED`.
+1. Under `lockKey.payment(paymentId)`: load the payment (merchant-scoped, `404 NOT_FOUND`). A refund of this payment with the same `Idempotency-Key` is returned as it is now (also after the stored response expired), unless its `requestHash` differs: `422 IDEMPOTENCY_KEY_REUSED` (`details: { refundId }`). A `merchantRefundId` the merchant already used, on any payment and whatever became of that refund: `409 DUPLICATE_MERCHANT_REFUND_ID` (`details: { merchantRefundId, refundId, paymentId }`). Status must be `CAPTURED` or `PARTIALLY_REFUNDED`, else `409 REFUND_NOT_ALLOWED` (`details: { status }`). The merchant's settings must not have `permissions.allowRefund: false`, else `409 REFUND_NOT_ALLOWED` (`details: { reason: 'MERCHANT_REFUND_DISABLED' }`). The merchant's acquirer entry for `payment.gatewayCode` must not have `allowRefund: false`, else `409 REFUND_NOT_ALLOWED` (`details: { gatewayCode, reason: 'ACQUIRER_REFUND_DISABLED' }`; section 13.2). The merchant's own client for that gateway must resolve (section 8.7: entry present, `ACTIVE`, verified, readable), else `503 GATEWAY_UNAVAILABLE` (`details: { gatewayCode, reason }`) - nothing is reserved and no other account's keys are tried. The refund records the resolved `acquirerAccount`. `amount` defaults to `refundableAmount(payment)` = `amountCaptured - amountRefunded - amountRefundPending`; when that is 0 -> `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`.
+2. Transaction: `reserveRefundAmount(paymentId, amount, { session })` - the atomic guard `amountRefunded + amountRefundPending + amount <= amountCaptured`. `null` -> `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE` (`details: { available }`). Insert the refund (`PENDING`, `gatewayCode`, `gatewayRef` of the payment, `merchantRefundId`, `idempotencyKey`, `requestHash`, `createdBy`); payment event `REFUND_CREATED`. Two payments refunded at the same time with one `merchantRefundId`: the unique index aborts the second transaction (nothing reserved) and it answers `409` as above.
 3. `client.refund(reqId, { paymentId, refundId, merchantId, gatewayRef, amount, currency, reason, simulate })` (outside the transaction; idempotent on `refundId`).
 4. By outcome:
 
@@ -1965,10 +1982,10 @@ All three run under `lockManager.withLock(lockKey.payment(id), fn, { ttlMs: conf
 |---|---|---|---|
 | `SUCCESS` | `PENDING -> PROCESSED`, `gatewayRefundRef`, `processedAt` | `applyRefundAmount` -> `PARTIALLY_REFUNDED` or `REFUNDED` | one transaction with `ledgerService.postRefund`, event `REFUND_PROCESSED`, `dispatchEvent('refund.processed', { refund, payment })` |
 | `PENDING` or `TIMEOUT` | stays `PENDING` (`gatewayRefundRef` when known) | reservation stays | `dispatchEvent('refund.pending')`; `queue.enqueue('refund.poll_status', { refundId }, { delayMs: config.payments.pendingPollMs, dedupeKey: 'refund.poll_status:' + refundId, maxAttempts: refundPollMaxAttempts() })` |
-| `FAILED` with a decision: `gatewayStatus: 'FAILED'` (the gateway failed the refund) or `retryable: false` (refused: invalid state, more than captured, invalid request) | `PENDING -> FAILED`, `failure`, `failedAt` | `releaseRefundAmount` | event `REFUND_FAILED`, `dispatchEvent('refund.failed')` |
+| `FAILED` with a decision: `gatewayStatus: 'FAILED'` (the gateway failed the refund) or `retryable: false` (refused: invalid state, more than captured, invalid request) | `PENDING -> FAILED`, `failure`, `failedAt`, `gatewayRefundRef` when known | `releaseRefundAmount` | event `REFUND_FAILED`, `dispatchEvent('refund.failed')` |
 | `FAILED` and `retryable: true` (outage, 5xx, rate limit, client error) | stays `PENDING`, exactly like `TIMEOUT` (warning log) | reservation stays | as `TIMEOUT`: such an answer does not prove the gateway did not pay the refund out, and releasing the reservation could refund the same money twice |
 
-5. Response `201` with the refund resource in every case (a failed refund is `status: "FAILED"`, not an HTTP error). The same rules apply to a refund call the poll job repeats.
+5. Response `201` with the refund resource in every case (a failed refund is `status: "FAILED"`, not an HTTP error). The same rules apply to a refund call the poll job repeats, except for refusals of an account that cannot know the refund (section 8.5).
 
 Because the reservation is one conditional update, N simultaneous refund requests can never reserve more than was captured - with or without the lock. The lock only keeps the order of events readable.
 
@@ -1981,27 +1998,27 @@ Payment lookup: `event.paymentId`, else `findPaymentByGatewayRef(event.gatewayCo
 | Event `type` | Applies when payment is | Effect | Otherwise |
 |---|---|---|---|
 | `payment.authorized` | `PENDING` | `-> AUTHORIZED` (`amountAuthorized`, `authorizedAt`), event `PAYMENT_AUTHORIZED` (+ `GATEWAY_CALLBACK_RECEIVED`), dispatch `payment.authorized`; when the client has `autoCaptureAfterAuthorization` (Razorpay) and `captureMode` is `auto`: enqueue `payment.auto_capture` in the same transaction | `ALREADY_FINAL` |
-| `payment.captured` | `PENDING` or `AUTHORIZED` | `-> CAPTURED` (`amountAuthorized`, `amountCaptured = event.amount`, fees from `event.fee`, `capturedAt`), `postCapture`, dispatch `payment.captured` | `ALREADY_FINAL` |
+| `payment.captured` | `PENDING` or `AUTHORIZED` | `-> CAPTURED` (`amountAuthorized`, `amountCaptured = min(event.amount, amountAuthorized)`, fees from `event.fee`, `capturedAt`), `postCapture`, dispatch `payment.captured`. When the reported amount is not the authorized one (less: booked as reported; more, or none: the authorized amount is booked) a warning is logged and the event `data` carries `reportedAmount` and `amountAuthorized` | `ALREADY_FINAL` |
 | `payment.failed` | `PENDING` | `-> FAILED` with `failure` from `event.error` (`retryable: false`), dispatch `payment.failed` | `ALREADY_FINAL` |
 | `refund.processed` | refund `PENDING` | refund `-> PROCESSED`, `applyRefundAmount`, `postRefund`, dispatch `refund.processed` | `ALREADY_FINAL`; refund `FAILED` -> `GATEWAY_CONFLICT` (not applied, logged as an error `REFUND_GATEWAY_CONFLICT` for manual review, stored on the inbound event) (refund lookup: `event.refundId`, else by `gatewayRefundRef`; none -> `REFUND_NOT_FOUND`) |
 | `refund.failed` | refund `PENDING` | refund `-> FAILED`, `releaseRefundAmount`, dispatch `refund.failed` | `ALREADY_FINAL`; refund `PROCESSED` -> `GATEWAY_CONFLICT` (as above) |
 | anything else |  |  | `UNSUPPORTED_EVENT` |
 
-Applying the same event twice is a no-op the second time (`ALREADY_FINAL`); the ledger functions are idempotent on their own as well. A `payment.captured` or `payment.authorized` for a payment that is already `FAILED` or `CANCELLED` (a late charge) is not applied: `payment.reverse_late_charge` is enqueued (one job per payment and event type) and voids the charge at the gateway (Razorpay: full refund of a capture; an authorization is never captured and is released by Razorpay) - the payment is never resurrected. Leaving `PENDING` clears `payment.nextAction`.
+Applying the same event twice is a no-op the second time (`ALREADY_FINAL`); the ledger functions are idempotent on their own as well. A `payment.captured` or `payment.authorized` for a payment that is already `FAILED` or `CANCELLED` (a late charge) is not applied: `payment.reverse_late_charge` is enqueued (one job per payment and event type; a `DEAD` one is started again) and voids the charge at the gateway (Razorpay: full refund of a capture; an authorization is never captured and is released by Razorpay) - the payment is never resurrected. Leaving `PENDING` clears `payment.nextAction`.
 
-**Session timeout** (`src/modules/payment/sessionTimeout.js`). How long a payment may stay `PENDING`, and how long its hosted checkout link is valid, is the `sessionTimeout` (minutes, 0 = default) of the merchant's acquirer entry for the gateway the payment is `PENDING` on (section 13.2, "Merchant acquirers"). It is copied onto the payment once, when the payment becomes `PENDING` (section 8.2, the attempt's gateway: after a fallback, the fallback gateway's entry): `sessionTimeoutSec` (`null` for 0) and `pendingExpiresAt = createdAt + maxAgeMs`, `maxAgeMs = sessionTimeoutSec * 1000`, else `config.payments.pendingMaxAgeMs` (15 min). A later edit of the entry does not change payments in flight. With a `sessionTimeoutSec` the checkout link (`nextAction.expiresAt`) expires at `pendingExpiresAt`, together with the payment. Both are measured from `createdAt`, not from when the link is issued: time spent on gateway attempts and fallbacks before the payment became `PENDING` (up to the attempt timeouts of section 8.2) is part of the timeout, so with a short timeout (the minimum is 1 minute) the link can reach the merchant with little time left. This is deliberate: the link never outlives the payment it pays; with the default the link keeps `CHECKOUT_TOKEN_TTL_SEC` from issue. The RESULT link (section 13.18) always uses `CHECKOUT_TOKEN_TTL_SEC`. A completion posted after the link expired is still confirmed by the acquirer's signature (section 13.18). An entry that cannot be read when the payment becomes `PENDING` gives the default (logged). The checkout page shows no countdown.
+**Session timeout** (`src/modules/payment/sessionTimeout.js`). How long a payment may stay `PENDING`, and how long its hosted checkout link is valid, is the `sessionTimeout` (minutes, 0 = default) of the merchant's acquirer entry for the gateway the payment is `PENDING` on (section 13.2, "Merchant acquirers"). It is copied onto the payment once, when the payment becomes `PENDING` (section 8.2, the attempt's gateway: after a fallback, the fallback gateway's entry): `sessionTimeoutSec` (`null` for 0) and `pendingExpiresAt = createdAt + maxAgeMs`, `maxAgeMs = sessionTimeoutSec * 1000`, else `config.payments.pendingMaxAgeMs` (15 min). A later edit of the entry does not change payments in flight. With a `sessionTimeoutSec` the checkout link (`nextAction.expiresAt`) expires at `pendingExpiresAt`, together with the payment. Both are measured from `createdAt`, not from when the link is issued: time spent on gateway attempts and fallbacks before the payment became `PENDING` (up to the attempt timeouts of section 8.2) is part of the timeout, so with a short timeout (the minimum is 1 minute) the link can reach the merchant with little time left. This is deliberate: the link never outlives the payment it pays; with the default the link keeps `CHECKOUT_TOKEN_TTL_SEC` from issue. The RESULT link (section 13.18) always uses `CHECKOUT_TOKEN_TTL_SEC`. A completion posted after the link expired is still confirmed by the acquirer's signature (section 13.18). An entry that cannot be read when the payment becomes `PENDING` gives the default (logged). The checkout page shows no countdown, but stops offering the payment when the link or the payment expires. The return link given to an acquirer with its own page is separate: valid 3 days, for the return route only.
 
 Jobs of the payment and refund modules (payload and policy in section 11):
 
 Every gateway call of these jobs uses the merchant's CURRENT client (section 8.7). When it cannot be resolved the call is not made and its answer is `FAILED` `GATEWAY_UNAVAILABLE` without a gateway status: it decides nothing - a pending payment stays `PENDING` (also past its max age, `sessionTimeoutSec * 1000` else `pendingMaxAgeMs`: the void that would expire it is not made either), a refund stays `PENDING` with its reservation, an authorized payment stays `AUTHORIZED` - and the job asks again later.
 
-- **`payment.poll_status { paymentId }`** - payment not `PENDING` -> done. `fetchStatus`: gateway status `CAPTURED` / `AUTHORIZED` / `FAILED` -> build the equivalent event and call `applyGatewayEvent`. Still pending: older (from `createdAt`) than its max age - `sessionTimeoutSec * 1000`, else `config.payments.pendingMaxAgeMs` - (twice that while the gateway reports the customer still paying, `raw.inProgress` - Razorpay: a payment in `created`) -> `voidPayment` at the gateway, `PENDING -> FAILED` with `failure.code = 'PENDING_EXPIRED'`, event `PENDING_EXPIRED`, dispatch `payment.failed`. The failure message states the timeout used ("... after the 10-minute session timeout of the merchant's acquirer entry" / "... after PayFlow's default 15-minute session timeout", plus "(doubled while the customer was still paying)"); the event's `data` = `{ errorCode: 'PENDING_EXPIRED', timeoutSource: 'ACQUIRER' | 'DEFAULT', sessionTimeoutSec, maxAgeMs (the limit applied, doubled when still paying), customerStillPaying }`. Never when the void found an authorization (`raw.released` not empty): the status is read again and the authorization applied instead (no answer yet -> stays `PENDING`). Otherwise `throw new RetryJobLater(config.payments.pendingPollMs)`.
+- **`payment.poll_status { paymentId }`** - payment not `PENDING` -> done. `fetchStatus`: gateway status `CAPTURED` / `AUTHORIZED` / `FAILED` -> build the equivalent event and call `applyGatewayEvent`. Still pending: older (from `createdAt`) than its max age - `sessionTimeoutSec * 1000`, else `config.payments.pendingMaxAgeMs` - (twice that while the gateway reports the customer still paying, `raw.inProgress` - Razorpay: a payment in `created`) -> `voidPayment` at the gateway, `PENDING -> FAILED` with `failure.code = 'PENDING_EXPIRED'`, event `PENDING_EXPIRED`, dispatch `payment.failed`. The failure message states the timeout used ("... after the 10-minute session timeout of the merchant's acquirer entry" / "... after PayFlow's default 15-minute session timeout", plus "(doubled while the customer was still paying)"); the event's `data` = `{ errorCode: 'PENDING_EXPIRED', timeoutSource: 'ACQUIRER' | 'DEFAULT', sessionTimeoutSec, maxAgeMs (the limit applied, doubled when still paying), customerStillPaying }`. Never when the void found an authorization (`raw.released` not empty): the status is read again and the authorization applied instead (no answer yet -> stays `PENDING`). Otherwise `RetryJobLater(pendingPollDelayMs(payment))`: `pendingPollMs` until the payment is 2 minutes old, then 3 x `pendingPollMs`, and never later than its `pendingExpiresAt`. With `{ paymentId, checkLateCharge: true }` it is the **late-charge watch** of a payment that went from `PENDING` / `AUTHORIZED` to `FAILED` / `CANCELLED` (or was refused for a `nextAction` PayFlow cannot use: it keeps `gatewayCode` and `gatewayRef`) on a gateway whose client has `canChargeAfterClose` (default `true`, section 9.1): `fetchStatus` every 5 minutes for 24 hours; `CAPTURED` -> the late charge is reversed (above) and the watch ends.
 - **`payment.resolve_timeout { paymentId, attemptId }`** - what really happened to an attempt that timed out: `fetchStatus(reqId, { attemptId })` on the attempt's gateway. `TRANSACTION_NOT_FOUND` or failed -> `attempt.resolution = 'FAILED'`. The gateway shows `AUTHORIZED` / `CAPTURED` (a "late success" for an attempt PayFlow gave up on) -> `voidPayment` it, `attempt.resolution = 'VOIDED'`. Never resurrect the payment: the merchant has already been told another result. Event `TIMEOUT_RESOLVED` (`data: { attemptId, gatewayCode, resolution }`), `attempt.resolvedAt`.
-- **`payment.sweep_stuck {}`** (recurring, every 60 s) - payments in `CREATED` older than `config.payments.stuckAfterMs` (the process died mid-create): resolve their `INITIATED` / `TIMEOUT` attempts as above, then `CREATED -> FAILED` (`failure.code = 'ALL_GATEWAYS_FAILED'`), dispatch `payment.failed`. `PENDING` payments more than 60 s past their own `pendingExpiresAt` (index `{ status, pendingExpiresAt }`), and older payments without `pendingExpiresAt` not updated for `pendingMaxAgeMs + 60 s` (the former rule): resolve inline exactly like `payment.poll_status` (up to 100 of each per run).
-- **`payment.sweep_authorized {}`** (recurring, every 10 min) - `AUTHORIZED` payments with `authorizedAt` older than `config.payments.authorizedCheckAfterMs` and `authorizationCheckedAt` null or older than `config.payments.authorizedRecheckMs`, least recently checked first, 100 per run, each under the payment lock (a busy payment is left for the next run): `fetchStatus(reqId, { gatewayRef })`. Transaction `VOIDED` (outcome `FAILED`: the gateway released the authorization without a capture) -> `AUTHORIZED -> CANCELLED` as in section 8.3 (`payment.cancelled`, no ledger posting); anything else -> unchanged, `authorizationCheckedAt` set. Returns `{ examined, cancelled, errors }`.
+- **`payment.sweep_stuck {}`** (recurring, every 60 s) - payments in `CREATED` older than `config.payments.stuckAfterMs` (the process died mid-create): resolve their `INITIATED` / `TIMEOUT` attempts as above, then `CREATED -> FAILED` (`failure.code = 'ALL_GATEWAYS_FAILED'`), dispatch `payment.failed`. `PENDING` payments more than 60 s past their own `pendingExpiresAt` (index `{ status, pendingCheckedAt, pendingExpiresAt }`), and older payments without `pendingExpiresAt` not updated for `pendingMaxAgeMs + 60 s` (the former rule): resolve inline exactly like `payment.poll_status` (up to 100 of each per run, least recently checked first). Every payment looked at gets `pendingCheckedAt`, also when the look failed, so payments that cannot be resolved never keep the others out.
+- **`payment.sweep_authorized {}`** (recurring, every 10 min) - `AUTHORIZED` payments with `authorizedAt` older than `config.payments.authorizedCheckAfterMs` and `authorizationCheckedAt` null or older than `config.payments.authorizedRecheckMs`, least recently checked first, 100 per run, each under the payment lock (a busy payment is left for the next run): `fetchStatus(reqId, { gatewayRef })`. Transaction `VOIDED` (outcome `FAILED`: the gateway released the authorization without a capture) -> `AUTHORIZED -> CANCELLED` as in section 8.3 (`payment.cancelled`, no ledger posting). Transaction `CAPTURED` (captured outside PayFlow) -> `AUTHORIZED -> CAPTURED` like a `payment.captured` event (`postCapture`, fees, `payment.captured`). Anything else -> unchanged, `authorizationCheckedAt` set. Returns `{ examined, captured, cancelled, errors }`.
 - **`payment.auto_capture { paymentId }`** - payment `AUTHORIZED` and `captureMode: auto` -> `capturePayment` (system context); anything else -> done. A retryable capture failure is retried (maxAttempts 12); the payment stays `AUTHORIZED` meanwhile.
 - **`payment.reverse_late_charge { paymentId, gatewayCode, gatewayRef }`** - payment still `FAILED` / `CANCELLED` -> `voidPayment` at the gateway, event `TIMEOUT_RESOLVED` (`data.lateCharge: true`) or `VOID_FAILED` and retry (maxAttempts 10).
-- **`refund.poll_status { refundId }`** - refund not `PENDING` -> done. `fetchRefundStatus(reqId, { refundId, gatewayRefundRef?, gatewayRef, paymentId })`: processed / failed -> `refundService.applyGatewayEvent`. `TRANSACTION_NOT_FOUND` (the original call timed out before reaching the gateway) -> call `client.refund` again with the same `refundId` and apply its result. Still pending (or the gateway cannot answer) -> `RetryJobLater(refundPollDelayMs(attempt))`: `pendingPollMs` for 20 attempts, then doubling up to 1 h, for about 7 days (`refundPollMaxAttempts()`). The refund is never failed for want of an answer: after the last attempt it stays `PENDING` with its reservation (error log `REFUND_UNRESOLVED`, also when the payment lock was busy on that attempt; job `DEAD`); from then on `refund.sweep_pending` asks the gateway every hour, and the gateway's `refund.processed` / `refund.failed` still finishes it.
+- **`refund.poll_status { refundId }`** - refund not `PENDING` -> done. `fetchRefundStatus(reqId, { refundId, gatewayRefundRef?, gatewayRef, paymentId })`: processed / failed -> `refundService.applyGatewayEvent`. `TRANSACTION_NOT_FOUND` and no gateway refund id known (the original call timed out before reaching the gateway) -> call `client.refund` again with the same `refundId` and apply its result. `TRANSACTION_NOT_FOUND` for a refund whose `gatewayRefundRef` is known -> the gateway did receive it: never sent again, stays `PENDING`. A repeated call that is refused does not fail the refund either when the refusal is `TRANSACTION_NOT_FOUND`, or when the merchant's current account is not the refund's `acquirerAccount` and the gateway did not report the refund itself as failed: it stays `PENDING` with its reservation (each of these cases: warning `REFUND_UNRESOLVED`). A `gatewayRefundRef` first learned from a poll is stored. Still pending (or the gateway cannot answer) -> `RetryJobLater(refundPollDelayMs(attempt))`: `pendingPollMs` for 20 attempts, then doubling up to 1 h, for about 7 days (`refundPollMaxAttempts()`). The refund is never failed for want of an answer: after the last attempt it stays `PENDING` with its reservation (error log `REFUND_UNRESOLVED`, also when the payment lock was busy on that attempt; job `DEAD`); from then on `refund.sweep_pending` asks the gateway every hour, and the gateway's `refund.processed` / `refund.failed` still finishes it.
 - **`refund.sweep_pending {}`** (recurring, every hour) - `PENDING` refunds whose `updatedAt` is older than 1 h, least recently looked at first, 100 per run: one with a live (`QUEUED` / `ACTIVE`) `refund.poll_status` job is left to it; any other is asked exactly like `refund.poll_status` does (`pollRefundStatus`: processed / failed -> applied; never sent -> sent again; still unknown -> stays `PENDING`, warning `REFUND_UNRESOLVED`). Every refund looked at gets `updatedAt` stamped, so it is asked again an hour later, without end. A busy payment is left for the next run; one refund that cannot be handled never stops the sweep. Returns `{ examined, resolved, stillPending, skipped, errors }`.
 
 ### 8.6 Status mapping at runtime (`src/modules/payment/statusResolution.js`)
@@ -2015,7 +2032,7 @@ Where it runs (the caller holds the payment lock):
 | `AUTHORIZE` | `client.authorize` (payment `CREATED`) | `PENDING`, `FAILED`, and `CAPTURED` (capture mode auto) or `AUTHORIZED` (manual) |
 | `CAPTURE` | `client.capture` (or the status read that replaced its answer) | `CAPTURED`; `AUTHORIZED` = the capture failed, the payment stays |
 | `VOID` | `client.voidPayment` in `cancelPayment` | `CANCELLED`; the current status = the void failed |
-| `STATUS` | `fetchStatus` of the poll job, the sweeps, `applyAuthorizationFoundByVoid` and `syncPayment` (also the hosted checkout's failure path) | `PENDING` -> `PENDING`, `AUTHORIZED`, `CAPTURED`, `FAILED`; `AUTHORIZED` -> `AUTHORIZED`, `CANCELLED` |
+| `STATUS` | `fetchStatus` of the poll job, the sweeps, `applyAuthorizationFoundByVoid` and `syncPayment` (also the hosted checkout's failure path) | `PENDING` -> `PENDING`, `AUTHORIZED`, `CAPTURED`, `FAILED`; `AUTHORIZED` -> `AUTHORIZED`, `CAPTURED`, `CANCELLED` |
 | `CALLBACK` | a `payment.*` event in `applyPaymentEvent` (inbound callback, hosted checkout completion) | `PENDING` -> `PENDING`, `AUTHORIZED`, `CAPTURED`, `FAILED`; `AUTHORIZED` -> `AUTHORIZED`, `CAPTURED` |
 | `REFUND` | `client.refund` and `fetchRefundStatus` (`applyRefundResult`) | refund `PENDING` -> `PENDING`, `PROCESSED`, `FAILED` |
 | `REFUND_CALLBACK` | a `refund.*` event | refund `PENDING` -> `PENDING`, `PROCESSED`, `FAILED` |
@@ -2028,16 +2045,16 @@ The client's own outcome means a status too (`adapterStatus`: e.g. `SUCCESS` + c
 |---|---|---|---|
 | `mapped == adapterStatus`, reachable | the client's outcome | `STATUS_MAPPED` (`MATCHED`) | `acquirerCode`, `statusCode`, `statusMessage`, `supplierMessage` |
 | `mapped != adapterStatus`, a status the site can select from the current one and an allowed transition (`canTransition`, or staying) | the answer is rewritten into the answer the client would give for `mapped`, so THAT outcome path runs: the same transition, ledger posting, jobs and merchant webhook (a rewritten failure gets `failure.code` `GATEWAY_ERROR` when the answer had no error; never retryable) | `STATUS_MAPPED` (`OVERRIDDEN`) | as above |
-| `mapped != adapterStatus`, not selectable / not allowed (e.g. a captured answer mapped to `FAILED` on an `AUTHORIZED` payment) | the client's outcome | `STATUS_MAPPING_NOT_APPLIED` (`NOT_APPLIED`) + warning log | nothing |
+| `mapped != adapterStatus`, not selectable / not allowed (e.g. a captured answer mapped to `FAILED` or `CANCELLED` on an `AUTHORIZED` payment) | the client's outcome | `STATUS_MAPPING_NOT_APPLIED` (`NOT_APPLIED`) + warning log | nothing |
 | no mapping row, or its status code is unknown or suspended | the client's outcome - **the payment is never failed for it** (deviation from the reference, which fails the order) | `STATUS_MAPPING_FAILED` (`UNMAPPED`) + activity `payment.status_mapping_failed` / `refund.status_mapping_failed` (resource Payment / Refund, metadata `{ gatewayCode, acquirerCode, keptStatus, operation, paymentId }`) + warning log | `acquirerCode`, `supplierMessage`; `statusCode` and `statusMessage` `null` |
 
 - `PaymentEvent.data` of the three entries: `{ acquirerCode, supplierMessage, adapterStatus, currentStatus, operation, statusCode, mappedStatus, resolution }`; `gatewayCode` and (for refunds) `refundId` are set; actor = the caller's (gateway for callbacks). Message e.g. `razorpay status captured mapped to CAPTURED (CAPTURED)`.
 - The entries and the stored fields are written right before the transition they explain (in their own transaction, without a `version` or `updatedAt` change, so the transition's guard still holds and its webhook carries the fields). An answer identical to the one already stored writes nothing; `STATUS_MAPPING_NOT_APPLIED` / `STATUS_MAPPING_FAILED` are written once per acquirer code and current status (polls repeat). A late answer for a record that has moved on (e.g. `payment.authorized` for a captured payment), or one that maps to the record's current status, writes nothing.
-- The stored fields describe the payment's latest attempt: `startAttempt` clears `acquirerCode`, `statusCode`, `statusMessage` and `supplierMessage` (with `acquirerAccount`) in the attempt's own transaction. A payment whose fallback succeeds (or fails) without an acquirer code therefore shows `null`, never the earlier attempt's code; that code stays on the earlier attempt's timeline entry.
+- The stored fields describe the payment's latest attempt: `startAttempt` clears `acquirerCode`, `statusCode`, `statusMessage` and `supplierMessage` (with `acquirerAccount`) in the attempt's own transaction. A payment whose fallback succeeds (or fails) without an acquirer code therefore shows `null`, never the earlier attempt's code; that code stays on the earlier attempt's timeline entry. The transitions PayFlow decides itself - pending expiry, `cancelPayment`, `changePaymentStatus` - clear the four fields too: the last answer describes the state the payment left, not the new one.
 - A payment / refund event the mapping turns into "stay as you are" is answered `{ applied: false, reason: 'KEPT_BY_STATUS_MAPPING' }`. The `GATEWAY_CALLBACK_RECEIVED` entry keeps the type the gateway reported.
 - A failure of the mapping itself (database error) is logged (`UNHANDLED_ERROR`) and the client's outcome stands.
 - Routing metrics (`reportOutcome`) always get the client's own outcome.
-- **Defaults** (`src/modules/gateway/statusMappingDefaults.js`, run at boot after `ensureDefaultGateways`, by the seed script and by the test factory `createRazorpayGateway`): one StatusCode per `MappableStatuses` value (code = abbreviation = the status), and for every registered client with a static `defaultStatusMapping` (section 9.1) its mapping. Insert-if-missing only: an existing code (by `code`) and a gateway that already has a mapping document are never touched. Razorpay's default maps all 45 acquirer codes: `created` -> `PENDING`, `authorized` -> `AUTHORIZED`, `captured` -> `CAPTURED`, `refunded` -> `CANCELLED`, `failed` -> `FAILED`, `pending` -> `PENDING`, `processed` -> `PROCESSED`, the API error codes and every failure reason -> `FAILED`. These reproduce the client's own outcomes, so nothing changes until an admin edits the mapping (a fully refunded payment that is synced records `STATUS_MAPPING_NOT_APPLIED` once, since `refunded` after a capture means the capture stands).
+- **Defaults** (`src/modules/gateway/statusMappingDefaults.js`, run at boot after `ensureDefaultGateways`, by the seed script and by the test factory `createRazorpayGateway`): one StatusCode per `MappableStatuses` value (code = abbreviation = the status), and for every registered client with a static `defaultStatusMapping` (section 9.1) its mapping. Insert-if-missing only: an existing code (by `code`) and a gateway that already has a mapping document are never touched. Razorpay's default maps all 45 acquirer codes: `created` -> `PENDING`, `authorized` -> `AUTHORIZED`, `captured` -> `CAPTURED`, `refunded` -> `CANCELLED`, `failed` -> `FAILED`, `pending` -> `PENDING`, `processed` -> `PROCESSED`, the API error codes and every failure reason -> `FAILED`. These reproduce the client's own outcomes, so nothing changes until an admin edits the mapping (a payment refunded after its capture has the code `captured`: `refunded` always means an authorization released without a capture).
 
 ### 8.7 Merchant acquirer accounts (`gateways/merchantClients.js`, `payment/merchantAccount.js`)
 
@@ -2046,8 +2063,8 @@ Every merchant pays through its OWN account with each acquirer: the merchant's a
 - **Resolution** - `resolveMerchantClient(gatewayCode, merchantId)` -> `{ ok: true, client, account: { credentialId, fingerprint } }` or `{ ok: false, reason, message }` (`NO_CLIENT`, `NO_MERCHANT`, `NO_ENTRY`, `DISABLED`, `NOT_VERIFIED`, `UNREADABLE`, `REFUSED`; the message never contains a secret). The entry must be `ACTIVE` and verified (`verifiedAt` set); its secrets are decrypted in this module only and handed to `registeredClient.withCredentials(values, { merchantId, credentialId, fingerprint })` (section 9.1). A client without credential fields answers with its registered instance, but the merchant still needs an entry for the gateway (as routing requires).
 - **Cache** - one resolved client per (merchant, gateway), `MERCHANT_CLIENT_TTL_MS` = 60 s. Dropped at once by `onCredentialsChanged` (fired after the commit of `PUT /core/merchants/:merchantId/acquirers` for every saved and every removed entry), when another client is registered for the code, and after the TTL (changes made by another API process). A resolution started before an invalidation never repopulates the cache; failed resolutions are not cached.
 - **Calls** - `callGateway(code, operation, reqId, invoke, { merchantId, resolved?, timeoutMs? })` (section 9.1) resolves the merchant's client (or takes the pre-resolved one) and calls `invoke(client)`. No usable credentials -> no call; the answer is `FAILED`, `GATEWAY_UNAVAILABLE`, `retryable: true`, `gatewayStatus: null`, `raw: { merchantCredentials: 'UNAVAILABLE', reason }` (`isCredentialsUnavailable(result)`). Such an answer never decides a payment or refund and is not reported to routing metrics or the circuit breaker. `callForPayment(payment, operation, ctx, invoke, { gatewayCode?, expected?, refundId? })` is the follow-up form used by capture, cancel, sync, the poll / timeout / sweep jobs, late-charge reversal, refunds and refund polls.
-- **Account reference** - payments, attempts and refunds store `acquirerAccount: { credentialId, fingerprint }` (non-secret; `fingerprint` = `fp_` + the first 16 hex characters of sha256 over `<gatewayCode>|<canonical JSON of the public values>`, `gateways/accountFingerprint.js`; Razorpay: of the key id). `null` on records made before per-merchant accounts.
-- **Account changed** - a follow-up whose current fingerprint differs from the recorded one (the merchant replaced its key id) still uses the CURRENT credentials; a warning log line `ACQUIRER_ACCOUNT_CHANGED` is written for every such call and a payment event `ACQUIRER_ACCOUNT_CHANGED` once per payment, gateway and new fingerprint (`data: { gatewayCode, recordedFingerprint, currentFingerprint, recordedCredentialId, currentCredentialId }`). Keys of another account get the acquirer's "not found", handled by the normal rules.
+- **Account reference** - payments, attempts and refunds store `acquirerAccount: { credentialId, fingerprint }` (non-secret; `fingerprint` = `fp_` + the first 16 hex characters of sha256 over `<gatewayCode>|<canonical JSON of the client's static accountIdentity(publicValues)>`, `gateways/accountFingerprint.js`; default: every public value; Razorpay: the key id, stored as `keyId` or `mid`). `null` on records made before per-merchant accounts.
+- **Account changed** - a follow-up whose current fingerprint differs from the recorded one (the merchant replaced its key id) still uses the CURRENT credentials; a warning log line `ACQUIRER_ACCOUNT_CHANGED` is written for every such call and a payment event `ACQUIRER_ACCOUNT_CHANGED` once per payment, gateway and new fingerprint (`data: { gatewayCode, recordedFingerprint, currentFingerprint, recordedCredentialId, currentCredentialId }`). Keys of another account get the acquirer's "not found", which proves nothing about the payment (the old account may hold a charge) nor about a refund (never failed by it: section 8.5, `refund.poll_status`): for `CAPTURE`, `VOID` and `FETCH_STATUS`, `callForPayment` turns such an answer - and a void `SUCCESS` with `raw.orderUnknown: true`, which rests on it - into `FAILED`, `GATEWAY_UNAVAILABLE`, `retryable: true`, `gatewayStatus: null`, `raw: { accountChanged: true }`. The payment keeps its status (cancel and capture answer `502 GATEWAY_ERROR`, a poll or sweep decides nothing) until the recorded account is back or staff close it. Saving the acquirer list refuses such a change while the account is in use (section 13.2).
 - **Hosted checkout** - the page shows the merchant's own public key id; the completion verifies the signature with the merchant's key secret and reads the payment back with the merchant's keys. No usable credentials -> `503 GATEWAY_NOT_CONFIGURED` page / completion; the payment stays `PENDING`.
 
 ### 8.8 Hosted checkout methods and the paid method (`payment/checkoutMethods.js`)
@@ -2067,7 +2084,7 @@ Decision of 2026-12-18: the merchant's payment methods (section 13.2) and the ga
 Decision of 2026-12-19 (reference panel's Velocity & Monitoring tab): the merchant's monitoring rules and velocity limits (`MerchantRiskSettings`, saved by the endpoints of section 13.2) are ENFORCED in `createPayment`, for both creation paths (`POST /api/v1/payments`, `POST /core/payments`), after the amount range check (`422 AMOUNT_OUT_OF_RANGE`) and before routing. Read fresh for every payment (no cache).
 
 - **Order** - monitoring rules first, in this order, the first broken rule wins: `IP_NOT_WHITELISTED`, `CURRENCY_NOT_ALLOWED`, `EMAIL_BLOCKED`, `DOMAIN_BLOCKED`, `PHONE_BLOCKED`, `VPA_BLOCKED`; then, when no rule refused and the limits apply, the per-transaction limit, then the period limits smallest first (daily, weekly, monthly, quarterly, halfYearly, yearly).
-- **IP whitelist** - only when at least one entry is `active`, and only for merchant API calls (`ctx.actor.type === 'api_key'`); panel payments (`POST /core/payments`) skip it but not the other rules. The caller's address is `req.ip` (`trust proxy` = `loopback`: `X-Forwarded-For` is honoured only from a local proxy); an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is its IPv4 address; any other IPv6 address matches no entry (refused). An entry matches its single address, or `value..rangeEnd` inclusive.
+- **IP whitelist** - only when at least one entry is `active`, and only for merchant API calls (`ctx.actor.type === 'api_key'`); panel payments (`POST /core/payments`) skip it but not the other rules. The caller's address is `req.ip` (`X-Forwarded-For` is honoured only from the proxies of `TRUST_PROXY`, default a local one; section 3); an IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is its IPv4 address; any other IPv6 address matches no entry (refused). An entry matches its single address, or `value..rangeEnd` inclusive.
 - **Matching** (`src/shared/utils/riskMatch.js`, the same normalisation as the PUT): `customer.email` trimmed, lower case, equal to a blocked email; its domain (after the last `@`) equal to or a subdomain of a blocked domain (`a.b.spam.com` matches `spam.com`; `notspam.com` does not); `customer.phone` reduced to its digits (ignored when it is not a 7-15 digit phone) equal to a blocked phone, or both have 10+ digits and the same last 10 digits; `methodDetails.upiVpa` trimmed, lower case, equal to a blocked UPI ID (a UPI ID the customer types on the acquirer's checkout page is never seen and cannot be checked); `allowedCurrencies` not empty and the payment's currency not in it.
 - **Velocity limits apply** when `velocityLimits.active` and the payment's currency equals `velocityLimits.currency` (the merchant's `defaultCurrency` at the last save). Payments in other currencies are neither checked nor counted. Off = nothing is checked or recorded.
 - **Per transaction** - by `payment.method` (`card` covers debit and credit: the card type is known only after payment): `limit > 0` and `amount > limit` -> refused. Exactly the limit passes.
@@ -2103,7 +2120,7 @@ Case tracking of a dispute against a captured payment (decision of 2026-12-20): 
 
 ## 9. Cross-module interfaces
 
-These are the only functions one module may call in another. Their files exist already as placeholders that throw `501 NOT_IMPLEMENTED` with the function name; the owner replaces the bodies and **must keep names, parameters and return shapes exactly**. The JSDoc below is copied from the code and is the contract. All service functions return a ServiceResult; callers use `unwrap(...)`.
+These are the only functions one module may call in another. They are implemented; a change **must keep names, parameters and return shapes exactly**. The JSDoc below is copied from the code and is the contract. All service functions return a ServiceResult; callers use `unwrap(...)`.
 
 | Function | File | Implemented by | Called by |
 |---|---|---|---|
@@ -2127,7 +2144,7 @@ const client = GatewayFactory.getClient(gatewayCode);     // throws 404 GATEWAY_
 const result = await client.authorize(ctx.requestId, { ... });
 ```
 
-`GatewayFactory` statics: `register(code, client)`, `getClient(code)` (the registered, platform-level instance), `has(code)`, `isConfigured(code)` (registered and either `usesMerchantCredentials` or `client.isConfigured()`; always false for a `credentialsOnly` client, section 13.6), `listCodes()`, `listConfiguredCodes()`, `listClients()`, `unregister(code)`, `clear()` (codes are case-insensitive). Merchant-scoped calls never use `getClient` directly: `callGateway(code, operation, reqId, invoke, { merchantId, resolved?, timeoutMs? })` (`modules/payment/gatewayCall.js`) runs `invoke` on the merchant's own client (`resolveMerchantClient`, section 8.7; no usable credentials -> `FAILED GATEWAY_UNAVAILABLE` with `raw.merchantCredentials: 'UNAVAILABLE'`, nothing sent; a credential-store error -> the same with reason `STORE_ERROR`), cuts a call off after `client.operationTimeoutMs` (default `config.gateways.timeoutMs` + 2 s) and answers `TIMEOUT`. Clients build every result with `buildGatewayResult(fields)` from `gateways/gatewayResult.js`, which fills defaults and enforces the invariants (`retryable` false for `SUCCESS` / `PENDING`, true for `TIMEOUT`; `error` set for `FAILED` / `TIMEOUT`).
+`GatewayFactory` statics: `register(code, client)` (throws when the client leaves a required method unimplemented: docs/ACQUIRERS.md section 3), `getClient(code)` (the registered, platform-level instance), `has(code)`, `isConfigured(code)` (registered and either `usesMerchantCredentials` or `client.isConfigured()`; always false for a `credentialsOnly` client, section 13.6), `listCodes()`, `listConfiguredCodes()`, `listClients()`, `unregister(code)`, `clear()` (codes are case-insensitive). Merchant-scoped calls never use `getClient` directly: `callGateway(code, operation, reqId, invoke, { merchantId, resolved?, timeoutMs? })` (`modules/payment/gatewayCall.js`) runs `invoke` on the merchant's own client (`resolveMerchantClient`, section 8.7; no usable credentials -> `FAILED GATEWAY_UNAVAILABLE` with `raw.merchantCredentials: 'UNAVAILABLE'`, nothing sent; a credential-store error -> the same with reason `STORE_ERROR`), cuts a call off after `client.operationTimeoutMs` (default `config.gateways.timeoutMs` + 2 s) and answers `TIMEOUT`. A client that throws or gives no usable answer: `TIMEOUT` for `AUTHORIZE`, a retryable `FAILED GATEWAY_ERROR` for any other operation. Clients build every result with `buildGatewayResult(fields)` from `gateways/gatewayResult.js`, which fills defaults and enforces the invariants (`retryable` false for `SUCCESS` / `PENDING`, true for `TIMEOUT`; `error` set for `FAILED` / `TIMEOUT`).
 
 `src/modules/payment/gateways/IGatewayClient.js` (current file; how to implement it: docs/ACQUIRERS.md):
 
@@ -2221,8 +2238,44 @@ const result = await client.authorize(ctx.requestId, { ... });
  * @typedef {object} NextAction
  * @property {'hosted_checkout'|'redirect'} type hosted_checkout = the customer pays on PayFlow's
  *           hosted checkout page (GET /checkout/:paymentId); the payment service turns it into
- *           `{ type: 'redirect', url, expiresAt }` with a short-lived signed link
+ *           `{ type: 'redirect', url, expiresAt }` with a short-lived signed link. redirect = the
+ *           customer pays on the acquirer's own page and comes back to AuthorizeRequest.returnUrl.
+ *           Any other type (or a redirect without a url) is refused: the attempt is reversed and
+ *           the payment fails
  * @property {string} [url]   redirect only: where to send the customer
+ */
+
+/**
+ * @typedef {object} CheckoutPageRequest
+ * @property {object} payment      lean payment (PENDING)
+ * @property {string|null} merchantName shown to the customer
+ * @property {object} restriction  answer of checkoutMethodConfig() ({} = not restricted)
+ */
+
+/**
+ * @typedef {object} CheckoutPage
+ * What the hosted checkout page needs to show the acquirer's own payment form. Public values only.
+ * @property {boolean} testMode    shows the "no real money moves" badge
+ * @property {object} data         passed to the acquirer's partial as `acquirer`
+ * @property {{ script?: string[], style?: string[], img?: string[], font?: string[], frame?: string[],
+ *             connect?: string[], form?: string[] }} csp origins the page may use, per directive;
+ *             everything else stays blocked
+ */
+
+/**
+ * @typedef {object} CheckoutCompletion
+ * The answer of verifyCheckoutCompletion():
+ *   { ok: true, event }                    proven: a payment.authorized / payment.captured event with
+ *                                          `amount` AND `currency` as the acquirer reports them
+ *   { ok: false, rejected: { code, message, details } }  not proven (400 page, nothing changes); code
+ *                                          CHECKOUT_SIGNATURE_INVALID or CHECKOUT_MISMATCH, message
+ *                                          is shown to the customer, details are only logged
+ *   { ok: false, unreadable: { code, message } }  genuine, but the acquirer cannot be read right now:
+ *                                          the page says so and the status poll finishes the payment
+ * @property {boolean} ok
+ * @property {NormalizedGatewayEvent} [event]
+ * @property {{ code: string, message: string, details?: object }} [rejected]
+ * @property {{ code: string, message: string }} [unreadable]
  */
 
 /**
@@ -2264,6 +2317,8 @@ const result = await client.authorize(ctx.requestId, { ... });
  * @typedef {object} CallbackMeta
  * Values of the inbound callback's HTTP headers the client declared in `callbackHeaders`.
  * @property {string|null} [eventId] the acquirer's event id header (Razorpay: X-Razorpay-Event-Id)
+ * @property {Record<string, string|null>} [headers] the headers declared in `callbackHeaders.extra`,
+ *           by lowercase name (null = not sent)
  */
 
 /**
@@ -2283,6 +2338,11 @@ const result = await client.authorize(ctx.requestId, { ... });
  * @property {string} method      PaymentMethod
  * @property {object} [methodDetails] { cardNetwork, cardLast4, upiVpa, bankCode, walletProvider }
  * @property {boolean} capture    true = authorize and capture in one call (captureMode auto)
+ * @property {string} [returnUrl] where the acquirer's own page sends the customer back: PayFlow's
+ *           signed return route (GET or POST /checkout/:paymentId/return), never the merchant's URL
+ * @property {{ name?: string, email?: string, phone?: string }} [customer] personal data: never log it
+ * @property {string|null} [description]
+ * @property {string|null} [orderId] the merchant's own order reference
  * @property {SimulateHint|null} [simulate]
  */
 
@@ -2357,6 +2417,7 @@ const result = await client.authorize(ctx.requestId, { ... });
  * @property {string|null} paymentId PayFlow payment id echoed by the gateway
  * @property {string|null} refundId  PayFlow refund id echoed by the gateway
  * @property {number} amount         minor units
+ * @property {string} [currency]     required on the event of a checkout completion
  * @property {number|null} fee       gateway fee, for payment.captured
  * @property {GatewayError|null} error for *.failed
  * @property {string|null} [acquirerCode]    the acquirer's raw status / error code (see GatewayResult)
@@ -2482,16 +2543,17 @@ class IGatewayClient {
 	/**
 	 * Verifies the signature of an inbound callback.
 	 * @param {string} rawBody exact bytes received
-	 * @param {string|undefined|null} signatureHeader value of the X-Gateway-Signature header
+	 * @param {string|undefined|null} signatureHeader value of the `callbackHeaders.signature` header
+	 * @param {CallbackMeta} [meta] the other header values declared in `callbackHeaders`
 	 * @returns {boolean}
 	 */
-	verifyCallback(rawBody, signatureHeader) {
+	verifyCallback(rawBody, signatureHeader, meta) {
 		throw new Error('Method "verifyCallback()" must be implemented.');
 	}
 
 	/**
 	 * Parses the gateway-native callback body into the normalized event. An event the client does
-	 * not support keeps a `type` outside GatewayCallbackTypes (e.g. 'razorpay.payment.dispute.created'):
+	 * not support keeps a `type` outside GatewayCallbackTypes (e.g. 'payment.dispute.created'):
 	 * it is stored and answered IGNORED, so the acquirer does not redeliver it.
 	 * @param {string} rawBody
 	 * @param {CallbackMeta} [meta] header values declared in `callbackHeaders`
@@ -2507,6 +2569,21 @@ class IGatewayClient {
 	/** Validate the storage policy of manually configured fields before they are saved. */
 	static checkCredentialFields(fields) {
 		return null;
+	}
+
+	/** Base URLs a merchant may pick in a configured `apiBaseUrl` field. Default: none. */
+	static get approvedBaseUrls() {
+		return [];
+	}
+
+	/** Keys of credential fields that are always secret, whatever their stored definition says. */
+	static get secretCredentialFields() {
+		return [];
+	}
+
+	/** The public values that say WHICH account this is (section 8.7). Default: every one. */
+	static accountIdentity(publicValues) {
+		return publicValues;
 	}
 
 	/**
@@ -2599,8 +2676,9 @@ class IGatewayClient {
 
 	/**
 	 * HTTP headers of an inbound callback (lowercase names): `signature` is passed to
-	 * verifyCallback, `eventId` (optional) to parseCallback as `meta.eventId`.
-	 * @returns {{ signature: string, eventId: string|null }}
+	 * verifyCallback, `eventId` (optional) as `meta.eventId`, and `extra` (optional; e.g. a signed
+	 * timestamp or nonce) as `meta.headers`. verifyCallback and parseCallback both get `meta`.
+	 * @returns {{ signature: string, eventId: string|null, extra?: string[] }}
 	 */
 	get callbackHeaders() {
 		return { signature: 'x-gateway-signature', eventId: null };
@@ -2624,6 +2702,17 @@ class IGatewayClient {
 	 * @returns {boolean}
 	 */
 	get supportsPartialCapture() {
+		return true;
+	}
+
+	/**
+	 * true when the acquirer can still charge a payment PayFlow closed (FAILED / CANCELLED), e.g. an
+	 * order that stays payable or a callback that got lost: PayFlow then asks fetchStatus every
+	 * 5 minutes for 24 hours and reverses a charge it finds. false only when the acquirer guarantees
+	 * that nothing is charged after voidPayment.
+	 * @returns {boolean}
+	 */
+	get canChargeAfterClose() {
 		return true;
 	}
 
@@ -2670,6 +2759,40 @@ class IGatewayClient {
 	checkoutMethodConfig(allowed) {
 		return null;
 	}
+	/**
+	 * Name of the acquirer's partial in views/checkout/acquirers/ when its customers pay on
+	 * PayFlow's hosted page (`nextAction: hosted_checkout`). Such a client also implements
+	 * hostedCheckoutPage() and verifyCheckoutCompletion(). Default: null = no hosted page. STATIC:
+	 * read through `GatewayFactory.clientClass(code)`.
+	 * @returns {string|null}
+	 */
+	static get checkoutView() {
+		return null;
+	}
+
+	/**
+	 * What the hosted page needs to show the acquirer's payment form for a PENDING payment.
+	 * @param {CheckoutPageRequest} request
+	 * @returns {CheckoutPage}
+	 */
+	hostedCheckoutPage(request) {
+		throw new Error('Method "hostedCheckoutPage()" must be implemented.');
+	}
+
+	/**
+	 * Decides whether what the browser posted after paying is true. The browser proves nothing by
+	 * itself: check the acquirer's signature (or equivalent) FIRST, then read the payment back from
+	 * the acquirer. Also called for an expired link, so never answer `ok` or `unreadable` without
+	 * that proof. The checkout service compares amount and currency with the payment again.
+	 * @param {string} reqId
+	 * @param {{ payment: object, fields: Record<string, unknown> }} request lean payment and the
+	 *        posted form fields
+	 * @returns {Promise<CheckoutCompletion>}
+	 */
+	async verifyCheckoutCompletion(reqId, request) {
+		throw new Error('Method "verifyCheckoutCompletion()" must be implemented.');
+	}
+
 
 	/**
 	 * Called by the webhook module after a callback was verified and parsed, before it is applied:
@@ -2801,6 +2924,7 @@ Object.assign(module.exports, { rankGateways, reportOutcome });
  * @property {string|null} reason       when not applied: PAYMENT_NOT_FOUND | REFUND_NOT_FOUND |
  *                                      ALREADY_FINAL | GATEWAY_CONFLICT | GATEWAY_MISMATCH | UNSUPPORTED_EVENT |
  *                                      KEPT_BY_STATUS_MAPPING (section 8.6)
+ * @property {string|null} [reversal]   late charge on a FAILED / CANCELLED payment: JobStatus of its reversal
  */
 
 /**
@@ -2974,7 +3098,8 @@ async function dispatchEvent(input, opts = {}) {
  * @param {string|undefined|null} signatureHeader value of the header the client declares
  *        (client.callbackHeaders.signature: default X-Gateway-Signature)
  * @param {import('../../shared/utils/context').RequestContext} [ctx]
- * @param {{ eventId?: string|null }} [meta] value of client.callbackHeaders.eventId
+ * @param {import('../payment/gateways/IGatewayClient').CallbackMeta} [meta] the other headers the client
+ *        declares in client.callbackHeaders
  * @returns {Promise<{ success: true, statusCode: 200, message: string,
  *           data: { status: 'PROCESSED'|'DUPLICATE'|'IGNORED', inboundEventId: string } }
  *          | { success: false, statusCode: number, message: string, data: null, code: string, details: object|null }>}
@@ -3014,6 +3139,7 @@ lockKey.gatewayProbe(gatewayCode)   // 'gateway-probe:<code>'   one health probe
 lockKey.webhookDelivery(deliveryId) // 'webhook-delivery:<id>'  one sender per delivery
 lockKey.merchantSettings(merchantId)
 lockKey.merchantRiskSettings(merchantId) // 'merchant-risk-settings:<id>'  saves of monitoring rules / velocity limits
+lockKey.paymentIdempotency(merchantId, key) // 'payment-idempotency:<id>:<key>'  key lookup + insert of a new payment (section 8.2)
 lockKey.merchantVelocity(merchantId)     // 'merchant-velocity:<id>'  velocity check + insert of a new payment (section 8.9)
 lockKey.statusCodes()               // 'status-codes'           status code renames and gateway status mapping writes
 
@@ -3120,10 +3246,10 @@ Job catalogue (name = `JobNames.X`; handlers must tolerate a missing or already-
 | Name | Payload | Owner | Enqueued by | dedupeKey | Policy |
 |---|---|---|---|---|---|
 | `webhook.deliver` | `{ deliveryId }` | ENG-D | `dispatchEvent`, replay, send-test | `webhook.deliver:<deliveryId>:<n>` (n = delivery attempt number being scheduled) | one job per attempt, `maxAttempts: 1`; the handler schedules the next attempt itself (section 12.4) |
-| `payment.poll_status` | `{ paymentId }` | ENG-C | create payment (`PENDING`) | `payment.poll_status:<paymentId>` | `RetryJobLater(pendingPollMs)` until resolved or expired; `maxAttempts: ceil(2 * maxAgeMs / pendingPollMs) + 5`, `maxAgeMs` = the payment's own max age (`sessionTimeoutSec * 1000`, else `pendingMaxAgeMs`; a customer still paying may keep it pending for twice that) |
+| `payment.poll_status` | `{ paymentId, checkLateCharge? }` | ENG-C | create payment (`PENDING`); with `checkLateCharge: true`, a payment closed on a gateway that `canChargeAfterClose` | `payment.poll_status:<paymentId>`; `payment.poll_status:late:<paymentId>` | `priority` 10 (every other job has 0 and is claimed first; every 4th claim takes a job of a higher number that is overdue by 30 s, so a backlog delays polls but never stops them). Late-charge watch: every 5 min, `maxAttempts` 288. Pending poll: `RetryJobLater(pendingPollDelayMs(payment))` (section 8.5) until resolved or expired; `maxAttempts: ceil(2 * maxAgeMs / pendingPollMs) + 5`, `maxAgeMs` = the payment's own max age (`sessionTimeoutSec * 1000`, else `pendingMaxAgeMs`; a customer still paying may keep it pending for twice that) |
 | `payment.resolve_timeout` | `{ paymentId, attemptId }` | ENG-C | create payment (`TIMEOUT` attempt) | `payment.resolve_timeout:<attemptId>` | delay 10 s, `maxAttempts` 5 |
 | `payment.sweep_stuck` | `{}` | ENG-C | recurring, 60000 ms | - |  |
-| `payment.sweep_authorized` | `{}` | ENG-C | recurring, 600000 ms | - | cancels `AUTHORIZED` payments whose authorization the gateway released (section 8.5) |
+| `payment.sweep_authorized` | `{}` | ENG-C | recurring, 600000 ms | - | books `AUTHORIZED` payments the gateway captured, cancels those whose authorization it released (section 8.5) |
 | `payment.auto_capture` | `{ paymentId }` | ENG-C | `payment.authorized` applied for a `captureMode: auto` payment of an acquirer with `autoCaptureAfterAuthorization` | `payment.auto_capture:<paymentId>` | `maxAttempts` 12 |
 | `payment.reverse_late_charge` | `{ paymentId, gatewayCode, gatewayRef }` | ENG-C | a `payment.captured` / `payment.authorized` event for a `FAILED` / `CANCELLED` payment | `payment.reverse_late_charge:<paymentId>` (capture), `payment.reverse_late_charge:<paymentId>:payment.authorized` | `maxAttempts` 10 |
 | `refund.poll_status` | `{ refundId }` | ENG-C | create refund (`PENDING` / `TIMEOUT`) | `refund.poll_status:<refundId>` | `refundPollMaxAttempts()` (about 7 days, backing off to hourly); never fails the refund |
@@ -3269,7 +3395,7 @@ Envelope = the HTTP body, sent as `application/json`:
 | `X-PayFlow-Attempt` | attempt number, starting at 1 |
 | `User-Agent` | `PayFlow-Webhooks/1.0` |
 
-Merchant notifications are unsigned. Use the event ID for deduplication and check the payment or refund through the authenticated API before acting on an event.
+Merchant notifications are unsigned. Use the event ID for deduplication and check the payment or refund through the authenticated API before acting on an event. A merchant whose settings have `permissions.allowStatusCheck: false` cannot do that check (13.15): keep the permission on for merchants that act on notifications.
 
 `dispatchEvent(input, { session })`: find the merchant's `ENABLED` endpoints subscribed to `input.type` (or `*`); for each insert a `WebhookDelivery` (`PENDING`, `payload` = the envelope, `maxAttempts = config.webhooks.maxAttempts`, `nextAttemptAt = now`) and enqueue `webhook.deliver { deliveryId }` - all with the given session. The unique index `(endpointId, eventId)` for non-replays makes a repeated dispatch of the same `eventId` a no-op.
 
@@ -3277,15 +3403,15 @@ Merchant notifications are unsigned. Use the event ID for deduplication and chec
 
 - 2xx -> `SUCCEEDED`, `deliveredAt`; endpoint `lastSuccessAt`, `lastDeliveryAt`, `consecutiveFailures = 0`.
 - anything else (non-2xx, timeout, network error) -> endpoint `lastFailureAt`, `$inc consecutiveFailures`. `attemptCount < maxAttempts` -> `RETRYING`, `nextAttemptAt = now + delay(attemptCount)`, enqueue the next `webhook.deliver` with that delay. Otherwise `FAILED` (log `WEBHOOK_DELIVERY_EXHAUSTED`).
-- `delay(n) = min(config.webhooks.retryMaxMs, config.webhooks.retryBaseMs * 2^(n-1))` with +-20 % jitter - with the defaults: 5 s, 10 s, 20 s, 40 s, 80 s after attempts 1..5 (6 attempts in total).
+- `delay(n) = min(config.webhooks.retryMaxMs, config.webhooks.retryBaseMs * 2^(n-1))` with +-20 % jitter - with the defaults: 5 s, 10 s, 20 s ... doubling to 2560 s after attempts 1..10, then 1 h after attempts 11..13 (14 attempts in total, over about 4.5 hours, so an outage of a few hours on the merchant's side loses nothing). Deliveries keep the `maxAttempts` they were created with.
 
 URL rules for endpoints: `http` or `https`, at most 2048 characters; `http` and private / loopback hosts are accepted only when `config.webhooks.allowInsecureTargets` (default: `NODE_ENV` development / test; the dev sink lives on localhost). Otherwise (strict) the host is resolved at delivery time and refused when it resolves to a private / loopback address or cannot be resolved (fail closed), and the connection itself is pinned to the vetted addresses (`urlGuard.pinnedLookup`: no DNS rebinding). **Replay** creates a new delivery (`isReplay: true`, `replayOf`, same `eventId` and payload, `attemptCount 0`) and enqueues it; allowed for `SUCCEEDED` and `FAILED` deliveries only (else `409 WEBHOOK_DELIVERY_NOT_REPLAYABLE`). **Send test** dispatches a `webhook.test` event (`data: { message: 'Test event from PayFlow', endpointId }`) to that one endpoint regardless of its subscriptions.
 
 **Inbound (gateway) callbacks.** Clients that support callbacks expose a merchant URL at `POST /webhooks/gateways/:gatewayCode/:merchantId`. Razorpay uses authenticated polling and returns `404 ROUTE_NOT_FOUND` for callbacks. The webhook service verifies supported callbacks before applying them.
 
 1. `GatewayFactory.has(gatewayCode)` else `404 GATEWAY_NOT_FOUND`.
-2. The verifying client: on a merchant URL the merchant's own client (section 8.7) - an unknown merchant or one without usable credentials answers exactly like a bad signature (`401 WEBHOOK_SIGNATURE_INVALID`: nothing tells which merchants exist). On a platform URL (`POST /webhooks/gateways/:gatewayCode`) the registered client; for a client that `usesMerchantCredentials` this URL exists only while its platform keys are configured (else `404 ROUTE_NOT_FOUND`, as if the route were removed). `client.verifyCallback(rawBody, signatureHeader)` false -> `401 WEBHOOK_SIGNATURE_INVALID` (log `INBOUND_CALLBACK_REJECTED`; nothing stored).
-3. `event = client.parseCallback(rawBody, meta)`; a throw -> `400 VALIDATION_ERROR`. **Scope**: the payment (or the refund's payment) the event is about, found like `applyGatewayEvent` finds it, must belong to the URL's merchant (`MERCHANT_MISMATCH` otherwise); on a platform URL of a merchant-credential client it must have been made with the platform account or before per-merchant accounts (`acquirerAccount` null; `ACCOUNT_MISMATCH` otherwise). An event out of scope is stored `IGNORED` with that reason, answered `200 { status: 'IGNORED' }`, and nothing else happens (no `recordCallback`, no state change). Then `client.recordCallback(event)` (Razorpay: the reported payment / refund is written to `gateway_transactions`, tagged with the merchant; a storage problem is logged, never fatal).
+2. The verifying client: on a merchant URL the merchant's own client (section 8.7) - an unknown merchant or one without usable credentials answers exactly like a bad signature (`401 WEBHOOK_SIGNATURE_INVALID`: nothing tells which merchants exist). On a platform URL (`POST /webhooks/gateways/:gatewayCode`) the registered client; for a client that `usesMerchantCredentials` this URL exists only while its platform keys are configured (else `404 ROUTE_NOT_FOUND`, as if the route were removed). `client.verifyCallback(rawBody, signatureHeader, meta)` false -> `401 WEBHOOK_SIGNATURE_INVALID` (log `INBOUND_CALLBACK_REJECTED`; nothing stored).
+3. `event = client.parseCallback(rawBody, meta)` (`meta` = `{ eventId, headers }`, only the headers the client declares in `callbackHeaders`); a throw -> `400 VALIDATION_ERROR`. **Scope**: the payment (or the refund's payment) the event is about, found like `applyGatewayEvent` finds it, must belong to the URL's merchant (`MERCHANT_MISMATCH` otherwise); on a platform URL of a merchant-credential client it must have been made with the platform account or before per-merchant accounts (`acquirerAccount` null; `ACCOUNT_MISMATCH` otherwise). An event out of scope is stored `IGNORED` with that reason, answered `200 { status: 'IGNORED' }`, and nothing else happens (no `recordCallback`, no state change). Then `client.recordCallback(event)` (Razorpay: the reported payment / refund is written to `gateway_transactions`, tagged with the merchant; a storage problem is logged, never fatal).
 4. Dedupe: insert `InboundGatewayEvent` (`RECEIVED`, unique `(gatewayCode, eventId)`; on a merchant URL `eventId` is `<merchantId>:<the acquirer's event id>` and `merchantId` is set). Duplicate key -> `$inc receivedCount` on the existing one; if it is `PROCESSED` or `IGNORED` return `{ status: 'DUPLICATE', inboundEventId }`; if it is `RECEIVED` / `FAILED` (an earlier try did not finish) continue with it.
 5. Apply: `payment.*` -> `paymentService.applyGatewayEvent(event, ctx)`, `refund.*` -> `refundService.applyGatewayEvent(event, ctx)`; any other type (e.g. `razorpay.payment.dispute.created`) -> `IGNORED` with `UNSUPPORTED_EVENT`. The hosted checkout's completion applies the same events, so whichever of the two arrives second is `ALREADY_FINAL` (`IGNORED`).
 6. `applied: true` -> `PROCESSED` (`paymentId`, `refundId`, `merchantId`, `processedAt`) -> `{ status: 'PROCESSED' }`. `applied: false` -> `IGNORED` with `error = reason` -> `{ status: 'IGNORED' }`. A throw -> `FAILED` with the message, and the error propagates (`500`; the gateway will redeliver).
@@ -3311,6 +3437,8 @@ The unique index on `SettlementItem.gatewayTransactionId` guarantees that a gate
 Keeps `gateway_transactions`, the records settlements are generated from, up to date with what the acquirers report - including fees, taxes and refunds they report after the capture. Service: `syncGatewayTransactions` (`src/modules/settlement/transactionSync.js`). It has no HTTP endpoint: the recurring job `reconciliation.sync_transactions` (section 11) runs it every hour for the last 48 hours. It takes no lock: the writes merge, so an overlapping run cannot undo a newer state. (Reconciliation runs, reports and discrepancies were removed in December 2026.)
 
 `gateway_transactions` rows are written only from the acquirer's answers (`src/database/dbo/gatewayTransactionDBO.js`: `recordOrder`, `recordPayment`, `recordRefund` - statuses never move backwards, growing amounts keep their maximum, a second live charge of one order gets its own row). The sync calls `client.syncTransactions` for every gateway (Razorpay: `GET /payments` + `GET /refunds`). For a gateway whose merchants bring their own accounts (Razorpay) it runs once per merchant with `ACTIVE`, verified credentials, with that merchant's client, and the rows are tagged with the merchant (`merchantId`). Platform keys are never used for it.
+
+**Refunds made outside PayFlow** (in the acquirer's own dashboard) are settled like any other, but PayFlow has no Refund for them: the payment's refundable amount and the ledger do not include them. The first sync that reads one as processed for a known payment writes one payment event `EXTERNAL_REFUND_DETECTED` (`data: { gatewayRefundRef, amount, currency }`) and a warning log line of the same name, and stamps `externalReportedAt` on the row in the same transaction. PayFlow's own reversals of late charges (`reversal: true`) are not reported. Nothing is booked from it.
 
 Result (stored as the job's result): `{ periodStart, periodEnd, results: [{ gatewayCode, status, payments?, refunds?, requests?, reason?, merchants? }] }`. `status` is `SYNCED`, `SKIPPED` (no client, not configured, sync not supported, or no merchant credentials - `reason`) or `FAILED` (`reason`; with merchant accounts: at least one account could not be read, the others are still synced). A failure is logged as `GATEWAY_SYNC_FAILED` and never stops the other gateways or merchants.
 
@@ -3341,7 +3469,7 @@ Conventions for this whole section:
 AuthSession:
 
 ```json
-{ "user": { "id": "usr_...", "email": "owner@demo.payflow.local", "name": "Demo Owner", "role": "owner",
+{ "user": { "id": "usr_...", "email": "owner@demo.payflow.local", "name": "Demo Owner", "role": "merchant",
             "merchantId": "mer_demo000000000000000001", "status": "ACTIVE", "lastLoginAt": "2026-01-31T09:30:00.000Z",
             "createdAt": "...", "updatedAt": "..." },
   "merchant": { "id": "mer_demo000000000000000001", "name": "Demo Store", "slug": "demo-store", "status": "ACTIVE" },
@@ -3356,16 +3484,16 @@ AuthSession:
 | Method + path | Auth | Request | Success | Errors |
 |---|---|---|---|---|
 | `GET /core/merchants` | STAFF | filters `status`, `q` (name, slug, contactEmail); sort `createdAt`, `name` | -> Merchant[] | |
-| `POST /core/merchants` | STAFF | `{ name, contactEmail, legalName?, website?, businessType?, firstUser: { email, name, password } }` | `201` -> `{ merchant, settings, user, credentials: { mid, secret } }` | `409 EMAIL_ALREADY_EXISTS` (first user's email), `409 CONFLICT` (slug) |
+| `POST /core/merchants` | STAFF | `{ name, contactEmail, legalName?, website?, businessType?, firstUser: { email, name, password } }` | `201` -> `{ merchant, settings, user, credentials: { mid, secret } }`, header `Cache-Control: no-store` | `409 EMAIL_ALREADY_EXISTS` (first user's email), `409 CONFLICT` (slug) |
 | `GET /core/merchants/:merchantId` | ALL, `scopeToMerchantParam` | - | -> Merchant (with `settings`) | `404` |
 | `PATCH /core/merchants/:merchantId` | STAFF, `scopeToMerchantParam` | any of `{ name, legalName, website, businessType, contactEmail }` | -> Merchant | `404` |
 | `PATCH /core/merchants/:merchantId/status` | STAFF | `{ status, reason? }` - `status` is `ACTIVE` or `SUSPENDED` | -> Merchant | `404` |
 | `GET /core/merchants/:merchantId/settings` | ALL, `scopeToMerchantParam` | - | -> MerchantSettings | `404` |
 | `PATCH /core/merchants/:merchantId/settings` | STAFF, `scopeToMerchantParam` | partial MerchantSettings (below) | -> MerchantSettings | `404`, `422 UNPROCESSABLE` (inconsistent values) |
 | `GET /core/merchants/:merchantId/credentials` | STAFF, `scopeToMerchantParam` | - | -> `{ mid, secretAvailable, createdAt, lastUsedAt }` (nothing of the secret; dates `null` when there is no active secret) | `404 MERCHANT_NOT_FOUND` |
-| `POST /core/merchants/:merchantId/credentials/reveal` | STAFF, `scopeToMerchantParam` | - | `200` -> `{ secret }`, header `Cache-Control: no-store` | `404 MERCHANT_NOT_FOUND`, `404 MERCHANT_SECRET_UNAVAILABLE` |
+| `POST /core/merchants/:merchantId/credentials/reveal` | STAFF, `scopeToMerchantParam` | - | `200` -> `{ secret }`, header `Cache-Control: no-store` | `404 MERCHANT_NOT_FOUND`, `404 MERCHANT_SECRET_UNAVAILABLE`, `429 RATE_LIMITED` (20 per user in 15 minutes) |
 | `GET /core/merchants/:merchantId/acquirers` | STAFF, `scopeToMerchantParam` | - | -> `{ paymentsEnabled, acquirers: MerchantAcquirer[] }` (below) | `404 MERCHANT_NOT_FOUND` |
-| `PUT /core/merchants/:merchantId/acquirers` | STAFF, `scopeToMerchantParam` | `{ paymentsEnabled?, acquirers: [{ title, gatewayCode, priority, active?, allowRefund?, sessionTimeout?, credentials? }] }` - replaces the list | -> as GET | `400 VALIDATION_ERROR`, `404 MERCHANT_NOT_FOUND`, `422 GATEWAY_CREDENTIALS_REJECTED`, `503 GATEWAY_UNAVAILABLE` |
+| `PUT /core/merchants/:merchantId/acquirers` | STAFF, `scopeToMerchantParam` | `{ paymentsEnabled?, acquirers: [{ title, gatewayCode, priority, active?, allowRefund?, sessionTimeout?, credentials? }] }` - replaces the list | -> as GET | `400 VALIDATION_ERROR`, `404 MERCHANT_NOT_FOUND`, `409 CONCURRENT_MODIFICATION`, `409 ACQUIRER_ACCOUNT_IN_USE`, `422 GATEWAY_CREDENTIALS_REJECTED`, `503 GATEWAY_UNAVAILABLE` |
 | `GET /core/merchants/:merchantId/payment-methods` | STAFF, `scopeToMerchantParam` | - | -> MerchantPaymentMethods (below) | `404 MERCHANT_NOT_FOUND` |
 | `PUT /core/merchants/:merchantId/payment-methods` | STAFF, `scopeToMerchantParam` | `{ card: { enabled }, upi: { enabled }, netbanking: { enabled, banks? }, wallet: { enabled, wallets? } }` - full replace | -> MerchantPaymentMethods | `400 VALIDATION_ERROR`, `404 MERCHANT_NOT_FOUND`, `409 RESOURCE_LOCKED` |
 | `GET /core/merchants/:merchantId/monitoring-rules` | STAFF, `scopeToMerchantParam` | - | -> `{ monitoringRules, updatedAt }` (below) | `404 MERCHANT_NOT_FOUND` |
@@ -3394,6 +3522,8 @@ Settings body (every field optional; nested objects are merged field by field): 
 - **PUT body**: `paymentsEnabled` (boolean, optional; stored in MerchantSettings) and `acquirers` (at most 50). Each entry: `title` (1-100 characters, no `{ } [ ]`), `gatewayCode` (a registered gateway, one entry per code), `priority` (integer 1-999, unique), `active` (default `true`), `allowRefund` (default `true`), `sessionTimeout` (whole minutes 0-1440, default `0`), `credentials` (string values of at most 4096 characters each - long enough for a PEM key; line breaks inside a value are kept (the panel's credential inputs are single-line, so a multi-line value such as a PEM key must be sent through the API), leading and trailing blanks trimmed; at most 20 keys). Unknown keys are refused. Issues have paths such as `acquirers.1.priority`, `acquirers.0.gatewayCode`, `acquirers.0.credentials.keyId`.
 - **Credentials**: checked per entry against each field's `required` / `pattern`, unknown fields refused, then the client's `checkCredentials()` (Razorpay: a `rzp_live_` key id is refused unless `RAZORPAY_ALLOW_LIVE`) - `400 VALIDATION_ERROR`, messages never repeat a value. Public fields are taken as sent (blank or omitted = unset). A blank or omitted **secret keeps the stored one** (an error when none is stored and the field is required).
 - **Verification**: an entry whose credentials are new or changed, or whose stored credentials were never verified (`verifiedAt: null`), is verified with the acquirer before anything is written (`verifyCredentials()`; Razorpay `GET /v1/payments?count=1`); unchanged, verified entries are not called again. Rejected -> `422 GATEWAY_CREDENTIALS_REJECTED` `details: { gatewayCode, reason, index, issues: [{ path: 'acquirers.<i>.credentials', message }] }`; unreachable -> `503 GATEWAY_UNAVAILABLE` `details: { gatewayCode, reason, index }`. Nothing is saved on any error. A gateway without merchant accounts has nothing to verify (`verifiedAt` = save time). An entry of a **credentials-only acquirer** (section 13.6) is the exception: there is no integration to verify against, so its values are stored (secrets sealed) without any call, `verifiedAt` stays `null` on every save, and the entry is therefore never routable (`NO_MERCHANT_ACQUIRER`) and never used by the health probe or the transaction sync; saving it again unchanged writes nothing.
+- **Concurrent saves**: the list is read again inside the write transaction; when another save changed it since this request read it (a blank secret would bring back the old one), the answer is `409 CONCURRENT_MODIFICATION` and nothing is saved.
+- **Account in use**: removing an entry, or changing its account (another fingerprint, section 8.7; Razorpay: another key id, also a regenerated key of the same Razorpay account), answers `409 ACQUIRER_ACCOUNT_IN_USE` `details: { gatewayCode, openPayments, pendingRefunds, openCharges }` while `CREATED`, `PENDING` or `AUTHORIZED` payments or `PENDING` refunds of the merchant were made with the stored account, or (`openCharges`) a charge made with it still has to be given back: a `payment.reverse_late_charge` job that is not finished (`DEAD` too: a sync of the payment starts it again) or an unresolved attempt with a live `payment.resolve_timeout` job. Closed payments that are only watched for a late charge (24 hours) do not block: their number is logged as a warning and kept in the activity entry (`metadata.closedPaymentsStillWatched`), and a charge that appears on the old account afterwards must be refunded there by hand. Nothing is saved; the first such entry is reported. A new secret for the same account, other settings and switching the entry off stay allowed.
 - **Writes**: one transaction - every new or changed entry is upserted (secrets sealed with AAD `merchantId|gatewayCode`, hints recomputed), entries left out of the list are deleted, `paymentsEnabled` is stored - with one activity entry `merchant.acquirers_updated` (resource `Merchant`, `changes: { before, after }` = `{ paymentsEnabled, acquirers }` with public values and `secretsStored` only, `metadata: { saved, removed, changedFields: { <gatewayCode>: [field names] } }`). A PUT that changes nothing writes nothing. Then (after the commit) `onCredentialsChanged` fires for every saved entry and every removed entry, which drops the merchant's cached clients (section 8.7): the next payment uses the new list at once. The response is the list as GET, message `Acquirers saved`.
 - **Routing** (section 12.2): a merchant's payments go only to its `ACTIVE` entries with `verifiedAt` set, ordered by the entry's `priority` where strategies use priority; smart routing rules (forced / blocked / preferred gateways, strategies) apply on top. Otherwise the gateway is rejected with `NO_MERCHANT_ACQUIRER`; with `paymentsEnabled: false` every gateway is. A merchant without a usable entry gets payments that fail with `NO_GATEWAY_AVAILABLE`.
 - **Allow Refund**: creating a refund (`/api/v1` and `/core`) on a payment whose merchant entry for `payment.gatewayCode` has `allowRefund: false` -> `409 REFUND_NOT_ALLOWED` `details: { gatewayCode, reason: 'ACQUIRER_REFUND_DISABLED' }`. A payment whose entry was removed since is not blocked.
@@ -3544,7 +3674,7 @@ RoutingRuleInput: `{ name (1-80), description?, enabled? (true), priority (integ
 | `GET /core/payments/:paymentId/refunds` | ALL | | - (not paginated, newest first) | -> Refund[] | `404` |
 | `POST /core/payments/:paymentId/capture` | ALL | yes | `{ amount? }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE` (also `details.reason: AUTHORIZATION_RELEASED`: the payment is now `CANCELLED`), `409 RESOURCE_LOCKED`, `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR` |
 | `POST /core/payments/:paymentId/cancel` | ALL | yes | `{ reason? }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED`, `502 GATEWAY_ERROR` |
-| `POST /core/payments/:paymentId/refunds` | ALL | yes | `{ amount?, reason?, metadata?, simulate? }` | `201` -> Refund | `404`, `409 REFUND_NOT_ALLOWED`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `503 GATEWAY_UNAVAILABLE` (the merchant has no usable credentials for the payment's gateway, section 8.4) |
+| `POST /core/payments/:paymentId/refunds` | ALL | yes | `{ amount?, reason?, merchantRefundId?, metadata?, simulate? }` | `201` -> Refund | `404`, `409 REFUND_NOT_ALLOWED`, `409 DUPLICATE_MERCHANT_REFUND_ID`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `503 GATEWAY_UNAVAILABLE` (the merchant has no usable credentials for the payment's gateway, section 8.4) |
 | `POST /core/payments/:paymentId/sync` | ALL | | - | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED` |
 | `POST /core/payments/:paymentId/status` | STAFF | | `{ status: FAILED\|CANCELLED, note (1-500), notifyMerchant? = true }` | -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 CONCURRENT_MODIFICATION`, `409 RESOURCE_LOCKED` (section 8.10) |
 | `GET /core/payments/:paymentId/chargeback` | ALL | | - | -> Chargeback \| `null` | `404` (payment) |
@@ -3640,14 +3770,14 @@ curl http://localhost:4000/api/v1/payments \
 
 | Method + path | Idem | Request | Success | Errors |
 |---|---|---|---|---|
-| `POST /api/v1/payments` | yes | CreatePaymentInput | `200` -> VePay intent response (below) | `422 AMOUNT_OUT_OF_RANGE`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 IDEMPOTENCY_KEY_REUSED`, `503 GATEWAY_NOT_CONFIGURED` |
+| `POST /api/v1/payments` | yes | CreatePaymentInput | `200` -> VePay intent response (below) | `403 MERCHANT_SUSPENDED`, `422 AMOUNT_OUT_OF_RANGE`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 IDEMPOTENCY_KEY_REUSED`, `503 GATEWAY_NOT_CONFIGURED` |
 | `GET /api/v1/payments` |  | filters `status` (csv), `method`, `orderId`, `from` / `to`; sort `createdAt`, `amount` | -> Payment[] | `403 STATUS_CHECK_NOT_ALLOWED` |
 | `GET /api/v1/payments/:paymentId` |  | - | -> VePay status check response (below) | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
 | `POST /api/v1/payments/:paymentId/capture` | yes | `{ amount? }` | `200` -> Payment | `404`, `409 INVALID_PAYMENT_STATE` (also `details.reason: AUTHORIZATION_RELEASED`: the payment is now `CANCELLED`), `409 RESOURCE_LOCKED`, `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR` |
 | `POST /api/v1/payments/:paymentId/cancel` | yes | `{ reason? }` | `200` -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED`, `502 GATEWAY_ERROR` |
-| `POST /api/v1/payments/:paymentId/refunds` | yes | `{ amount?, reason?, metadata?, simulate? }` | `200` -> VePay refund response (below) | `404`, `409 REFUND_NOT_ALLOWED` (status, `MERCHANT_REFUND_DISABLED`, `ACQUIRER_REFUND_DISABLED`), `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE` |
+| `POST /api/v1/payments/:paymentId/refunds` | yes | `{ amount?, reason?, merchantRefundId?, metadata?, simulate? }` | `200` -> VePay refund response (below) | `404`, `409 REFUND_NOT_ALLOWED` (status, `MERCHANT_REFUND_DISABLED`, `ACQUIRER_REFUND_DISABLED`), `409 DUPLICATE_MERCHANT_REFUND_ID`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `422 IDEMPOTENCY_KEY_REUSED` |
 | `GET /api/v1/payments/:paymentId/refunds` | | - (not paginated) | -> Refund[] | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
-| `GET /api/v1/refunds` | | filters `status` (csv), `paymentId`, `from` / `to` | -> Refund[] | `403 STATUS_CHECK_NOT_ALLOWED` |
+| `GET /api/v1/refunds` | | filters `status` (csv), `paymentId`, `merchantRefundId` (exact), `from` / `to` | -> Refund[] | `403 STATUS_CHECK_NOT_ALLOWED` |
 | `GET /api/v1/refunds/:refundId` | | - | -> Refund | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
 
 The five GETs above answer `403 STATUS_CHECK_NOT_ALLOWED` when the merchant's settings have `permissions.allowStatusCheck: false` (middleware `requireStatusCheckAllowed`, `src/middleware/statusCheck.js`). Creating, capturing, cancelling and refunding are not affected, and neither is the panel's `/core`.
@@ -3676,7 +3806,7 @@ CreatePaymentInput:
 | `description` | max 500 |
 | `metadata` | section 4.4 |
 | `routing` | optional overrides: `preferredGateway`, `excludeGateways` (codes of registered gateways, max 20). `strategy` is refused (`400`): routing is manual (section 12.2) |
-| `returnUrl` | optional `http(s)` URL, max 2048: where the hosted checkout page sends the customer afterwards (`?payflow_payment_id=...&status=...`) |
+| `returnUrl` | optional `http(s)` URL, max 2048: where the customer is sent afterwards (`?payflow_payment_id=...&payflow_order_id=...&status=...`; `payflow_order_id` when the payment has an `orderId`). These values are a **hint**: the customer can edit them. Confirm the payment with `GET /api/v1/payments/:paymentId` before you deliver anything |
 | `simulate` | optional `SimulateHint` (section 9.1), understood only by the test suite's fixture gateways; stored only when `config.simulator.allowHints` (default: under test). Real acquirers ignore it. |
 
 **Response bodies in VePay's shape** (`src/modules/payment/merchantResponse.js`). Create payment, get payment and create refund on `/api/v1` answer HTTP `200` with VePay's flat bodies, not the envelope of section 4.1. Their errors, and every other `/api/v1` endpoint (lists, capture, cancel, get refund), keep the envelope; so does all of `/core`.
@@ -3690,13 +3820,22 @@ CreatePaymentInput:
   "transaction_id": "pay_8fK2mQ0vXc1LrT5yB9nHaZ",
   "message": "Order created",
   "status_code": 200,
-  "ref_link": "http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1765878300.4f1c..."
+  "ref_link": "http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1765878300.4f1c...",
+  "payment_status": "PENDING",
+  "order_id": "order-1001",
+  "amount_minor": 500000,
+  "currency": "INR",
+  "expires_at": "2026-12-16T09:45:00.000Z"
 }
 ```
 
-A payment that failed at once is also HTTP `200`: `status: false`, `message` = the reason, no `ref_link`.
+The fields after `ref_link` are PayFlow's additions. `payment_status` uses the status names of the status check (below). `amount_minor` is in minor units, as sent. `expires_at` is present only with `ref_link`: when the link stops working (`null`: the acquirer's own link carries no expiry); a replayed answer can carry a link that has expired since. `error_code` is present only when the payment failed (section 7.1, `PaymentFailureCode`).
 
-`GET /api/v1/payments/:paymentId` (**`amount` is in major units, as in VePay**; `refund_items` amounts are minor units; customer data is masked):
+A payment that failed at once is also HTTP `200`: `status: false`, `message` = the reason, `payment_status: "FAIL"`, `error_code`, no `ref_link`.
+
+Send an `Idempotency-Key` derived from your order (e.g. `order-1001-try-1`) with every create: `orderId` alone does not stop a second payment.
+
+`GET /api/v1/payments/:paymentId` (**`amount` is in major units, as in VePay**; `amount_captured`, `amount_refunded` and the `refund_items` amounts are minor units; customer data is masked):
 
 ```json
 {
@@ -3738,9 +3877,15 @@ A payment that failed at once is also HTTP `200`: `status: false`, `message` = t
   "status": "PARTIAL_REFUNDED",
   "message": "The payment was successful.",
   "payment_method_type": "CARD",
-  "tabSelection": ""
+  "tabSelection": "",
+  "amount_captured": 500000,
+  "amount_refunded": 100000,
+  "failure_code": "",
+  "created_at": "2026-12-16T09:30:00.000Z"
 }
 ```
+
+The fields after `tabSelection` are PayFlow's additions. `amount_refunded` counts processed refunds only. `failure_code` is `""` without a failure. While the payment is `PENDING` and its link still works, the answer also has `ref_link` and `expires_at` (as in the create answer). `message`: for a failed payment the failure's own message, else the acquirer's text or the mapped status code's message; a cancelled payment without one says `Payment cancelled`.
 
 `status`: `CREATED`, `PENDING`, `AUTHORIZED`, `CAPTURED`, `REFUNDED` as stored; `FAILED` -> `FAIL`, `CANCELLED` -> `CANCEL`, `PARTIALLY_REFUNDED` -> `PARTIAL_REFUNDED`. `payment_details` by method: `CARD` (`card_details`), `UPI` (`upi.vpa`, masked), `NETBANKING` (`bank_code`), `WL` (`provider`). Webhooks and the `returnUrl` query keep PayFlow's own status names.
 
@@ -3777,7 +3922,14 @@ A payment that failed at once is also HTTP `200`: `status: false`, `message` = t
 }
 ```
 
-`status_code`: `REFUNDED`, `PARTIAL_REFUNDED`, `REFUND_PENDING`, `REFUND_FAILED` (`status: false`, HTTP `200`, so the answer is replayed for the same `Idempotency-Key`; VePay uses `502`). Fields PayFlow has no data for are constant: `mrt_refund_id` `""`, `cancel_points` `0`, `remaining_cancel_points`, `tax_amount`, `surcharge_amount` `null`, `tabSelection` `""`. VePay's `raw_response` is not returned.
+`status_code`: `REFUNDED`, `PARTIAL_REFUNDED`, `REFUND_PENDING`, `REFUND_FAILED` (`status: false`, HTTP `200`, so the answer is replayed for the same `Idempotency-Key`; VePay uses `502`). Fields PayFlow has no data for are constant: `cancel_points` `0`, `remaining_cancel_points`, `tax_amount`, `surcharge_amount` `null`, `tabSelection` `""`. VePay's `raw_response` is not returned.
+
+`merchantRefundId` is the merchant's own reference of the refund: at most 80 characters of `A-Z a-z 0-9 _ . : / -`, trimmed, unique per merchant. It is returned as `mrt_refund_id` (`""` when none was sent) and as `merchantRefundId` on the Refund resource and in refund webhooks. A second refund with it answers `409 DUPLICATE_MERCHANT_REFUND_ID` with the existing refund in `details.refundId`, also when that refund `FAILED`: a new attempt needs a new reference. Only a repeat of the same request with the same `Idempotency-Key` returns the refund itself.
+
+`remaining_amnt` and `status` of a refund, here and in `refund_items`, when several refunds overlap:
+
+- `remaining_amnt` = captured amount - refunds processed up to and including this one (in the order they finished; for a pending refund: all processed ones) - refunds pending now, whose amounts are reserved. In the answer to a refund request it is what can still be refunded at that moment.
+- `status` ignores pending refunds: `REFUNDED` on the refund that brought the processed total up to the captured amount, `PARTIAL_REFUNDED` on the ones processed before it. A processed refund can therefore be `PARTIAL_REFUNDED` with nothing remaining while another refund holds the rest.
 
 `POST /core/payments` answers `201` with the Payment for every outcome, including a failed payment (section 8.2). With Razorpay: `status: "PENDING"`, `gatewayCode: "razorpay"`, `gatewayRef: "order_..."`, `nextAction: { "type": "redirect", "url": "<PUBLIC_BASE_URL>/checkout/pay_...?token=...", "expiresAt": "..." }` - send the customer to `url`. With several acquirers a payment that fell back shows `attemptCount: 2` and the gateway that won.
 
@@ -3801,13 +3953,16 @@ A payment that failed at once is also HTTP `200`: `status: false`, `message` = t
 
 ### 13.18 Hosted checkout - `/checkout` (customer browser)
 
-HTML pages (EJS, `payflow-server/views/checkout`), not the JSON envelope; errors are HTML pages with the status below. Every request carries the payment's token (`?token=` or the form field `token`): `<expiresAtSec>.<hex HMAC-SHA256(CHECKOUT_TOKEN_SECRET, "<paymentId>.<expiresAtSec>")>`, valid `CHECKOUT_TOKEN_TTL_SEC` (900 s) from issue, or until the payment's `pendingExpiresAt` when the merchant's acquirer entry sets a session timeout (section 8.5, "Session timeout": the link and the `PENDING` payment expire together). The redirect to the result page carries a RESULT token instead (signed over `"<paymentId>.<expiresAtSec>.result"`, always `CHECKOUT_TOKEN_TTL_SEC`): it opens `GET /checkout/:paymentId/result` only, never the pay page, a completion or a cancellation, so no answer of these routes renews a payment link. Content-Security-Policy per response: `default-src 'none'`, scripts by nonce + `https://checkout.razorpay.com`, frames `https://api.razorpay.com https://checkout.razorpay.com`, connect / img limited to Razorpay hosts, `form-action 'self'` + the payment's `returnUrl` origin, `frame-ancestors 'none'`.
+HTML pages (EJS, `payflow-server/views/checkout`), not the JSON envelope; errors are HTML pages with the status below. Every request carries the payment's token (`?token=` or the form field `token`): `<expiresAtSec>.<hex HMAC-SHA256(CHECKOUT_TOKEN_SECRET, "<paymentId>.<expiresAtSec>")>`, valid `CHECKOUT_TOKEN_TTL_SEC` (900 s) from issue, or until the payment's `pendingExpiresAt` when the merchant's acquirer entry sets a session timeout (section 8.5, "Session timeout": the link and the `PENDING` payment expire together). The redirect to the result page carries a RESULT token instead (signed over `"<paymentId>.<expiresAtSec>.result"`, always `CHECKOUT_TOKEN_TTL_SEC`): it opens `GET /checkout/:paymentId/result` only, never the pay page, a completion or a cancellation, so no answer of these routes renews a payment link. A RETURN token (signed over `"<paymentId>.<expiresAtSec>.return"`, valid 3 days) goes to an acquirer with its own page and opens `/checkout/:paymentId/return` only. Content-Security-Policy per response: `default-src 'none'`, scripts by nonce, `form-action 'self'` + the payment's `returnUrl` origin, `frame-ancestors 'none'`; the pay page adds the hosts the acquirer's client declares (Razorpay: `https://checkout.razorpay.com`, `https://api.razorpay.com` and its CDN / telemetry hosts), the other pages allow no foreign host.
+
+What is specific to an acquirer comes from its client (`checkoutView`, `hostedCheckoutPage`, `verifyCheckoutCompletion`: docs/ACQUIRERS.md section 7); the table describes Razorpay, the only one today. The redirect to the merchant's `returnUrl` (`payflow_payment_id`, `payflow_order_id`, `status`) is a hint for the customer's screen, not a confirmation (section 13.15). Every error under `/checkout` is a page, also `429`, an unreadable body, an unknown path and `500` (no internal detail). The page of an expired but authentic link has a link back to the merchant; an invalid token shows nothing about the payment.
 
 | Method + path | Does | Answers |
 |---|---|---|
-| `GET /checkout/:paymentId?token=` | `PENDING` Razorpay payment: loads Razorpay Checkout (the MERCHANT's public key id, order id, amount, merchant name, `retry: { enabled: false }`), restricted to the methods allowed for the payment (`config.display`; nothing allowed -> unrestricted + `CHECKOUT_METHODS_UNRESTRICTED`, section 8.8); any other status: the result page | `200`; `404` unknown / malformed id; `401 CHECKOUT_TOKEN_INVALID` (missing, wrong, other payment's, expired); `503 GATEWAY_NOT_CONFIGURED` (the merchant has no usable Razorpay credentials; no other keys are used) |
-| `POST /checkout/:paymentId/complete` | success fields `razorpay_payment_id`, `razorpay_order_id`, `razorpay_signature`: checks the signature (constant time, the merchant's key secret), the order, then reads the payment back from Razorpay with the merchant's keys (`GET /payments/:id?expand[]=card`: order, amount, currency, status `authorized` / `captured` must match), applies `payment.authorized` (or `captured`) with the paid method (section 8.8) through `paymentService.applyGatewayEvent`, then captures for `captureMode: auto`. `status=failed`: asks Razorpay (`syncPayment`), which fails the payment. Idempotent (a replay or an earlier status poll changes nothing) | `303` to `returnUrl?payflow_payment_id=...&status=...` or to `/checkout/:id/result?token=`; `400 CHECKOUT_SIGNATURE_INVALID` / `CHECKOUT_MISMATCH` (nothing changes); `401`; `404`; `202` when Razorpay cannot be read back or the payment is busy (lock held by a poll / capture: the poll job finishes it); `409` for a payment that is not paid on this page (not a pending Razorpay payment); `503 GATEWAY_NOT_CONFIGURED` when the merchant's credentials are unusable (the payment stays `PENDING`). An authentic token that has EXPIRED is accepted on the success path only, once the Razorpay signature checks out (the signature and the read-back prove the payment); `status=failed` with an expired token -> `401` |
+| `GET /checkout/:paymentId?token=` | `PENDING` Razorpay payment: loads Razorpay Checkout (the MERCHANT's public key id, order id, amount, merchant name, `retry: { enabled: false }`), restricted to the methods allowed for the payment (`config.display`; nothing allowed -> unrestricted + `CHECKOUT_METHODS_UNRESTRICTED`, section 8.8); any other status: the result page | `200`; `404` unknown / malformed id; `401 CHECKOUT_TOKEN_INVALID` (missing, wrong, other payment's, expired); `403 FORBIDDEN` for a `PENDING` payment of a merchant that is not `ACTIVE` (the page asks a customer who has already paid not to pay again; completing, returning and cancelling still work); `503 GATEWAY_NOT_CONFIGURED` (the merchant has no usable Razorpay credentials; no other keys are used) |
+| `POST /checkout/:paymentId/complete` | success fields `razorpay_payment_id`, `razorpay_order_id`, `razorpay_signature`: checks the signature (constant time, the merchant's key secret), the order, then reads the payment back from Razorpay with the merchant's keys (`GET /payments/:id?expand[]=card`: order, amount, currency, status `authorized` / `captured` must match), applies `payment.authorized` (or `captured`) with the paid method (section 8.8) through `paymentService.applyGatewayEvent`, then captures for `captureMode: auto`. `status=failed`: asks Razorpay (`syncPayment`), which fails the payment. Idempotent (a replay or an earlier status poll changes nothing) | `303` to `returnUrl?payflow_payment_id=...&payflow_order_id=...&status=...` or to `/checkout/:id/result?token=`; `400 CHECKOUT_SIGNATURE_INVALID` / `CHECKOUT_MISMATCH` (nothing changes); `401`; `404`; `202` when Razorpay cannot be read back or the payment is busy (lock held by a poll / capture: the poll job finishes it); `409` for a payment that is not paid on this page (not a pending Razorpay payment); `503 GATEWAY_NOT_CONFIGURED` when the merchant's credentials are unusable (the payment stays `PENDING`). An authentic token that has EXPIRED is accepted on the success path only, once the Razorpay signature checks out (the signature and the read-back prove the payment); `status=failed` with an expired token -> `401` |
 | `POST /checkout/:paymentId/cancel` | asks Razorpay first (a payment that went through is completed); otherwise `cancelPayment` -> `CANCELLED` | `303` as above; `202` when Razorpay cannot be asked or the payment is busy; `401`; `404` |
+| `GET`, `POST /checkout/:paymentId/return?token=` | where an acquirer with its own page sends the customer back (`AuthorizeRequest.returnUrl`). Reads the RETURN token of the URL and nothing else of the request; asks the acquirer (`syncPayment`), captures for `captureMode: auto`. Repeating it changes nothing | `303` as above once the payment is final or authorized; `202` "being confirmed" page while the acquirer has no final answer, cannot be asked or the payment is busy (the poll finishes it); `401`; `404` |
 | `GET /checkout/:paymentId/result?token=` | the status page (a result token or the payment link) | `200`; `401`; `404` |
 
 ---
@@ -3932,7 +4087,7 @@ A failed payment: `"status": "FAILED"`, `"failure": { "code": "CARD_DECLINED", "
 
 **WebhookEndpoint**: `{ "id": "whe_...", "merchantId", "url": "https://merchant.example/webhooks/payflow", "description": null, "events": ["payment.captured","refund.processed"], "status": "ENABLED", "lastDeliveryAt": null, "lastSuccessAt": null, "lastFailureAt": null, "consecutiveFailures": 0, "createdBy": "usr_...", "createdAt", "updatedAt" }`.
 
-**WebhookDelivery**: `{ "id": "whd_...", "merchantId", "endpointId", "url", "eventId": "evt_...", "eventType": "payment.captured", "payload": { "id": "evt_...", "type": "payment.captured", "apiVersion": "2026-01", "createdAt": "...", "merchantId": "mer_...", "data": { "payment": { } } }, "paymentId": "pay_...", "refundId": null, "status": "RETRYING", "attemptCount": 2, "maxAttempts": 6, "nextAttemptAt": "...", "lastAttemptAt": "...", "deliveredAt": null, "lastStatusCode": 500, "lastError": "HTTP 500", "attempts": [ { "attempt": 1, "startedAt": "...", "durationMs": 87, "statusCode": 500, "success": false, "error": "HTTP 500", "responseBody": "..." } ], "isReplay": false, "replayOf": null, "jobId": "job_...", "createdAt", "updatedAt" }`.
+**WebhookDelivery**: `{ "id": "whd_...", "merchantId", "endpointId", "url", "eventId": "evt_...", "eventType": "payment.captured", "payload": { "id": "evt_...", "type": "payment.captured", "apiVersion": "2026-01", "createdAt": "...", "merchantId": "mer_...", "data": { "payment": { } } }, "paymentId": "pay_...", "refundId": null, "status": "RETRYING", "attemptCount": 2, "maxAttempts": 14, "nextAttemptAt": "...", "lastAttemptAt": "...", "deliveredAt": null, "lastStatusCode": 500, "lastError": "HTTP 500", "attempts": [ { "attempt": 1, "startedAt": "...", "durationMs": 87, "statusCode": 500, "success": false, "error": "HTTP 500", "responseBody": "..." } ], "isReplay": false, "replayOf": null, "jobId": "job_...", "createdAt", "updatedAt" }`.
 
 **InboundGatewayEvent**: `{ "id": "ige_...", "gatewayCode", "eventId", "type": "payment.captured", "gatewayRef", "gatewayRefundRef": null, "paymentId", "refundId": null, "merchantId", "status": "PROCESSED", "error": null, "payload": { }, "receivedCount": 1, "receivedAt", "processedAt", "createdAt", "updatedAt" }`.
 
@@ -4089,7 +4244,7 @@ Foundation test suites that exist and pass (use them as examples): `src/core/Api
 ## 17. Panel notes (frontend engineers)
 
 - The panel talks to `http://localhost:4000` and uses only `/core/*` (section 13.1-13.14). It never calls `/api/v1` or `/webhooks`.
-- Send `Authorization: Bearer <accessToken>` on every call. On `401` with `error.code` `TOKEN_EXPIRED` or `INVALID_TOKEN`: call `POST /core/auth/refresh` once with the refresh token, retry the request, and sign the user out if the refresh fails. `403 USER_DISABLED` / `MERCHANT_SUSPENDED`: sign out and show the message.
+- Send `Authorization: Bearer <accessToken>` on every call. On `401` with `error.code` `TOKEN_EXPIRED` or `INVALID_TOKEN`: call `POST /core/auth/refresh` once with the refresh token, retry the request, and sign the user out if the refresh fails. `403 USER_DISABLED`: sign out and show the message. `403 MERCHANT_SUSPENDED`: the same for a merchant user; for staff it is about the selected merchant (creating a payment), so only show the message.
 - An admin picks a merchant in a selector (from `GET /core/merchants`); the panel then sends `X-Merchant-Id: <id>` on every request. No selection = all merchants (lists show a merchant column; actions that need a merchant answer `400 MERCHANT_REQUIRED` - ask the admin to pick one). Other roles never send the header.
 - Build the menu and route guards from `permissions` (`parentLabel`, `childLabel`, `canView`, `canWrite`; section 10). Hide write actions when `canWrite` is false; the API refuses them anyway.
 - Read `status` first, then `data`; show `message` in toasts; show `error.details.issues[]` next to form fields (`path` is the field name, dotted for nested fields); quote `X-Request-Id` in error dialogs.

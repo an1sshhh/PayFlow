@@ -15,7 +15,7 @@ const {
 	GatewayOutcome,
 	GatewayTxnStatus,
 } = require('../../types/gatewayOutcome.js');
-const { JobNames } = require('../../types/jobNames.js');
+const { JobNames, JobStatus } = require('../../types/jobNames.js');
 const { CaptureMode } = require('../../types/paymentMethods.js');
 const { PaymentStatus } = require('../../types/paymentStatus.js');
 const { StepStatus } = require('../../types/stepStatus.js');
@@ -87,7 +87,7 @@ function eventFromStatusResult(payment, result) {
 		gatewayRefundRef: null,
 		paymentId: payment._id,
 		refundId: null,
-		amount: Number.isSafeInteger(result.amount) ? result.amount : payment.amount,
+		amount: Number.isSafeInteger(result.amount) ? result.amount : null,
 		fee: result.fee ?? null,
 		error: result.error ?? null,
 		acquirerCode: result.acquirerCode ?? null,
@@ -128,11 +128,12 @@ function enqueueAutoCapture(paymentId, session) {
  * not stay. The job voids it at the gateway (Razorpay: a full refund of what was captured; an
  * authorization is never captured and is released by Razorpay). Never resurrects the payment.
  * One job per payment and event type: a capture reported after the authorization was handled
- * still gets its own reversal.
+ * still gets its own reversal. A reversal that gave up (DEAD) is started again.
+ * @returns {Promise<string|null>} JobStatus of the reversal: COMPLETED = already reversed
  */
-function enqueueLateChargeReversal(payment, event) {
+async function enqueueLateChargeReversal(payment, event) {
 	const suffix = event.type === GatewayCallbackTypes.PAYMENT_CAPTURED ? '' : `:${event.type}`;
-	return queue.enqueue(
+	const { jobId, deduplicated } = await queue.enqueue(
 		JobNames.PAYMENT_REVERSE_LATE_CHARGE,
 		{ paymentId: payment._id, gatewayCode: payment.gatewayCode, gatewayRef: event.gatewayRef ?? payment.gatewayRef },
 		{
@@ -140,6 +141,10 @@ function enqueueLateChargeReversal(payment, event) {
 			maxAttempts: LATE_CHARGE_MAX_ATTEMPTS,
 		}
 	);
+	if (!deduplicated) return JobStatus.QUEUED;
+	const job = await queue.getJob(jobId);
+	if (job?.status !== JobStatus.DEAD) return job?.status ?? null;
+	return (await queue.retry(jobId)).status;
 }
 
 /** Marks the attempt the gateway kept pending with what finally happened to it. */
@@ -263,13 +268,21 @@ async function applyPaymentEvent(paymentId, reported, ctx, options = {}) {
 		[PaymentStatus.PENDING, PaymentStatus.AUTHORIZED].includes(payment.status)
 	) {
 		const amountAuthorized = payment.status === PaymentStatus.AUTHORIZED ? payment.amountAuthorized : payment.amount;
-		const reported = Number.isSafeInteger(event.amount) && event.amount > 0 ? event.amount : amountAuthorized;
-		const amountCaptured = Math.min(reported, amountAuthorized);
-		if (reported > amountAuthorized) {
+		const reportedAmount = Number.isSafeInteger(event.amount) && event.amount > 0 ? event.amount : null;
+		const amountCaptured = Math.min(reportedAmount ?? amountAuthorized, amountAuthorized);
+		// A partial capture is booked as such. More than authorized, or no amount at all: the
+		// authorized amount is booked, and the log and the timeline say so.
+		const differs = reportedAmount !== amountAuthorized;
+		if (differs) {
 			extraLogger(
 				ctx?.requestId,
 				payment,
-				{ message: 'gateway reported a capture above the authorized amount', reported, amountAuthorized },
+				{
+					message: 'the captured amount the gateway reported is not the authorized amount',
+					reportedAmount,
+					amountAuthorized,
+					amountCaptured,
+				},
 				StepStatus.GATEWAY_CALLBACK_RECEIVED,
 				'warn'
 			);
@@ -282,8 +295,15 @@ async function applyPaymentEvent(paymentId, reported, ctx, options = {}) {
 			event: {
 				type: StepStatus.PAYMENT_CAPTURED,
 				gatewayCode: payment.gatewayCode,
-				message: `Payment captured on ${payment.gatewayCode}`,
-				data: { amount: amountCaptured, gatewayFee: fees.gatewayFee, platformFee: fees.platformFee },
+				message:
+					`Payment captured on ${payment.gatewayCode}` +
+					(differs ? ' (the reported amount is not the authorized amount)' : ''),
+				data: {
+					amount: amountCaptured,
+					gatewayFee: fees.gatewayFee,
+					platformFee: fees.platformFee,
+					...(differs ? { reportedAmount, amountAuthorized } : {}),
+				},
 			},
 			capture: fees,
 			within: (session) => resolvePendingAttempt(payment._id, AttemptResolution.SUCCESS, session),
@@ -313,19 +333,20 @@ async function applyPaymentEvent(paymentId, reported, ctx, options = {}) {
 			payment.gatewayRef &&
 			(!event.gatewayRef || event.gatewayRef === payment.gatewayRef);
 		if (lateCharge) {
-			await enqueueLateChargeReversal(payment, event);
+			const reversal = await enqueueLateChargeReversal(payment, event);
 			extraLogger(
 				ctx?.requestId,
 				payment,
 				{
-					message: `${event.type} reported for a payment that is already final; reversal queued`,
+					message: `${event.type} reported for a payment that is already final; reversal ${reversal}`,
 					eventId: event.eventId,
 				},
 				StepStatus.GATEWAY_CALLBACK_RECEIVED,
 				'warn'
 			);
+			return { ...notApplied(EventReason.ALREADY_FINAL, ids), reversal };
 		}
-		if (!lateCharge && describesPaidAttempt(payment, reported)) {
+		if (describesPaidAttempt(payment, reported)) {
 			await checkoutMethods.recordPaidMethod(payment, await preparePaidMethod(payment, reported, ctx), ctx);
 		}
 		return notApplied(EventReason.ALREADY_FINAL, ids);

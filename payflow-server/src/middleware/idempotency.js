@@ -18,7 +18,11 @@ const IDEMPOTENCY_REPLAYED_HEADER = 'Idempotent-Replayed';
 const KEY_PATTERN = /^[\x21-\x7E]{1,255}$/;
 
 // Outcomes that say "try again", not "this is the answer": never stored, so a retry re-executes.
-const TRANSIENT_CONFLICT_CODES = [ErrorCodes.RESOURCE_LOCKED, ErrorCodes.CONCURRENT_MODIFICATION];
+const TRANSIENT_CONFLICT_CODES = [
+	ErrorCodes.RESOURCE_LOCKED,
+	ErrorCodes.CONCURRENT_MODIFICATION,
+	ErrorCodes.IDEMPOTENCY_IN_PROGRESS,
+];
 
 /** What makes two requests "the same": method + concrete path + canonical JSON body. */
 function computeRequestHash(req) {
@@ -29,6 +33,8 @@ function computeRequestHash(req) {
 function isTransientResponse(statusCode, body) {
 	if (statusCode >= HttpStatus.INTERNAL_SERVER_ERROR) return true;
 	if (statusCode === HttpStatus.TOO_MANY_REQUESTS) return true;
+	// Ends when the merchant is activated again; nothing was created.
+	if (statusCode === HttpStatus.FORBIDDEN && body?.error?.code === ErrorCodes.MERCHANT_SUSPENDED) return true;
 	return statusCode === HttpStatus.CONFLICT && TRANSIENT_CONFLICT_CODES.includes(body?.error?.code);
 }
 
@@ -54,9 +60,12 @@ function isTransientResponse(statusCode, body) {
  * Race safety comes from the unique index (scope, key): of N simultaneous first requests exactly
  * one insert succeeds; the others take the duplicate path above. If the process dies mid-request
  * the IN_PROGRESS lock expires after config.idempotency.lockMs and the next retry takes the key
- * over. Responses with status >= 500, 429 and 409 RESOURCE_LOCKED / CONCURRENT_MODIFICATION are
- * not stored (the record is removed) so the client can retry with the same key. Records expire
- * after config.idempotency.ttlMs (24 h).
+ * over. Responses with status >= 500, 429, 403 MERCHANT_SUSPENDED and 409 RESOURCE_LOCKED / CONCURRENT_MODIFICATION /
+ * IDEMPOTENCY_IN_PROGRESS are not stored (the record is removed) so the client can retry with the
+ * same key. A client that disconnects changes nothing: the controller goes on, and its response is
+ * stored (or the record removed) when it finishes. Records expire after config.idempotency.ttlMs
+ * (24 h). A retry that runs the controller again must not repeat its effect: createPayment and
+ * createRefund look their document up by the key.
  *
  * The accepted key is exposed as `req.idempotencyKey` (buildContext copies it to ctx).
  *
@@ -238,15 +247,6 @@ function attachResponseRecorder(req, res, recordId, lockToken) {
 			});
 		return res;
 	};
-
-	// The response ended without res.json (client went away): free the key for a retry.
-	res.on('close', () => {
-		if (settled) return;
-		settled = true;
-		IdempotencyKey.deleteOne({ _id: recordId, lockToken, state: IdempotencyState.IN_PROGRESS })
-			.exec()
-			.catch(() => undefined);
-	});
 }
 
 module.exports = { idempotency, computeRequestHash, IDEMPOTENCY_HEADER, IDEMPOTENCY_REPLAYED_HEADER };

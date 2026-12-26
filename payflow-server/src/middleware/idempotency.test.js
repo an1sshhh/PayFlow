@@ -18,11 +18,14 @@ describe('idempotency middleware', () => {
 	useTestDb();
 
 	let executions;
+	let closed;
+	let conflictCode;
 	let app;
 
 	beforeEach(async () => {
 		await clearTestDb();
 		executions = 0;
+		closed = 0;
 
 		app = express();
 		app.use(express.json());
@@ -39,6 +42,7 @@ describe('idempotency middleware', () => {
 		app.post('/payments', idempotency(), async (req, res) => {
 			executions++;
 			const number = executions;
+			res.on('close', () => closed++);
 			await sleep(Number(req.query.delayMs || 0));
 			return ApiResponse.created(res, {
 				_id: `pay_${number}`,
@@ -65,7 +69,7 @@ describe('idempotency middleware', () => {
 		});
 		app.post('/locked', idempotency(), (req, res, next) => {
 			executions++;
-			if (executions === 1) return next(ApiError.conflict('Payment is busy', ErrorCodes.RESOURCE_LOCKED));
+			if (executions === 1) return next(ApiError.conflict('Payment is busy', conflictCode));
 			return ApiResponse.success(res, { attempt: executions });
 		});
 		app.use(apiErrorHandler);
@@ -163,6 +167,35 @@ describe('idempotency middleware', () => {
 		expect(executions).toBe(1);
 	});
 
+	it('keeps the key when the client disconnects: 409 while the handler runs, then the replay', async () => {
+		const server = app.listen(0);
+		const client = new AbortController();
+		const aborted = fetch(`http://127.0.0.1:${server.address().port}/payments?delayMs=500`, {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json', 'x-test-merchant': 'mer_a', [IDEMPOTENCY_HEADER]: 'key-gone' },
+			body: JSON.stringify({ amount: 500 }),
+			signal: client.signal,
+		}).catch((error) => error.name);
+		for (let i = 0; i < 200 && executions === 0; i++) await sleep(5);
+		client.abort();
+		expect(await aborted).toBe('AbortError');
+		server.close();
+		for (let i = 0; i < 200 && closed === 0; i++) await sleep(5);
+		expect(closed).toBe(1);
+
+		const during = await post('/payments?delayMs=500', 'key-gone');
+		expect(during.status).toBe(409);
+		expect(during.body.error.code).toBe('IDEMPOTENCY_IN_PROGRESS');
+
+		const completed = { key: 'key-gone', state: IdempotencyState.COMPLETED };
+		for (let i = 0; i < 400 && (await IdempotencyKey.countDocuments(completed)) === 0; i++) await sleep(5);
+		const replay = await post('/payments?delayMs=500', 'key-gone');
+		expect(replay.status).toBe(201);
+		expect(replay.headers['idempotent-replayed']).toBe('true');
+		expect(replay.body.data.id).toBe('pay_1');
+		expect(executions).toBe(1);
+	});
+
 	it('executes exactly once when many identical requests arrive at the same time', async () => {
 		const responses = await Promise.all(Array.from({ length: 12 }, () => post('/payments?delayMs=50', 'key-5')));
 
@@ -198,7 +231,8 @@ describe('idempotency middleware', () => {
 		expect(executions).toBe(2);
 	});
 
-	it('does not store a 409 RESOURCE_LOCKED', async () => {
+	it.each([ErrorCodes.RESOURCE_LOCKED, ErrorCodes.IDEMPOTENCY_IN_PROGRESS])('does not store a 409 %s', async (code) => {
+		conflictCode = code;
 		const first = await post('/locked', 'key-8');
 		expect(first.status).toBe(409);
 		const second = await post('/locked', 'key-8');

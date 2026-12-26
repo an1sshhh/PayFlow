@@ -52,6 +52,8 @@ const StepStatus = Object.freeze({
 	// after the last poll, and a gateway outcome that contradicts a final refund.
 	REFUND_UNRESOLVED: 'REFUND_UNRESOLVED',
 	REFUND_GATEWAY_CONFLICT: 'REFUND_GATEWAY_CONFLICT',
+	// The transaction sync found a processed refund PayFlow did not make (the acquirer's dashboard).
+	EXTERNAL_REFUND_DETECTED: 'EXTERNAL_REFUND_DETECTED',
 	STATUS_SYNCED: 'STATUS_SYNCED',
 	GATEWAY_CALLBACK_RECEIVED: 'GATEWAY_CALLBACK_RECEIVED',
 	TIMEOUT_RESOLVED: 'TIMEOUT_RESOLVED',
@@ -136,6 +138,7 @@ const PaymentEventTypes = Object.freeze([
 	StepStatus.REFUND_CREATED,
 	StepStatus.REFUND_PROCESSED,
 	StepStatus.REFUND_FAILED,
+	StepStatus.EXTERNAL_REFUND_DETECTED,
 	StepStatus.STATUS_SYNCED,
 	StepStatus.GATEWAY_CALLBACK_RECEIVED,
 	StepStatus.TIMEOUT_RESOLVED,

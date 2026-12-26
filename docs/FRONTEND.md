@@ -413,7 +413,7 @@ Errors are `ApiError` (exported from `api.service.ts`): `message` (safe to show)
 
 ### AuthInterceptor (already registered)
 
-Adds `Authorization: Bearer`, adds `X-Merchant-Id` for an admin with a selected merchant, refreshes the session once on `401 TOKEN_EXPIRED / INVALID_TOKEN` and retries, signs out on refresh failure and on `403 USER_DISABLED / MERCHANT_SUSPENDED`, and shows every other failure in the snackbar (unless `skipErrorToast`).
+Adds `Authorization: Bearer`, adds `X-Merchant-Id` for an admin with a selected merchant, refreshes the session once on `401 TOKEN_EXPIRED / INVALID_TOKEN` and retries, signs out on refresh failure, on `403 USER_DISABLED` and, for a merchant user, on `403 MERCHANT_SUSPENDED` (for staff that is about the selected merchant: the message is shown and the session stays), and shows every other failure in the snackbar (unless `skipErrorToast`).
 
 ### AuthService (`auth.service.ts`)
 

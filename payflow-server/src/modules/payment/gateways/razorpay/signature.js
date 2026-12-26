@@ -16,7 +16,9 @@ function checkoutSignature(orderId, paymentId, keySecret) {
 
 /** @returns {boolean} */
 function verifyCheckoutSignature({ orderId, paymentId, signature }, keySecret) {
-	if (!keySecret || !orderId || !paymentId || typeof signature !== 'string' || signature === '') return false;
+	// The fields come from the browser: a form can send an object where a string belongs.
+	const given = [orderId, paymentId, signature].every((value) => typeof value === 'string' && value !== '');
+	if (!keySecret || !given) return false;
 	return timingSafeEqualStr(checkoutSignature(orderId, paymentId, keySecret), signature.trim().toLowerCase());
 }
 

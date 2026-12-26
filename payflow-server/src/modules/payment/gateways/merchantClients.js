@@ -1,4 +1,4 @@
-const { accountFingerprint } = require('./accountFingerprint.js');
+const { accountFingerprint, accountFingerprintOf } = require('./accountFingerprint.js');
 const { GatewayFactory } = require('./GatewayFactory.js');
 const credentialDBO = require('../../../database/dbo/merchantGatewayCredentialDBO.js');
 const { credentialAad, open } = require('../../../shared/utils/secretBox.js');
@@ -89,10 +89,7 @@ async function build(gatewayCode, merchantId, shared) {
 	const publicValues = { ...(record.publicValues ?? {}) };
 	const account = Object.freeze({
 		credentialId: record._id,
-		fingerprint: accountFingerprint(
-			code,
-			code === 'razorpay' ? { keyId: publicValues.mid ?? publicValues.keyId } : publicValues
-		),
+		fingerprint: accountFingerprintOf(shared, publicValues),
 	});
 	const client = shared.withCredentials({ ...publicValues, ...secrets }, { merchantId, ...account });
 	secrets = null;
