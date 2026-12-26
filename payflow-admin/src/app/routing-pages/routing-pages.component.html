@@ -1,110 +1,111 @@
-<div class="page-container">
-  <pf-page-header title="Routing pages" subtitle="Menu and page registry of the admin and merchant panels">
-    @if (canEdit()) {
-      <pf-button page-actions label="Add routing page" icon="plus" (clicked)="addNew()"></pf-button>
-    }
-  </pf-page-header>
-
-  @if (apiPending()) {
-    <pf-api-pending-banner />
-  }
-
-  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
-    <pf-select
-      formControlName="panel"
-      label="Panel"
-      placeholder="All panels"
-      [options]="panelOptions"
-    ></pf-select>
-    <pf-search-bar
-      class="filter-grow"
-      formControlName="label"
-      label="Label"
-      placeholder="Search by label"
-      (search)="search()"
-    ></pf-search-bar>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="reset()"></pf-button>
+<div class="routing-pages-container">
+  <div class="filter-group">
+    <div class="input-group">
+      <vms-select label="Panel" placeholder="Select panel" [(ngModel)]="filters.panel"
+        [options]="panelFilterOptions" (ngModelChange)="search()">
+      </vms-select>
+      <vms-input type="text" label="Label" placeholder="Search by label" [(ngModel)]="filters.label"
+      (ngModelChange)="search()"></vms-input>
     </div>
-  </form>
+    <div class="button-group">
+      <vms-button size="medium" label="Reset" type="secondary" (onClick)="reset()"
+      (keydown.enter)="reset()" aria-label="Reset"></vms-button>
+      @if (editAccess) {
+        <vms-button size="medium" label="Add Routing Page" type="primary" (click)="addNew()"
+        (keydown.enter)="addNew()" aria-label="Add routing page"></vms-button>
+      }
+    </div>
+  </div>
 
-  <pf-table
-    caption="Routing pages"
-    [columns]="columns"
-    [data]="rows()"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="rows().length ? pagination() : null"
-    emptyMessage="No routing pages found"
-    [emptyDescription]="filtersActive() ? 'Try another label or clear the filters.' : canEdit() ? 'Use Add routing page to create the first one.' : 'Routing pages appear here once added.'"
-    emptyIcon="inbox"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-  ></pf-table>
-</div>
+  <vms-table [data]="items" [columns]="[
+        { key: 'panelLabel', label: 'PANEL' },
+        { key: 'label', label: 'LABEL' },
+        { key: 'route', label: 'ROUTE' },
+        { key: 'parentLabel', label: 'PARENT' },
+        { key: 'accessText', label: 'PERMISSIONS' },
+        { key: 'status', label: 'STATUS', type: 'badge' }
+      ]" [loading]="isLoading" [options]="tableActions" (actionClicked)="onActionClicked($event)">
+  </vms-table>
 
-<pf-modal
-  [(open)]="modalOpen"
-  [title]="modalTitle()"
-  size="large"
-  [busy]="saving()"
-  (closed)="onModalClosed()"
->
-  @if (recordLoading()) {
-    <pf-spinner size="md" label="Loading routing page" [block]="true"></pf-spinner>
-  } @else {
-    <form id="routing-page-form" class="form-grid" [formGroup]="form" (ngSubmit)="save()">
-      <pf-select
-        formControlName="panel"
-        label="Panel"
-        placeholder="Select panel"
-        [options]="panelOptions"
-      ></pf-select>
-      <pf-select
-        formControlName="parentId"
-        label="Parent page"
-        [placeholder]="noParentLabel"
-        [options]="parentOptions()"
-      ></pf-select>
-      <pf-input formControlName="label" label="Label" placeholder="e.g. Transactions"></pf-input>
-      <pf-input formControlName="route" label="Route" placeholder="e.g. /transactions" [monospace]="true"></pf-input>
-      <pf-input
-        formControlName="pageId"
-        label="Page ID"
-        placeholder="Generated from route or label if blank"
-        [monospace]="true"
-      ></pf-input>
-      <pf-input formControlName="order" type="number" label="Order" placeholder="0" [step]="1"></pf-input>
-      <pf-multi-select
-        formControlName="access"
-        label="Permissions"
-        placeholder="Select permissions"
-        [options]="permissionOptions()"
-      ></pf-multi-select>
-      <pf-input formControlName="icon" label="Icon (parent groups)" placeholder="Optional"></pf-input>
-      <pf-input formControlName="svg" label="SVG (leaf icon)" placeholder="Optional"></pf-input>
-      <pf-select formControlName="status" label="Status" placeholder="Select status" [options]="statusOptions"></pf-select>
-
-      <p class="form-grid-full text-muted routing-hint">
-        Leave <strong>Parent page</strong> blank for a top-level group/menu. Permissions (View, Edit,
-        Approve …) are used by the role management permission picker; the Merchant access picker uses
-        only Label &amp; Route. <strong>Page ID</strong> is the access key granted to users — for an
-        existing app page it must exactly match that page's menu id (e.g. <code>email_template</code>),
-        not a slug. Leave blank only for brand-new pages.
-      </p>
-    </form>
+  @if (!isLoading && items.length > 0) {
+    <div class="pagination-container">
+      <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize"
+        [total_records]="paginator.total" (onPageClick)="onPageChange($event)">
+      </vms-pagination>
+    </div>
   }
 
-  <div pfModalFooter>
-    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="closeModal()"></pf-button>
-    @if (canEdit()) {
-      <pf-button
-        label="Save"
-        type="submit"
-        form="routing-page-form"
-        [loading]="saving()"
-        [disabled]="recordLoading()"
-      ></pf-button>
-    }
-  </div>
-</pf-modal>
+  <!-- Add / Edit Modal -->
+  <vms-modal [visible]="isEditModalOpen" [title]="selectedId ? 'Edit Routing Page' : 'Add Routing Page'"
+    size="large" (close)="onEditModalClose()">
+
+    <div class="form-grid">
+      <vms-select label="Panel" placeholder="Select panel" [(ngModel)]="page.panel" [options]="panelOptions"
+        [required]="true" (ngModelChange)="refreshParentOptions()">
+      </vms-select>
+
+      <vms-select label="Parent Page" placeholder="Select parent" [(ngModel)]="page.parentId"
+        [options]="parentOptions" [showSearch]="true">
+      </vms-select>
+
+      <vms-input type="text" label="Label" placeholder="e.g. Transactions" [(ngModel)]="page.label"
+      [required]="true"></vms-input>
+
+      <vms-input type="text" label="Route" placeholder="e.g. /transactions" [(ngModel)]="page.route"></vms-input>
+
+      <vms-input type="text" label="Page ID" placeholder="auto from route/label if blank"
+      [(ngModel)]="page.pageId"></vms-input>
+
+      <vms-input type="number" label="Order" placeholder="0" [(ngModel)]="page.order"></vms-input>
+
+      <vms-select label="Permissions" placeholder="Select permissions"
+        [(ngModel)]="selectedPermissions"
+        [options]="permissionOptions"
+        [multiple]="true"
+        [enableCheckAll]="true"
+        [showSearch]="false"
+        [maxVisibleChips]="4">
+      </vms-select>
+
+      <vms-input type="text" label="Icon (parent groups)" placeholder="optional" [(ngModel)]="page.icon"></vms-input>
+
+      <vms-input type="text" label="SVG (leaf icon)" placeholder="optional" [(ngModel)]="page.svg"></vms-input>
+
+      <vms-select label="Status" placeholder="Select status" [(ngModel)]="page.status"
+        [options]="statusOptions">
+      </vms-select>
+    </div>
+
+    <!-- <p class="form-hint">
+      Leave <strong>Parent Page</strong> blank for a top-level group/menu. Permissions
+      (View, Edit, Approve …) are used by the Role  Management <br>permission picker; the
+      Merchant access picker uses only Label &amp; Route <strong>Page ID</strong> is the access key granted to users — for an existing
+      <br>app page it must exactly match that page's menu id (e.g. <code>payin_dashboard</code>),
+      not a slug. Leave blank only for brand-new pages.
+    </p> -->
+
+    <p class="form-hint">
+  Leave <strong>Parent Page</strong> blank for a top-level group/menu. Permissions
+  (View, Edit, Approve …) are used by the Role Management permission picker;
+  the Merchant access picker uses only Label &amp; Route. <strong>Page ID</strong>
+  is the access key granted to users — for an existing app page it must exactly
+  match that page's menu id (e.g. <code>payin_dashboard</code>), not a slug.
+  Leave blank only for brand-new pages.
+</p>
+
+    <div class="modal-button-group">
+      @if (editAccess) {
+        <vms-button label="Save" size="medium" type="primary" (onClick)="onSave()"
+        (keydown.enter)="onSave()" aria-label="Save routing page"></vms-button>
+      }
+      <vms-button label="Cancel" size="medium" type="secondary" (onClick)="onEditModalClose()"
+      (keydown.enter)="onEditModalClose()" aria-label="Cancel"></vms-button>
+    </div>
+  </vms-modal>
+
+  @if (showToast) {
+    <vms-toast [message]="toastMessage" [type]="toastType" position="top-right"
+      [duration]="3000" (closed)="onToastClosed()">
+    </vms-toast>
+  }
+</div>

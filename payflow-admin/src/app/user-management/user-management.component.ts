@@ -1,520 +1,558 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+  OnDestroy,
+  viewChild
+} from "@angular/core";
+import { VmsCardComponent } from "../shared/components/layout-components/vms-card/vms-card.component";
+import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
+import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
+import {
+  ActionOption,
+  VmsTableComponent,
+  TableColumn,
+} from "../shared/components/data-components/vms-table/vms-table.component";
+import {
+  FilterList,
+  VmsFiltersComponent,
+} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
+import { ApiService } from "../shared/services/api.service";
+import { VmsSearchBarComponent } from "../shared/components/forms-components/vms-search-bar/vms-search-bar.component";
+import { AddUserComponent } from "./components/add-user/add-user.component";
+import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
+import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
+import {
+  ConfirmationConfig,
+  VmsConfirmationDialogComponent,
+} from "../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component";
 
-import { MENU_PERMISSIONS } from '../app.permissions';
-import {
-  PfApiPendingBannerComponent,
-  PfBadgeComponent,
-  PfButtonComponent,
-  PfCheckboxComponent,
-  PfModalComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSelectComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableCellDirective,
-  PfTableColumn,
-  PfTableComponent,
-} from '../shared/components';
-import {
-  ROLE_LABELS,
-  USER_STATUS_LABELS,
-  PageChangeEvent,
-  Pagination,
-  User,
-  UserRole,
-  UserStatus,
-} from '../shared/models';
-import { DatePipe } from '../shared/pipes';
-import {
-  DialogService,
-  SimpleAccessService,
-  ToasterService,
-  UserService,
-} from '../shared/services';
-import { AddUserComponent } from './components/add-user/add-user.component';
-import { ResetPasswordComponent } from './components/reset-password/reset-password.component';
-import { UserManagementService } from './user-management.service';
-import { DeletedUser, UserStatusFilter, restoreConfirmation } from './user-management.models';
-import {
-  apiErrorMessage,
-  isApiPending,
-  NO_PERMISSION_MESSAGES,
-  USER_PAGE_SIZE,
-  USER_PAGE_SIZE_OPTIONS,
-  canManageUser,
-  deleteConfirmation,
-  deleteOutcome,
-  pageAfterDelete,
-  UserSavedEvent,
-} from '../shared/utils';
+import { SimpleAccessService } from "../shared/services/simpleaccess.service";
+import { Subject, takeUntil } from "rxjs";
 
-/** Masters > User Management: the staff users (Super Admins and Admins) of the panel. */
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  status: string;
+  deleted_at?: string;
+}
+
+interface UserApiResponse {
+  data: any[] | { items: any[] };
+  totalRecords?: number;
+}
+
 @Component({
-  selector: 'app-user-management',
-  standalone: true,
+  selector: "app-user-management",
   imports: [
-    ReactiveFormsModule,
-    DatePipe,
+    VmsCardComponent,
+    VmsFiltersComponent,
+    VmsTableComponent,
+    VmsPaginationComponent,
+    VmsButtonComponent,
+    VmsSearchBarComponent,
     AddUserComponent,
-    ResetPasswordComponent,
-    PfApiPendingBannerComponent,
-    PfBadgeComponent,
-    PfButtonComponent,
-    PfCheckboxComponent,
-    PfModalComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSelectComponent,
-    PfTableCellDirective,
-    PfTableComponent,
-  ],
-  templateUrl: './user-management.component.html',
-  styleUrls: ['./user-management.component.scss'],
+    VmsModalComponent,
+    VmsToastComponent,
+    VmsConfirmationDialogComponent
+],
+  templateUrl: "./user-management.component.html",
+  styleUrl: "./user-management.component.scss",
 })
-export class UserManagementComponent implements OnInit {
-  private readonly service = inject(UserManagementService);
-  private readonly userService = inject(UserService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly dialog = inject(DialogService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+export class UserManagementComponent implements OnInit, OnDestroy {
+  readonly addUserComponent = viewChild.required<AddUserComponent>('addUserComponent');
+  readonly vmsFilters = viewChild(VmsFiltersComponent);
+  readonly nameSearchBar = viewChild('nameSearch', { read: VmsSearchBarComponent });
+  readonly emailSearchBar = viewChild('emailSearch', { read: VmsSearchBarComponent });
+  readonly tableRef = viewChild(VmsTableComponent);
+  
+  title = "User Management";
 
-  protected readonly title = 'User management';
-  protected readonly pageSizeOptions = USER_PAGE_SIZE_OPTIONS;
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.users, 'Edit'),
-  );
-  protected readonly canDelete = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.users, 'Delete'),
-  );
-  protected readonly currentUserId = computed(() => this.userService.user()?.id ?? null);
+  // Access control properties
+  canEdit = false;
+  canView = false;
+  canCreate = false;
+  canDelete = false;
+  componentTitle = "Masters-User Management"; // This should match the component title in your access control system
+  access: any[] = []; // Store the access array directly from SimpleAccessService
 
-  protected readonly loading = signal(false);
-  protected readonly users = signal<User[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(USER_PAGE_SIZE);
-  private readonly search = signal('');
-  /** The last load ran with a status or search filter (picks the empty-table copy). */
-  protected readonly hasFilters = signal(false);
+  private readonly destroy$ = new Subject<void>();
 
-  protected readonly statusFilter = new FormControl<UserStatusFilter | null>(null);
-  protected readonly nameSearch = new FormControl('', { nonNullable: true });
-  protected readonly emailSearch = new FormControl('', { nonNullable: true });
-  protected readonly statusOptions = this.service.statusFilterOptions();
+  basicFilterResults: Record<string, any> = {};
+  isAddUserModalVisible: boolean = false;
+  isEditMode = false;
+  editUserData: any = null;
+  searchTerm: string = "";
+  userId: string = "";
 
-  // "Deleted" status: soft-deleted users with Restore (planned endpoints)
-  protected readonly showingDeleted = signal(false);
-  protected readonly deletedUsers = signal<DeletedUser[]>([]);
-  protected readonly restoring = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly selectableDeleted = computed(() =>
-    this.deletedUsers().filter((user) => this.canManage(user)),
-  );
-  protected readonly allDeletedSelected = computed(
-    () =>
-      this.selectableDeleted().length > 0 &&
-      this.selectableDeleted().every((user) => this.selectedIds().has(user.id)),
-  );
+  showToast = false;
+  toastMessage = "";
+  toastType: "success" | "error" | "warning" | "info" = "success";
 
-  // Row selection (bulk delete)
-  protected readonly selectedIds = signal<ReadonlySet<string>>(new Set());
-  protected readonly selectableUsers = computed(() =>
-    this.users().filter((user) => this.canManage(user)),
-  );
-  protected readonly selectedUsers = computed(() =>
-    this.users().filter((user) => this.selectedIds().has(user.id)),
-  );
-  protected readonly allSelected = computed(
-    () =>
-      this.selectableUsers().length > 0 &&
-      this.selectableUsers().every((user) => this.selectedIds().has(user.id)),
-  );
-  protected readonly deleting = signal(false);
+  // Delete / restore confirmation (single row or the checked rows)
+  showDeleteDialog = false;
+  deleting = false;
+  pendingAction: 'delete' | 'restore' = 'delete';
+  pendingUsers: User[] = [];
+  deleteDialogConfig: ConfirmationConfig = this.buildConfirmConfig('delete', []);
 
-  // Add / edit modal
-  protected readonly userModalOpen = signal(false);
-  protected readonly editMode = signal(false);
-  protected readonly editUserId = signal<string | null>(null);
-  protected readonly userSaving = signal(false);
+  // Checked rows (ids), for bulk delete / restore
+  selectedIds = new Set<string>();
 
-  // Reset password modal
-  protected readonly resetOpen = signal(false);
-  protected readonly resetUser = signal<User | null>(null);
+  filtermodel: {
+    model: string;
+    filters: Record<string, unknown>;
+    sortby: string;
+    page: number;
+    pagesize: number;
+    sortdirection: number;
+    fields: string[];
+  } = {
+    model: "user_management",
+    filters: {},
+    sortby: "updatedAt",
+    page: 1,
+    pagesize: 10,
+    sortdirection: -1,
+    fields: ["name", "email", "status"],
+  };
+  filters: {
+    name: string;
+    email: string;
+    status: boolean | string;
+  } = {
+    name: "",
+    email: "",
+    status: false,
+  };
 
-  protected readonly columns = computed<PfTableColumn<User>[]>(() => [
-    ...(this.canDelete() ? [{ key: 'select', label: '', width: '44px' }] : []),
-    { key: 'name', label: 'Name' },
-    { key: 'email', label: 'Email', hideOn: 'mobile' },
-    { key: 'role', label: 'Role', hideOn: 'mobile' },
-    { key: 'status', label: 'Status' },
-    { key: 'lastLoginAt', label: 'Last sign-in', hideOn: 'tablet' },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
-  ]);
+  pageSize = 10;
+  totalRecords = 0;
+  currentPage = 1;
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly apiService = inject(ApiService);
+  private readonly simpleAccessService = inject(SimpleAccessService);
 
-  protected readonly actions = computed<PfTableAction<User>[]>(() => {
-    const canDelete = this.canDelete();
-    return [
-      { id: 'edit', label: 'Edit', icon: 'edit', hidden: (row) => !this.canManage(row) },
-      {
-        id: 'password',
-        label: 'Reset password',
-        icon: 'lock',
-        hidden: (row) => !this.canManage(row),
-      },
-      {
-        id: 'delete',
-        label: 'Delete',
-        icon: 'trash',
-        tone: 'warning',
-        hidden: (row) => !canDelete || !this.canManage(row),
-      },
-    ];
-  });
-
-  protected readonly deletedColumns = computed<PfTableColumn<DeletedUser>[]>(() => [
-    ...(this.canDelete() ? [{ key: 'select', label: '', width: '44px' }] : []),
-    { key: 'name', label: 'Name' },
-    { key: 'email', label: 'Email', hideOn: 'mobile' },
-    { key: 'role', label: 'Role', hideOn: 'mobile' },
-    { key: 'status', label: 'Status' },
+  private readonly baseColumns: TableColumn[] = [
+    { key: "name", label: "Name", width: "150px" },
+    { key: "email", label: "Email", width: "200px" },
     {
-      key: 'deletedAt',
-      label: 'Deleted on',
-      type: 'date',
-      hideOn: 'tablet',
-    },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
-  ]);
-
-  protected readonly deletedActions = computed<PfTableAction<DeletedUser>[]>(() => {
-    const canDelete = this.canDelete();
-    return [
-      {
-        id: 'restore',
-        label: 'Restore',
-        icon: 'refresh',
-        hidden: (row) => !canDelete || !this.canManage(row),
+      key: "status",
+      label: "Status",
+      width: "100px",
+      type: "badge",
+      badgeMapping: {
+        colors: {
+          Active: "green",
+          Suspended: "red",
+          Deleted: "inactive",
+        },
       },
-    ];
-  });
+    },
+  ];
+  private readonly deletedColumns: TableColumn[] = [
+    ...this.baseColumns,
+    { key: "deleted_at", label: "Deleted On", type: "date", filterFormat: "dd MMM, yyyy HH:mm", width: "160px" },
+  ];
 
-  private listSubscription: Subscription | null = null;
+  /** True while the Status filter is "Deleted". */
+  get showingDeleted(): boolean {
+    return this.filters.status === "deleted";
+  }
+
+  get userColumns(): TableColumn[] {
+    return this.showingDeleted ? this.deletedColumns : this.baseColumns;
+  }
+
+  isLoading = true;
+  userData: User[] = [];
+
+  get options(): ActionOption[] {
+    if (this.showingDeleted) {
+      return this.canDelete ? [{ label: "Restore", binding: ["id"], icon: "restore" }] : [];
+    }
+    const options: ActionOption[] = [{ label: "Edit", binding: ["id"], icon: "edit" }];
+    if (this.canDelete) {
+      options.push({ label: "Delete", binding: ["id"], icon: "trash" });
+    }
+    return options;
+  }
+  filterList: FilterList[] = [
+    {
+      label: "Status",
+      key: "status",
+      data: [
+        { id: 1, itemName: "Active" },
+        { id: 2, itemName: "Suspended" },
+        { id: 3, itemName: "Deleted" },
+      ],
+      config: {
+        type: "select",
+      },
+    },
+  ];
 
   ngOnInit(): void {
-    this.load();
+    this.initializeAccessControl();
+
+    this.filtermodel = {
+      model: "user_management",
+      filters: {},
+      sortby: "updatedAt",
+      page: 1,
+      pagesize: 10,
+      sortdirection: -1,
+      fields: ["name", "email", "status", "is_deleted", "deleted_at"],
+    };
+    this.filterData();
   }
 
-  protected load(): void {
-    this.listSubscription?.unsubscribe();
-    const status = this.statusFilter.value;
-    this.hasFilters.set(!!status || !!this.search());
-    this.showingDeleted.set(status === 'DELETED');
-    this.apiPending.set(false);
-    if (status === 'DELETED') {
-      this.loadDeleted();
-      return;
+  /**
+   * Initialize access control permissions for the user management component
+   */
+  private initializeAccessControl(): void {
+    this.simpleAccessService
+      .getData("Masters", "User Management")
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((data) => {
+        if (data?.access) {
+          this.access = data.access;
+
+          // Permission names are stored capitalised ('View', 'Edit', 'Delete'), so compare case-insensitively.
+          const granted = new Set(this.access.map((a: unknown) => String(a).toLowerCase().trim()));
+          const has = (...names: string[]) => names.some((n) => granted.has(n));
+
+          this.canView = has("view", "read", "write");
+          this.canEdit = has("edit", "write");
+          this.canCreate = has("create", "add", "write", "edit");
+          this.canDelete = has("delete", "remove");
+        } else {
+          // Set all access to false if no data
+          this.canView = false;
+          this.canEdit = false;
+          this.canCreate = false;
+          this.canDelete = false;
+        }
+      });
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  onApplyFilter(event: {
+    status?: { id: number; itemName: string };
+    value?: string;
+  }) {
+    this.isLoading = true;
+    this.filtermodel.page = 1;
+    if (event.status) {
+      const statusByName: Record<string, string> = { Active: "true", Suspended: "false", Deleted: "deleted" };
+      this.filters.status = statusByName[event.status.itemName] ?? "";
+    } else {
+      this.filters.status = "";
     }
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .listStaff({
-        page: this.page(),
-        limit: this.limit(),
-        status,
-        search: this.search(),
-      })
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.filterData();
+  }
+
+  filterData() {
+    this.filtermodel.filters = {};
+    if (this.filters.name) {
+      this.filtermodel.filters["name"] = "/" + this.filters.name + "/";
+    }
+    if (this.filters.email) {
+      this.filtermodel.filters["email"] = "/" + this.filters.email + "/";
+    }
+    if (this.showingDeleted) {
+      // The server hides deleted users unless is_deleted is asked for explicitly.
+      this.filtermodel.filters["is_deleted"] = true;
+    } else if (this.filters.status) {
+      this.filtermodel.filters["status"] = this.filters.status == "true";
+    }
+
+    this.apiService
+      .post<UserApiResponse>("/base/filter", this.filtermodel)
       .subscribe({
-        next: (response) => {
-          this.users.set(response.data ?? []);
-          this.pagination.set(response.pagination ?? null);
-          this.selectedIds.set(new Set());
+        next: (res: any) => {
+          this.isLoading = false;
+          const items: any[] = Array.isArray(res.data)
+            ? res.data
+            : (res.data && (res.data as any).items) || []; // NOSONAR
+
+          this.userData = items.map((user: any) => ({
+            id: user._id ?? user.id,
+            name: user.name ?? "",
+            email: user.email ?? "",
+            status: user?.is_deleted === true ? "Deleted" : this.getUserStatus(user["status"]),
+            deleted_at: user.deleted_at,
+          }));
+          this.clearSelection();
+          this.totalRecords = res.pagination?.totalItems || this.totalRecords;
+          this.currentPage = res.pagination?.currentPage || this.currentPage;
+          this.pageSize = res.pagination?.pageSize || this.pageSize;
+
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
         },
-        error: () => {
-          this.users.set([]);
-          this.pagination.set(null);
-          this.selectedIds.set(new Set());
+        error: (err: unknown) => {
+          console.error("Error fetching data", err);
+          this.cdr.detectChanges();
         },
       });
   }
 
-  /** Status "Deleted": the soft-deleted staff users (planned endpoint). */
-  private loadDeleted(): void {
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .listDeleted({ page: this.page(), limit: this.limit(), search: this.search() })
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) => {
-          this.deletedUsers.set(response.data ?? []);
-          this.pagination.set(response.pagination ?? null);
-          this.selectedIds.set(new Set());
-        },
-        error: (error: unknown) => {
-          this.deletedUsers.set([]);
-          this.pagination.set(null);
-          this.selectedIds.set(new Set());
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          this.toaster.error(apiErrorMessage(error));
-        },
-      });
+  onPageChange(event: { page: number; pageSize: number }) {
+    this.filtermodel.page = event.page;
+    this.filtermodel.pagesize = event.pageSize;
+    this.filterData();
   }
 
-  protected onStatusChange(): void {
-    this.page.set(1);
-    this.load();
+  onNameSearch(term: string) {
+    this.filters.name = term;
+    this.filtermodel.filters = { ...this.filters };
+    this.filtermodel.page = 1;
+    this.filterData();
+    this.cdr.detectChanges();
   }
 
-  /** Both bars send `q`: the one used last wins and the other is cleared. */
-  protected onNameSearch(term: string): void {
-    this.emailSearch.setValue('', { emitEvent: false });
-    this.runSearch(term);
+  onEmailSearch(term: string) {
+    this.filters.email = term;
+    this.filtermodel.filters = { ...this.filters };
+    this.filtermodel.page = 1;
+    this.filterData();
+    this.cdr.detectChanges();
   }
 
-  protected onEmailSearch(term: string): void {
-    this.nameSearch.setValue('', { emitEvent: false });
-    this.runSearch(term);
+  resetFilters() {
+    this.filters.name = "";
+    this.filters.email = "";
+    this.filters.status = false;
+    this.filtermodel.filters = {};
+    this.filtermodel.page = 1;
+    this.filtermodel.pagesize = 10;
+
+    this.vmsFilters()?.resetFilters();
+    this.nameSearchBar()?.clearSearch();
+    this.emailSearchBar()?.clearSearch();
+
+    this.filterData();
   }
 
-  protected resetFilters(): void {
-    this.statusFilter.setValue(null, { emitEvent: false });
-    this.nameSearch.setValue('', { emitEvent: false });
-    this.emailSearch.setValue('', { emitEvent: false });
-    this.search.set('');
-    this.page.set(1);
-    this.limit.set(USER_PAGE_SIZE);
-    this.load();
-  }
-
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.load();
-  }
-
-  protected addUser(): void {
-    if (!this.canEdit()) {
-      this.toaster.error(NO_PERMISSION_MESSAGES.create);
-      return;
-    }
-    this.editMode.set(false);
-    this.editUserId.set(null);
-    this.userModalOpen.set(true);
-  }
-
-  protected onAction(event: PfTableActionEvent<User>): void {
-    switch (event.action) {
-      case 'edit':
-        this.editUser(event.row);
-        break;
-      case 'password':
-        this.openResetPassword(event.row);
-        break;
-      case 'delete':
-        void this.confirmDelete([event.row]);
-        break;
+  closeAddUserModal() {
+    this.isAddUserModalVisible = false;
+    this.isEditMode = false;
+    this.editUserData = null;
+    
+    // Reset the form data in the add-user component
+    const addUserComponent = this.addUserComponent();
+    if (addUserComponent) {
+      addUserComponent.resetForm();
     }
   }
+  onUserAdded(event: any) {
+    this.isEditMode = false;
+    this.editUserData = null;
+    this.isAddUserModalVisible = false;
 
-  protected onDeletedAction(event: PfTableActionEvent<DeletedUser>): void {
-    if (event.action === 'restore') {
-      void this.confirmRestore([event.row]);
-    }
-  }
-
-  protected bulkRestore(): void {
-    const users = this.deletedUsers().filter((user) => this.selectedIds().has(user.id));
-    if (users.length) {
-      void this.confirmRestore(users);
-    }
-  }
-
-  protected toggleAllDeleted(selected: boolean): void {
-    this.selectedIds.set(new Set(selected ? this.selectableDeleted().map((user) => user.id) : []));
-  }
-
-  protected bulkDelete(): void {
-    const users = this.selectedUsers();
-    if (users.length) {
-      void this.confirmDelete(users);
-    }
-  }
-
-  protected onUserAdded(event: UserSavedEvent): void {
-    if (!event.status) {
-      this.toaster.error(event.message);
-      return;
-    }
-    if (event.warning) {
-      this.toaster.warning(event.message);
+    if (event.status) {
+      this.showSuccessToast(event.message);
     } else {
-      this.toaster.success(event.message);
+      this.showErrorToast(event.message);
     }
-    this.userSaving.set(false);
-    this.closeUserModal();
-    this.load();
+
+    this.filterData(); // Refresh user list after add/edit
   }
 
-  protected closeUserModal(): void {
-    this.userModalOpen.set(false);
-    this.editMode.set(false);
-    this.editUserId.set(null);
-  }
-
-  protected canManage(user: User): boolean {
-    return canManageUser(user, this.currentUserId(), this.userService.isSuperAdmin());
-  }
-
-  protected isSelf(user: User): boolean {
-    return user.id === this.currentUserId();
-  }
-
-  protected isSelected(user: User): boolean {
-    return this.selectedIds().has(user.id);
-  }
-
-  protected toggleRow(user: User, selected: boolean): void {
-    const next = new Set(this.selectedIds());
-    if (selected) {
-      next.add(user.id);
-    } else {
-      next.delete(user.id);
-    }
-    this.selectedIds.set(next);
-  }
-
-  protected toggleAll(selected: boolean): void {
-    this.selectedIds.set(new Set(selected ? this.selectableUsers().map((user) => user.id) : []));
-  }
-
-  protected roleLabel(role: UserRole): string {
-    return ROLE_LABELS[role] ?? role;
-  }
-
-  protected statusLabel(status: UserStatus): string {
-    return USER_STATUS_LABELS[status] ?? status;
-  }
-
-  private async confirmRestore(users: readonly User[]): Promise<void> {
-    if (!this.canDelete()) {
-      this.toaster.error(
-        'You do not have permission to restore users. Please contact your administrator for access.',
+  addUser(event: Event) {
+    // Check create access before allowing new user creation
+    if (!this.canCreate) {
+      this.showErrorToast(
+        "You do not have permission to create new users. Please contact your administrator for access."
       );
       return;
     }
-    const targets = users.filter((user) => this.canManage(user));
-    if (!targets.length || this.restoring()) {
+    // Reset edit mode and clear any previous data
+    this.isEditMode = false;
+    this.editUserData = null;
+    this.isAddUserModalVisible = true;
+    this.cdr.detectChanges();
+  }
+  onActionClicked(event: { option: ActionOption; row: User }) {
+    const label = event?.option?.label;
+    if (label === "Delete") {
+      this.confirmAction("delete", [event.row]);
       return;
     }
-    const { title, message } = restoreConfirmation(targets);
-    const confirmed = await this.dialog.confirm({
-      title,
-      message,
-      confirmLabel: 'Yes',
-      cancelLabel: 'No',
-      tone: 'primary',
-      icon: 'refresh',
+    if (label === "Restore") {
+      this.confirmAction("restore", [event.row]);
+      return;
+    }
+    this.onEdit(event);
+  }
+
+  onEdit(event: { row: User }) {
+    // Check edit access before allowing user editing
+    if (!this.canEdit) {
+      this.showErrorToast(
+        "You do not have permission to edit users. Please contact your administrator for access."
+      );
+      return;
+    }
+    this.isEditMode = true;
+    this.editUserData = event.row;
+    this.isAddUserModalVisible = true;
+  }
+
+  // ----- Row selection (bulk delete / restore) -----
+
+  get selectedCount(): number {
+    return this.selectedIds.size;
+  }
+
+  onRowSelected(event: { row: any; selected: boolean }): void {
+    const id = String(event.row?.id ?? "");
+    if (!id) return;
+    if (event.selected) this.selectedIds.add(id);
+    else this.selectedIds.delete(id);
+  }
+
+  onAllRowsSelected(event: { selected: boolean }): void {
+    this.selectedIds = new Set(event.selected ? this.userData.map((u) => String(u.id)) : []);
+  }
+
+  private clearSelection(): void {
+    this.selectedIds = new Set();
+    this.tableRef()?.selectedRows.clear();
+  }
+
+  bulkAction(): void {
+    const users = this.userData.filter((u) => this.selectedIds.has(String(u.id)));
+    if (!users.length) return;
+    this.confirmAction(this.showingDeleted ? "restore" : "delete", users);
+  }
+
+  // ----- Delete / restore with Yes/No confirmation -----
+
+  private confirmAction(action: "delete" | "restore", users: User[]): void {
+    if (!this.canDelete) {
+      this.showErrorToast(`You do not have permission to ${action} users. Please contact your administrator for access.`);
+      return;
+    }
+    this.pendingAction = action;
+    this.pendingUsers = users;
+    this.deleteDialogConfig = this.buildConfirmConfig(action, users);
+    this.showDeleteDialog = true;
+    this.cdr.detectChanges();
+  }
+
+  onDeleteConfirmed(): void {
+    const ids = this.pendingUsers.map((u) => String(u.id)).filter(Boolean);
+    if (!ids.length || this.deleting) {
+      return;
+    }
+    const action = this.pendingAction;
+    const url = action === "delete" ? "/base/admin-user/delete" : "/base/admin-user/restore";
+
+    this.deleting = true;
+    this.apiService.post<any>(url, { ids }).subscribe({
+      next: (res: any) => {
+        this.deleting = false;
+        this.closeDeleteDialog();
+        if (res?.status === false) {
+          this.showErrorToast(res?.message || `Failed to ${action} user(s).`);
+          return;
+        }
+        this.showSuccessToast(res?.message || (action === "delete" ? "User(s) deleted successfully." : "User(s) restored successfully."));
+        // Step back a page if every row on the current page was removed (pages start at 1 here).
+        if (ids.length >= this.userData.length && this.filtermodel.page > 1) {
+          this.filtermodel.page -= 1;
+        }
+        this.filterData();
+      },
+      error: (err: any) => {
+        console.error(`Error during ${action}`, err);
+        this.deleting = false;
+        this.closeDeleteDialog();
+        this.showErrorToast(err?.error?.message || err?.message || `Failed to ${action} user(s).`);
+      },
     });
-    if (!confirmed) {
-      return;
-    }
-    const rowsOnPage = this.deletedUsers().length;
-    this.restoring.set(true);
-    this.service
-      .restoreMany(targets.map((user) => user.id))
-      .pipe(
-        finalize(() => this.restoring.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message || 'User(s) restored successfully.');
-          this.page.set(pageAfterDelete(this.page(), rowsOnPage, targets.length));
-          this.load();
-        },
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          this.toaster.error(apiErrorMessage(error, 'Failed to restore user(s).'));
-        },
-      });
   }
 
-  private runSearch(term: string): void {
-    this.search.set(term.trim());
-    this.page.set(1);
-    this.load();
+  onDeleteCancelled(): void {
+    this.pendingUsers = [];
   }
 
-  private editUser(user: User): void {
-    if (!this.canEdit()) {
-      this.toaster.error(NO_PERMISSION_MESSAGES.edit);
-      return;
-    }
-    this.editMode.set(true);
-    this.editUserId.set(user.id);
-    this.userModalOpen.set(true);
+  private closeDeleteDialog(): void {
+    this.showDeleteDialog = false;
+    this.pendingUsers = [];
+    this.cdr.detectChanges();
   }
 
-  private openResetPassword(user: User): void {
-    if (!this.canEdit()) {
-      this.toaster.error(NO_PERMISSION_MESSAGES.edit);
-      return;
-    }
-    this.resetUser.set(user);
-    this.resetOpen.set(true);
+  private buildConfirmConfig(action: "delete" | "restore", users: User[]): ConfirmationConfig {
+    const who = users.length === 1 ? `"${users[0].name || users[0].email}"` : `${users.length} users`;
+    const plural = users.length > 1;
+    const isDelete = action === "delete";
+    return {
+      title: isDelete ? (plural ? "Delete Users" : "Delete User") : (plural ? "Restore Users" : "Restore User"),
+      message: isDelete
+        ? `Are you sure you want to delete ${who}? They will no longer be able to sign in.`
+        : `Are you sure you want to restore ${who}? They will be able to sign in again with their previous status.`,
+      confirmText: "Yes",
+      cancelText: "No",
+      type: isDelete ? "warning" : "info",
+      showIcon: true,
+      preventClose: false,
+    };
   }
 
-  private async confirmDelete(users: readonly User[]): Promise<void> {
-    if (!this.canDelete()) {
-      this.toaster.error(NO_PERMISSION_MESSAGES.delete);
-      return;
+  // Local toast methods
+  private showSuccessToast(message: string): void {
+    this.showToast = false; // Reset first
+
+    // Use setTimeout to ensure proper rendering
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = "success";
+      this.showToast = true;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    }, 10);
+  }
+
+  private showErrorToast(message: string): void {
+    this.showToast = false; // Reset first
+
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = "error";
+      this.showToast = true;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    }, 10);
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cdr.detectChanges();
+  }
+
+  /**
+   * Determines the user status string based on the status value
+   * @param status - The status value from the API (boolean, string, or other)
+   * @returns A standardized status string: "Active", "Suspended", or the original value
+   */
+  private getUserStatus(status: any): string {
+    if (status === true || status === "Active") {
+      return "Active";
     }
-    const targets = users.filter((user) => this.canManage(user));
-    if (!targets.length || this.deleting()) {
-      return;
+    
+    if (status === false || status === "Suspended") {
+      return "Suspended";
     }
-    const { title, message } = deleteConfirmation(targets);
-    const confirmed = await this.dialog.confirm({
-      title,
-      message,
-      confirmLabel: 'Yes',
-      cancelLabel: 'No',
-      tone: 'warning',
-      icon: 'trash',
-    });
-    if (!confirmed) {
-      return;
-    }
-    const rowsOnPage = this.users().length;
-    this.deleting.set(true);
-    this.service
-      .removeMany(targets.map((user) => user.id))
-      .pipe(
-        finalize(() => this.deleting.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((result) => {
-        const outcome = deleteOutcome(result);
-        this.toaster[outcome.type](outcome.message);
-        this.page.set(pageAfterDelete(this.page(), rowsOnPage, result.deleted.length));
-        this.load();
-      });
+    
+    return String(status ?? "");
   }
 }

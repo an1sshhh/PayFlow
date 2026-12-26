@@ -1,0 +1,13 @@
+{
+  "enabled": true,
+  "name": "Build Verification Before Done",
+  "description": "When the agent finishes execution, runs the Angular build and checks for TypeScript/compilation errors. If any errors are found, the agent resolves them before marking the task as done.",
+  "version": "1",
+  "when": {
+    "type": "agentStop"
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Before marking this task as complete, run a full build verification:\n\n1. Run `npx ng build --configuration=development 2>&1 | head -80` to check for Angular/TypeScript compilation errors.\n2. If there are ANY errors (TS errors, template errors, import errors, missing modules), FIX THEM NOW. Do not stop until the build passes.\n3. Also run get_diagnostics on all files you created or modified in this session to catch any remaining issues.\n4. If backend files were modified, check for syntax errors by running `node --check server/app.js 2>&1`.\n5. Only report success when ALL builds pass cleanly with zero errors.\n\nDo NOT skip this step. The task is NOT done until the build is green."
+  }
+}

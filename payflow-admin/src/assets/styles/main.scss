@@ -1,0 +1,24 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS STYLES - MAIN IMPORT FILE
+   Complete modular VMS design system
+   ============================================= */
+
+/* Base Styles - Variables, Fonts, Global Resets */
+@use './base';
+
+/* Utility Classes - Helper classes and component showcase */
+// @import './utilities';
+
+/* VMS Component Styles */
+// @import './vms-components/vms-accordion';
+// @import './vms-components/vms-checkbox';
+// @import './vms-components/vms-form';
+// @import './vms-components/vms-icon';
+// @import './vms-components/vms-input';
+// @import './vms-components/vms-radio';
+// @import './vms-components/vms-stepper';
+// @import './vms-components/vms-switch';
+// @import './vms-components/vms-table';
+// @import './vms-components/vms-textarea';

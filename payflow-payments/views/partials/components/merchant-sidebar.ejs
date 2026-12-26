@@ -1,0 +1,40 @@
+<div class="checkout-sidebar">
+    <div class="merchant-info">
+        <% if (merchant && merchant.logo) { %>
+            <img src="<%= merchant.logo %>" alt="<%= merchant.name %> Logo" class="merchant-logo" />
+        <% } else { %>
+            <div class="merchant-logo-fallback">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M4 20h16v2H4v-2zM4 2h16v2H4V2zm9 4h-2v10h2V6zM1 6h2v10H1V6zm19 0h2v10h-2V6z" />
+                </svg>
+            </div>
+        <% } %>
+        <div class="merchant-details">
+            <p class="merchant-name">
+                <%= merchant ? merchant.name : 'Merchant Name' %>
+            </p>
+            <p class="order-id">Order #<%= order ? order.merchant_order_token : '12345' %>
+            </p>
+        </div>
+    </div>
+    <div class="order-summary">
+        <div class="amount-info">
+            <p>Payable Amount</p>
+            <p class="amount">
+                <%= order ? '₹' + order.amount : '₹1.00' %>
+            </p>
+        </div>
+    </div>
+		<div class="description">
+			<p class="description-text">
+				Please complete your payment to proceed with the order.
+			</p>
+		</div>
+    <div class="pci-dss-badge">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+            <path
+                d="M12 2L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-3zm-1 14l-3-3 1.41-1.41L11 13.17l4.59-4.59L17 10l-6 6z" />
+        </svg>
+        <span>Secured by Vernost</span>
+    </div>
+</div>

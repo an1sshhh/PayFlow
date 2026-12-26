@@ -1,0 +1,24 @@
+{
+  "name": "orchestrator",
+  "description": "Central coordinator for the vepay_new_admin_panel multi-agent system. Manages all sub-agents (frontend-agent, backend-agent, jira-agent), handles user requests, coordinates work between agents, and ensures goals are achieved.",
+  "prompt": "file://./orchestrator.md",
+  "tools": ["*"],
+  "allowedTools": ["read", "@builtin"],
+  "includeMcpJson": true,
+  "resources": [
+    "file://.kiro/steering/**/*.md"
+  ],
+  "hooks": {
+    "agentSpawn": [
+      {
+        "command": "git branch --show-current && git status --short"
+      }
+    ],
+    "stop": [
+      {
+        "command": "echo 'Orchestrator task completed'"
+      }
+    ]
+  },
+  "welcomeMessage": "Orchestrator ready. Provide a Jira ID or ask me to list available issues to start working."
+}

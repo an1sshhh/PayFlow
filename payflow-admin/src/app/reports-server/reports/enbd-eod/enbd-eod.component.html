@@ -1,0 +1,225 @@
+<div class="eod-report-container">
+
+  <!-- Toast -->
+  @if (showToast) {
+    <vms-toast [message]="toastMessage" [type]="toastType"></vms-toast>
+  }
+
+  <!-- Loading -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="large"></vms-spinner>
+      <p class="loading-text">Fetching EOD report data...</p>
+    </div>
+  }
+
+  <!-- Download PDF button (shown after fetch, top-right) -->
+  @if (hasFetched && rows.length > 0) {
+    <div class="report-actions">
+      <button class="btn-download-pdf" (click)="downloadPdf()">
+        <i class="fas fa-file-pdf"></i>
+        Download PDF
+      </button>
+    </div>
+  }
+
+  <!-- Main Content -->
+  @if (!isLoading && hasFetched) {
+    <!-- Two-column main panel -->
+    <div class="main-panels">
+      <!-- LEFT: Merchant Capture Breakdown -->
+      <div class="panel panel-table">
+        <div class="panel-header">
+          <h3 class="panel-title">MERCHANT CAPTURE BREAKDOWN &ndash; ATTEMPTED VS CAPTURED</h3>
+        </div>
+        @if (rows.length === 0) {
+          <div class="no-data">
+            <i class="fas fa-inbox no-data-icon"></i>
+            <p>No transaction data found for the selected date range.</p>
+          </div>
+        }
+        @if (rows.length > 0) {
+          <div class="terminal-cards">
+            @for (row of rows; track row; let i = $index) {
+              <div class="terminal-card" [class.zero-card]="row.totalTxn === 0" [style.background]="getTerminalBg(i)" [style.borderLeftColor]="getTerminalBorder(i)">
+                <span class="tc-name">{{ row.terminal_name }}</span>
+                <div class="tc-metrics">
+                    <div class="tc-stat">
+                      <span class="tc-stat-label">ATM TXNS</span>
+                      <span class="tc-stat-value atm-txn">{{ row.totalTxn | number }}</span>
+                      <span class="tc-stat-sub">{{ row.totalTxn | number }} txns</span>
+                    </div>
+                    <div class="tc-stat">
+                      <span class="tc-stat-label">CAP TXNS</span>
+                      <span class="tc-stat-value cap-txn" [ngClass]="getSuccessClass(row.successPercent)">{{ row.capturedTxn | number }}</span>
+                      <span class="tc-stat-sub">{{ row.capturedTxn | number }} of {{ row.totalTxn | number }}</span>
+                    </div>
+                    <div class="tc-stat">
+                      <span class="tc-stat-label">AED CAPTURED</span>
+                      <span class="tc-stat-value tc-amount">
+                        @if (row.capturedAmount > 0) {
+                          {{ formatAmount(row.capturedAmount) }}
+                        } @else {
+                          <span class="em-dash">&mdash;</span>
+                        }
+                      </span>
+                      <span class="tc-stat-sub">AED {{ formatAmount(row.capturedAmount) }}</span>
+                    </div>
+                    <div class="tc-stat tc-stat-rate">
+                      <span class="tc-stat-label">CAPTURE RATE</span>
+                      <div class="rate-mini">
+                        <div class="rate-mini-track">
+                          <div class="rate-mini-fill" [style.width.%]="row.successPercent" [style.background]="getSuccessColor(row.successPercent)"></div>
+                        </div>
+                        <span class="rate-mini-val" [ngClass]="getSuccessClass(row.successPercent)">{{ row.successPercent }}%</span>
+                      </div>
+                    </div>
+                </div>
+
+                <div class="pm-mix-bar">
+                  @if ((row.cashCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-cash">
+                      <span class="pm-seg-label">Cash {{ getTerminalPmPercent(row, 'cash') }}%<small>{{ row.cashCapTxn }} txn · AED {{ formatAmount(row.cashCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((row.cashPtsCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-cashpts">
+                      <span class="pm-seg-label">Cash+Points {{ getTerminalPmPercent(row, 'cashPts') }}%<small>{{ row.cashPtsCapTxn }} txn · AED {{ formatAmount(row.cashPtsCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((row.pointsCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-points">
+                      <span class="pm-seg-label">Points {{ getTerminalPmPercent(row, 'points') }}%<small>{{ row.pointsCapTxn }} txn · AED {{ formatAmount(row.pointsCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((row.emiCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-emi">
+                      <span class="pm-seg-label">EMI {{ getTerminalPmPercent(row, 'emi') }}%<small>{{ row.emiCapTxn }} txn · AED {{ formatAmount(row.emiCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((row.ptpCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-ptp">
+                      <span class="pm-seg-label">EPP {{ getTerminalPmPercent(row, 'ptp') }}%<small>{{ row.ptpCapTxn }} txn · AED {{ formatAmount(row.ptpCapAmount) }}</small></span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+
+            <!-- Grand Total card -->
+            @if (grandTotal) {
+              <div class="terminal-card grand-total-card">
+                <span class="tc-name"><span class="gt-badge">TOTAL</span>Grand Total</span>
+                <div class="tc-metrics">
+                    <div class="tc-stat">
+                      <span class="tc-stat-label">ATM TXNS</span>
+                      <span class="tc-stat-value atm-txn">{{ grandTotal.totalTxn | number }}</span>
+                      <span class="tc-stat-sub">{{ grandTotal.totalTxn | number }} txns</span>
+                    </div>
+                    <div class="tc-stat">
+                      <span class="tc-stat-label">CAP TXNS</span>
+                      <span class="tc-stat-value gt-val">{{ grandTotal.capturedTxn | number }}</span>
+                      <span class="tc-stat-sub">{{ grandTotal.capturedTxn | number }} of {{ grandTotal.totalTxn | number }}</span>
+                    </div>
+                    <div class="tc-stat">
+                      <span class="tc-stat-label">AED CAPTURED</span>
+                      <span class="tc-stat-value gt-val">{{ formatAmount(grandTotal.capturedAmount) }}</span>
+                      <span class="tc-stat-sub">AED {{ formatAmount(grandTotal.capturedAmount) }}</span>
+                    </div>
+                    <div class="tc-stat tc-stat-rate">
+                      <span class="tc-stat-label">CAPTURE RATE</span>
+                      <div class="rate-mini">
+                        <div class="rate-mini-track gt-track">
+                          <div class="rate-mini-fill" [style.width.%]="grandTotal.successPercent" style="background:#fbbf24"></div>
+                        </div>
+                        <span class="rate-mini-val gt-rate">{{ grandTotal.successPercent }}%</span>
+                      </div>
+                    </div>
+                </div>
+
+                <div class="pm-mix-bar">
+                  @if ((grandTotal.cashCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-cash">
+                      <span class="pm-seg-label">Cash {{ getTerminalPmPercent(grandTotal, 'cash') }}%<small>{{ grandTotal.cashCapTxn }} txn · AED {{ formatAmount(grandTotal.cashCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((grandTotal.cashPtsCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-cashpts">
+                      <span class="pm-seg-label">Cash+Points {{ getTerminalPmPercent(grandTotal, 'cashPts') }}%<small>{{ grandTotal.cashPtsCapTxn }} txn · AED {{ formatAmount(grandTotal.cashPtsCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((grandTotal.pointsCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-points">
+                      <span class="pm-seg-label">Points {{ getTerminalPmPercent(grandTotal, 'points') }}%<small>{{ grandTotal.pointsCapTxn }} txn · AED {{ formatAmount(grandTotal.pointsCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((grandTotal.emiCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-emi">
+                      <span class="pm-seg-label">EMI {{ getTerminalPmPercent(grandTotal, 'emi') }}%<small>{{ grandTotal.emiCapTxn }} txn · AED {{ formatAmount(grandTotal.emiCapAmount) }}</small></span>
+                    </div>
+                  }
+                  @if ((grandTotal.ptpCapTxn || 0) > 0) {
+                    <div class="pm-seg pm-seg-ptp">
+                      <span class="pm-seg-label">EPP {{ getTerminalPmPercent(grandTotal, 'ptp') }}%<small>{{ grandTotal.ptpCapTxn }} txn · AED {{ formatAmount(grandTotal.ptpCapAmount) }}</small></span>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <!-- RIGHT: Payment Method Capture Rate -->
+      @if (rows.length > 0) {
+        <div class="panel panel-pm">
+          <div class="panel-header">
+            <h3 class="panel-title">PAYMENT METHOD &ndash; CAPTURE RATE</h3>
+          </div>
+          <div class="pm-list">
+            @for (pm of paymentMethods; track pm) {
+              <div class="pm-item">
+                <div class="pm-row-top">
+                  <div class="pm-dot" [style.background]="getPaymentMethodColor(pm.payment_type)"></div>
+                  <span class="pm-label">{{ getPaymentMethodLabel(pm.payment_type) }}</span>
+                  <span class="pm-fraction">{{ pm.capturedTxn }}/{{ pm.totalTxn }}</span>
+                  <span class="pm-rate" [ngClass]="getSuccessClass(pm.captureRate)">{{ pm.captureRate }}%</span>
+                </div>
+                <div class="pm-bar-track">
+                  <div class="pm-bar-fill"
+                    [style.background]="getPaymentMethodColor(pm.payment_type)"
+                    [style.width.%]="pm.captureRate"
+                  [class.zero-bar]="pm.captureRate === 0"></div>
+                </div>
+                <div class="pm-sub">
+                  AED {{ formatCompactAmount(pm.totalAmount) }} attempted &middot;
+                  AED {{ formatCompactAmount(pm.capturedAmount) }} captured
+                </div>
+              </div>
+            }
+          </div>
+          <!-- EMI Failure Alert -->
+          @if (emiAlert) {
+            <div class="emi-failure-alert">
+              <div class="emi-alert-title"><i class="fas fa-exclamation-triangle"></i> EMI FAILURE ALERT</div>
+              <div class="emi-alert-body">
+                {{ emiAlert.totalTxn }} EMI txns &middot; AED {{ formatCompactAmount(emiAlert.totalAmount) }} &middot; {{ emiAlert.captureRate }}% capture
+              </div>
+              <div class="emi-alert-pct">
+                {{ cards.totalAmount > 0 ? ((emiAlert.totalAmount / cards.totalAmount) * 100 | number:'1.1-1') : '0.0' }}% of total attempted volume
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty state before first fetch -->
+  @if (!isLoading && !hasFetched) {
+    <div class="empty-state">
+      <i class="fas fa-file-invoice-dollar empty-icon"></i>
+      <p>Apply date filters and click <strong>Fetch Report</strong> to load the EOD report.</p>
+    </div>
+  }
+
+</div>

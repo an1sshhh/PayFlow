@@ -1,0 +1,83 @@
+<div class="schedule-wrap">
+  @if (showToast) {
+    <vms-toast [message]="toastMessage" [type]="toastType" (closed)="showToast = false"></vms-toast>
+  }
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="filters-fields">
+      <vms-select
+        [options]="statusOptions"
+        [ngModel]="selectedStatus"
+        (ngModelChange)="onStatusChange($event)"
+        placeholder="All statuses"
+        width="200px">
+      </vms-select>
+      <vms-input
+        [value]="searchQuery"
+        (valueChange)="onSearchChange($event)"
+        placeholder="Search report, merchant or recipient"
+        width="280px">
+      </vms-input>
+    </div>
+    <div class="filters-actions">
+      <vms-button label="Reset" type="secondary" size="medium" (onClick)="resetFilters()"></vms-button>
+    </div>
+  </div>
+
+  <p class="hint">
+    Every schedule across all reports. Choose <strong>Edit</strong> to change one here.
+    To add or delete schedules, use the report's own page.
+  </p>
+
+  <!-- Data Table -->
+  <vms-table
+    [columns]="columns"
+    [data]="tableRows"
+    [options]="actionOptions"
+    [loading]="isLoading"
+    [emptyMessage]="emptyMessage"
+    (actionClicked)="onAction($event)">
+  </vms-table>
+
+  @if (paginator.total > 0) {
+    <div class="pagination-wrapper">
+      <vms-pagination
+        [currentPage]="paginator.page"
+        [pageSize]="paginator.pageSize"
+        [total_records]="paginator.total"
+        (onPageClick)="onPageChange($event)">
+      </vms-pagination>
+    </div>
+  }
+
+  <!-- Logs modal -->
+  <vms-modal
+    [isOpen]="showLogsModal"
+    [title]="'Schedule Logs — ' + logsTitle"
+    size="large"
+    (isOpenChange)="showLogsModal = $event; closeLogs()">
+    <app-logs [scheduleId]="logsScheduleId" [merchantName]="logsTitle"></app-logs>
+  </vms-modal>
+
+  <!-- In-place edit: the report's own schedule form, with that report's options -->
+  @if (editing; as e) {
+    <app-generic-schedule
+      [editorOnly]="true"
+      [editScheduleId]="e.id"
+      [reportType]="e.reportType"
+      [reportLabel]="e.options.reportLabel"
+      [showCurrency]="e.options.showCurrency"
+      [pdfOnly]="e.options.pdfOnly"
+      [csvOnly]="e.options.csvOnly"
+      [excelOnly]="e.options.excelOnly"
+      [requireMerchant]="e.options.requireMerchant"
+      [templateReportType]="e.options.templateReportType"
+      [defaultFormat]="e.options.defaultFormat"
+      [multiMerchant]="e.options.multiMerchant"
+      (editSaved)="onEditSaved()"
+      (editClosed)="onEditClosed()"
+      (editFailed)="onEditFailed($event)">
+    </app-generic-schedule>
+  }
+</div>

@@ -1,104 +1,138 @@
-<div class="page-container">
-  <pf-page-header
-    [title]="title()"
-    [subtitle]="merchant()?.id ?? ''"
-    [subtitleMono]="true"
-    backLink="/merchant-route"
-    backLabel="Merchant list"
-    [breadcrumbs]="breadcrumbs()"
-  >
-    @if (merchant(); as current) {
-      <pf-badge page-title-extra [status]="current.status" domain="merchant"></pf-badge>
-    }
-    <pf-button
-      page-actions
-      label="Manage users"
-      icon="users"
-      variant="outline"
-      (clicked)="manageUsers()"
-    ></pf-button>
-  </pf-page-header>
+<!-- Modal Body with Tabs -->
+<div class="edit-merchant-content">
 
-  @if (loadError()) {
-    <pf-notification-banner
-      tone="warning"
-      title="Merchant could not be loaded"
-      [message]="loadError()!"
-    >
-      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
-    </pf-notification-banner>
-  }
+  <vms-tabs [tabs]="merchantTabs" [(activeIndex)]="activeTabIndex" class="partner-tabs" role="tablist">
 
-  @if (loading() && !merchant()) {
-    <div class="edit-merchant__loading">
-      <pf-spinner label="Loading merchant..."></pf-spinner>
-    </div>
-  } @else if (merchant(); as current) {
-    <div class="edit-merchant">
-      <pf-tabs
-        [tabs]="merchantTabs"
-        [(activeTab)]="activeTab"
-        ariaLabel="Merchant settings"
-      ></pf-tabs>
-
-      <div
-        class="edit-merchant__panel"
-        role="tabpanel"
-        [attr.aria-labelledby]="'pf-tab-' + activeTab()"
-      >
-        @switch (activeTab()) {
-          @case ('basic') {
-            <app-basic-merchant [merchant]="current" [readOnly]="readOnly()"></app-basic-merchant>
-          }
-          @case ('bank') {
-            <app-bank-service [merchant]="current" [readOnly]="readOnly()"></app-bank-service>
-          }
-          @case ('acquirers') {
-            <app-acquirer-merchant
-              [merchant]="current"
-              [readOnly]="readOnly()"
-              (changed)="onChanged($event)"
-            ></app-acquirer-merchant>
-          }
-          @case ('velocity') {
-            <app-velocity-monitoring
-              [merchant]="current"
-              [readOnly]="readOnly()"
-            ></app-velocity-monitoring>
-          }
-          @case ('routing') {
-            <app-smart-routing-rule
-              [merchant]="current"
-              [readOnly]="readOnly()"
-              (changed)="onChanged($event)"
-            ></app-smart-routing-rule>
-          }
-          @case ('webhooks') {
-            <app-webhook [merchant]="current" [readOnly]="readOnly()"></app-webhook>
-          }
-          @case ('terminals') {
-            <app-terminals [merchant]="current" [readOnly]="readOnly()"></app-terminals>
-          }
-        }
-      </div>
-
-      @if (showFooter()) {
-        <div class="form-actions edit-merchant__footer">
-          <pf-button
-            label="Cancel"
-            variant="ghost"
-            [disabled]="saving()"
-            (clicked)="onCancel()"
-          ></pf-button>
-          <pf-button
-            [label]="saving() ? 'Saving...' : 'Save'"
-            icon="check"
-            [loading]="saving()"
-            [disabled]="saveDisabled()"
-            (clicked)="onSave()"
-          ></pf-button>
+    <!-- Tab Content -->
+    <div class="tab-content-wrapper">
+      @if (activeTabIndex === 0) {
+        <div class="tab-content">
+          <app-basic-merchant #appBasicMerchant [merchantId]="merchantId"></app-basic-merchant>
         </div>
       }
+
+      @if (activeTabIndex === 1) {
+        <div class="tab-content">
+          <app-bank-service #appBankService [merchantId]="merchantId"></app-bank-service>
+        </div>
+      }
+
+      @if (activeTabIndex === 2) {
+        <div class="tab-content">
+          <app-acquirer-merchant #appAcquirerMerchant [merchantId]="merchantId"></app-acquirer-merchant>
+        </div>
+      }
+
+      @if (activeTabIndex === 3) {
+        <div class="tab-content">
+          <app-tdr-setting #appTdrSetting [merchantId]="merchantId"></app-tdr-setting>
+        </div>
+      }
+
+      @if (activeTabIndex === 4) {
+        <div class="tab-content">
+          <app-other-settings #appOtherSettings [merchantId]="merchantId"></app-other-settings>
+        </div>
+      }
+
+      @if (activeTabIndex === 5) {
+        <div class="tab-content">
+          <app-velocity-monitoring #appVelocityMonitoring [merchantId]="merchantId"></app-velocity-monitoring>
+        </div>
+      }
+
+      @if (activeTabIndex === 6) {
+        <div class="tab-content">
+          <app-smart-routing-rule #appSmartRoutingRule [merchantId]="merchantId"></app-smart-routing-rule>
+        </div>
+      }
+
+      @if (activeTabIndex === 7) {
+        <div class="tab-content">
+          <app-webhook #appWebhook [merchantId]="merchantId"></app-webhook>
+        </div>
+      }
+
+      @if (activeTabIndex === 8) {
+        <div class="tab-content">
+          <app-notifications #appNotifications [merchantId]="merchantId"></app-notifications>
+        </div>
+      }
+
+      @if (activeTabIndex === 9) {
+        <div class="tab-content">
+          <app-sftp-details #appSftpDetails [merchantId]="merchantId"></app-sftp-details>
+        </div>
+      }
+
+      @if (activeTabIndex === 10) {
+        <div class="tab-content">
+          <app-pgp-decryption #appPgpDecryption [merchantId]="merchantId"></app-pgp-decryption>
+        </div>
+      }
+
+      @if (activeTabIndex === 11) {
+        <div class="tab-content">
+          <app-analytics #appAnalytics [merchantId]="merchantId"></app-analytics>
+        </div>
+      }
+
+      @if (activeTabIndex === 12) {
+        <div class="tab-content">
+          <app-token-config #appTokenConfig [merchantId]="merchantId"></app-token-config>
+        </div>
+      }
+
+      @if (activeTabIndex === 13) {
+        <div class="tab-content">
+          <app-terminals [merchantId]="merchantId"></app-terminals>
+        </div>
+      }
+
+      @if (activeTabIndex === 14) {
+        <div class="tab-content">
+          <app-mcp-access [merchantId]="merchantId"></app-mcp-access>
+        </div>
+      }
+
+
     </div>
-  }
+
+
+    <!-- Save Button Section. Terminals saves from its own dialog, and MCP Access acts as you go (switch, generate, regenerate, revoke), so neither shows it. -->
+    @if (showSaveSection) {
+      <div class="save-section" >
+        <div class="button-group">
+          <vms-button
+            size="medium"
+            label="Cancel"
+            type="secondary"
+            [disabled]="isLoading"
+            (onClick)="onCancel()"
+            (keydown.enter)="onCancel()">
+          </vms-button>
+          <vms-button
+            size="medium"
+            [label]="isLoading ? 'Saving...' : 'Save'"
+            type="primary"
+            [disabled]="isLoading"
+            (onClick)="onSave()"
+            (keydown.enter)="onSave()">
+          </vms-button>
+        </div>
+      </div>
+    }
+
+
+  </vms-tabs>
+
+
 </div>
+<!-- Save Button -->
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

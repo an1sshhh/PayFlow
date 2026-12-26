@@ -1,0 +1,1628 @@
+*:focus {
+	outline: none;
+}
+
+.left {
+	width: 70%;
+	float: left;
+	clear: both;
+}
+
+.right {
+	width: 30%;
+	float: right;
+	margin-bottom: 25px;
+}
+
+body {
+	background: -moz-linear-gradient(-45deg, #e67e22 0%, #f39c12 100%);
+	background: -webkit-linear-gradient(-45deg, #e67e22 0%, #f39c12 100%);
+	background: linear-gradient(135deg, #b2b2b2 0%, #fffdfb03 100%);
+	height: auto;
+	min-height: calc(100vh);
+	font-family: 'Lato', sans-serif;
+	font-weight: 500;
+}
+
+body #wrapper {
+	height: 100vh;
+	display: flex;
+	display: -webkit-flex;
+	-webkit-align-items: center;
+	align-items: center;
+	-webkit-justify-content: center;
+	justify-content: center;
+}
+
+body #wrapper #container {
+	background: white;
+	height: 705px;
+	min-width: 600px;
+	width: 1000px;
+	display: table;
+	z-index: 1;
+	-webkit-box-shadow: 0px 3px 15px -1px rgba(0, 0, 0, 0.2);
+	-moz-box-shadow: 0px 3px 15px -1px rgba(0, 0, 0, 0.2);
+	box-shadow: 0px 3px 15px -1px rgba(0, 0, 0, 0.2);
+}
+
+body #wrapper #container #left-col {
+	width: 40%;
+	min-width: 240px;
+	float: left;
+	background: #34495e;
+	height: 705px;
+}
+
+body #wrapper #container #left-col #left-col-cont {
+	margin: 20px 25px;
+	color: white;
+}
+
+body #wrapper #container #left-col #left-col-cont h2 {
+	margin: 25px 0 0 0;
+}
+
+body #wrapper #container #left-col #left-col-cont div.item {
+	margin: 30px 0;
+	clear: both;
+}
+
+body #wrapper #container #left-col #left-col-cont div.item .img-col {
+	width: 30%;
+	float: left;
+}
+
+body #wrapper #container #left-col #left-col-cont div.item .img-col img {
+	width: 100%;
+	max-height: 100px;
+}
+
+body #wrapper #container #left-col #left-col-cont div.item .meta-col {
+	width: 70%;
+	float: right;
+}
+
+body #wrapper #container #left-col #left-col-cont div.item .meta-col h3 {
+	font-size: 0.7em;
+	margin: 10px 0 0 5px;
+}
+
+body #wrapper #container #left-col #left-col-cont div.item .meta-col p {
+	font-size: 0.9em;
+	margin: 5px 0 0 5px;
+	opacity: 0.5;
+}
+
+body #wrapper #container #left-col #left-col-cont p#total {
+	text-transform: uppercase;
+	text-align: left;
+	font-size: 0.7em;
+	opacity: 0.5;
+	margin: 115px 0 5px 0;
+}
+
+body #wrapper #container #left-col #left-col-cont h4#total-price {
+	text-align: left;
+	font-size: 2em;
+	margin: 0;
+}
+
+body #wrapper #container #left-col #left-col-cont h4#total-price span {
+	color: #1c2834;
+}
+
+body #wrapper #container #right-col {
+	width: calc(60% - 50px);
+	min-width: 310px;
+	margin: 20px 25px;
+	float: right;
+}
+
+body #wrapper #container #right-col h2 {
+	float: left;
+	margin: 6px 0 0 0;
+}
+
+body #wrapper #container #right-col div#logotype {
+	float: right;
+	margin: 4px 0 0 0;
+}
+
+body #wrapper #container #right-col div#logotype img {
+	width: 60px;
+	height: auto;
+}
+
+body #wrapper #container #right-col div#logotype img#visa {
+	margin-top: -10px;
+}
+
+body #wrapper #container form {
+	margin: 80px auto 0;
+	width: 100%;
+}
+
+body #wrapper #container form #cardnumber {
+	background: white;
+	width: calc(100% - 14px);
+	padding: 4px 6px;
+	border-radius: 3px;
+	border: 1px solid lightgrey;
+}
+
+body #wrapper #container form #cardnumber input {
+	display: inline-block;
+	font-family: 'Lato', sans-serif;
+	width: calc(25% - 23px);
+	padding: 4px 6px;
+	letter-spacing: 6px;
+	font-size: 0.9em;
+	border: none;
+	background: none;
+}
+
+body #wrapper #container form #cardnumber input::-webkit-input-placeholder {
+	opacity: 0.5;
+}
+
+body #wrapper #container form #cardnumber input::-moz-placeholder {
+	opacity: 0.5;
+}
+
+body #wrapper #container form #cardnumber input[type='number']::-webkit-inner-spin-button,
+body #wrapper #container form #cardnumber input [type='number']::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+body #wrapper #container form #cardnumber span.divider {
+	color: rgba(0, 0, 0, 0.3);
+}
+
+body #wrapper #container form label {
+	display: block;
+	font-family: 'Lato', sans-serif;
+	font-size: 0.7em;
+	font-weight: 600;
+	text-transform: uppercase;
+	margin: 14px 0 4px;
+}
+
+body #wrapper #container form label#cvc-label i {
+	cursor: pointer;
+	margin-left: 3px;
+}
+
+body #wrapper #container form input {
+	display: block;
+	padding: 6px 8px;
+	border: 1px solid lightgrey;
+	border-radius: 2px;
+	font-size: 0.9em;
+}
+
+body #wrapper #container input:focus {
+	border-color: #e67e22;
+}
+
+body #wrapper #container input::-webkit-input-placeholder {
+	opacity: 0.5;
+}
+
+body #wrapper #container input::-moz-placeholder {
+	opacity: 0.5;
+}
+
+body #wrapper #container input#cardholder {
+	width: calc(100% - 18px);
+}
+
+body #wrapper #container input#cvc {
+	width: calc(100% - 18px);
+}
+
+body #wrapper #container select {
+	border: 1px solid lightgrey;
+	border-radius: 2px;
+	background: none;
+	width: 90px;
+	font-weight: 500;
+	font-size: 0.9em;
+	padding: 6px 8px;
+	color: rgba(0, 0, 0, 0.2);
+	-webkit-appearance: none;
+	-moz-appearance: none;
+	appearance: none;
+}
+
+body #wrapper #container button {
+	display: block;
+	width: 100%;
+	border: none;
+	border-radius: 2px;
+	padding: 8px 0;
+	color: white;
+	background-color: #34495e;
+}
+
+body #wrapper #container button#purchase {
+	background: #e67e22;
+	color: white;
+	margin: 0 0 8px;
+	font-size: 0.9em;
+}
+
+body #wrapper #container form button#paypal {
+	background: none;
+	border: 1px solid lightgrey;
+}
+
+body #wrapper #container form button#paypal:hover {
+	background: #003087;
+	border-color: #003087;
+	color: white;
+}
+
+body #wrapper #container form button#paypal:hover i {
+	color: #009cde;
+}
+
+body #wrapper #container form button#paypal i {
+	color: #003087;
+}
+
+body #wrapper #container form p#support {
+	font-size: 0.7em;
+	text-align: center;
+	color: rgba(0, 0, 0, 0.5);
+}
+
+body #wrapper #container form p#support a {
+	text-decoration: none;
+	color: inherit;
+	padding: 0 1px 2px 1px;
+	border-bottom: 1px solid rgba(0, 0, 0, 0.5);
+}
+
+body #wrapper #container form p#support a:hover {
+	padding-bottom: 3px;
+}
+
+body #dailyui {
+	position: fixed;
+	font-size: 15em;
+	font-weight: 700;
+	margin: 0 0 -55px 0;
+	padding: 0;
+	right: 0;
+	bottom: 0;
+	color: rgba(0, 0, 0, 0.3);
+	z-index: 0;
+	text-align: right;
+	font-family: 'proxima-nova', 'Lato', sans-serif;
+}
+
+.boxrow {
+	width: 100px;
+	height: 71px;
+	float: left;
+	background-color: #ffffff;
+	border: none;
+	text-align: center;
+	line-height: normal;
+	padding: 0px;
+	box-sizing: border-box;
+	object-fit: fill;
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.boxrow > img {
+	width: 100%;
+	height: 100%;
+	display: inline-block;
+	vertical-align: middle;
+}
+
+.imgcolum {
+	width: 95px;
+	float: left;
+	margin: 0px 0px 0px 0px;
+}
+
+.totalcolum {
+	width: 100%;
+	float: left;
+	padding: 0px 0px 0px 0px;
+}
+
+#cards i.fa.fa-google-wallet {
+	font-size: 45px;
+	color: #34495e;
+}
+
+#cards i.fa.fa-cc-amex {
+	font-size: 45px;
+	color: #ed390e;
+}
+
+#cards i.fa.fa-qrcode {
+	font-size: 45px;
+	color: #586699;
+}
+
+#cards i.fa {
+	font-size: 45px;
+	color: #d5d2dd;
+}
+
+#cards i.fa.fa-cc-visa {
+	color: #ca136b;
+}
+
+#cards {
+	display: flex;
+	flex-wrap: wrap;
+	margin-top: 3px;
+	width: 100%;
+	float: left;
+}
+
+#cards ul {
+	padding: 0px;
+	display: flex;
+	height: 1px;
+	list-style-type: none;
+}
+
+#cards li i {
+	display: block;
+	text-align: center;
+	padding: 10px;
+	text-decoration: none;
+}
+
+.totaldataorderrow > span {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.63;
+	letter-spacing: normal;
+	text-align: left;
+	color: #f7f7f7;
+	width: 49%;
+	display: inline-block;
+	vertical-align: middle;
+}
+
+.totaldataorderrow span + span {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.63;
+	letter-spacing: normal;
+	text-align: right;
+	color: #027eb6;
+	width: 50%;
+	display: inline-block;
+	vertical-align: middle;
+}
+
+.totaldataorderrow span > strong {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.63;
+	letter-spacing: normal;
+	text-align: right;
+	color: #f7f7f7;
+	margin: 0px 4px 0px 0px;
+	text-transform: uppercase;
+}
+
+.totaldataorderrow span + span > b {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.63;
+	letter-spacing: normal;
+	text-align: right;
+	color: #f7f7f7;
+}
+
+.Couponinput {
+	width: 100%;
+	float: left;
+}
+
+.Couponinput input {
+	width: auto;
+	height: 40px;
+	padding: 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 14px;
+	font-weight: normal;
+	line-height: normal;
+	color: #323232;
+	background-color: #f7f7f7;
+	border-radius: 3px 3px;
+	box-sizing: border-box;
+	border: 1px #d1d1d1 solid;
+}
+
+.Couponinput label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 22px;
+	font-weight: 600;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.65;
+	letter-spacing: normal;
+	text-align: left;
+	color: #202020;
+	margin: 0px 0px 10px 0px;
+	display: block;
+}
+
+.Couponinput > input:focus-visible {
+	outline: -webkit-focus-ring-color auto 0px;
+}
+
+.Couponinput > input::placeholder {
+	font-family: 'Poppins', sans-serif;
+	font-size: 14px;
+	font-weight: normal;
+	line-height: normal;
+	color: #a4a4a4;
+	background-color: #f7f7f7;
+	border-radius: 3px 3px;
+	box-sizing: border-box;
+}
+
+.innerinforow {
+	width: 100%;
+	float: left;
+	background-color: #ffffff;
+	border: none;
+	padding: 0px 0px 0px 0px;
+	margin: 0px 0px 0px 0px;
+	box-sizing: border-box;
+}
+
+.innerinforow_card {
+	width: 100%;
+	float: left;
+	background-color: #ffffff;
+	border: none;
+	padding: 0px 0px 0px 0px;
+	margin: 0px 0px 0px 0px;
+	box-sizing: border-box;
+}
+
+.innerinforow_wallet {
+	width: 100%;
+	float: left;
+	background-color: #ffffff;
+	border: none;
+	padding: 0px 0px 0px 0px;
+	margin: 0px 0px 0px 0px;
+	box-sizing: border-box;
+}
+.innerinforow_mobile {
+	width: 100%;
+	float: left;
+	background-color: #ffffff;
+	border: none;
+	padding: 0px 0px 0px 0px;
+	margin: 0px 0px 0px 0px;
+	box-sizing: border-box;
+}
+
+.cards > ul > li.tabupiwallet.active span {
+	background-color: #027eb6;
+	mask: url('/img/nounwallet.svg') no-repeat center / contain;
+	-webkit-mask: url('/img/nounwallet.svg') no-repeat center / contain;
+	width: 22px;
+	height: 20px;
+	display: inline-block;
+	margin: -3px 12px 0px 0px;
+	vertical-align: middle;
+}
+
+.cards > ul > li.tabupiwallet span {
+	background-color: #6e6e6e;
+	mask: url('/img/nounwallet.svg') no-repeat center / contain;
+	-webkit-mask: url('/img/nounwallet.svg') no-repeat center / contain;
+	width: 22px;
+	height: 20px;
+	display: inline-block;
+	margin: -3px 12px 0px 0px;
+	vertical-align: middle;
+}
+
+.optionimgrow > ul {
+	list-style: none;
+	margin: 0px 0px;
+	padding: 0px 0px;
+}
+
+.optionimgrow > ul > li img {
+	width: auto;
+	height: auto;
+	float: left;
+}
+
+.optionimgrow > ul > li {
+	width: auto;
+	float: left;
+	cursor: pointer;
+	margin: 0px 15px 15px 0px;
+}
+
+.optionimgrow {
+	width: 100%;
+	float: left;
+	margin: 20px 0px 20px 0px;
+	padding: 0px 0px 0px 0px;
+	border-bottom: 1px #d1d1d1 solid;
+}
+
+.topinfoheadingrow {
+	width: 100%;
+	float: left;
+}
+
+.topinfoheadingrow > h1 {
+	font-family: 'Poppins', sans-serif;
+	font-size: 18px;
+	font-weight: 600;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.65;
+	letter-spacing: normal;
+	text-align: left;
+	color: #202020;
+	margin: 0px 0px 0px 0px;
+}
+
+.topinfoheadingrow > p {
+	font-family: 'Poppins', sans-serif;
+	font-size: 14px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: normal;
+	letter-spacing: normal;
+	text-align: left;
+	color: #8c98a2;
+	margin: 0px 0px 0px 0px;
+}
+
+.topcheckboxrow {
+	width: 100%;
+	float: left;
+	margin: 15px 0px 0px 0px;
+}
+
+.form-check {
+	width: auto;
+	cursor: pointer;
+	display: inline-block;
+	margin: 0px 25px 10px 0px;
+}
+
+.form-check input[type='radio']:after {
+	width: 14px;
+	height: 14px;
+	top: 0px;
+	left: 0px;
+	position: relative;
+	background-color: #d1d3d1;
+	content: '';
+	visibility: visible;
+	display: inline-block;
+	border-radius: 15px;
+	cursor: pointer;
+}
+
+.form-check input[type='radio']:checked:after {
+	width: 14px;
+	height: 14px;
+	top: 0px;
+	left: 0px;
+	position: relative;
+	background-color: #027eb6;
+	content: '';
+	display: inline-block;
+	visibility: visible;
+	cursor: pointer;
+}
+
+.form-check label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.17;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	margin: -3px 0px 0px 10px;
+	display: inline-block;
+	vertical-align: middle;
+	cursor: pointer;
+}
+
+.form-check input[type='radio']:checked + label {
+	color: #027eb6;
+}
+
+.cardselectrow {
+	width: 100%;
+	float: left;
+}
+
+.cardselectrow label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	margin: 0px 0px 5px 0px;
+	display: block;
+}
+
+.cardselectrow select {
+	width: 100%;
+	height: 51px;
+	padding: 0px 10px 0px 20px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 18px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	box-sizing: border-box;
+	margin: 0px 0px 0px 0px;
+	border-radius: 7px 7px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.cardselectrow select:focus-visible {
+	outline: -webkit-focus-ring-color auto 0px;
+}
+
+.cardselectrow div.innerbankingselectrow input {
+	width: 100%;
+	height: 45px;
+	padding: 0px 10px 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 15px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	box-sizing: border-box;
+	margin: 0px 0px 0px 0px;
+	border-radius: 4px 4px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.cardselectrow div.innerbankingselectrow > input::placeholder {
+	font-family: 'Poppins', sans-serif;
+	font-size: 18px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+}
+
+.cardselectrow div#backgroundOverlay,
+#backgroundOverlaybank,
+#backgroundOverlaycredit,
+#backgroundOverlaydebit {
+	background-color: transparent;
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	display: none;
+}
+
+.cardselectrow div.innerbankingselectrow > span {
+	position: absolute;
+	right: 10px;
+	top: 9px;
+	width: 10px;
+	height: auto;
+}
+
+.cardselectrow div.innerbankingselectrow {
+	width: 54%;
+	float: left;
+	position: relative;
+}
+
+.cardselectrow div.innerbankingselectrow + div.innerbankingselectrow {
+	float: right;
+}
+
+.innerbankingselectrow label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	margin: 0px 0px 10px 0px;
+}
+
+.cardselectrow .optiondropdownrow {
+	top: 86px;
+}
+
+.optiondropdownrow,
+.optiondropdownrowdebit {
+	width: 100%;
+	float: left;
+	position: absolute;
+	left: 0px;
+	right: 0px;
+	top: 47px;
+	background-color: #ffffff;
+	border: 1px #d1d1d1 solid;
+	display: none;
+	max-height: 303px;
+	overflow: auto;
+	min-height: 100px;
+}
+
+.optiondropdownrow ul {
+	list-style: none;
+	margin: 0px 0px;
+	padding: 0px 0px;
+}
+
+.optiondropdownrow ul li {
+	width: 100%;
+	float: left;
+	padding: 12px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 14px;
+	font-weight: normal;
+	line-height: normal;
+	color: #323232;
+	font-style: normal;
+	text-align: left;
+	cursor: pointer;
+}
+
+.optiondropdownrow ul li:hover {
+	background-color: #f7f7f7;
+}
+
+.optiondropdownrow li > span {
+	width: 50px;
+	height: auto;
+	float: right;
+}
+
+.optiondropdownrow li > span img {
+	width: 100%;
+	height: auto;
+	float: right;
+}
+
+.carddetailnumberrow > input {
+	width: 100%;
+	height: 45px;
+	padding: 0px 10px 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #027eb6;
+	box-sizing: border-box;
+	margin: 0px 0px 0px 0px;
+	border-radius: 4px 4px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.carddetailnumberrow input:focus-visible,
+.cardexpiryrow input:focus-visible,
+.cardholderrow input:focus-visible,
+.bankingselectrow select,
+.innerbankingselectrow input:focus-visible {
+	outline: -webkit-focus-ring-color auto 0px;
+	box-shadow: 0 0 0 0.17rem #e1f5fe;
+}
+
+.carddetailnumberrow span img {
+	width: 35px;
+	height: auto;
+	position: absolute;
+	right: 10px;
+	top: 39px;
+}
+
+.carddetailnumberrow {
+	width: 100%;
+	float: left;
+	margin: 10px 0px 10px 0px;
+	position: relative;
+}
+
+.card-type-icons {
+	display: flex;
+	align-items: center;
+}
+
+.carddetailsrow {
+	width: 100%;
+	float: left;
+	margin: 10px 0px 10px 0px;
+}
+
+.cardexpiryrow > input {
+	width: 100%;
+	height: 45px;
+	padding: 0px 10px 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 15px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #027eb6;
+	box-sizing: border-box;
+	margin: 0px 0px 0px 0px;
+	border-radius: 4px 4px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.cardexpiryrow input + input {
+	margin: 0px 0px 0px 20px;
+}
+
+.cardexpiryrow label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	margin: 0px 0px 5px 0px;
+}
+
+.cardexpiryrow label > span {
+	background-color: #027eb6;
+	mask: url(/img/footer-info.svg) no-repeat center / contain;
+	-webkit-mask: url(/img/footer-info.svg) no-repeat center / contain;
+	width: 16px;
+	height: 16px;
+	display: inline-block;
+	vertical-align: middle;
+	margin: -1px 0px 0px 5px;
+}
+
+.cardexpiryrow {
+	width: 48%;
+	float: left;
+	margin: 0px 0px 0px 0px;
+}
+
+.cardexpiryrow + .cardexpiryrow input {
+	margin-left: 15px;
+}
+
+.cardholderrow {
+	width: 92%;
+	float: left;
+	margin-bottom: 5px;
+}
+
+.cardholderrow > input {
+	width: 108%;
+	height: 45px;
+	padding: 0px 10px 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #027eb6;
+	box-sizing: border-box;
+	margin: 0px 0px 7px 0px;
+	border-radius: 4px 4px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.maincardinnertoprow {
+	width: 100%;
+	float: left;
+	margin: 0px 0px 0px 0px;
+	padding: 0px 0px;
+}
+
+.walletinforow {
+	width: 100%;
+	float: left;
+}
+.paynowbutton {
+	max-width: 420px;
+	height: 40px;
+	margin: 0 auto;
+	margin-top: 40px;
+}
+.flexrow {
+	display: flex;
+	justify-content: space-between;
+}
+.terms {
+	margin-top: 0px;
+	float: left;
+	width: 100%;
+}
+
+.pci-info {
+	display: block;
+	margin: 0;
+	width: 100% !important;
+	margin-bottom: 6px;
+}
+
+.terms p a,
+.tac a {
+	font-family: 'Poppins', sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.17;
+	letter-spacing: normal;
+	text-align: left;
+	color: #000 !important;
+	text-decoration: none;
+}
+
+.terms p,
+.tac {
+	margin: 4px 0px;
+}
+
+.tac {
+	margin: 6px 0px;
+}
+
+.tac a {
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+.walletinforow > ul {
+	list-style: none;
+	margin: 0px 0px;
+	padding: 0px 0px;
+	margin-top: 10px;
+	margin-bottom: 210px;
+}
+
+.walletinforow > ul > li {
+	width: 150px;
+	height: 145px;
+	float: left;
+	cursor: pointer;
+	margin: 0px 15px 15px 0px;
+	background-color: #f7f7f7;
+	border: 1px #d1d1d1 solid;
+	text-align: center;
+	border-radius: 4px 4px;
+}
+
+.walletinforow > ul > li img {
+	width: 100%;
+	height: 100%;
+	max-height: 100%;
+	margin: 0px 0px 5px 0px;
+	display: inline-block;
+	text-align: center;
+	object-fit: contain;
+}
+
+.walletinforow > ul > li span {
+	font-family: 'Poppins', sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+	line-height: normal;
+	color: #323232;
+	font-style: normal;
+	text-align: center;
+	display: block;
+}
+
+.walletinforow ul > li.wallet_options.active_wallet {
+	border: 1px #d1d1d1 solid !important;
+	background-color: #f7f7f7 !important;
+}
+
+.wallet-section .walletinforow ul > li.wallet_options.active_wallet {
+	background-color: none;
+}
+
+.walletinforow > ul > li:nth-child(3n + 3) {
+	margin-right: 0px;
+}
+
+.walletinforow > ul > li.active_wallet {
+	background-color: gray !important;
+}
+
+.inner-div {
+	width: 100%;
+	display: flex;
+	min-height: 400px;
+	height: 575px;
+}
+
+.payment_method {
+	width: 100%;
+	float: left;
+	margin-bottom: 20px;
+	border-bottom: 1px #000 solid;
+}
+
+.payment_method > ul {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.payment_method > ul > li {
+	float: left;
+	font-size: 17px;
+	padding: 0px 25px 5px 25px;
+	cursor: pointer;
+}
+
+.payment_method > ul > li.active {
+	border-bottom: 1px #364450 solid;
+	font-weight: bold;
+}
+
+.innerbankingselectrow {
+	width: 85%;
+	float: left;
+	position: relative;
+}
+
+.innerbankingselectrow input {
+	width: 100%;
+	height: 45px;
+	padding: 0px 10px 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	box-sizing: border-box;
+	margin: 0px 0px 20px 0px;
+	border-radius: 4px 4px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.upinput input {
+	border-radius: 4px 4px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+	width: 300px;
+	height: 45px;
+	padding: 0px 10px 0px 10px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	display: block;
+}
+
+.innerbankingselectrow > input::placeholder {
+	font-family: 'Poppins', sans-serif;
+	font-size: 18px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+}
+
+.bankingselectrow {
+	width: 100%;
+	float: left;
+}
+
+.bankingselectrow label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	display: block;
+	margin: 0px 0px 10px 0px;
+}
+
+.bankingselectrow select {
+	width: 100%;
+	height: 51px;
+	padding: 0px 10px 0px 20px;
+	font-family: 'Poppins', sans-serif;
+	font-size: 18px;
+	font-weight: 500;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	box-sizing: border-box;
+	margin: 0px 0px 0px 0px;
+	border-radius: 7px 7px;
+	border: solid 1px #dcdcdc;
+	background-color: #fff;
+}
+
+.innerbankingselectrow div > span {
+	position: absolute;
+	right: 10px;
+	top: 45px;
+	width: 10px;
+	height: auto;
+}
+
+.bankingselectrow .innerbankingselectrow div > span {
+	top: 8px;
+}
+
+.bankingselectrow .innerbankingselectrow div > span > img {
+	height: 30px;
+	width: 100px;
+	margin-left: -95px;
+}
+
+.loaderview {
+	position: absolute;
+	top: 0;
+	text-align: center;
+	background-color: #fff;
+	z-index: 999;
+	width: 100%;
+	height: 100vmax;
+	display: none;
+	opacity: 0.9;
+}
+
+@media (min-width: 320px) and (max-width: 767px) {
+	.loaderview {
+		position: fixed;
+		top: 0;
+		text-align: center;
+		background-color: #fbf7f7;
+		z-index: 1;
+		bottom: 0;
+		left: 0;
+		right: 0;
+	}
+}
+
+.upinput.innerinputcolum {
+	position: relative;
+}
+
+.upinput.innerinputcolum img {
+	position: absolute;
+	top: 32px;
+	left: 56%;
+	width: 28px;
+	display: none;
+}
+
+.powerdbyrow {
+	width: 100%;
+	float: left;
+	margin: 0px 0px 0px 0px;
+	text-align: center;
+}
+
+.powerdbyvepay {
+	margin-top: 2px;
+	margin-bottom: 9px;
+	display: flex;
+	justify-content: center;
+	align-items: end;
+}
+
+.powerdbyrow > span {
+	display: inline-block;
+	vertical-align: middle;
+	font-family: 'Poppins', sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+	line-height: normal;
+	color: #000;
+	font-style: normal;
+	text-align: left;
+	margin: 0px 8px 0px 0px;
+}
+
+.powerdbyrow > img {
+	display: inline-block;
+	vertical-align: middle;
+	width: 55px;
+	height: auto;
+}
+
+.termcondrow {
+	width: 100%;
+	float: left;
+	margin: 10px 0px 15px 0px;
+}
+
+.termcondrow > p {
+	font-family: 'Poppins', sans-serif;
+	font-size: 13px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #fff;
+
+	margin: 0px 0px;
+}
+.cardholderrow label {
+	font-family: 'Poppins', sans-serif;
+	font-size: 16px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #000;
+	margin-bottom: 5px;
+	display: block;
+}
+
+.termcondrow > p > a {
+	font-family: 'Poppins', sans-serif;
+	font-size: 13px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #e79d1b;
+	text-decoration: none;
+}
+
+.bottominforow {
+	width: 100%;
+	float: left;
+	margin: 0px 0px 0px 0px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+}
+
+.bothinfocolum {
+	width: 75%;
+	float: left;
+}
+
+.bothinfocolum > img {
+	width: 18px;
+	height: auto;
+	float: left;
+	margin: 4px 8px 0px 0px;
+	filter: invert(100%) sepia(100%) saturate(0%) hue-rotate(288deg) brightness(102%) contrast(102%);
+}
+
+.bothinfocolum > span {
+	font-family: 'Poppins', sans-serif;
+	font-size: 13px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.17;
+	letter-spacing: normal;
+	text-align: left;
+	color: #000;
+	width: 85%;
+	float: left;
+	white-space: nowrap;
+}
+
+.infoimgcolum {
+	width: auto;
+	float: right;
+}
+
+.infoimgcolum > img {
+	width: 70px;
+	height: auto;
+	float: right;
+}
+
+@media screen and (min-width: 320px) and (max-width: 767px) {
+	body #wrapper #container {
+		background: white;
+		min-width: 100%;
+		width: 100%;
+		display: block;
+		z-index: 1;
+
+		box-shadow: none;
+	}
+
+	.inner-div {
+		width: 100%;
+		display: block;
+		min-height: 100%;
+		height: 100%;
+		padding: 0px;
+	}
+
+	body #wrapper #container #right-col {
+		width: 100%;
+		min-width: 100%;
+		margin: 0px;
+		float: unset;
+	}
+
+	.imgcolum {
+		width: 95px;
+		float: unset;
+		margin: 0px 0px 0px 0px;
+	}
+
+	.totaldataorderrow {
+		width: 100%;
+		float: unset;
+		padding: 12px 0px 0px 0px;
+		border-top: 1px #d1d1d1 solid;
+		box-sizing: border-box;
+		display: flex;
+	}
+
+	.termcondrow {
+		width: 100%;
+		float: unset;
+		margin: 158px 0px 15px 0px;
+		display: none;
+	}
+
+	body #wrapper #container #left-col {
+		width: 100%;
+		min-width: 100%;
+		float: unset;
+		background: #34495e;
+		margin-top: 0px;
+		padding: 1px 0px 43px;
+		margin-bottom: 20px;
+		height: auto;
+	}
+
+	body #wrapper {
+		height: 100%;
+	}
+
+	.payment_method {
+		width: 100%;
+		float: unset;
+		margin-bottom: 20px;
+		border-bottom: 1px #000 solid;
+		height: 31px;
+		overflow: hidden;
+		white-space: nowrap;
+	}
+
+	.payment_method > ul {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		overflow: scroll;
+	}
+
+	.payment_method > ul::-webkit-scrollbar {
+		display: none;
+	}
+
+	.innerinforow_card,
+	.innerinforow_wallet,
+	.innerinforow_wallet .innerinforow_mobile {
+		padding: 0px 15px 0px;
+	}
+
+	.cardholderrow {
+		width: 93%;
+		float: left;
+		padding: 0px 15px;
+	}
+
+	.cardselectrow .cardholderrow {
+		padding: 0px;
+		margin-top: 20px;
+		float: unset;
+		width: 93%;
+	}
+
+	body {
+		background: #fff !important;
+		font-family: 'Poppins', sans-serif;
+	}
+
+	button.paybutton {
+		margin: 0px 20px;
+	}
+
+	body #wrapper #container button {
+		width: 92%;
+		margin: 0px 15px 20px;
+	}
+
+	.h1,
+	.h2,
+	.h3,
+	.h4,
+	.h5,
+	.h6,
+	h1,
+	h2,
+	h3,
+	h4,
+	h5,
+	h6 {
+		font-family: 'Poppins', sans-serif !important;
+	}
+}
+
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	font-family: 'Poppins', sans-serif !important;
+}
+
+select:focus > option:checked {
+	background: blue !important;
+}
+
+select option:hover {
+	background-color: #003087 !important;
+	color: #fff;
+}
+
+select option {
+	background-color: #003087 !important;
+	color: #fff !important;
+}
+
+.cps-packages {
+	margin-bottom: -30px;
+	float: left;
+	width: 100%;
+}
+
+.schema_flex h5 {
+	display: inline-block;
+	margin: 0;
+	font-family: 'Poppins', sans-serif;
+	font-size: 13px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #030319;
+	padding-bottom: 2px;
+}
+
+.schema_flex p {
+	display: inline-block;
+	margin: 0;
+	font-family: 'Poppins', sans-serif;
+	font-size: 12px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.67;
+	letter-spacing: normal;
+	text-align: left;
+	color: #8c98a2;
+	padding-bottom: 5px;
+	padding-left: 11px;
+	text-transform: capitalize;
+}
+span.errorrow {
+	width: 100%;
+	font-family: 'Poppins', sans-serif;
+	font-size: 14px;
+	font-weight: normal;
+	font-stretch: normal;
+	font-style: normal;
+	line-height: 1.19;
+	letter-spacing: normal;
+	text-align: right;
+	color: #eb0d0d;
+	margin: 5px 0px 0px 0px;
+}

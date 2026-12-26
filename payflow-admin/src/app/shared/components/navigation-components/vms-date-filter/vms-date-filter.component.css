@@ -1,0 +1,463 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+@import url("https://fonts.googleapis.com/icon?family=Material+Icons");
+
+.hide {
+  opacity: 0;
+}
+
+.box {
+  position: relative;
+}
+
+.lms_date_picker {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+::ng-deep mat-calendar {
+  width: 100% !important;
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--input_border_color);
+  border-radius: 8px;
+  background: var(--color_secondary);
+  color: var(--font_color_tertiary);
+}
+
+::ng-deep .mat-calendar-body-in-range::before{
+background-color: #c7d3ff !important;
+}
+
+::ng-deep mat-calendar .mat-calendar-controls {
+  margin: 0 !important;
+  padding: 0 !important;
+  margin-bottom: 10px !important;
+  gap: 4px !important;
+  padding-top: 4px !important;
+}
+
+/* Reduce spacing between navigation buttons and period button */
+::ng-deep .mat-calendar-previous-button,
+::ng-deep .mat-calendar-next-button,
+::ng-deep .mat-calendar-period-button {
+  margin: 0 !important;
+  padding: 0 4px !important;
+}
+
+/* Reduce top padding of calendar header */
+::ng-deep mat-calendar .mat-calendar-header {
+  padding-top: 4px !important;
+}
+
+.calender-container {
+  position: relative;
+  padding: 0 24px 16px;
+
+}
+
+::ng-deep.calender-container .mdc-button__label span {
+  color: var(--font_color_tertiary);
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: normal;
+}
+
+::ng-deep.calender-container .mat-calendar-body-selected {
+  background-color: var(--primary-color);
+  color: var(--color_secondary) !important;
+  text-align: center;
+  font-size: var(--fs-14);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 150%;
+  /* 21px */
+}
+
+::ng-deep.calender-container .mat-calendar-table-header-divider {
+  display: none;
+}
+
+::ng-deep.calender-container .mat-calendar-table-header tr th span {
+  color: var(--table_calendar_border);
+  text-align: center;
+
+  font-size: var(--fs-14);
+  font-style: normal;
+  font-weight: var(--fw-600);
+  line-height: 150%;
+  /* 21px */
+}
+
+::ng-deep.calender-container .mat-calendar-body-cell-content {
+  color: var(--font_color_tertiary);
+  text-align: center;
+  font-size: var(--fs-14);
+  font-style: normal;
+  font-weight: 500;
+  line-height: 150%;
+  /* 21px */
+}
+
+/* Add custom styles for date classes */
+::ng-deep .mat-calendar-body-cell-content {
+  &.weekend-date {
+    background-color: var(--surface-2);
+    color: #666;
+    border-radius: 4px;
+  }
+
+  &.today-date {
+    background-color: var(--primary-color, #1A5FBE);
+    color: white;
+    border-radius: 4px;
+    font-weight: bold;
+  }
+}
+
+/* Disabled / future dates — greyed out and non-interactive */
+::ng-deep .mat-calendar-body-disabled .mat-calendar-body-cell-content {
+  color: var(--color_disabled_text, #b0b0b0) !important;
+  background-color: var(--color_disabled_bg, #f5f5f5) !important;
+  cursor: not-allowed !important;
+  opacity: 0.6;
+}
+
+::ng-deep .mat-calendar-body-disabled {
+  cursor: not-allowed !important;
+}
+
+.dropdown .btn.dropdown-toggle {
+  padding: 0.5rem 0;
+}
+
+/* The following are in standard CSS format */
+
+.mat-calendar-body-selected {
+  background-color: var(--primary-color) !important;
+}
+
+.mat-calendar-controls {
+  justify-content: space-between !important;
+}
+
+.mat-calendar-period-button {
+  order: 2 !important;
+}
+
+.mat-calendar-previous-button {
+  order: 1 !important;
+}
+
+.mat-calendar-next-button {
+  order: 3 !important;
+}
+
+.mat-calendar-spacer {
+  display: none !important;
+}
+
+/* Fix: Hide "Previous month" / "Next month" tooltip text that overlaps weekday headers */
+::ng-deep .mat-calendar-previous-button[aria-label]::after,
+::ng-deep .mat-calendar-next-button[aria-label]::after {
+  content: none !important;
+}
+
+::ng-deep .mat-calendar-previous-button .mat-mdc-button-touch-target,
+::ng-deep .mat-calendar-next-button .mat-mdc-button-touch-target {
+  display: none !important;
+}
+
+/* Push weekday header row down to prevent overlap with navigation buttons */
+::ng-deep .mat-calendar-table-header {
+  position: relative;
+  z-index: 1;
+}
+
+::ng-deep mat-calendar .mat-calendar-content {
+  margin-top: 12px !important;
+  padding-top: 6px !important;
+}
+
+::ng-deep .mat-calendar-table {
+  margin-top: 6px !important;
+}
+
+.vms_sideview {
+  top: 0;
+  right: 0;
+  transform: translateX(0);
+  transition: transform 0.3s ease;
+  height: 100%;
+  z-index: 1;
+  clip-path: inset(0px -5px -5px 0px);
+  padding: 16px 24px 0 16px;
+}
+
+.vms_sideview p {
+  margin: 0;
+  padding: 5px;
+  font-size: var(--fs-12);
+  border-radius: 5px;
+  position: relative;
+  border: 1px solid transparent;
+}
+
+.vms_sideview p span {
+  display: none;
+}
+
+.vms_sideview p:hover {
+  cursor: pointer;
+
+}
+
+.vms_sideview .option-selected {
+border: 1px solid #1A5FBE;
+background: var(--primary-bg-color);
+}
+
+.vms_sideview .option-selected span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background-color: var(--primary-color);
+  display: inline-block;
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.time-select {
+  display: flex;
+  justify-content: space-evenly;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.footer .date-text {
+  font-size: var(--fs-14);
+  display: flex;
+  justify-content: center;
+  flex-direction: column;
+  margin-left: 10px;
+}
+
+.footer .date-text p {
+  margin: 0;
+  color: var(--font_color_tertiary);
+}
+
+.footer .btn-container {
+  margin: 0;
+  margin-top: 0px;
+  display: flex;
+  column-gap: 10px;
+  padding: 0;
+}
+
+.footer .btn-container .btn {
+  padding: 7px 12px;
+  border: none;
+  color: var(--white-color) !important;
+  border-radius: 5px;
+  font-weight: bold;
+  background-color: var(--primary-color);
+  font-size: 10px;
+  cursor: pointer;
+}
+
+.footer .btn-container .btn-cancel {
+  color: var(--primary-color) !important;
+  background-color: var(--surface-1);
+  border: 1px solid var(--primary-color);
+}
+
+.ngx-mat-timepicker-table {
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.overlay {
+  position: absolute;
+  width: 100%;
+  height: 200vh;
+  z-index: 1000;
+}
+
+.innerOverlay {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  top: -50%;
+}
+
+.dropdown-menu.show {
+  width: 333px;
+  box-shadow: none;
+  border: none;
+  position: absolute;
+  left: -186px;
+}
+
+hr {
+  margin-bottom: 0;
+}
+
+.dropdown .btn-primary:hover {
+  color: var(--font_color_tertiary);
+  background-color: transparent;
+  border-color: transparent;
+}
+
+.small-num {
+  display: inline-block;
+  height: 16px;
+  padding: 0 5px;
+  font-size: 10px;
+  line-height: 18px;
+  border-radius: 50%;
+  color: var(--white-color);
+  margin-right: 6px;
+  background: var(--primary-color);
+}
+
+.lms_sideview {
+  padding: 0 16px;
+  border-bottom: 1px solid var(--card_border_color);
+}
+
+.lms_sideview_days {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-bottom: 20px;
+
+}
+
+.vms_sideview .lms_datepicker_option {
+  border-radius: 4px;
+  background: var(--primary-bg-color);
+  margin: 0;
+  padding: 0;
+  color: var(--black-color);
+  font-size: var(--fs-12);
+  font-style: normal;
+  font-weight: var(--fw-400);
+  line-height: normal;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+
+.vms_sideview .lms_quickfiltertext {
+  color: var(--black-color);
+  font-size: var(--fs-14);
+  font-style: normal;
+  font-weight: var(--fw-400);
+  line-height: normal;
+  margin: 0;
+  padding: 0;
+  padding-bottom: 8px;
+  border: none;
+}
+
+.input-box {
+  width: 153px;
+  height: 50px;
+  border-radius: 8px;
+  border: 1px solid var(--input_border_color);
+  background: var(--color_secondary);
+  color: var(--font_color_tertiary);
+  padding: 0 12px;
+  box-sizing: border-box;
+}
+
+.input-box:focus {
+  outline: none;
+}
+
+.lms_date_img {
+  width: 22px;
+  height: 22px;
+}
+
+.lms_date_field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 24px 16px;
+  border-top: 1px solid var(--card_border_color);
+}
+.lms_date_field input {
+  width: 100% !important;
+}
+
+.lms_date_field_inner {
+  position: relative;
+}
+
+.lms_date_img {
+  position: absolute;
+  top: 50px;
+  right: 9px;
+  transform: translateY(-50%);
+}
+
+.lms_date_field_inner label {
+  margin-bottom: 8px;
+  font-family:var(--font_family);
+font-size: var(--fs-14);
+font-style: normal;
+font-weight: var(--fw-400);
+line-height: normal;
+color:var(--black-color)
+}
+
+.range-date .mat-calendar-body-cell-content {
+  background-color: #673ab7;
+  /* purple highlight */
+  color: white;
+  border-radius: 50%;
+}
+
+
+.btn_save,
+.btn_save.disabled,
+.btn_save:disabled {
+  color: var(--white-color);
+  background-color:  #6772e5;
+  border-color: #6772e5;
+}
+
+.btn_save:hover:not(:disabled) {
+  background-color: #5a67d8;
+  border-color: #5a67d8;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(103, 114, 229, 0.2);
+}
+
+.btn_reset:disabled,
+.btn_save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Button styles */
+button.btn.apply {
+  padding: 8px 16px;
+  font-size: 13px;
+  border-radius: 4px;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+}

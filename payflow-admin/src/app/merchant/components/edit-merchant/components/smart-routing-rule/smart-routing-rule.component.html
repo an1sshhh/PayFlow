@@ -1,121 +1,65 @@
-<div class="smart-routing">
-  <pf-card title="Routing rules" icon="routing">
-    <div card-actions class="rules-actions">
-      <pf-search-bar
-        class="rules-search"
-        size="sm"
-        placeholder="Search rules"
-        ariaLabel="Search rules"
-        [debounceMs]="0"
-        [value]="search()"
-        (search)="search.set($event)"
-      ></pf-search-bar>
-      @if (!readOnly()) {
-        <pf-button label="Add rule" icon="plus" size="sm" (clicked)="addRule()"></pf-button>
-      }
-    </div>
+<div class="smart-routing-container">
+  <vms-card title="Smart Routing Rules">
 
-    <p class="rules-hint">
-      Rules are checked in priority order; the first rule whose conditions match sends the payment
-      to its acquirer. When no rule matches, the default priority below decides.
-    </p>
+    <!-- Search and Add Section -->
+    <div class="routing-controls">
+      <div class="search-section">
+        <vms-input
+          label="Search Rules"
+          type="text"
+          [(value)]="searchTerm"
+          (valueChange)="onSearchChange()"
+        ></vms-input>
 
-    @if (rulesError()) {
-      <pf-notification-banner
-        tone="warning"
-        title="Routing rules could not be loaded"
-        message="Check the connection and try again."
-      >
-        <pf-button label="Retry" size="sm" variant="outline" (clicked)="loadRules()"></pf-button>
-      </pf-notification-banner>
-    }
-
-    <pf-table
-      caption="Routing rules of this merchant"
-      [columns]="columns"
-      [data]="visibleRules()"
-      [actions]="actions()"
-      [loading]="rulesLoading()"
-      [minWidth]="0"
-      emptyMessage="No routing rules found"
-      [emptyDescription]="readOnly() ? 'Without rules, the default priority below decides.' : 'Select &quot;Add rule&quot; to route matching payments to one acquirer.'"
-      emptyIcon="routing"
-      (actionClicked)="onAction($event)"
-    >
-      <ng-template pfTableCell="enabled" [pfTableCellOf]="visibleRules()" let-row>
-        <pf-badge
-          size="sm"
-          [label]="row.enabled ? 'Active' : 'Suspended'"
-          [tone]="row.enabled ? 'success' : 'warning'"
-        ></pf-badge>
-      </ng-template>
-    </pf-table>
-  </pf-card>
-
-  <pf-card
-    title="Default priority"
-    icon="gateway"
-    subtitle="Used when no rule matches or no rule is configured: acquirers are tried in this order."
-  >
-    <div class="default-priority">
-      @if (priorityError()) {
-        <pf-notification-banner
-          tone="warning"
-          title="The acquirer priority could not be loaded"
-          message="Check the connection and try again."
-        >
-          <pf-button label="Retry" size="sm" variant="outline" (clicked)="loadPriority()"></pf-button>
-        </pf-notification-banner>
-      }
-
-      <pf-table
-        caption="Default acquirer priority of this merchant"
-        rowKey="gatewayCode"
-        [columns]="priorityColumns"
-        [data]="priorityOrder()"
-        [loading]="priorityLoading()"
-        [dense]="true"
-        [minWidth]="0"
-        emptyMessage="No acquirer can take payments"
-        emptyDescription="Payments cannot be routed until an acquirer is active with verified credentials."
-        emptyIcon="gateway"
-      ></pf-table>
-      <p class="default-priority__hint">
-        Change the order on the Acquirers tab. Only active entries with verified credentials are
-        listed.
-      </p>
-
-      <div class="default-priority__fallback">
-        <pf-switch
-          label="Automatic fallback"
-          description="After a retryable failure (acquirer error or timeout), try the next acquirer in the order."
-          [formControl]="fallbackControl"
-          [readonly]="routingBusy()"
-          (valueChange)="onFallback($event)"
-        ></pf-switch>
-        @if (fallbackControl.value) {
-          <pf-select
-            class="attempts"
-            label="Attempts per payment"
-            [formControl]="attemptsControl"
-            [options]="attemptOptions"
-            (valueChange)="onAttempts($event)"
-          ></pf-select>
+        <div class="post-pay-section">
+          <vms-switch
+            label="Post Pay Rule"
+            labelPosition="top"
+            [checked]="postPay"
+            [disabled]="!editAccess"
+            (change)="onPostPayChange($event)"
+            name="postPay">
+          </vms-switch>
+        </div>
+      </div>
+      <div class="add-section">
+        @if (editAccess) {
+          <vms-button [type]="'primary'" size="medium" label="Add New" (onClick)="addRule()"
+            (keydown.enter)="addRule()"
+          ></vms-button>
         }
       </div>
     </div>
-  </pf-card>
+
+    <!-- Rules Table -->
+    <vms-card title="Routing Rules List" class="rules-table-card">
+      <vms-table [columns]="tableColumns" [data]="tableData" [loading]="isLoading" [options]="tableOptions"
+        (actionClicked)="onEditRule($event)" emptyMessage="No routing rules found">
+      </vms-table>
+    </vms-card>
+
+    <!-- Edit Modal -->
+    <vms-modal [isOpen]="isEditModalOpen" [title]="pageTitle" [size]="'large'" [closable]="true" [backdrop]="true"
+      (close)="onCloseModal()" (backdropClick)="onCloseModal()">
+      <!-- Created on every open, so Add always starts empty and a cancelled
+           Edit does not carry over. -->
+      @if (isEditModalOpen) {
+        <app-edit-smart-routing-rule [ruleId]="selectedRuleId" [mrtId]="selectedMrtId"
+          [originalResponse]="originalResponse" (onSave)="onSaveModal($event)" [optionLabel]="optionLabel"
+          (onCancel)="onCloseModal()" [acquirerList]="acquirerList">
+        </app-edit-smart-routing-rule>
+      }
+    </vms-modal>
+  </vms-card>
 </div>
 
-<pf-modal [(open)]="ruleOpen" [title]="ruleTitle()" size="large" [busy]="ruleBusy()">
-  <app-edit-smart-routing-rule
-    [embedded]="true"
-    [merchantId]="merchant().id"
-    [ruleId]="editingRuleId()"
-    [rules]="rules()"
-    [readOnly]="readOnly()"
-    (saved)="onRuleSaved()"
-    (cancelled)="ruleOpen.set(false)"
-    (busy)="ruleBusy.set($event)"
-  ></app-edit-smart-routing-rule>
-</pf-modal>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

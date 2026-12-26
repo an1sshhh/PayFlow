@@ -1,0 +1,71 @@
+<div class="transactions-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <h2 class="page-title">
+      Transactions Report
+    </h2>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <!-- VMS Filters Component -->
+    <vms-filters
+      [filterList]="filterList"
+      (emitFilter)="onVmsFilterChange($event)">
+    </vms-filters>
+
+    <!-- Action Buttons -->
+    <div class="filter-actions-container">
+      <div class="action-buttons">
+        <vms-button
+          label="Reset"
+          size="medium"
+          type="secondary"
+          (onClick)="onReset()"
+          (keydown.enter)="onReset()">
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download History Section -->
+  <div class="download-history-section">
+    <div class="d-flex justify-content-between align-items-center mb-3 section-title-container">
+      <h3 class="section-title mb-0">Download History</h3>
+
+      <!-- Download status indicator -->
+      @if (downloadInProgress) {
+        <div class="download-status alert alert-info py-2 px-3 mb-0">
+          <i class="fas fa-download me-2"></i>
+          <small>Download in progress... Other downloads are temporarily disabled.</small>
+        </div>
+      }
+    </div>
+
+    <!-- Reports Table -->
+    <div class="reports-table-container">
+      <div class="vms-table-wrapper">
+        <vms-table
+          [columns]="tableColumns"
+          [data]="tableData"
+          [options]="tableOptions"
+          [loading]="isLoading"
+          (actionClicked)="onActionClicked($event)"
+          emptyMessage="No reports available. Generate a report to see download history.">
+        </vms-table>
+      </div>
+
+      <!-- Pagination -->
+      @if (totalRecords > 0) {
+        <div class="pagination-container">
+          <vms-pagination
+            [currentPage]="currentPage"
+            [total_records]="totalRecords"
+            [pageSize]="paginator.pageSize"
+            (onPageClick)="onPageChange($event)">
+          </vms-pagination>
+        </div>
+      }
+    </div>
+  </div>
+</div>

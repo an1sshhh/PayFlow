@@ -1,0 +1,77 @@
+<%- include('partials/doc_top', {
+	title: 'Refund',
+	summary: 'Refund the full or a partial amount of a transaction to the customer\'s account.'
+}) %>
+
+<section id="overview">
+	<h2>Overview</h2>
+	<p>This API will refund full/partial amount to customers account.</p>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/payment/refund</code></div>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/payment/refund' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "transaction_id": "VP0000000000000001",
+    "amount": "100"
+  }'</code></pre>
+</section>
+
+<section id="header-authentication">
+	<h2>Header Authentication</h2>
+	<p>Enter valid MID and Password.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th><th>Required</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td>Enter valid MID available in the Developer’s section.</td><td><span class="badge badge--required">Required</span></td></tr>
+			<tr><td><code>password</code></td><td>Enter valid password available in developer section.</td><td><span class="badge badge--required">Required</span></td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="request-parameters">
+	<h2>Request Parameters</h2>
+	<p>Enter all the mandatory parameters and valid api key.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th><th>Required</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>transaction_id</code></td><td>Enter unique transaction id.</td><td><span class="badge badge--required">Required</span></td></tr>
+			<tr>
+				<td><code>amount</code></td>
+				<td>Charge amount with 100 multiplier. e.g. capture amount is 300.50 then enter amount as 30050.</td>
+				<td><span class="badge badge--required">Required</span></td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="response">
+	<h2>Response</h2>
+	<p>API response details.</p>
+	<pre><code class="language-json">{
+  "id": "VP0000000000000002",
+  "status": true,
+  "message": "Transaction is successfully Refunded."
+}</code></pre>
+</section>
+
+<section id="response-parameters">
+	<h2>Response Parameters</h2>
+	<p>Response parameter details.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>id</code></td><td>Unique transaction id of refund order.</td></tr>
+			<tr><td><code>status</code></td><td>Transaction status <code>true</code> for success and <code>false</code> for fail.</td></tr>
+			<tr><td><code>message</code></td><td>Transaction descriptive details.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<%- include('partials/doc_bottom') %>

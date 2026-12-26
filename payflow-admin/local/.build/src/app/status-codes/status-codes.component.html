@@ -1,0 +1,100 @@
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Status Codes List</h1>
+
+  </div>
+
+  <div class="vms_filter_search_container">
+    <div class="header-actions">
+
+      <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+      <!-- Add two specific search bars -->
+      <div class="search-bars-container">
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by code"
+            [(value)]="filters.code"
+            (search)="onCodeSearch($event)">
+          </vms-search-bar>
+        </div>
+
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by description"
+            [(value)]="filters.desc"
+            (search)="onDescriptionSearch($event)">
+          </vms-search-bar>
+        </div>
+      </div>
+    </div>
+    <div class="header-actions">
+
+
+      <vms-button size="medium" label="Reset" type="primary" (onClick)="reset()"
+      (keydown.enter)="reset()"></vms-button>
+      @if (editAccess) {
+        <vms-button size="medium" label="Create Status Codes" type="primary" (onClick)="navigateToCreate()"
+        (keydown.enter)="navigateToCreate()"></vms-button>
+      }
+    </div>
+  </div>
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns" [data]="acquirers" [options]="tableOptions"
+          [loading]="isLoading" emptyMessage="No status codes found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading acquirers</p>
+        </div>
+      }
+
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && acquirers.length > 0) {
+    <div class="results-info">
+      <vms-pagination [currentPage]="currentPage" [total_records]="totalRecords" [pageSize]="filtermodel.pagesize" (onPageClick)="onPageChange($event)"></vms-pagination>
+    </div>
+  }
+</div>
+
+<!-- Modal for Create/Edit/View Status Code -->
+<vms-modal
+  [isOpen]="isModalOpen"
+  [title]="modalTitle"
+  size="medium"
+  [closable]="true"
+  (close)="closeModal()">
+
+  @if (isModalOpen) {
+    <app-edit-status-codes
+      [mode]="modalMode"
+      [statusCodeId]="selectedStatusCodeId"
+      [attr.data-key]="modalMode + '_' + (selectedStatusCodeId || 'new')"
+      (saved)="onModalSaved($event)"
+      (cancelled)="oncloseModal($event)">
+    </app-edit-status-codes>
+  }
+
+</vms-modal>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

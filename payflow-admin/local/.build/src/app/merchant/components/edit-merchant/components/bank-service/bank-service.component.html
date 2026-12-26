@@ -1,0 +1,115 @@
+<div class="bank-service-container">
+  <vms-card title="Bank Services">
+
+    <!-- Loading state -->
+    @if (isLoading$) {
+      <div class="loading-container">
+        <vms-spinner size="medium"></vms-spinner>
+      </div>
+    } @else {
+      <!-- Pay-In Services Section -->
+      @if (customer && customer.allow_payin) {
+        <vms-field-group label="Pay-In Services">
+          <div class="services-grid">
+            @if (customer && customer.services && customer.services.creditcards) {
+              <vms-switch label="Credit Cards"
+              [(ngModel)]="customer.services.creditcards.selected"></vms-switch>
+            }
+            @if (customer && customer.services && customer.services.debitcards) {
+              <vms-switch label="Debit Cards"
+              [(ngModel)]="customer.services.debitcards.selected"></vms-switch>
+            }
+            @if (customer && customer.services && customer.services.upis) {
+              <vms-switch label="UPI"
+              [(ngModel)]="customer.services.upis.selected"></vms-switch>
+            }
+            <vms-switch label="QR Code" [(ngModel)]="customer.is_qr_code"></vms-switch>
+            @if (customer && customer.services && customer.services.wallets) {
+              <vms-switch label="Wallets"
+              [(ngModel)]="customer.services.wallets.selected"></vms-switch>
+            }
+            @if (customer && customer.services && customer.services.banks) {
+              <vms-switch label="Net Banking"
+              [(ngModel)]="customer.services.banks.selected"></vms-switch>
+            }
+            <vms-switch label="Bank Transfer" [(ngModel)]="customer.is_bank_transfer"></vms-switch>
+            <vms-switch label="Subscription" [(ngModel)]="customer.is_subscription"></vms-switch>
+            <vms-switch label="Card Token" [(ngModel)]="customer.card_tokenization"></vms-switch>
+          </div>
+        </vms-field-group>
+      }
+      <!-- Pay-Out Services Section -->
+      @if (customer && customer.allow_payout) {
+        <vms-field-group label="Pay-Out Services">
+          <div class="services-grid">
+            @if (customer && customer.payout_services && customer.payout_services.upis) {
+              <vms-switch label="UPI"
+              [(ngModel)]="customer.payout_services.upis.selected"></vms-switch>
+            }
+            @if (customer && customer.payout_services && customer.payout_services.neft) {
+              <vms-switch label="NEFT"
+              [(ngModel)]="customer.payout_services.neft.selected"></vms-switch>
+            }
+            @if (customer && customer.payout_services && customer.payout_services.imps) {
+              <vms-switch label="IMPS"
+              [(ngModel)]="customer.payout_services.imps.selected"></vms-switch>
+            }
+            @if (customer && customer.payout_services && customer.payout_services.rtgs) {
+              <vms-switch label="RTGS"
+              [(ngModel)]="customer.payout_services.rtgs.selected"></vms-switch>
+            }
+          </div>
+        </vms-field-group>
+      }
+      <!-- Service Details Section -->
+      <div class="service-details-container">
+        <!-- Pay-In Section -->
+        @if (customer && customer.allow_payin) {
+          <vms-card title="PAY-IN" class="payin-section">
+            <!-- Wallets Card -->
+            @if (customer && customer.services && customer.services.wallets.selected && platform_country ==='INDIA') {
+              <vms-card
+                title="Wallets" class="method-card">
+                <!-- loop for wallet methods -->
+                @if (customer?.services?.wallets?.methods) {
+                  @for (wallet of walletMethods; track wallet) {
+                    <vms-checkbox [label]="wallet.label"
+                      [(ngModel)]="customer.services.wallets.methods[wallet.key].selected">
+                    </vms-checkbox>
+                  }
+                }
+              </vms-card>
+            }
+            <!-- loop for bank methods -->
+            @if (customer && customer.services && customer.services.banks.selected && platform_country ==='INDIA') {
+              <vms-card
+                title="Banks" class="method-card">
+                @if (customer?.services?.banks?.methods) {
+                  @for (bank of bankMethods; track bank) {
+                    <vms-checkbox [label]="bank.label"
+                      [(ngModel)]="customer.services.banks.methods[bank.key].selected">
+                    </vms-checkbox>
+                  }
+                }
+              </vms-card>
+            }
+          </vms-card>
+        }
+        <!-- Pay-Out Section -->
+        @if (customer && customer.allow_payout) {
+          <vms-card title="PAY-OUT" class="payout-section">
+            <!-- removed PAY-OUT Banks card as requested -->
+          </vms-card>
+        }
+      </div>
+    }
+
+  </vms-card>
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

@@ -1,188 +1,396 @@
-<div class="profile">
-  <div class="profile__side">
-    <pf-card class="profile__summary" padding="lg">
-      <div class="profile__identity">
-        @if (avatar(); as src) {
-          <img class="profile__avatar profile__avatar--image" [src]="src" alt="" />
-        } @else {
-          <span class="profile__avatar" aria-hidden="true">{{ initials() }}</span>
-        }
-        <h3 class="profile__name">{{ user()?.name }}</h3>
-      </div>
-
-      <dl class="profile__meta">
-        <div class="profile__meta-row">
-          <dt>Email</dt>
-          <dd class="profile__meta-value">{{ user()?.email }}</dd>
-        </div>
-        <div class="profile__meta-row">
-          <dt>Role</dt>
-          <dd>
-            @if (userService.role(); as role) {
-              <pf-badge [status]="role" domain="role" [label]="roleLabel()" size="sm"></pf-badge>
-            }
-          </dd>
-        </div>
-        @if (isMerchantUser() && merchant(); as current) {
-          <div class="profile__meta-row">
-            <dt>Merchant</dt>
-            <dd class="profile__meta-value">
-              {{ current.name }}
-              <span class="profile__merchant-id mono">{{ current.id }}</span>
-            </dd>
+<div class="profile-container">
+  @if (user?.deactivated) {
+    <div class="deactivated-banner"
+      style="background:rgba(226,39,39,0.12);color:#E22727;padding:16px;text-align:center;font-weight:600;margin-bottom:16px;border-radius:6px;">
+      Your account has been deactivated. Please contact support to reactivate.
+    </div>
+  }
+  <div class="profile-tabs-wrapper">
+    <div class="user-info-card">
+      <button class="three-dots-menu" type="button" title="Toggle role visibility"
+        aria-label="Toggle role visibility" (click)="toggleRoleVisibility()">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+      </button>
+      <div class="user-info-header">
+        <div class="user-avatar">
+          <div class="avatar-placeholder">
+            <img [src]="userImage ? userImage : 'assets/images/blank.png'" alt="Avatar" class="avatar-img"
+              style="width:100px;height:100px;object-fit:cover;border:1px solid #eee;"
+              (error)="setDefaultImage($event)" />
           </div>
-        }
-        <div class="profile__meta-row">
-          <dt>Last login</dt>
-          <dd class="profile__meta-value">{{ lastLogin() }}</dd>
         </div>
-      </dl>
-
-      <pf-button
-        class="profile__signout"
-        label="Sign out"
-        variant="secondary"
-        [fullWidth]="true"
-        icon="log-out"
-        [loading]="signingOut()"
-        (clicked)="logout()"
-      ></pf-button>
-    </pf-card>
-
-    <pf-tabs
-      [tabs]="tabs()"
-      [(activeTab)]="activeTab"
-      orientation="vertical"
-      ariaLabel="Profile sections"
-    ></pf-tabs>
+        <div class="user-name">{{ user?.firstName }} {{ user?.lastName }}</div>
+      </div>
+      <div class="user-meta">
+        <div class="user-email">
+          <span>Email:</span>
+          <span class="user-email-value">{{ user?.email }}</span>
+        </div>
+        <div class="user-role">
+          <span>Role:</span>
+          <span class="user-role-value">{{ user?.role }}</span>
+        </div>
+        <div class="user-last-login">
+          <span>Last login:</span>
+          <span class="user-last-login-value">{{ lastLoginDisplay }}</span>
+        </div>
+        <div style="margin-top:12px;">
+          <vms-button size="medium" label="Logout" (click)="logout()"
+          (keydown.enter)="logout()" variant="secondary"></vms-button>
+        </div>
+      </div>
+    </div>
+    <vms-tabs [tabs]="tabs" [activeIndex]="selectedTabIndex" (activeIndexChange)="selectTab($event)"
+    orientation="vertical" tabLabelKey="label"></vms-tabs>
   </div>
 
-  <pf-card class="profile__content" padding="lg">
-    @switch (activeTab()) {
-      @case ('account') {
-        <app-account-information></app-account-information>
-      }
-      @case ('password') {
-        <section class="profile__panel" role="tabpanel" aria-labelledby="pf-tab-password">
-          <header class="profile__panel-header">
-            <h3 class="profile__panel-title">Change password</h3>
-            <p class="profile__panel-subtitle">You are signed out after the change and sign in again with the new password.</p>
-          </header>
-
-          <form
-            id="profile-password-form"
-            class="profile__form"
-            [formGroup]="passwordForm"
-            (ngSubmit)="savePassword()"
-            novalidate
-          >
-            <pf-input
-              formControlName="currentPassword"
-              label="Current password"
-              type="password"
-              placeholder="Current password"
-              autocomplete="current-password"
-              [maxLength]="200"
-              (copy)="blockClipboard($event)"
-              (cut)="blockClipboard($event)"
-              (paste)="blockClipboard($event)"
-            ></pf-input>
-
-            <div class="profile__field">
-              <pf-input
-                formControlName="newPassword"
-                label="New password"
-                type="password"
-                placeholder="New password"
-                autocomplete="new-password"
-                [maxLength]="72"
-                [hint]="passwordHint"
-                [errorMessages]="newPasswordMessages"
-                (copy)="blockClipboard($event)"
-                (cut)="blockClipboard($event)"
-                (paste)="blockClipboard($event)"
-              ></pf-input>
-              <app-password-strength [password]="newPassword()"></app-password-strength>
-            </div>
-
-            <pf-input
-              formControlName="confirmPassword"
-              label="Confirm password"
-              type="password"
-              placeholder="Confirm password"
-              autocomplete="new-password"
-              [maxLength]="72"
-              [errorMessages]="confirmPasswordMessages"
-              (copy)="blockClipboard($event)"
-              (cut)="blockClipboard($event)"
-              (paste)="blockClipboard($event)"
-            ></pf-input>
-
-            <div class="form-actions profile__actions">
-              <pf-button
-                label="Change password"
-                type="submit"
-                [loading]="savingPassword()"
-                [disabled]="passwordChanged()"
-              ></pf-button>
-            </div>
-          </form>
-        </section>
-      }
-      @default {
-        <section class="profile__panel" role="tabpanel" aria-labelledby="pf-tab-personal">
-          <header class="profile__panel-header">
-            <h3 class="profile__panel-title">Personal information</h3>
-            <p class="profile__panel-subtitle">Update your personal information</p>
-          </header>
-
-          <form
-            id="profile-personal-form"
-            class="profile__form"
-            [formGroup]="personalForm"
-            (ngSubmit)="savePersonal()"
-            novalidate
-          >
-            <div class="profile__grid">
-              <pf-input
-                formControlName="firstName"
-                label="First name"
-                autocomplete="given-name"
-                [maxLength]="59"
-                [errorMessages]="firstNameMessages"
-                [hint]="isSuperAdmin() ? '' : 'Only a super admin can change the name.'"
-              ></pf-input>
-              <pf-input
-                formControlName="lastName"
-                label="Last name"
-                autocomplete="family-name"
-                [maxLength]="60"
-                [errorMessages]="lastNameMessages"
-              ></pf-input>
-              <pf-input formControlName="email" label="Email" type="email"></pf-input>
-              <pf-input formControlName="role" label="Role"></pf-input>
-              @if (isMerchantUser()) {
-                <pf-input formControlName="merchant" label="Merchant"></pf-input>
-              }
-            </div>
-
-            @if (isSuperAdmin()) {
-              <div class="form-actions profile__actions">
-                <pf-button
-                  label="Save changes"
-                  type="submit"
-                  [loading]="savingPersonal()"
-                ></pf-button>
-              </div>
+  <!-- Loading state for content area only -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
+  } @else {
+    <div class="profile-content">
+      @switch (selectedTabIndex) {
+        @case (0) {
+          <div>
+            <h1 class="profile-title">Personal Information</h1>
+            <p class="profile-subtitle">Update your personal information</p>
+            @if (personalForm) {
+              <form [formGroup]="personalForm" class="personal-form">
+                <div style="margin-bottom: 32px;">
+                  <h3 class="profile-title">Customer Info</h3>
+                  <div style="display: flex; align-items: center; gap: 32px; margin-bottom: 16px;">
+                    <div class="avatar-container" style="display: flex; gap: 24px;">
+                      <div style="min-width:60px;text-align:left;font-weight:500;font-size:14px;">Avatar</div>
+                      <div style="position: relative;">
+                        <div class="avatar-upload-wrapper">
+                          @if (!avatarError) {
+                            <img [src]="user?.avatar ? user.avatar : 'assets/images/blank.png'" alt="Avatar"
+                              class="avatar-img"
+                              style="width:100px;height:100px;border-radius:50%;object-fit:cover;border:1px solid #eee;"
+                              (error)="avatarError = true" />
+                          }
+                          @if (avatarError) {
+                            <div
+                              style="width:100px;height:100px;border-radius:50%;background:var(--surface-2);display:flex;align-items:center;justify-content:center;border:1px solid #ccc;">
+                              <svg width="48" height="48" viewBox="0 0 24 24" fill="#bbb">
+                                <circle cx="12" cy="8" r="4" />
+                                <path d="M12 14c-4.418 0-8 1.79-8 4v2h16v-2c0-2.21-3.582-4-8-4z" />
+                              </svg>
+                            </div>
+                          }
+                          <label class="avatar-edit-btn">
+                            <input type="file" accept="image/png, image/jpeg" style="display:none"
+                              (change)="onAvatarChange($event)" />
+                            <svg xmlns="http://www.w3.org/2000/svg"
+                              width="20" height="20"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="#888"
+                              stroke-width="2"
+                              stroke-linecap="round"
+                              stroke-linejoin="round">
+                              <path d="M18 2l4 4-12 12H6v-4L18 2z"/>
+                            </svg>
+                          </label>
+                        </div>
+                        <div style="font-size:12px;color:#888;margin-top:8px;text-align:center;">Allowed file types: png,
+                        jpg, jpeg.</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="input-group">
+                  <div class="input-wrapper">
+                    <vms-input label="First Name"  [enableValidation]="true"
+                      [customValidationPatterns]="['{', '}', '\\[', '\\]']" [required]="true" formControlName="first_name"
+                      (keypress)="allowAlphabetsOnly($event, 'firstname')"
+                      (blur)="clearFieldError('firstname')"
+                    (input)="clearFieldError('firstname')"></vms-input>
+                    @if (errorMessages.firstname) {
+                      <p class="error-message">{{ errorMessages.firstname }}</p>
+                    }
+                    @if (!errorMessages.firstname && personalForm.get('first_name')?.touched && personalForm.get('first_name')?.errors?.['required']) {
+                      <p class="error-message">
+                        First Name is required.
+                      </p>
+                    }
+                  </div>
+                  <div class="input-wrapper">
+                    <vms-input label="Last Name"  [enableValidation]="true"
+                      [customValidationPatterns]="['{', '}', '\\[', '\\]']" [required]="true" formControlName="last_name"
+                      (keypress)="allowAlphabetsOnly($event, 'lastname')"
+                      (blur)="clearFieldError('lastname')"
+                    (input)="clearFieldError('lastname')"></vms-input>
+                    @if (errorMessages.lastname) {
+                      <p class="error-message">{{ errorMessages.lastname }}</p>
+                    }
+                    @if (!errorMessages.lastname && personalForm.get('last_name')?.touched && personalForm.get('last_name')?.errors?.['required']) {
+                      <p class="error-message">
+                        Last Name is required.
+                      </p>
+                    }
+                  </div>
+                  <div class="input-wrapper">
+                    <vms-input label="Company Name" [required]="true" formControlName="company_name"
+                      [enableValidation]="true"
+                      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+                      (keypress)="allowAlphabetsOnly($event, 'companyName')"
+                      (blur)="clearFieldError('companyName')"
+                    (input)="clearFieldError('companyName')"></vms-input>
+                    @if (errorMessages.companyName) {
+                      <p class="error-message">{{ errorMessages.companyName }}</p>
+                    }
+                    @if (!errorMessages.companyName && personalForm.get('company_name')?.touched && personalForm.get('company_name')?.errors?.['required']) {
+                      <p class="error-message">
+                        Company Name is required.
+                      </p>
+                    }
+                    @if (!errorMessages.companyName && personalForm.get('company_name')?.touched && personalForm.get('company_name')?.errors?.['minlength']) {
+                      <p class="error-message">
+                        Company Name must be at least 2 characters long.
+                      </p>
+                    }
+                  </div>
+                  <div class="input-wrapper">
+                    <vms-input label="Contact Phone" [enableValidation]="true"
+                      [customValidationPatterns]="['{', '}', '\\[', '\\]']" [required]="true" icon="phone" formControlName="contact_phone"
+                      [maxLength]="10"
+                      (keypress)="allowAlphabetsOnly($event, 'contactPhone')"
+                      (blur)="clearFieldError('contactPhone')"
+                    (input)="clearFieldError('contactPhone')"></vms-input>
+                    @if (errorMessages.contactPhone) {
+                      <p class="error-message">{{ errorMessages.contactPhone }}</p>
+                    }
+                    @if (!errorMessages.contactPhone && personalForm.get('contact_phone')?.touched && personalForm.get('contact_phone')?.errors?.['required']) {
+                      <p class="error-message">
+                        Contact Phone is required.
+                      </p>
+                    }
+                    @if (!errorMessages.contactPhone && personalForm.get('contact_phone')?.touched && personalForm.get('contact_phone')?.errors?.['pattern']) {
+                      <p class="error-message">
+                        Contact Phone must be a valid 10-digit number.
+                      </p>
+                    }
+                  </div>
+                  <div>
+                    <vms-input label="Email Address" [required]="true" type="text" [enableValidation]="true"
+                      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+                    formControlName="email_address"></vms-input>
+                    @if (personalForm.get('email_address')?.touched && personalForm.get('email_address')?.errors?.['required']) {
+                      <p class="error-message">
+                        Email Address is required.
+                      </p>
+                    }
+                    @if (personalForm.get('email_address')?.touched && personalForm.get('email_address')?.errors?.['email']) {
+                      <p class="error-message">
+                        Please enter a valid email address.
+                      </p>
+                    }
+                  </div>
+                  <div>
+                    <vms-input label="Company Site" [required]="true" formControlName="company_site"></vms-input>
+                    @if (personalForm.get('company_site')?.touched && personalForm.get('company_site')?.errors?.['required']) {
+                      <p class="error-message">
+                        Company Site is required.
+                      </p>
+                    }
+                  </div>
+                </div>
+                <div class="form-button-group">
+                  <vms-button size="medium" label="Save Changes" (click)="savePersonal()"
+                  (keydown.enter)="savePersonal()"></vms-button>
+                </div>
+              </form>
             }
-          </form>
-
-          <app-customer-info
-            [autoLoad]="loadDetails()"
-            (avatarChange)="avatar.set($event)"
-          ></app-customer-info>
-        </section>
+          </div>
+        }
+        @case (1) {
+          <div>
+            <h1 class="profile-title">Account Information</h1>
+            <p class="profile-subtitle">Change your account settings</p>
+            @if (accountForm) {
+              <form [formGroup]="accountForm" class="personal-form">
+                <div class="input-group">
+                  <vms-input label="Username*" [enableValidation]="true"
+                  [customValidationPatterns]="['{', '}', '\\[', '\\]']" formControlName="username"></vms-input>
+                  <div>
+                    <vms-input label="Email Address*" icon="email" formControlName="email"></vms-input>
+                    <p class="email-address-message">Email will not be publicly displayed. <a>Learn more.</a></p>
+                  </div>
+                  <vms-select label="Language*" [options]="languageOptions" formControlName="language"></vms-select>
+                  <vms-select label="Time Zone*" [options]="timezoneOptions" formControlName="timeZone"></vms-select>
+                  <!-- <div class="checkbox-group">
+                    <h4 class="checkbox-group-label">Communication</h4>
+                    <div class="checkbox-group-options">
+                      <vms-checkbox label="Email" formControlName="communicationEmail"></vms-checkbox>
+                      <vms-checkbox label="SMS" formControlName="communicationSMS"></vms-checkbox>
+                      <vms-checkbox label="Phone" formControlName="communicationPhone"></vms-checkbox>
+                    </div>
+                  </div> -->
+                </div>
+                <div class="form-button-group">
+                  <vms-button size="medium" label="Save Changes" (click)="saveAccount()"
+                  (keydown.enter)="saveAccount()"></vms-button>
+                </div>
+              </form>
+            }
+            <!-- <div class="security-section">
+              <h3 class="profile-title">Security:</h3>
+              <div style="margin-bottom: 24px; margin-top: 10px;">
+                <h4 style="font-weight: 500; margin-bottom: 8px; display: block;">Login verification</h4>
+                <vms-button size="medium" label="Setup login verification" variant="primary"></vms-button>
+                <div style="font-size: 12px; color: #888; margin-top: 8px;">
+                  After you log in, you will be asked for additional information to confirm your identity and protect your
+                  account from being compromised.
+                  <a href="#" style="color: #1976d2; text-decoration: underline;">Learn more.</a>
+                </div>
+              </div>
+              <div style="margin-bottom: 24px;">
+                <h4 style="font-weight: 500; margin-bottom: 8px; display: block;">Password reset verification</h4>
+                <vms-checkbox label="Require personal information to reset your password."></vms-checkbox>
+                <div style="font-size: 12px; color: #888; margin-top: 8px;">
+                  For extra security, this requires you to confirm your email or phone number when you reset your
+                  password.
+                  <a href="#" style="color: #1976d2; text-decoration: underline;">Learn more.</a>
+                </div>
+              </div>
+              <vms-button size="medium" label="Deactivate your account ?" variant="danger"
+                (click)="deactivateAccount()"
+              (keydown.enter)="deactivateAccount()"></vms-button>
+            </div> -->
+          </div>
+        }
+        @case (2) {
+          <div>
+            <h1 class="profile-title">Change Password</h1>
+            <p class="profile-subtitle">Change your account password</p>
+            @if (passwordForm) {
+              <form [formGroup]="passwordForm" class="personal-form">
+                <div class="input-group">
+                  <div>
+                    <vms-input label="Current Password*" type="password" formControlName="currentPassword"
+                      placeholder="Current password" autocomplete="current-password"
+                      (blur)="passwordForm.get('currentPassword')?.markAsTouched()"
+                      (inputKeydown)="onPasswordKeydown($event)"
+                    (inputPaste)="onPasswordPaste($event)"></vms-input>
+                    @if (passwordForm.get('currentPassword')?.errors?.['required'] && passwordForm.get('currentPassword')?.touched) {
+                      <div style="color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                        >
+                      Current Password is required.</div>
+                    }
+                  </div>
+                  <div>
+                    <vms-input label="New Password*" type="password" formControlName="password" placeholder="New password"
+                      autocomplete="new-password"
+                      (blur)="passwordForm.get('password')?.markAsTouched()"
+                      (inputKeydown)="onPasswordKeydown($event)"
+                    (inputPaste)="onPasswordPaste($event)"></vms-input>
+                    @if (passwordForm.get('password')?.errors?.['required'] && passwordForm.get('password')?.touched) {
+                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                        >
+                      Password is required.</div>
+                    }
+                    @if (passwordForm.get('password')?.errors?.['minlength'] && passwordForm.get('password')?.touched) {
+                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                        >
+                      Your Password must be at least 12 characters long.</div>
+                    }
+                    @if (passwordForm.get('password')?.errors?.['invalidPassword'] && passwordForm.get('password')?.touched) {
+                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                        >
+                        Password must contain at least one uppercase letter, one lowercase letter, one number, one special
+                      character, and be between 12-16 characters long.</div>
+                    }
+                    <!-- Password Strength Component -->
+                    <app-password-strength [passwordToCheck]="passwordForm.value.password || ''"
+                      (passwordStrength)="passwordValid($event)" style="margin-top: 8px; display: block;">
+                    </app-password-strength>
+                  </div>
+                  <div>
+                    <vms-input label="Verify Password*" type="password" formControlName="cPassword"
+                      placeholder="Confirm password" autocomplete="new-password"
+                      (blur)="passwordForm.get('cPassword')?.markAsTouched()" (inputKeydown)="onPasswordKeydown($event)"
+                    (inputPaste)="onPasswordPaste($event)"></vms-input>
+                    @if (passwordForm.get('cPassword')?.touched && passwordForm.value.password !== passwordForm.value.cPassword) {
+                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                        >
+                      Password and Confirm Password didn't match.</div>
+                    }
+                  </div>
+                </div>
+                <div class="form-button-group">
+                  <vms-button size="medium" label="Save Changes" (click)="savePassword()"
+                  (keydown.enter)="savePassword()"></vms-button>
+                </div>
+              </form>
+            }
+          </div>
+        }
+        <!-- @case (3) {
+          <div>
+            <h1 class="profile-title">Email Settings</h1>
+            <p class="profile-subtitle">Change your email settings</p>
+            @if (emailSettingsForm) {
+              <form [formGroup]="emailSettingsForm" class="personal-form">
+                <div style="margin-bottom: 10px;">
+                  <h3 class="profile-email-title">Setup Email Notification:</h3>
+                  <vms-checkbox label="Email Notification" formControlName="emailNotification"></vms-checkbox>
+                  <vms-checkbox label="Send Copy To Personal Email"
+                  formControlName="sendCopyToPersonalEmail"></vms-checkbox>
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <h3 class="profile-email-title">Activity Related Emails:</h3>
+                  <div style="margin-bottom: 12px;">
+                    <h4 class="profile-email-label">When To Email</h4>
+                    <vms-checkbox label="You have new notifications"
+                    formControlName="youHaveNewNotifications"></vms-checkbox>
+                    <vms-checkbox label="You're sent a direct message"
+                    formControlName="youAreSentADirectMessage"></vms-checkbox>
+                    <vms-checkbox label="Someone adds you as a connection"
+                    formControlName="someoneAddsYouAsAsAConnection"></vms-checkbox>
+                  </div>
+                  <div style="margin-bottom: 10px;">
+                    <h4 class="profile-email-label">When To Escalate Emails</h4>
+                    <vms-checkbox label="Upon new order" formControlName="uponNewOrder"></vms-checkbox>
+                    <vms-checkbox label="New membership approval" formControlName="newMembershipApproval"></vms-checkbox>
+                    <vms-checkbox label="Member registration" formControlName="memberRegistration"></vms-checkbox>
+                  </div>
+                </div>
+                <div style="margin-bottom: 10px;">
+                  <h3 class="profile-email-title">Updates From Keenthemes:</h3>
+                  <h4 class="profile-email-label">Email You With</h4>
+                  <vms-checkbox label="News about Keenthemes products and feature updates"
+                  formControlName="newsAboutKeenthemesProductsAndFeatureUpdates"></vms-checkbox>
+                  <vms-checkbox label="Tips on getting more out of Keen"
+                  formControlName="tipsOnGettingMoreOutOfKeen"></vms-checkbox>
+                  <vms-checkbox label="Things you missed since you last logged into Keen"
+                  formControlName="thingsYouMissedSindeYouLastLoggedIntoKeen"></vms-checkbox>
+                  <vms-checkbox label="News about Metronic on partner products and other services"
+                  formControlName="newsAboutMetronicOnPartnerProductsAndOtherServices"></vms-checkbox>
+                  <vms-checkbox label="Tips on Metronic business products"
+                  formControlName="tipsOnMetronicBusinessProducts"></vms-checkbox>
+                </div>
+                <div class="form-button-group">
+                  <vms-button size="medium" label="Save Changes" (click)="saveEmailSettings()"
+                  (keydown.enter)="saveEmailSettings()"></vms-button>
+                </div>
+              </form>
+            }
+          </div>
+        } -->
       }
-    }
-  </pf-card>
+    </div>
+  }
+
 </div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

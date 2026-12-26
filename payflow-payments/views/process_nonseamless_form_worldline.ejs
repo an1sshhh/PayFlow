@@ -1,0 +1,110 @@
+<!doctype html>
+<html>
+	<head>
+		<title>worldline-solutions</title>
+		<meta name="viewport" content="user-scalable=no, width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="/css/loaders/credit-card.css" />
+
+		<script src="<%- credential.ClientScript %>" type="text/javascript"></script>
+	</head>
+
+	<body>
+		<%- include('./credit-card/loader'); %>
+
+		<script src="<%- credential.SeverScript %>" type="text/javascript"></script>
+
+		<script type="text/javascript">
+			$(document).ready(function () {
+				function handleResponse(res) {
+					if (
+						res &&
+						res.paymentMethod &&
+						res.paymentMethod.paymentTransaction &&
+						res.paymentMethod.paymentTransaction.statusCode == '0300'
+					) {
+						// success block
+					} else if (
+						res &&
+						res.paymentMethod &&
+						res.paymentMethod.paymentTransaction &&
+						res.paymentMethod.paymentTransaction.statusCode == '0398'
+					) {
+						// initiated block
+					} else if (
+						res &&
+						res.paymentMethod &&
+						res.paymentMethod.paymentTransaction &&
+						res.paymentMethod.paymentTransaction.statusCode == '0392'
+					) {
+						// failed block
+					} else {
+						// error block
+					}
+				}
+				window.onload = function (e) {
+					e.preventDefault();
+
+					let returnURL = '<%- APIpath %>' + '/core/payment/response/<%- form_fields._id %>';
+					let configJson = {
+						tarCall: false,
+						features: {
+							showPGResponseMsg: true,
+							enableAbortResponse: true,
+							showDownloadReceipt: true,
+							enableNewWindowFlow: false,
+							enableExpressPay: false,
+							payDetailsAtMerchantEnd: false,
+
+							enableParentBankFlow: true,
+							siDetailsAtMerchantEnd: false,
+
+							redirectOnClose: true,
+
+							enableAbortResponse: true,
+							enableExpressPay: true,
+							enableInstrumentDeRegistration: true,
+							enableMerTxnDetails: true,
+						},
+						consumerData: {
+							deviceId: 'WEBSH1',
+							token: '<%- form_fields.token %>',
+							returnUrl: returnURL,
+							responseHandler: handleResponse,
+							paymentMode: 'all',
+							paymentModeOrder: [
+								'cards',
+								'netBanking',
+								'wallets',
+								'cashCards',
+								'UPI',
+								'MVISA',
+								'debitPin',
+								'emiBanks',
+								'NEFTRTGS',
+							],
+							merchantLogoUrl: 'https://www.paynimo.com/CompanyDocs/company-logo-vertical-light.png',
+							merchantId: '<%- form_fields.merchantIdentifier %>',
+							currency: '<%- form_fields.currency %>',
+							consumerMobileNo: '<%- form_fields.customerMobile %>',
+							consumerEmailId: '<%- form_fields.customerEmail %>',
+							txnId: '<%- form_fields.txnId %>',
+							items: [{ itemId: 'first', amount: '<%- form_fields.amount %>', comAmt: '0' }],
+							customStyle: {
+								PRIMARY_COLOR_CODE: '#45beaa',
+								SECONDARY_COLOR_CODE: '#FFFFFF',
+								BUTTON_COLOR_CODE_1: '#2d8c8c',
+								BUTTON_COLOR_CODE_2: '#FFFFFF',
+							},
+						},
+					};
+
+					$.pnCheckout(configJson);
+					if (configJson.features.enableNewWindowFlow) {
+						pnCheckoutShared.openNewWindow();
+					}
+				};
+			});
+		</script>
+		<script src="/js/loaders/credit-card.js"></script>
+	</body>
+</html>

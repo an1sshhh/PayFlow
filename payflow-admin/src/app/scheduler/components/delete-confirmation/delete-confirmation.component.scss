@@ -1,3 +1,23 @@
-:host {
-  display: contents;
+.confirmation-body {
+  padding: 24px;
+  text-align: center;
+
+  h3 {
+    margin: 0 0 12px 0;
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1f2937;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.95rem;
+    color: #6b7280;
+    line-height: 1.6;
+
+    strong {
+      color: #1f2937;
+      font-weight: 600;
+    }
+  }
 }

@@ -1,0 +1,92 @@
+.card-schema-registry-container {
+  max-width: 1200px;
+  margin: auto;
+
+  ::ng-deep .vms-card {
+    border-radius: 0px !important;
+    border: none !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+
+    .vms-card__content {
+      padding: 0px !important;
+
+      .vms-card__title {
+        font-size: var(--fs-16) !important;
+        font-weight: var(--fw-600) !important;
+        color: var(--header-primary-color) !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+    }
+  }
+
+  ::ng-deep th {
+    padding: 10px 5px !important;
+  }
+
+  ::ng-deep td {
+    padding: 5px !important;
+    font-size: var(--fs-12) !important;
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+
+    vms-input {
+      flex: 0 0 260px;
+    }
+
+    vms-select {
+      flex: 0 0 180px;
+    }
+
+    .button-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    @media (max-width: 768px) {
+      flex-direction: column;
+      align-items: stretch;
+
+      vms-input,
+      vms-select {
+        flex: 1 1 100%;
+      }
+
+      vms-button {
+        margin-left: 0;
+      }
+    }
+  }
+
+  .form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .form-field {
+    .field-error {
+      display: block;
+      margin-top: 4px;
+      font-size: var(--fs-12);
+      color: #9a6418;
+    }
+  }
+
+  .modal-button-group {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+  }
+}

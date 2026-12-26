@@ -1,0 +1,183 @@
+<style>
+    .col-6{
+        width: 50%;
+    }
+    .row{
+        display: flex;
+    }
+    .table{
+        width: 100%;
+    }
+    .col-md-12{
+        width: 100%;
+    }
+    .text-right{
+        text-align: right;
+    }
+    .text-center{
+        text-align: center;
+    }
+</style>
+<table style="background: grey;width: 395%;">
+    <tr>
+        <td>
+            <img src="/api/base/site/image/logo.png" style="width: 200;height: 70;">
+        </td>
+    </tr>
+</table>
+<div class="modal-content">
+    <div class="modal-header">
+        <div class="container">
+            <div class="row">
+              
+               
+            </div>
+            <hr>
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                           
+                            <h3 class="panel-title"><strong>Transaction History
+                                    </strong></h3>
+                        </div>
+                        <div class="panel-body">
+                            <div class="table-responsive">
+                                <table class="table table-condensed">
+                                    <thead>
+                                        <tr>
+                                            <td><strong>Status </strong></td>
+                                            <td><strong
+                                                   >Currency</strong></td>
+                                            <td><strong
+                                                   >Amount</strong></td>
+                                            <td ><strong
+                                                   >Order_ID</strong></td>
+                                            <td ><strong
+                                                    >Customer_Email</strong></td>
+                                            <td ><strong
+                                                    >Customer_Mobile</strong></td>
+                                            <td ><strong
+                                                    >Customer_First_Name</strong></td>
+                                            <td ><strong
+                                                    >Customer_Last_Name</strong></td>
+                                            <td ><strong
+                                                    >Created_At</strong></td>
+                                            <td ><strong
+                                                    >Transaction_ID</strong></td>
+                                            <td ><strong
+                                                    >Acquirer_Name</strong></td>
+                                            <td ><strong
+                                                    >Billing_Address_City</strong></td>  
+                                            <td ><strong
+                                                    >Billing_Address_Country</strong></td>   
+                                            <td ><strong
+                                                    >Billing_Address Line 2</strong></td>
+                                            <td ><strong
+                                                    >Billing_Address_Postal_Code</strong></td>
+                                            <td ><strong
+                                                    >Billing_Address_State</strong></td> 
+                                            <td ><strong
+                                                    >Billing_Details_Email</strong></td>
+                                            <td ><strong
+                                                    >Billing_Details_Name</strong></td>  
+                                            <td ><strong
+                                                    >Billing_Details_Phone</strong></td>  
+                                            <td ><strong
+                                                    >Coupon_Code</strong></td> 
+                                            <td ><strong
+                                                    >Payment_Method_Details_Type</strong></td>
+                                            <td ><strong
+                                                    >Payment_Method_Details_Provider</strong></td>
+                                            <td ><strong
+                                                    >Acquirer_ID</strong></td> 
+                                            <td ><strong
+                                                    >UPI_ID</strong></td>   
+                                             <td ><strong
+                                                    >Mask_UPI_ID</strong></td>     
+                                            <td ><strong
+                                                    >Fees_Details_Percent_Fees</strong></td>                                            
+                                            <td ><strong
+                                                    >Fees_Details_Fixed_Fees</strong></td>     
+                                            <td ><strong
+                                                    >Fees_Details_Total_TDR</strong></td>     
+                                            <td ><strong
+                                                     >Fees_Details_Tax</strong></td>     
+                                            <td ><strong
+                                                    >Acq_Fees_Details_Percent_Fees</strong></td>     
+                                            <td ><strong
+                                                     >Acq_Fees_Details_Fixed_Fees</strong></td>     
+                                            <td ><strong
+                                                    >Acq_Fees_Details_Total_TDR</strong></td>     
+                                            <td ><strong
+                                                    >Acq_Fees_Details_Tax</strong></td>     
+                                            <td ><strong
+                                                    >Message</strong></td>     
+                                            <td ><strong
+                                                    >Supplier_Message</strong></td>     
+                                                           
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <%console.log("data.length:::",data.length)%>
+                                        <<% for(let i=0; i < data.length; i++) { %>
+                                        <tr>
+                                            <td><%= data[i].status %></td>
+                                            <td><%= data[i].curr_code %></td>
+                                            <td><%= data[i].amount %></td>
+                                            <td><%= data[i].merchant_order_token %></td>
+                                            <td><%= data[i].customer_email %></td>
+                                            <td><%= data[i].customer_mobile %></td>
+                                            <td><%= data[i].customer_first_name %></td>
+                                            <td><%= data[i].customer_last_name %></td>
+                                            <td><%= data[i].merchant_name %></td>
+                                            <td><%= data[i].createdAt %></td>
+                                            <td><%= data[i].trans_id %></td>
+                                            <td><%= data[i].acquirer_name %></td>
+                                            <td><%= data[i].billing_details_address_city %></td>
+                                            <td><%= data[i].billing_details_address_country %></td>
+                                            <td><%= data[i].billing_details_address_line1 %></td>
+                                            <td><%= data[i].billing_details_address_line2 %></td>
+                                            <td><%= data[i].billing_details_address_postal_code %></td>
+                                            <td><%= data[i].billing_details_address_state %></td>
+                                            <td><%= data[i].billing_details_email %></td>
+                                            <td><%= data[i].billing_details_name %></td>
+                                            <td><%= data[i].billing_details_phone %></td>
+                                            <td><%= data[i].coupon_code %></td>
+                                            <td><%= data[i].payment_method_details_type %></td>
+                                            <td><%= data[i].payment_method_details_provider %></td>
+                                            <td><%= data[i].payment_method_details_pay_id %></td>
+                                            <td><%= data[i].payment_method_details_vpa_id %></td>
+                                            <td><%= data[i].payment_method_details_mask_vpa_id %></td>
+                                            <td><%= data[i].fees_details_percent_fees %></td>
+                                            <td><%= data[i].fees_details_fixed_fees %></td>
+                                            <td><%= data[i].fees_details_total_tdr %></td>
+                                            <td><%= data[i].fees_details_tax %></td>
+                                            <td><%= data[i].acq_fees_details_percent_fees %></td>
+                                            <td><%= data[i].acq_fees_details_fixed_fees %></td>
+                                            <td><%= data[i].acq_fees_details_total_tdr %></td>
+                                            <td><%= data[i].acq_fees_details_tax %></td>
+                                            <td><%= data[i].message %></td>
+                                            <td><%= data[i].supplier_message %></td>
+                                                                       
+                                        </tr>
+                                        <%}%>
+                                        <tr>
+                                            <td colspan="5"><hr></td>
+                                        </tr>   
+                                    </tbody>
+                                                                 </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+       
+    </div>
+</div>
+
+<!-- External (not inline) so the CSP in server/app.js can keep script-src 'self'. -->
+<script src="/print-on-load.js"></script>

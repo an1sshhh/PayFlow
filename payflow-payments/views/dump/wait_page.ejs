@@ -1,0 +1,82 @@
+<head>
+    <title>Payment</title>
+    <!-- <meta charset="utf-8"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+    <style>
+        .loader {
+        border: 16px solid #f3f3f3;
+        border-radius: 50%;
+        border-top: 16px solid #3498db;
+        width: 120px;
+        height: 120px;
+        -webkit-animation: spin 2s linear infinite; /* Safari */
+        animation: spin 2s linear infinite;
+        }
+        
+        /* Safari */
+        @-webkit-keyframes spin {
+        0% { -webkit-transform: rotate(0deg); }
+        100% { -webkit-transform: rotate(360deg); }
+        }
+        
+        @keyframes spin {
+        0% { transform: rotate(0deg); }
+        100% { transform: rotate(360deg); }
+        }
+
+        .loading-section{
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 73px;
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <div class="loading-section">
+            <div class="loader"></div>
+            <h4>Please wait. Do not refresh the page</h4>
+        </div>
+    </div>
+</body>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+        let timesRun = 0;
+        let interval = setInterval(function () {
+            timesRun += 1;
+            if (timesRun === 6) {
+                clearInterval(interval);
+                window.location.href = '/core/payment/response/<%=_id%>';
+            }
+            fetchdata()
+        }, 10000);
+    });
+
+    function fetchdata() {
+        let YourData = {
+            identifier: '<%=_id%>'
+        }
+        $.ajax({
+            url: '/api/transaction/status',
+            dataType: 'text',
+            type: 'post',
+            contentType: 'application/json',
+            data: JSON.stringify(YourData),
+            success: function (data) {
+                let response = JSON.parse(data)
+                if (response.status) {
+                    if (response.flag) {
+                        window.location.href = response.url;
+                    }
+                }
+            }
+        });
+    }
+</script>

@@ -1,0 +1,8 @@
+<span class="vms-icon" [ngStyle]="{ width: size(), height: size() }">
+  @if (name()) {
+    <img [src]="iconUrl" [alt]="name()" [style.width]="size()" [style.height]="size()" />
+  }
+  @if (!name()) {
+    <ng-content></ng-content>
+  }
+</span>

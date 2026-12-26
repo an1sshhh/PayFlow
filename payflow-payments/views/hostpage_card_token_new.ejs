@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <script type="application/json" id="payment-data"><%- JSON.stringify({
+        acquirer: typeof acquirer !== 'undefined' ? acquirer : {},
+        order: typeof order !== 'undefined' ? order : {},
+        merchant: typeof merchant !== 'undefined' ? merchant : {}
+    }) %></script>
+    <script src="https://use.typekit.net/hoy3lrg.js"></script>
+    <script>try { Typekit.load({ async: true }); } catch (e) { }</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+    <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css'>
+    <!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css" type="text/css">
+
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+    <script src="/js/vepay-checkout-crypto.js?v=1"></script>
+    <!-- <script src="/js/tabCardTokenPayment.js?v=2" type="text/javascript"></script> -->
+		<script src="/js/secureCardTokenPayment.js?v=2" type="text/javascript"></script>
+    <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+    <script src="https://unpkg.com/imask"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script src="https://use.fontawesome.com/2d1c7583b1.js"></script>
+		<link rel="stylesheet" href="/css/loaders/credit-card.css" />
+		<script src="/js/loaders/credit-card.js"></script>
+
+
+    <script type="text/javascript">
+        function preventBack() {
+            window.history.forward();
+        }
+        setTimeout("preventBack()", 0);
+        window.onunload = function () {
+            null
+        };
+    </script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script
+      src="https://cdnjs.cloudflare.com/ajax/libs/jsencrypt/3.0.0-beta.1/jsencrypt.min.js"></script>
+    <title>Secure Payment Form</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet">
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet">
+
+</head>
+<script type="text/javascript"></script>
+<body>
+		<!-- <title>Complete Your Payment</title> -->
+	<div id="loaderview" class="loaderview">
+  <%- include('./credit-card/loader'); %>
+</div>
+    <style>
+      .header_top{
+      display: flex;
+      align-items: start;
+      gap: 10px;
+      padding: 16px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .header_title{
+      flex-grow: 2;
+      padding-right: 34px;
+    }
+    .header_title h5{
+      color: #292D32;
+      text-align: center;
+      font-size: 24px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: normal;
+      letter-spacing: -0.96px;
+      margin: 0;
+    }
+    .header_title p{
+      color: #000;
+      text-align: center;
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 400;
+      line-height: 120%; /* 16.8px */
+      letter-spacing: -0.266px;
+      opacity: 0.5;
+      margin: 0;
+    }
+    .payment-box { 
+      max-width: 800px;
+      margin: 0px auto;
+      padding: 16px;
+      border-radius: 32px 32px 0 0;
+      /* box-shadow: 0 0 10px rgba(0, 0, 0, 0.1); */
+      background: white;
+      height: 100%;
+      min-height: calc(100dvh - 81px);
+    }
+    .secure-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .secure-label img {
+      height: 28px;
+    }
+    .secure-label .secure-text {
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .footer-text{
+          margin: 25px 0;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    }
+    .footer-text input{
+      transform: scale(1.1);
+      margin: 0;
+      border-radius: 0px !important;
+    }
+    .footer-text input:focus{
+      box-shadow: none !important;
+    }
+    .footer-text label{
+      color: #000;
+      text-align: center;
+      font-size: 16px;
+      font-style: normal;
+      font-weight: 400;
+      line-height: 120%; /* 19.2px */
+      letter-spacing: -0.304px;
+    }
+    .btn-generate {
+      width: 100%;
+    }
+    .footer-links {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 15px;
+    }
+    .footer-links a {
+      font-size: 13px;
+      text-decoration: none;
+    }
+    .bg-light{
+      background: #F5F5F5 !important;
+    }
+    .payment-form_box{
+      /* border-radius: 16px;
+      border: 1px solid #EBEBEB; */
+      position: relative;
+    }
+    .payment-form .form-label{
+      position: absolute;
+      top: 8px;
+      left: 16px;
+      color: #212121;
+      font-size: 10px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 20px; /* 200% */
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      opacity: 0.5;
+    }
+    .payment-form .form-control{
+      padding: 20px 16px 0;
+      height: 56px;
+      border-radius: 0;
+      color: #212121;
+      font-size: 14px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 20px; /* 142.857% */
+      letter-spacing: -0.28px;
+    }
+    .payment-form .form-control::placeholder{
+      color: #212121;
+      font-size: 14px !important;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 20px; /* 142.857% */
+      letter-spacing: -0.28px;
+    }
+    .payment-form .form-control:focus{
+      box-shadow: none;
+    }
+    .payment-form .payment-form_box:first-child .form-control{
+      border-bottom: none;
+      border-radius: 16px 16px 0 0;
+    }
+    .payment-form .payment-form_box:last-child .form-control{
+      border-top: none;
+      border-radius:  0 0 16px 16px;
+    }
+    .error_meg{
+      color:red;
+      font-size:12px;
+      position: absolute;
+    bottom: -16px;
+    padding: 0 16px;
+    z-index: 1;
+    }
+    .payment-box .btn-primary{
+      border-radius: 10px;
+      background: #6392FE;
+      display: flex;
+      height: 49px;
+      padding: 15px 93px;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+      color: #FFF;
+      text-align: center;
+      font-size: 16px;
+      font-style: normal;
+      font-weight: 500;
+      line-height: 120%; /* 19.2px */
+      letter-spacing: -0.304px;
+      margin-top: 20px;
+    }
+    .form_box_level2{
+      display: flex;
+    }
+    .form_box_level2 .payment-form_cards_cvv{
+      width: 100%; 
+      position: relative;     
+    }
+    .form_box_level2 .payment-form_cards_cvv:first-child .form-control{
+      border-right: none;
+    }
+    .footersection{
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding-top: 29px;
+    }
+    .footersection_text {
+        color: #000;
+        font-size: 12px;
+        font-style: normal;
+        font-weight: 400;
+        line-height: 140%;
+    }
+    .footersection_right_img {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding-left: 16px;
+    }
+    .btn btn-primary btn-generate{
+        margin: 25px 0;
+
+    }
+    #loaderview {
+    display: none;
+    position: fixed;
+    z-index: 9999;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(255,255,255,0.8);
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+    
+	</style>
+</head>
+  <body class="bg-light">
+    <!-- <div class="header_top">
+        <div class="header_title">
+            <h5>Pay Secure</h5>
+            <p>Pay secure, faster and smoother.</p>
+        </div>
+    </div> -->
+    <div class="payment-box">
+        <form id="card-form">
+            <div class="payment-form">
+                <div class="payment-form_box">
+                    <label class="form-label" for="card-number">Card number</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="card-number"
+                        name="card-number"
+                        maxlength="19"
+                        readonly
+                        style="background:#f8f9fa;pointer-events:none;"
+                        value="<%= typeof mask_card_number !== 'undefined' ? mask_card_number : '' %>"
+                    />
+                    <div class="error_meg" id="card-number-error"></div>
+                </div>
+                <div class="payment-form_box form_box_level2">
+                    <div class="payment-form_cards_cvv">
+                        <label class="form-label" for="card-expiry">exp. date</label>
+                        <input
+                            type="text"
+                            class="form-control"
+                            id="card-expiry"
+                            name="card-expiry"
+                            maxlength="7"
+                            readonly
+                            style="background:#f8f9fa;pointer-events:none;"
+                            value="<%= typeof expiry !== 'undefined' ? expiry : '' %>"
+                        />
+                        <div class="error_meg" id="card-expiry-error"></div>
+                    </div>
+                    <div class="payment-form_cards_cvv">
+                        <label class="form-label" for="cvv">CVV</label>
+                        <input
+                            type="password"
+                            class="form-control"
+                            placeholder="Enter CVV"
+                            id="cvv"
+                            name="cvv"
+                            maxlength="4"
+                            required
+                        />
+                        <div class="error_meg" id="cvv-error"></div>
+                    </div>
+                </div>
+                <div class="payment-form_box">
+                    <label class="form-label" for="card-holder">Name on card</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="card-holder"
+                        name="card-holder"
+                        readonly
+                        style="background:#f8f9fa;pointer-events:none;"
+                        value="<%= typeof mask_name !== 'undefined' ? mask_name : '' %>"
+                    />
+                    <div class="error_meg" id="card-holder-error"></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-generate" id="submit" style="background-color: #027bdf;">
+                    Pay Now
+                </button>
+            </div>
+        </form>
+        <div class="encDec" style="padding-top: 35px;">
+            <p class="footer-text" style="display: inline-block; text-align: center;">
+                Your card details are encrypted using AES-256 and RSA algorithms.
+                🔒 PCI-DSS Level 1 Compliant
+            </p>
+        </div>
+        <div class="footersection">
+            <div class="footersection_left_img"><img src="/images/png/vernost-logo/pci@3x.png" width="46" height="18" alt="PCI"></div>
+            <div class="footersection_text">256-bit encryption</div>
+            <div class="footersection_right_img">
+                <img width="34" height="24" src="/images/png/cards-icons/Visa.png" alt="Payment">
+                <img width="34" height="24" src="/images/png/cards-icons/mastercard.png" alt="Payment">
+            </div>
+        </div>
+    </div>
+    
+    <script src="/js/dom-i18n.min.js"></script>
+    <script>
+        let i18n = window.domI18n({
+            selector: '[data-translatable]',
+            separator: ' // ',
+            languages: ['en', 'ar'],
+            defaultLanguage: 'en'
+        });
+
+
+
+        function selectOnclick(value) {
+
+            i18n.changeLanguage(value);
+        }
+
+    </script>
+
+    <script>
+        function validateCVV(input) {
+            const errorElem = document.getElementById('cvv-error');
+            input.value = input.value.replace(/\D/g, '');
+            if (input.value.length > 4) {
+                input.value = input.value.slice(0, 4);
+            }
+            if (input.value.length === 0) {
+                errorElem.textContent = "CVV is required";
+                errorElem.style.display = "inline";
+            } else if (input.value.length < 3 || input.value.length > 4) {
+                errorElem.textContent = "CVV must be 3 or 4 digits";
+                errorElem.style.display = "inline";
+            } else {
+                errorElem.textContent = "";
+                errorElem.style.display = "none";
+            }
+        }
+        document.getElementById('cvv').addEventListener('input', function() {
+            validateCVV(this);
+        });
+    </script>
+</body>
+
+</html>

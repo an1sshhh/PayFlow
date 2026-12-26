@@ -1,0 +1,18 @@
+.merchant-roles-container { max-width: 1200px; margin: auto; }
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.page-title { font-size: var(--fs-16); font-weight: var(--fw-600); color: var(--header-primary-color); margin: 0; }
+.table-container { margin-bottom: 16px; }
+.pagination-container { margin-top: 10px; }
+.field-label { font-size: var(--fs-12); color: var(--black-color); margin-bottom: 6px; display: block; }
+.status-toggle-group { display: flex; gap: 8px; }
+.status-btn { padding: 6px 20px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; font-size: var(--fs-12); }
+.status-btn.active { background: var(--color_primary, #1976d2); color: #fff; border-color: var(--color_primary, #1976d2); }
+.permissions-matrix { max-height: 360px; overflow-y: auto; border: 1px solid #f0f0f0; border-radius: 4px; padding: 8px; }
+.permissions-title { font-size: var(--fs-14); font-weight: 600; margin: 0 0 12px 0; color: var(--black-color); }
+.permissions-matrix table { width: 100%; border-collapse: collapse; }
+.permissions-matrix thead tr { background-color: #f5f5f5; }
+.permissions-matrix th, .permissions-matrix td { padding: 10px 8px; text-align: center; font-size: var(--fs-12); }
+.permissions-matrix th { font-weight: 600; }
+.route-col, .route-name { text-align: left !important; min-width: 160px; }
+.modal-button-group { display: flex; gap: 12px; justify-content: flex-end; padding-top: 20px; }
+.modal-form { display: flex; flex-direction: column; gap: 14px; }

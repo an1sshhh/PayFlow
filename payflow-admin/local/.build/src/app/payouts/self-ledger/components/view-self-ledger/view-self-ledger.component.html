@@ -1,0 +1,34 @@
+@if (entryData) {
+  <div class="view-self-ledger-container">
+    <div class="ledger-details">
+      <!-- Transaction Information -->
+      <div class="detail-section">
+        <h3 class="section-title">Transaction Information</h3>
+        <div class="details-grid">
+          <div class="detail-item">
+            <span class="detail-label">ADMIN:</span>
+            <span class="detail-value">{{ entryData.email || 'N/A' }}</span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Payment Type:</span>
+            <span class="detail-value badge" >
+              {{  entryData.payment_type }}
+            </span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Recharge Amount:</span>
+            <span class="detail-value amount">
+              {{ formatBalance(entryData.recharge_amount || entryData.redeem_amount || entryData.amount || 0) }}
+            </span>
+          </div>
+          <div class="detail-item">
+            <span class="detail-label">Bank Txn Date:</span>
+            <span class="detail-value balance">
+              {{ entryData.bank_txn_date || 'N/A' }}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,110 @@
+<div class="edit-white-label-container">
+  <!-- Loading state -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
+  } @else {
+    <div class="edit-white-label-input-group">
+      <vms-input
+        label="App Name"
+        type="text"
+        [required]="true"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        [(value)]="app_name"
+        [disabled]="isViewMode">
+      </vms-input>
+      <vms-input
+        label="URL"
+        type="text"
+        [required]="true"
+        [(value)]="url"
+        [disabled]="isViewMode">
+      </vms-input>
+      <vms-input
+        label="Merchant URL"
+        type="text"
+        [required]="true"
+        [(value)]="merchanturl"
+        [disabled]="isViewMode">
+      </vms-input>
+      <vms-input
+        label="Description"
+        type="text"
+        [required]="true"
+        [(value)]="desc"
+        [disabled]="isViewMode"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        [enableValidation]="true"
+        [validationErrorMessage]="'Description must be characters and below 400 characters.'"
+        (validationErrorEvent)="onValidationError($event)"
+        >
+      </vms-input>
+    </div>
+    <div class="form-field logo-section">
+      <div class="field-label">Logo</div>
+      <div class="logo-upload-container">
+        <!-- Logo Preview -->
+        @if (logoPreview || (mode() !== 'create' && whitelabelId())) {
+          <div class="logo-preview">
+            <img
+              [src]="logoPreview || getLogoUrl()"
+              alt="Logo preview"
+              class="logo-image"
+              (error)="onImageError($event)">
+          </div>
+        }
+        <div class="upload-area-container">
+          <!-- File Upload Component -->
+          <vms-file-upload
+            label="Upload Logo"
+            [accept]="'.jpg,.jpeg,.png,.gif'"
+            [multiple]="false"
+            [disabled]="isViewMode"
+            (filesChange)="onLogoChange($event)"
+            placeholder="Select logo file">
+          </vms-file-upload>
+          <small class="field-help">
+            Supported formats: JPEG, JPG, PNG, GIF. Max size: 2MB
+          </small>
+        </div>
+      </div>
+    </div>
+    <div class="form-actions">
+      <vms-button
+        label="Cancel"
+        size="medium"
+        type="secondary"
+        [disabled]="isLoading"
+        (onClick)="onCancel()"
+        (keydown.enter)="onCancel()">
+      </vms-button>
+      @if (mode() !== 'view') {
+        <vms-button
+          [label]="getButtonLabel()"
+          type="primary"
+          size="medium"
+          [disabled]="isLoading || !isFormValid()"
+          [loading]="isLoading"
+          (onClick)="onSubmit()"
+          (keydown.enter)="onSubmit()">
+        </vms-button>
+      }
+    </div>
+  }
+
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

@@ -1,11 +1,18 @@
-@use 'mixins' as *;
-
-:host {
-  display: block;
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
 }
 
-// The steps table of an expanded run, inset from the row above it.
-.run-steps {
-  padding: var(--spacing-sm) 0;
-  min-width: 0;
+.empty-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 200px;
+  color: #999;
+  font-size: 14px;
+}
+.table-view {
+  padding: 10px !important;
 }

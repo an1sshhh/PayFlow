@@ -1,0 +1,14 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.view-ip-whitelisting-container {
+  .detail-item {
+    padding: 5px 0;
+    .detail-label {
+      color: var(--grey-5-color);
+    }
+    .detail-value {
+      color: var(--grey-4-color);
+      padding-left: 5px;
+    }
+  }
+}

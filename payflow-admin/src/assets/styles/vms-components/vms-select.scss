@@ -1,0 +1,46 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS SELECT COMPONENT STYLES
+   ============================================= */
+
+/* Select Container */
+.vms-select-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: 16px;
+}
+
+/* Basic Select Field */
+.vms-select {
+  width: 100%;
+  padding: 16px;
+  font-size: var(--font_size_14);
+  font-family: var(--font_family);
+  border: 1px solid var(--input_border_color);
+  border-radius:4px;
+  background-color: var(--color_secondary);
+  color: var(--font_color_tertiary);
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+  outline: none;
+  height: 50px;
+  cursor: pointer;
+}
+
+.vms-select:focus {
+  border-color: var(--color_primary);
+  box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.1);
+}
+
+.vms-select:hover:not(:disabled) {
+  border-color: #bbb;
+}
+
+.vms-select:disabled {
+  background-color: #f5f5f5;
+  color: #999;
+  cursor: not-allowed;
+  border-color: #e0e0e0;
+}

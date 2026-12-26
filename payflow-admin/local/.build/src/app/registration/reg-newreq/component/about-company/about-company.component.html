@@ -1,0 +1,81 @@
+<div class="about-company-form">
+  <div class="form-container">
+    <!-- About Us Website URL -->
+    <div class="form-row">
+      <div class="form-group">
+        <vms-input
+          type="url"
+          label="About US Website URL"
+          [required]="true"
+          [(ngModel)]="aboutUs"
+          [readonly]="true">
+        </vms-input>
+      </div>
+    </div>
+
+    <!-- Contact Us Website URL -->
+    <div class="form-row">
+      <div class="form-group">
+        <vms-input
+          type="url"
+          label="Contact US Website URL"
+          [required]="true"
+          [(ngModel)]="contactUs"
+          [readonly]="true">
+        </vms-input>
+      </div>
+    </div>
+
+    <!-- Privacy Policy Website URL -->
+    <div class="form-row">
+      <div class="form-group">
+        <vms-input
+          type="url"
+          label="Privacy Policy Website URL"
+          [required]="true"
+          [(ngModel)]="privacyPolicy"
+          [readonly]="true">
+        </vms-input>
+      </div>
+    </div>
+
+    <!-- Terms & Conditions Website URL -->
+    <div class="form-row">
+      <div class="form-group">
+        <vms-input
+          type="url"
+          label="Terms & Conditions Website URL"
+          [required]="true"
+          [(ngModel)]="tandc"
+          [readonly]="true">
+        </vms-input>
+      </div>
+    </div>
+
+    <!-- Cancellation/Refund Policy Website URL -->
+    <div class="form-row">
+      <div class="form-group">
+        <vms-input
+          type="url"
+          label="Cancellation/Refund Policy Website URL"
+          [required]="true"
+          [(ngModel)]="cancellationRefundPolicy"
+          [readonly]="true">
+        </vms-input>
+      </div>
+    </div>
+    <!-- About Company Description -->
+    <div class="form-row">
+      <div class="form-group full-width">
+        <vms-text-area
+          label="Enter About Your Company"
+          [required]="true"
+          [(ngModel)]="aboutCompany"
+          [readonly]="true"
+          [rows]="4">
+        </vms-text-area>
+      </div>
+    </div>
+  </div>
+</div>
+

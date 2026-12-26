@@ -1,0 +1,47 @@
+{
+  "_id": {
+    "$oid": "68fcdfe2a77e819d0c4315b9"
+  },
+  "curr_code": "INR",
+  "amount": 939300,
+  "desc": "Flight Booking Payment",
+  "merchant_order_token": "TE0125102500000018",
+  "customer_email": "ravikant.m@gyftr.com",
+  "customer_mobile": "919953196162",
+  "customer_first_name": "DANNY",
+  "customer_last_name": " ",
+  "ord_title": "Flight Booking Payment",
+  "success_url": "https://traveledgeuat.axis.bank.in/travel/flights/booking?id=f50c5f48094e1de549daab2de17b501bcaa0503f444939d26778d2a846855611",
+  "fail_url": "https://traveledgeuat.axis.bank.in/travel/flights/review/e78363a311e7baa0b98af5a52c0cc20d30c0b46089f269c6f5dae7e4edfa7b12?error=true",
+  "pg_cancel_url": "https://traveledgeuat.axis.bank.in/travel/flights/review/e78363a311e7baa0b98af5a52c0cc20d30c0b46089f269c6f5dae7e4edfa7b12",
+  "api_key": "6f181156eeddafaab552ff87",
+  "status": "CAPTURED",
+  "merchant": {
+    "id": {
+      "$oid": "66586e31b020b20703aa8ee7"
+    },
+    "name": "Axis TravelEdge",
+    "mid": "61b801522c6eafe7c4e2"
+  },
+  "payment_service": [],
+  "mask_email": "r***m@gyftr.com",
+  "mask_mobile": "**********62",
+  "is_email_triggered": false,
+  "base_currency": 939300,
+  "platform_currency": 939300,
+  "is_settled": "N",
+  "is_pii": "N",
+  "payment_method": "automatic",
+  "refunded_amount": 0,
+  "trans_id": "axis3128d82b",
+  "createdAt": {
+    "$date": "2025-10-25T20:04:10.000Z"
+  },
+  "updatedAt": {
+    "$date": "2026-01-20T11:25:02.058Z"
+  },
+  "__v": 0,
+  "acquirer_transaction_id": "8d9007c4-f082-4aeb-ba1d-1bb403cb9acf",
+  "message": "Update succesfully",
+  "reconstatus": "IN PROGRESS"
+}

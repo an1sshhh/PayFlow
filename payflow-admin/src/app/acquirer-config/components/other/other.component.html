@@ -1,13 +1,50 @@
-<div class="other-settings">
-  <div [formGroup]="form()">
-    <pf-field-group
-      legend="Amount limits"
-      description="In the payment currency. Payments outside this range are never routed to this acquirer."
-      [error]="form().hasError('limits') ? 'The minimum amount must not exceed the maximum amount.' : ''"
-      [columns]="2"
-    >
-      <pf-input formControlName="minAmount" label="Minimum amount" inputmode="decimal" placeholder="0.00"></pf-input>
-      <pf-input formControlName="maxAmount" label="Maximum amount" inputmode="decimal" placeholder="0.00"></pf-input>
-    </pf-field-group>
-  </div>
+<div id="other-setting-section">  
+<vms-input 
+  label="Setup Cost"
+  type="text"
+  [(value)]="customer.setupcost"
+  placeholder="One Time Cost"
+></vms-input>
+
+<vms-input 
+  label="Maintenance Cost"
+  type="text"
+  [(value)]="customer.maintenance_cost"
+  placeholder="Annual Maintenance Cost"
+></vms-input>
+
+<vms-input 
+  label="Rolling Reserve"
+  type="text"
+  [(value)]="customer.rolling_reserve"
+  placeholder="Rolling Reserve"
+></vms-input>
+
+<vms-input 
+  label="Rolling Reserve Days"
+  type="text"
+  [(value)]="customer.rolling_reserve_days"
+  placeholder="Rolling Reserve days"
+></vms-input>
+
+<vms-input 
+  label="Refund Fees"
+  type="text"
+  [(value)]="customer.refund_fees"
+  placeholder="Refund Fees"
+></vms-input>
+
+<vms-input 
+  label="Chargeback Fees"
+  type="number"
+  [(value)]="customer.chargeback_fees"
+  placeholder="Chargeback Fees"
+></vms-input>
+
+<vms-select
+  label="Settlement Cycle"
+  [options]="settlementCycleOptions"
+  [(ngModel)]="customer.settlement_cycle"
+  placeholder="Choose Settlement Cycle"
+></vms-select>
 </div>

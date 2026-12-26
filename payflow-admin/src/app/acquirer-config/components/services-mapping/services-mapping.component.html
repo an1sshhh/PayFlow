@@ -1,57 +1,83 @@
-<div class="services-mapping">
-  @if (error() && !loading()) {
-    <pf-notification-banner tone="warning" title="Services not loaded" [message]="error()!">
-      <pf-button label="Retry" icon="refresh" size="sm" variant="outline" (clicked)="retry.emit()"></pf-button>
-    </pf-notification-banner>
+<div class="row" id="service-mapping-section">
+  @if (customer.services.wallets.selected) {
+    <div class="col-3">
+      <div class="card">
+        <div class="card-header" style="padding: 1rem 1.25rem;background-color: var(--color_primary);color: white;">
+          Wallets
+        </div>
+        <div class="card-bod">
+          <!-- sonar.issue.ignore.multicriteria=S5256 -->
+          <table class="table table-bordered" role="table" aria-label="Wallets payment methods">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (wallet of customer.services.wallets.methods | keyvalue; track wallet) {
+                <tr>
+                  <td style="width: 40px;">
+                    <vms-checkbox [(ngModel)]="getMethod(customer.services.wallets.methods, wallet.key).selected"></vms-checkbox>
+                  </td>
+                  <td style="vertical-align: middle;">
+                    {{getMethod(customer.services.wallets.methods, wallet.key).name}}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  }
+  @if (customer.services.banks.selected) {
+    <div class="col-3">
+      <div class="card">
+        <div class="card-header" style="padding: 1rem 1.25rem;background-color: var(--color_primary);color: white;">
+          Banks
+        </div>
+        <div class="card-bod">
+          <!-- sonar.issue.ignore.multicriteria=S5256 -->
+          <table class="table table-bordered" role="table" aria-label="Banks payment methods">
+            <thead>
+              <tr>
+                <th scope="col"></th>
+                <th scope="col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (bank of customer.services.banks.methods | keyvalue; track bank) {
+                <tr>
+                  <td style="width: 40px;">
+                    <vms-checkbox [(ngModel)]="getMethod(customer.services.banks.methods, bank.key).selected"></vms-checkbox>
+                  </td>
+                  <td style="vertical-align: middle;">
+                    {{getMethod(customer.services.banks.methods, bank.key).name}}
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   }
 
-  @if (loading()) {
-    <pf-spinner [block]="true" label="Loading payment methods"></pf-spinner>
-  } @else if (!wallets() && !banks()) {
-    <pf-empty-state
-      [compact]="true"
-      icon="info"
-      title="No services selected"
-      description="Select Wallets or Net banking in Basic information to choose the payment methods of this acquirer."
-    ></pf-empty-state>
-  } @else {
-    @if (hasInactive()) {
-      <p class="services-mapping__note">
-        Entries marked inactive are switched off in Masters > Payment Methods. They are kept here
-        but never offered.
-      </p>
-    }
-    <div class="services-mapping__grid">
-      @if (wallets()) {
-        <pf-card title="Wallets" icon="wallet">
-          <div class="services-mapping__list">
-            @for (row of profile().controls.wallets.controls; track row.controls.key.value) {
-              <pf-checkbox
-                [formControl]="row.controls.selected"
-                [label]="row.controls.name.value"
-                [description]="row.controls.active.value ? '' : 'Inactive'"
-              ></pf-checkbox>
-            } @empty {
-              <p class="services-mapping__empty">No wallets are listed for this acquirer.</p>
-            }
+  <!-- Fallback UI when no services are selected -->
+  @if (!customer.services.wallets.selected && !customer.services.banks.selected) {
+    <div class="col-12">
+      <div class="card text-center">
+        <div class="card-body" style="padding: 3rem 2rem;">
+          <div class="mb-3">
+            <i class="bi bi-info-circle-fill text-muted" style="font-size: 3rem;"></i>
           </div>
-        </pf-card>
-      }
-      @if (banks()) {
-        <pf-card title="Banks" icon="bank">
-          <div class="services-mapping__list">
-            @for (row of profile().controls.banks.controls; track row.controls.key.value) {
-              <pf-checkbox
-                [formControl]="row.controls.selected"
-                [label]="row.controls.name.value"
-                [description]="row.controls.active.value ? '' : 'Inactive'"
-              ></pf-checkbox>
-            } @empty {
-              <p class="services-mapping__empty">No banks are listed for this acquirer.</p>
-            }
-          </div>
-        </pf-card>
-      }
+          <h5 class="card-title text-muted mb-3">No Services Selected</h5>
+          <p class="card-text text-muted mb-0">
+            Please select at least one service (Wallets or Banks) to configure payment methods for this customer.
+          </p>
+        </div>
+      </div>
     </div>
   }
 </div>

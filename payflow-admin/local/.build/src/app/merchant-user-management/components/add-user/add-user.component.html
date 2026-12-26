@@ -1,0 +1,252 @@
+<vms-card>
+  <form [formGroup]="addUserForm"  autocomplete="off" style="display: flex; flex-direction: column; gap: 15px;">
+    <div style="display:flex ;gap:10px; flex-wrap:wrap">
+      <div>
+        <vms-input
+          label="First Name"
+          formControlName="name"
+          [required]="true"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [class.error]="hasError('name')">
+        </vms-input>
+        @if (hasError('name')) {
+          <div class="error-message">
+            {{ getErrorMessage('name') }}
+          </div>
+        }
+      </div>
+      <div>
+        <vms-input
+          label="Last Name"
+          formControlName="last_name"
+          [required]="true"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [class.error]="hasError('last_name')">
+        </vms-input>
+        @if (hasError('last_name')) {
+          <div class="error-message">
+            {{ getErrorMessage('last_name') }}
+          </div>
+        }
+      </div>
+      <div>
+        <vms-input
+          label="Email"
+          formControlName="email"
+          type="text"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [required]="true"
+          [readonly]="editMode()"
+          [class.error]="hasError('email')"
+          autocomplete="off">
+        </vms-input>
+        @if (hasError('email')) {
+          <div class="error-message">
+            {{ getErrorMessage('email') }}
+          </div>
+        }
+      </div>
+      <div>
+        <vms-input
+          label="Phone No"
+          formControlName="phone_no"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [class.error]="hasError('phone_no')">
+        </vms-input>
+        @if (hasError('phone_no')) {
+          <div class="error-message">
+            {{ getErrorMessage('phone_no') }}
+          </div>
+        }
+      </div>
+
+      @if (!editMode()) {
+        <div>
+          <div>
+            <vms-input
+              label="Password"
+              formControlName="password"
+              type="text"
+              [enableValidation]="true"
+              [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+              [required]="true"
+              [class.error]="hasError('password')"
+              autocomplete="new-password">
+            </vms-input>
+            @if (hasError('password')) {
+              <div class="error-message">
+                {{ getErrorMessage('password') }}
+              </div>
+            }
+          </div>
+          <!-- Password Requirements Checklist -->
+          @if (addUserForm.get('password')?.value || addUserForm.get('password')?.touched) {
+            <div class="password-requirements">
+              <div class="requirements-header">Password Requirements (PCI DSS Compliant):</div>
+              <div class="requirements-list">
+                <div class="requirement-item" [class.met]="passwordRequirements.minLength.met">
+                  <span class="check-icon">{{ passwordRequirements.minLength.met ? '✓' : '○' }}</span>
+                  <span class="requirement-text">{{ passwordRequirements.minLength.label }}</span>
+                </div>
+                <div class="requirement-item" [class.met]="passwordRequirements.uppercase.met">
+                  <span class="check-icon">{{ passwordRequirements.uppercase.met ? '✓' : '○' }}</span>
+                  <span class="requirement-text">{{ passwordRequirements.uppercase.label }}</span>
+                </div>
+                <div class="requirement-item" [class.met]="passwordRequirements.lowercase.met">
+                  <span class="check-icon">{{ passwordRequirements.lowercase.met ? '✓' : '○' }}</span>
+                  <span class="requirement-text">{{ passwordRequirements.lowercase.label }}</span>
+                </div>
+                <div class="requirement-item" [class.met]="passwordRequirements.number.met">
+                  <span class="check-icon">{{ passwordRequirements.number.met ? '✓' : '○' }}</span>
+                  <span class="requirement-text">{{ passwordRequirements.number.label }}</span>
+                </div>
+                <div class="requirement-item" [class.met]="passwordRequirements.specialChar.met">
+                  <span class="check-icon">{{ passwordRequirements.specialChar.met ? '✓' : '○' }}</span>
+                  <span class="requirement-text">{{ passwordRequirements.specialChar.label }}</span>
+                </div>
+                <div class="requirement-item" [class.met]="passwordRequirements.noSpaces.met">
+                  <span class="check-icon">{{ passwordRequirements.noSpaces.met ? '✓' : '○' }}</span>
+                  <span class="requirement-text">{{ passwordRequirements.noSpaces.label }}</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      <div>
+        <vms-select
+          label="Status"
+          formControlName="status"
+          [options]="statusOptions"
+          [required]="true"
+          [class.error]="hasError('status')">
+        </vms-select>
+        @if (hasError('status')) {
+          <div class="error-message">
+            {{ getErrorMessage('status') }}
+          </div>
+        }
+      </div>
+      <div>
+        <vms-select
+          label="Role"
+          formControlName="role"
+          [options]="roleOptions"
+          [required]="true"
+          placeholder="Select Role..."
+          [class.error]="hasError('role')">
+        </vms-select>
+        @if (hasError('role')) {
+          <div class="error-message">
+            {{ getErrorMessage('role') }}
+          </div>
+        }
+      </div>
+      <div>
+        <vms-select
+          label="Merchant"
+          formControlName="merchant"
+          [options]="merchantOptions"
+          [multiple]="true"
+          [required]="true"
+          [showSearch]="true"
+          [enableCheckAll]="true"
+          [maxVisibleChips]="3"
+          [cutChipsWhenOverflow]="true"
+          placeholder="Select Merchant..."
+          [class.error]="hasError('merchant')">
+        </vms-select>
+        @if (hasError('merchant')) {
+          <div class="error-message">
+            {{ getErrorMessage('merchant') }}
+          </div>
+        }
+      </div>
+
+      <div>
+        <vms-select
+          label="Terminal"
+          formControlName="terminal"
+          [options]="terminalOptions"
+          [multiple]="true"
+          [showSearch]="true"
+          [enableCheckAll]="true"
+          [maxVisibleChips]="3"
+          [cutChipsWhenOverflow]="true"
+          placeholder="Select Terminals...">
+        </vms-select>
+      </div>
+      @if (editMode()) {
+        <div style="margin-top: 25px;">
+          <vms-switch
+            label="Account Locked"
+            [checked]="isLocked"
+            colorMode="status"
+            labelPosition="left"
+            formControlName="locked"
+            (change)="onLockSwitchChange($event)">
+          </vms-switch>
+        </div>
+      }
+    </div>
+
+    <!-- Access Permissions Table -->
+    @if (accessData.length > 0) {
+      <div>
+        <h3 class="access-title">Access Permissions</h3>
+        <div class="access-permissions-table">
+          <table class="custom-table">
+            <thead>
+              <tr>
+                <th style="width: 50px;">
+                  <input
+                    type="checkbox"
+                    [checked]="isAllAccessSelected()"
+                    (change)="onAllAccessChange($event)"
+                    class="access-checkbox">
+                </th>
+                <th>Permission</th>
+                <th>Access</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of accessData; track row) {
+                <tr>
+                  <td>
+                    <input
+                      type="checkbox"
+                      [checked]="isAccessRowSelected(row.id)"
+                      (change)="onAccessChange(row, $event)"
+                      class="access-checkbox">
+                  </td>
+                  <td>{{ row['permission'] }}</td>
+                  <td>
+                    <span class="access-status" [class.enabled]="row['isEnabled']">
+                      {{ row['access'] }}
+                    </span>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+    <div class="save-button">
+      <vms-button
+        [label]="editMode() ? 'Update User' : 'Add User'"
+        [size]="'medium'"
+        [disabled]="addUserForm.invalid"
+        (click)="onSave($event)"
+        (keydown.enter)="onSave($event)">
+      </vms-button>
+    </div>
+  </form>
+</vms-card>
+
+

@@ -1,0 +1,1311 @@
+/* ============================================================
+   VePay Horizon Checkout — Two-Panel
+   Light Neutral · Dark Accent · 960px max · 12px radius
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap');
+
+/* ── Tokens ── */
+:root {
+	--hz-primary: #111111;
+	--hz-primary-hover: #000000;
+	--hz-primary-light: rgba(17, 17, 17, 0.08);
+	--hz-primary-ring: rgba(17, 17, 17, 0.12);
+
+	/* Accent — used for the pay button. Near-black for a premium,
+	   monochrome CTA that directs attention to the form (Stripe-
+	   inspired approach: brand colour is subtle, action is dark). */
+	--hz-accent: #111111;
+	--hz-accent-hover: #000000;
+	--hz-accent-light: rgba(17, 17, 17, 0.08);
+
+	--hz-bg: #f1f5f9;
+	--hz-surface: #ffffff;
+	--hz-surface-hover: #f8fafc;
+
+	--hz-left-bg: #fafbfc;
+
+	--hz-heading: #0f172a;
+	--hz-body: #334155;
+	--hz-muted: #64748b;
+	--hz-muted-light: #94a3b8;
+
+	--hz-border: #e2e8f0;
+	--hz-border-hover: #cbd5e1;
+
+	--hz-success: #22c55e;
+	--hz-success-light: rgba(34, 197, 94, 0.08);
+	--hz-error: #ef4444;
+	--hz-error-light: rgba(239, 68, 68, 0.08);
+
+	--hz-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--hz-radius: 12px;
+	--hz-radius-sm: 8px;
+
+	--hz-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+	--hz-shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.12);
+
+	--hz-transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Reset ── */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+html {
+	height: 100%;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+/* !important guards against loaders/credit-card.css's unscoped
+   `body { display: flex; align-items: center; overflow: hidden;
+   min-height: 100vh; }` rule (meant for its own standalone loader
+   page) winning the cascade if that stylesheet happens to load after
+   this one — it would otherwise clip page content that's taller than
+   the viewport, since overflow: hidden disables scrolling entirely. */
+body {
+	min-height: 100% !important;
+	display: block !important;
+	font-family: var(--hz-font);
+	color: var(--hz-body);
+	background: var(--hz-bg);
+	line-height: 1.6;
+	-webkit-tap-highlight-color: transparent;
+	overflow-x: hidden !important;
+	overflow-y: auto !important;
+}
+img {
+	max-width: 100%;
+	height: auto;
+	display: block;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE — Centered Two-Panel
+   ═══════════════════════════════════════════════════════════════ */
+.hz-page {
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	padding: 20px;
+	overflow-y: auto;
+}
+
+.hz-checkout {
+	width: 100%;
+	max-width: 960px;
+	display: flex;
+	border-radius: var(--hz-radius);
+	box-shadow: var(--hz-shadow);
+	overflow: hidden;
+	animation: hz-fadeIn 0.3s ease-out;
+	background: var(--hz-surface);
+	/* margin: auto (not `justify-content: center` on .hz-page) is what
+	   actually centers this vertically. Flexbox `justify-content` /
+	   `align-items: center` both share the same spec-defined overflow
+	   behaviour: when the centered item is taller than the container
+	   (common at 100% browser zoom, and on short viewports like
+	   iPhone SE, or tall/foldable ones like iPad mini/Pro and Zenbook
+	   Fold once the order summary + card form + Apple Pay section
+	   push this box past the viewport height), the overflow is
+	   clipped equally on both sides and the top portion becomes
+	   unreachable by scrolling. Auto margins don't have that bug: they
+	   can't go negative, so when there's no free space they collapse
+	   to 0 and the box simply sticks to the top of .hz-page, fully
+	   scrollable. See same fix on .vp-checkout in nexus-checkout.css. */
+	margin: auto;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LEFT PANEL (~42%)
+   Light grey-blue bg · Blue accent texts
+   ═══════════════════════════════════════════════════════════════ */
+.hz-left {
+	width: 42%;
+	flex-shrink: 0;
+	background: var(--hz-left-bg);
+	padding: 28px 24px;
+	display: flex;
+	flex-direction: column;
+	gap: 18px;
+	border-right: 1px solid var(--hz-border);
+}
+
+/* ── Left Header: Logo + Name ── */
+.hz-left-header {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+.hz-left-header-top {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	min-width: 0;
+}
+
+/* Fixed height with flexible width so wide wordmark logos aren't
+   squeezed into a small square — matches the pattern used on the
+   premium checkout template. */
+.hz-merchant-logo {
+	height: 52px;
+	width: auto;
+	max-width: 120px;
+	min-width: 52px;
+	border-radius: 10px;
+	object-fit: contain;
+	background: var(--hz-surface);
+	padding: 6px;
+	border: 1px solid var(--hz-border);
+	flex-shrink: 0;
+}
+
+.hz-merchant-logo-fallback {
+	width: 52px;
+	height: 52px;
+	border-radius: 10px;
+	background: var(--hz-bg);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--hz-border);
+	flex-shrink: 0;
+}
+
+.hz-merchant-info {
+	min-width: 0;
+	overflow: hidden;
+	/* Allow this to shrink (ellipsis-truncate the merchant name) so
+	   the mobile-position timer, which sits after it in the same row
+	   via margin-left: auto, always has room to stay fully visible. */
+	flex: 1;
+}
+
+.hz-merchant-name {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--hz-heading);
+	letter-spacing: -0.01em;
+	line-height: 1.3;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hz-merchant-sub {
+	font-size: 11px;
+	color: var(--hz-muted);
+	font-weight: 500;
+	line-height: 1.3;
+	margin-top: 2px;
+}
+
+/* Mobile-position timer sits as the last child of .hz-left-header-top
+   (logo, name, timer) — push it to the far right of that row instead
+   of letting it sit flush against the merchant name. */
+.hz-timer.hz-mobile-only {
+	margin-left: auto;
+}
+
+/* ── Timer ── */
+.hz-timer {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+	font-size: 13px;
+	font-weight: 700;
+	color: var(--hz-heading);
+	background: var(--hz-surface);
+	padding: 4px 12px;
+	border-radius: 20px;
+	border: 1.5px solid var(--hz-border);
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.hz-timer svg {
+	width: 14px;
+	height: 14px;
+	flex-shrink: 0;
+	color: var(--hz-heading);
+	opacity: 0.7;
+}
+
+.hz-timer.warning {
+	color: #d97706;
+	border-color: #fcd34d;
+	background: #fffbeb;
+}
+
+.hz-timer.danger {
+	color: #dc2626;
+	border-color: #fca5a5;
+	background: #fef2f2;
+}
+
+/* ── Order Summary Card — groups Total Payable through
+   Transaction ID. Neutral white surface matching the rest of the
+   page (Stripe/Checkout.com pattern): the summary recedes visually
+   and the single blue accent is reserved for the Pay button, so it
+   reads as the one action that matters instead of competing with a
+   card full of blue text. ── */
+.hz-summary-card {
+	background: var(--hz-surface);
+	border: 1px solid var(--hz-border);
+	border-radius: var(--hz-radius);
+	padding: 14px 16px;
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	box-shadow: var(--hz-shadow);
+}
+
+/* ── Amount Section ── */
+.hz-amount-section {
+	margin-bottom: 0;
+}
+
+.hz-amount-label {
+	font-size: 10px;
+	font-weight: 600;
+	color: var(--hz-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	margin-bottom: 2px;
+}
+
+.hz-amount-value {
+	font-size: 30px;
+	font-weight: 800;
+	color: var(--hz-heading);
+	letter-spacing: -0.03em;
+	line-height: 1.2;
+}
+
+/* ── Line-Item Breakdown ── */
+.hz-breakdown {
+	/* No longer boxed — sits directly inside .hz-summary-card, which
+	   already provides the card surface/border. A top divider keeps it
+	   visually separated from the amount above. */
+	padding-top: 10px;
+	border-top: 1px solid var(--hz-border);
+}
+
+.hz-breakdown-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding: 4px 0;
+}
+
+.hz-breakdown-label {
+	font-size: 13px;
+	color: var(--hz-muted);
+}
+
+.hz-breakdown-value {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--hz-body);
+}
+
+.hz-breakdown-row--discount .hz-breakdown-value {
+	color: var(--hz-success);
+}
+
+.hz-breakdown-total {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	padding-top: 8px;
+	margin-top: 4px;
+	border-top: 1px solid var(--hz-border);
+}
+
+.hz-breakdown-total-label {
+	font-size: 14px;
+	font-weight: 700;
+	color: var(--hz-heading);
+}
+
+.hz-breakdown-total-value {
+	font-size: 16px;
+	font-weight: 800;
+	color: var(--hz-heading);
+}
+
+/* ── Order Meta ── */
+.hz-order-meta {
+	display: flex;
+	flex-direction: column;
+	gap: 5px;
+}
+
+/* Used when the line-item breakdown is skipped entirely (no items,
+   subtotal, tax, or discount) — Order Meta then needs its own top
+   divider since .hz-breakdown (which normally provides one) isn't
+   rendered. */
+.hz-order-meta--bordered {
+	padding-top: 14px;
+	border-top: 1px solid var(--hz-border);
+}
+
+.hz-order-meta-row {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+}
+
+.hz-order-meta-label {
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--hz-muted-light);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.hz-order-meta-value {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--hz-body);
+	text-align: right;
+	max-width: 65%;
+	word-break: break-all;
+}
+
+/* ── UAE Dirham Symbol (AED) — Intl.NumberFormat has no distinct
+   glyph for AED (resolves to literal text "AED"), so use the dedicated
+   Dirham icon instead. Same inline SVG used on nexus-checkout.css for
+   visual parity. ── */
+span.aed {
+	display: inline-block;
+	height: 0.75em;
+	width: 0.862em;
+	background: url('data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDEwMDAgODcwIiB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI4NzAiPgoJPHRpdGxlPkxheWVyIGNvcHk8L3RpdGxlPgoJPHN0eWxlPgoJCS5zMCB7IGZpbGw6ICMwMDAwMDAgfSAKCTwvc3R5bGU+Cgk8cGF0aCBpZD0iTGF5ZXIgY29weSIgY2xhc3M9InMwIiBkPSJtODguMyAxYzAuNCAwLjYgMi42IDMuMyA0LjcgNS45IDE1LjMgMTguMiAyNi44IDQ3LjggMzMgODUuMSA0LjEgMjQuNSA0LjMgMzIuMiA0LjMgMTI1LjZ2ODdoLTQxLjhjLTM4LjIgMC00Mi42LTAuMi01MC4xLTEuNy0xMS44LTIuNS0yNC05LjItMzIuMi0xNy44LTYuNS02LjktNi4zLTcuMy01LjkgMTMuNiAwLjUgMTcuMyAwLjcgMTkuMiAzLjIgMjguNiA0IDE0LjkgOS41IDI2IDE3LjggMzUuOSAxMS4zIDEzLjYgMjIuOCAyMS4yIDM5LjIgMjYuMyAzLjUgMSAxMC45IDEuNCAzNy4xIDEuNmwzMi43IDAuNXY0My4zIDQzLjRsLTQ2LjEtMC4zLTQ2LjMtMC4zLTgtMy4yYy05LjUtMy44LTEzLjgtNi42LTIzLjEtMTQuOWwtNi44LTYuMSAwLjQgMTkuMWMwLjUgMTcuNyAwLjYgMTkuNyAzLjEgMjguNyA4LjcgMzEuOCAyOS43IDU0LjUgNTcuNCA2MS45IDYuOSAxLjkgOS42IDIgMzguNSAyLjRsMzAuOSAwLjR2ODkuNmMwIDU0LjEtMC4zIDk0LTAuOCAxMDAuOC0wLjUgNi4yLTIuMSAxNy44LTMuNSAyNS45LTYuNSAzNy4zLTE4LjIgNjUuNC0zNSA4My42bC0zLjQgMy43aDE2OS4xYzEwMS4xIDAgMTc2LjctMC40IDE4Ny44LTAuOSAxOS41LTEgNjMtNS4zIDcyLjgtNy40IDMuMS0wLjYgOC45LTEuNSAxMi43LTIuMSA4LjEtMS4yIDIxLjUtNCA0MC44LTguOSAyNy4yLTYuOCA1Mi0xNS4zIDc2LjMtMjYuMSA3LjYtMy40IDI5LjQtMTQuNSAzNS4yLTE4IDMuMS0xLjggNi44LTQgOC4yLTQuNyAzLjktMi4xIDEwLjQtNi4zIDE5LjktMTMuMSA0LjctMy40IDkuNC02LjcgMTAuNC03LjQgNC4yLTIuOCAxOC43LTE0LjkgMjUuMy0yMSAyNS4xLTIzLjEgNDYuMS00OC44IDYyLjQtNzYuMyAyLjMtNCA1LjMtOSA2LjYtMTEuMSAzLjMtNS42IDE2LjktMzMuNiAxOC4yLTM3LjggMC42LTEuOSAxLjQtMy45IDEuOC00LjMgMi42LTMuNCAxNy42LTUwLjYgMTkuNC02MC45IDAuNi0zLjMgMC45LTMuOCAzLjQtNC4zIDEuNi0wLjMgMjQuOS0wLjMgNTEuOC0wLjEgNTMuOCAwLjQgNTMuOCAwLjQgNjUuNyA1LjkgNi43IDMuMSA4LjcgNC41IDE2LjEgMTEuMiA5LjcgOC43IDguOCAxMC4xIDguMi0xMS43LTAuNC0xMi44LTAuOS0yMC43LTEuOC0yMy45LTMuNC0xMi4zLTQuMi0xNC45LTcuMi0yMS4xLTkuOC0yMS40LTI2LjItMzYuNy00Ny4yLTQ0bC04LjItMy0zMy40LTAuNC0zMy4zLTAuNSAwLjQtMTEuN2MwLjQtMTUuNCAwLjQtNDUuOS0wLjEtNjEuNmwtMC40LTEyLjYgNDQuNi0wLjJjMzguMi0wLjIgNDUuMyAwIDQ5LjUgMS4xIDEyLjYgMy41IDIxLjEgOC4zIDMxLjUgMTcuOGw1LjggNS40di0xNC44YzAtMTcuNi0wLjktMjUuNC00LjUtMzctNy4xLTIzLjUtMjEuMS00MS00MS4xLTUxLjgtMTMtNy0xMy44LTcuMi01OC41LTcuNS0yNi4yLTAuMi0zOS45LTAuNi00MC42LTEuMi0wLjYtMC42LTEuMS0xLjYtMS4xLTIuNCAwLTAuOC0xLjUtNy4xLTMuNS0xMy45LTIzLjQtODIuNy02Ny4xLTE0OC40LTEzMS0xOTcuMS04LjctNi43LTMwLTIwLjgtMzguNi0yNS42LTMuMy0xLjktNi45LTMuOS03LjgtNC41LTQuMi0yLjMtMjguMy0xNC4xLTM0LjMtMTYuNi0zLjYtMS42LTguMy0zLjYtMTAuNC00LjQtMzUuMy0xNS4zLTk0LjUtMjkuOC0xMzkuNy0zNC4zLTcuNC0wLjctMTcuMi0xLjgtMjEuNy0yLjItMjAuNC0yLjMtNDguNy0yLjYtMjA5LjQtMi42LTEzNS44IDAtMTY5LjkgMC4zLTE2OS40IDF6bTMzMC43IDQzLjNjMzMuOCAyIDU0LjYgNC42IDc4LjkgMTAuNSA3NC4yIDE3LjYgMTI2LjQgNTQuOCAxNjQuMyAxMTcgMy41IDUuOCAxOC4zIDM2IDIwLjUgNDIuMSAxMC41IDI4LjMgMTUuNiA0NS4xIDIwLjEgNjcuMyAxLjEgNS40IDIuNiAxMi42IDMuMyAxNiAwLjcgMy4zIDEgNi40IDAuNyA2LjctMC41IDAuNC0xMDAuOSAwLjYtMjIzLjMgMC41bC0yMjIuNS0wLjItMC4zLTEyOC41Yy0wLjEtNzAuNiAwLTEyOS4zIDAuMy0xMzAuNGwwLjQtMS45aDcxLjFjMzkgMCA3OCAwLjQgODYuNSAwLjl6bTI5Ny41IDM1MC4zYzAuNyA0LjMgMC43IDc3LjMgMCA4MC45bC0wLjYgMi43LTIyNy41LTAuMi0yMjcuNC0wLjMtMC4yLTQyLjRjLTAuMi0yMy4zIDAtNDIuNyAwLjItNDMuMSAwLjMtMC41IDk3LjItMC44IDIyNy43LTAuOGgyMjcuMnptLTEwLjIgMTcxLjdjMC41IDEuNS0xLjkgMTMuOC02LjggMzMuOC01LjYgMjIuNS0xMy4yIDQ1LjItMjAuOSA2Mi0zLjggOC42LTEzLjMgMjcuMi0xNS42IDMwLjctMS4xIDEuNi00LjMgNi43LTcuMSAxMS4yLTE4IDI4LjItNDMuNyA1My45LTczIDcyLjktMTAuNyA2LjgtMzIuNyAxOC40LTM4LjYgMjAuMi0xLjIgMC4zLTIuNSAwLjktMyAxLjMtMC43IDAuNi05LjggNC0yMC40IDcuOC0xOS41IDYuOS01Ni42IDE0LjQtODYuNCAxNy41LTE5LjMgMS45LTIyLjQgMi05Ni43IDJoLTc2Ljl2LTEyOS43LTEyOS44bDIyMC45LTAuNGMxMjEuNS0wLjIgMjIxLjYtMC41IDIyMi40LTAuNyAwLjktMC4xIDEuOCAwLjUgMi4xIDEuMnoiLz4KPC9zdmc+')
+		no-repeat center / contain;
+	margin-right: 0.15em;
+}
+
+/* The pay button text uses a .hz-pay-btn__text wrapper. When the
+   AED icon appears inside the button (dark surface), invert the black
+   SVG fill to white so it's visible against the background. */
+.hz-pay-btn__text span.aed {
+	filter: brightness(0) invert(1);
+}
+
+/* Responsive visibility toggles for the trust/footer block, which is
+   duplicated once in .hz-left (desktop position, below the summary
+   card) and once in .hz-right (mobile position, below the pay
+   button) — see the matching markup comments in horizon-checkout.ejs.
+   Default (desktop): show the .hz-left copy, hide the .hz-right copy.
+   Overridden below the 768px breakpoint. */
+/* !important guards against .hz-trust / .hz-left-footer's own
+   `display: flex` winning the specificity tie-break by source order
+   (both are single-class selectors) — without it, the mobile-only
+   duplicate leaks through and shows up twice on desktop. */
+.hz-mobile-only {
+	display: none !important;
+}
+
+/* ── Trust Indicators — desktop: shown once in the left panel,
+   near Total Payable. Mobile: this copy is hidden; a duplicate
+   renders below the pay button instead (.hz-mobile-only). ── */
+.hz-trust {
+	margin-top: auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	padding-top: 12px;
+	flex-wrap: wrap;
+}
+
+.hz-trust-pci {
+	height: 24px;
+	width: auto;
+	object-fit: contain;
+}
+
+.hz-trust-divider {
+	width: 1px;
+	height: 16px;
+	background: var(--hz-border);
+}
+
+.hz-trust-cards {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.hz-trust-cards img {
+	height: 24px;
+	width: 32px;
+	object-fit: contain;
+}
+
+/* ── Left Footer ── */
+.hz-left-footer {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	padding-top: 4px;
+}
+
+.hz-left-footer-label {
+	font-size: 10px;
+	color: var(--hz-muted-light);
+	font-weight: 500;
+}
+
+.hz-left-footer-logo {
+	height: 20px;
+	width: auto;
+	flex-shrink: 0;
+	transform: translateY(-1px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RIGHT PANEL (~58%) — Card Form
+   ═══════════════════════════════════════════════════════════════ */
+.hz-right {
+	flex: 1;
+	padding: 24px 24px 20px;
+	display: flex;
+	flex-direction: column;
+	background: var(--hz-surface);
+}
+
+.hz-right-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 16px;
+}
+
+.hz-right-header__info {
+	min-width: 0;
+}
+
+.hz-right-title {
+	font-size: 17px;
+	font-weight: 700;
+	color: var(--hz-heading);
+	margin-bottom: 2px;
+	letter-spacing: -0.01em;
+}
+
+.hz-right-subtitle {
+	font-size: 12px;
+	color: var(--hz-muted);
+	line-height: 1.5;
+}
+
+/* ── Form Fields ── */
+.hz-field {
+	position: relative;
+	margin-bottom: 12px;
+}
+
+.hz-field__label {
+	font-family: var(--hz-font);
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--hz-heading);
+	margin-bottom: 5px;
+	display: block;
+	line-height: 1;
+}
+
+.hz-field__input {
+	width: 100%;
+	height: 44px;
+	padding: 0 12px;
+	font-family: var(--hz-font);
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--hz-heading);
+	background: var(--hz-surface);
+	border: 1px solid var(--hz-border);
+	border-radius: var(--hz-radius-sm);
+	outline: none;
+	transition:
+		border-color var(--hz-transition),
+		box-shadow var(--hz-transition);
+	-webkit-appearance: none;
+}
+
+.hz-field__input:hover {
+	border-color: var(--hz-border-hover);
+}
+
+.hz-field__input:focus {
+	border-color: var(--hz-primary);
+}
+
+.hz-field__input::placeholder {
+	color: var(--hz-muted-light);
+	font-weight: 400;
+}
+
+.hz-field__input.error {
+	border-color: var(--hz-error);
+	box-shadow: 0 0 0 3px var(--hz-error-light);
+}
+
+/* Row */
+.hz-field-row {
+	display: flex;
+	gap: 10px;
+}
+
+.hz-field-row > .hz-field {
+	flex: 1;
+	min-width: 0;
+}
+
+/* 3-col for billing */
+.hz-field-row--3col {
+	display: flex;
+	gap: 8px;
+}
+
+.hz-field-row--3col > .hz-field {
+	flex: 1;
+	min-width: 0;
+}
+
+.hz-field-row--3col .hz-field__input {
+	height: 40px;
+	font-size: 13px;
+}
+
+/* Error */
+.hz-field__error {
+	display: none;
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--hz-error);
+	margin-top: 3px;
+	line-height: 1.4;
+	animation: hz-slideDown 0.18s ease forwards;
+}
+
+.hz-field__error.visible {
+	display: block;
+}
+
+@keyframes hz-slideDown {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ── Card Number Input ── */
+.hz-card-field {
+	position: relative;
+}
+
+.hz-card-field .hz-field__input {
+	padding-right: 48px;
+	letter-spacing: 1px;
+}
+
+.hz-card-brand-slot {
+	position: absolute;
+	right: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 36px;
+	height: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.hz-card-brand-img {
+	max-width: 36px;
+	max-height: 24px;
+	object-fit: contain;
+}
+
+/* ── CVV ── */
+.hz-cvv-wrap {
+	position: relative;
+}
+
+.hz-cvv-wrap .hz-field__input {
+	padding-right: 40px;
+}
+
+.hz-cvv-toggle {
+	position: absolute;
+	right: 8px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 32px;
+	height: 32px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: none;
+	border: none;
+	border-radius: 8px;
+	cursor: pointer;
+	color: var(--hz-muted);
+	transition: var(--hz-transition);
+	padding: 0;
+}
+
+.hz-cvv-toggle:hover {
+	background: var(--hz-bg);
+	color: var(--hz-heading);
+}
+
+.hz-cvv-toggle svg {
+	width: 16px;
+	height: 16px;
+	opacity: 0.5;
+}
+
+.hz-cvv-toggle:hover svg {
+	opacity: 0.8;
+}
+
+/* ── BIN Status ── */
+.hz-bin {
+	font-size: 11px;
+	margin-top: 3px;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-weight: 500;
+	min-height: 0;
+}
+
+.hz-bin:empty {
+	display: none;
+}
+
+.hz-bin--valid {
+	color: var(--hz-success);
+}
+.hz-bin--invalid {
+	color: var(--hz-error);
+}
+.hz-bin--pending {
+	color: var(--hz-primary);
+}
+
+/* ── Section Divider for Billing ── */
+.hz-section-divider {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 10px;
+}
+
+.hz-section-divider__line {
+	flex: 1;
+	height: 1px;
+	background: var(--hz-border);
+}
+
+.hz-section-divider__label {
+	font-size: 10px;
+	font-weight: 600;
+	color: var(--hz-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+}
+
+/* ── Save Card Checkbox ── */
+.hz-save-card {
+	margin-bottom: 12px;
+}
+
+.hz-save-card__label {
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	cursor: pointer;
+	user-select: none;
+	-webkit-user-select: none;
+	position: relative;
+	padding-left: 2px;
+}
+
+.hz-save-card__checkbox {
+	position: absolute;
+	opacity: 0;
+	width: 0;
+	height: 0;
+	pointer-events: none;
+}
+
+.hz-save-card__checkmark {
+	width: 18px;
+	height: 18px;
+	border: 2px solid var(--hz-border-hover);
+	border-radius: 4px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	transition: var(--hz-transition);
+	flex-shrink: 0;
+	position: relative;
+}
+
+.hz-save-card__checkmark::after {
+	content: '';
+	width: 6px;
+	height: 10px;
+	border: solid #fff;
+	border-width: 0 2px 2px 0;
+	transform: rotate(45deg) scale(0);
+	opacity: 0;
+	transition: var(--hz-transition);
+	position: absolute;
+	top: 1px;
+}
+
+.hz-save-card__checkbox:checked + .hz-save-card__checkmark {
+	background: var(--hz-primary);
+	border-color: var(--hz-primary);
+}
+
+.hz-save-card__checkbox:checked + .hz-save-card__checkmark::after {
+	opacity: 1;
+	transform: rotate(45deg) scale(1);
+}
+
+.hz-save-card__checkbox:focus-visible + .hz-save-card__checkmark {
+	box-shadow: 0 0 0 3px var(--hz-primary-ring);
+}
+
+.hz-save-card__text {
+	font-size: 13px;
+	font-weight: 500;
+	color: var(--hz-muted);
+	line-height: 1.3;
+}
+
+.hz-save-card__label:hover .hz-save-card__text {
+	color: var(--hz-body);
+}
+
+.hz-save-card__label:hover .hz-save-card__checkmark {
+	border-color: var(--hz-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PAY BUTTON — Dark CTA
+   ═══════════════════════════════════════════════════════════════ */
+.hz-pay-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: auto;
+	min-width: 160px;
+	height: 48px;
+	padding: 0 24px;
+	margin: 0 auto;
+	font-family: var(--hz-font);
+	font-size: 15px;
+	font-weight: 600;
+	color: #fff;
+	background: var(--hz-accent);
+	border: none;
+	border-radius: var(--hz-radius-sm);
+	cursor: pointer;
+	transition:
+		transform var(--hz-transition),
+		box-shadow var(--hz-transition),
+		background var(--hz-transition);
+	position: relative;
+	overflow: hidden;
+	letter-spacing: -0.01em;
+}
+
+.hz-pay-btn:hover:not(:disabled) {
+	background: var(--hz-accent-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 4px 14px rgba(17, 17, 17, 0.25);
+}
+
+.hz-pay-btn:active:not(:disabled) {
+	transform: translateY(0);
+}
+
+.hz-pay-btn:disabled {
+	background: #94a3b8;
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.hz-pay-btn::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		circle at var(--ripple-x, 50%) var(--ripple-y, 50%),
+		rgba(255, 255, 255, 0.2) 0%,
+		transparent 70%
+	);
+	opacity: 0;
+	transition: opacity 0.5s;
+	pointer-events: none;
+}
+
+.hz-pay-btn:active::after {
+	opacity: 1;
+	transition: opacity 0s;
+}
+
+.hz-pay-btn.loading {
+	pointer-events: none;
+}
+
+.hz-pay-btn__text {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.hz-pay-btn.loading .hz-pay-btn__text {
+	opacity: 0.8;
+}
+
+.hz-pay-btn__spinner {
+	width: 18px;
+	height: 18px;
+	border: 2.5px solid rgba(255, 255, 255, 0.3);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: hz-spin 0.7s linear infinite;
+	display: none;
+}
+
+.hz-pay-btn.loading .hz-pay-btn__spinner {
+	display: inline-block;
+}
+
+.hz-pay-btn__lock {
+	width: 15px;
+	height: 15px;
+	flex-shrink: 0;
+	opacity: 0.9;
+}
+
+@keyframes hz-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ALTERNATIVE PAYMENTS
+   ═══════════════════════════════════════════════════════════════ */
+.hz-alt-pay {
+	margin-top: 4px;
+}
+
+.hz-or-divider {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: var(--hz-muted);
+	font-size: 11px;
+	font-weight: 500;
+	margin: 10px 0;
+}
+
+.hz-or-divider::before,
+.hz-or-divider::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--hz-border);
+}
+
+.hz-alt-row {
+	display: flex;
+	gap: 12px;
+	align-items: stretch;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════════ */
+.hz-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.55);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 3000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+	padding: 16px;
+}
+
+.hz-modal-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+.hz-modal {
+	background: var(--hz-surface);
+	border-radius: var(--hz-radius);
+	padding: 28px 24px 24px;
+	width: 100%;
+	max-width: 340px;
+	box-shadow: var(--hz-shadow-lg);
+	transform: translateY(12px) scale(0.97);
+	transition:
+		transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.2s;
+	opacity: 0;
+	text-align: center;
+}
+
+.hz-modal-overlay.active .hz-modal {
+	transform: translateY(0) scale(1);
+	opacity: 1;
+}
+
+.hz-modal__title {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--hz-heading);
+	margin-bottom: 8px;
+}
+
+.hz-modal__desc {
+	font-size: 13px;
+	color: var(--hz-muted);
+	margin-bottom: 20px;
+	line-height: 1.55;
+}
+
+.hz-modal__actions {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.hz-modal__btn {
+	height: 44px;
+	border-radius: 10px;
+	border: none;
+	font-family: var(--hz-font);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: var(--hz-transition);
+}
+
+.hz-modal__btn--primary {
+	background: var(--hz-primary);
+	color: #fff;
+}
+
+.hz-modal__btn--primary:hover {
+	background: var(--hz-primary-hover);
+	box-shadow: 0 2px 8px rgba(17, 17, 17, 0.25);
+}
+
+.hz-modal__btn--secondary {
+	background: transparent;
+	color: var(--hz-error);
+	border: 1.5px solid var(--hz-error);
+}
+
+.hz-modal__btn--secondary:hover {
+	background: var(--hz-error-light);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LOADER
+   ═══════════════════════════════════════════════════════════════ */
+.hz-loader-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(15, 23, 42, 0.55);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 2000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.25s ease;
+}
+
+.hz-loader-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+/* ── Screen ── */
+.hz-screen {
+	display: none;
+}
+
+.hz-screen.active {
+	display: block;
+	animation: hz-fadeIn 0.2s ease-out;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes hz-fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE — Mobile: stack to single column
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+	.hz-page {
+		padding: 0;
+		align-items: flex-start;
+		min-height: 100dvh;
+	}
+
+	.hz-checkout {
+		max-width: 100%;
+		border-radius: 0;
+		flex-direction: column;
+		min-height: 100dvh;
+		box-shadow: none;
+	}
+
+	.hz-left {
+		position: relative;
+		width: 100%;
+		padding: 12px 16px 8px;
+		gap: 8px;
+		border-right: none;
+		border-bottom: 1px solid var(--hz-border);
+	}
+
+	/* Pin the mobile timer to the true top-right corner of the panel,
+	   independent of merchant name length or row height — margin-left:
+	   auto alone kept it aligned to the logo row, but could drift if
+	   the row wrapped or the name text pushed row height around. */
+	.hz-timer.hz-mobile-only {
+		position: absolute;
+		top: 14px;
+		right: 14px;
+		margin-left: 0;
+	}
+
+	/* Leave room so the merchant name/logo row doesn't run under the
+	   absolutely-positioned timer. */
+	.hz-left-header-top {
+		padding-right: 68px;
+	}
+
+	.hz-merchant-logo {
+		width: 34px;
+		height: 34px;
+	}
+
+	.hz-merchant-name {
+		font-size: 13px;
+	}
+
+	.hz-amount-value {
+		font-size: 22px;
+	}
+
+	.hz-amount-label {
+		font-size: 9px;
+	}
+
+	.hz-summary-card {
+		padding: 8px 12px;
+		gap: 6px;
+	}
+
+	.hz-breakdown {
+		padding-top: 6px;
+	}
+
+	.hz-breakdown-row {
+		padding: 1px 0;
+	}
+
+	.hz-breakdown-total {
+		padding-top: 5px;
+		margin-top: 1px;
+	}
+
+	.hz-order-meta {
+		gap: 2px;
+	}
+
+	.hz-order-meta--bordered {
+		padding-top: 6px;
+	}
+
+	/* On mobile, hide the desktop copy of trust logos + "Powered by"
+	   footer (they'd otherwise sit awkwardly between the amount card
+	   and the card form) and show the duplicate copy that lives below
+	   the pay button instead. */
+	.hz-desktop-only {
+		display: none !important;
+	}
+
+	.hz-mobile-only {
+		display: flex !important;
+	}
+
+	.hz-trust.hz-mobile-only {
+		flex-direction: row;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px;
+		padding-top: 2px;
+		margin-top: 10px;
+	}
+
+	.hz-left-footer.hz-mobile-only {
+		padding-top: 2px;
+	}
+
+	.hz-right {
+		padding: 10px 16px 14px;
+	}
+
+	.hz-right-header {
+		margin-bottom: 8px;
+	}
+
+	.hz-right-title {
+		font-size: 14px;
+	}
+
+	.hz-right-subtitle {
+		font-size: 10px;
+	}
+
+	.hz-field {
+		margin-bottom: 6px;
+	}
+
+	.hz-field-row {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.hz-field-row--3col {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.hz-field__input {
+		height: 40px;
+		font-size: 16px;
+	}
+
+	.hz-field__label {
+		font-size: 11px;
+		margin-bottom: 3px;
+	}
+
+	.hz-section-divider {
+		margin: 0 0 6px;
+	}
+
+	.hz-save-card {
+		margin-bottom: 6px;
+	}
+
+	.hz-alt-pay {
+		margin-top: 2px;
+	}
+
+	.hz-or-divider {
+		margin: 6px 0;
+	}
+
+	.hz-pay-btn {
+		width: 100%;
+		min-width: 0;
+		height: 42px;
+		font-size: 13px;
+		position: sticky;
+		bottom: 8px;
+		z-index: 10;
+		box-shadow: 0 4px 20px rgba(17, 17, 17, 0.25);
+	}
+
+	/* Tighten the trust logos + "Powered by" footer that sit below
+	   the pay button, so they're visible without extra scrolling. */
+	.hz-trust.hz-mobile-only {
+		gap: 5px;
+		padding-top: 0;
+		margin-top: 6px;
+	}
+
+	.hz-trust-pci {
+		height: 18px;
+	}
+
+	.hz-trust-cards img {
+		height: 18px;
+		width: 24px;
+	}
+
+	.hz-left-footer.hz-mobile-only {
+		padding-top: 0;
+		margin-top: 2px;
+	}
+
+	.hz-left-footer-logo {
+		height: 16px;
+	}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FOCUS VISIBLE (WCAG AA)
+   Excludes .hz-field__input — it already has its own subtle
+   border-color + box-shadow focus treatment (see above). Without
+   this exclusion, the global outline stacks on top of that ring,
+   producing a thick double-border look on inputs.
+   ═══════════════════════════════════════════════════════════════ */
+:focus-visible:not(.hz-field__input) {
+	outline: 2px solid var(--hz-primary);
+	outline-offset: 2px;
+}

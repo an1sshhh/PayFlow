@@ -1,0 +1,79 @@
+<!-- VMS Radio Group Component -->
+<div class="vms-radio-group-container" [class.disabled]="isDisabled" [class.readonly]="readonly()">
+
+  <!-- Group Label -->
+  @if (label() || hint()) {
+    <div class="group-header">
+      @if (label()) {
+        <label
+          [for]="getGroupId()"
+          class="group-label"
+          [class]="labelClass()"
+          [class.required]="isRequired"
+          [ngStyle]="labelStyles()">
+          {{ label() }}
+          @if (isRequired) {
+            <span class="required-asterisk">*</span>
+          }
+        </label>
+      }
+      @if (hint()) {
+        <div class="group-hint">
+          {{ hint() }}
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Radio Options -->
+  <div
+    class="radio-options-container"
+    [class.layout-horizontal]="layout() === 'horizontal'"
+    [class.layout-vertical]="layout() === 'vertical'"
+    [attr.id]="getGroupId()"
+    role="radiogroup"
+    [attr.aria-labelledby]="label() ? getGroupId() + '-label' : null"
+    [attr.aria-required]="isRequired"
+    [attr.aria-disabled]="isDisabled">
+
+    @for (option of options(); track option; let i = $index) {
+      <div
+        class="radio-option-wrapper"
+        [class]="radioClass()">
+        <div class="radio-input-wrapper">
+          <input
+            type="radio"
+            [id]="getRadioId(option, i)"
+            [name]="name() || getGroupId()"
+            [value]="getOptionValue(option)"
+            [checked]="isOptionSelected(option)"
+            [disabled]="isDisabled || readonly()"
+            [required]="isRequired"
+            [class]="radioClass()"
+            [ngStyle]="radioStyles()"
+            (change)="onRadioChange(option, $event)"
+            class="radio-input"
+            />
+          <div class="radio-custom">
+            <div class="radio-inner"></div>
+          </div>
+        </div>
+        <label
+          [for]="getRadioId(option, i)"
+          class="radio-label"
+          [class]="labelClass()"
+          [ngStyle]="labelStyles()">
+          {{ getOptionLabel(option) }}
+        </label>
+      </div>
+    }
+  </div>
+
+  <!-- Error message -->
+  @if (errorMessage()) {
+    <div class="error-message" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+</div>

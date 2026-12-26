@@ -1,0 +1,36 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+#service-mapping-section {
+ display: flex;
+ padding: 20px;
+ gap: 20px;
+ max-height: 400px;
+ overflow-y: auto;
+}
+
+
+#service-mapping-section .card {
+ border-radius: var(--radius-8);
+ overflow: hidden;
+ border: 1px solid var(--grey-3-color);
+}
+
+
+#service-mapping-section .card .card-bod .table {
+ border-radius: 0 0 8px 8px;
+ border-collapse: collapse;
+}
+#service-mapping-section .card .card-bod .table .ng-star-inserted {
+ border: 1px solid var(--grey-3-color);
+ display: flex;
+ align-items: center;
+ padding: 12px 8px;
+}
+
+
+::ng-deep .vms-checkbox-container {
+ margin: 0 !important;
+}
+#service-mapping-section .card-header{
+   color: var(--grey-1-color) !important;
+}

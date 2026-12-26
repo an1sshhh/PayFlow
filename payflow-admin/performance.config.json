@@ -1,0 +1,71 @@
+{
+  "lighthouse": {
+    "extends": "lighthouse:default",
+    "settings": {
+      "onlyCategories": ["performance", "accessibility", "best-practices", "seo"],
+      "skipAudits": [
+        "unused-javascript",
+        "unused-css-rules"
+      ],
+      "throttlingMethod": "simulate",
+      "throttling": {
+        "rttMs": 40,
+        "throughputKbps": 10240,
+        "cpuSlowdownMultiplier": 1,
+        "requestLatencyMs": 0,
+        "downloadThroughputKbps": 0,
+        "uploadThroughputKbps": 0
+      },
+      "emulatedFormFactor": "desktop",
+      "screenEmulation": {
+        "mobile": false,
+        "width": 1350,
+        "height": 940,
+        "deviceScaleFactor": 1,
+        "disabled": false
+      }
+    },
+    "audits": {
+      "performance-budget": {
+        "options": {
+          "budgets": [
+            {
+              "resourceType": "script",
+              "budget": 400
+            },
+            {
+              "resourceType": "stylesheet",
+              "budget": 50
+            },
+            {
+              "resourceType": "image",
+              "budget": 200
+            },
+            {
+              "resourceType": "font",
+              "budget": 100
+            }
+          ]
+        }
+      }
+    }
+  },
+  "performanceTargets": {
+    "firstContentfulPaint": 1500,
+    "largestContentfulPaint": 2500,
+    "cumulativeLayoutShift": 0.1,
+    "firstInputDelay": 100,
+    "totalBlockingTime": 300,
+    "speedIndex": 2000
+  },
+  "optimizations": {
+    "lazyLoading": true,
+    "preloading": true,
+    "codesplitting": true,
+    "treeshaking": true,
+    "minification": true,
+    "compression": true,
+    "imageOptimization": true,
+    "fontOptimization": true
+  }
+}

@@ -1,0 +1,15 @@
+.merchant-route-registry-container { max-width: 1200px; margin: auto; }
+.page-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.page-title { font-size: var(--fs-16); font-weight: var(--fw-600); color: var(--header-primary-color); margin: 0; }
+.pagination-container { margin-top: 10px; }
+.field-error { display: block; margin-top: 4px; font-size: var(--fs-12); color: var(--color_required_star); }
+.field-label { font-size: var(--fs-12); color: var(--black-color); margin-bottom: 6px; display: block; }
+.permissions-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.permission-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 20px; background: var(--color_chip_bg, #e8f0fe); font-size: var(--fs-12); }
+.chip-remove { border: none; background: transparent; cursor: pointer; font-size: 14px; }
+.permission-add-row { display: flex; align-items: center; gap: 12px; }
+.status-toggle-group { display: flex; gap: 8px; }
+.status-btn { padding: 6px 20px; border: 1px solid #ccc; border-radius: 4px; background: #fff; cursor: pointer; font-size: var(--fs-12); }
+.status-btn.active { background: var(--color_primary, #1976d2); color: #fff; border-color: var(--color_primary, #1976d2); }
+.modal-button-group { display: flex; gap: 12px; justify-content: flex-end; padding-top: 20px; }
+.modal-form { display: flex; flex-direction: column; gap: 14px; }

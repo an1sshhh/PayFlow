@@ -1,0 +1,16 @@
+<div class="vms-tabs">
+  <ul class="tab-list">
+    @for (tab of tabs(); track tab; let i = $index) {
+      <li
+        [class.active]="i === activeIndex"
+        [class.disabled]="tab.disabled"
+        [class.label-tab]="tab.isLabel"
+        (click)="selectTab(i)" (keydown.enter)="selectTab(i)">
+        {{ tab.label }}
+      </li>
+    }
+  </ul>
+  <div class="tab-content">
+    <ng-content></ng-content>
+  </div>
+</div>

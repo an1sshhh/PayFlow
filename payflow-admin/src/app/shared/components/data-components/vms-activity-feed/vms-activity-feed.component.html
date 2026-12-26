@@ -1,0 +1,68 @@
+<div class="vms-activity-feed" [class.vms-activity-feed--compact]="compact()">
+  @if (!compact()) {
+    <div class="activity-header">
+      <h3 class="activity-title">Recent Activity</h3>
+      <span class="activity-count">{{ activities().length }} items</span>
+    </div>
+  }
+
+  <div class="activity-list">
+    @for (activity of displayedActivities; track trackByActivity($index, activity)) {
+      <div
+        class="activity-item"
+        [ngClass]="getTypeClass(activity.type)"
+        >
+        <!-- Avatar -->
+        @if (showAvatars()) {
+          <div class="activity-avatar">
+            @if (activity.user.avatar) {
+              <img
+                [src]="activity.user.avatar"
+                [alt]="activity.user.name"
+                class="avatar-image"
+                >
+            }
+            @if (!activity.user.avatar) {
+              <div class="avatar-initials">
+                {{ getUserInitials(activity.user.name) }}
+              </div>
+            }
+          </div>
+        }
+        <!-- Content -->
+        <div class="activity-content">
+          <div class="activity-text">
+            <span class="activity-user">{{ activity.user.name }}</span>
+            <span class="activity-action">{{ activity.action }}</span>
+            @if (activity.target) {
+              <span class="activity-target">{{ activity.target }}</span>
+            }
+          </div>
+          @if (showTimestamp()) {
+            <div class="activity-meta">
+              <span class="activity-time">{{ getRelativeTime(activity.timestamp) }}</span>
+            </div>
+          }
+        </div>
+        <!-- Status indicator -->
+        <div class="activity-indicator">
+          <div class="indicator-dot"></div>
+        </div>
+      </div>
+    }
+
+    @if (activities().length === 0) {
+      <div class="activity-empty">
+        <p>No recent activity</p>
+      </div>
+    }
+
+    @if (activities().length > maxItems()) {
+      <div class="activity-more">
+        <button class="btn-more" type="button">
+          View {{ activities().length - maxItems() }} more activities
+        </button>
+      </div>
+    }
+  </div>
+</div>

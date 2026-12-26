@@ -1,0 +1,48 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.container {
+  max-width: 1200px;
+  margin: auto;
+
+  ::ng-deep .show-entries-select {
+    height: 36px;
+  }
+
+  ::ng-deep .vms-card__body h2 {
+    margin-bottom: 10px;
+    font-size: var(--fs-14) !important;
+  }
+  ::ng-deep .vms-card {
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0px !important;
+    padding: 0px !important;
+    background-color: transparent !important;
+    .vms-card__content {
+      padding: 0px !important;
+      .vms-card__title {
+        font-size: var(--fs-16) !important;
+        font-weight: var(--fw-600) !important;
+        color: var(--header-primary-color) !important;
+        margin: 0 !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+    }
+  }
+  ::ng-deep .pagination-wrapper {
+    font-family: var(--font-primary);
+    padding: 0px;
+    gap: var(--gap-20);
+    border-top: none;
+    margin-top: 10px;
+  }
+
+  ::ng-deep th {
+    padding: 10px 5px !important;
+  }
+  ::ng-deep td {
+    padding: 10px !important;
+    font-size: var(--fs-12) !important;
+  }
+}

@@ -1,0 +1,567 @@
+/* ============================================================
+   VP Bank Checkout — vpbank-checkout.css  (VP-3528)
+   Layout per Figma "VP Bank Marketplace › Payment · Card details".
+   Self-contained: no dependency on vepay-shared.css.
+   ============================================================ */
+
+:root {
+	--vpb-green: #01ad53;
+	--vpb-green-hover: #019647;
+	--vpb-green-disabled: #8fd9ad;
+	--vpb-bg: #f6f6f6;
+	--vpb-surface: #ffffff;
+	--vpb-heading: #1a1a1a;
+	--vpb-body: #2b2b2b;
+	--vpb-muted: #6c7a89;
+	--vpb-text-secondary: #404040;
+	--vpb-text-subtle: #3b4a59;
+	--vpb-text-footer: #6b7585;
+	--vpb-placeholder: #787878;
+	--vpb-border: #c8c8c8;
+	--vpb-border-light: #d9d9d9;
+	--vpb-error: #d92d20;
+	--vpb-warning: #b54708;
+	--vpb-radius: 8px;
+	--vpb-input-radius: 16px;
+	--vpb-button-radius: 12px;
+	/* Figma: "SF Pro" (variable — Medium 510, Semibold 590) and "SF Pro Display".
+	   Apple devices resolve -apple-system to SF Pro; elsewhere Inter (variable) stands in. */
+	--vpb-font: 'SF Pro', 'SF Pro Text', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+	--vpb-font-display: 'SF Pro Display', -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+	--vpb-weight-medium: 510;
+	--vpb-weight-semibold: 590;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html,
+body {
+	background: var(--vpb-bg);
+	color: var(--vpb-body);
+	font-family: var(--vpb-font);
+	-webkit-font-smoothing: antialiased;
+	/* credit-card.css sets body { overflow: hidden } for its standalone loader page */
+	overflow: auto !important;
+}
+
+button {
+	font-family: inherit;
+}
+
+/* ── Page shell ──────────────────────────────────────────────── */
+.vpb-page {
+	min-height: 100vh;
+	min-height: 100dvh;
+	display: flex;
+	justify-content: center;
+	transition: opacity 0.2s ease;
+}
+
+.vpb-checkout {
+	width: 100%;
+	max-width: 440px;
+	min-height: 100vh;
+	min-height: 100dvh;
+	background: var(--vpb-bg);
+	display: flex;
+	flex-direction: column;
+}
+
+@media (min-width: 600px) {
+	.vpb-page {
+		padding: 32px 16px;
+	}
+
+	.vpb-checkout {
+		min-height: auto;
+		border-radius: 12px;
+		overflow: hidden;
+		box-shadow: 0 8px 32px rgba(16, 24, 40, 0.12);
+	}
+}
+
+/* ── Header ──────────────────────────────────────────────────── */
+.vpb-header {
+	background: var(--vpb-green);
+	display: flex;
+	align-items: center;
+	gap: 16px;
+	height: 72px;
+	padding: 0 32px;
+}
+
+.vpb-back-btn {
+	width: 40px;
+	height: 40px;
+	flex-shrink: 0;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	background: var(--vpb-surface);
+	color: var(--vpb-green);
+	border: none;
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.vpb-back-btn:focus-visible {
+	outline: 2px solid var(--vpb-surface);
+	outline-offset: 2px;
+}
+
+.vpb-header-title {
+	color: #fff;
+	font-size: 20px;
+	font-weight: var(--vpb-weight-medium);
+	line-height: 28px;
+}
+
+/* ── Session timer bar ───────────────────────────────────────── */
+.vpb-timer-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 82px;
+	padding: 12px 24px;
+	background: var(--vpb-surface);
+	border-bottom: 1px solid var(--vpb-border-light);
+}
+
+.vpb-timer-icon {
+	color: var(--vpb-heading);
+	flex-shrink: 0;
+}
+
+.vpb-timer-text {
+	flex: 1;
+	min-width: 0;
+	min-height: 42px; /* Figma text frame height — keeps the title/helper baseline */
+}
+
+.vpb-timer-title {
+	font-size: 15px;
+	line-height: 20px;
+	font-weight: var(--vpb-weight-medium);
+	color: var(--vpb-heading);
+}
+
+.vpb-timer-sub {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vpb-text-secondary);
+	margin-top: 2px;
+}
+
+.vpb-timer-pill {
+	flex-shrink: 0;
+	margin-left: auto;
+	min-width: 68px;
+	height: 36px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0 12px;
+	border-radius: 18px;
+	background: #f2f7fa;
+	border: 1px solid var(--vpb-border-light);
+	font-size: 14px;
+	line-height: 18px;
+	font-weight: var(--vpb-weight-semibold);
+	color: var(--vpb-heading);
+	font-variant-numeric: tabular-nums;
+	transition:
+		background 0.2s,
+		color 0.2s;
+}
+
+.vpb-timer-pill.warning {
+	background: #fffaeb;
+	border-color: #fedf89;
+	color: var(--vpb-warning);
+}
+
+.vpb-timer-pill.danger {
+	background: #fef3f2;
+	border-color: #fecdca;
+	color: var(--vpb-error);
+}
+
+/* ── Body ────────────────────────────────────────────────────── */
+.vpb-body {
+	flex: 1;
+	padding: 16px 24px 32px;
+}
+
+/* ── Summary card ────────────────────────────────────────────── */
+.vpb-summary {
+	background: var(--vpb-surface);
+	border-radius: var(--vpb-radius);
+	padding: 14px 16px;
+}
+
+.vpb-summary-txn {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vpb-text-secondary);
+	word-break: break-all;
+}
+
+.vpb-summary-block {
+	margin-top: 16px;
+}
+
+.vpb-summary-label {
+	font-family: var(--vpb-font-display);
+	font-size: 16px;
+	line-height: 18px;
+	font-weight: 500;
+	color: var(--vpb-heading);
+	margin-bottom: 4px;
+}
+
+.vpb-summary-amount {
+	font-size: 26px;
+	font-weight: var(--vpb-weight-semibold);
+	color: var(--vpb-heading);
+	line-height: 32px;
+	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+
+/* UAE Dirham symbol — Intl.NumberFormat has no distinct glyph for AED
+   (it resolves to the literal text "AED"), so the dedicated Dirham icon
+   is used instead. Same data URI as public/css/checkout_enbd.css. */
+span.aed {
+	display: inline-block;
+	height: 0.75em;
+	width: 0.862em;
+	background: url('data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDEwMDAgODcwIiB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI4NzAiPgoJPHRpdGxlPkxheWVyIGNvcHk8L3RpdGxlPgoJPHN0eWxlPgoJCS5zMCB7IGZpbGw6ICMwMDAwMDAgfSAKCTwvc3R5bGU+Cgk8cGF0aCBpZD0iTGF5ZXIgY29weSIgY2xhc3M9InMwIiBkPSJtODguMyAxYzAuNCAwLjYgMi42IDMuMyA0LjcgNS45IDE1LjMgMTguMiAyNi44IDQ3LjggMzMgODUuMSA0LjEgMjQuNSA0LjMgMzIuMiA0LjMgMTI1LjZ2ODdoLTQxLjhjLTM4LjIgMC00Mi42LTAuMi01MC4xLTEuNy0xMS44LTIuNS0yNC05LjItMzIuMi0xNy44LTYuNS02LjktNi4zLTcuMy01LjkgMTMuNiAwLjUgMTcuMyAwLjcgMTkuMiAzLjIgMjguNiA0IDE0LjkgOS41IDI2IDE3LjggMzUuOSAxMS4zIDEzLjYgMjIuOCAyMS4yIDM5LjIgMjYuMyAzLjUgMSAxMC45IDEuNCAzNy4xIDEuNmwzMi43IDAuNXY0My4zIDQzLjRsLTQ2LjEtMC4zLTQ2LjMtMC4zLTgtMy4yYy05LjUtMy44LTEzLjgtNi42LTIzLjEtMTQuOWwtNi44LTYuMSAwLjQgMTkuMWMwLjUgMTcuNyAwLjYgMTkuNyAzLjEgMjguNyA4LjcgMzEuOCAyOS43IDU0LjUgNTcuNCA2MS45IDYuOSAxLjkgOS42IDIgMzguNSAyLjRsMzAuOSAwLjR2ODkuNmMwIDU0LjEtMC4zIDk0LTAuOCAxMDAuOC0wLjUgNi4yLTIuMSAxNy44LTMuNSAyNS45LTYuNSAzNy4zLTE4LjIgNjUuNC0zNSA4My42bC0zLjQgMy43aDE2OS4xYzEwMS4xIDAgMTc2LjctMC40IDE4Ny44LTAuOSAxOS41LTEgNjMtNS4zIDcyLjgtNy40IDMuMS0wLjYgOC45LTEuNSAxMi43LTIuMSA4LjEtMS4yIDIxLjUtNCA0MC44LTguOSAyNy4yLTYuOCA1Mi0xNS4zIDc2LjMtMjYuMSA3LjYtMy40IDI5LjQtMTQuNSAzNS4yLTE4IDMuMS0xLjggNi44LTQgOC4yLTQuNyAzLjktMi4xIDEwLjQtNi4zIDE5LjktMTMuMSA0LjctMy40IDkuNC02LjcgMTAuNC03LjQgNC4yLTIuOCAxOC43LTE0LjkgMjUuMy0yMSAyNS4xLTIzLjEgNDYuMS00OC44IDYyLjQtNzYuMyAyLjMtNCA1LjMtOSA2LjYtMTEuMSAzLjMtNS42IDE2LjktMzMuNiAxOC4yLTM3LjggMC42LTEuOSAxLjQtMy45IDEuOC00LjMgMi42LTMuNCAxNy42LTUwLjYgMTkuNC02MC45IDAuNi0zLjMgMC45LTMuOCAzLjQtNC4zIDEuNi0wLjMgMjQuOS0wLjMgNTEuOC0wLjEgNTMuOCAwLjQgNTMuOCAwLjQgNjUuNyA1LjkgNi43IDMuMSA4LjcgNC41IDE2LjEgMTEuMiA5LjcgOC43IDguOCAxMC4xIDguMi0xMS43LTAuNC0xMi44LTAuOS0yMC43LTEuOC0yMy45LTMuNC0xMi4zLTQuMi0xNC45LTcuMi0yMS4xLTkuOC0yMS40LTI2LjItMzYuNy00Ny4yLTQ0bC04LjItMy0zMy40LTAuNC0zMy4zLTAuNSAwLjQtMTEuN2MwLjQtMTUuNCAwLjQtNDUuOS0wLjEtNjEuNmwtMC40LTEyLjYgNDQuNi0wLjJjMzguMi0wLjIgNDUuMyAwIDQ5LjUgMS4xIDEyLjYgMy41IDIxLjEgOC4zIDMxLjUgMTcuOGw1LjggNS40di0xNC44YzAtMTcuNi0wLjktMjUuNC00LjUtMzctNy4xLTIzLjUtMjEuMS00MS00MS4xLTUxLjgtMTMtNy0xMy44LTcuMi01OC41LTcuNS0yNi4yLTAuMi0zOS45LTAuNi00MC42LTEuMi0wLjYtMC42LTEuMS0xLjYtMS4xLTIuNCAwLTAuOC0xLjUtNy4xLTMuNS0xMy45LTIzLjQtODIuNy02Ny4xLTE0OC40LTEzMS0xOTcuMS04LjctNi43LTMwLTIwLjgtMzguNi0yNS42LTMuMy0xLjktNi45LTMuOS03LjgtNC41LTQuMi0yLjMtMjguMy0xNC4xLTM0LjMtMTYuNi0zLjYtMS42LTguMy0zLjYtMTAuNC00LjQtMzUuMy0xNS4zLTk0LjUtMjkuOC0xMzkuNy0zNC4zLTcuNC0wLjctMTcuMi0xLjgtMjEuNy0yLjItMjAuNC0yLjMtNDguNy0yLjYtMjA5LjQtMi42LTEzNS44IDAtMTY5LjkgMC4zLTE2OS40IDF6bTMzMC43IDQzLjNjMzMuOCAyIDU0LjYgNC42IDc4LjkgMTAuNSA3NC4yIDE3LjYgMTI2LjQgNTQuOCAxNjQuMyAxMTcgMy41IDUuOCAxOC4zIDM2IDIwLjUgNDIuMSAxMC41IDI4LjMgMTUuNiA0NS4xIDIwLjEgNjcuMyAxLjEgNS40IDIuNiAxMi42IDMuMyAxNiAwLjcgMy4zIDEgNi40IDAuNyA2LjctMC41IDAuNC0xMDAuOSAwLjYtMjIzLjMgMC41bC0yMjIuNS0wLjItMC4zLTEyOC41Yy0wLjEtNzAuNiAwLTEyOS4zIDAuMy0xMzAuNGwwLjQtMS45aDcxLjFjMzkgMCA3OCAwLjQgODYuNSAwLjl6bTI5Ny41IDM1MC4zYzAuNyA0LjMgMC43IDc3LjMgMCA4MC45bC0wLjYgMi43LTIyNy41LTAuMi0yMjcuNC0wLjMtMC4yLTQyLjRjLTAuMi0yMy4zIDAtNDIuNyAwLjItNDMuMSAwLjMtMC41IDk3LjItMC44IDIyNy43LTAuOGgyMjcuMnptLTEwLjIgMTcxLjdjMC41IDEuNS0xLjkgMTMuOC02LjggMzMuOC01LjYgMjIuNS0xMy4yIDQ1LjItMjAuOSA2Mi0zLjggOC42LTEzLjMgMjcuMi0xNS42IDMwLjctMS4xIDEuNi00LjMgNi43LTcuMSAxMS4yLTE4IDI4LjItNDMuNyA1My45LTczIDcyLjktMTAuNyA2LjgtMzIuNyAxOC40LTM4LjYgMjAuMi0xLjIgMC4zLTIuNSAwLjktMyAxLjMtMC43IDAuNi05LjggNC0yMC40IDcuOC0xOS41IDYuOS01Ni42IDE0LjQtODYuNCAxNy41LTE5LjMgMS45LTIyLjQgMi05Ni43IDJoLTc2Ljl2LTEyOS43LTEyOS44bDIyMC45LTAuNGMxMjEuNS0wLjIgMjIxLjYtMC41IDIyMi40LTAuNyAwLjktMC4xIDEuOCAwLjUgMi4xIDEuMnoiLz4KPC9zdmc+')
+		no-repeat center / contain;
+	margin-right: 0.15em;
+}
+
+.vpb-pay-btn span.aed {
+	filter: brightness(0) invert(1);
+}
+
+.vpb-summary-note {
+	font-family: var(--vpb-font-display);
+	max-width: 354px; /* Figma text box width — matches the line break */
+	margin-top: 4px;
+	font-size: 12px;
+	line-height: 16px;
+	color: var(--vpb-muted);
+}
+
+/* ── Card section ────────────────────────────────────────────── */
+.vpb-card-section {
+	margin-top: 14px;
+}
+
+.vpb-section-title {
+	font-size: 20px;
+	line-height: 26px;
+	font-weight: var(--vpb-weight-semibold);
+	color: var(--vpb-heading);
+}
+
+.vpb-section-subtitle {
+	font-size: 12px;
+	line-height: 18px;
+	color: var(--vpb-text-subtle);
+	margin-bottom: 14px;
+}
+
+.vpb-field {
+	margin-bottom: 14px;
+	flex: 1;
+	min-width: 0;
+}
+
+.vpb-field-row {
+	display: flex;
+	gap: 16px;
+}
+
+.vpb-label {
+	display: block;
+	font-size: 13px;
+	line-height: 16px;
+	font-weight: var(--vpb-weight-medium);
+	color: var(--vpb-heading);
+	margin-bottom: 6px;
+}
+
+.vpb-input {
+	width: 100%;
+	height: 56px;
+	padding: 0 16px;
+	font-family: inherit;
+	font-size: 14px; /* viewport maximum-scale=1 prevents iOS focus zoom */
+	color: var(--vpb-heading);
+	background: transparent; /* Figma inputs have no fill */
+	border: 1px solid var(--vpb-border);
+	border-radius: var(--vpb-input-radius);
+	outline: none;
+	transition:
+		border-color 0.15s,
+		box-shadow 0.15s;
+}
+
+.vpb-input::placeholder {
+	color: var(--vpb-placeholder);
+	line-height: 18px;
+}
+
+.vpb-input:focus {
+	border-color: var(--vpb-green);
+	box-shadow: 0 0 0 3px rgba(1, 173, 83, 0.15);
+}
+
+.vpb-input.is-locked {
+	background: #f5f7fa;
+	color: #555;
+	cursor: not-allowed;
+}
+
+.vpb-input.has-error,
+.has-error > .vpb-input {
+	border-color: var(--vpb-error);
+}
+
+.vpb-input.has-error:focus,
+.has-error > .vpb-input:focus {
+	box-shadow: 0 0 0 3px rgba(217, 45, 32, 0.12);
+}
+
+.vpb-card-number-wrap,
+.vpb-cvv-wrap {
+	position: relative;
+}
+
+.vpb-card-number-wrap .vpb-input {
+	padding-right: 64px;
+}
+
+.vpb-card-brand {
+	position: absolute;
+	right: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	height: 24px;
+	width: auto;
+	max-width: 40px;
+	pointer-events: none;
+}
+
+.vpb-error {
+	display: none;
+	margin-top: 6px;
+	font-size: 12px;
+	color: var(--vpb-error);
+	line-height: 1.4;
+}
+
+.vpb-error.visible {
+	display: block;
+}
+
+/* ── Pay button ──────────────────────────────────────────────── */
+.vpb-pay-btn {
+	width: 100%;
+	height: 48px;
+	padding: 12px 20px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	background: var(--vpb-green);
+	color: #fff;
+	border: none;
+	border-radius: var(--vpb-button-radius);
+	font-family: var(--vpb-font-display);
+	font-size: 16px;
+	line-height: 24px;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background 0.15s;
+}
+
+.vpb-pay-btn:hover:not(:disabled) {
+	background: var(--vpb-green-hover);
+}
+
+.vpb-pay-btn:disabled {
+	background: var(--vpb-green-disabled);
+	cursor: not-allowed;
+}
+
+.vpb-pay-btn:focus-visible {
+	outline: 2px solid var(--vpb-heading);
+	outline-offset: 2px;
+}
+
+.vpb-pay-btn__spinner {
+	display: none;
+	width: 16px;
+	height: 16px;
+	border: 2px solid rgba(255, 255, 255, 0.4);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: vpb-spin 0.7s linear infinite;
+}
+
+.vpb-pay-btn.loading .vpb-pay-btn__spinner {
+	display: inline-block;
+}
+
+@keyframes vpb-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ── Trust row + footer ──────────────────────────────────────── */
+/* Asset images keep their native SVG width/height from the design. */
+.vpb-trust-row {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 20px;
+	margin-top: 14px;
+}
+
+.vpb-accepted-cards {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.vpb-footer {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 24px;
+	font-size: 11px;
+	line-height: 16px;
+	color: var(--vpb-text-footer);
+}
+
+/* ── Loader overlay ──────────────────────────────────────────── */
+.vpb-loader-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(17, 24, 39, 0.55);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 2000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.25s ease;
+}
+
+.vpb-loader-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+/* ── Cancel modal ────────────────────────────────────────────── */
+.vpb-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(17, 24, 39, 0.55);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 3000;
+	padding: 16px;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+}
+
+.vpb-modal-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+.vpb-modal {
+	width: 100%;
+	max-width: 340px;
+	background: var(--vpb-surface);
+	border-radius: 12px;
+	padding: 24px;
+	text-align: center;
+	box-shadow: 0 12px 40px rgba(16, 24, 40, 0.2);
+}
+
+.vpb-modal__title {
+	font-size: 16px;
+	font-weight: 600;
+	color: var(--vpb-heading);
+	margin-bottom: 8px;
+}
+
+.vpb-modal__desc {
+	font-size: 14px;
+	line-height: 1.5;
+	color: var(--vpb-muted);
+	margin-bottom: 20px;
+}
+
+.vpb-modal__actions {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.vpb-modal__btn {
+	height: 44px;
+	border-radius: var(--vpb-radius);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.vpb-modal__btn--primary {
+	background: var(--vpb-green);
+	color: #fff;
+	border: none;
+}
+
+.vpb-modal__btn--secondary {
+	background: transparent;
+	color: var(--vpb-error);
+	border: 1.5px solid var(--vpb-error);
+}
+
+/* ── Small screens ───────────────────────────────────────────── */
+@media (max-width: 360px) {
+	.vpb-header {
+		padding: 16px;
+	}
+
+	.vpb-timer-bar,
+	.vpb-body {
+		padding-left: 16px;
+		padding-right: 16px;
+	}
+
+	.vpb-field-row {
+		gap: 12px;
+	}
+
+	.vpb-summary-amount {
+		font-size: 22px;
+	}
+}

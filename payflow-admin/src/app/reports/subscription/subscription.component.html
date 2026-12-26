@@ -1,0 +1,183 @@
+<!-- Subscriptions Report Component -->
+<div class="subscription-report-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h4 class="page-title">
+      Subscriptions Report
+    </h4>
+  </div>
+
+  <!-- Filters Section -->
+  <vms-card class="filters-card">
+    <div class="filters-container">
+      <!-- VMS Filters Component -->
+      <div class="vms-filters-section">
+        <vms-filters #vmsFiltersRef
+          [filterList]="filterList"
+          (emitFilter)="onVmsFilterChange($event)">
+        </vms-filters>
+
+        <div class="filters-row">
+          <!-- Filter By Type -->
+          <div class="filter-item">
+            <vms-select
+              [options]="subscriptionTypeOptions"
+              [ngModel]="type"
+              (ngModelChange)="onTypeChange($event)"
+              placeholder="Select by type">
+            </vms-select>
+          </div>
+
+          <!-- Status -->
+          <div class="filter-item">
+            <vms-select
+              [options]="statusOptions"
+              [ngModel]="statusCode"
+              (ngModelChange)="onStatusChange($event)"
+              placeholder="All Status"
+              [disabled]="!type">
+            </vms-select>
+          </div>
+
+          <!-- Merchant Order Token -->
+          <div class="filter-item order-token-item">
+            <vms-input
+              [ngModel]="orderToken"
+              (ngModelChange)="onOrderTokenChange($event)"
+              placeholder="Search by Merchant Order Token"
+              type="text">
+            </vms-input>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons Row -->
+      <div class="action-buttons-row">
+        <vms-button
+          label="Search"
+          type="primary"
+          [loading]="isLoading"
+          [disabled]="isLoading"
+          size="medium"
+          (onClick)="generateReport()"
+          (keydown.enter)="generateReport()">
+        </vms-button>
+
+        <vms-button
+          label="Reset"
+          type="secondary"
+          [disabled]="isLoading"
+          size="medium"
+          (onClick)="onReset()"
+          (keydown.enter)="onReset()">
+        </vms-button>
+      </div>
+    </div>
+  </vms-card>
+
+  <div class="">
+    <!-- Download History Section -->
+    <vms-card class="history-card">
+      <div class="history-content">
+        <div class="history-header">
+          <h5>Download History</h5>
+        </div>
+
+        <!-- Loading State -->
+        @if (isLoading) {
+          <div class="loading-container">
+            <vms-spinner size="medium"></vms-spinner>
+            <p>Loading reports...</p>
+          </div>
+        }
+
+        <!-- Reports Table with VMS styling -->
+        @if (!isLoading && reportsList.length > 0) {
+          <div class="reports-table-container">
+            <div class="vms-table-wrapper">
+              <table class="vms-table">
+                <thead>
+                  <tr>
+                    <th>Download Date</th>
+                    <th>Filters</th>
+                    <th>Status</th>
+                    <th class="action-column">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (report of reportsList; track report) {
+                    <tr>
+                      <td class="date-column">
+                        {{ report.createdAt | date:'dd MMM yyyy, hh:mm a' }}
+                      </td>
+                      <td class="filter-column">
+                        {{ report.filter || 'No filter specified' }}
+                      </td>
+                      <td class="status-column">
+                        <span class="status-badge" [class]="getStatusClass(report.status)">
+                          {{ formatStatus(report.status) }}
+                        </span>
+                      </td>
+                      <td class="action-column">
+                        <div class="action-buttons">
+                          <!-- Loading spinner for initiated reports -->
+                          @if (report.status === 'INITIATED') {
+                            <span class="loading-status">
+                              <i class="fas fa-spinner fa-spin loading-icon"></i>
+                              Processing...
+                            </span>
+                          }
+                          <!-- Download link for completed reports -->
+                          @if (report.fileName && report.status === 'COMPLETED' && exportAccess) {
+                            <a
+                              [href]="downloadLink(report.fileName)"
+                              target="_blank"
+                              download
+                              class="download-link"
+                              (click)="onDownloadClick(report)" >
+                              <img src="/assets/vms_images/download.svg" alt="Download" class="download-icon" >
+                            </a>
+                          }
+                          <!-- No action available -->
+                          @if (report.status !== 'INITIATED' && (!report.fileName || report.status !== 'COMPLETED')) {
+                            <span
+                              class="no-action">
+                              No action available
+                            </span>
+                          }
+                        </div>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        }
+
+        <!-- No Data State -->
+        @if (!isLoading && reportsList.length === 0) {
+          <div class="no-data-container">
+            <div class="no-data-content">
+              <div class="no-data-icon">📄</div>
+              <h4>No Data Available</h4>
+              <p>There is no data to show you right now.</p>
+            </div>
+          </div>
+        }
+
+        <!-- Pagination -->
+        @if (!isLoading && reportsList.length > 0) {
+          <div class="pagination-container">
+            <vms-pagination
+              [currentPage]="paginator.page"
+              [pageSize]="paginator.pageSize"
+              [total_records]="paginator.total"
+              (onPageClick)="onPaginate($event)">
+            </vms-pagination>
+          </div>
+        }
+      </div>
+    </vms-card>
+  </div>
+</div>

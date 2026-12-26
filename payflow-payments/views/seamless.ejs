@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Complete Your Payment</title>
+		<link rel="stylesheet" href="/css/checkout.css" />
+		<link rel="stylesheet" href="/css/loaders/credit-card.css" />
+	</head>
+
+	<body>
+		<div id="checkout-container"><%- include('./partials/seamless_payment_card'); %></div>
+
+		<div id="loader-container" class="hidden"><%- include('./credit-card/loader'); %></div>
+
+		<!-- Pass data via JSON script block -->
+		<script type="application/json" id="payment-data">
+			<%- JSON.stringify({
+			  acquirer: typeof acquirer !== 'undefined' ? acquirer : {},
+			  order: typeof order !== 'undefined' ? order : {},
+			  merchant: typeof merchant !== 'undefined' ? merchant : {},
+			}) %>
+		</script>
+
+		<script src="/js/loaders/credit-card.js"></script>
+		<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+		<script src="/js/checkout.js?v=2"></script>
+	</body>
+</html>

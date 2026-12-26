@@ -1,11 +1,14 @@
+
 export const environment = {
+  mode: 'DEV',
   production: false,
-  appName: 'PayFlow',
-  apiUrl: 'http://localhost:4000/core',
+  apiUrl: '/api',
+  appName: 'VMS Admin',
   apiTimeout: 30000,
-  pollIntervalMs: 8000,
-  /** Shown on the login page and in the profile menu. Keep equal to package.json "version". */
-  appVersion: '1.0.0',
-  /** Minutes without input before IdleTimeoutService signs the user out. */
-  idleTimeoutMinutes: 15,
+  otpResendTime: 60, // seconds
+  sessionTimeout: 3600000, // 1 hour in milliseconds
+  supportEmail: 'support@vms-admin.com',
+  version: '1.0.0',
+  
+  IdleTimeout: 15 // minutes; PCI DSS 8.2.8. Server enforces the same via SESSION_IDLE_TIMEOUT_MINUTES
 };

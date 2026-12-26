@@ -1,136 +1,169 @@
-<div class="basic-information">
-  @if (profile(); as profile) {
-    <div [formGroup]="profile">
-      <pf-field-group [columns]="2">
-        @if (isCreate()) {
-          <pf-input
-            formControlName="code"
-            label="Acquirer code"
-            [maxLength]="50"
-            [monospace]="true"
-            placeholder="Enter acquirer code"
-            [errorMessages]="{ pattern: noBracesMessage }"
-          ></pf-input>
-        } @else {
-          <div class="pf-field fixed-field">
-            <span class="pf-field__label">Acquirer code</span>
-            <span class="fixed-field__value text-id">{{ code() }}</span>
-            <small class="pf-field__hint">Fixed: the code of the acquirer's client in the API</small>
-          </div>
-        }
-        <div [formGroup]="form()">
-          <pf-input
-            formControlName="name"
-            label="Acquirer name"
-            [maxLength]="80"
-            placeholder="Enter acquirer name"
-            [errorMessages]="{ pattern: noBracesMessage }"
-          ></pf-input>
-        </div>
-        <pf-select
-          formControlName="integrationType"
-          label="Integration type"
-          placeholder="Choose integration type"
-          [options]="integrationOptions"
-          hint="Seamless uses PayFlow?s payment page. Non-seamless redirects customers to the acquirer?s page."
-        ></pf-select>
-        <pf-select
-          formControlName="baseCurrency"
-          label="Base currency"
-          [options]="baseCurrencyOptions()"
-        ></pf-select>
-        <pf-select
-          formControlName="status"
-          label="Status"
-          [options]="profileStatusOptions"
-          hint="Only an active acquirer receives payments"
-        ></pf-select>
-        <pf-input
-          formControlName="maxDowntimeCount"
-          label="Max downtime count"
-          type="number"
-          [min]="1"
-          [max]="1000"
-          [step]="1"
-          placeholder="Enter max downtime count"
-        ></pf-input>
-        <div [formGroup]="form()">
-          <pf-input
-            formControlName="priority"
-            label="Priority"
-            type="number"
-            [min]="1"
-            [max]="1000"
-            [step]="1"
-            hint="1 = most preferred. Used by the priority strategy and as a tie-break."
-          ></pf-input>
-        </div>
-      </pf-field-group>
-      @if (profileLoading()) {
-        <pf-spinner size="sm" label="Loading acquirer settings"></pf-spinner>
+@if (customer) {
+  <div id="basic-information-section">
+    <div class="information-grid">
+      <vms-input
+        label="Acquirer Code"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        [required]="true"
+        [(value)]="customer.code"
+        >
+      </vms-input>
+      <vms-input
+        label="Acquirer Name"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        [required]="true"
+        [(value)]="customer.name"
+        >
+      </vms-input>
+      <vms-select
+        label="Pay Type"
+        [options]="payTypeOptions"
+        [ngModel]="customer.pay_type"
+        placeholder="Choose Pay Type"
+        (ngModelChange)="onPayTypeModelChange($event)"
+        >
+      </vms-select>
+      @if (integrationData().integrationinfo && isPayType('pay_in')) {
+        <vms-select
+          label="Integration Type"
+          [options]="currentIntegrationTypeOptions"
+          [(ngModel)]="customer.type"
+          [showSearch]="true"
+          placeholder="Choose Integration Type"
+          (ngModelChange)="checkstatus()"
+          >
+        </vms-select>
+      }
+      @if (
+        integrationData().payoutintegrationinfo && isPayType('pay_out')
+        ) {
+        <vms-select
+          label="Payout Integration Type"
+          [options]="currentPayoutIntegrationTypeOptions"
+          [(ngModel)]="customer.type"
+          placeholder="Choose Payout Integration Type"
+          (ngModelChange)="checkstatus()"
+          >
+        </vms-select>
       }
     </div>
-  } @else {
-    <div [formGroup]="form()">
-      <pf-field-group [columns]="2">
-        <div class="pf-field fixed-field">
-          <span class="pf-field__label">Acquirer code</span>
-          <span class="fixed-field__value text-id">{{ code() }}</span>
-          <small class="pf-field__hint">Fixed: the code of the acquirer's client in the API</small>
+    <div class="information-grid">
+      <vms-select
+        label="Base Currency"
+        [options]="currencyOptions"
+        [showSearch]="true"
+        [ngModel]="customer.basecurrency"
+        placeholder="Choose Base Currency"
+        (ngModelChange)="onCurrencyModelChange($event)"
+        >
+      </vms-select>
+      <vms-select
+        label="Status"
+        [options]="statusOptions"
+        [selected]="currentStatusOption"
+        placeholder="Choose Status"
+        (selectionChange)="onStatusChange($event)"
+        >
+      </vms-select>
+      <vms-input
+        label="Max Downtime Count"
+        type="number"
+        [required]="true"
+        [(value)]="customer.maxDowntimeCount"
+        placeholder="Enter max downtime count"
+        >
+      </vms-input>
+    </div>
+    <!-- Services Section -->
+    @if (customer) {
+      <div class="services-section">
+        <h4 class="services-label">Services</h4>
+        <span class="services-note"
+          >*(Minimum one service must be enabled to proceed with Service
+          Mapping)</span
+          >
+          <!-- Services for Pay In -->
+          @if (isPayType('pay_in')) {
+            <div class="services-grid">
+              <vms-checkbox
+                label="Credit Cards"
+                [(ngModel)]="customer.services.creditcards.selected"
+                (onValueChange)="onServiceChange('creditcards', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="Debit Cards"
+                [(ngModel)]="customer.services.debitcards.selected"
+                (onValueChange)="onServiceChange('debitcards', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="UPI"
+                [(ngModel)]="customer.services.upis.selected"
+                (onValueChange)="onServiceChange('upis', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="Wallets"
+                [(ngModel)]="customer.services.wallets.selected"
+                (onValueChange)="onServiceChange('wallets', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="Net Banking"
+                [(ngModel)]="customer.services.banks.selected"
+                (onValueChange)="onServiceChange('banks', $event)"
+                >
+              </vms-checkbox>
+            </div>
+          }
+          <!-- Services for Pay Out -->
+          @if (isPayType('pay_out')) {
+            <div class="services-grid">
+              <vms-checkbox
+                label="UPI"
+                [(ngModel)]="customer.services.upis.selected"
+                (onValueChange)="onServiceChange('upis', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="NEFT"
+                [(ngModel)]="customer.services.neft.selected"
+                (onValueChange)="onServiceChange('neft', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="IMPS"
+                [(ngModel)]="customer.services.imps.selected"
+                (onValueChange)="onServiceChange('imps', $event)"
+                >
+              </vms-checkbox>
+              <vms-checkbox
+                label="RTGS"
+                [(ngModel)]="customer.services.rtgs.selected"
+                (onValueChange)="onServiceChange('rtgs', $event)"
+                >
+              </vms-checkbox>
+            </div>
+          }
+          <!-- Services validation indicator -->
+          <div
+            class="services-status"
+            [class.services-warning]="!hasSelectedServices()"
+            >
+            @if (hasSelectedServices()) {
+              <span>
+                ✅ Selected services: {{ getSelectedServices().join(", ") }}
+              </span>
+            } @else {
+              ⚠️ Please select at least one service to continue
+            }
+          </div>
         </div>
-        <pf-input formControlName="name" label="Acquirer name" [maxLength]="80" placeholder="Enter acquirer name"></pf-input>
-      </pf-field-group>
+      }
     </div>
   }
-
-  <div [formGroup]="form()">
-    <pf-field-group [columns]="2">
-      @if (!profile()) {
-        <pf-select formControlName="enabled" label="Status" [options]="statusOptions"></pf-select>
-        <pf-input
-          formControlName="priority"
-          label="Priority"
-          type="number"
-          [min]="1"
-          [max]="1000"
-          [step]="1"
-          hint="1 = most preferred. Used by the priority strategy and as a tie-break."
-        ></pf-input>
-      }
-      <pf-multi-select
-        class="form-grid-full"
-        formControlName="currencies"
-        label="Supported currencies"
-        placeholder="Choose currencies"
-        [options]="currencyOptions"
-        [errorMessages]="{ required: 'Select at least one currency.' }"
-      ></pf-multi-select>
-    </pf-field-group>
-  </div>
-
-  <section class="services" aria-labelledby="acquirer-services-label">
-    <h4 id="acquirer-services-label" class="services__label">Services</h4>
-    <p class="services__note">
-      @if (!isCreate()) {
-        The services this acquirer offers. Routing only sends it payments of these methods.
-      }
-      Enable at least one service to set up services mapping.
-    </p>
-    <div class="services__grid" [formGroup]="form()">
-      <ng-container formGroupName="services">
-        @for (item of services; track item.method) {
-          <pf-checkbox [formControlName]="item.method" [label]="item.label"></pf-checkbox>
-        }
-      </ng-container>
-    </div>
-    <div class="services__status" [class.is-warning]="!hasServices()" role="status">
-      @if (hasServices()) {
-        <pf-icon name="check-circle" [size]="16"></pf-icon>
-        <span>Selected services: {{ selectedLabels() }}</span>
-      } @else {
-        <pf-icon name="alert-triangle" [size]="16"></pf-icon>
-        <span>Select at least one service to continue</span>
-      }
-    </div>
-  </section>
-</div>

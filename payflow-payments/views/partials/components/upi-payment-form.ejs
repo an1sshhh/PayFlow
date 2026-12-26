@@ -1,0 +1,47 @@
+<%
+	const services = merchant_service_object?.services || {};
+	const showUPI = services.upis?.selected || false;
+	
+	// Check if this is the first available payment method
+	const availableMethods = [];
+	if (services.creditcards?.selected || services.debitcards?.selected) availableMethods.push('card');
+	if (services.upis?.selected) availableMethods.push('upi');
+	if (services.wallets?.selected) availableMethods.push('wallet');
+	if (services.banks?.selected) availableMethods.push('bank');
+	const isFirstMethod = availableMethods[0] === 'upi';
+%>
+
+<% if (showUPI) { %>
+<div id="upi-payment" class="payment-content <%= isFirstMethod ? 'active' : '' %>">
+	<h4 class="section-title">UPI Payment</h4>
+	
+	<form id="upi-form">
+		<div class="form-group">
+			<label for="upi-id">UPI ID</label>
+			<input type="text" id="upi-id" placeholder="yourname@upi" required />
+			<div class="error-message" id="upi-id-error"></div>
+		</div>
+		
+		<div class="upi-apps">
+			<h5>Or pay with UPI app</h5>
+			<div class="upi-app-grid">
+				<button type="button" class="upi-app-btn" data-app="gpay">
+					<img src="/images/png/upi/gpay.png" alt="Google Pay" />
+					<span>Google Pay</span>
+				</button>
+				<button type="button" class="upi-app-btn" data-app="phonepe">
+					<img src="/images/png/upi/phonepe.png" alt="PhonePe" />
+					<span>PhonePe</span>
+				</button>
+				<button type="button" class="upi-app-btn" data-app="paytm">
+					<img src="/images/png/upi/paytm.png" alt="Paytm" />
+					<span>Paytm</span>
+				</button>
+			</div>
+		</div>
+		
+		<div class="important-notice"><%- include('./payment-notice.ejs') %></div>
+		<button type="submit" class="pay-button">Pay <%= order ? '₹' + order.amount : '₹1.00' %></button>
+	</form>
+</div>
+<% } %>

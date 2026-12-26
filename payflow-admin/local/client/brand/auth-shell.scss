@@ -1,0 +1,14 @@
+
+/* PayFlow sign-in pages. Appended to auth-shell.scss. */
+.login-pane { width: 50%; padding: 28px max(24px, calc(25vw - 205px)); border-right: 0; }
+.shell { flex-direction: row-reverse; }
+.logo { margin-bottom: 32px; }
+.logo .logo-image { height: 40px; }
+.logo-tag, .powered { display: none; }
+h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.045em; }
+.control input { background: #ffffff; border-color: #8593a3; border-radius: 12px; }
+.btn { border-radius: 12px; background: linear-gradient(175deg, #266fe0, var(--blue)); }
+.btn:hover:not(:disabled) { background: #154c98; }
+.version { color: #5b6878; }
+
+@media (max-width: 768px) { .login-pane { width: 100%; padding: 32px 24px; } }

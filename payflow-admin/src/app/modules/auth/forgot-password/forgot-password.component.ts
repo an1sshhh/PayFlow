@@ -1,85 +1,144 @@
-import { Component, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Component, ChangeDetectorRef, inject } from '@angular/core';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 
+import { AuthService } from '../../../shared/services/auth.service';
+import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { environment } from '../../../../environments/environment';
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfIconComponent,
-  PfInputComponent,
-  PfNotificationBannerComponent,
-} from '../../../shared/components';
-import { apiErrorMessage, isApiPending } from '../../../shared/utils/api-pending.util';
-import { revealErrors } from '../../../shared/utils/form.util';
-import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
-import { AuthFlowService } from '../services/auth-flow.service';
+import { AuthShowcaseComponent } from '../shared/auth-showcase.component';
+import * as  data from   "../../../../version.json";
 
-/** /auth/forgot-password: emails a one-time reset link. */
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
-    AuthLayoutComponent,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfIconComponent,
-    PfInputComponent,
-    PfNotificationBannerComponent,
-  ],
+    VmsToastComponent,
+    AuthShowcaseComponent
+],
   templateUrl: './forgot-password.component.html',
-  styleUrls: ['../shared/auth-form.scss', './forgot-password.component.scss'],
+  styleUrls: ['../shared/auth-shell.scss']
 })
 export class ForgotPasswordComponent {
+  // Constants
+  private readonly ERROR_MESSAGE_DEFAULT = 'Failed to send reset instructions. Please try again.';
+
+  forgotPasswordForm: FormGroup;
+  isLoading = false;
+  errorMessage = '';
+  successMessage = '';
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+  API_URL = environment.apiUrl;
+  version = (data as any).version;
   private readonly fb = inject(FormBuilder);
-  private readonly authFlow = inject(AuthFlowService);
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  protected readonly appVersion = environment.appVersion;
-  protected readonly submitting = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly errorMessage = signal('');
-  protected readonly successMessage = signal('');
-
-  protected readonly emailMessages = {
-    required: 'Email is required',
-    email: 'Please enter a valid email address',
-    maxlength: 'Please enter a valid email address',
-  };
-
-  protected readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
-  });
-
-  protected submit(): void {
-    if (this.submitting()) {
-      return;
-    }
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      return;
-    }
-    this.submitting.set(true);
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.authFlow.forgotPassword(this.form.getRawValue().email.trim()).subscribe({
-      next: (result) => {
-        this.submitting.set(false);
-        this.successMessage.set(result.message);
-      },
-      error: (error: unknown) => {
-        this.submitting.set(false);
-        if (isApiPending(error)) {
-          this.apiPending.set(true);
-          return;
-        }
-        const message = apiErrorMessage(
-          error,
-          'Failed to send reset instructions. Please try again.',
-        );
-        this.errorMessage.set(message);
-      },
+  constructor() {
+    this.forgotPasswordForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email]]
     });
+  }
+
+  get email() {
+    return this.forgotPasswordForm.get('email');
+  }
+
+    onLogoError(event: any) {
+  event.target.src = '/assets/images/vepaylogo.svg';
+}
+
+  onSubmit(): void {
+    if (this.forgotPasswordForm.valid) {
+      this.isLoading = true;
+      this.clearMessages();
+
+      this.authService.forgotPassword(this.forgotPasswordForm.value).subscribe({
+        next: (response) => {
+          this.isLoading = false;
+          this.handleSuccessResponse(response.message);
+        },
+        error: (error) => {
+          this.isLoading = false;
+          this.handleErrorResponse(error.message);
+        }
+      });
+    } else {
+      this.markFormGroupTouched();
+    }
+  }
+
+  /**
+   * Clear error and success messages
+   */
+  private clearMessages(): void {
+    this.errorMessage = '';
+    this.successMessage = '';
+    this.cdr.detectChanges();
+  }
+
+  /**
+   * Handle successful forgot password response
+   */
+  private handleSuccessResponse(message: string): void {
+    this.successMessage = message;
+    this.showSuccessToast(message);
+    this.cdr.detectChanges();
+  }
+
+  /**
+   * Handle error response
+   */
+  private handleErrorResponse(message?: string): void {
+    const errorMsg = message || this.ERROR_MESSAGE_DEFAULT; // NOSONAR
+    this.errorMessage = errorMsg;
+    this.showErrorToast(errorMsg);
+    this.cdr.detectChanges();
+  }
+
+  // Toast methods
+  private showSuccessToast(message: string): void {
+    this.showToastWithType(message, 'success');
+  }
+
+  private showErrorToast(message: string): void {
+    this.showToastWithType(message, 'error');
+  }
+
+  /**
+   * Show toast with specified type
+   */
+  private showToastWithType(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+  }
+
+  onBackToLogin(): void {
+    this.router.navigate(['/auth/login']);
+  }
+
+  private markFormGroupTouched(): void {
+    Object.keys(this.forgotPasswordForm.controls).forEach(key => {
+      this.forgotPasswordForm.get(key)?.markAsTouched();
+    });
+  }
+
+  getEmailErrorMessage(): string {
+    if (this.email?.hasError('required') && this.email?.touched) {
+      return 'Email is required';
+    }
+    if (this.email?.hasError('email') && this.email?.touched) {
+      return 'Please enter a valid email address';
+    }
+    return '';
   }
 }

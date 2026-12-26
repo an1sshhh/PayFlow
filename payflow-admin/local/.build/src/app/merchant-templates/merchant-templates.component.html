@@ -1,0 +1,128 @@
+<div class="merchant-templates-container">
+  <div class="page-header">
+    <h1>Merchant SL Templates</h1>
+    <div class="page-actions">
+      <vms-button
+        size="medium"
+        label="Add Template"
+        type="primary"
+        (onClick)="addNew()">
+      </vms-button>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="filters-row">
+      <div class="filter-group">
+        <vms-input
+          placeholder="Search by Template ID"
+          width="100%"
+          [(ngModel)]="filters.id"
+          (ngModelChange)="search()">
+        </vms-input>
+      </div>
+      <div class="filter-group">
+        <vms-input
+          placeholder="Search by Template Name"
+          width="100%"
+          [(ngModel)]="filters.itemName"
+          (ngModelChange)="search()">
+        </vms-input>
+      </div>
+      <div class="filter-actions">
+        <vms-button
+          size="medium"
+          label="Reset"
+          type="secondary"
+          (onClick)="resetFilters()">
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <vms-table
+      [columns]="tableColumns"
+      [data]="items"
+      [loading]="isLoading"
+      [options]="tableActions"
+      emptyMessage="No templates found"
+      (actionClicked)="onActionClicked($event)">
+    </vms-table>
+
+    @if (!isLoading && items.length > 0) {
+      <div class="pagination-wrapper">
+        <vms-pagination
+          [currentPage]="paginator.page"
+          [pageSize]="paginator.pageSize"
+          [total_records]="paginator.total"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+  </div>
+</div>
+
+<!-- Add / Edit Modal -->
+<vms-modal
+  [visible]="isEditModalOpen"
+  [title]="isViewMode ? 'View Template' : (isEdit ? 'Edit Template' : 'Add Template')"
+  size="medium"
+  (close)="onEditModalClose()">
+
+  <div class="modal-form">
+    <div class="form-group">
+      <vms-input
+        type="text"
+        label="Template ID"
+        [required]="true"
+        placeholder="Enter template ID (e.g., Temp1)"
+        width="100%"
+        [disabled]="isViewMode"
+        [(ngModel)]="editItem.id">
+      </vms-input>
+      <span class="field-hint">Add the view name from hostedpage in Template ID</span>
+    </div>
+    <div class="form-group">
+      <vms-input
+        type="text"
+        label="Template Name"
+        [required]="true"
+        placeholder="Enter template name"
+        width="100%"
+        [disabled]="isViewMode"
+        [(ngModel)]="editItem.itemName">
+      </vms-input>
+    </div>
+  </div>
+
+  <div class="modal-actions">
+    <vms-button
+      label="Cancel"
+      size="medium"
+      type="secondary"
+      (onClick)="onEditModalClose()">
+    </vms-button>
+    @if (!isViewMode) {
+      <vms-button
+        label="Save"
+        size="medium"
+        type="primary"
+        (onClick)="onSave()">
+      </vms-button>
+    }
+  </div>
+</vms-modal>
+
+<!-- Toast -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

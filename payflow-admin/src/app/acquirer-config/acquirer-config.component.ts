@@ -1,330 +1,408 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { Component, inject, OnInit, ChangeDetectorRef, viewChild } from "@angular/core";
 
-import { MENU_PERMISSIONS, PAGE_PERMISSIONS } from '../app.permissions';
+import { ApiService } from "../shared/services/api.service";
+import { environment } from "../../environments/environment";
+import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  PfApiPendingBannerComponent,
-  PfBadgeComponent,
-  PfButtonComponent,
-  PfModalComponent,
-  PfNotificationBannerComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSelectComponent,
-  PfSpinnerComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableCellDirective,
-  PfTableColumn,
-  PfTableComponent,
-} from '../shared/components';
-import { Gateway, PageChangeEvent, SelectOption } from '../shared/models';
-import { ApiService, SimpleAccessService, ToasterService, UserService } from '../shared/services';
+  ActionOption,
+  TableColumn,
+  VmsTableComponent,
+} from "../shared/components/data-components/vms-table/vms-table.component";
 import {
-  ACQUIRER_ONBOARDING_DOC,
-  ACQUIRER_PAGE_SIZE,
-  ACQUIRER_STATUS_OPTIONS,
-  AcquirerConfigService,
-  AcquirerFilters,
-  AcquirerRow,
-  AcquirerStatus,
-} from './acquirer-config.service';
-import { CreateAcquirerComponent } from './components/create-acquirer/create-acquirer.component';
-import { CredentialFieldsComponent } from './components/credential-fields/credential-fields.component';
-import { EditAcquirerComponent } from './components/edit-acquirer/edit-acquirer.component';
-import { apiErrorMessage, isApiPending, paginateRows } from '../shared/utils';
-import { AcquirerListExtras, AcquirerModalMode } from './acquirer-config.models';
+  FilterList,
+  VmsFiltersComponent,
+} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
 
-/** Delay before the modal closes after a save, so the success toast is seen first. */
-const CLOSE_AFTER_SAVE_MS = 500;
+import { VmsSearchBarComponent } from "../shared/components/forms-components/vms-search-bar/vms-search-bar.component";
+import { Router } from "@angular/router";
+import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
+import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
+import { EditAcquirerComponent } from "./components/edit-acquirer/edit-acquirer.component";
+import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
+import { Subject, takeUntil } from "rxjs";
+import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 
-/**
- * Acquirer Management: every acquirer the API registers, filtered and paginated in the
- * browser (the API returns them all at once). A row opens the Edit Acquirer modal. Acquirers
- * that process payments are onboarded in the API's code; Create acquirer adds a credentials-only
- * acquirer (`POST /gateways`, CreateAcquirerComponent) and then opens its Credential fields.
- */
+interface Acquirer {
+  id: string; // Changed from _id to id to match TableRow
+  _id: string;
+  code: string;
+  name: string;
+  type: string;
+  basecurrency: string;
+  status: boolean | string;
+  pay_type: string;
+  created_at: string | null;
+}
+
 @Component({
-  selector: 'app-acquirer-config',
+  selector: "app-acquirer-config",
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    CreateAcquirerComponent,
-    CredentialFieldsComponent,
+    VmsButtonComponent,
+    VmsTableComponent,
+    VmsFiltersComponent,
+    VmsSearchBarComponent,
+    VmsPaginationComponent,
+    VmsModalComponent,
     EditAcquirerComponent,
-    PfApiPendingBannerComponent,
-    PfBadgeComponent,
-    PfButtonComponent,
-    PfModalComponent,
-    PfNotificationBannerComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSelectComponent,
-    PfSpinnerComponent,
-    PfTableCellDirective,
-    PfTableComponent,
-  ],
-  templateUrl: './acquirer-config.component.html',
-  styleUrls: ['./acquirer-config.component.scss'],
+    VmsToastComponent
+],
+  templateUrl: "./acquirer-config.component.html",
+  styleUrl: "./acquirer-config.component.scss",
 })
 export class AcquirerConfigComponent implements OnInit {
-  private readonly service = inject(AcquirerConfigService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly userService = inject(UserService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+  filtermodel: {
+    model: string;
+    filters: Record<string, string | boolean | unknown>; // NOSONAR
+    sortby: string;
+    page: number;
+    pagesize: number;
+    sortdirection: number;
+    search: string;
+    fields: string[];
+  } = {
+      model: "acquirer",
+      filters: {},
+      sortby: "updatedAt",
+      page: 0,
+      pagesize: 10,
+      sortdirection: -1,
+      search: "",
+      fields: [
+        "_id",
+        "code",
+        "name",
+        "basecurrency",
+        "type",
+        "pay_type",
+        "status",
+      ],
+    };
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.acquirerConfig, 'Edit'),
-  );
-  protected readonly canViewPerformance = computed(() =>
-    this.userService.canViewPage(PAGE_PERMISSIONS.gatewayPerformance),
-  );
-  protected readonly onboardingDoc = ACQUIRER_ONBOARDING_DOC;
-  protected readonly onboardingNote =
-    `Acquirers that process payments are onboarded in code. See ${ACQUIRER_ONBOARDING_DOC}. ` +
-    "Create acquirer adds a credentials-only acquirer: it stores merchants' credentials and cannot process payments.";
+  filters: {
+    code: string;
+    name: string;
+    status: string;
+  } = {
+      code: "",
+      name: "",
+      status: "",
+    };
 
-  protected readonly loading = signal(false);
-  protected readonly loadError = signal<string | null>(null);
-  protected readonly gateways = signal<Gateway[]>([]);
-  /** The list request in flight; a newer load (refresh, retry, after a save) cancels it. */
-  private listRequest: Subscription | null = null;
+  private readonly ApiService = inject(ApiService);
+  private readonly router: Router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+  API_URL = environment.apiUrl;
 
-  // ── Filters (client-side) ───────────────────────────────────────────────
-  protected readonly statusOptions: SelectOption<AcquirerStatus>[] = ACQUIRER_STATUS_OPTIONS;
-  protected readonly filters = new FormGroup({
-    status: new FormControl<AcquirerStatus | null>(null),
-    code: new FormControl('', { nonNullable: true }),
-    name: new FormControl('', { nonNullable: true }),
-  });
-  private readonly filterState = signal<AcquirerFilters>({ status: null, code: '', name: '' });
-  private readonly page = signal(1);
+  acquirers: Acquirer[] = [];
+  allAcquirers: Acquirer[] = [];
+  isLoading = false;
+  totalRecords = 0;
+  totalPages = 0;
+  currentPage = 1;
 
-  private readonly allRows = computed(() =>
-    this.service.toRows(this.gateways(), this.extras()),
-  );
-  private readonly filteredRows = computed(() =>
-    this.service.filterRows(this.allRows(), this.filterState()),
-  );
-  private readonly pageData = computed(() =>
-    paginateRows(this.filteredRows(), this.page(), ACQUIRER_PAGE_SIZE),
-  );
-  protected readonly rows = computed(() => this.pageData().rows);
-  /** Hint under the list's empty state: the filters, a failed load or how acquirers are added. */
-  protected readonly emptyHint = computed(() => {
-    const { status, code, name } = this.filterState();
-    if (status || code.trim().length > 0 || name.trim().length > 0) {
-      return 'Change or reset the filters to see more.';
-    }
-    if (this.loadError()) {
-      return 'Use Retry above to load the list again.';
-    }
-    return `Acquirers that process payments are onboarded in code. See ${this.onboardingDoc}.`;
-  });
-  protected readonly pagination = computed(() =>
-    !this.loading() && this.filteredRows().length > 0 ? this.pageData().pagination : null,
-  );
+  isModalOpen = false;
+  selectedAcquirerId?: string;
+  selectedAcquirerData?: Acquirer;
+  modalMode: 'create' | 'edit' | 'view' = 'edit';
+  modalTitle = 'Edit Acquirer';
 
-  /** Integration type and saved status per code (planned `base/filter`, model `acquirer`). */
-  private readonly extras = signal<Record<string, AcquirerListExtras>>({});
-  protected readonly typesPending = signal(false);
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
-  protected readonly columns = computed<PfTableColumn<AcquirerRow>[]>(() => {
-    const extras = this.extras();
-    return [
-      { key: 'code', label: 'Code', type: 'code' },
-      { key: 'name', label: 'Name' },
+  columns: TableColumn[] = [
+    { key: "code", label: "Code" },
+    { key: "name", label: "Name" },
+    { key: "type", label: "Type" },
+    { key: "basecurrency", label: "Base Currency" },
+    { key: "pay_type", label: "Pay Type" },
+    {
+      key: "status", label: "Status", type: "badge", badgeMapping:
       {
-        key: 'type',
-        label: 'Type',
-        hideOn: 'tablet',
-        format: (row: AcquirerRow) => extras[row.code]?.type ?? '-',
-      },
-      { key: 'baseCurrency', label: 'Base currency', hideOn: 'mobile' },
-      { key: 'priority', label: 'Priority', type: 'number', align: 'right', hideOn: 'tablet' },
-      { key: 'status', label: 'Status', type: 'badge', badgeDomain: 'merchant' },
-      ...(this.canEdit() ? [{ key: 'fields', label: 'Credentials' }] : []),
-      { key: 'actions', label: '', type: 'action', align: 'right' },
-    ];
-  });
-  protected readonly actions = computed<PfTableAction<AcquirerRow>[]>(() => [
-    this.canEdit()
-      ? { id: 'open', label: 'Edit', icon: 'edit' }
-      : { id: 'open', label: 'View', icon: 'eye' },
-  ]);
+        colors: {
+          true: 'green',
+          false: 'red',
+          null: 'orange',
+          Active: 'green',
+          Suspended: 'red',
+          InActive: 'orange',
+        }
+      }
+    },
+  ];
 
-  // ── Edit modal ──────────────────────────────────────────────────────────
-  protected readonly fieldEditor = signal<AcquirerRow | null>(null);
-  /** The Create acquirer dialog (a credentials-only acquirer) is open. */
-  protected readonly creating = signal(false);
-  protected readonly modalOpen = signal(false);
-  protected readonly modalMode = signal<AcquirerModalMode>('edit');
-  /** Blank acquirer the Create Acquirer form starts from. */
-  private readonly draft = signal<Gateway | null>(null);
-  protected readonly modalBusy = signal(false);
-  private readonly selectedCode = signal<string | null>(null);
-  protected readonly selected = computed(() =>
-    this.modalMode() === 'create'
-      ? this.draft()
-      : (this.gateways().find((gateway) => gateway.code === this.selectedCode()) ?? null),
-  );
-  protected readonly modalTitle = computed(() =>
-    this.modalMode() === 'create'
-      ? 'Create acquirer'
-      : this.canEdit()
-        ? 'Edit acquirer'
-        : 'View acquirer',
-  );
-  private closeTimer: ReturnType<typeof setTimeout> | null = null;
-  /**
-   * Set by a save: the list is reloaded once the modal has closed, so the open form never gets
-   * a new [gateway] (or none, if the reload fails) while it shows its success state.
-   */
-  private reloadOnClose = false;
+  tableOptions: ActionOption[] = [
+    {
+      label: "Edit",
+      binding: ["id"],
+      icon: "edit",
+    },
+  ];
 
-  constructor() {
-    this.filters.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      const { status, code, name } = this.filters.getRawValue();
-      this.filterState.set({ status, code, name });
-      this.page.set(1);
-    });
-    this.destroyRef.onDestroy(() => {
-      this.clearCloseTimer();
-      this.listRequest?.unsubscribe();
-    });
-  }
+  filterList: FilterList[] = [];
+
+  private readonly destroy$ = new Subject<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess: boolean = false;
+
+  readonly vmsFilters = viewChild(VmsFiltersComponent);
 
   ngOnInit(): void {
-    this.load();
-    this.loadTypes();
+    this.filterdata();
+    this.loadFilterOptions();
+    this.simpleAccessService.getData("Configurations", "Acquirer Configuration").pipe(takeUntil(this.destroy$)).subscribe(data => {
+
+      if (data?.access?.includes("Edit")) {
+        this.editAccess = true;
+      }
+      this.cdr.detectChanges();
+    });
   }
 
-  /**
-   * Type and InActive status: quiet planned call; while it is not served the Type
-   * column shows "-" and Status follows `enabled`.
-   */
-  protected loadTypes(): void {
-    this.service.listExtras().subscribe({
-      next: (extras) => {
-        this.typesPending.set(false);
-        this.extras.set(extras);
-      },
-      error: (error: unknown) => {
-        if (isApiPending(error)) {
-          this.typesPending.set(true);
-          return;
+
+  filterdata() {
+    this.isLoading = true;
+    this.filtermodel.filters = {};
+    if (this.filters.code) {
+      this.filtermodel.filters["code"] = "/" + this.filters.code + "/";
+    }
+    if (this.filters.name) {
+      this.filtermodel.filters["name"] = "/" + this.filters.name + "/";
+    }
+    if (this.filters.status) {
+      if (this.filters.status === "true") {
+        this.filtermodel.filters["status"] = true;
+      } else if (this.filters.status === "false") {
+        this.filtermodel.filters["status"] = false;
+      } else if (this.filters.status === "null") {
+        this.filtermodel.filters["status"] = null;
+      }
+    }
+    if (this.filtermodel.search) {
+      this.filtermodel.filters["$or"] = [
+        { name: { $regex: this.filtermodel.search, $options: "i" } },
+        { code: { $regex: this.filtermodel.search, $options: "i" } },
+      ];
+    }
+
+    this.ApiService.post(
+      this.API_URL + "/base/filter",
+      this.filtermodel
+    ).subscribe({
+      next: (res: any) => {
+        // Handle new API response structure
+        if (res.status && res.data?.items && res.pagination) {
+          const responseData = res.data.items || [];
+          this.allAcquirers = responseData.map((item: Acquirer) => ({
+            ...item,
+            id: item._id, // Map _id to id for the table
+            status: item.status === true ? "Active" : item.status === false ? "Suspended" : "InActive", // NOSONAR // NESTED TERNARY
+          }));
+          this.acquirers = [...this.allAcquirers];
+          this.totalRecords = res.pagination.totalItems || 0;
+          this.totalPages = res.pagination.totalPages || 0;
+          this.currentPage = res.pagination.currentPage || 1;
+        } else {
+          // Handle error or empty response
+          this.allAcquirers = [];
+          this.acquirers = [];
+          this.totalRecords = 0;
+          this.totalPages = 0;
+          this.currentPage = 1;
         }
-        this.toaster.error(apiErrorMessage(error));
+      },
+      error: (err) => {
+        console.error("error", err);
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      complete: () => {
+        this.isLoading = false;
+        this.cdr.detectChanges();
       },
     });
   }
 
-  /** Create acquirer: the dialog of a credentials-only acquirer (code, name, description). */
-  protected openCreate(): void {
-    this.creating.set(true);
-  }
 
-  /** Created: show it in the list and continue with its credential fields. */
-  protected onAcquirerCreated(gateway: Gateway): void {
-    this.creating.set(false);
-    this.gateways.update((gateways) => [...gateways.filter((item) => item.code !== gateway.code), gateway]);
-    this.load();
-    this.fieldEditor.set(this.service.toRows([gateway], this.extras())[0] ?? null);
-  }
-
-  protected load(): void {
-    this.listRequest?.unsubscribe();
-    this.loading.set(true);
-    this.loadError.set(null);
-    this.listRequest = this.service
-      .list(true)
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: (gateways) => this.gateways.set(gateways),
-        error: (error: unknown) => {
-          this.gateways.set([]);
-          this.loadError.set(ApiService.toApiError(error).message);
+  loadFilterOptions(): void {
+    this.filterList = [
+      {
+        label: "Status",
+        key: "status",
+        icon: "info_black.svg",
+        config: {
+          type: "select",
+          get: "itemName",
+          enableSearch: true,
+          isMulti: false,
         },
+        data: [
+          { id: 1, itemName: "Active" },
+          { id: 2, itemName: "Suspended" },
+          { id: 3, itemName: "InActive" }
+        ],
+      },
+    ];
+  }
+
+  onApplyFilter(event: {
+    status?: { id: number; itemName: string };
+    value?: string;
+  }) {
+    this.filtermodel.page = 0;
+    if (event.status) {
+      if (event.status.itemName === "Active") {
+        this.filters.status = "true";
+      } else if (event.status.itemName === "Suspended") {
+        this.filters.status = "false";
+      } else if (event.status.itemName === "InActive") {
+        this.filters.status = "null";
+      } else {
+        this.filters.status = "";
+      }
+    } else {
+      this.filters.status = "";
+    }
+    this.filterdata();
+  }
+
+  navigateToCreate(): void {
+    this.selectedAcquirerId = undefined;
+    this.selectedAcquirerData = undefined;
+    this.modalMode = 'create';
+    this.modalTitle = 'Create Acquirer';
+
+    // Force recreation of the modal component (destroy if present), then open on next microtask
+    this.isModalOpen = false;
+    this.cdr.detectChanges();
+
+    Promise.resolve().then(() => {
+      this.isModalOpen = true;
+      this.cdr.detectChanges();
+    });
+
+  }
+
+  onPageChange(event: { page: number, pageSize: number }) {
+    this.filtermodel.page = event.page;
+    this.filtermodel.pagesize = event.pageSize;
+    this.currentPage = event.page;
+    this.filterdata();
+  }
+
+  onSearch(event: Event) {
+    const query = (event.target as HTMLInputElement).value.toLowerCase();
+    this.filtermodel.search = query;
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  // Search by CODE using vms-search-bar
+  onCodeSearch(value: string) {
+    this.filters.code = value;
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  // Search by Name using vms-search-bar
+  onNameSearch(value: string) {
+    this.filters.name = value;
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  // Reset search filters
+  resetSearchFilters() {
+    this.filters.code = "";
+    this.filters.name = "";
+    this.filters.status = "";
+    this.filtermodel.page = 0;
+    this.currentPage = 1;
+
+    // Also clear dropdown selections in VMS Filters
+    this.vmsFilters()?.resetFilters();
+
+    // Fallback: force re-render of filters to guarantee UI reset
+    const currentFilterList = [...this.filterList];
+    this.filterList = [];
+    this.cdr.detectChanges();
+    setTimeout(() => {
+      this.filterList = currentFilterList;
+      this.cdr.detectChanges();
+    }, 0);
+
+    this.filterdata();
+  }
+
+  onTableAction(event: any) {
+    if (event.option.label === "Edit") {
+      // Ensure modal is destroyed before setting inputs so it initializes cleanly
+      this.isModalOpen = false;
+      this.cdr.detectChanges();
+
+      this.selectedAcquirerId = event.row.id;
+      this.selectedAcquirerData = event.row;
+      this.modalMode = 'edit';
+      this.modalTitle = 'Edit Acquirer';
+
+      // Open on next microtask and run change detection
+      Promise.resolve().then(() => {
+        this.isModalOpen = true;
+        this.cdr.detectChanges();
       });
+    }
+  }
+  closeModal() {
+    this.isModalOpen = false;
+    this.selectedAcquirerId = undefined;
+    this.selectedAcquirerData = undefined;
+    this.modalMode = 'edit';
+    this.modalTitle = 'Edit Acquirer';
+    this.cdr.detectChanges();
   }
 
-  protected resetFilters(): void {
-    this.filters.reset({ status: null, code: '', name: '' });
-  }
-
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-  }
-
-  protected onAction(event: PfTableActionEvent<AcquirerRow>): void {
-    this.open(event.row);
-  }
-
-  protected open(row: AcquirerRow): void {
-    this.clearCloseTimer();
-    this.selectedCode.set(row.code);
-    this.draft.set(null);
-    this.modalMode.set(this.canEdit() ? 'edit' : 'view');
-    this.modalOpen.set(true);
-  }
-
-  protected onModalClosed(): void {
-    this.clearCloseTimer();
-    this.selectedCode.set(null);
-    this.draft.set(null);
-    this.modalMode.set('edit');
-    if (this.reloadOnClose) {
-      this.reloadOnClose = false;
-      this.load();
+  onModalSave(event: any) {
+    if (event.status) {
+      this.showSuccessToast(event.message || 'Acquirer saved successfully!');
+      this.filterdata(); // Refresh the data
+      setTimeout(() => {
+        this.closeModal(); // Close modal after toast
+      }, 500);
+    } else {
+      this.showErrorToast(event.message || 'Failed to Save Acquirer.');
+      this.closeModal();
     }
   }
 
-  /** Created: refresh the list (and its types) and close the modal after the success toast. */
-  protected onCreated(): void {
-    this.load();
-    this.loadTypes();
-    this.clearCloseTimer();
-    this.closeTimer = setTimeout(() => {
-      this.closeTimer = null;
-      this.modalOpen.set(false);
-      this.onModalClosed();
-    }, CLOSE_AFTER_SAVE_MS);
-  }
-
-  /**
-   * Saved: show the saved acquirer in its row now, close the modal shortly after the success
-   * toast and reload the list once it is closed (also when the user closes it first).
-   */
-  protected onSaved(gateway: Gateway): void {
-    this.replace(gateway);
-    this.reloadOnClose = true;
-    this.clearCloseTimer();
-    this.closeTimer = setTimeout(() => {
-      this.closeTimer = null;
-      this.modalOpen.set(false);
-      this.onModalClosed();
-    }, CLOSE_AFTER_SAVE_MS);
-  }
-
-  /** Health check or circuit reset from the Performance tab. */
-  protected onChanged(gateway: Gateway): void {
-    this.replace(gateway);
-  }
-
-  private replace(gateway: Gateway): void {
-    this.gateways.update((gateways) =>
-      gateways.map((item) => (item.code === gateway.code ? gateway : item)),
-    );
-  }
-
-  private clearCloseTimer(): void {
-    if (this.closeTimer !== null) {
-      clearTimeout(this.closeTimer);
-      this.closeTimer = null;
+  onModalCancel(event: any) {
+    if (event === null || event === undefined) {
+      this.closeModal();
+      return;
     }
+    else if (event.status === false && event.message) {
+      this.showErrorToast(event.message);
+    } else if (event.status === false) {
+      this.showErrorToast('Failed to Save Acquirer.');
+    }
+    this.closeModal();
+  }
+
+  private showSuccessToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'success';
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cdr.detectChanges();
+  }
+
+  private showErrorToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'error';
+    this.showToast = true;
+    this.cdr.detectChanges();
   }
 }

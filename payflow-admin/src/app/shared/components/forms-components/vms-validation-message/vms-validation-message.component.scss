@@ -1,0 +1,90 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS VALIDATION MESSAGE COMPONENT STYLES
+   ============================================= */
+
+.vms-validation-message {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 6px;
+  font-family: var(--font_family);
+  font-size: 12px;
+  line-height: 1.4;
+  
+  &__content {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  
+  &__icon {
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 1;
+  }
+  
+  &__text {
+    word-wrap: break-word;
+  }
+  
+  // Animation
+  &--animated {
+    animation: fadeInSlide 0.3s ease-out;
+  }
+  
+  // Color variants
+  &--error {
+    color: #E22727;
+    
+    .vms-validation-message__icon {
+      color: #E22727;
+    }
+  }
+  
+  &--warning {
+    color: #d97706;
+    
+    .vms-validation-message__icon {
+      color: #f59e0b;
+    }
+  }
+  
+  &--info {
+    color: var(--font_color_primary);
+    
+    .vms-validation-message__icon {
+      color: var(--color_primary);
+    }
+  }
+  
+  &--success {
+    color: #3CB371;
+    
+    .vms-validation-message__icon {
+      color: #3CB371;
+    }
+  }
+}
+
+@keyframes fadeInSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 768px) {
+  .vms-validation-message {
+    font-size: 11px;
+    
+    &__icon {
+      font-size: 12px;
+    }
+  }
+}

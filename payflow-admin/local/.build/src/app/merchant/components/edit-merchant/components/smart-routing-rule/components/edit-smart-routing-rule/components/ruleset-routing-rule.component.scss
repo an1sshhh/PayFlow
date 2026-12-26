@@ -1,0 +1,449 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* Edit Smart Routing Rule Component Styles */
+
+.rule-basic-info {
+  margin-bottom: 2rem;
+
+  .form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+  }
+
+  ::ng-deep .vms-modal{
+    width: 800px !important;
+  }
+}
+
+.query-builder-section {
+  margin-bottom: 2rem;
+
+  .condition-type {
+    margin-bottom: 1.5rem;
+  }
+
+  .rules-container {
+    .rules-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #e5e7eb;
+
+      h5 {
+        margin: 0;
+        color: #374151;
+        font-weight: 600;
+      }
+    }
+
+    .rules-list {
+      .rule-item {
+        margin-bottom: 1.5rem;
+        padding: 1.5rem;
+        background: var(--surface-2);
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        position: relative;
+
+        .rule-row {
+          display: grid;
+          grid-template-columns: 2fr 1fr 2fr auto;
+          gap: 1rem;
+          align-items: end;
+
+          .rule-field,
+          .rule-operator,
+          .rule-value {
+            min-width: 0; // Prevent overflow
+          }
+
+          .rule-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 1.5rem; // Align with the button position
+          }
+        }
+
+        .logic-connector {
+          display: flex;
+          justify-content: center;
+          margin: 1rem 0;
+          position: relative;
+
+          .logic-text {
+            background: var(--color_primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+          }
+
+          &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #d1d5db;
+            z-index: 0;
+          }
+
+          .logic-text {
+            position: relative;
+            z-index: 1;
+          }
+        }
+
+        &:hover {
+          border-color: #c7d2fe;
+          box-shadow: 0 2px 4px rgba(26, 95, 190, 0.1);
+        }
+      }
+    }
+  }
+}
+
+.acquirer-section {
+  margin-bottom: 2rem;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e7eb;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+/* Custom styles for VMS components */
+.vms-input {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid #d1d5db;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:focus {
+    outline: none;
+    border-color: var(--color_primary);
+    box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.1);
+  }
+
+  &::placeholder {
+    color: #9ca3af;
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .rule-basic-info {
+    .form-row {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+
+  .query-builder-section {
+    .rules-container {
+      .rules-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .rules-list {
+        .rule-item {
+          .rule-row {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+
+            .rule-actions {
+              justify-content: flex-start;
+              padding-top: 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .action-buttons {
+    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .query-builder-section {
+    .rules-container {
+      .rules-list {
+        .rule-item {
+          padding: 1rem;
+        }
+      }
+    }
+  }
+}
+
+/* VMS component overrides */
+vms-field-group {
+  width: 100%;
+}
+
+/* Add some visual polish */
+.rule-item {
+  transition: all 0.2s ease-in-out;
+}
+
+.logic-connector {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+.ruleset {
+  border: 1px solid #ccc;
+  border-radius: 6px;
+  padding: 10px;
+  margin: 10px 0;
+  background-color: #f9f9f9;
+}
+
+.ruleset-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+
+  vms-select {
+    min-width: 80px;
+    ::ng-deep .vms-select-container {
+      width: 100% !important;
+      .vms-select-input {
+        min-height: 32px;
+        padding: 6px 8px;
+        font-size: 0.875rem;
+      }
+    }
+  }
+
+  vms-button {
+    ::ng-deep .vms-btn {
+      padding: 6px 12px;
+      font-size: 0.875rem;
+      min-height: 32px;
+      
+      &.small {
+        padding: 4px 8px;
+        font-size: 0.75rem;
+        min-height: 28px;
+      }
+    }
+  }
+}
+
+.ruleset-header select {
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+  background-color: var(--surface-1);
+}
+
+.ruleset-header button {
+  padding: 6px 8px;
+  border: none;
+  border-radius: 4px;
+  background-color: #1A5FBE;
+  color: #fff;
+  cursor: pointer;
+}
+
+.ruleset-header button:hover {
+  background-color: #0056b3;
+}
+
+.ruleset-error,
+.rule-error {
+  color: var(--error-color, #9a6418);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.ruleset-error {
+  margin: -4px 0 8px;
+}
+
+.rule-error {
+  margin: -2px 0 6px;
+}
+
+.ruleset-body {
+  padding-left: 15px;
+  border-left: 2px dashed #ccc;
+}
+
+.rule {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  // Every row has the same columns: condition and operator keep their width,
+  // the value takes the rest, so the × lines up from row to row. All of them
+  // may shrink, so a row stays inside a nested ruleset instead of spilling
+  // over its border.
+  min-width: 0;
+
+  .rule-field {
+    flex: 0 1 190px;
+    min-width: 130px;
+  }
+
+  .rule-operator {
+    flex: 0 1 110px;
+    min-width: 90px;
+  }
+
+  .rule-value {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+
+    > vms-input,
+    > vms-select {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    // A value with two ends (BIN From / To) splits the column between them.
+    > div {
+      flex: 1 1 auto;
+      min-width: 0;
+
+      > vms-input,
+      > vms-select {
+        flex: 1 1 0;
+        min-width: 80px;
+      }
+    }
+  }
+
+  .rule-delete {
+    flex: 0 0 auto;
+  }
+
+  // A condition's messages are listed once under its row (.rule-error), so the
+  // controls only keep their red border. Their own inline message would change
+  // the control's height (vms-input) or overlap the next row (vms-select).
+  ::ng-deep .vms-error-container,
+  ::ng-deep .vms-select-error-message {
+    display: none;
+  }
+}
+
+.rule select,
+.rule input {
+  padding: 6px 8px;
+  border-radius: 4px;
+  border: 1px solid #ccc;
+}
+
+.rule vms-select {
+  min-width: 0;
+  ::ng-deep .vms-select-container {
+    width: 100% !important;
+    .vms-select-input {
+      min-height: 32px;
+      padding: 6px 8px;
+    }
+  }
+}
+
+.rule vms-input {
+  min-width: 0;
+  ::ng-deep .vms-input-container {
+    width: 100% !important;
+    .vms-input {
+      min-height: 32px;
+      padding: 6px 8px;
+      font-size: 14px;
+    }
+    .vms-input-label {
+      display: none; // Hide labels in the compact rule layout
+    }
+  }
+}
+
+.rule vms-button {
+  ::ng-deep .vms-btn {
+    padding: 4px 8px;
+    font-size: 0.875rem;
+    min-height: 32px;
+    min-width: 32px;
+    
+    &.small {
+      padding: 2px 6px;
+      font-size: 1rem;
+      min-height: 28px;
+      min-width: 28px;
+    }
+  }
+}
+
+.rule button {
+  padding: 6px 8px;;
+  border: none;
+  border-radius: 4px;
+  background-color: #9a6418;
+  color: #fff;
+  cursor: pointer;
+}
+
+.rule button:hover {
+  background-color: #9a6418;
+}
+
+/* Nested rulesets indentation */
+.ruleset .ruleset {
+  margin-top: 8px;
+  padding-left: 10px;
+  border-left: 2px solid #aaa;
+}
+
+/* Optional: highlight nested levels differently */
+.ruleset .ruleset:nth-child(odd) {
+  background-color: #f1f1f1;
+}
+.bin-range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .bin-range-separator {
+    color: #6c757d;
+    font-size: 13px;
+  }
+}

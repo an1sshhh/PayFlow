@@ -1,147 +1,61 @@
-<div [class.page-container]="!embedded()" class="rule-editor">
-  @if (!embedded()) {
-    <pf-page-header
-      [title]="title()"
-      subtitle="Route the payments that match every condition to one acquirer"
-      [breadcrumbs]="breadcrumbs()"
-      [backLink]="backLink()"
-      [backQueryParams]="backQueryParams()"
-      [backLabel]="backLabel()"
-    ></pf-page-header>
-  }
+<vms-card>
+  <!-- Basic Rule Information -->
+  <div class="rule-basic-info">
+    <div class="form-row">
+      <vms-field-group label="Rule Name" [required]="true" [errorMessage]="nameError">
+        <vms-input class="vms-input" placeholder="Enter rule name"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [errorMessage]="nameError"
+          [maxLength]="ruleNameMaxLength"
+          [(ngModel)]="rule.name"
+          (ngModelChange)="onNameChange()"
+          (inputBlur)="onNameBlur()"
+          (validationErrorEvent)="onNameCharacterBlocked()"></vms-input>
+      </vms-field-group>
 
-  @if (loadError()) {
-    <pf-notification-banner
-      tone="warning"
-      title="The rule could not be loaded"
-      [message]="loadError()!"
-    ></pf-notification-banner>
-  }
-
-  @if (loading()) {
-    <div class="rule-editor__loading">
-      <pf-spinner label="Loading rule..."></pf-spinner>
+      <vms-field-group label="Status" [required]="true">
+        <vms-select placeholder="Select status" [(ngModel)]="rule.status"
+          [options]="[
+            { id: true, itemName: 'Active' },
+            { id: false, itemName: 'Suspended' }
+          ]" 
+          optionLabel="itemName"
+        optionValue="id"></vms-select>
+      </vms-field-group>
     </div>
-  } @else if (!loadError()) {
-    @if (formError()) {
-      <pf-notification-banner
-        tone="warning"
-        title="The rule was not saved"
-        [message]="formError()!"
-      ></pf-notification-banner>
+  </div>
+
+  <!-- Query Builder Section -->
+  <vms-card title="Rule Conditions" class="query-builder-section">
+    <app-ruleset [ruleSet]="query" [config]="config" (ruleChange)="onRulesUpdated($event)">
+    </app-ruleset>
+    @if (conditionsError) {
+      <div class="rule-validation-error">{{ conditionsError }}</div>
     }
+  </vms-card>
 
-    <form class="rule-editor__form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-      <div class="form-grid">
-        <pf-input
-          formControlName="name"
-          label="Rule name"
-          placeholder="Enter rule name"
-          [maxLength]="80"
-        ></pf-input>
-        <pf-select formControlName="enabled" label="Status" [options]="statusOptions"></pf-select>
-        <pf-input
-          formControlName="priority"
-          label="Priority"
-          type="number"
-          [min]="1"
-          [max]="maxPriority"
-          [step]="1"
-          hint="Lower numbers are evaluated first."
-        ></pf-input>
-      </div>
+  <!-- Acquirer Selection -->
+  <vms-card title="Target Gateway" class="acquirer-section">
+    <vms-field-group label="Select Gateway" [required]="true" [errorMessage]="gatewayError">
+      <vms-select placeholder="Select Acquirer/Gateway" [options]="acquirerList()" optionLabel="itemName" optionValue="id"
+        [ngModel]="rule.acquirer"
+        [showSearch]="true"
+        [errorMessage]="gatewayError"
+        (ngModelChange)="onAcquirerChange($event)">
+      </vms-select>
+    </vms-field-group>
+  </vms-card>
 
-      <section class="rule-editor__section" aria-labelledby="rule-conditions-title">
-        <div class="rule-editor__section-head">
-          <h3 class="section-title" id="rule-conditions-title">Conditions</h3>
-          <p class="rule-editor__section-text">All conditions must match.</p>
-        </div>
-        <div class="conditions" formArrayName="conditions">
-          @for (row of conditionRows; track row; let index = $index) {
-            <div class="condition" [formGroupName]="index">
-              <pf-select
-                class="condition__field"
-                formControlName="field"
-                label="Field"
-                [options]="conditionOptions"
-                (valueChange)="onFieldChange(row)"
-              ></pf-select>
-              @if (isAmount(row.controls.field.value)) {
-                <pf-input
-                  class="condition__value"
-                  formControlName="amount"
-                  label="Amount"
-                  inputmode="decimal"
-                  placeholder="0.00"
-                  hint="Major units of the payment currency."
-                ></pf-input>
-              } @else {
-                <pf-multi-select
-                  class="condition__value"
-                  formControlName="values"
-                  label="Values"
-                  placeholder="Select values"
-                  [options]="valueOptions(row.controls.field.value)"
-                ></pf-multi-select>
-              }
-              @if (!isReadOnly()) {
-                <pf-button
-                  class="condition__remove"
-                  icon="close"
-                  variant="ghost"
-                  ariaLabel="Remove condition"
-                  title="Remove condition"
-                  (clicked)="removeCondition(index)"
-                ></pf-button>
-              }
-            </div>
-          } @empty {
-            <p class="text-muted conditions__empty">No conditions yet.</p>
-          }
-        </div>
-        @if (conditionsError()) {
-          <p class="conditions__error" role="alert">{{ conditionsError() }}</p>
-        }
-        @if (!isReadOnly()) {
-          <div class="conditions__add">
-            <pf-button
-              label="Add condition"
-              icon="plus"
-              variant="outline"
-              size="sm"
-              [disabled]="conditionRows.length >= conditionOptions.length"
-              (clicked)="addCondition()"
-            ></pf-button>
-          </div>
-        }
-      </section>
+  <!-- Action Buttons -->
+  <div class="action-buttons">
+    @if (editAccess) {
+      <vms-button [type]="'primary'" size="medium" (click)="saveRule()" (keydown)="saveRule()" label="Save"
+        >
+      </vms-button>
+    }
+    <vms-button [type]="'secondary'" size="medium" (click)="onCancelClick()" label="Cancel" (keydown)="onCancelClick()">
+    </vms-button>
+  </div>
 
-      <section class="rule-editor__section" aria-labelledby="rule-target-title">
-        <div class="rule-editor__section-head">
-          <h3 class="section-title" id="rule-target-title">Target acquirer</h3>
-          <p class="rule-editor__section-text">Matching payments are routed to this acquirer only.</p>
-        </div>
-        <pf-select
-          formControlName="gateway"
-          class="rule-editor__gateway"
-          label="Acquirer"
-          placeholder="Select acquirer"
-          [options]="gatewayOptions()"
-          [errorMessages]="{ required: 'Select an acquirer.' }"
-        ></pf-select>
-      </section>
-
-      <div class="form-actions">
-        <pf-button
-          label="Cancel"
-          variant="ghost"
-          [disabled]="saving()"
-          (clicked)="cancel()"
-        ></pf-button>
-        @if (!isReadOnly()) {
-          <pf-button label="Save" icon="check" type="submit" [loading]="saving()"></pf-button>
-        }
-      </div>
-    </form>
-  }
-</div>
+</vms-card>

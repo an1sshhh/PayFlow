@@ -1,0 +1,33 @@
+<div class="credit-card-section">
+	<div>
+		<div style="display: flex; gap: 12px; align-items: flex-start;flex-wrap: wrap;">
+			<div>
+				<label for="percentage-fees" style="font-weight: 600; margin-bottom: 8px; display: block;">% Fees</label>
+				<vms-input 
+					id="percentage-fees"
+					[type]="'number'" 
+					[value]="settings()?.percentage || 0"
+					(valueChange)="onSettingChange('percentage', $event)">
+				</vms-input>
+			</div>
+			<div>
+				<label for="fixed-fees" style="font-weight: 600; margin-bottom: 8px; display: block;">Fixed fees</label>
+				<vms-input 
+					id="fixed-fees"
+					[type]="'number'" 
+					[value]="settings()?.fixedFee || 0"
+					(valueChange)="onSettingChange('fixedFee', $event)">
+				</vms-input>
+			</div>
+			<div>
+				<label for="gst-percentage" style="font-weight: 600; margin-bottom: 8px; display: block;">GST</label>
+				<vms-input 
+					id="gst-percentage"
+					[type]="'number'" 
+					[value]="settings()?.taxPercentage || 0"
+					(valueChange)="onSettingChange('taxPercentage', $event)">
+				</vms-input>
+			</div>
+		</div>
+	</div>
+</div>

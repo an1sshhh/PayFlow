@@ -1,0 +1,18 @@
+<html lang="en">
+	<head>
+		<title>Redirecting to Cashfree</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+		<script src="<%= form_fields.sdkUrl %>"></script>
+	</head>
+	<body>
+		<p>Redirecting to Cashfree checkout&hellip;</p>
+		<script>
+			const cashfree = Cashfree({ mode: '<%= form_fields.mode %>' });
+			cashfree.checkout({
+				paymentSessionId: '<%= form_fields.paymentSessionId %>',
+				redirectTarget: '_self',
+			});
+		</script>
+	</body>
+</html>

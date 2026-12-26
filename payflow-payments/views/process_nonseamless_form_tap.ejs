@@ -1,0 +1,347 @@
+<head>
+	<script src="/js/jquery.min.js"></script>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0" />
+
+	<style>
+		.form-row {
+			width: 70%;
+			float: left;
+			background-color: #ededed;
+		}
+
+		#card-element {
+			background-color: transparent;
+			height: 40px;
+			border-radius: 4px;
+			border: 1px solid transparent;
+			box-shadow: 0 1px 3px 0 #e6ebf1;
+			-webkit-transition: box-shadow 150ms ease;
+			transition: box-shadow 150ms ease;
+		}
+
+		#card-element--focus {
+			box-shadow: 0 1px 3px 0 #cfd7df;
+		}
+
+		#card-element--invalid {
+			border-color: #fa755a;
+		}
+
+		#card-element--webkit-autofill {
+			background-color: #fefde5 !important;
+		}
+
+		#submitbutton,
+		#tap-btn {
+			align-items: flex-start;
+			background-attachment: scroll;
+			background-clip: border-box;
+			background-color: rgb(50, 50, 93);
+			background-image: none;
+			background-origin: padding-box;
+			background-position-x: 0%;
+			background-position-y: 0%;
+			background-size: auto;
+			border-bottom-color: rgb(255, 255, 255);
+			border-bottom-left-radius: 4px;
+			border-bottom-right-radius: 4px;
+			border-bottom-style: none;
+			border-bottom-width: 0px;
+			border-image-outset: 0px;
+			border-image-repeat: stretch;
+			border-image-slice: 100%;
+			border-image-source: none;
+			border-image-width: 1;
+			border-left-color: rgb(255, 255, 255);
+			border-left-style: none;
+			border-left-width: 0px;
+			border-right-color: rgb(255, 255, 255);
+			border-right-style: none;
+			border-right-width: 0px;
+			border-top-color: rgb(255, 255, 255);
+			border-top-left-radius: 4px;
+			border-top-right-radius: 4px;
+			border-top-style: none;
+			border-top-width: 0px;
+			box-shadow:
+				rgba(50, 50, 93, 0.11) 0px 4px 6px 0px,
+				rgba(0, 0, 0, 0.08) 0px 1px 3px 0px;
+			box-sizing: border-box;
+			color: rgb(255, 255, 255);
+			cursor: pointer;
+			display: block;
+			float: left;
+			font-family: 'Helvetica Neue', Helvetica, sans-serif;
+			font-size: 15px;
+			font-stretch: 100%;
+			font-style: normal;
+			font-variant-caps: normal;
+			font-variant-east-asian: normal;
+			font-variant-ligatures: normal;
+			font-variant-numeric: normal;
+			font-weight: 600;
+			height: 35px;
+			letter-spacing: 0.375px;
+			line-height: 35px;
+			margin-bottom: 0px;
+			margin-left: 12px;
+			margin-right: 0px;
+			margin-top: 14px;
+			outline-color: rgb(255, 255, 255);
+			outline-style: none;
+			outline-width: 0px;
+			overflow-x: visible;
+			overflow-y: visible;
+			padding-bottom: 0px;
+			padding-left: 14px;
+			padding-right: 14px;
+			padding-top: 0px;
+			text-align: center;
+			text-decoration-color: rgb(255, 255, 255);
+			text-decoration-line: none;
+			text-decoration-style: solid;
+			text-indent: 0px;
+			text-rendering: auto;
+			text-shadow: none;
+			text-size-adjust: 100%;
+			text-transform: none;
+			transition-delay: 0s;
+			transition-duration: 0.15s;
+			transition-property: all;
+			transition-timing-function: ease;
+			white-space: nowrap;
+			width: 150.781px;
+			word-spacing: 0px;
+			writing-mode: horizontal-tb;
+			-webkit-appearance: none;
+			-webkit-font-smoothing: antialiased;
+			-webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+			-webkit-border-image: none;
+		}
+
+		.order-details {
+			font-family: Arial, sans-serif;
+			font-size: 14px;
+			color: #333;
+			background: #fff;
+			padding: 10px;
+			max-width: 330px;
+			margin-bottom: 30px;
+			border-bottom: 1px solid #ddd;
+		}
+
+		.order-details h3 {
+			margin: 0;
+			font-size: 16px;
+			font-weight: bold;
+		}
+
+		.order-item {
+			display: flex;
+			justify-content: space-between;
+			margin-top: 12px;
+			border-top: 1px solid #ddd;
+			padding-top: 10px;
+		}
+
+		.total-amount {
+			margin-top: 10px;
+		}
+
+		.label {
+			font-weight: bold;
+		}
+
+		.currency {
+			display: flex;
+			align-items: baseline;
+		}
+
+		.currency-code {
+			font-weight: bold;
+			margin-right: 5px;
+		}
+
+		.amount {
+			font-weight: bold;
+			font-size: 16px;
+		}
+
+		.payment-card {
+			width: 50%;
+			margin: 10%;
+			margin: auto;
+			border: 1px solid gray;
+			height: 400px;
+			padding: 10px;
+		}
+
+		@media screen and (max-width: 800px) {
+			.payment-card {
+				width: 95%;
+				margin: 5%;
+				margin: auto;
+				border: 1px solid gray;
+				height: 406px;
+				padding: 10px;
+			}
+
+			.order-details {
+				max-width: 100%;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/bluebird/3.3.4/bluebird.min.js"></script>
+	<script src="https://secure.gosell.io/js/sdk/tap.min.js"></script>
+
+	<div class="payment-card">
+		<div class="order-details">
+			<h3>ORDER DETAILS</h3>
+			<div class="order-item">
+				<span class="label">Order #:</span>
+				<%
+					function truncateToken(token) {
+						return token.length > 15 ? token.substring(0, 15) + '...' : token;
+					}
+				%>
+				<span class="value">
+					<%- truncateToken(form_fields.order.merchant_order_token) %>
+				</span>
+			</div>
+			<div class="order-item">
+				<span class="label">Order Amount</span>
+				<span class="value"><%- (form_fields.order.amount).toFixed(2) %></span>
+			</div>
+			<div class="order-item total-amount">
+				<span class="label">Total Amount</span>
+				<div class="currency">
+					<span class="currency-code"><%-form_fields.order.curr_code%></span>
+					<span class="amount"><%- (form_fields.order.amount).toFixed(2) %></span>
+				</div>
+			</div>
+		</div>
+
+		<form id="form-container" method="post" action="/charge">
+			<!-- Tap element will be here -->
+			<div id="element-container"></div>
+			<div id="error-handler" role="alert"></div>
+			<!-- <div id="success" style=" display: none;;position: relative;float: left;">
+                Success! Your token is <span id="token"></span>
+            </div> -->
+			<!-- Tap pay button -->
+			<button id="tap-btn">Submit</button>
+		</form>
+	</div>
+	<script>
+		//pass your public key from tap's dashboard
+		let tap = Tapjsli('<%-form_fields.pk%>');
+		let elements = tap.elements({});
+		let style = {
+			base: {
+				color: '#535353',
+				lineHeight: '18px',
+				fontFamily: 'sans-serif',
+				fontSmoothing: 'antialiased',
+				fontSize: '16px',
+				'::placeholder': {
+					color: 'rgba(0, 0, 0, 0.26)',
+					fontSize: '15px',
+				},
+			},
+			invalid: {
+				color: 'red',
+			},
+		};
+		// input labels/placeholders
+		let labels = {
+			cardNumber: 'Card Number',
+			expirationDate: 'MM/YY',
+			cvv: 'CVV',
+			cardHolder: 'Card Holder Name',
+		};
+		//payment options
+		let paymentOptions = {
+			currencyCode: ['KWD', 'USD', 'SAR', 'BHD', 'KSA'],
+			labels: labels,
+			TextDirection: 'ltr',
+		};
+		//create element, pass style and payment options
+		let card = elements.create(
+			'card',
+			{
+				style: style,
+			},
+			paymentOptions
+		);
+		//mount element
+		card.mount('#element-container');
+		//card change event listener
+		card.addEventListener('change', function (event) {
+			if (event.BIN) {
+			}
+			if (event.loaded) {
+			}
+			let displayError = document.getElementById('error-handler');
+			if (event.error) {
+				displayError.textContent = event.error.message;
+			} else {
+				displayError.textContent = '';
+			}
+		});
+
+		// Handle form submission
+		let form = document.getElementById('form-container');
+		form.addEventListener('submit', function (event) {
+			const tapBtn = document.getElementById('tap-btn');
+			tapBtn.textContent = 'Please wait...';
+			event.preventDefault();
+			tap.createToken(card).then(function (result) {
+				if (result.error) {
+					// Inform the user if there was an error
+					tapBtn.textContent = 'Submit';
+					const errorElement = document.getElementById('error-handler');
+					errorElement.textContent = result.error.message;
+					console.error('Error creating token:', result.error);
+				} else {
+					tapBtn.textContent = 'Please wait...';
+					const payload = {
+						id: '<%=form_fields.order._id%>',
+						token: result.id,
+					};
+					fetch('/core/payment/authcapture', {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json',
+						},
+						body: JSON.stringify(payload),
+					})
+						.then((res) => res.json())
+						.then((response) => {
+							if (!response.url) {
+ 								// Check if there's an error message from the backend
+								let errorMessage = 'Network response was not ok';
+								if (response.message) {
+										errorMessage = response.message;
+								}
+								// Display the error message in the error handler div
+								const errorElement = document.getElementById('error-handler');
+								errorElement.textContent = errorMessage;
+								// Show alert for immediate user feedback
+								alert(errorMessage);
+								tapBtn.textContent = 'Submit';
+							} else {
+								window.location.href = response.url;
+							}
+						})
+						.catch((error) => {
+							tapBtn.textContent = 'Submit';
+							console.error('Fetch error:', error);
+						});
+				}
+			});
+		});
+	</script>
+</body>

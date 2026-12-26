@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<title>
+    <%=merchant_info.name%> | Payment request
+</title>
+
+<head>
+    <script src="http://ajax.googleapis.com/ajax/libs/jquery/1.7.1/jquery.min.js" type="text/javascript"></script>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .container {
+            margin-top: 1%;
+            ;
+        }
+
+        .imageview {
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .imageview img {
+            width: 100%;
+        }
+
+        .messageview {
+            text-align: center;
+        }
+
+        .modal {
+            display: none;
+            /* Hidden by default */
+            position: fixed;
+            /* Stay in place */
+            z-index: 1;
+            /* Sit on top */
+            left: 0;
+            top: 0;
+            width: 100%;
+            /* Full width */
+            height: 100%;
+            /* Full height */
+            overflow: auto;
+            /* Enable scroll if needed */
+            background-color: rgb(0, 0, 0);
+            /* Fallback color */
+            background-color: rgba(0, 0, 0, 0.4);
+            /* Black w/ opacity */
+        }
+
+        /* Modal Content/Box */
+        .modal-content {
+            background-color: #fefefe;
+            margin: 15% auto;
+            /* 15% from the top and centered */
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%;
+            /* Could be more or less, depending on screen size */
+        }
+
+        /* The Close Button */
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: black;
+            text-decoration: none;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <img style="width: 1px;" src="/core/track/<%=order._id%>">
+    <div class="container">
+        <div class="imageview">
+            <img src="/img/proceed.gif">
+        </div>
+        <div class="messageview" id="popup">
+            <p>We are processing your request</p>
+
+            <p>This Process may take few seconds, so please be patient.</p>
+        </div>
+
+    </div>
+
+    <div id="myModal" class="modal">
+
+        <!-- Modal content -->
+        <div class="modal-content" style="margin: auto;
+        width: 50%;">
+            <iframe id="gfgFrame" src="<%=resp.action_url%>" style="height: 90vh; width: 100%;">
+            </iframe>
+        </div>
+
+    </div>
+
+
+    <script>
+        // 
+        // Get the modal
+        let modal = document.getElementById("myModal");
+
+        // Get the button that opens the modal
+        // let btn = document.getElementById("myBtn");
+
+        // Get the <span> element that closes the modal
+        let span = document.getElementsByClassName("close")[0];
+
+        // When the user clicks on the button, open the modal
+        $(document).ready(function () {
+            modal.style.display = "block";
+            let timesRun = 0;
+            let start = Date.now();
+            timeout = false
+            let interval = setInterval(function () {
+                if (Date.now() - start > 300000) {
+                    timeout = true
+                    return;
+                }
+                fetchdata()
+            }, 10000);
+        })
+
+        // When the user clicks on <span> (x), close the modal
+        span.onclick = function () {
+            modal.style.display = "none";
+        }
+
+        // When the user clicks anywhere outside of the modal, close it
+        window.onclick = function (event) {
+            if (event.target == modal) {
+                modal.style.display = "none";
+            }
+        }
+
+
+        function fetchdata() {
+            $.ajax({
+                url: '/core/payment/response/<%=order._id%>',
+                type: 'GET',
+                success: function (data) {
+                    console.log("-----data :", data)
+                    if (data.url) {
+                        window.location.href = data.url;
+                        return;
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+
+</html>

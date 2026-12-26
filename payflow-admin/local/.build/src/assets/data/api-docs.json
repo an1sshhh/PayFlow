@@ -1,0 +1,1460 @@
+{
+  "vms-button": {
+    "name": "VMS Button",
+    "description": "A customizable button component with various styles and states",
+    "installation": "// Add to your module or component imports\nimport { VmsButtonComponent } from 'path/to/vms-button/vms-button.component';",
+    "importStatement": "import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';",
+    "basicUsage": "<vms-button \n  label=\"Click Me\" \n  type=\"primary\"\n  (onClick)=\"handleClick($event)\">\n</vms-button>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "The text displayed on the button"
+      },
+      {
+        "name": "type",
+        "type": "'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark'",
+        "default": "'primary'",
+        "description": "The visual style of the button"
+      },
+      {
+        "name": "size",
+        "type": "'small' | 'medium' | 'large'",
+        "default": "'medium'",
+        "description": "The size of the button"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the button is disabled"
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the button shows a loading state"
+      },
+      {
+        "name": "icon",
+        "type": "string",
+        "default": "''",
+        "description": "Icon to display on the button"
+      },
+      {
+        "name": "iconPosition",
+        "type": "'left' | 'right'",
+        "default": "'left'",
+        "description": "Position of the icon relative to the text"
+      }
+    ],
+    "events": [
+      {
+        "name": "click",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the button is clicked"
+      },
+      {
+        "name": "focus",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the button receives focus"
+      },
+      {
+        "name": "blur",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the button loses focus"
+      }
+    ]
+  },
+  "vms-input": {
+    "name": "VMS Input",
+    "description": "A flexible input component with validation, formatting, and various input types",
+    "installation": "// Add to your module or component imports\nimport { VmsInputComponent } from 'path/to/vms-input/vms-input.component';",
+    "importStatement": "import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';",
+    "basicUsage": "<vms-input \n  label=\"Email\"\n  type=\"email\"\n  placeholder=\"Enter your email\"\n  [(value)]=\"emailValue\"\n  (valueChange)=\"onEmailChange($event)\">\n</vms-input>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label text displayed above the input"
+      },
+      {
+        "name": "type",
+        "type": "'text' | 'email' | 'password' | 'number' | 'url' | 'tel' | 'search'",
+        "default": "'text'",
+        "description": "The type of input field"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "''",
+        "description": "Placeholder text for the input"
+      },
+      {
+        "name": "value",
+        "type": "string | number",
+        "default": "''",
+        "description": "The current value of the input"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the input is disabled"
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the input is readonly"
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the input is required"
+      },
+      {
+        "name": "maxLength",
+        "type": "number",
+        "default": "null",
+        "description": "Maximum number of characters allowed"
+      },
+      {
+        "name": "minLength",
+        "type": "number",
+        "default": "null",
+        "description": "Minimum number of characters required"
+      },
+      {
+        "name": "errorMessage",
+        "type": "string",
+        "default": "''",
+        "description": "Error message to display below the input"
+      },
+      {
+        "name": "rightText",
+        "type": "string",
+        "default": "''",
+        "description": "Text to display on the right side of the input"
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether to show a loading spinner"
+      },
+      {
+        "name": "debounceTime",
+        "type": "number",
+        "default": "300",
+        "description": "Debounce time in milliseconds for value changes"
+      }
+    ],
+    "events": [
+      {
+        "name": "valueChange",
+        "type": "EventEmitter<string | number>",
+        "description": "Emitted when the input value changes"
+      },
+      {
+        "name": "blur",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the input loses focus"
+      },
+      {
+        "name": "focus",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the input receives focus"
+      },
+      {
+        "name": "keyup",
+        "type": "EventEmitter<KeyboardEvent>",
+        "description": "Emitted when a key is released in the input"
+      },
+      {
+        "name": "keydown",
+        "type": "EventEmitter<KeyboardEvent>",
+        "description": "Emitted when a key is pressed in the input"
+      }
+    ]
+  },
+  "vms-radio": {
+    "name": "VMS Radio",
+    "description": "A customizable radio button component for single selection",
+    "installation": "// Add to your module or component imports\nimport { VmsRadioComponent } from 'path/to/vms-radio/vms-radio.component';",
+    "importStatement": "import { VmsRadioComponent } from '../../../shared/components/forms-components/vms-radio/vms-radio.component';",
+    "basicUsage": "<vms-radio \n  label=\"Option 1\"\n  value=\"option1\"\n  [(ngModel)]=\"selectedOption\"\n  (change)=\"onRadioChange($event)\">\n</vms-radio>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label text for the radio button"
+      },
+      {
+        "name": "value",
+        "type": "any",
+        "default": "null",
+        "description": "The value of the radio button"
+      },
+      {
+        "name": "name",
+        "type": "string",
+        "default": "''",
+        "description": "Name attribute for grouping radio buttons"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the radio button is disabled"
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the radio button is checked"
+      }
+    ],
+    "events": [
+      {
+        "name": "change",
+        "type": "EventEmitter<any>",
+        "description": "Emitted when the radio selection changes"
+      }
+    ]
+  },
+  "vms-radio-group": {
+    "name": "VMS Radio Group",
+    "description": "A group of radio buttons for single selection from multiple options",
+    "installation": "// Add to your module or component imports\nimport { VmsRadioGroupComponent } from 'path/to/vms-radio-group/vms-radio-group.component';",
+    "importStatement": "import { VmsRadioGroupComponent } from '../../../shared/components/forms-components/vms-radio-group/vms-radio-group.component';",
+    "basicUsage": "<vms-radio-group \n  label=\"Choose an option\"\n  [options]=\"radioOptions\"\n  [(value)]=\"selectedValue\"\n  (selectionChange)=\"onSelectionChange($event)\">\n</vms-radio-group>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the radio group"
+      },
+      {
+        "name": "options",
+        "type": "RadioOption[]",
+        "default": "[]",
+        "description": "Array of radio options"
+      },
+      {
+        "name": "value",
+        "type": "any",
+        "default": "null",
+        "description": "Currently selected value"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the entire group is disabled"
+      },
+      {
+        "name": "direction",
+        "type": "'horizontal' | 'vertical'",
+        "default": "'vertical'",
+        "description": "Layout direction of radio buttons"
+      }
+    ],
+    "events": [
+      {
+        "name": "selectionChange",
+        "type": "EventEmitter<any>",
+        "description": "Emitted when the selection changes"
+      }
+    ]
+  },
+  "vms-checkbox": {
+    "name": "VMS Checkbox",
+    "description": "A customizable checkbox component for boolean selections",
+    "installation": "// Add to your module or component imports\nimport { VmsCheckboxComponent } from 'path/to/vms-checkbox/vms-checkbox.component';",
+    "importStatement": "import { VmsCheckboxComponent } from '../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component';",
+    "basicUsage": "<vms-checkbox \n  label=\"Accept terms\"\n  [(ngModel)]=\"acceptTerms\"\n  (change)=\"onCheckboxChange($event)\">\n</vms-checkbox>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label text for the checkbox"
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the checkbox is checked"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the checkbox is disabled"
+      },
+      {
+        "name": "indeterminate",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the checkbox is in indeterminate state"
+      },
+      {
+        "name": "value",
+        "type": "any",
+        "default": "null",
+        "description": "Value associated with the checkbox"
+      }
+    ],
+    "events": [
+      {
+        "name": "change",
+        "type": "EventEmitter<boolean>",
+        "description": "Emitted when the checkbox state changes"
+      }
+    ]
+  },
+  "vms-checkbox-group": {
+    "name": "VMS Checkbox Group",
+    "description": "A group of checkboxes for multiple selections",
+    "installation": "// Add to your module or component imports\nimport { VmsCheckboxGroupComponent } from 'path/to/vms-checkbox-group/vms-checkbox-group.component';",
+    "importStatement": "import { VmsCheckboxGroupComponent } from '../../../shared/components/forms-components/vms-checkbox-group/vms-checkbox-group.component';",
+    "basicUsage": "<vms-checkbox-group \n  label=\"Select options\"\n  [options]=\"checkboxOptions\"\n  [(selectedValues)]=\"selectedOptions\"\n  (selectionChange)=\"onSelectionChange($event)\">\n</vms-checkbox-group>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the checkbox group"
+      },
+      {
+        "name": "options",
+        "type": "CheckboxOption[]",
+        "default": "[]",
+        "description": "Array of checkbox options"
+      },
+      {
+        "name": "selectedValues",
+        "type": "any[]",
+        "default": "[]",
+        "description": "Array of selected values"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the entire group is disabled"
+      },
+      {
+        "name": "direction",
+        "type": "'horizontal' | 'vertical'",
+        "default": "'vertical'",
+        "description": "Layout direction of checkboxes"
+      }
+    ],
+    "events": [
+      {
+        "name": "selectionChange",
+        "type": "EventEmitter<any[]>",
+        "description": "Emitted when the selection changes"
+      }
+    ]
+  },
+  "vms-switch": {
+    "name": "VMS Switch",
+    "description": "A toggle switch component for boolean states",
+    "installation": "// Add to your module or component imports\nimport { VmsSwitchComponent } from 'path/to/vms-switch/vms-switch.component';",
+    "importStatement": "import { VmsSwitchComponent } from '../../../shared/components/forms-components/vms-switch/vms-switch.component';",
+    "basicUsage": "<vms-switch \n  label=\"Enable notifications\"\n  [(checked)]=\"notificationsEnabled\"\n  (change)=\"onSwitchChange($event)\">\n</vms-switch>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label text for the switch"
+      },
+      {
+        "name": "checked",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the switch is on/off"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the switch is disabled"
+      },
+      {
+        "name": "size",
+        "type": "'small' | 'medium' | 'large'",
+        "default": "'medium'",
+        "description": "Size of the switch"
+      },
+      {
+        "name": "color",
+        "type": "string",
+        "default": "'primary'",
+        "description": "Color theme of the switch"
+      }
+    ],
+    "events": [
+      {
+        "name": "change",
+        "type": "EventEmitter<boolean>",
+        "description": "Emitted when the switch state changes"
+      }
+    ]
+  },
+  "vms-text-area": {
+    "name": "VMS Text Area",
+    "description": "A multi-line text input component with rich functionality",
+    "installation": "// Add to your module or component imports\nimport { VmsTextAreaComponent } from 'path/to/vms-text-area/vms-text-area.component';",
+    "importStatement": "import { VmsTextAreaComponent } from '../../../shared/components/forms-components/vms-text-area/vms-text-area.component';",
+    "basicUsage": "<vms-text-area \n  label=\"Description\"\n  placeholder=\"Enter description\"\n  [(value)]=\"description\"\n  (valueChange)=\"onTextChange($event)\">\n</vms-text-area>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label text for the textarea"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "''",
+        "description": "Placeholder text"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": "''",
+        "description": "Current value of the textarea"
+      },
+      {
+        "name": "rows",
+        "type": "number",
+        "default": "3",
+        "description": "Number of visible rows"
+      },
+      {
+        "name": "maxLength",
+        "type": "number",
+        "default": "null",
+        "description": "Maximum number of characters"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the textarea is disabled"
+      },
+      {
+        "name": "readonly",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the textarea is readonly"
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the textarea is required"
+      },
+      {
+        "name": "resize",
+        "type": "'none' | 'both' | 'horizontal' | 'vertical'",
+        "default": "'vertical'",
+        "description": "Resize behavior"
+      }
+    ],
+    "events": [
+      {
+        "name": "valueChange",
+        "type": "EventEmitter<string>",
+        "description": "Emitted when the value changes"
+      },
+      {
+        "name": "focus",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the textarea receives focus"
+      },
+      {
+        "name": "blur",
+        "type": "EventEmitter<Event>",
+        "description": "Emitted when the textarea loses focus"
+      }
+    ]
+  },
+  "vms-select": {
+    "name": "VMS Select",
+    "description": "A dropdown select component with search and multi-select capabilities",
+    "installation": "// Add to your module or component imports\nimport { VmsSelectComponent } from 'path/to/vms-select/vms-select.component';",
+    "importStatement": "import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';",
+    "basicUsage": "<vms-select \n  label=\"Choose option\"\n  [options]=\"selectOptions\"\n  [(value)]=\"selectedValue\"\n  (selectionChange)=\"onSelectionChange($event)\">\n</vms-select>",
+    "properties": [
+      {
+        "name": "options",
+        "type": "VmsSelectOption[]",
+        "default": "[]",
+        "description": "Array of options to display in the dropdown"
+      },
+      {
+        "name": "multiple",
+        "type": "boolean",
+        "default": "false",
+        "description": "Enable multiple selection mode"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Select...'",
+        "description": "Placeholder text when no option is selected"
+      },
+      {
+        "name": "selected",
+        "type": "any[] | any",
+        "default": "null",
+        "description": "Currently selected value(s)"
+      },
+      {
+        "name": "maxVisibleChips",
+        "type": "number",
+        "default": "undefined",
+        "description": "Maximum number of chips to display in multi-select mode"
+      },
+      {
+        "name": "cutChipsWhenOverflow",
+        "type": "boolean",
+        "default": "false",
+        "description": "If true, chips will be cut to single line when maxVisibleChips is exceeded"
+      },
+      {
+        "name": "showSearch",
+        "type": "boolean",
+        "default": "false",
+        "description": "Enable search functionality in the dropdown"
+      },
+      {
+        "name": "enableCheckAll",
+        "type": "boolean",
+        "default": "false",
+        "description": "Show check all option in multi-select mode"
+      },
+      {
+        "name": "selectAllText",
+        "type": "boolean",
+        "default": "false",
+        "description": "Show 'All selected' text when all options are selected"
+      },
+      {
+        "name": "limitSelection",
+        "type": "number",
+        "default": "undefined",
+        "description": "Limit the number of selections in multi-select mode"
+      },
+      {
+        "name": "showPriorityItemsFirst",
+        "type": "boolean",
+        "default": "false",
+        "description": "Show options with priority flag at the top"
+      },
+      {
+        "name": "prioritySectionLabel",
+        "type": "string",
+        "default": "undefined",
+        "description": "Label to show above priority items section"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Disable the select component"
+      },
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label text displayed above the select"
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": "false",
+        "description": "Mark the field as required"
+      },
+      {
+        "name": "errorMessage",
+        "type": "string",
+        "default": "''",
+        "description": "Error message to display below the select"
+      },
+      {
+        "name": "tooltip",
+        "type": "string",
+        "default": "''",
+        "description": "Tooltip text to show on hover"
+      }
+    ],
+    "events": [
+      {
+        "name": "selectionChange",
+        "type": "EventEmitter<any>",
+        "description": "Emitted when selection changes"
+      },
+      {
+        "name": "searchChange",
+        "type": "EventEmitter<string>",
+        "description": "Emitted when search term changes"
+      }
+    ]
+  },
+  "vms-multi-select": {
+    "name": "VMS Multi Select",
+    "description": "A multi-select dropdown component with search and checkbox options",
+    "installation": "// Add to your module or component imports\nimport { VmsMultiSelectComponent } from 'path/to/vms-multi-select/vms-multi-select.component';",
+    "importStatement": "import { VmsMultiSelectComponent } from '../../../shared/components/forms-components/vms-multi-select/vms-multi-select.component';",
+    "basicUsage": "<vms-multi-select \n  label=\"Choose options\"\n  [options]=\"selectOptions\"\n  [(value)]=\"selectedValues\"\n  (selectionChange)=\"onSelectionChange($event)\">\n</vms-multi-select>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the multi-select"
+      },
+      {
+        "name": "options",
+        "type": "SelectOption[]",
+        "default": "[]",
+        "description": "Array of select options"
+      },
+      {
+        "name": "value",
+        "type": "any[]",
+        "default": "[]",
+        "description": "Currently selected values array"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Select options...'",
+        "description": "Placeholder text"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the multi-select is disabled"
+      },
+      {
+        "name": "searchable",
+        "type": "boolean",
+        "default": "true",
+        "description": "Whether to enable search functionality"
+      },
+      {
+        "name": "clearable",
+        "type": "boolean",
+        "default": "true",
+        "description": "Whether to show clear all button"
+      },
+      {
+        "name": "maxSelections",
+        "type": "number",
+        "default": "null",
+        "description": "Maximum number of selections allowed"
+      }
+    ],
+    "events": [
+      {
+        "name": "selectionChange",
+        "type": "EventEmitter<any[]>",
+        "description": "Emitted when selection changes"
+      },
+      {
+        "name": "searchChange",
+        "type": "EventEmitter<string>",
+        "description": "Emitted when search term changes"
+      }
+    ]
+  },
+  "vms-date-picker": {
+    "name": "VMS Date Picker",
+    "description": "A date picker component with calendar interface using Angular Material Calendar",
+    "installation": "// Add to your module or component imports\nimport { VmsDatePickerComponent } from 'path/to/vms-date-picker/vms-date-picker.component';",
+    "importStatement": "import { VmsDatePickerComponent } from '../../../shared/components/forms-components/vms-date-picker/vms-date-picker.component';",
+    "basicUsage": "<vms-date-picker \n  label=\"Select Date\"\n  [(ngModel)]=\"selectedDate\"\n  (ngModelChange)=\"onDateChange($event)\">\n</vms-date-picker>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "'Date'",
+        "description": "Label text displayed above the date picker"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Select date'",
+        "description": "Placeholder text shown in the input field"
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the date picker is required (shows * indicator)"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the date picker is disabled"
+      },
+      {
+        "name": "minDate",
+        "type": "Date | null",
+        "default": "null",
+        "description": "Minimum selectable date"
+      },
+      {
+        "name": "maxDate",
+        "type": "Date | null",
+        "default": "null",
+        "description": "Maximum selectable date"
+      },
+      {
+        "name": "errorMessage",
+        "type": "string",
+        "default": "'Please select a valid date'",
+        "description": "Error message to display when validation fails"
+      },
+      {
+        "name": "format",
+        "type": "string",
+        "default": "'DD/MM/YYYY'",
+        "description": "Date display format using moment.js format"
+      },
+      {
+        "name": "inputStyles",
+        "type": "{ [key: string]: string }",
+        "default": "{}",
+        "description": "Custom CSS styles for the input element"
+      },
+      {
+        "name": "labelStyles",
+        "type": "{ [key: string]: string }",
+        "default": "{}",
+        "description": "Custom CSS styles for the label element"
+      },
+      {
+        "name": "inputClass",
+        "type": "string",
+        "default": "''",
+        "description": "CSS class to apply to the input element"
+      },
+      {
+        "name": "labelClass",
+        "type": "string",
+        "default": "''",
+        "description": "CSS class to apply to the label element"
+      },
+      {
+        "name": "range",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether to enable date range selection mode"
+      },
+      {
+        "name": "type",
+        "type": "'date' | 'datetime' | 'month'",
+        "default": "'date'",
+        "description": "The type of date picker (date only, datetime, or month)"
+      }
+    ],
+    "events": [
+      {
+        "name": "ngModelChange",
+        "type": "EventEmitter<any>",
+        "description": "Emitted when the selected date changes (ControlValueAccessor)"
+      }
+    ]
+  },
+  "vms-datetime-picker": {
+    "name": "VMS DateTime Picker",
+    "description": "A combined date and time picker component",
+    "installation": "// Add to your module or component imports\nimport { VmsDateTimePickerComponent } from 'path/to/vms-datetime-picker/vms-datetime-picker.component';",
+    "importStatement": "import { VmsDateTimePickerComponent } from '../../../shared/components/forms-components/vms-datetime-picker/vms-datetime-picker.component';",
+    "basicUsage": "<vms-datetime-picker \n  label=\"Select Date & Time\"\n  [(value)]=\"selectedDateTime\"\n  (dateTimeChange)=\"onDateTimeChange($event)\">\n</vms-datetime-picker>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the datetime picker"
+      },
+      {
+        "name": "value",
+        "type": "Date | string",
+        "default": "null",
+        "description": "Currently selected date and time"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Select date & time...'",
+        "description": "Placeholder text"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the datetime picker is disabled"
+      },
+      {
+        "name": "minDate",
+        "type": "Date | string",
+        "default": "null",
+        "description": "Minimum selectable date"
+      },
+      {
+        "name": "maxDate",
+        "type": "Date | string",
+        "default": "null",
+        "description": "Maximum selectable date"
+      },
+      {
+        "name": "timeFormat",
+        "type": "'12' | '24'",
+        "default": "'24'",
+        "description": "Time format (12 or 24 hour)"
+      }
+    ],
+    "events": [
+      {
+        "name": "dateTimeChange",
+        "type": "EventEmitter<Date>",
+        "description": "Emitted when datetime selection changes"
+      }
+    ]
+  },
+  "vms-time-picker": {
+    "name": "VMS Time Picker",
+    "description": "A time picker component with hour and minute selection",
+    "installation": "// Add to your module or component imports\nimport { VmsTimePickerComponent } from 'path/to/vms-time-picker/vms-time-picker.component';",
+    "importStatement": "import { VmsTimePickerComponent } from '../../../shared/components/forms-components/vms-time-picker/vms-time-picker.component';",
+    "basicUsage": "<vms-time-picker \n  label=\"Select Time\"\n  [(value)]=\"selectedTime\"\n  (timeChange)=\"onTimeChange($event)\">\n</vms-time-picker>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the time picker"
+      },
+      {
+        "name": "value",
+        "type": "string | Date",
+        "default": "null",
+        "description": "Currently selected time"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Select time...'",
+        "description": "Placeholder text"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the time picker is disabled"
+      },
+      {
+        "name": "format",
+        "type": "'12' | '24'",
+        "default": "'24'",
+        "description": "Time format (12 or 24 hour)"
+      },
+      {
+        "name": "step",
+        "type": "number",
+        "default": "15",
+        "description": "Step interval for minutes"
+      }
+    ],
+    "events": [
+      {
+        "name": "timeChange",
+        "type": "EventEmitter<string>",
+        "description": "Emitted when time selection changes"
+      }
+    ]
+  },
+  "vms-file-upload": {
+    "name": "VMS File Upload",
+    "description": "A file upload component with drag and drop support",
+    "installation": "// Add to your module or component imports\nimport { VmsFileUploadComponent } from 'path/to/vms-file-upload/vms-file-upload.component';",
+    "importStatement": "import { VmsFileUploadComponent } from '../../../shared/components/forms-components/vms-file-upload/vms-file-upload.component';",
+    "basicUsage": "<vms-file-upload \n  label=\"Upload Files\"\n  [accept]=\"'.pdf,.doc,.docx'\"\n  [multiple]=\"true\"\n  (filesChange)=\"onFilesChange($event)\">\n</vms-file-upload>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the file upload"
+      },
+      {
+        "name": "accept",
+        "type": "string",
+        "default": "'*/*'",
+        "description": "Accepted file types"
+      },
+      {
+        "name": "multiple",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether to allow multiple file selection"
+      },
+      {
+        "name": "maxSize",
+        "type": "number",
+        "default": "null",
+        "description": "Maximum file size in bytes"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the file upload is disabled"
+      },
+      {
+        "name": "dragDrop",
+        "type": "boolean",
+        "default": "true",
+        "description": "Whether to enable drag and drop"
+      }
+    ],
+    "events": [
+      {
+        "name": "filesChange",
+        "type": "EventEmitter<File[]>",
+        "description": "Emitted when files are selected"
+      },
+      {
+        "name": "uploadProgress",
+        "type": "EventEmitter<number>",
+        "description": "Emitted during file upload progress"
+      }
+    ]
+  },
+  "vms-rich-text-editor": {
+    "name": "VMS Rich Text Editor",
+    "description": "A WYSIWYG rich text editor component",
+    "installation": "// Add to your module or component imports\nimport { VmsRichTextEditorComponent } from 'path/to/vms-rich-text-editor/vms-rich-text-editor.component';",
+    "importStatement": "import { VmsRichTextEditorComponent } from '../../../shared/components/forms-components/vms-rich-text-editor/vms-rich-text-editor.component';",
+    "basicUsage": "<vms-rich-text-editor \n  label=\"Description\"\n  [(value)]=\"content\"\n  (contentChange)=\"onContentChange($event)\">\n</vms-rich-text-editor>",
+    "properties": [
+      {
+        "name": "label",
+        "type": "string",
+        "default": "''",
+        "description": "Label for the rich text editor"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": "''",
+        "description": "HTML content of the editor"
+      },
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Enter text...'",
+        "description": "Placeholder text"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the editor is disabled"
+      },
+      {
+        "name": "height",
+        "type": "string",
+        "default": "'200px'",
+        "description": "Height of the editor"
+      },
+      {
+        "name": "toolbar",
+        "type": "string[]",
+        "default": "['bold', 'italic', 'underline', 'link']",
+        "description": "Toolbar options to display"
+      }
+    ],
+    "events": [
+      {
+        "name": "contentChange",
+        "type": "EventEmitter<string>",
+        "description": "Emitted when content changes"
+      }
+    ]
+  },
+  "vms-search-bar": {
+    "name": "VMS Search Bar",
+    "description": "A search input component with suggestions and filters",
+    "installation": "// Add to your module or component imports\nimport { VmsSearchBarComponent } from 'path/to/vms-search-bar/vms-search-bar.component';",
+    "importStatement": "import { VmsSearchBarComponent } from '../../../shared/components/forms-components/vms-search-bar/vms-search-bar.component';",
+    "basicUsage": "<vms-search-bar \n  placeholder=\"Search...\"\n  [suggestions]=\"searchSuggestions\"\n  (search)=\"onSearch($event)\">\n</vms-search-bar>",
+    "properties": [
+      {
+        "name": "placeholder",
+        "type": "string",
+        "default": "'Search...'",
+        "description": "Placeholder text for search input"
+      },
+      {
+        "name": "value",
+        "type": "string",
+        "default": "''",
+        "description": "Current search value"
+      },
+      {
+        "name": "suggestions",
+        "type": "string[]",
+        "default": "[]",
+        "description": "Search suggestions to display"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the search bar is disabled"
+      },
+      {
+        "name": "showFilters",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether to show filter options"
+      },
+      {
+        "name": "debounceTime",
+        "type": "number",
+        "default": "300",
+        "description": "Debounce time for search in milliseconds"
+      }
+    ],
+    "events": [
+      {
+        "name": "search",
+        "type": "EventEmitter<string>",
+        "description": "Emitted when search is performed"
+      },
+      {
+        "name": "clear",
+        "type": "EventEmitter<void>",
+        "description": "Emitted when search is cleared"
+      }
+    ]
+  },
+  "vms-form-group": {
+    "name": "VMS Form Group",
+    "description": "A form group container component for organizing form fields",
+    "installation": "// Add to your module or component imports\nimport { VmsFormGroupComponent } from 'path/to/vms-form-group/vms-form-group.component';",
+    "importStatement": "import { VmsFormGroupComponent } from '../../../shared/components/forms-components/vms-form-group/vms-form-group.component';",
+    "basicUsage": "<vms-form-group \n  title=\"Personal Information\"\n  [collapsible]=\"true\">\n  <!-- Form fields here -->\n</vms-form-group>",
+    "properties": [
+      {
+        "name": "title",
+        "type": "string",
+        "default": "''",
+        "description": "Title of the form group"
+      },
+      {
+        "name": "subtitle",
+        "type": "string",
+        "default": "''",
+        "description": "Subtitle or description"
+      },
+      {
+        "name": "collapsible",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the form group can be collapsed"
+      },
+      {
+        "name": "collapsed",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the form group is initially collapsed"
+      },
+      {
+        "name": "required",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the form group is required"
+      }
+    ],
+    "events": [
+      {
+        "name": "toggleCollapse",
+        "type": "EventEmitter<boolean>",
+        "description": "Emitted when collapse state changes"
+      }
+    ]
+  },
+  "vms-validation-message": {
+    "name": "VMS Validation Message",
+    "description": "A component for displaying form validation messages",
+    "installation": "// Add to your module or component imports\nimport { VmsValidationMessageComponent } from 'path/to/vms-validation-message/vms-validation-message.component';",
+    "importStatement": "import { VmsValidationMessageComponent } from '../../../shared/components/forms-components/vms-validation-message/vms-validation-message.component';",
+    "basicUsage": "<vms-validation-message \n  [errors]=\"formControl.errors\"\n  [touched]=\"formControl.touched\">\n</vms-validation-message>",
+    "properties": [
+      {
+        "name": "errors",
+        "type": "ValidationErrors | null",
+        "default": "null",
+        "description": "Validation errors object"
+      },
+      {
+        "name": "touched",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the field has been touched"
+      },
+      {
+        "name": "dirty",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the field value has changed"
+      },
+      {
+        "name": "customMessages",
+        "type": "{ [key: string]: string }",
+        "default": "{}",
+        "description": "Custom validation messages"
+      }
+    ],
+    "events": []
+  },
+  "vms-flex": {
+    "name": "VMS Flex",
+    "description": "A flexible layout component that provides CSS flexbox functionality with easy-to-use properties",
+    "installation": "// Add to your module or component imports\nimport { VmsFlexComponent } from 'path/to/vms-flex/vms-flex.component';",
+    "importStatement": "import { VmsFlexComponent } from '../../../shared/components/layout-components/vms-flex/vms-flex.component';",
+    "basicUsage": "<vms-flex \n  direction=\"row\" \n  align=\"start\" \n  justify=\"start\" \n  gap=\"10px\">\n  <div>Item 1</div>\n  <div>Item 2</div>\n  <div>Item 3</div>\n</vms-flex>",
+    "properties": [
+      {
+        "name": "direction",
+        "type": "'row' | 'column'",
+        "default": "'row'",
+        "description": "The direction of the flex container. 'row' places items horizontally, 'column' places items vertically"
+      },
+      {
+        "name": "align",
+        "type": "'start' | 'center' | 'end' | 'stretch'",
+        "default": "'start'",
+        "description": "Controls the alignment of items along the cross axis. Maps to CSS align-items property"
+      },
+      {
+        "name": "justify",
+        "type": "'start' | 'center' | 'end' | 'between' | 'around'",
+        "default": "'start'",
+        "description": "Controls the alignment of items along the main axis. Maps to CSS justify-content property"
+      },
+      {
+        "name": "gap",
+        "type": "string",
+        "default": "'0'",
+        "description": "The gap between flex items. Can be any valid CSS gap value (e.g., '10px', '1rem', '2em')"
+      }
+    ],
+    "events": []
+  },
+  "vms-accordion": {
+    "name": "VMS Accordion",
+    "description": "A collapsible content component with expand/collapse functionality",
+    "installation": "// Add to your module or component imports\nimport { AccordionComponent } from 'path/to/vms-accordion/accordion.component';",
+    "importStatement": "import { AccordionComponent } from '../../../shared/components/layout-components/vms-accordion/accordion.component';",
+    "basicUsage": "<vms-accordion \n  [expanded]=\"false\"\n  (expandedChange)=\"onExpandedChange($event)\">\n  <h3>Accordion Title</h3>\n  <p>Accordion content goes here...</p>\n</vms-accordion>",
+    "properties": [
+      {
+        "name": "manualToggle",
+        "type": "boolean",
+        "default": "false",
+        "description": "When true, prevents automatic toggle on click - manual control required"
+      },
+      {
+        "name": "isOpen",
+        "type": "boolean",
+        "default": "false",
+        "description": "Controls the initial open state of the accordion"
+      },
+      {
+        "name": "expanded",
+        "type": "boolean",
+        "default": "false",
+        "description": "Controls whether the accordion is expanded or collapsed"
+      }
+    ],
+    "events": [
+      {
+        "name": "expandedChange",
+        "type": "EventEmitter<boolean>",
+        "description": "Emitted when the accordion expand/collapse state changes"
+      }
+    ]
+  },
+  "vms-card": {
+    "name": "VMS Card",
+    "description": "A versatile card component for displaying content with various layouts and styles",
+    "installation": "// Add to your module or component imports\nimport { VmsCardComponent } from 'path/to/vms-card/vms-card.component';",
+    "importStatement": "import { VmsCardComponent } from '../../../shared/components/layout-components/vms-card/vms-card.component';",
+    "basicUsage": "<vms-card \n  title=\"Card Title\"\n  subtitle=\"Card Subtitle\"\n  [clickable]=\"true\"\n  (cardClick)=\"onCardClick()\">\n  <p>Card content goes here...</p>\n</vms-card>",
+    "properties": [
+      {
+        "name": "title",
+        "type": "string",
+        "default": "''",
+        "description": "The title displayed in the card header"
+      },
+      {
+        "name": "subtitle",
+        "type": "string",
+        "default": "''",
+        "description": "The subtitle displayed below the title"
+      },
+      {
+        "name": "image",
+        "type": "string",
+        "default": "''",
+        "description": "URL of the image to display at the top of the card"
+      },
+      {
+        "name": "elevation",
+        "type": "'none' | 'small' | 'medium' | 'large'",
+        "default": "'small'",
+        "description": "The shadow elevation level of the card"
+      },
+      {
+        "name": "variant",
+        "type": "'default' | 'outlined' | 'elevated'",
+        "default": "'default'",
+        "description": "The visual style variant of the card"
+      },
+      {
+        "name": "clickable",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the card is clickable and shows hover effects"
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether to show a loading spinner overlay"
+      },
+      {
+        "name": "disabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the card is disabled and non-interactive"
+      }
+    ],
+    "events": [
+      {
+        "name": "cardClick",
+        "type": "EventEmitter<void>",
+        "description": "Emitted when the card is clicked (only if clickable is true)"
+      }
+    ]
+  },
+  "vms-step-header": {
+    "name": "VMS Step Header",
+    "description": "A header component for displaying step titles and descriptions in multi-step processes",
+    "installation": "// Add to your module or component imports\nimport { VmsStepHeaderComponent } from 'path/to/vms-step-header/vms-step-header.component';",
+    "importStatement": "import { VmsStepHeaderComponent } from '../../../shared/components/layout-components/vms-step-header/vms-step-header.component';",
+    "basicUsage": "<vms-step-header \n  title=\"Step 1: Getting Started\"\n  description=\"Please fill out the basic information below\">\n</vms-step-header>",
+    "properties": [
+      {
+        "name": "title",
+        "type": "string",
+        "default": "''",
+        "description": "The main title text displayed in the step header"
+      },
+      {
+        "name": "description",
+        "type": "string",
+        "default": "''",
+        "description": "The description text displayed below the title"
+      }
+    ],
+    "events": []
+  },
+  "vms-step-footer": {
+    "name": "VMS Step Footer",
+    "description": "A footer component with navigation buttons for multi-step processes",
+    "installation": "// Add to your module or component imports\nimport { VmsStepFooterComponent } from 'path/to/vms-step-footer/vms-step-footer.component';",
+    "importStatement": "import { VmsStepFooterComponent } from '../../../shared/components/layout-components/vms-step-footer/vms-step-footer.component';",
+    "basicUsage": "<vms-step-footer \n  [showBackButton]=\"true\"\n  [showSaveNext]=\"true\"\n  [saveNextDisabled]=\"false\"\n  (onBack)=\"goToPreviousStep()\"\n  (onSaveNext)=\"goToNextStep()\"\n  (onSaveExit)=\"saveAndExit()\">\n</vms-step-footer>",
+    "properties": [
+      {
+        "name": "showBackButton",
+        "type": "boolean",
+        "default": "true",
+        "description": "Whether to show the back button"
+      },
+      {
+        "name": "showSaveExit",
+        "type": "boolean",
+        "default": "true",
+        "description": "Whether to show the save & exit button"
+      },
+      {
+        "name": "showSaveNext",
+        "type": "boolean",
+        "default": "true",
+        "description": "Whether to show the save & next button"
+      },
+      {
+        "name": "saveNextDisabled",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether the save & next button is disabled"
+      },
+      {
+        "name": "saveExitLabel",
+        "type": "string",
+        "default": "'Save & Exit'",
+        "description": "The label text for the save & exit button"
+      },
+      {
+        "name": "saveNextLabel",
+        "type": "string",
+        "default": "'Save and Next'",
+        "description": "The label text for the save & next button"
+      },
+      {
+        "name": "backLabel",
+        "type": "string",
+        "default": "'Back'",
+        "description": "The label text for the back button"
+      }
+    ],
+    "events": [
+      {
+        "name": "onSaveExit",
+        "type": "EventEmitter<void>",
+        "description": "Emitted when the save & exit button is clicked"
+      },
+      {
+        "name": "onSaveNext",
+        "type": "EventEmitter<void>",
+        "description": "Emitted when the save & next button is clicked"
+      },
+      {
+        "name": "onBack",
+        "type": "EventEmitter<void>",
+        "description": "Emitted when the back button is clicked"
+      }
+    ]
+  },
+  "vms-filters": {
+    "name": "VMS Filters",
+    "description": "A comprehensive filter component that supports multiple filter types including dropdowns, date filters, and search filters with modal interface",
+    "installation": "// Add to your module or component imports\nimport { VmsFiltersComponent } from 'path/to/vms-filters/vms-filters.component';",
+    "importStatement": "import { VmsFiltersComponent } from '../../../shared/components/navigation-components/vms-filters/vms-filters.component';",
+    "basicUsage": "<vms-filters \n  [filterList]=\"filterList\"\n  (emitFilter)=\"onFilterChange($event)\">\n</vms-filters>",
+    "properties": [
+      {
+        "name": "filterList",
+        "type": "FilterList[]",
+        "default": "[]",
+        "description": "Array of filter configurations defining available filters"
+      }
+    ],
+    "events": [
+      {
+        "name": "emitFilter",
+        "type": "EventEmitter<any>",
+        "description": "Emitted when filters are applied, returns the filter form values"
+      }
+    ]
+  },
+  "vms-table": {
+    "name": "VMS Table",
+    "description": "A feature-rich data table component with expandable rows, sorting, loading states, and action menus",
+    "installation": "// Add to your module or component imports\nimport { VmsTableComponent } from 'path/to/vms-table/vms-table.component';",
+    "importStatement": "import { VmsTableComponent } from '../../../shared/components/data-components/vms-table/vms-table.component';",
+    "basicUsage": "<vms-table \n  [columns]=\"tableColumns\"\n  [data]=\"tableData\"\n  [options]=\"actionOptions\"\n  [loading]=\"isLoading\"\n  [expandable]=\"true\"\n  emptyMessage=\"No data available\">\n</vms-table>",
+    "properties": [
+      {
+        "name": "columns",
+        "type": "TableColumn[]",
+        "default": "[]",
+        "description": "Array of column definitions for the table"
+      },
+      {
+        "name": "data",
+        "type": "TableRow[]",
+        "default": "[]",
+        "description": "Array of data rows to display in the table"
+      },
+      {
+        "name": "options",
+        "type": "ActionOption[]",
+        "default": "[]",
+        "description": "Array of action menu options for each row"
+      },
+      {
+        "name": "expandable",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether rows can be expanded to show additional details"
+      },
+      {
+        "name": "expanded_columns",
+        "type": "TableColumn[]",
+        "default": "[]",
+        "description": "Column definitions for the expanded row content"
+      },
+      {
+        "name": "loading",
+        "type": "boolean",
+        "default": "false",
+        "description": "Whether to show loading state"
+      },
+      {
+        "name": "emptyMessage",
+        "type": "string",
+        "default": "'No data available'",
+        "description": "Message to display when table is empty"
+      },
+      {
+        "name": "onRowClickRoute",
+        "type": "{ route: string; binding: string[]; } | null",
+        "default": "null",
+        "description": "Navigation configuration for row clicks"
+      }
+    ],
+    "events": [
+      {
+        "name": "rowClick",
+        "type": "EventEmitter<TableRow>",
+        "description": "Emitted when a table row is clicked"
+      },
+      {
+        "name": "actionClick",
+        "type": "EventEmitter<{action: ActionOption, row: TableRow}>",
+        "description": "Emitted when an action menu item is clicked"
+      },
+      {
+        "name": "expandToggle",
+        "type": "EventEmitter<{row: TableRow, expanded: boolean}>",
+        "description": "Emitted when a row expansion state changes"
+      }
+    ]
+  }
+}

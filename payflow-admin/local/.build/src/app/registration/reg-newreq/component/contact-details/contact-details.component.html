@@ -1,0 +1,52 @@
+<div class="contact-details-form">
+  <div class="form-container">
+    <div class="table-wrapper">
+      <table class="table table-bordered">
+        <thead>
+          <tr>
+            <th>Name</th>
+            <th>Designation</th>
+            <th>Phone Number</th>
+            <th>Email ID</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (contact of contactsData; track contact; let i = $index) {
+            <tr>
+              <td>
+                <vms-input
+                  [(ngModel)]="contact.name"
+                  [readonly]="true"
+                  placeholder="Name">
+                </vms-input>
+              </td>
+              <td>
+                <vms-input
+                  [(ngModel)]="contact.designation"
+                  [readonly]="true"
+                  placeholder="Designation">
+                </vms-input>
+              </td>
+              <td>
+                <vms-input
+                  type="text"
+                  [(ngModel)]="contact.phone_number"
+                  [readonly]="true"
+                  placeholder="Phone Number">
+                </vms-input>
+              </td>
+              <td>
+                <vms-input
+                  type="email"
+                  [(ngModel)]="contact.email_id"
+                  [readonly]="true"
+                  placeholder="Email ID">
+                </vms-input>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

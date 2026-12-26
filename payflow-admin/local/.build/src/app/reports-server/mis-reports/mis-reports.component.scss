@@ -1,0 +1,108 @@
+.mis-reports-container {
+  padding: 24px;
+  max-width: 100%;
+}
+
+.filter-board {
+  background: var(--color_secondary, #fff);
+  border-radius: 12px;
+  padding: 20px 24px 24px;
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.07);
+  border: 1px solid var(--card_border_color, #eef2f6);
+}
+
+.filter-header {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--card_border_color, #eef2f6);
+
+  .filter-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--font_color_title, #111827);
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 4px 0;
+    letter-spacing: -0.01em;
+
+    i {
+      color: var(--color_primary, #1A5FBE);
+      font-size: 16px;
+    }
+  }
+
+  .filter-subtitle {
+    color: var(--font_color_secondary, #6b7280);
+    font-size: 13px;
+    margin: 0;
+  }
+}
+
+.filter-content {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 16px;
+  align-items: end;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    .filter-item-action {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+
+    .filter-item-action {
+      grid-column: auto;
+    }
+  }
+}
+
+.filter-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.filter-item-action {
+  ::ng-deep vms-button button {
+    white-space: nowrap;
+  }
+}
+
+.filter-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 0;
+  font-size: 12px;
+  color: var(--color_text_light, #666);
+
+  i {
+    color: var(--color_text_light, #999);
+  }
+}
+
+:host ::ng-deep {
+  vms-select {
+    .vms-select-container,
+    .vms-select-wrapper {
+      overflow: visible !important;
+    }
+
+    .vms-select-dropdown {
+      z-index: 1000 !important;
+    }
+  }
+
+  // vms-date-picker hardcodes a fixed 330px width — stretch it to fill
+  // its grid cell so it lines up with the select and the button.
+  vms-date-picker .vms-input-container {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+  }
+}

@@ -1,0 +1,50 @@
+<!-- Loading state -->
+@if (isLoading) {
+  <div class="loading-container">
+    <vms-spinner size="medium"></vms-spinner>
+  </div>
+} @else {
+  <vms-input
+    type="text"
+    label="Template Code"
+    [enableValidation]="true"
+    [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+    placeholder="Email Code"
+    [disabled]="disableTmpCode"
+    [(ngModel)]="template.tmp_code"
+  ></vms-input>
+  <vms-text-area
+    type="text"
+    label="Description"
+    placeholder="Email Description"
+    [(ngModel)]="template.tmp_desc"
+  ></vms-text-area>
+  <vms-input
+    type="text"
+    label="Subject"
+    placeholder="Subject"
+    [(ngModel)]="template.subject"
+  ></vms-input>
+  <vms-text-area
+    type="text"
+    label="Email Template"
+    placeholder="Email Template"
+    aria-rowspan="10"
+    [rows]="10"
+    [(ngModel)]="template.tmp_template"
+  ></vms-text-area>
+  <div class="button-group">
+    @if (editAccess) {
+      <vms-button
+        label="Save"
+        size="medium"
+        type="primary"
+        (onClick)="onTemplateSave()"
+        (keydown.enter)="onTemplateSave()"
+        aria-label="save"
+        >
+      </vms-button>
+    }
+  </div>
+}
+

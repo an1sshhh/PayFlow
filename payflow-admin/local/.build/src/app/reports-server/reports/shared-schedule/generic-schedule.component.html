@@ -1,0 +1,326 @@
+<div class="schedule-wrap">
+
+  @if (showToast) {
+    <vms-toast [message]="toastMessage" [type]="toastType"></vms-toast>
+  }
+
+  <!-- Editor-only mode (editing from Schedule Reports > All): just the edit modal, loading over the host page first -->
+  @if (editorOnly()) {
+    @if (isLoading) {
+      <vms-spinner [overlay]="true"></vms-spinner>
+    }
+  } @else {
+
+  <vms-confirmation-dialog
+    [(visible)]="showDeleteDialog"
+    [config]="deleteDialogConfig"
+    (confirm)="onDeleteConfirmed()"
+    (cancel)="onDeleteCancelled()">
+  </vms-confirmation-dialog>
+
+  <!-- Top bar -->
+  <div class="top-bar">
+    <div class="top-bar-filters">
+      @if (requireMerchant()) {
+        <vms-select
+          [options]="filterMerchantOptions"
+          [ngModel]="filterMerchantOption"
+          (ngModelChange)="onFilterMerchantSelect($event)"
+          placeholder="Select merchant"
+          [showSearch]="true"
+          width="220px">
+        </vms-select>
+      }
+      <input type="search" class="search-input" [(ngModel)]="searchQuery"
+        [placeholder]="requireMerchant() ? 'Search this page by merchant, MID or email' : 'Search this page'"
+        aria-label="Search schedules on this page">
+    </div>
+    <div class="top-bar-actions">
+      <button type="button" class="btn btn-secondary" (click)="resetFilters()" [disabled]="isLoading">Reset</button>
+      <button type="button" class="btn btn-primary" (click)="openAdd()">Add Schedule</button>
+    </div>
+  </div>
+
+  <!-- Table (kept in place while loading so the layout doesn't jump) -->
+  <div class="table-wrap" [class.is-loading]="isLoading" [attr.aria-busy]="isLoading">
+      @if (isLoading) {
+        <div class="table-loading"><vms-spinner></vms-spinner></div>
+      }
+      <table class="sched-table">
+        <thead>
+          <tr>
+            <th>MERCHANT</th>
+            <th>MID</th>
+            <th>RECIPIENT EMAIL</th>
+            @if (showCurrency()) {
+              <th>CURRENCY</th>
+            }
+            <th>REPORT TYPE</th>
+            @if (usesTemplates) {
+              <th>TEMPLATES</th>
+            }
+            <th>FREQUENCY</th>
+            <th>DOC FORMAT</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+            <th>LOGS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of filteredItems; track item._id) {
+            <tr>
+              <td class="merchants-cell">{{ merchantCell(item) }}</td>
+              <td>{{ item.mid || '—' }}</td>
+              <td class="email-cell">{{ item.recipients?.emailIds?.join(', ') }}</td>
+              @if (showCurrency()) {
+                <td>{{ item.curr_code || 'All' }}</td>
+              }
+              <td>{{ reportLabel() }}</td>
+              @if (usesTemplates) {
+                <td class="templates-cell">{{ templatesLabel(item) }}</td>
+              }
+              <td class="frequency-cell">{{ frequencyLabel(item) }}</td>
+              <td>{{ formatsLabel(item) }}</td>
+              <td>
+                <span class="status-badge" [class.active]="item.status === 'active'" [class.suspended]="item.status !== 'active'">
+                  {{ item.status | uppercase }}
+                </span>
+              </td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" title="Edit" [attr.aria-label]="'Edit schedule for ' + merchantCell(item)" (click)="openEdit(item)"><i class="fas fa-edit" aria-hidden="true"></i></button>
+                <button type="button" class="icon-btn icon-btn-danger" title="Delete" [attr.aria-label]="'Delete schedule for ' + merchantCell(item)" (click)="deleteConfig(item)"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+              </td>
+              <td class="actions-cell">
+                <button type="button" class="icon-btn" title="View Logs" [attr.aria-label]="'View logs for ' + merchantCell(item)" (click)="openLogs(item)"><i class="fas fa-eye" aria-hidden="true"></i></button>
+              </td>
+            </tr>
+          }
+          @if (!isLoading && filteredItems.length === 0) {
+            <tr>
+              <td [attr.colspan]="9 + (showCurrency() ? 1 : 0) + (usesTemplates ? 1 : 0)" class="empty-row" [class.empty-row--error]="loadFailed">
+                @if (loadFailed) {
+                  Could not load the schedules.
+                  <button type="button" class="link-btn" (click)="loadConfigs()">Try again</button>
+                } @else if (searchQuery.trim() && items.length) {
+                  No schedules on this page match "{{ searchQuery.trim() }}".
+                } @else {
+                  No schedules found. Choose <strong>Add Schedule</strong> to create one.
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (paginator.total > 0) {
+        <div class="pagination-wrapper">
+          <vms-pagination
+            [currentPage]="paginator.page"
+            [pageSize]="paginator.pageSize"
+            [total_records]="paginator.total"
+            (onPageClick)="onPageChange($event)">
+          </vms-pagination>
+        </div>
+      }
+  </div>
+
+  <!-- Logs Modal -->
+  <vms-modal
+    [isOpen]="showLogsModal"
+    [title]="'Schedule Logs — ' + logsMerchantName"
+    size="large"
+    (isOpenChange)="onLogsOpenChange($event)">
+    <app-logs [scheduleId]="logsConfigId" [merchantName]="logsMerchantName"></app-logs>
+  </vms-modal>
+
+  }
+
+  <!-- Add / Edit Schedule Modal -->
+  <vms-modal
+    [isOpen]="showModal"
+    [title]="isEditMode ? ('Edit ' + reportLabel() + ' Schedule') : ('Add ' + reportLabel() + ' Schedule')"
+    size="large"
+    (isOpenChange)="onModalOpenChange($event)">
+
+    <div class="modal-body-inner">
+
+      <!-- Merchant | Status -->
+      <div class="form-row-2">
+        @if (requireMerchant() && multiMerchant()) {
+          <div class="form-group">
+            <label class="form-label">Merchants</label>
+            <vms-select
+              [options]="multiMerchantOptions"
+              [multiple]="true"
+              [showSearch]="true"
+              [enableCheckAll]="true"
+              [cutChipsWhenOverflow]="true"
+              [maxVisibleChips]="2"
+              [selected]="selectedMerchantOptions"
+              (selectionChange)="onMerchantsSelect($event)"
+              placeholder="All merchants"
+              width="100%">
+            </vms-select>
+          </div>
+        } @else if (requireMerchant()) {
+          <div class="form-group">
+            <label class="form-label">Merchant <span class="req">*</span></label>
+            <vms-select [options]="merchantOptions" [ngModel]="selectedMerchantOption" (ngModelChange)="onMerchantSelect($event)"
+            placeholder="Select merchant" [showSearch]="true" [disabled]="isEditMode" width="100%"></vms-select>
+          </div>
+        }
+        <div class="form-group">
+          <label class="form-label">Status <span class="req">*</span></label>
+          <vms-select [options]="statusOptions" [ngModel]="selectedStatusOption" (ngModelChange)="onStatusSelect($event)"
+          placeholder="Select status" width="100%"></vms-select>
+        </div>
+      </div>
+
+      <!-- Currency (optional) -->
+      @if (showCurrency()) {
+        <div class="form-group mt-16">
+          <label class="form-label">Currency</label>
+          <vms-select [options]="currencyOptions" [ngModel]="selectedCurrencyOption" (ngModelChange)="onCurrencySelect($event)"
+          placeholder="All Currencies" width="100%"></vms-select>
+        </div>
+      }
+
+      <!-- Report templates (Report Config): one sheet per template -->
+      @if (usesTemplates) {
+        <div class="form-group mt-16">
+          <label class="form-label">Templates</label>
+          <vms-select
+            [options]="templateOptions"
+            [multiple]="true"
+            [showSearch]="true"
+            [enableCheckAll]="true"
+            [cutChipsWhenOverflow]="true"
+            [maxVisibleChips]="2"
+            [selected]="selectedTemplateOptions"
+            (selectionChange)="onTemplateSelect($event)"
+            placeholder="All transactions (no template)"
+            width="100%">
+          </vms-select>
+          <div class="field-hint">
+            Each template you pick becomes its own sheet in the Excel file and its own block in the CSV and PDF
+            (column sets list the transactions, summaries group them with totals). Leave empty to send the full
+            transactions export in Excel, or the Default columns in CSV and PDF. The PDF holds the first 5,000 transactions.
+          </div>
+          @if (unavailableTemplateCodes.length) {
+            <div class="field-hint field-hint--warn" role="alert">
+              {{ unavailableTemplateCodes.length }} saved template(s) are no longer available and will be removed when you save.
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Recipient Emails -->
+      <div class="form-group mt-16">
+        <label class="form-label">Recipient Emails <span class="req">*</span></label>
+        <div class="email-row">
+          <vms-input type="email" [value]="emailInput" (valueChange)="emailInput = $event.toString()"
+          (keydown)="onEmailKeydown($event)" placeholder="Enter email address and press Enter" [inputStyles]="{ width: '100%' }"></vms-input>
+          <button class="btn-add" type="button" (click)="addEmail()" [disabled]="!emailInput.trim()">Add</button>
+        </div>
+        @if (form.recipients?.emailIds?.length) {
+          <div class="chips">
+            @for (e of form.recipients!.emailIds; track e) {
+              <span class="chip">
+                {{ e }} <button type="button" class="chip-x" [attr.aria-label]="'Remove ' + e" (click)="removeEmail(e)">&#113b33;</button>
+              </span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Email Template -->
+      <div class="form-group mt-16">
+        <label class="form-label">Email Template</label>
+        <vms-select [options]="emailTemplateOptions" [ngModel]="selectedEmailTemplateOption" (ngModelChange)="onEmailTemplateSelect($event)"
+        placeholder="Select email template" width="100%"></vms-select>
+      </div>
+
+      <!-- Frequency toggles: Daily | Weekly | Monthly (any combination; one run per enabled frequency) -->
+      <div class="form-group mt-16" role="group" aria-labelledby="sched-frequency-label">
+        <span class="form-label" id="sched-frequency-label">Frequency <span class="req">*</span></span>
+        <div class="cron-toggles">
+          <button type="button" class="cron-toggle" [class.on]="form.frequency?.daily?.enabled" [attr.aria-pressed]="!!form.frequency?.daily?.enabled" (click)="toggleFrequency('daily')">
+            <span class="toggle-indicator" aria-hidden="true"></span> Daily
+          </button>
+          <button type="button" class="cron-toggle" [class.on]="form.frequency?.weekly?.enabled" [attr.aria-pressed]="!!form.frequency?.weekly?.enabled" (click)="toggleFrequency('weekly')">
+            <span class="toggle-indicator" aria-hidden="true"></span> Weekly
+          </button>
+          <button type="button" class="cron-toggle" [class.on]="form.frequency?.monthly?.enabled" [attr.aria-pressed]="!!form.frequency?.monthly?.enabled" (click)="toggleFrequency('monthly')">
+            <span class="toggle-indicator" aria-hidden="true"></span> Monthly
+          </button>
+        </div>
+        <div class="field-hint">Times are in {{ timezone }}. Each enabled frequency sends its own report.</div>
+
+        <!-- Daily → Cron expression input -->
+        @if (form.frequency?.daily?.enabled) {
+          <div class="cron-input-area">
+            <vms-input type="text" label="Daily cron (minute hour day month weekday)" [value]="dailyCron" (valueChange)="onCronExpressionChange($event.toString())"
+            placeholder="0 0 * * *" [inputStyles]="{ width: '100%' }"></vms-input>
+            @if (cronExpressionError) {
+              <div class="field-error cron-error" role="alert">{{ cronExpressionError }}</div>
+            } @else {
+              <div class="auto-cron-hint">e.g. <code>0 0 * * *</code> runs at midnight, <code>30 6 * * *</code> at 06:30.</div>
+            }
+          </div>
+        }
+
+        <!-- Weekly → Day-of-week dropdown + time input -->
+        @if (form.frequency?.weekly?.enabled) {
+          <div class="cron-input-area">
+            <div class="cron-input-label">Weekly</div>
+            <div class="cron-row-2">
+              <vms-select
+                [options]="weeklyDayOptions"
+                [ngModel]="selectedWeeklyDayOption"
+                (ngModelChange)="onWeeklyDaySelect($event)"
+                placeholder="Select day"
+                width="100%">
+              </vms-select>
+              <vms-input type="time" [value]="weeklyTime" (valueChange)="onWeeklyTimeChange($event.toString())"
+              placeholder="HH:mm" [inputStyles]="{ width: '100%' }"></vms-input>
+            </div>
+            <div class="auto-cron-hint">Cron: <code>{{ weeklyCronHint }}</code></div>
+          </div>
+        }
+
+        <!-- Monthly → Date input (1–28) + time input -->
+        @if (form.frequency?.monthly?.enabled) {
+          <div class="cron-input-area">
+            <div class="cron-input-label">Monthly</div>
+            <div class="cron-row-2">
+              <vms-input type="number" [value]="monthlyDate" (valueChange)="onMonthlyDateChange($event)"
+              placeholder="Day 1–28" [inputStyles]="{ width: '100%' }"></vms-input>
+              <vms-input type="time" [value]="monthlyTime" (valueChange)="onMonthlyTimeChange($event.toString())"
+              placeholder="HH:mm" [inputStyles]="{ width: '100%' }"></vms-input>
+            </div>
+            <div class="auto-cron-hint">Cron: <code>{{ monthlyCronHint }}</code></div>
+          </div>
+        }
+      </div>
+
+      <!-- Document Format -->
+      <div class="form-group mt-16">
+        <label class="form-label">Document Format <span class="req">*</span></label>
+        <div class="checkbox-group">
+          <label class="checkbox-inline"><input type="checkbox" [(ngModel)]="form.docFormat!.csv" [disabled]="pdfOnly() || csvOnly()"><span>CSV</span></label>
+          <label class="checkbox-inline"><input type="checkbox" [(ngModel)]="form.docFormat!.pdf" [disabled]="pdfOnly() || csvOnly()"><span>PDF</span></label>
+          <label class="checkbox-inline"><input type="checkbox" [(ngModel)]="form.docFormat!.excel" [disabled]="pdfOnly() || csvOnly() || csvPdfOnly()"><span>Excel</span></label>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="vms-modal-footer">
+      <button type="button" class="btn btn-cancel" (click)="closeModal()" [disabled]="isSaving">Cancel</button>
+      <button type="button" class="btn btn-primary" (click)="save()" [disabled]="isSaving">
+        {{ isSaving ? 'Saving...' : (isEditMode ? 'Update' : 'Create') }}
+      </button>
+    </div>
+
+  </vms-modal>
+
+</div>

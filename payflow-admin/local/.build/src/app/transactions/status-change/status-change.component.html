@@ -1,0 +1,41 @@
+<div class="status-change-form">
+  <div class="status-change-form__grid">
+    <div class="field-group">
+      <span class="field-label">Status</span>
+      <vms-select
+        aria-label="Select Status"
+        [options]="statusOptions"
+        [(ngModel)]="selected"
+        optionLabel="itemName"
+        optionValue="status"
+        placeholder="Select Status"
+        (selectionChange)="onStatusChange($event)">
+      </vms-select>
+    </div>
+
+    <div class="field-group">
+      <vms-text-area
+        label="Note"
+        placeholder="Note"
+        autocomplete="off"
+        [(ngModel)]="note"
+        [rows]="4">
+      </vms-text-area>
+    </div>
+  </div>
+
+  <div class="status-change-form__row">
+    <vms-checkbox label="Webhook"></vms-checkbox>
+  </div>
+
+  <div class="status-change-form__actions">
+    <vms-button
+      size="medium"
+      label="Save"
+      type="primary"
+      (click)="saveStatus()"
+      (keydown.enter)="saveStatus()"
+      aria-label="Save status">
+    </vms-button>
+  </div>
+</div>

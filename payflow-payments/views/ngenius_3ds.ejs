@@ -1,0 +1,33 @@
+<html lang="en">
+	<head>
+		<title>3DS Processing</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+		<script>
+			const webSdk = document.createElement('script');
+			webSdk.setAttribute('id', 'hosted-sessions-sdk');
+			webSdk.setAttribute('src', '<%= form_fields.sdkUrl %>');
+
+			webSdk.addEventListener('load', function () {
+				const paymentResponse = <%- JSON.stringify(form_fields.result.data) %>; // assign paymentResponse to full JSON payload from AWAIT_3DS API response
+				const outcomePromise = window.NI.handlePaymentResponse(paymentResponse, {
+					mountId: '3ds_iframe',
+					style: { width: 500, height: 500 },
+				});
+
+				outcomePromise.then((value) => {
+					// Redirect to callback URL after 3DS completion
+					window.location.href = '<%= action_url %>';
+				}).catch((error) => {
+					console.error('3DS Error:', error);
+					// Redirect to callback URL even on error
+					window.location.href = '<%= action_url %>';
+				});
+			});
+			document.head.appendChild(webSdk);
+		</script>
+	</head>
+	<body>
+		<div id="3ds_iframe" />
+	</body>
+</html>

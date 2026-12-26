@@ -1,0 +1,25 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.view-self-ledger-container {
+  .detail-item {
+    padding: 5px 0;
+    .detail-label {
+      color: var(--grey-5-color);
+    }
+    .detail-value {
+      color: var(--grey-4-color);
+      padding-left: 5px;
+    }
+  }
+}
+::ng-deep .vms-modal {
+  // max-width: 1100px !important;
+  .vms-modal__header {
+    padding: 10px 10px 0 10px !important;
+    margin-bottom: 0px !important;
+  }
+  .vms-modal__body {
+    padding: 10px !important;
+
+  }
+}

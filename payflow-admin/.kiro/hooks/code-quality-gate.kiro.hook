@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Code Quality Gate",
+  "description": "Before writing to any file, verifies the write operation follows project coding standards — no hardcoded colors in SCSS, no raw res.json in backend, no custom UI components when VMS shared ones exist.",
+  "version": "1",
+  "when": {
+    "type": "preToolUse",
+    "toolTypes": [
+      "write"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Before writing this file, do a quick mental check:\n- If it's SCSS: Are all colors using CSS variables (--color_primary, etc.)? No hardcoded hex values?\n- If it's a TS component: Is it standalone? Does it use VMS shared components? Is it responsive?\n- If it's a server JS file: Does it use res.success()/res.error()? Does it have try/catch? Is DB logic in a service?\n- If it's a route file: Does it follow verifyToken, resEncrypt, reqDecrypt middleware chain?\nIf the content violates any standard, modify it BEFORE writing. Proceed with the write."
+  }
+}

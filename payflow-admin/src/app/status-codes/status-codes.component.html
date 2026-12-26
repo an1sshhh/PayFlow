@@ -1,79 +1,100 @@
-<div class="page-container">
-  <pf-page-header title="Status codes" subtitle="Codes with their description, abbreviation and message">
-    @if (canEdit()) {
-      <pf-button
-        page-actions
-        label="Add status code"
-        icon="plus"
-        (clicked)="navigateToCreate()"
-      ></pf-button>
-    }
-  </pf-page-header>
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Status Codes List</h1>
 
-  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
-    <pf-select
-      formControlName="status"
-      label="Status"
-      placeholder="All statuses"
-      [options]="statusOptions"
-    ></pf-select>
-    <pf-search-bar
-      formControlName="code"
-      label="Code"
-      placeholder="Search by code"
-      (search)="search()"
-    ></pf-search-bar>
-    <pf-search-bar
-      formControlName="description"
-      label="Description"
-      placeholder="Search by description"
-      (search)="search()"
-    ></pf-search-bar>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="reset()"></pf-button>
+  </div>
+
+  <div class="vms_filter_search_container">
+    <div class="header-actions">
+
+      <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+      <!-- Add two specific search bars -->
+      <div class="search-bars-container">
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by code"
+            [(value)]="filters.code"
+            (search)="onCodeSearch($event)">
+          </vms-search-bar>
+        </div>
+
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by description"
+            [(value)]="filters.desc"
+            (search)="onDescriptionSearch($event)">
+          </vms-search-bar>
+        </div>
+      </div>
     </div>
-  </form>
+    <div class="header-actions">
 
-  <pf-table
-    caption="Status codes"
-    [columns]="columns"
-    [data]="rows()"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="rows().length ? pagination() : null"
-    emptyMessage="No status codes found"
-    [emptyDescription]="filtersActive() ? 'Try another code or description, or clear the filters.' : canEdit() ? 'Use Add status code to create the first one.' : 'Status codes appear here once added.'"
-    emptyIcon="inbox"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-  ></pf-table>
+
+      <vms-button size="medium" label="Reset" type="primary" (onClick)="reset()"
+      (keydown.enter)="reset()"></vms-button>
+      @if (editAccess) {
+        <vms-button size="medium" label="Create Status Codes" type="primary" (onClick)="navigateToCreate()"
+        (keydown.enter)="navigateToCreate()"></vms-button>
+      }
+    </div>
+  </div>
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns" [data]="acquirers" [options]="tableOptions"
+          [loading]="isLoading" emptyMessage="No status codes found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading acquirers</p>
+        </div>
+      }
+
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && acquirers.length > 0) {
+    <div class="results-info">
+      <vms-pagination [currentPage]="currentPage" [total_records]="totalRecords" [pageSize]="filtermodel.pagesize" (onPageClick)="onPageChange($event)"></vms-pagination>
+    </div>
+  }
 </div>
 
-<pf-modal [(open)]="modalOpen" [title]="modalTitle()" size="medium" [busy]="codeSaving()">
-  @if (modalOpen()) {
-    @for (key of [modalKey()]; track key) {
-      <app-edit-status-codes
-        [mode]="modalMode()"
-        [statusCodeId]="selectedId()"
-        (modalClose)="closeModal($event)"
-      ></app-edit-status-codes>
-    }
+<!-- Modal for Create/Edit/View Status Code -->
+<vms-modal
+  [isOpen]="isModalOpen"
+  [title]="modalTitle"
+  size="medium"
+  [closable]="true"
+  (close)="closeModal()">
+
+  @if (isModalOpen) {
+    <app-edit-status-codes
+      [mode]="modalMode"
+      [statusCodeId]="selectedStatusCodeId"
+      [attr.data-key]="modalMode + '_' + (selectedStatusCodeId || 'new')"
+      (saved)="onModalSaved($event)"
+      (cancelled)="oncloseModal($event)">
+    </app-edit-status-codes>
   }
-  <div pfModalFooter>
-    <pf-button
-      variant="ghost"
-      [label]="codeViewMode() ? 'Close' : 'Cancel'"
-      [disabled]="codeSaving()"
-      (clicked)="closeModal(null)"
-    ></pf-button>
-    @if (!codeViewMode()) {
-      <pf-button
-        type="submit"
-        [form]="codeFormId"
-        [label]="codeSubmitLabel()"
-        [loading]="codeSaving()"
-        [disabled]="codeLoading()"
-      ></pf-button>
-    }
-  </div>
-</pf-modal>
+
+</vms-modal>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

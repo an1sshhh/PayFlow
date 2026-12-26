@@ -1,70 +1,33 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, TemplateRef, Type } from '@angular/core';
+import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 
-import { IconName } from '../components/ui-components/pf-icon/pf-icon.component';
-
-export type DialogTone = 'primary' | 'warning';
-
-export interface ConfirmOptions {
-  title: string;
-  message: string;
-  confirmLabel?: string;
-  cancelLabel?: string;
-  /** `warning` for destructive or irreversible actions (revoke, delete, suspend). */
-  tone?: DialogTone;
-  icon?: IconName;
-}
-
-export interface DialogRequest {
-  title: string;
-  message: string;
-  confirmLabel: string;
-  cancelLabel: string;
-  tone: DialogTone;
-  icon: IconName;
-}
-
-/**
- * Confirmation dialogs without template code. The root component renders the dialog.
- *
- *   const confirmed = await this.dialog.confirm({
- *     title: 'Revoke API key', message: 'Requests using this key will fail at once.',
- *     confirmLabel: 'Revoke', tone: 'warning',
- *   });
- *   if (!confirmed) return;
- */
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root',
+})
 export class DialogService {
-  private readonly request = signal<DialogRequest | null>(null);
-  private resolver: ((confirmed: boolean) => void) | null = null;
+  constructor(private readonly dialog: MatDialog) {}
 
-  /** The dialog on screen, or null. Read by the root component. */
-  readonly state = this.request.asReadonly();
+  open<T extends object>(
+    content: Type<T> | TemplateRef<any>,
+    inputs: Partial<T> = {},
+    config?: MatDialogConfig
+  ) {
+    const isTemplateRef = content instanceof TemplateRef;
 
-  confirm(options: ConfirmOptions): Promise<boolean> {
-    // Only one dialog at a time: an unanswered one counts as cancelled.
-    this.resolve(false);
+    // Apply default config if not provided or missing specific fields
+    const finalConfig: MatDialogConfig = {
+      width: '400px',
+      backdropClass: 'lms-custom-glass-backdrop',
+      ...config, // override defaults if user passed config
+    };
 
-    const tone = options.tone ?? 'primary';
-    this.request.set({
-      title: options.title,
-      message: options.message,
-      confirmLabel: options.confirmLabel ?? 'Confirm',
-      cancelLabel: options.cancelLabel ?? 'Cancel',
-      tone,
-      icon: options.icon ?? (tone === 'warning' ? 'alert-triangle' : 'help-circle'),
-    });
-    return new Promise<boolean>((resolve) => {
-      this.resolver = resolve;
-    });
-  }
+    const dialogRef: MatDialogRef<any> = this.dialog.open(content as any, finalConfig);
 
-  /** Called by the root component when the user answers. */
-  resolve(confirmed: boolean): void {
-    const resolver = this.resolver;
-    this.resolver = null;
-    this.request.set(null);
-    if (resolver) {
-      resolver(confirmed);
+    // Only assign inputs if it's a component
+    if (!isTemplateRef && dialogRef.componentInstance) {
+      Object.assign(dialogRef.componentInstance, inputs);
     }
+
+    return dialogRef
   }
 }

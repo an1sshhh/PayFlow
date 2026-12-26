@@ -1,186 +1,291 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
+import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
+import { Router, ActivatedRoute } from '@angular/router';
 
+import { AuthService } from '../../../shared/services/auth.service';
+import { ApiService } from '../../../shared/services/api.service';
+import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { environment } from '../../../../environments/environment';
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfIconComponent,
-  PfInputComponent,
-  PfNotificationBannerComponent,
-  PfPasswordChecklistComponent,
-  PfSpinnerComponent,
-} from '../../../shared/components';
-import { ToasterService } from '../../../shared/services/toaster.service';
-import { apiErrorMessage, isApiPending } from '../../../shared/utils/api-pending.util';
-import { revealErrors } from '../../../shared/utils/form.util';
-import {
-  MERCHANT_PASSWORD_RULES,
-  PASSWORD_MAX_LENGTH,
-  checkPassword,
-  passwordRulesValidator,
-} from '../../../shared/utils/password.util';
-import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
-import { AuthFlowService, LINK_STORAGE } from '../services/auth-flow.service';
-import { passwordMatchValidator } from '../shared/link-password.util';
 
-const LINK_USED_MESSAGE =
-  'This password change link has already been used. Please request a new password change link.';
-const LINK_ACCESSED_MESSAGE =
-  'This password change link has already been accessed. Please request a new password change link.';
-const LINK_INVALID_MESSAGE =
-  'This password link is invalid or has expired. Please contact support for a new link.';
-
-/** /auth/merchant-change-password/:id: a new merchant user sets the first password from the emailed link. */
 @Component({
   selector: 'app-merchant-change-password',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    RouterLink,
-    AuthLayoutComponent,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfIconComponent,
-    PfInputComponent,
-    PfNotificationBannerComponent,
-    PfPasswordChecklistComponent,
-    PfSpinnerComponent,
-  ],
+    VmsButtonComponent,
+    VmsInputComponent,
+    VmsToastComponent
+],
   templateUrl: './merchant-change-password.component.html',
-  styleUrls: ['../shared/auth-form.scss', './merchant-change-password.component.scss'],
+  styleUrl: './merchant-change-password.component.scss'
 })
+
 export class MerchantChangePasswordComponent implements OnInit {
+  // Constants
+  private readonly STORAGE_KEY_USED = 'usedMerchantPasswordLinks';
+  private readonly STORAGE_KEY_ACCESSED = 'accessedMerchantPasswordLinks';
+  private readonly ERROR_LINK_USED = 'This password change link has already been used. Please request a new password change link.';
+  private readonly ERROR_LINK_ACCESSED = 'This password change link has already been accessed. Please request a new password change link.';
+  private readonly SUCCESS_MESSAGE = 'Password reset successful!';
+  private readonly ERROR_MESSAGE_DEFAULT = 'Password reset failed. Please try again.';
+  private readonly ERROR_FETCH_DATA = 'Failed to fetch password data';
+  private readonly ERROR_LINK_INVALID = 'This password link is invalid or has expired. Please contact support for a new link.';
+  private readonly TOAST_DELAY_MS = 10;
+
+  resetPasswordForm: FormGroup;
+  isLoading = false;
+  errorMessage = '';
+  successMessage = '';
+  email = '';
+  otp = '';
+  request: { id?: string; password?: string; confirmpassword?: string } = {};
+  isLinkUsed = false;
+  API_URL = environment.apiUrl;
+  // Toast properties
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' = 'success';
+
   private readonly fb = inject(FormBuilder);
-  private readonly route = inject(ActivatedRoute);
+  private readonly authService = inject(AuthService);
+  private readonly apiService = inject(ApiService);
   private readonly router = inject(Router);
-  private readonly authFlow = inject(AuthFlowService);
-  private readonly toaster = inject(ToasterService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  protected readonly appVersion = environment.appVersion;
-  protected readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
-  private linkId = '';
-
-  protected readonly verifying = signal(false);
-  protected readonly submitting = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly linkUsed = signal(false);
-  protected readonly errorMessage = signal('');
-  protected readonly successMessage = signal('');
-
-  protected readonly newPasswordMessages = {
-    required: 'New password is required',
-    minlength: 'Password must be at least 12 characters long',
-    passwordRules: 'Password does not meet the requirements listed below',
-  };
-  protected readonly confirmMessages = {
-    required: 'Please confirm your password',
-    mismatch: 'Passwords do not match',
-  };
-
-  protected readonly form = this.fb.nonNullable.group(
-    {
-      newPassword: [
-        '',
-        [
-          Validators.required,
-          Validators.minLength(12),
-          Validators.maxLength(PASSWORD_MAX_LENGTH),
-          passwordRulesValidator(MERCHANT_PASSWORD_RULES),
-        ],
-      ],
-      confirmPassword: ['', [Validators.required]],
-    },
-    { validators: passwordMatchValidator('newPassword', 'confirmPassword') },
-  );
-
-  private readonly newPassword = toSignal(this.form.controls.newPassword.valueChanges, {
-    initialValue: '',
-  });
-  /** Live checklist under New password: the merchant user password rules (as Add user). */
-  protected readonly checks = computed(() =>
-    checkPassword(this.newPassword(), MERCHANT_PASSWORD_RULES),
-  );
-
-  ngOnInit(): void {
-    this.linkId = this.route.snapshot.paramMap.get('id') ?? '';
-    if (this.authFlow.isLinkMarked(LINK_STORAGE.merchantUsed, this.linkId)) {
-      this.markUsed(LINK_USED_MESSAGE);
-      return;
-    }
-    if (this.authFlow.isLinkMarked(LINK_STORAGE.merchantAccessed, this.linkId)) {
-      this.markUsed(LINK_ACCESSED_MESSAGE);
-      return;
-    }
-    this.authFlow.markLink(LINK_STORAGE.merchantAccessed, this.linkId);
-    if (this.linkId) {
-      this.verifyLink();
-    }
+  constructor() {
+    this.resetPasswordForm = this.fb.group({ // NOSONAR - Deprecated FormGroup constructor but needed for compatibility
+      newPassword: ['', [Validators.required, Validators.minLength(12)]],
+      confirmPassword: ['', [Validators.required]]
+    }, { validators: this.passwordMatchValidator });
   }
 
-  /** The API checks that the link is valid, unexpired and unused. */
-  private verifyLink(): void {
-    this.verifying.set(true);
-    this.authFlow.verifyMerchantLink(this.linkId).subscribe({
-      next: (result) => {
-        this.verifying.set(false);
-        if (!result.valid) {
-          this.markUsed(LINK_INVALID_MESSAGE);
-        }
-      },
-      error: (error: unknown) => {
-        this.verifying.set(false);
-        if (isApiPending(error)) {
-          this.apiPending.set(true);
-          return;
-        }
-        this.toaster.error(apiErrorMessage(error, 'Failed to fetch password data'));
-      },
+  ngOnInit(): void {
+    this.route.params.subscribe(params => {
+      this.request.id = params['id'];
+      this.validateAndInitializeLink(params['id']);
     });
   }
 
-  protected submit(): void {
-    if (this.submitting()) {
+  /**
+   * Validate link and initialize if valid
+   */
+  private validateAndInitializeLink(linkId: string): void {
+    if (this.isLinkInStorage(this.STORAGE_KEY_USED, linkId)) {
+      this.markLinkAsUsed(this.ERROR_LINK_USED);
       return;
     }
-    if (this.linkUsed()) {
-      this.toaster.error(LINK_USED_MESSAGE);
+
+    if (this.isLinkInStorage(this.STORAGE_KEY_ACCESSED, linkId)) {
+      this.markLinkAsUsed(this.ERROR_LINK_ACCESSED);
       return;
     }
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      return;
+
+    // Mark link as accessed
+    this.addToStorage(this.STORAGE_KEY_ACCESSED, linkId);
+
+    // Fetch password data
+    if (this.request.id) {
+      this.getPasswordData(this.request.id);
     }
-    const { newPassword, confirmPassword } = this.form.getRawValue();
-    this.submitting.set(true);
-    this.errorMessage.set('');
-    this.successMessage.set('');
-    this.authFlow
-      .changeMerchantPassword({ id: this.linkId, password: newPassword, confirmpassword: confirmPassword })
-      .subscribe({
-        next: (message) => {
-          this.submitting.set(false);
-          this.authFlow.markLink(LINK_STORAGE.merchantUsed, this.linkId);
-          this.successMessage.set(message);
-          this.toaster.success(message);
-          void this.router.navigate(['/auth/login'], { queryParams: { reason: 'password-changed' } });
-        },
-        error: (error: unknown) => {
-          this.submitting.set(false);
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          const message = apiErrorMessage(error, 'Password reset failed. Please try again.');
-          this.errorMessage.set(message);
-        },
-      });
   }
 
-  private markUsed(message: string): void {
-    this.linkUsed.set(true);
-    this.errorMessage.set(message);
+  /**
+   * Check if link exists in localStorage
+   */
+  private isLinkInStorage(storageKey: string, linkId: string): boolean {
+    const links = this.getFromStorage(storageKey);
+    return links.includes(linkId);
+  }
+
+  /**
+   * Mark link as used and set error message
+   */
+  private markLinkAsUsed(errorMessage: string): void {
+    this.isLinkUsed = true;
+    this.errorMessage = errorMessage;
+  }
+
+  /**
+   * Get array from localStorage
+   */
+  private getFromStorage(key: string): string[] {
+    return JSON.parse(localStorage.getItem(key) || '[]'); // NOSONAR
+  }
+
+  /**
+   * Add item to localStorage array
+   */
+  private addToStorage(key: string, value: string): void {
+    const items = this.getFromStorage(key);
+    items.push(value);
+    localStorage.setItem(key, JSON.stringify(items));
+  }
+
+    onLogoError(event: any) {
+  event.target.src = '/assets/images/vepaylogo.svg';
+}
+
+  async getPasswordData(id: string): Promise<void> {
+    if (!id) return;
+
+    this.isLoading = true;
+
+    // Server checks the link token is valid, unexpired and unused.
+    this.apiService.get(environment.apiUrl + '/auth/update/merchantpassword/verify/' + encodeURIComponent(id)).subscribe({
+      next: (response: any) => {
+        this.isLoading = false;
+        if (!response?.status) {
+          this.markLinkAsUsed(this.ERROR_LINK_INVALID);
+        }
+        this.cdr.detectChanges();
+      },
+      error: (error: any) => {
+        console.error("Error fetching password data:", error);
+        this.isLoading = false;
+        this.showErrorToast(this.ERROR_FETCH_DATA);
+      }
+    });
+  }
+
+  get newPassword() {
+    return this.resetPasswordForm.get('newPassword');
+  }
+
+  get confirmPassword() {
+    return this.resetPasswordForm.get('confirmPassword');
+  }
+
+  passwordMatchValidator(group: FormGroup) {
+    const password = group.get('newPassword');
+    const confirmPassword = group.get('confirmPassword');
+
+    if (password?.value && confirmPassword?.value && password.value !== confirmPassword.value) {
+      confirmPassword.setErrors({ mismatch: true });
+    } else if (confirmPassword?.hasError('mismatch')) {
+      confirmPassword.setErrors(null);
+    }
+
+    return null;
+  }
+
+  onSubmit(): void {
+    if (this.resetPasswordForm.valid && !this.isLinkUsed) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.successMessage = '';
+      this.request.password = this.resetPasswordForm.value.newPassword;
+      this.request.confirmpassword = this.resetPasswordForm.value.confirmPassword;
+
+      // Make direct API call using ApiService
+      this.apiService.post(environment.apiUrl + '/auth/update/merchantpassword', this.request).subscribe({
+        next: (response: any) => {
+          this.isLoading = false;
+          this.handlePasswordResetResponse(response);
+        },
+        error: (error: { message?: string }) => {
+          this.isLoading = false;
+          const errorMsg = this.getErrorMessage(error);
+          this.showErrorToast(errorMsg);
+        }
+      });
+    } else if (this.isLinkUsed) {
+      this.showErrorToast(this.ERROR_LINK_USED);
+    } else {
+      this.markFormGroupTouched();
+    }
+  }
+
+  /**
+   * Handle password reset response
+   */
+  private handlePasswordResetResponse(response: any): void {
+    if (response.status || response.success) {
+      // Mark link as used
+      this.addToStorage(this.STORAGE_KEY_USED, this.request.id!);
+
+      const successMsg = response.message || this.SUCCESS_MESSAGE;
+      this.successMessage = successMsg;
+      this.showSuccessToast(successMsg);
+    } else {
+      const errorMsg = this.getResponseErrorMessage(response);
+      this.errorMessage = errorMsg;
+      this.showErrorToast(errorMsg);
+    }
+  }
+
+  /**
+   * Extract error message from response object
+   */
+  private getResponseErrorMessage(response: any): string {
+    return response.msg || response.message || this.ERROR_MESSAGE_DEFAULT;
+  }
+
+  /**
+   * Extract error message from error object
+   */
+  private getErrorMessage(error: { message?: string }): string {
+    return error.message || this.ERROR_MESSAGE_DEFAULT; // NOSONAR
+  }
+
+  // Toast methods
+  private showSuccessToast(message: string): void {
+    this.showToastWithType(message, 'success');
+  }
+
+  private showErrorToast(message: string): void {
+    this.showToastWithType(message, 'error');
+  }
+
+  /**
+   * Show toast with specified type
+   */
+  private showToastWithType(message: string, type: 'success' | 'error'): void {
+    this.toastMessage = message;
+    this.toastType = type;
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+    if (this.toastType === 'success') {
+      // Navigate to login after toast is closed for success
+      setTimeout(() => {
+        this.router.navigate(['/auth/login']);
+      }, 300); // Small delay for smooth transition
+    }
+  }
+
+  onBackToLogin(): void {
+    this.router.navigate(['/auth/login']);
+  }
+
+  private markFormGroupTouched(): void {
+    Object.keys(this.resetPasswordForm.controls).forEach(key => {
+      this.resetPasswordForm.get(key)?.markAsTouched();
+    });
+  }
+
+  getNewPasswordErrorMessage(): string {
+    if (this.newPassword?.hasError('required') && this.newPassword?.touched) {
+      return 'New password is required';
+    }
+    if (this.newPassword?.hasError('minlength') && this.newPassword?.touched) {
+      return 'Password must be at least 12 characters long';
+    }
+    return '';
+  }
+
+  getConfirmPasswordErrorMessage(): string {
+    if (this.confirmPassword?.hasError('required') && this.confirmPassword?.touched) {
+      return 'Please confirm your password';
+    }
+    if (this.confirmPassword?.hasError('mismatch') && this.confirmPassword?.touched) {
+      return 'Passwords do not match';
+    }
+    return '';
   }
 }

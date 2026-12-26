@@ -1,0 +1,232 @@
+<form [formGroup]="jobForm" class="form-body">
+                <div class="form-row">
+          <div class="form-group">
+            <label>Job ID <span class="required">*</span></label>
+            <vms-input 
+              type="text" 
+              placeholder="Enter job ID" 
+              formControlName="jobId"
+              [readonly]="isEditMode"
+              width="100%">
+            </vms-input>
+            @if ((jobForm.get('jobId')?.touched || isFormSubmitted) && jobForm.get('jobId')?.errors?.['required']) {
+              <small class="error">Job ID is required</small>
+            }
+            @if ((jobForm.get('jobId')?.touched || isFormSubmitted) && jobForm.get('jobId')?.errors?.['minlength']) {
+              <small class="error">Job ID must be at least 3 characters</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Job Name <span class="required" >*</span></label>
+            <vms-input type="text" placeholder="Enter job name" formControlName="name" width="100%">
+            </vms-input>
+            @if ((jobForm.get('name')?.touched || isFormSubmitted) && jobForm.get('name')?.errors?.['required']) {
+              <small class="error">Job name is required</small>
+            }
+          </div>
+        </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <vms-text-area
+          placeholder="Enter job description"
+          [rows]="4"
+          formControlName="description"
+          width="100%"
+        >
+        </vms-text-area>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Trigger Type <span class="required">*</span></label>
+          <vms-select
+            [options]="triggerTypes"
+            placeholder="Select trigger type"
+            [(ngModel)]="selectedTriggerTypeOption"
+            [ngModelOptions]="{ standalone: true }"
+            (selectionChange)="onTriggerTypeSelected($event)"
+            width="100%"
+          >
+          </vms-select>
+        </div>
+
+        <div class="form-group">
+          <label>Handler <span class="required">*</span></label>
+          <vms-select
+            [options]="handlerOptions"
+            placeholder="Select handler"
+            [(ngModel)]="selectedHandlerOption"
+            [ngModelOptions]="{ standalone: true }"
+            (selectionChange)="onHandlerSelected($event)"
+            width="100%"
+          >
+          </vms-select>
+          @if ((jobForm.get('handler')?.touched || isFormSubmitted) && jobForm.get('handler')?.errors?.['required']) {
+            <small class="error">Handler is required</small>
+          }
+        </div>
+      </div>
+
+      <!-- Merchant Selector - Always visible for job context -->
+      <div class="form-group">
+        <label>Merchant</label>
+        <vms-select
+          [options]="merchantOptions"
+          [showSearch]="true"
+          placeholder="Select merchant"
+          [(ngModel)]="selectedMerchantOption"
+          [ngModelOptions]="{ standalone: true }"
+          (selectionChange)="onMerchantSelected($event)"
+          width="100%"
+        >
+        </vms-select>
+        @if ((jobForm.get('merchantId')?.touched || isFormSubmitted) && jobForm.get('merchantId')?.errors?.['required']) {
+          <small class="error">Merchant is required for PGP_DECRYPTION handler</small>
+        }
+      </div>
+
+      <!-- Custom Date Range Toggle - Only for ENBD_REPORT handler -->
+      @if (selectedHandler === 'ENBD_REPORT') {
+        <div class="form-group checkbox">
+          <label>
+            <input type="checkbox" formControlName="useCustomDateRange" />
+            <span>Use Specific Date Range</span>
+          </label>
+        </div>
+
+        @if (jobForm.get('useCustomDateRange')?.value) {
+          <div class="form-row">
+            <div class="form-group">
+              <label>Start Date <span class="required">*</span></label>
+              <vms-date-picker
+                placeholder="Select start date"
+                formControlName="customStartDate"
+              >
+              </vms-date-picker>
+              @if ((jobForm.get('customStartDate')?.touched || isFormSubmitted) && jobForm.get('customStartDate')?.errors?.['required']) {
+                <small class="error">Start date is required</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label>End Date <span class="required">*</span></label>
+              <vms-date-picker
+                placeholder="Select end date"
+                formControlName="customEndDate"
+                [minDate]="minEndDate"
+              >
+              </vms-date-picker>
+              @if ((jobForm.get('customEndDate')?.touched || isFormSubmitted) && jobForm.get('customEndDate')?.errors?.['required']) {
+                <small class="error">End date is required</small>
+              }
+            </div>
+          </div>
+        }
+      }
+
+      <!-- Cron Config Fields -->
+      @if (selectedTriggerType === 'cron') {
+        <div class="form-row" [formGroup]="triggerConfigGroup">
+          <div class="form-group">
+            <label>Cron Expression <span class="required">*</span></label>
+            <vms-input
+              type="text"
+              placeholder="e.g., */5 * * * *"
+              formControlName="cronExpression"
+              width="100%"
+            >
+            </vms-input>
+            @if ((jobForm.get('triggerConfig.cronExpression')?.touched || isFormSubmitted) && jobForm.get('triggerConfig.cronExpression')?.errors?.['required']) {
+              <small class="error">Cron expression is required</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Timezone <span class="required">*</span></label>
+            <vms-input
+              type="text"
+              placeholder="e.g., UTC, Asia/Dubai"
+              formControlName="timezone"
+              width="100%"
+            >
+            </vms-input>
+            @if ((jobForm.get('triggerConfig.timezone')?.touched || isFormSubmitted) && jobForm.get('triggerConfig.timezone')?.errors?.['required']) {
+              <small class="error">Timezone is required</small>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- Interval Config Fields -->
+      @if (selectedTriggerType === 'interval') {
+        <div class="form-row" [formGroup]="triggerConfigGroup">
+          <div class="form-group">
+            <label>Interval (ms) <span class="required">*</span></label>
+            <vms-input
+              type="number"
+              placeholder="e.g., 1800000"
+              formControlName="intervalMs"
+              width="100%"
+            >
+            </vms-input>
+            @if ((jobForm.get('triggerConfig.intervalMs')?.touched || isFormSubmitted) && jobForm.get('triggerConfig.intervalMs')?.errors?.['required']) {
+              <small class="error">Interval is required</small>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- OneTime Config Fields -->
+      <!-- <div
+        *ngIf="selectedTriggerType === 'oneTime'"
+        [formGroup]="triggerConfigGroup"
+        class="trigger-config-section"
+      >
+        <div class="form-group">
+          <label>Execute At (YYYY-MM-DDTHH:mm:ss) <span class="required">*</span></label>
+          <vms-input
+            type="text"
+            placeholder="e.g., 2024-12-31T23:59:59"
+            formControlName="executeAt"
+          >
+          </vms-input>
+          <small *ngIf="(jobForm.get('triggerConfig.executeAt')?.touched || isFormSubmitted) && jobForm.get('triggerConfig.executeAt')?.errors?.['required']" class="error"
+            >Execution time is required</small
+          >
+        </div>
+      </div> -->
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Retries</label>
+          <vms-input
+            type="number"
+            placeholder="Enter number of retries"
+            formControlName="retries"
+            width="100%"
+          >
+          </vms-input>
+        </div>
+
+        <div class="form-group">
+          <label>Timeout (ms)</label>
+          <vms-input
+            type="number"
+            placeholder="Enter timeout in milliseconds"
+            formControlName="timeoutMs"
+            width="100%"
+          >
+          </vms-input>
+        </div>
+      </div>
+
+      <div class="form-group checkbox">
+        <label>
+          <input type="checkbox" formControlName="isEnabled" />
+          <span>Enable Job</span>
+        </label>
+      </div>
+
+</form>

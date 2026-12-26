@@ -1,0 +1,81 @@
+<head>
+    <title>Payment</title>
+    <!-- <meta charset="utf-8"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+</head>
+<div style="text-align: center;">
+    <img src=<%=resp.form.src%> alt="QR Code Image">
+
+    <br>
+    <p style="color: red;">Please do not make multiple payments</p>
+    <p style="color: red;">कृपया एक से अधिक भुगतान न करें</p>
+    <h4>Payment confirmation might take 30 to 60 seconds, your patience is appreciated</h6>
+        <h6>भुगतान की पुष्टि में 30 से 60 सेकंड लग सकते हैं, आपके धैर्य की सराहना की जाती है</h6>
+</div>
+<div class="optionimgrow">
+    <%if(device_type==false) {%>
+    <div style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+        <a target="_blank" id="search_link" class="upiimageview" href="<%-resp.form.data%>">
+            <img src="/img/upi.png" style="width: 80px;height: 70px"><b>Pay by UPI
+                app</b>
+        </a>
+    </div>
+
+    <script>
+        document.open("<%-resp.form.data%>");
+        // document.getElementById('search_link').click();
+    </script>
+    <%}%>
+    </div>
+<script type="text/javascript">
+    window.onload = function () {
+        let fiveMinutes = 60 * 5,
+            display = document.querySelector('#time');
+        startTimer(fiveMinutes, display);
+    };
+
+
+    $(document).ready(function () {
+        let timesRun = 0;
+        let start = Date.now();
+        timeout = false
+        let interval = setInterval(function () {
+            if (Date.now() - start > 300000) {
+                timeout = true
+                return;
+            }
+            fetchdata()
+        }, 10000);
+
+
+    });
+
+    function fetchdata() {
+        $.ajax({
+            url: '/core/payment/upi_response/<%=order._id%>?timeout=' + timeout,
+    type: 'GET',
+    success: function (data) {
+    console.log("-----data :", data)
+    if (data.url) {
+    // document.getElementById("time").style.display = "none"
+    // document.getElementById("process").style.display = "block"
+    window.location.href = data.url;
+    return;
+    }
+    }
+    });
+    }
+
+    function startTimer(duration, display) {
+    let timer = duration,
+    minutes, seconds;
+    setInterval(function () {
+    minutes = parseInt(timer / 60, 10);
+    seconds = parseInt(timer % 60, 10);
+
+    minutes = minutes < 10 ? "0" + minutes : minutes; seconds=seconds < 10 ? "0" + seconds : seconds;
+        display.textContent=minutes + ":" + seconds + " minutes" ; if (--timer < 0) { timer=duration; } }, 1000); }
+        </script>

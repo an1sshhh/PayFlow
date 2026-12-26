@@ -1,0 +1,47 @@
+@if (showTabs) {
+  <vms-tabs [tabs]="tabsList" [(activeIndex)]="activeTabIndex">
+    @if (activeTabIndex === 0) {
+      <app-basic-information
+        [reseller]="reseller"
+        [statusOptions]="statusOptions"
+        (statusChange)="onStatusChange($event)">
+      </app-basic-information>
+    }
+    @if (activeTabIndex === 1) {
+      <app-merchant-mapping
+        [addedMerchants]="addedMerchants"
+        [merchantOptions]="merchantOptions"
+        [selectedMerchantIds]="selectedMerchantIds"
+        (merchantSelect)="onMerchantSelect($event)"
+        (addMerchant)="addMerchant()"
+        (removeMerchant)="removeMerchant($event)"
+      ></app-merchant-mapping>
+    }
+    @if (activeTabIndex === 2) {
+      <app-tdr-setting></app-tdr-setting>
+    }
+    <!-- Save Button Section -->
+    <div class="save-section">
+      <div class="button-group">
+        <vms-button size="medium" label="Cancel" type="secondary" (onClick)="onCancel()"
+        (keydown.enter)="onCancel()"></vms-button>
+        @if (editAccess) {
+          <vms-button size="medium" label="Save" type="primary" (onClick)="create()"
+          (keydown.enter)="create()"></vms-button>
+        }
+      </div>
+    </div>
+  </vms-tabs>
+}
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

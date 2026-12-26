@@ -1,0 +1,13 @@
+
+<div
+  class="vms-flex"
+  [ngStyle]="{
+    display: 'flex',
+    'flex-direction': direction(),
+    'align-items': align() === 'start' ? 'flex-start' : align() === 'end' ? 'flex-end' : align(),
+    'justify-content': justify() === 'start' ? 'flex-start' : justify() === 'end' ? 'flex-end' : justify() === 'between' ? 'space-between' : justify() === 'around' ? 'space-around' : justify(),
+    gap: gap()
+  }"
+>
+  <ng-content></ng-content>
+</div>

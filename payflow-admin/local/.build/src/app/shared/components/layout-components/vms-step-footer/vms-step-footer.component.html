@@ -1,0 +1,29 @@
+<div class="lms_sticky_footer">
+  <div class="lms_sticky_footer_flex">
+    @if (showSaveExit()) {
+      <button
+        class="btn_save_exit"
+        (click)="handleSaveExit()">
+        <img src="/assets/vms_images/savenexit.svg" alt="">
+        {{ saveExitLabel() }}
+      </button>
+    }
+    <div class="lms_footer_gap">
+      @if (showBackButton()) {
+        <button
+          class="btn_back"
+          (click)="handleBack()">
+          {{ backLabel() }}
+        </button>
+      }
+      @if (showSaveNext()) {
+        <button
+          class="btn_save_next"
+          (click)="handleSaveNext()"
+          [disabled]="saveNextDisabled()">
+          {{ saveNextLabel() }}
+        </button>
+      }
+    </div>
+  </div>
+</div>

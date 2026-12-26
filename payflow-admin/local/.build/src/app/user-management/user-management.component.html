@@ -1,0 +1,81 @@
+<div class="user-management-container">
+  <vms-card [title]="title">
+    <div style="display: flex; justify-content: space-between; align-items: center;">
+      <div class="d-flex justify-content-between mb-3 ">
+        <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+      </div>
+      <div style="display: flex; gap: 20px; align-items: center;">
+        <vms-search-bar #nameSearch placeholder="Search by name..." [(value)]="filters.name" (search)="onNameSearch($event)">
+        </vms-search-bar>
+        <vms-search-bar #emailSearch placeholder="Search by email..." [(value)]="filters.email" (search)="onEmailSearch($event)">
+        </vms-search-bar>
+        <div class="button-group">
+          <vms-button
+            size="medium"
+            label="Reset"
+            type="secondary"
+            (onClick)="resetFilters()"
+            (keydown.enter)="resetFilters()"
+            aria-label="Reset filters">
+          </vms-button>
+          @if (!showingDeleted) {
+            <vms-button label="Add New" [size]="'medium'" (click)="addUser($event)"
+              (keydown.enter)="addUser($event)" [disabled]="!canCreate"></vms-button>
+          }
+          @if (canDelete && selectedCount > 0) {
+            <vms-button
+              [label]="(showingDeleted ? 'Restore' : 'Delete') + ' Selected (' + selectedCount + ')'"
+              [size]="'medium'"
+              (click)="bulkAction()"
+              (keydown.enter)="bulkAction()"></vms-button>
+          }
+        </div>
+      </div>
+    </div>
+    <div style="margin-top: 10px;">
+      <vms-table [columns]="userColumns" [data]="userData" [loading]="isLoading" [options]="options"
+        [showCheckboxes]="canDelete"
+        (rowSelected)="onRowSelected($event)"
+        (allRowsSelected)="onAllRowsSelected($event)"
+        (actionClicked)="onActionClicked($event)"  emptyMessage="No data available"  >
+      </vms-table>
+    </div>
+  </vms-card>
+  <vms-pagination
+    [pageSize]="pageSize"
+    [total_records]="totalRecords"
+    (onPageClick)="onPageChange($event)">
+  </vms-pagination>
+</div>
+
+<div class="add-user-container">
+  <vms-modal [title]="isEditMode ? 'Edit User' : 'Add User'" [(visible)]="isAddUserModalVisible" [size]="'large'" (close)="closeAddUserModal()">
+    <app-add-user
+      #addUserComponent
+      [editMode]="isEditMode"
+      [userData]="editUserData"
+      [userId]="editUserData?.id"
+      (userAdded)="onUserAdded($event)"
+      (cancel)="closeAddUserModal()">
+    </app-add-user>
+  </vms-modal>
+</div>
+<!-- Delete / Restore Confirmation Dialog -->
+<vms-confirmation-dialog
+  [(visible)]="showDeleteDialog"
+  [config]="deleteDialogConfig"
+  [loading]="deleting"
+  (confirm)="onDeleteConfirmed()"
+  (cancel)="onDeleteCancelled()">
+</vms-confirmation-dialog>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0" />
+		<title>Hosted Payment Page</title>
+		<style>
+			body {
+				font-family: Arial, sans-serif;
+				background-color: #f7f7f7;
+				padding: 40px;
+				text-align: center;
+				margin: 0;
+			}
+			#iframe_holder {
+				margin-top: 20px;
+				width: 100%;
+				max-width: 700px;
+				margin-left: auto;
+				margin-right: auto;
+				background: white;
+				border-radius: 16px;
+				box-shadow: 0 2px 20px rgba(0, 0, 0, 0.1);
+				padding: 20px;
+				overflow: hidden; /* remove scrollbar */
+			}
+			#add_payment {
+				width: 100%;
+				height: 800px; /* increased height */
+				border: none;
+				border-radius: 10px;
+				overflow: hidden;
+			}
+		</style>
+		<script src="https://code.jquery.com/jquery-2.2.4.min.js"></script>
+	</head>
+	<body>
+		<div id="iframe_holder">
+			<iframe id="add_payment" name="add_payment" scrolling="no" hidden></iframe>
+		</div>
+
+		<form id="send_token" action="" method="post" target="add_payment">
+			<!-- Replace this token value with actual response from your server -->
+			<input type="hidden" name="token" value="<%=resp.form.token %>" />
+		</form>
+
+		<script type="text/javascript">
+			$(function () {
+				// Set action dynamically if needed, or hard-code if known
+				$('#send_token')
+					.attr({
+						action: '<%=resp.action_url%>',
+						target: 'add_payment',
+					})
+					.submit();
+
+				$('#add_payment').removeAttr('hidden');
+			});
+
+			(function () {
+				if (!window.AuthorizeNetIFrame) window.AuthorizeNetIFrame = {};
+				AuthorizeNetIFrame.onReceiveCommunication = function (querystr) {
+					let params = parseQueryString(querystr);
+					switch (params['action']) {
+						case 'successfulSave':
+							alert('Payment completed!');
+							break;
+						case 'cancel':
+							alert('Payment cancelled.');
+							break;
+						case 'resizeWindow':
+							let w = parseInt(params['width']);
+							let h = parseInt(params['height']);
+							let ifrm = document.getElementById('add_payment');
+							ifrm.style.width = w + 'px';
+							ifrm.style.height = h + 'px';
+							break;
+						case 'transactResponse':
+							// document.getElementById("add_payment").style.display = "none";transactResponse
+							break;
+					}
+				};
+
+				function parseQueryString(str) {
+					let vars = [];
+					let arr = str.split('&');
+					for (let i = 0; i < arr.length; i++) {
+						let pair = arr[i].split('=');
+						vars.push(pair[0]);
+						vars[pair[0]] = unescape(pair[1]);
+					}
+					return vars;
+				}
+			})();
+		</script>
+	</body>
+</html>

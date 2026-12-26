@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Frontend Type Check",
+  "description": "After a frontend file is edited, runs the Angular compiler to catch TypeScript errors early and ensure the build is not broken.",
+  "version": "1",
+  "when": {
+    "type": "fileEdited",
+    "patterns": [
+      "src/**/*.ts"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A frontend TypeScript file was edited. Check for diagnostic/compile errors in the modified file using get_diagnostics. If there are TypeScript errors, fix them immediately. Common issues: missing imports, wrong types, missing required properties on VMS components."
+  }
+}

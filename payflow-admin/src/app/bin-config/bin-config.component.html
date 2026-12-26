@@ -1,195 +1,347 @@
-<div class="page-container">
-  <pf-page-header title="BIN configuration" subtitle="BIN ranges each merchant blocks or allows">
-    @if (canEdit()) {
-      <pf-button page-actions label="Add BIN rule" icon="plus" (clicked)="openCreate()"></pf-button>
-    }
-  </pf-page-header>
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">BIN Configuration</h1>
+  </div>
 
-  @if (apiPending()) {
-    <pf-api-pending-banner />
-  }
+  <div class="vms_filter_search_container">
+    <div class="header-actions">
+      <vms-select
+        #merchantSelect
+        [options]="merchantOptions"
+        placeholder="Select Merchant"
+        [showSearch]="true"
+        [selected]="selectedFilterMerchant"
+        (selectionChange)="onFilterMerchantChange($event)">
+      </vms-select>
 
-  <form class="filters-section" [formGroup]="filters" (ngSubmit)="applyFilters()">
-    <pf-select
-      formControlName="merchantId"
-      label="Merchant"
-      [placeholder]="merchantsLoading() ? 'Loading merchants' : 'All merchants'"
-      [options]="merchantOptions()"
-      (valueChange)="applyFilters()"
-    ></pf-select>
-    <pf-select
-      formControlName="status"
-      label="Status"
-      placeholder="All statuses"
-      [options]="statusFilterOptions"
-      (valueChange)="applyFilters()"
-    ></pf-select>
-    <pf-select
-      formControlName="cardType"
-      label="Card type"
-      placeholder="All card types"
-      [options]="cardTypeOptions"
-      (valueChange)="applyFilters()"
-    ></pf-select>
-    <pf-search-bar
-      formControlName="search"
-      label="BIN"
-      placeholder="Search by BIN number"
-      (search)="onSearch($event)"
-    ></pf-search-bar>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+      <vms-select
+        #statusSelect
+        [options]="filterStatusOptions"
+        placeholder="Filter by Status"
+        [selected]="selectedFilterStatus"
+        (selectionChange)="onFilterStatusChange($event)">
+      </vms-select>
+
+      <vms-select
+        #cardTypeSelect
+        [options]="filterCardTypeOptions"
+        placeholder="Filter by Card Type"
+        [selected]="selectedFilterCardType"
+        (selectionChange)="onFilterCardTypeChange($event)">
+      </vms-select>
+
+      <vms-button size="medium" label="Reset" type="secondary"
+        (onClick)="resetFilters()" (keydown.enter)="resetFilters()">
+      </vms-button>
+
+      @if (editAccess) {
+        <vms-button size="medium" label="Add BIN Rule" type="primary"
+          (onClick)="openCreateModal()" (keydown.enter)="openCreateModal()">
+        </vms-button>
+      }
     </div>
-  </form>
-
-  <div class="bin-table">
-    @if (deleting()) {
-      <pf-spinner [overlay]="true" label="Deleting BIN rule"></pf-spinner>
-    }
-    <pf-table
-      caption="BIN configuration rules"
-      [columns]="columns()"
-      [data]="rows()"
-      [actions]="canEdit() ? actions : []"
-      [loading]="loading()"
-      [pagination]="pagination()"
-      [pageSizeOptions]="[10, 20, 50, 100]"
-      [emptyMessage]="hasFilters() ? 'No BIN rules for these filters' : 'No BIN rules yet'"
-      [emptyDescription]="hasFilters() ? 'Try another merchant, status, card type or BIN.' : 'BIN ranges merchants block or allow are listed here.'"
-      emptyIcon="shield"
-      (actionClicked)="onAction($event)"
-      (pageChange)="onPage($event)"
-    ></pf-table>
   </div>
-</div>
 
-<!-- Add BIN rule: manual form or CSV bulk upload -->
-<pf-modal [(open)]="createOpen" title="Add BIN rule" size="large" [busy]="saving() || bulkBusy()" (closed)="onFormClosed()">
-  <pf-tabs
-    ariaLabel="Add BIN rule"
-    [tabs]="createTabs"
-    [activeTab]="createTab()"
-    (activeTabChange)="onCreateTab($event)"
-  ></pf-tabs>
-
-  @switch (createTab()) {
-    @case ('manual') {
-      <form id="bin-create-form" class="bin-form" [formGroup]="form" (ngSubmit)="submitCreate()">
-        @if (formPending()) {
-          <pf-api-pending-banner />
-        }
-        @if (formError()) {
-          <pf-notification-banner tone="warning" [message]="formError()"></pf-notification-banner>
-        }
-        <div class="form-grid">
-          <pf-select
-            class="form-grid-full"
-            formControlName="merchantId"
-            label="Merchant"
-            placeholder="Select merchant"
-            [options]="merchantOptions()"
-            [errorMessages]="{ required: 'Please select a merchant' }"
-          ></pf-select>
-          <pf-input
-            formControlName="from"
-            label="From card"
-            placeholder="6 to 12 digits"
-            inputmode="numeric"
-            [required]="true"
-            [maxLength]="binMaxLength"
-            [monospace]="true"
-            (valueChange)="keepDigits('from', $event)"
-          ></pf-input>
-          <pf-input
-            formControlName="to"
-            label="To card"
-            placeholder="6 to 12 digits"
-            inputmode="numeric"
-            [required]="true"
-            [maxLength]="binMaxLength"
-            [monospace]="true"
-            (valueChange)="keepDigits('to', $event)"
-          ></pf-input>
-          <pf-select formControlName="cardType" label="Card type" placeholder="Select card type" [options]="formCardTypeOptions()"></pf-select>
-          <pf-select formControlName="scheme" label="Scheme" placeholder="Select scheme" [options]="formSchemeOptions()"></pf-select>
-          <pf-select formControlName="type" label="Type" placeholder="Select type" [options]="formTypeOptions()"></pf-select>
-          <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
-          <pf-input class="form-grid-full" formControlName="description" label="Description" placeholder="Enter description"></pf-input>
-
-        </div>
-      </form>
-    }
-    @case ('bulk') {
-      <app-bulk-bin-upload
-        [merchantOptions]="merchantOptions()"
-        (busyChange)="bulkBusy.set($event)"
-        (completed)="onBulkComplete($event)"
-      ></app-bulk-bin-upload>
-    }
-  }
-
-  <div pfModalFooter>
-    @if (createTab() === 'manual') {
-      <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="createOpen.set(false)"></pf-button>
-      <pf-button
-        label="Save"
-        type="submit"
-        form="bin-create-form"
-        [loading]="saving()"
-        [disabled]="saving() || !form.controls.merchantId.value"
-      ></pf-button>
-    } @else {
-      <pf-button label="Close" variant="ghost" [disabled]="bulkBusy()" (clicked)="createOpen.set(false)"></pf-button>
-    }
+  <!-- Search -->
+  <div class="search-section">
+    <vms-input
+      placeholder="Search by BIN number"
+      [(value)]="searchTerm"
+      (valueChange)="onSearchChange($event)">
+    </vms-input>
   </div>
-</pf-modal>
 
-<!-- Edit BIN rule -->
-<pf-modal [(open)]="editOpen" title="Edit BIN rule" size="large" [busy]="saving()" (closed)="onFormClosed()">
-  <form id="bin-edit-form" class="bin-form" [formGroup]="form" (ngSubmit)="submitEdit()">
-    @if (formPending()) {
-      <pf-api-pending-banner />
-    }
-    @if (formError()) {
-      <pf-notification-banner tone="warning" [message]="formError()"></pf-notification-banner>
-    }
-    @if (editing(); as row) {
-      <div class="bin-form__merchant">
-        <span class="bin-form__merchant-label">Merchant</span>
-        <span class="text-strong">{{ row.merchantName }}</span>
+  <!-- Table Section -->
+  <div class="table-section">
+    <!-- Delete loading overlay -->
+    @if (isDeleting) {
+      <div class="delete-loading-overlay">
+        <vms-spinner></vms-spinner>
       </div>
     }
-    <div class="form-grid">
-      <pf-input
-        formControlName="from"
-        label="From card"
-        placeholder="6 to 12 digits"
-        inputmode="numeric"
-        [required]="true"
-        [maxLength]="binMaxLength"
-        [monospace]="true"
-        (valueChange)="keepDigits('from', $event)"
-      ></pf-input>
-      <pf-input
-        formControlName="to"
-        label="To card"
-        placeholder="6 to 12 digits"
-        inputmode="numeric"
-        [required]="true"
-        [maxLength]="binMaxLength"
-        [monospace]="true"
-        (valueChange)="keepDigits('to', $event)"
-      ></pf-input>
-      <pf-select formControlName="cardType" label="Card type" placeholder="Select card type" [options]="formCardTypeOptions()"></pf-select>
-      <pf-select formControlName="scheme" label="Scheme" placeholder="Select scheme" [options]="formSchemeOptions()"></pf-select>
-      <pf-select formControlName="type" label="Type" placeholder="Select type" [options]="formTypeOptions()"></pf-select>
-      <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
-      <pf-input class="form-grid-full" formControlName="description" label="Description" placeholder="Enter description"></pf-input>
 
+    <div class="table-wrapper">
+      @if (!isLoading) {
+        <vms-table
+          [columns]="columns"
+          [data]="paginatedDataList"
+          [options]="editAccess ? tableOptions : []"
+          [loading]="isLoading"
+          emptyMessage="No BIN config rules found. Please select a merchant."
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      @if (isLoading) {
+        <div class="loading-state">
+          <vms-spinner></vms-spinner>
+          <p>Loading BIN configuration rules...</p>
+        </div>
+      }
     </div>
-  </form>
-  <div pfModalFooter>
-    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="editOpen.set(false)"></pf-button>
-    <pf-button label="Save" type="submit" form="bin-edit-form" [loading]="saving()" [disabled]="saving()"></pf-button>
   </div>
-</pf-modal>
+
+  <!-- Pagination -->
+  @if (!isLoading && totalRecords > 0) {
+    <div class="results-info">
+      <vms-pagination
+        [total_records]="totalRecords"
+        [pageSize]="pageSize"
+        [currentPage]="currentPage"
+        (onPageClick)="onPageChange($event)">
+      </vms-pagination>
+    </div>
+  }
+</div>
+
+<!-- ═══ ADD BIN RULE MODAL (same form as velocity add-rule) ═══ -->
+<div class="app-bin-config-modal">
+  @if (isCreateModalOpen) {
+    <vms-modal
+      [isOpen]="isCreateModalOpen"
+      [title]="'Add BIN Rule'"
+      [size]="'large'"
+      (close)="closeCreateModal()">
+
+      <div class="tabs-container">
+        <!-- Tab Navigation -->
+        <div class="tabs-nav">
+          <button
+            class="tab-button"
+            [class.active]="activeCreateTab === 'manual'"
+            (click)="activeCreateTab = 'manual'">
+            Manual
+          </button>
+          <button
+            class="tab-button"
+            [class.active]="activeCreateTab === 'bulk'"
+            (click)="activeCreateTab = 'bulk'">
+            Bulk Upload
+          </button>
+        </div>
+
+        <!-- Manual Tab Content -->
+        @if (activeCreateTab === 'manual') {
+          <div class="tab-content">
+            <div class="modal-form">
+              @if (modalError) {
+                <div class="modal-error">{{ modalError }}</div>
+              }
+
+              <div class="form-row full-width">
+                <vms-select
+                  label="Merchant *"
+                  [options]="merchantOptions"
+                  [showSearch]="true"
+                  [selected]="formMerchantId ? { id: formMerchantId, itemName: '' } : null"
+                  (selectionChange)="onFormMerchantChange($event)"
+                  placeholder="Select Merchant">
+                </vms-select>
+              </div>
+
+              <div class="form-row">
+                <vms-input
+                  label="From Card *"
+                  [(ngModel)]="binFrom"
+                  [digitOnly]="true"
+                  [maxLength]="12"
+                  [errorMessage]="binFromError"
+                  (valueChange)="onBinFromChange($event)"
+                  (inputBlur)="onBinFromBlur()"
+                  placeholder="Enter From Card">
+                </vms-input>
+                <vms-input
+                  label="To Card *"
+                  [(ngModel)]="binTo"
+                  [digitOnly]="true"
+                  [maxLength]="12"
+                  [errorMessage]="binToError"
+                  (valueChange)="onBinToChange($event)"
+                  (inputBlur)="onBinToBlur()"
+                  placeholder="Enter To Card">
+                </vms-input>
+              </div>
+
+              <div class="form-row">
+                <vms-select
+                  label="Card Type"
+                  [options]="binCardTypeOptions"
+                  [selected]="binCardType"
+                  (selectionChange)="binCardType = $event"
+                  placeholder="Select Card Type">
+                </vms-select>
+                <vms-select
+                  label="Scheme"
+                  [options]="binSchemaOptions"
+                  [selected]="binSchema"
+                  (selectionChange)="binSchema = $event"
+                  placeholder="Select Scheme">
+                </vms-select>
+              </div>
+
+              <div class="form-row">
+                <vms-select
+                  label="Type"
+                  [options]="binTypeOptions"
+                  [selected]="binType"
+                  (selectionChange)="binType = $event"
+                  placeholder="Select Type">
+                </vms-select>
+                <vms-select
+                  label="Status"
+                  [options]="statusOptions"
+                  [selected]="binStatus"
+                  (selectionChange)="binStatus = $event"
+                  placeholder="Select Status">
+                </vms-select>
+              </div>
+
+              <div class="form-row full-width">
+                <vms-input
+                  label="Description"
+                  [(ngModel)]="binDescription"
+                  placeholder="Enter description">
+                </vms-input>
+              </div>
+
+              <div class="modal-actions">
+                <vms-button size="medium" label="Cancel" type="secondary"
+                  [disabled]="isSaving"
+                  (onClick)="closeCreateModal()" (keydown.enter)="closeCreateModal()">
+                </vms-button>
+                <vms-button size="medium" label="Save" type="primary"
+                  [disabled]="isSubmitDisabled || isSaving || !formMerchantId"
+                  [loading]="isSaving"
+                  (onClick)="onCreateSubmit()" (keydown.enter)="onCreateSubmit()">
+                </vms-button>
+              </div>
+            </div>
+          </div>
+        }
+
+        <!-- Bulk Upload Tab Content -->
+        @if (activeCreateTab === 'bulk') {
+          <div class="tab-content">
+            <app-bulk-bin-upload-component
+              [merchantOptions]="merchantOptions"
+              (onComplete)="onBulkUploadComplete($event)">
+            </app-bulk-bin-upload-component>
+
+            <div class="modal-actions" style="margin-top: 24px;">
+              <vms-button size="medium" label="Close" type="secondary"
+                [disabled]="false"
+                (onClick)="closeCreateModal()" (keydown.enter)="closeCreateModal()">
+              </vms-button>
+            </div>
+          </div>
+        }
+      </div>
+    </vms-modal>
+  }
+</div>
+
+<!-- ═══ EDIT BIN RULE MODAL (same form as velocity edit-bin-rule) ═══ -->
+<div class="app-bin-config-modal">
+  @if (isEditModalOpen) {
+    <vms-modal
+      [isOpen]="isEditModalOpen"
+      [title]="'Edit BIN Rule'"
+      [size]="'large'"
+      (close)="closeEditModal()">
+
+      <div class="modal-form">
+        @if (modalError) {
+          <div class="modal-error">{{ modalError }}</div>
+        }
+
+        <div class="form-row">
+          <vms-input
+            label="From Card *"
+            [(ngModel)]="binFrom"
+            [digitOnly]="true"
+            [maxLength]="12"
+            [errorMessage]="binFromError"
+            (valueChange)="onBinFromChange($event)"
+            (inputBlur)="onBinFromBlur()"
+            placeholder="Enter From Card">
+          </vms-input>
+          <vms-input
+            label="To Card *"
+            [(ngModel)]="binTo"
+            [digitOnly]="true"
+            [maxLength]="12"
+            [errorMessage]="binToError"
+            (valueChange)="onBinToChange($event)"
+            (inputBlur)="onBinToBlur()"
+            placeholder="Enter To Card">
+          </vms-input>
+        </div>
+
+        <div class="form-row">
+          <vms-select
+            label="Card Type"
+            [options]="binCardTypeOptions"
+            [selected]="binCardType"
+            (selectionChange)="binCardType = $event"
+            placeholder="Select Card Type">
+          </vms-select>
+          <vms-select
+            label="Scheme"
+            [options]="binSchemaOptions"
+            [selected]="binSchema"
+            (selectionChange)="binSchema = $event"
+            placeholder="Select Scheme">
+          </vms-select>
+        </div>
+
+        <div class="form-row">
+          <vms-select
+            label="Type"
+            [options]="binTypeOptions"
+            [selected]="binType"
+            (selectionChange)="binType = $event"
+            placeholder="Select Type">
+          </vms-select>
+          <vms-select
+            label="Status"
+            [options]="statusOptions"
+            [selected]="binStatus"
+            (selectionChange)="binStatus = $event"
+            placeholder="Select Status">
+          </vms-select>
+        </div>
+
+        <div class="form-row full-width">
+          <vms-input
+            label="Description"
+            [(ngModel)]="binDescription"
+            placeholder="Enter description">
+          </vms-input>
+        </div>
+
+        <div class="modal-actions">
+          <vms-button size="medium" label="Cancel" type="secondary"
+            [disabled]="isSaving"
+            (onClick)="closeEditModal()" (keydown.enter)="closeEditModal()">
+          </vms-button>
+          <vms-button size="medium" label="Save" type="primary"
+            [disabled]="isSubmitDisabled || isSaving"
+            [loading]="isSaving"
+            (onClick)="onEditSubmit()" (keydown.enter)="onEditSubmit()">
+          </vms-button>
+        </div>
+      </div>
+    </vms-modal>
+  }
+</div>
+
+<!-- Toast -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    (dismissed)="showToast = false">
+  </vms-toast>
+}
+

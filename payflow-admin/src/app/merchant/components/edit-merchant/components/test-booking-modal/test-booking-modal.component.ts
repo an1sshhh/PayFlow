@@ -1,148 +1,235 @@
-import { Component, effect, inject, input, model, signal, untracked } from '@angular/core';
-import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
-import { finalize } from 'rxjs/operators';
-
 import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfModalComponent,
-  PfSpinnerComponent,
-  PfTextAreaComponent,
-} from '../../../../../shared/components';
-import { Merchant } from '../../../../../shared/models';
-import { ToasterService, UserService } from '../../../../../shared/services';
-import { MerchantConfigService } from '../../../../merchant-config.service';
-import { asRecord, parseJsonObject, plannedError, readString } from '../../../../merchant.utils';
+  Component,
+  OnInit,
+  inject,
+  ChangeDetectorRef,
+  input,
+  output
+} from '@angular/core';
 
-/** Fields a test payment intent must carry (as checked by the reference panel). */
-export const TEST_BOOKING_REQUIRED_FIELDS: readonly string[] = [
-  'curr_code',
-  'amount',
-  'merchant_order_token',
-  'customer_email',
-  'customer_mobile',
-  'customer_first_name',
-  'customer_last_name',
-  'success_url',
-  'fail_url',
-  'pg_cancel_url',
-  'api_key',
-];
+import { FormsModule } from '@angular/forms';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { catchError, first, takeUntil } from 'rxjs/operators';
+import { of, Subject } from 'rxjs';
 
-/** Error of the request body text, or null when it can be sent. */
-export function testBookingError(text: string): string | null {
-  const body = text.trim() ? parseJsonObject(text) : null;
-  if (!body) {
-    return 'Invalid JSON format. Please check your syntax.';
-  }
-  const missing = TEST_BOOKING_REQUIRED_FIELDS.filter((field) => {
-    const value = body[field];
-    return value === undefined || value === null || value === '' || value === 0;
-  });
-  return missing.length ? `Missing required fields: ${missing.join(', ')}` : null;
+// VMS Components
+import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
+import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
+
+// Services
+import { environment } from '../../../../../../environments/environment';
+
+interface Merchant {
+  _id: string;
+  mid: string;
+  password: string;
+  basecurrency: string;
 }
 
-/**
- * ACQUIRERS > Test Booking: edits the default payment intent of the merchant and opens the
- * payment link it returns (planned: `merchant/test/booking/default-payload/:id`,
- * `merchant/test/booking/:id`). Until those exist, the dialog offers the panel's own
- * Create Payment page.
- */
 @Component({
   selector: 'app-test-booking-modal',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfModalComponent,
-    PfSpinnerComponent,
-    PfTextAreaComponent,
-  ],
+    FormsModule,
+    VmsModalComponent,
+    VmsButtonComponent,
+    VmsInputComponent,
+    VmsToastComponent,
+    VmsSpinnerComponent
+],
   templateUrl: './test-booking-modal.component.html',
-  styleUrls: ['./test-booking-modal.component.scss'],
+  styleUrl: './test-booking-modal.component.scss'
 })
-export class TestBookingModalComponent {
-  private readonly config = inject(MerchantConfigService);
-  private readonly toaster = inject(ToasterService);
-  private readonly userService = inject(UserService);
-  private readonly router = inject(Router);
+export class TestBookingModalComponent implements OnInit {
+  private readonly destroy$ = new Subject<void>();
+  private readonly http = inject(HttpClient);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   readonly merchant = input.required<Merchant>();
-  readonly open = model<boolean>(false);
+  readonly isOpen = input<boolean>(false);
+  readonly onClose = output<void>();
 
-  protected readonly loadingPayload = signal(false);
-  protected readonly submitting = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly jsonError = signal('');
-  protected readonly body = new FormControl('', { nonNullable: true, validators: [Validators.required] });
+  // Modal state
+  isModalOpen: boolean = false;
+  isLoading: boolean = false;
 
-  constructor() {
-    effect(() => {
-      if (this.open()) {
-        untracked(() => this.resetToDefault());
-      }
-    });
+  // Request body as editable text
+  requestBodyText: string = '';
+  jsonError: string = '';
+
+  // Toast
+  showToast: boolean = false;
+  toastMessage: string = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'info';
+  
+  LOCATION: string = typeof window !== 'undefined' ? window.location.origin : '';
+
+  ngOnInit(): void {
+    this.isModalOpen = this.isOpen();
+    this.loadDefaultRequestBody();
   }
 
-  protected resetToDefault(): void {
-    this.jsonError.set('');
-    this.loadingPayload.set(true);
-    this.config
-      .getRaw<unknown>(
-        MerchantConfigService.byId('merchant/test/booking/default-payload', this.merchant().id),
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  loadDefaultRequestBody(): void {
+    // Fetch default request body from backend with merchant-specific data
+    const apiUrl = `${environment.apiUrl}/merchant/test/booking/default-payload/${this.merchant()?._id}`;
+
+    this.http.get(apiUrl)
+      .pipe(
+        first(),
+        catchError(error => {
+          console.error('Failed to load default payload:', error);
+          return of(null);
+        }),
+        takeUntil(this.destroy$)
       )
-      .pipe(finalize(() => this.loadingPayload.set(false)))
-      .subscribe({
-        next: (response) => {
-          this.apiPending.set(false);
-          this.body.setValue(JSON.stringify(asRecord(response.data), null, 2));
-        },
-        error: (error: unknown) => plannedError(error, this.apiPending, this.toaster),
+      .subscribe((response: any) => {
+        if (response && response.data) {
+          this.requestBodyText = JSON.stringify(response.data, null, 2);
+        }
+        this.cdr.detectChanges();
       });
   }
 
-  protected onBodyChange(): void {
-    this.jsonError.set('');
+  generateUniqueToken(): string {
+    const timestamp = Date.now();
+    const random = Math.floor(Math.random() * 10000);
+    return `TEST-${timestamp}-${random}`;
   }
 
-  protected submit(): void {
-    const error = testBookingError(this.body.value);
-    if (error) {
-      this.jsonError.set(error);
-      this.toaster.error(error);
-      return;
+  validateAndSubmit(): void {
+    // Validate JSON
+    try {
+      const parsedBody = JSON.parse(this.requestBodyText);
+      
+      // Validate required fields
+      const requiredFields = [
+        'curr_code',
+        'amount',
+        'merchant_order_token',
+        'customer_email',
+        'customer_mobile',
+        'customer_first_name',
+        'customer_last_name',
+        // 'ord_title',
+        'success_url',
+        'fail_url',
+        'pg_cancel_url',
+        'api_key'
+      ];
+
+      const missingFields = requiredFields.filter(field => !parsedBody[field]);
+      
+      if (missingFields.length > 0) {
+        this.jsonError = `Missing required fields: ${missingFields.join(', ')}`;
+        this.showErrorToast(this.jsonError);
+        return;
+      }
+
+      this.jsonError = '';
+      this.submitPaymentIntent(parsedBody);
+    } catch (error) {
+      this.jsonError = 'Invalid JSON format. Please check your syntax.';
+      this.showErrorToast(this.jsonError);
     }
-    const body = parseJsonObject(this.body.value) ?? {};
-    this.submitting.set(true);
-    this.config
-      .post<unknown>(MerchantConfigService.byId('merchant/test/booking', this.merchant().id), body)
-      .pipe(finalize(() => this.submitting.set(false)))
-      .subscribe({
-        next: (response) => {
-          this.apiPending.set(false);
-          // The link may come wrapped in `data` or at the top level of the response.
-          const link =
-            readString(asRecord(response.data), 'ref_link') ||
-            readString(asRecord(response), 'ref_link');
-          if (!/^https?:\/\//i.test(link)) {
-            this.toaster.error(response.message || 'Unexpected response format from payment API');
-            return;
+  }
+
+  submitPaymentIntent(requestBody: any): void {
+    this.isLoading = true;
+    this.cdr.detectChanges();
+
+    // Call server API which will handle the external API call
+    const apiUrl = `${environment.apiUrl}/merchant/test/booking/${this.merchant()?._id}`;
+
+    this.http.post(apiUrl, requestBody)
+      .pipe(
+        first(),
+        catchError(error => {
+          console.error('Payment intent error:', error);
+          this.isLoading = false;
+          
+          let errorMessage = 'Failed to create payment intent';
+          if (error?.error?.message) {
+            errorMessage = error.error.message;
+          } else if (error?.message) {
+            errorMessage = error.message;
           }
-          this.toaster.success('Payment link generated successfully.');
-          window.open(link, '_blank', 'noopener,noreferrer');
-          this.open.set(false);
-        },
-        error: (err: unknown) =>
-          plannedError(err, this.apiPending, this.toaster, 'Failed to create payment intent'),
+          
+          this.showErrorToast(errorMessage);
+          this.cdr.detectChanges();
+          return of(null);
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe((response: any) => {
+        this.isLoading = false;
+        console.log('Payment intent response:', response);
+        
+        if (response && response.ref_link) {
+          // Success - redirect to payment link
+          this.showSuccessToast('Payment link generated successfully!');
+          setTimeout(() => {
+           const newWindow = window.open(response.ref_link, '_blank', 'noopener,noreferrer');
+            if (newWindow) {
+              try {
+                newWindow.opener = null;
+              } catch (err) {
+                // ignore if setting opener is blocked by the browser
+              }
+            }
+            this.closeModal();
+          }, 1000);
+        } else if (response && response.message) {
+          // API returned error message
+          this.showErrorToast(response.message);
+        } else if (response) {
+          // Unknown response format
+          this.showErrorToast('Unexpected response format from payment API');
+        }
+        
+        this.cdr.detectChanges();
       });
   }
 
-  /** The panel's own Create Payment page, working as this merchant. */
-  protected openCreatePayment(): void {
-    this.userService.selectMerchant(this.merchant().id);
-    this.open.set(false);
-    void this.router.navigate(['/transactions', 'new']);
+  onRequestBodyChange(value: string): void {
+    this.requestBodyText = value;
+    this.jsonError = '';
+  }
+
+  resetToDefault(): void {
+    this.loadDefaultRequestBody();
+    this.jsonError = '';
+  }
+
+  closeModal(): void {
+    this.isModalOpen = false;
+    // TODO: The 'emit' function requires a mandatory void argument
+    this.onClose.emit();
+  }
+
+  private showSuccessToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'success';
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  private showErrorToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'error';
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cdr.detectChanges();
   }
 }

@@ -1,82 +1,95 @@
-@if (apiPending()) {
-  <pf-api-pending-banner />
-}
-
-@if (loading()) {
-  <pf-spinner size="md" label="Loading KYC rule" [block]="true"></pf-spinner>
-} @else {
-  <form class="kyc-form" [id]="formId" [formGroup]="form" (ngSubmit)="save()">
-    <pf-select
-      class="kyc-business-type"
-      formControlName="businessType"
-      label="Business type"
-      placeholder="Select business type"
-      [options]="typeOptions()"
-      [hint]="businessTypesLoading() ? 'Loading business types' : ''"
-    ></pf-select>
-
-    <section class="kyc-documents-section" aria-labelledby="kyc-documents-title">
-      <div class="kyc-section-head">
-        <h3 id="kyc-documents-title" class="section-title">Documents</h3>
-        @if (canEdit()) {
-          <pf-button label="Add document" icon="plus" variant="outline" size="sm" (clicked)="addDocument()"></pf-button>
+<div>
+  <!-- Loading state -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
+  } @else {
+    <div class="kyc-configuration-add">
+      <div>
+        <vms-select
+          [label]="'Business Type'"
+          [options]="options"
+          [selected]="value"
+          (selectionChange)="onBusinessTypeChange($event)"
+          [placeholder]="'Select Business Type'"
+        ></vms-select>
+      </div>
+      <div style="margin-top: 22px">
+        @if (editAccess) {
+          <vms-button
+            size="medium"
+            [label]="'Add New'"
+            (click)="add()"
+            (keydown.enter)="add()"
+          ></vms-button>
         }
       </div>
-
-      @if (documents.length) {
-        <div class="kyc-documents" formArrayName="documents">
-          @for (row of documents.controls; track row; let i = $index) {
-            <fieldset class="kyc-document" [formGroupName]="i">
-              <legend class="visually-hidden">Document {{ i + 1 }}</legend>
-              <div class="kyc-document-head" aria-hidden="true">
-                <span class="kyc-document-title">Document {{ i + 1 }}</span>
-              </div>
-              @if (canEdit()) {
-                <pf-button
-                  class="kyc-document-remove"
-                  icon="trash"
-                  variant="ghost"
-                  size="sm"
-                  [ariaLabel]="'Remove document ' + (i + 1)"
-                  title="Remove document"
-                  (clicked)="removeDocument(i)"
-                ></pf-button>
-              }
-              <div class="form-grid">
-                <pf-select
-                  formControlName="documenttype"
-                  label="Document type"
-                  placeholder="Select document type"
-                  [options]="documentTypeOptions"
-                ></pf-select>
-                <pf-input
-                  formControlName="documentname"
-                  label="Document name"
-                  placeholder="Enter document name"
-                  [maxLength]="150"
-                  [errorMessages]="nameErrors"
-                ></pf-input>
-                <pf-text-area
-                  class="form-grid-full"
-                  formControlName="description"
-                  label="Description"
-                  placeholder="What the merchant should upload"
-                  [rows]="3"
-                  [maxLength]="500"
-                ></pf-text-area>
-                <pf-checkbox class="form-grid-full" formControlName="mandatory" label="Mandatory"></pf-checkbox>
-              </div>
-            </fieldset>
-          }
-        </div>
-      } @else {
-        <pf-empty-state
-          [compact]="true"
-          icon="file-text"
-          title="No documents yet"
-          [description]="canEdit() ? 'Use Add document to add the first one.' : 'This rule has no documents.'"
-        ></pf-empty-state>
+    </div>
+    <div class="table-container">
+      @if (items) {
+        <table class="kyc-table table-striped">
+          <thead>
+            <tr>
+              <th>Document Type</th>
+              <th>Document Name</th>
+              <th>Document Description</th>
+              <th>Mandatory</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of items; track customer; let i = $index) {
+              <tr>
+                <td>
+                  <vms-select
+                    [options]="documentTypeOptions"
+                    [selected]="getSelectedDocumentType(customer.documenttype)"
+                    [placeholder]="'Select Document Type'"
+                    (selectionChange)="onDocumentTypeChange($event, i)"
+                  ></vms-select>
+                </td>
+                <td>
+                  <vms-input
+                    [(value)]="customer.documentname"
+                    [enableValidation]="true"
+                    [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+                  ></vms-input>
+                </td>
+                <td>
+                  <vms-text-area
+                    placeholder="Enter your description"
+                    [required]="true"
+                    id="description"
+                    [(ngModel)]="customer.description"
+                    [cols]="3"
+                  ></vms-text-area>
+                </td>
+                <td>
+                  <vms-checkbox [(ngModel)]="customer.mandatory"> </vms-checkbox>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       }
-    </section>
-  </form>
-}
+    </div>
+    <div class="btn-container">
+      @if (editAccess) {
+        <vms-button
+          size="medium"
+          [label]="'Save'"
+          (click)="save()"
+          (keydown.enter)="save()"
+        ></vms-button>
+      }
+      <vms-button
+        size="medium"
+        [label]="'Cancel'"
+        type="secondary"
+        (click)="cancel()"
+        (keydown.enter)="cancel()"
+      ></vms-button>
+    </div>
+  }
+
+</div>

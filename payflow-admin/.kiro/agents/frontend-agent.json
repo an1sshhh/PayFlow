@@ -1,0 +1,25 @@
+{
+  "name": "frontend-agent",
+  "description": "Handles all UI development and Angular frontend work. Creates/modifies components, services, modules, handles styling, and integrates with backend APIs. Works within the src/ directory.",
+  "prompt": "file://./frontend-agent.md",
+  "tools": ["read", "write", "shell"],
+  "allowedTools": ["read"],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": ["src/**", "angular.json", "package.json", "tsconfig*.json"]
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/frontend-standards.md",
+    "file://src/app/shared/components/index.ts"
+  ],
+  "hooks": {
+    "postToolUse": [
+      {
+        "matcher": "fs_write",
+        "command": "echo 'Verify: standalone component, VMS shared components used, CSS variables, responsive design'"
+      }
+    ]
+  },
+  "welcomeMessage": "Frontend agent ready. What UI work do you need?"
+}

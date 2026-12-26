@@ -1,347 +1,436 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { Component, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angular/core';
 
-import { MENU_PERMISSIONS } from '../app.permissions';
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfInputComponent,
-  PfModalComponent,
-  PfMultiSelectComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSelectComponent,
-  PfSpinnerComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent, Pagination, SelectOption } from '../shared/models';
-import { DialogService, SimpleAccessService, ToasterService } from '../shared/services';
-import { apiErrorMessage, isApiPending, revealErrors } from '../shared/utils';
-import { RoutingNode, RoutingPageRow, RoutingPanel } from './routing-pages.models';
-import {
-  NO_PARENT_LABEL,
-  PANEL_OPTIONS,
-  PERMISSION_OPTIONS,
-  ROUTING_PAGE_COLUMNS,
-  ROUTING_PAGE_SIZE,
-  RoutingPagesService,
-  STATUS_OPTIONS,
-} from './routing-pages.service';
+import { FormsModule } from '@angular/forms';
 
-/**
- * Masters > Routing Pages: the menu / page registry of the admin and merchant panels.
- * Filter by panel and label; add, edit and delete pages with their parent, route, page id,
- * order, permissions, icons and status.
- */
+import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
+import { ApiService } from '../shared/services/api.service';
+import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
+import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
+import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { SimpleAccessService } from '../shared/services/simpleaccess.service';
+import { Subject, takeUntil } from 'rxjs';
+
+const MODEL = 'permission_master';
+
+interface RoutingPage {
+  _id: string;
+  panel: VmsSelectOption | string;
+  pageId: string;
+  parentId: VmsSelectOption | string | null;
+  label: string;
+  route: string;
+  icon: string;
+  svg: string;
+  accessText: string;          // comma-separated in the form; split to array on save
+  order: number;
+  status: VmsSelectOption | string | boolean;
+}
+
+interface FilterModel {
+  model: string;
+  filters: any;
+  sortby: string;
+  page: number;
+  pagesize: number;
+  sortdirection: number;
+  fields: string[];
+}
+
 @Component({
   selector: 'app-routing-pages',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfInputComponent,
-    PfModalComponent,
-    PfMultiSelectComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSelectComponent,
-    PfSpinnerComponent,
-    PfTableComponent,
-  ],
+    FormsModule,
+    VmsTableComponent,
+    VmsModalComponent,
+    VmsInputComponent,
+    VmsSelectComponent,
+    VmsButtonComponent,
+    VmsPaginationComponent,
+    VmsToastComponent
+],
   templateUrl: './routing-pages.component.html',
-  styleUrls: ['./routing-pages.component.scss'],
+  styleUrls: ['./routing-pages.component.scss']
 })
-export class RoutingPagesComponent implements OnInit {
-  private readonly service = inject(RoutingPagesService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly toaster = inject(ToasterService);
-  private readonly dialog = inject(DialogService);
-  private readonly destroyRef = inject(DestroyRef);
+export class RoutingPagesComponent implements OnInit, OnDestroy {
+  // Table data
+  items: TableRow[] = [];
+  isLoading = false;
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.routingPages, 'Edit'),
-  );
-  protected readonly canDelete = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.routingPages, 'Delete'),
-  );
+  paginator = { page: 1, pageSize: 10, total: 0 };
 
-  protected readonly loading = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly rows = signal<RoutingPageRow[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(ROUTING_PAGE_SIZE);
+  filtermodel: FilterModel = this.getDefaultFilterModel();
+  filters: { panel: VmsSelectOption | string; label: string } = { panel: '', label: '' };
 
-  /** Every node of both panels (parent lookup + Parent Page options). */
-  private readonly nodes = signal<RoutingNode[]>([]);
-  private readonly parents = computed(() => this.service.parentMap(this.nodes()));
+  // Static option sets
+  panelOptions: VmsSelectOption[] = [
+    { id: 'admin', itemName: 'Admin (Role Management)' },
+    { id: 'merchant', itemName: 'Merchant (User Management)' }
+  ];
+  panelFilterOptions: VmsSelectOption[] = [{ id: '', itemName: 'All' }, ...this.panelOptions];
+  statusOptions: VmsSelectOption[] = [
+    { id: 'true', itemName: 'Active' },
+    { id: 'false', itemName: 'Suspended' }
+  ];
 
-  protected readonly columns = ROUTING_PAGE_COLUMNS;
-  protected readonly panelOptions = PANEL_OPTIONS;
-  protected readonly statusOptions = STATUS_OPTIONS;
-  protected readonly noParentLabel = NO_PARENT_LABEL;
+  // Permission options for the multiselect dropdown
+  permissionOptions: VmsSelectOption[] = [
+    { id: 'View', itemName: 'View' },
+    { id: 'Edit', itemName: 'Edit' },
+    { id: 'Delete', itemName: 'Delete' },
+    { id: 'Export', itemName: 'Export' },
+    // Payments → Transactions only: shows the transaction popup's Order Journey.
+    { id: 'Order Journey', itemName: 'Order Journey' }
+  ];
+  selectedPermissions: VmsSelectOption[] = [];
 
-  protected readonly actions = computed<PfTableAction<RoutingPageRow>[]>(() => [
-    ...(this.canEdit() ? [{ id: 'edit', label: 'Edit', icon: 'edit' as const }] : []),
-    ...(this.canDelete()
-      ? [{ id: 'delete', label: 'Delete', icon: 'trash' as const, tone: 'warning' as const }]
-      : []),
-  ]);
+  // Parent lookups derived from all nodes
+  private allNodes: any[] = [];
+  parentMap: Record<string, string> = {};        // pageId -> label
+  parentOptions: VmsSelectOption[] = [{ id: '', itemName: '— None (top-level) —' }];
 
-  protected readonly filters = new FormGroup({
-    panel: new FormControl<RoutingPanel | null>(null),
-    label: new FormControl('', { nonNullable: true }),
-  });
+  // Toast
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
-  /** Any filter set: the empty table then suggests clearing them. */
-  protected filtersActive(): boolean {
-    return Object.values(this.filters.getRawValue()).some(
-      (value) => value !== null && String(value).trim() !== '',
-    );
+  // Modal
+  isEditModalOpen = false;
+  selectedId: string | null = null;
+  page: RoutingPage = this.getEmptyPage();
+
+  // Page actions controlled by user's role access
+  editAccess = false;
+  deleteAccess = false;
+
+  get tableActions(): { label: string; icon: string }[] {
+    const actions: { label: string; icon: string }[] = [];
+    if (this.editAccess) actions.push({ label: 'Edit', icon: 'edit' });
+    if (this.deleteAccess) actions.push({ label: 'Delete', icon: 'delete' });
+    return actions;
   }
 
-  // ── Add / Edit modal ────────────────────────────────────────────────────
-  protected readonly form = this.service.form();
-  protected readonly modalOpen = signal(false);
-  protected readonly selectedId = signal<string | null>(null);
-  protected readonly recordLoading = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly formPanel = signal<RoutingPanel | null>('admin');
-  protected readonly parentOptions = computed<SelectOption[]>(() =>
-    this.service.parentOptions(this.nodes(), this.formPanel()),
-  );
-  protected readonly permissionOptions = signal<SelectOption[]>(PERMISSION_OPTIONS);
-  protected readonly modalTitle = computed(() =>
-    this.selectedId() ? 'Edit routing page' : 'Add routing page',
-  );
+  private readonly ApiService = inject(ApiService);
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  private readonly destroy$ = new Subject<void>();
 
-  private listSubscription: Subscription | null = null;
-  private recordSubscription: Subscription | null = null;
-
-  constructor() {
-    // The panel filter applies on change.
-    this.filters.controls.panel.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.search());
-
-    // A new panel offers its own top-level pages as parents.
-    this.form.controls.panel.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((panel) => {
-        this.formPanel.set(panel);
-        const parentId = this.form.controls.parentId.value;
-        if (parentId && !this.parentOptions().some((option) => option.value === parentId)) {
-          this.form.controls.parentId.setValue(null);
-        }
-      });
-  }
+  constructor(private readonly cd: ChangeDetectorRef) { }
 
   ngOnInit(): void {
-    this.loadNodes();
-    this.load();
+    this.isLoading = true;
+    this.initializeAccessControl();
+    this.loadAllNodes();
+    this.fetchData();
   }
 
-  // ── List ────────────────────────────────────────────────────────────────
-
-  protected load(): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .list(this.filters.getRawValue(), this.page(), this.limit(), this.parents())
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: ({ rows, pagination }) => {
-          this.apiPending.set(false);
-          this.rows.set(rows);
-          this.pagination.set(pagination);
-        },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.pagination.set(null);
-          this.handleError(error, 'Failed to load routing pages.');
-        },
-      });
+  private initializeAccessControl(): void {
+    this.simpleAccessService.getData('Masters', 'Routing Pages').pipe(takeUntil(this.destroy$)).subscribe(data => {
+      if (data?.access) {
+        this.editAccess = data.access.includes('Edit');
+        this.deleteAccess = data.access.includes('Delete');
+      }
+      this.cd.detectChanges();
+    });
   }
 
-  /** Parent lookups; on failure the Parent Page select just stays empty. */
-  private loadNodes(): void {
-    this.service
-      .allNodes()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (nodes) => {
-          this.nodes.set(nodes);
-          this.rows.update((rows) => this.service.relabel(rows, this.parents()));
-        },
-        error: () => this.nodes.set([]),
-      });
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  protected search(): void {
-    this.page.set(1);
-    this.load();
+  private getDefaultFilterModel(): FilterModel {
+    return {
+      model: MODEL,
+      filters: {},
+      sortby: 'order',
+      page: 0,
+      pagesize: 10,
+      sortdirection: 1,
+      fields: ['panel', 'pageId', 'parentId', 'label', 'route', 'icon', 'svg', 'access', 'order', 'status']
+    };
   }
 
-  protected reset(): void {
-    this.filters.reset({ panel: null, label: '' }, { emitEvent: false });
-    this.limit.set(ROUTING_PAGE_SIZE);
-    this.search();
-  }
-
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.load();
-  }
-
-  protected onAction(event: PfTableActionEvent<RoutingPageRow>): void {
-    if (event.action === 'edit') {
-      this.editPage(event.row);
-    } else if (event.action === 'delete') {
-      void this.deletePage(event.row);
-    }
-  }
-
-  // ── Add / Edit ──────────────────────────────────────────────────────────
-
-  protected addNew(): void {
-    this.recordSubscription?.unsubscribe();
-    this.selectedId.set(null);
-    this.permissionOptions.set(PERMISSION_OPTIONS);
-    this.form.reset({
-      panel: 'admin',
-      parentId: null,
+  private getEmptyPage(): RoutingPage {
+    return {
+      _id: '',
+      panel: this.panelOptions[0],
+      pageId: '',
+      parentId: '',
       label: '',
       route: '',
-      pageId: '',
-      order: 0,
-      access: [],
       icon: '',
       svg: '',
-      status: 'true',
+      accessText: '',
+      order: 0,
+      status: { id: 'true', itemName: 'Active' }
+    };
+  }
+
+  // -------- list --------
+  fetchData(): void {
+    this.buildFilterModel();
+    this.filtermodel.page = this.paginator.page;
+    this.filtermodel.pagesize = this.paginator.pageSize;
+
+    this.ApiService.post('/base/filter', this.filtermodel).subscribe({
+      next: (response: any) => {
+        const rawItems = response.data?.items || response.items || [];
+        this.items = rawItems.map((item: any) => ({
+          ...item,
+          id: item._id || '',
+          panelLabel: item.panel === 'admin' ? 'Admin' : 'Merchant',
+          parentLabel: item.parentId ? (this.parentMap[item.parentId] || item.parentId) : '—',
+          accessText: Array.isArray(item.access) && item.access.length ? item.access.join(', ') : '—',
+          status: item.status === true ? 'Active' : 'Suspended'
+        }));
+        this.paginator.total = response.pagination?.totalItems || 0;
+        this.isLoading = false;
+        this.cd.detectChanges();
+      },
+      error: (error: any) => {
+        console.error('Error fetching routing pages:', error);
+        this.items = [];
+        this.paginator.total = 0;
+        this.isLoading = false;
+        this.cd.detectChanges();
+      }
     });
-    this.formPanel.set('admin');
-    this.recordLoading.set(false);
-    this.modalOpen.set(true);
   }
 
-  private editPage(row: RoutingPageRow): void {
-    this.recordSubscription?.unsubscribe();
-    this.selectedId.set(row.id);
-    this.recordLoading.set(true);
-    this.modalOpen.set(true);
-    this.recordSubscription = this.service
-      .byId(row.id)
-      .pipe(
-        finalize(() => this.recordLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (record) => {
-          if (!record) {
-            this.modalOpen.set(false);
-            this.toaster.error('Routing page not found. It may have been deleted.');
-            return;
-          }
-          this.permissionOptions.set([
-            ...PERMISSION_OPTIONS,
-            ...this.service.extraPermissionOptions(record),
-          ]);
-          const value = this.service.formValue(record);
-          this.formPanel.set(value.panel);
-          this.form.reset(value, { emitEvent: false });
-        },
-        error: (error: unknown) => {
-          this.modalOpen.set(false);
-          this.handleError(error, 'Failed to load routing page.');
-        },
-      });
-  }
-
-  protected save(): void {
-    if (!this.canEdit() || this.saving() || this.recordLoading()) {
-      return;
+  private buildFilterModel(): void {
+    this.filtermodel.filters = {};
+    const panel = this.filters.panel;
+    const panelId = typeof panel === 'object' && panel ? panel.id : panel;
+    if (panelId) {
+      this.filtermodel.filters['panel'] = panelId;
     }
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      this.toaster.warning('Panel and Label are required');
-      return;
+    if (this.filters.label !== '') {
+      this.filtermodel.filters['label'] = '/' + this.filters.label + '/';
     }
-    this.saving.set(true);
-    this.service
-      .save(this.service.toData(this.form, this.selectedId()))
-      .pipe(
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message || 'Routing page saved successfully');
-          this.modalOpen.set(false);
-          this.selectedId.set(null);
-          this.loadNodes();
-          this.load();
-        },
-        error: (error: unknown) => this.handleError(error, 'Failed to save routing page'),
-      });
   }
 
-  protected closeModal(): void {
-    this.modalOpen.set(false);
-  }
-
-  protected onModalClosed(): void {
-    this.recordSubscription?.unsubscribe();
-    this.selectedId.set(null);
-  }
-
-  // ── Delete ──────────────────────────────────────────────────────────────
-
-  private async deletePage(row: RoutingPageRow): Promise<void> {
-    if (!this.canDelete()) {
-      this.toaster.error('You do not have permission to delete routing pages.');
-      return;
-    }
-    const confirmed = await this.dialog.confirm({
-      title: 'Delete routing page',
-      message: `Delete routing page "${row.label}"? This cannot be undone.`,
-      confirmLabel: 'Delete',
-      tone: 'warning',
+  /** Load every node (both panels) once to build parent label map + parent select. */
+  private loadAllNodes(): void {
+    this.ApiService.post('/base/filter', {
+      model: MODEL,
+      filters: {},
+      sortby: 'order',
+      page: 1,
+      pagesize: 1000,
+      sortdirection: 1,
+      fields: ['panel', 'pageId', 'parentId', 'label']
+    }).subscribe({
+      next: (response: any) => {
+        this.allNodes = response.data?.items || response.items || [];
+        this.parentMap = {};
+        this.allNodes.forEach(n => { this.parentMap[n.pageId] = n.label; });
+        this.refreshParentOptions();
+        // refresh derived columns now that the map is available
+        this.items = this.items.map(it => ({
+          ...it,
+          parentLabel: it['parentId'] ? (this.parentMap[it['parentId'] as string] || it['parentId']) : '—'
+        }));
+        this.cd.detectChanges();
+      },
+      error: () => { /* parent select just stays empty */ }
     });
-    if (!confirmed) {
-      return;
-    }
-    this.loading.set(true);
-    this.service
-      .remove(row.id)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message || 'Routing page deleted');
-          this.loadNodes();
-          this.load();
-        },
-        error: (error: unknown) => {
-          this.loading.set(false);
-          this.handleError(error, 'Failed to delete routing page');
-        },
-      });
   }
 
-  private handleError(error: unknown, fallback: string): void {
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
+  /** Top-level nodes of the currently selected panel become parent options. */
+  refreshParentOptions(): void {
+    const panel = this.page.panel;
+    const panelId = typeof panel === 'object' && panel ? panel.id : panel;
+    const tops = this.allNodes.filter(n => n.panel === panelId && !n.parentId);
+    this.parentOptions = [
+      { id: '', itemName: '— None (top-level) —' },
+      ...tops.map(t => ({ id: t.pageId, itemName: `${t.label} (${t.pageId})` }))
+    ];
+  }
+
+  // -------- modal --------
+  addNew(): void {
+    this.selectedId = null;
+    this.page = this.getEmptyPage();
+    this.selectedPermissions = [];
+    this.refreshParentOptions();
+    this.isEditModalOpen = true;
+  }
+
+  onActionClicked(event: any): void {
+    if (event.option.label === 'Edit') {
+      this.editPage(event.row);
+    } else if (event.option.label === 'Delete') {
+      this.deletePage(event.row);
+    }
+  }
+
+  editPage(row: TableRow): void {
+    this.ApiService.post('/base/find/data/byid', {
+      id: row['id'],
+      model: MODEL,
+      fields: ['panel', 'pageId', 'parentId', 'label', 'route', 'icon', 'svg', 'access', 'order', 'status']
+    }).subscribe({
+      next: (data: any) => {
+        if (!data) return;
+        this.selectedId = data._id;
+        this.page = {
+          _id: data._id,
+          panel: this.panelOptions.find(o => o.id === data.panel) || this.panelOptions[0],
+          pageId: data.pageId || '',
+          parentId: data.parentId || '',
+          label: data.label || '',
+          route: data.route || '',
+          icon: data.icon || '',
+          svg: data.svg || '',
+          accessText: Array.isArray(data.access) ? data.access.join(', ') : '',
+          order: typeof data.order === 'number' ? data.order : 0,
+          status: data.status === false
+            ? { id: 'false', itemName: 'Suspended' }
+            : { id: 'true', itemName: 'Active' }
+        };
+        this.refreshParentOptions();
+        // Preselect the parent option object
+        const pid = this.page.parentId as string;
+        this.page.parentId = this.parentOptions.find(o => o.id === pid) || this.parentOptions[0];
+        // Set selected permissions from existing access array
+        const accessArr = Array.isArray(data.access) ? data.access : [];
+        this.selectedPermissions = accessArr.map((a: string) => {
+          const existing = this.permissionOptions.find(o => o.id === a);
+          return existing || { id: a, itemName: a };
+        });
+        this.isEditModalOpen = true;
+        this.cd.detectChanges();
+      },
+      error: (error: any) => console.error('Error loading routing page:', error)
+    });
+  }
+
+  onSave(): void {
+    const panelId = this.readId(this.page.panel);
+    const parentId = this.readId(this.page.parentId);
+    const statusId = this.readId(this.page.status);
+
+    if (!panelId || !this.page.label?.trim()) {
+      this.showErrorToast('Panel and Label are required');
       return;
     }
-    this.toaster.error(apiErrorMessage(error, fallback));
+
+    const access = Array.isArray(this.selectedPermissions)
+      ? this.selectedPermissions.map((p: any) => p.id || p.itemName || p).filter(Boolean)
+      : [];
+
+    const data: any = {
+      panel: panelId,
+      pageId: this.page.pageId?.trim() || this.slug(this.page.route) || this.slug(this.page.label),
+      parentId: parentId || null,
+      label: this.page.label.trim(),
+      route: this.page.route?.trim() || '',
+      icon: this.page.icon?.trim() || '',
+      svg: this.page.svg?.trim() || '',
+      access,
+      order: Number(this.page.order) || 0,
+      status: statusId === 'true' || statusId === true
+    };
+    if (this.selectedId) data._id = this.selectedId;
+
+    this.ApiService.post('/base/create', { model: MODEL, data }).subscribe({
+      next: () => {
+        this.showSuccessToast('Routing page saved successfully');
+        this.isEditModalOpen = false;
+        this.selectedId = null;
+        this.loadAllNodes();
+        this.fetchData();
+      },
+      error: (error: any) => {
+        console.error('Error saving routing page:', error);
+        this.showErrorToast(error?.error?.message || 'Failed to save routing page');
+      }
+    });
+  }
+
+  deletePage(row: TableRow): void {
+    if (!this.deleteAccess) {
+      this.showErrorToast('You do not have permission to delete routing pages.');
+      return;
+    }
+    if (!confirm(`Delete routing page "${row['label']}"? This cannot be undone.`)) return;
+
+    this.ApiService.post('/base/delete', { model: MODEL, id: row['id'] }).subscribe({
+      next: () => {
+        this.showSuccessToast('Routing page deleted');
+        this.loadAllNodes();
+        this.fetchData();
+      },
+      error: (error: any) => {
+        console.error('Error deleting routing page:', error);
+        this.showErrorToast(error?.error?.message || 'Failed to delete routing page');
+      }
+    });
+  }
+
+  onEditModalClose(): void {
+    this.isEditModalOpen = false;
+    this.selectedId = null;
+  }
+
+  // -------- filters / pagination --------
+  search(): void {
+    this.paginator.page = 1;
+    this.fetchData();
+  }
+
+  reset(): void {
+    this.filters = { panel: '', label: '' };
+    this.paginator.page = 1;
+    this.isLoading = true;
+    this.fetchData();
+  }
+
+  onPageChange(event: { page: number; pageSize: number }): void {
+    this.paginator.page = event.page;
+    this.paginator.pageSize = event.pageSize;
+    this.fetchData();
+  }
+
+  // -------- helpers --------
+  private readId(v: VmsSelectOption | string | boolean | null): any {
+    return v && typeof v === 'object' && 'id' in v ? (v as VmsSelectOption).id : v; //NOSONAR
+  }
+
+  private slug(s: string): string {
+    // Preserve underscores: the pageId is used verbatim as the access key, and
+    // menu ids commonly use underscores (e.g. /payin_dashboard -> payin_dashboard).
+    return String(s || '').trim().toLowerCase()
+      .replace(/^\/+/, '')
+      .replace(/[^a-z0-9_]+/g, '-')
+      .replace(/^-+|-+$/g, ''); //NOSONAR
+  }
+
+  private showSuccessToast(message: string): void {
+    this.showToast = false;
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = 'success';
+      this.showToast = true;
+      this.cd.detectChanges();
+    }, 10);
+  }
+
+  private showErrorToast(message: string): void {
+    this.showToast = false;
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = 'error';
+      this.showToast = true;
+      this.cd.detectChanges();
+    }, 10);
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cd.detectChanges();
   }
 }

@@ -1,0 +1,96 @@
+<div class="reconsolliation-add-container">
+  <div class="form-group row">
+    <vms-date-picker
+      label="From Date"
+      [(ngModel)]="this.search_filter.from_date"
+      (ngModelChange)="onFromDateChange($event)"
+      [maxDate]="maxDate"
+      errorMessage=""
+      placeholder="Select from date"
+      >
+    </vms-date-picker>
+
+    <vms-date-picker
+      label="To Date"
+      [(ngModel)]="this.search_filter.to_date"
+      errorMessage=""
+      (ngModelChange)="onToDateChange($event)"
+      placeholder="Select to date"
+      >
+    </vms-date-picker>
+    <div>
+      <div class="reconcheckbox-inline">
+        <vms-checkbox
+          label="Merchant"
+          [checked]="currentlyChecked === 'merchant'"
+          (onValueChange)="onCheckboxChange($event, 'merchant')"
+          >
+        </vms-checkbox>
+
+        <vms-checkbox
+          label="Acquirer"
+          [checked]="currentlyChecked === 'acquirer'"
+          (onValueChange)="onCheckboxChange($event, 'acquirer')"
+          >
+        </vms-checkbox>
+      </div>
+
+      @if (currentlyChecked === 'merchant') {
+        <vms-field-group>
+          <vms-select
+            placeholder="Select Merchant"
+            [(ngModel)]="this.search_filter.merchant_name"
+            [options]="merchantRes"
+            optionLabel="itemName"
+            optionValue="itemName"
+            >
+          </vms-select>
+        </vms-field-group>
+      }
+
+      @if (currentlyChecked === 'acquirer') {
+        <vms-field-group>
+          <vms-select
+            placeholder="Select Acquirer"
+            [(ngModel)]="this.search_filter.acquirer_name"
+            [options]="acquirerRes"
+            optionLabel="itemName"
+            optionValue="itemName"
+            >
+          </vms-select>
+        </vms-field-group>
+      }
+    </div>
+  </div>
+
+  <vms-file-upload
+    [accept]="'.csv'"
+    uploadSubtext="Upload a CSV file"
+    (filesChange)="onFilesChange($event)"
+    id="logo"
+    placeholder="Upload"
+    aria-describedby="logo-help"
+    [multiple]="false"
+    [maxFiles]="1"
+    >
+  </vms-file-upload>
+
+  <div class="btn-group">
+    @if (editAccess) {
+      <vms-button
+        label="Upload"
+        type="primary"
+        size="medium"
+        (onClick)="uploadBtn()"
+        (keydown.enter)="uploadBtn()"
+      ></vms-button>
+    }
+    <vms-button
+      label="Sample File"
+      type="primary"
+      size="medium"
+      (onClick)="sampleFileBtn()"
+      (keydown.enter)="sampleFileBtn()"
+    ></vms-button>
+  </div>
+</div>

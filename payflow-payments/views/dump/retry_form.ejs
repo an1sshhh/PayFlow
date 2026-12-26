@@ -1,0 +1,59 @@
+<html>
+
+<head>
+    <title>Payment Fail</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="/js/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+    <style>
+        .body {
+            text-align: center;
+            margin-top: 5%;
+            ;
+            margin-left: 20%;
+            margin-right: 20%;
+        }
+
+        .errorcode {
+            font-size: 80px;
+            font-weight: 500;
+            margin-bottom: 0px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="body">
+        <h2 class="errorcode">ERROR</h2>
+        <h3>Payment Fail</h3>
+        <p>If amount is deducted then amount will be reversed to your account within 3 business days (usually within
+            hours)</br> after payment.</p>
+        <a class="upiimageview" style="font-size: 20px;
+        color: green" href='javascript:;' onclick='retryIntent();'>
+            Retry
+        </a> &nbsp;
+        <a class="upiimageview" style="font-size: 20px;
+        color: red" href="<%-continue_url %>">
+            Cancel
+        </a>
+    </div>
+</body>
+
+</html>
+<script>
+    function retryIntent() {
+        $.ajax({
+            url: '/api/payment/retry_intent/<%-token%>',
+            type: 'GET',
+            success: function (data) {
+                if (data.status) {
+                    window.location.href = data.retry_url;
+                    return;
+                } else {
+                    alert("Invalid Order! Please try again")
+                }
+            }
+        });
+    }
+</script>

@@ -1,0 +1,489 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* ========================================
+   VMS TABS COMPONENT
+   Enhanced UI Design - Aligned with VMS Design System
+   ======================================== */
+
+.vms-tabs {
+  width: 100%;
+  background: var(--color_secondary);
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  
+  .tab-list {
+    display: flex;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    background: var(--color_light_background);
+    border-bottom: 2px solid var(--card_border_color);
+    position: relative;
+    overflow-x: auto;
+    
+    /* Scrollbar styling */
+    &::-webkit-scrollbar {
+      height: 3px;
+    }
+    
+    &::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    
+    &::-webkit-scrollbar-thumb {
+      background: var(--color_primary);
+      border-radius: 2px;
+    }
+    
+    li {
+      position: relative;
+      flex: 0 0 auto;
+      padding: 18px 28px;
+      cursor: pointer;
+      font-family: var(--font_family);
+      font-size: var(--font_size_14);
+      font-weight: var(--font_weight_600);
+      color: var(--font_color_secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      white-space: nowrap;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      background: transparent;
+      border: none;
+      outline: none;
+      user-select: none;
+      
+      /* Tab separator */
+      &:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        right: 0;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 1px;
+        height: 20px;
+        background: var(--card_border_color);
+        opacity: 0.5;
+        transition: opacity 0.3s ease;
+      }
+      
+      /* Hover state */
+      &:hover:not(.active):not(.disabled) {
+        color: var(--color_primary);
+        background: rgba(26, 95, 190, 0.08);
+        transform: translateY(-1px);
+        
+        &::after {
+          opacity: 0;
+        }
+      }
+      
+      /* Active state */
+      &.active {
+        color: var(--color_primary);
+        background: var(--color_secondary);
+        font-weight: var(--font_weight_600);
+        z-index: 2;
+        box-shadow: 
+          0 2px 8px rgba(26, 95, 190, 0.15),
+          0 1px 3px rgba(0, 0, 0, 0.1);
+        
+        /* Active tab indicator */
+        &::before {
+          content: '';
+          position: absolute;
+          bottom: -2px;
+          left: 0;
+          right: 0;
+          height: 3px;
+          background: linear-gradient(90deg, var(--color_primary) 0%, #6B46C1 100%);
+          border-radius: 2px 2px 0 0;
+          z-index: 3;
+        }
+        
+        /* Hide separator for active tab */
+        &::after {
+          opacity: 0;
+        }
+        
+        /* Hide separator for tab before active */
+        & + li::after {
+          opacity: 0;
+        }
+        
+        /* Remove conflicting background pseudo-element that causes blinking */
+        /*
+        &::after {
+          content: '';
+          position: absolute;
+          bottom: -2px;
+          left: 0;
+          right: 0;
+          height: 2px;
+          background: var(--color_secondary);
+          z-index: 2;
+        }
+        */
+      }
+      
+      /* Disabled state */
+      &.disabled {
+        color: var(--color_disabled_text);
+        cursor: not-allowed;
+        background: var(--color_disabled_bg);
+        opacity: 0.6;
+        
+        &:hover {
+          background: var(--color_disabled_bg);
+          transform: none;
+        }
+        
+        &::after {
+          opacity: 0.3;
+        }
+      }
+      
+      /* Focus state for accessibility */
+      &:focus-visible {
+        outline: 2px solid var(--color_primary);
+        outline-offset: -2px;
+        border-radius: 4px;
+      }
+      
+      /* Active state animation - DISABLED to prevent blinking */
+      /*
+      &.active {
+        animation: tab-activate 0.3s ease-out;
+      }
+      */
+    }
+    
+    /* Gradient fade for scrollable tabs */
+    &::before,
+    &::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 20px;
+      pointer-events: none;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    
+    &::before {
+      left: 0;
+      background: linear-gradient(90deg, var(--color_light_background), transparent);
+    }
+    
+    &::after {
+      right: 0;
+      background: linear-gradient(-90deg, var(--color_light_background), transparent);
+    }
+    
+    &.scrollable {
+      &::before,
+      &::after {
+        opacity: 1;
+      }
+    }
+  }
+  
+  .tab-content {
+    padding: 0;
+    background: var(--color_secondary);
+    min-height: 300px;
+    position: relative;
+    
+    /* Content fade-in animation */
+    > * {
+      animation: tab-content-fade-in 0.4s ease-out;
+    }
+    
+    /* Loading state */
+    &.loading {
+      &::before {
+        content: '';
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        width: 32px;
+        height: 32px;
+        margin: -16px 0 0 -16px;
+        border: 3px solid var(--color_light_background);
+        border-top: 3px solid var(--color_primary);
+        border-radius: 50%;
+        animation: tab-loading-spin 1s linear infinite;
+        z-index: 10;
+      }
+      
+      &::after {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.8);
+        z-index: 9;
+      }
+    }
+  }
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+@keyframes tab-activate {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.8;
+  }
+  50% {
+    transform: scale(1.02);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes tab-content-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tab-loading-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ========================================
+   TAB VARIANTS
+   ======================================== */
+.vms-tabs.variant-pills {
+  .tab-list {
+    background: transparent;
+    border-bottom: none;
+    padding: 8px;
+    gap: 4px;
+    
+    li {
+      border-radius: 20px;
+      padding: 12px 20px;
+      
+      &.active {
+        background: var(--color_primary);
+        color: var(--font_color_white);
+        box-shadow: 0 2px 8px rgba(26, 95, 190, 0.3);
+        
+        &::before {
+          display: none;
+        }
+      }
+      
+      &:hover:not(.active) {
+        background: rgba(26, 95, 190, 0.1);
+      }
+    }
+  }
+}
+
+.vms-tabs.variant-minimal {
+  box-shadow: none;
+  
+  .tab-list {
+    background: transparent;
+    border-bottom: 1px solid var(--card_border_color);
+    
+    li {
+      padding: 16px 20px;
+      text-transform: none;
+      letter-spacing: normal;
+      font-weight: var(--font_weight_500);
+      
+      &.active {
+        background: transparent;
+        box-shadow: none;
+        border-bottom: 2px solid var(--color_primary);
+        
+        &::before {
+          display: none;
+        }
+        
+        &::after {
+          display: none;
+        }
+      }
+      
+      &:hover:not(.active) {
+        background: var(--color_light_background);
+      }
+    }
+  }
+}
+
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+@media (max-width: 992px) {
+  .vms-tabs {
+    .tab-list {
+      li {
+        padding: 16px 20px;
+        font-size: var(--font_size_13);
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .vms-tabs {
+    .tab-list {
+      flex-wrap: wrap;
+      
+      li {
+        flex: 1 1 auto;
+        min-width: 120px;
+        text-align: center;
+        padding: 14px 16px;
+        font-size: var(--font_size_12);
+        letter-spacing: 0.5px;
+        
+        &:not(:last-child)::after {
+          display: none;
+        }
+      }
+    }
+    
+    .tab-content {
+      min-height: 250px;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .vms-tabs {
+    .tab-list {
+      li {
+        padding: 12px 8px;
+        font-size: 11px;
+        letter-spacing: 0.3px;
+        min-width: 80px;
+      }
+    }
+    
+    .tab-content {
+      min-height: 200px;
+    }
+  }
+}
+
+/* ========================================
+   ACCESSIBILITY ENHANCEMENTS
+   ======================================== */
+@media (prefers-reduced-motion: reduce) {
+  .vms-tabs {
+    .tab-list li {
+      transition: none;
+      
+      &:hover:not(.active) {
+        transform: none;
+      }
+      
+      &.active {
+        animation: none;
+      }
+    }
+    
+    .tab-content > * {
+      animation: none;
+    }
+  }
+}
+
+@media (prefers-contrast: high) {
+  .vms-tabs {
+    .tab-list {
+      border-bottom-width: 3px;
+      
+      li {
+        border: 1px solid transparent;
+        
+        &.active {
+          border-color: var(--color_primary);
+          
+          &::before {
+            height: 4px;
+          }
+        }
+        
+        &:focus-visible {
+          outline-width: 3px;
+        }
+      }
+    }
+  }
+}
+
+/* ========================================
+   DARK MODE SUPPORT
+   ======================================== */
+@media (prefers-color-scheme: dark) {
+  .vms-tabs {
+    .tab-list {
+      &::before {
+        background: linear-gradient(90deg, #1f2937, transparent);
+      }
+      
+      &::after {
+        background: linear-gradient(-90deg, #1f2937, transparent);
+      }
+    }
+    
+    .tab-content.loading {
+      &::after {
+        background: rgba(31, 41, 55, 0.8);
+      }
+    }
+  }
+}
+
+/* Label tabs styling - for section headers like PAY-IN, PAY-OUT */
+.vms-tabs .tab-list li.label-tab {
+  cursor: default !important;
+  pointer-events: none;
+  background: var(--color_primary) !important;
+  color: white !important;
+  font-weight: var(--font_weight_700) !important;
+  font-size: var(--font_size_12) !important;
+  padding: 12px 28px !important;
+  
+  &:hover {
+    background: var(--color_primary) !important;
+    color: white !important;
+    transform: none !important;
+  }
+  
+  &::before,
+  &::after {
+    display: none !important;
+  }
+  
+  /* Remove separator for label tabs */
+  &:not(:last-child)::after {
+    display: none !important;
+  }
+}

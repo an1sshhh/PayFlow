@@ -1,0 +1,18 @@
+{
+  "enabled": true,
+  "name": "Frontend Standards Check",
+  "description": "When a new frontend file is created in src/, reminds the agent to use VMS shared components, CSS variables, standalone components, and responsive design patterns.",
+  "version": "1",
+  "when": {
+    "type": "fileCreated",
+    "patterns": [
+      "src/**/*.ts",
+      "src/**/*.html",
+      "src/**/*.scss"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A new frontend file was just created. Verify it follows these VMS standards:\n1. Component is standalone (no NgModules)\n2. Uses VMS shared components (vms-input, vms-table, vms-button, etc.) — never custom inputs/buttons\n3. Uses CSS variables (--color_primary, --font_size_14, etc.) — never hardcoded colors\n4. Is mobile-responsive (uses breakpoint mixins, grid auto-fit, min 44px touch targets)\n5. Uses ApiService for HTTP calls with proper error handling\n6. Uses reactive forms (FormBuilder + Validators)\n7. Has proper TypeScript typing (no 'any')\n8. Follows the page layout standard (page-header, filters-section, data-table)\nIf any of these are violated, fix them now."
+  }
+}

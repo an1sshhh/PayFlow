@@ -1,0 +1,61 @@
+<vms-card>
+  <!-- Basic Rule Information -->
+  <div class="rule-basic-info">
+    <div class="form-row">
+      <vms-field-group label="Rule Name" [required]="true" [errorMessage]="nameError">
+        <vms-input class="vms-input" placeholder="Enter rule name"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [errorMessage]="nameError"
+          [maxLength]="ruleNameMaxLength"
+          [(ngModel)]="rule.name"
+          (ngModelChange)="onNameChange()"
+          (inputBlur)="onNameBlur()"
+          (validationErrorEvent)="onNameCharacterBlocked()"></vms-input>
+      </vms-field-group>
+
+      <vms-field-group label="Status" [required]="true">
+        <vms-select placeholder="Select status" [(ngModel)]="rule.status"
+          [options]="[
+            { id: true, itemName: 'Active' },
+            { id: false, itemName: 'Suspended' }
+          ]" 
+          optionLabel="itemName"
+        optionValue="id"></vms-select>
+      </vms-field-group>
+    </div>
+  </div>
+
+  <!-- Query Builder Section -->
+  <vms-card title="Rule Conditions" class="query-builder-section">
+    <app-ruleset [ruleSet]="query" [config]="config" (ruleChange)="onRulesUpdated($event)">
+    </app-ruleset>
+    @if (conditionsError) {
+      <div class="rule-validation-error">{{ conditionsError }}</div>
+    }
+  </vms-card>
+
+  <!-- Acquirer Selection -->
+  <vms-card title="Target Gateway" class="acquirer-section">
+    <vms-field-group label="Select Gateway" [required]="true" [errorMessage]="gatewayError">
+      <vms-select placeholder="Select Acquirer/Gateway" [options]="acquirerList()" optionLabel="itemName" optionValue="id"
+        [ngModel]="rule.acquirer"
+        [showSearch]="true"
+        [errorMessage]="gatewayError"
+        (ngModelChange)="onAcquirerChange($event)">
+      </vms-select>
+    </vms-field-group>
+  </vms-card>
+
+  <!-- Action Buttons -->
+  <div class="action-buttons">
+    @if (editAccess) {
+      <vms-button [type]="'primary'" size="medium" (click)="saveRule()" (keydown)="saveRule()" label="Save"
+        >
+      </vms-button>
+    }
+    <vms-button [type]="'secondary'" size="medium" (click)="onCancelClick()" label="Cancel" (keydown)="onCancelClick()">
+    </vms-button>
+  </div>
+
+</vms-card>

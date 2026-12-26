@@ -1,133 +1,155 @@
-<nav class="sidebar" [class.sidebar--collapsed]="collapsed()" aria-label="Main navigation">
-  <div class="sidebar__brand">
-    <span class="sidebar__mark" aria-hidden="true">
-      <img src="favicon.svg" width="32" height="32" alt="" />
-    </span>
-    @if (!collapsed()) {
-      <span class="sidebar__name">PayFlow</span>
-    }
-  </div>
+<!-- Toggle button positioned inside sidebar -->
+<button (click)="toggleSidebar()" class="collasiable-barmenu"
+  [title]="isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+  <span class="toggle-icon" [ngClass]="{'rotated': isCollapsed}"> <svg xmlns="http://www.w3.org/2000/svg" width="8"
+    height="14" viewBox="0 0 8 14" fill="none">
+    <path fill-rule="evenodd" clip-rule="evenodd"
+      d="M7.2491 1.07036C7.56313 1.38439 7.56313 1.89355 7.2491 2.20758L2.45687 6.99985L7.2491 11.7922C7.56313 12.1062 7.56313 12.6153 7.2491 12.9293C6.93507 13.2433 6.42591 13.2433 6.11191 12.9293L0.751032 7.56843C0.600177 7.41768 0.515475 7.21311 0.515475 6.99985C0.515475 6.78659 0.600177 6.58202 0.751032 6.43127L6.11191 1.07036C6.42591 0.756331 6.93507 0.756331 7.2491 1.07036Z"
+      fill="#505050" />
+  </svg></span>
+</button>
 
-  <div class="sidebar__scroll">
-    <ul class="sidebar__menu">
-      @for (parent of parents(); track parent.label) {
-        <li class="sidebar__item">
-          @if (parent.route; as route) {
-            <a
-              class="sidebar__parent sidebar__parent--link"
-              [class.sidebar__parent--active]="isActiveParent(parent)"
-              [routerLink]="route"
-              [attr.aria-current]="isActiveParent(parent) ? 'page' : null"
-              [attr.aria-label]="collapsed() ? displayLabel(parent.label) : null"
-              [attr.title]="collapsed() ? displayLabel(parent.label) : null"
-              (click)="onLinkClick()"
-            >
-              <pf-icon [name]="parent.icon" [size]="18"></pf-icon>
-              @if (!collapsed()) {
-                <span class="sidebar__label">{{ displayLabel(parent.label) }}</span>
-              }
-            </a>
-          } @else {
-            <button
-              type="button"
-              class="sidebar__parent"
-              [class.sidebar__parent--active]="isActiveParent(parent)"
-              [class.sidebar__parent--open]="collapsed() ? isFlyoutOpen(parent) : parent.expanded"
-              [attr.aria-expanded]="collapsed() ? isFlyoutOpen(parent) : parent.expanded"
-              [attr.aria-controls]="collapsed() ? null : submenuId(parent)"
-              [attr.aria-label]="collapsed() ? displayLabel(parent.label) : null"
-              [attr.title]="collapsed() ? displayLabel(parent.label) : null"
-              (click)="onParentClick(parent, $event)"
-            >
-              <pf-icon [name]="parent.icon" [size]="18"></pf-icon>
-              @if (!collapsed()) {
-                <span class="sidebar__label">{{ displayLabel(parent.label) }}</span>
-                <pf-icon
-                  class="sidebar__chevron"
-                  [class.sidebar__chevron--open]="parent.expanded"
-                  name="chevron-down"
-                  [size]="16"
-                ></pf-icon>
-              }
-            </button>
+<div class="sidebar" [ngClass]="{'collapsed-sidebar': isCollapsed, 'expanded-sidebar': !isCollapsed}"
+  [@sidebarCollapse]="isCollapsed ? 'collapsed' : 'expanded'">
 
-            @if (!collapsed()) {
-              <div
-                class="sidebar__submenu"
-                [class.sidebar__submenu--open]="parent.expanded"
-                [id]="submenuId(parent)"
-                [attr.inert]="parent.expanded ? null : ''"
-              >
-                <ul class="sidebar__children">
-                  @for (child of parent.children; track child.route) {
-                    <li class="sidebar__child">
-                      <a
-                        class="sidebar__link"
-                        [class.sidebar__link--active]="isActiveChild(parent, child)"
-                        [routerLink]="child.route"
-                        routerLinkActive="sidebar__link--route-active"
-                        [routerLinkActiveOptions]="{ exact: false }"
-                        #childActive="routerLinkActive"
-                        [attr.aria-current]="
-                          childActive.isActive || isActiveChild(parent, child) ? 'page' : null
-                        "
-                        (click)="onLinkClick()"
-                      >
-                        <span class="sidebar__link-text">{{ displayLabel(child.label) }}</span>
-                      </a>
-                    </li>
-                  }
-                </ul>
-              </div>
-            }
-          }
-        </li>
-      }
-    </ul>
-  </div>
 
-  @if (flyoutParent(); as open) {
-    <div
-      class="sidebar__flyout"
-      [class.sidebar__flyout--up]="open.flyout.direction === 'up'"
-      [style.left.px]="open.flyout.left"
-      [style.top.px]="open.flyout.top"
-      [style.bottom.px]="open.flyout.bottom"
-      role="menu"
-      [attr.aria-label]="displayLabel(open.parent.label)"
-    >
-      <p class="sidebar__flyout-header">{{ displayLabel(open.parent.label) }}</p>
-      <ul class="sidebar__flyout-list">
-        @for (child of open.parent.children; track child.route) {
-          <li role="none">
-            <a
-              class="sidebar__flyout-link"
-              role="menuitem"
-              [class.sidebar__flyout-link--active]="isActiveChild(open.parent, child)"
-              [routerLink]="child.route"
-              routerLinkActive="sidebar__flyout-link--route-active"
-              (click)="onLinkClick()"
-            >
-              {{ displayLabel(child.label) }}
-            </a>
-          </li>
-        }
-      </ul>
-    </div>
+  @if (!isCollapsed) {
+    <img src="{{API_URL}}/base/site/image/logo" alt="Vernost" class="vepay-logo" (error)="onLogoError($event)">
   }
-
-  <div class="sidebar__footer">
-    <button
-      type="button"
-      class="sidebar__toggle"
-      [attr.aria-label]="collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
-      [attr.title]="collapsed() ? 'Expand sidebar' : null"
-      (click)="toggleCollapse()"
-    >
-      <pf-icon [name]="collapsed() ? 'chevron-right' : 'chevron-left'" [size]="16"></pf-icon>
-      @if (!collapsed()) {
-        <span class="sidebar__toggle-text">Collapse</span>
-      }
-    </button>
-  </div>
-</nav>
+  @if (isCollapsed) {
+    <img src="{{API_URL}}/base/site/image/logo" alt="Vernost" class="collapsed-logo" (error)="onLogoError($event)">
+  }
+  <ul class="menu">
+    @for (item of menu; track item) {
+      <li class="submenu-toggle" [class.dropdown-active]="activeDropdown === item">
+        @if (item.type === 'label') {
+          <div class="sidebar-label-small ">
+            @if (!isCollapsed) {
+              <span class="small-label">{{item.label}}</span>
+            }
+            @if (isCollapsed) {
+              <span class="line-gray"></span>
+            }
+          </div>
+        }
+        @if (item.type !== 'label') {
+          <button (click)="toggle(item, $event)" class="sidebar-label" [attr.aria-expanded]="item.expanded">
+            @if (item.icon && item.icon.endsWith('.svg')) {
+              <span class="icon">
+                <img [src]="item.icon" alt="{{item.label}} icon">
+              </span>
+            }
+            @if (item.icon && !item.icon.endsWith('.svg')) {
+              <span class="icon">{{item.icon}}</span>
+            }
+            <span class="menu-text">{{item.label}}</span>
+            @if (item.children) {
+              <span class="arrow" [class.expanded]="item.expanded"><img
+              src="/assets/vms_images/downarrow.svg" alt="Toggle submenu" /></span>
+            }
+          </button>
+          <!-- Dropdown menu for collapsed state - exact same structure as expanded state -->
+          @if (isCollapsed && item.children && activeDropdown === item) {
+            <div class="dropdown-menu"
+              [ngClass]="{'dropdown-up': dropdownPosition === 'up', 'dropdown-down': dropdownPosition === 'down'}"
+              (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" tabindex="-1">
+              <!-- Dropdown header with parent menu label -->
+              <div class="dropdown-header">
+                <span class="dropdown-header-text">{{item.label}}</span>
+              </div>
+              <ul class="dropdown-submenu">
+                @for (child of item.children; track child) {
+                  <li [class.hide-line]="child.hideLine"
+                    class="dropdown-menu-item submenu_main_menu li-hover-icons">
+                    @if (!child.children) {
+                      <div class="dropdown-submenu-toggle-fchild" [class.hide-line]="child.hideLine">
+                        <span class="dropdown-submenu-arrow" [class.hide-arrow]="child.hideArrow"></span>
+                        <a class="dropdown-selected" [routerLink]="child.route" routerLinkActive="selected"
+                          (click)="updateMenuVisibilityByRoute(child.route)">
+                          {{child.label}}
+                        </a>
+                      </div>
+                    }
+                    @if (child.children) {
+                      <div class="dropdown-submenu-toggle-child" [class.hide-line]="child.hideLine">
+                        <span class="dropdown-submenu-arrow" [class.hide-arrow]="child.hideArrow"></span>
+                        <button (click)="toggleNestedDropdown(child, $event)" class="dropdown-sidebar-label"
+                          [class.nested-active]="activeNestedDropdown === child" [attr.aria-expanded]="activeNestedDropdown === child">{{child.label}}
+                          <span class="dropdown-arrow"><img src="/assets/vms_images/downarrow.svg" alt="Toggle nested menu" /></span>
+                        </button>
+                        <!-- Nested dropdown for child items with children -->
+                        @if (child.children && activeNestedDropdown === child) {
+                          <div class="nested-dropdown-menu"
+                            (click)="$event.stopPropagation()" (keydown)="$event.stopPropagation()" tabindex="-1">
+                            <ul class="nested-dropdown-submenu">
+                              @for (subchild of child.children; track subchild) {
+                                <li [class.hide-line]="subchild.hideLine"
+                                  class="nested-dropdown-menu-item submenu_main_menu_menu li-hover-icons">
+                                  <span class="nested-dropdown-submenu-arrow" [class.hide-arrow]="subchild.hideArrow"></span>
+                                  <a class="nested-dropdown-selected" [routerLink]="subchild.route" routerLinkActive="selected"
+                                    (click)="updateMenuVisibilityByRoute(subchild.route)">
+                                    {{subchild.label}}
+                                  </a>
+                                </li>
+                              }
+                            </ul>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+          <!-- Regular submenu for expanded state -->
+          @if (item.children && !isCollapsed) {
+            <ul class="submenu"
+              [@submenu]="item.expanded ? 'expanded' : 'collapsed'">
+              @for (child of item.children; track child) {
+                <li [class.hide-line]="child.hideLine"
+                  class="menu-item submenu_main_menu li-hover-icons" style="width:100%">
+                  @if (!child.children) {
+                    <div style="width:100%" class="submenu-toggle-fchild"
+                      [class.hide-line]="child.hideLine">
+                      <span class="submenu-arrow" [class.hide-arrow]="child.hideArrow"></span>
+                      <a routerLinkActive="selected" [routerLink]="child.route" style="width:100%"
+                        (click)="updateMenuVisibilityByRoute(child.route)">
+                        {{child.label}}
+                      </a>
+                    </div>
+                  }
+                  @if (child.children) {
+                    <div style="width:100%" class="submenu-toggle-child"
+                      [class.hide-line]="child.hideLine">
+                      <span class="submenu-arrow" [class.hide-arrow]="child.hideArrow"></span>
+                      <button (click)="toggle(child, $event)" class="sidebar-label" style="width:100%" [attr.aria-expanded]="child.expanded">{{child.label}}
+                        <span class="arrow" [class.expanded]="child.expanded"><img
+                        src="/assets/vms_images/downarrow.svg" alt="Toggle submenu" /></span>
+                      </button>
+                      @if (child.children) {
+                        <ul class="submenu" [@submenu]="child.expanded ? 'expanded' : 'collapsed'"
+                          style="width:100%">
+                          @for (subchild of child.children; track subchild) {
+                            <li [class.hide-line]="subchild.hideLine"
+                              class="menu-item submenu_main_menu_menu li-hover-icons" style="width:100%">
+                              <span class="submenu-arrow" [class.hide-arrow]="subchild.hideArrow"></span>
+                              <a [routerLink]="subchild.route" routerLinkActive="selected" style="width:100%"
+                                (click)="updateMenuVisibilityByRoute(subchild.route)">
+                                {{subchild.label}}
+                              </a>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        }
+      </li>
+    }
+  </ul>
+</div>

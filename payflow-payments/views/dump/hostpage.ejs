@@ -1,0 +1,2941 @@
+<!DOCTYPE html>
+<html lang="en">
+    
+
+<head>
+    <meta charset="UTF-8">
+    <link rel="icon" type="image" href="/indigo_img/indigo_icon.png" sizes="128x128" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/style_indigo.css">
+    <script src="/js/tab_indigo.js" type="text/javascript"></script>
+    <script src="/adobe/indigo_pg.adobe.js" type="text/javascript"></script>
+    <script src="<%-adodbeurl%>" type="text/javascript" async></script>
+   
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+    <script src="https://unpkg.com/imask"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script src="https://use.fontawesome.com/2d1c7583b1.js"></script>
+    
+    <title>Hotels Payment</title>
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script type="text/javascript" src="<%-acquire_detail.ORDER_URL %>pay-v3.js"></script>
+    <script type="text/javascript">
+        function preventBack() {
+            window.history.forward();
+            
+        }
+        setTimeout("preventBack()", 0);
+        window.onunload = function () {
+            null
+        };
+    </script>
+    <style>
+
+        /* Style for overlay popup */
+/* #popupOverlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+} */
+
+/* #popupContent {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background-color: white;
+    padding: 20px;
+    border-radius: 5px;
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+    text-align: center;
+} */
+
+        
+        .name_on_card_div,
+        .card_exp_month_div, 
+        .card_exp_year_div,
+        .security_code_div,
+        .card_number_div { 
+            padding: 0 !important;
+            height: 48px;
+            border-radius: 4px;
+            border: 1px solid var(--Border, #DDD);
+        }
+
+     
+
+        .card_exp_month_div {
+            width: 105px
+        }
+
+        .card_exp_year_div {
+            width: 105px
+        }
+
+        .security_code_div {
+            width: 67px;
+        }
+
+    </style>
+
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <nav class="navigation">
+                <div class="brand">
+                    <img src="/indigo_img/logo.svg" alt="indigo">
+                </div>
+
+                <div class="main">
+                    <ul>
+                        <li>
+                            <img src="/indigo_img/shield-check.png" alt="shield-check">
+                            <span>Safe and Secure</span>
+                        </li>
+                        <li>
+                            <img src="/indigo_img/clock.png" alt="shield-check">
+                           <span id="countdown"></span>
+                        </li>
+                    </ul>
+                </div>
+                <!-- Hidden popup modal -->
+                <div id="popupOverlay">
+                    <div id="popupContent" class="session_time_out_popup">
+                        <div class="session_time_out_popup_content">
+                            <div class="close_btn">
+                                <img src="/indigo_img/close.svg" alt="close" onClick="redirect('<%-order.pg_cancel_url%>')">
+                            </div>
+    
+                            <h2>Session Timeout</h2>
+                            <p>Your session has expired.</p>
+                        </div>
+                        
+                    </div>
+                </div>
+            </nav>
+
+            <!-- mobile header start-->
+            <nav class="mobile-pg-navigation">
+                <div class="brand">
+                    <img src="/indigo_img/logo.svg" alt="indigo">
+                </div>
+                <div>
+                    <span class="steps">Step 4 of 4</span>
+                    <p class="payment-text">Payment</p>
+                </div>
+            </nav>
+            <!-- mobile header End-->
+        </div>
+    </header>
+
+    <%if(retryvalue){ %>
+
+    <section class="try_again_section_container">
+        <div class="container">
+            <p>Oops your payment have been declined by your bank. For details contact your bank or choose another form of payment and try again. Any amount if debited will get refunded within 3-4 days. You can you also reach out to our call centre +91 9899396726 or email on 6esupport@vernost.in</p>
+        </div>
+    </section>
+    <% } %>
+
+    <section id="pay-section">
+        <div class="container">
+
+            <!-- <div class="offer offer_mobile">
+                <div class="alert success-alert">
+                    <p>Offers</p>
+                    <ul>
+                        <li>Exciting cashback with HSBC/IndusInd/Mobikwik.</li>
+                    </ul>
+                </div>
+            </div> -->
+            
+            <div class="wrapper">
+
+                <div class="pay-content">
+                  
+                    <!-- <div class="offer offer_desktop">
+                        <div class="alert success-alert">
+                            <p>Offers</p>
+                            <ul>
+                                <li>Exciting cashback with HSBC/IndusInd/Mobikwik.</li>
+                            </ul>
+                        </div>
+                    </div> -->
+
+                    <div class="pg-tabs-container">
+                        <div class="tab" id="pay_method">
+                            <%if(UPIPaymentMethods.length > 0 ) {%>
+                                <button  id="defaultOpen" data-interest="UPI" class="tablinks"
+                                    onclick="openTab(event, 'upi')">UPI</button>
+                            <% } %>
+
+                            <%if(CARDPaymentMethods.length > 0 ) {%>
+                            <button class="tablinks" data-interest="CARD" id="tabcards" onclick="openTab(event, 'cards')">Credit/Debit
+                                Card</button>
+                                <% } %>
+
+                                <%if(NBPaymentMethods.length > 0 ) {%>
+                            <button id="tabbank" data-interest="NETBANKING" class="tablinks"
+                                onclick="openTab(event, 'pnlbank')">Net Banking</button>
+                                <% } %>
+
+                                <%if(WALLETPaymentMethods.length > 0 ) {%>
+                            <button class="tablinks" data-interest="WALLETS"
+                                onclick="openTab(event, 'pnlupiwallet')">Wallets</button>
+                                <% } %>
+                        </div>
+
+                        <!-- cards tab content -->
+                        <div id="cards" class="tabcontent">
+
+                            <div class="save-card-container">
+                                <%if(savedcardlist.length > 0 ){%>
+                                    <% for(let i=0; i < savedcardlist.length; i++) { %>
+
+                                <div class="save-card">
+                                <form class="juspay_inline_form" id="payment_form<%=i%>">
+
+                                    <div class="top-row">
+                                        <div class="card-info">
+                                            <div class="row">
+                                                <div class="bank-image">
+                                                    <% 
+                                                     let bank_name_card=savedcardlist[i].juspay_bank_code?savedcardlist[i].juspay_bank_code.split('_')[1]:false;
+                                                     %>
+                                                     <% if(bank_name_card) { %>
+                                                        <img src="/assets/images/preview/banks/image/<%= bank_name_card %>" alt="img">
+                                                    <% } else { %>
+                                                        <img src="/indigo_img/default_card.png" alt="img">
+                                                    <% } %>
+                                                   
+                                                    
+                                                </div>
+                                                <span class="account-number">
+                                                   <%= savedcardlist[i].card_number%>
+                                                </span>
+                                            </div>
+                                            <span class="card-type"> <%= savedcardlist[i].card_type%> CARD</span>
+                                        </div>
+                                        <div class="security_code_div"></div>
+                                        <!-- <div class="cvv-info">
+                                            
+                                                <input class="cvv-no" type="text" placeholder="CVV">
+                                           
+                                        </div> -->
+                                    </div>
+
+                                 
+                                    <button type="submit" class="make_payment" onclick="savecards_pay()">Pay</button>
+
+                                    <input type="hidden" class="merchant_id" value="<%- acquire_resp.form.merchant_id %>" />
+                                    <input type="hidden" class="order_id" value="<%-order.trans_id%>" />
+                                    <input type="hidden" class="card_token" value="<%=savedcardlist[i].card_token%>"/>
+                                    <input type="hidden" class="card_isin" value="<%=savedcardlist[i].card_isin%>" />
+                                   
+                                    <input type="hidden" class="redirect" value="true"/>
+                                 
+                                    <input type="hidden" class="payment_channel" value="WEB"/>
+                                </div>  
+
+                                                 
+                                      
+                                    </form>
+                               
+                                <% } %>
+                                
+                                <%}%>
+
+                             
+                            </div>
+
+                            <form class="juspay_inline_form" id="payment_form" onsubmit="submitForm();">
+                                <input type="hidden" class="merchant_id" value="<%- acquire_resp.form.merchant_id %>" />
+                                <input type="hidden" class="order_id" value="<%-order.trans_id%>" />
+                                <input type="hidden" class="payment_method_type" value="CARD">
+                                 <input type="hidden" class="redirect" value="true"/>
+                                 <!-- <input type="hidden" class="juspay_locker_save" checked="checked" /> -->
+                                 <div class="form-group cardName">
+                                    <label class="col-sm-3 control-label" for="card-number">Name on card
+                                    </label>
+                                    <div class="col-sm-9">
+                                        <div class="name_on_card_div form-control input-border" id="card-holder-name">
+                                        </div>
+                                        <span id="Invalid_card_Nameid" style="color:red;display:none" ;>Enter name on Card</span>
+                                    </div>
+                                </div>
+                                <div class="form-group cardNumber">
+                                    <label class="col-sm-3 control-label" for="card-number">Card Number</label>
+                                    <div class="error-handle">
+                                    <div class="col-sm-9 error-handle">
+                                        <div class="card_number_div form-control input-border" id="card-number"></div>
+                                        <span id="Invalid_card_Number" style="color:red;display:none" ;>Enter valid
+                                            card number</span>
+                                    </div>
+                                    <div>
+                                        <span id="Error_message" style="color:red;" ;></span>
+                                    </div>
+                                    </div>
+                                   
+                                  
+                                </div>
+                            
+                                <div class="form-group cardExpire">
+                                    <label class="col-sm-3 control-label exp-month" for="card-number">Expiration
+                                        Month</label>
+                                    <div class="col-sm-9">
+                                        <div class="row">
+                                            <div class="col-xs-3">
+                                                <div class="card_exp_month_div form-control col-sm-2 input-border"
+                                                    id="card_exp_month"></div>
+                                                <span id="Empty_card_Month" style="color:red;display:none" ;>Enter
+                                                    Valid Month</span>
+
+                                            </div>
+                                            <div class="col-xs-3">
+                                                <div class="card_exp_year_div form-control col-sm-2 input-border"
+                                                    id="card_exp_year">
+                                                </div>
+                                                <span id="Invalid_card_year" style="color:red;display:none" ;>Enter
+                                                    Valid Year</span>
+
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="form-group cardCvv">
+                                    <label class="col-sm-3 control-label" for="card-number">Card CVV</label>
+                                    <div class="col-sm-3">
+                                        <div class="security_code_div form-control input-border" id="cvv"></div>
+                                        <span id="Invalid_card_CVV" style="color:red;display:none" ;>Enter Valid CVV</span>
+
+                                    </div>
+
+                                </div>
+                                <!-- <label class="input-group save-card">
+                                    <input type="checkbox" class="juspay_locker_save" name="save_card" />
+                                    <span>Save card securely for future payments</span>
+                                </label> -->
+                                <label for="save_card" class="save-card-label">
+                                    <input type="checkbox" name="save_card"  id="juspay_locker_save" class="juspay_locker_save"> 
+                                    <span>Save card information</span>
+                                </label>
+
+                                <label for="tokenize" class="save-token">                                    
+                               <input type="checkbox" id="tokenize" name="tokenize"  class="tokenize">
+                               <span id="tokenize-label">Consent for tokenization</span>
+                                </label>
+                               
+                                <!-- <input type="hidden" class="offers" value="62dc1489-6d961ef28bc02617, de2f321f-c4ce-478a-bcca"/> -->
+                                <input type="hidden" class="payment_channel" value="WEB"/>
+
+                                <label for="auth_type" class="verify-label">
+                                    <input type="radio" class="auth_type" value="" name="auth_type"> 
+                                    <span>Verify with Secure Password</span>
+                                </label>
+
+                                <div class="tab-content-footer">
+                                    <div class="amount">
+                                        <!-- <p class="old-price">
+                                            ₹24,526
+                                        </p> -->
+                                        <p class="price">₹ <%=new Intl.NumberFormat().format(order.amount)%></p>
+                                    </div>
+                                    <!-- <div class="form-group">
+                                        <div class="form-group">
+                                            <button type="submit" style="display:none" class="btn btn-success"
+                                                id="commonn_pay_btn">
+                                                Pay Now
+                                            </button>
+                                        </div>
+                                    </div> -->
+                                    <div class="pay-button">
+                                        <button type="button" id="paymentCommitButton" class="btn btn-primary disable" onclick="handleButtonClick()">
+                                            pay now
+                                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <!-- upi tab content -->
+                        <div id="upi" class="tabcontent">
+                            <div class="card">
+                                <div class="row">
+                                    <div class="col qr">
+                                        <p class="title">
+                                            Scan & Pay
+                                        </p>
+
+                                        <div class="qrcode">
+                                            <div id="showQRcode" style="display: none;">
+                                                <img id="qrimage" src="" alt="QR Code Image">
+                                            </div>
+                                            
+                                            <div id="genQRcode">
+                                                <img src="/indigo_img/qr-code.svg" alt="qrcode">
+
+                                                <a id="qrGenButton" href="#" class="btn btn-secondary">Generate</a>
+                                            </div>
+
+                                           
+                                        </div>
+
+                                        <p class="paytext">Scan and pay using any UPI App</p>
+                                    </div> 
+                                     <script>
+                                        document.getElementById("qrGenButton").addEventListener("click", function() {
+                                          // Make an API request to your server to generate the Juspay QR code
+                                          $("#qrGenButton").text("Please wait...");
+                                         $.ajax({
+                                            url: '/core/capture/<%=order._id %>?qr_code=true',
+                                            type: "GET",                                           
+                                            success: function (data) {
+                                                console.log("data....:", data)
+                                                const eventData = {
+                                                order_id: '<%-order.trans_id%>', 
+                                                event: 'Generate QR',
+                                                event_data:"", 
+                                                event_req:"capture/<%=order._id %>?qr_code=true", 
+                                                event_response: data
+                                                };
+                                            clickevent_call(eventData,'<%= dec_key %>')
+
+                                                if(data.status==false){
+                                                 $("#qrGenButton").text("Duplicate Request");
+
+                                                }
+                                                else{
+                                                document.getElementById("genQRcode").style.display="none"
+                                                document.getElementById("showQRcode").style.display="block"
+                                                $('#qrimage').attr('src', data.qr_src);
+
+                                                }
+                                                
+
+                                                //code to check status of qr code transaction
+
+                                                let timesRun = 0;
+                                                let interval = setInterval(function () {
+                                                    timesRun += 1;
+                                                    if (timesRun === 30) {
+                                                        console.log("-------interval called-------")
+                                                        clearInterval(interval);
+                                                        window.location.href = '/core/payment/response/<%=order._id%>';
+                                                    }
+                                                    fetchdata()
+                                                }, 10000);
+                                       
+                                                function fetchdata() {
+                                                    let YourData = {
+                                                        identifier: '<%=order._id%>'
+                                                    }
+                                                    $.ajax({
+                                                        url: '/api/transaction/status',
+                                                        dataType: 'text',
+                                                        type: 'post',
+                                                        contentType: 'application/json',
+                                                        data: JSON.stringify(YourData),
+                                                        success: function (data) {
+                                                            console.log("data of status",data)
+                                                            let response = JSON.parse(data)
+                                                            if (response.status) {
+                                                                if (response.flag) {
+                                                                    window.location.href = response.url;
+                                                                    return;
+                                                                }
+                                                            }
+                                                        }
+                                                    });
+                                                }
+                                            },
+                                            error: function (error) {
+                                                const eventData = {
+                                                order_id: '<%-order.trans_id%>', 
+                                                event: 'Generate QR',
+                                                event_data:"", 
+                                                event_req:"capture/<%=order._id %>?qr_code=true", 
+                                                event_response: error
+                                                };
+
+                                                console.log("error....:", error)
+
+                                            clickevent_call(eventData,'<%= dec_key %>')
+                                                const errData = JSON.parse(error.responseText)
+                                                console.log("Error in qr:", errData)
+                                                if (errData.redirection_url) {
+                                                    window.location.replace(errData.redirection_url);
+                                                } else if (errData.failed_url) {
+                                                    window.location.replace(errData.failed_url);
+                                                }
+                                            }
+                                        });
+                                      
+                                        });
+                                      </script>
+
+                                    <!-- <div class="divider" >
+                                        <div class="line"></div>
+                                    </div> -->
+
+                                    <div class="col by-upi">
+                                        <p class="title">
+                                            Enter UPI ID
+                                        </p>
+
+                                        <div class="input-group">
+                                            <div class="input_wrap">
+                                                <input id="upi_id" type="text" onkeyup="checkUPIValue()" name="validtill" placeholder="UPI ID">
+                                                <label for="validtill"></label><br>
+                                                <img id='tickimg' src="/img/check.png"
+                                                    style="display: none;height: 15px;width: 15px;">
+                                                <span id="error_upi" class="error-message"
+                                                    style="display: none;color: red;">Please enter valid
+                                                    UPI ID. </span>
+                                            </div>
+                                        </div>
+
+
+                                        <button id="verifyvpa" onclick="verifyVAP('<%=order._id%>','<%- order.trans_id %>','<%= dec_key %>','<%=acquire_detail.API_KEY%>','<%=acquire_detail.ORDER_URL%>')"
+                                            class="btn btn-primary">Verify & Pay</button>
+
+                                        <p class="paytext">A payment Request will be sent to this UPI ID</p>
+                                    </div>
+                                </div>
+
+                                <div class="paymode">
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/gpay.svg" alt="gpay">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/phonepay_short.svg" alt="phonepay">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/bhim.svg" alt="bhim">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/hdfc.svg" alt="hdfc">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/sbi.svg" alt="sbi">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/axis.svg" alt="axis">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <a>
+                                            <img src="/indigo_img/paytm.svg" alt="paytm">
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <div class="price-row">
+                                <!-- <span class="fadetext">due</span>
+                                <del class="fadetext">₹11,317</del>
+                                <span class="price">₹10,317</span> -->
+                                <span class="price">₹<%=new Intl.NumberFormat().format(order.amount)%></span>
+
+                            </div>
+                        </div>
+                        <!-- pnlbanking tab content -->
+                        <div id="pnlbank" class="tabcontent">
+                            <div class="form-group">
+                                <div class="input_wrap">
+                                    <input id="searchInput" type="text" name="search" placeholder="Search Bank" oninput="performSearch()">
+                                    <img src="/indigo_img/search.svg" alt="search">
+                                </div>
+                            </div>
+                            <div>
+                                <span id="Error_message_nb" style="color:red;" ;></span>
+                            </div>
+                            &nbsp;
+
+                            <div class="popular-banks">
+                                <h3 class="title">Popular Banks</h3>
+
+                                <div class="popular-banks-names-container">
+                                    <%if(NBPaymentMethods.length >0){%>
+                                    <%console.log('totalbanks::',NBPaymentMethods.length)%>
+                                    <%
+                                        let totalbanks=NBPaymentMethods.length;
+                                        let banks_running_number=0;
+                                        %>
+                                    <input type="hidden" id="totalbanks" value="<%=totalbanks%>">
+                                    <%NBPaymentMethods.forEach(element=> { %>
+                                    <%if(element.payment_method){%>
+                                        <% 
+                                        let bank_name=element.payment_method.split('_')[1];
+                                
+                                        %>
+                                    <label class="bank" id="banktiles<%=banks_running_number%>">
+                                        <span class="left">
+                                            <input id="netbanking_ul" name="banks" class="radio" type="radio"
+                                                onclick="selectNetBank('<%=element.description%>','<%=bank_name%>','/assets/images/preview/banks/image/<%=bank_name%>')">
+                                            <input id="netbanking_code" type="hidden">
+
+                                            <img src="/assets/images/preview/banks/image/<%=bank_name%>" alt="img">
+                                            <span
+                                                class="bank-name"><%=element.description%></span>
+                                        </span>
+                                    </label>
+                                    <%
+                                            banks_running_number++;
+                                        }%>
+                                    <%})%>
+
+
+
+                                    <%}%>
+
+                                  
+                                    <script>
+                                        let totalbanks=document.getElementById("totalbanks").value;
+                                        if(totalbanks){
+                                           // for(let i=4; i<totalbanks; i++){
+                                                document.getElementById("banktiles"+i).style.display="block"
+                                           // }
+                                        }
+                                        // function viewAllbanks(){
+                                        //     for(let i=4; i<totalbanks; i++){
+                                        //         document.getElementById("banktiles"+i).style.display="block"
+                                        //     }
+
+                                        // }
+                                    </script>
+                                </div>
+                            </div>
+
+                            <!-- <a href="#" class="allbank" onclick="viewAllbanks()">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                    <mask id="mask0_283_810" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                                    <rect width="24" height="24" fill="#D9D9D9"/>
+                                    </mask>
+                                    <g mask="url(#mask0_283_810)">
+                                        <path
+                                            d="M5 17V10H7V17H5ZM11 17V10H13V17H11ZM2 21V19H22V21H2ZM17 17V10H19V17H17ZM2 8V6L12 1L22 6V8H2ZM6.45 6H17.55L12 3.25L6.45 6Z"
+                                            fill="#0066FF" />
+                                    </g>
+                                </svg>
+                                + View All Banks (<%=totalbanks-4%>)
+                            </a> -->
+
+                                <div class="tab-content-footer">
+                                    <div class="amount">
+                                        <!-- <p class="old-price">
+                                            ₹24,526
+                                        </p> -->
+                                        <p class="price">₹
+                                            <%=new Intl.NumberFormat().format(order.amount)%></p>
+                                    </div>
+
+                                    <button id="submit" class="pay-button"
+                                        onclick="proceedToPayment('<%=order._id%>','<%= dec_key %>','<%=order.trans_id%>')">
+                                        <a href="javascript:void(0)" id="submit_nb_btn_a" class="btn btn-primary disable">
+                                            pay now
+                                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                        </a>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- wallet tab content -->
+                            <div id="pnlupiwallet" class="tabcontent">
+                                <div class="popular-banks">
+                                    <!-- <h3 class="title">Popular Banks</h3> -->
+                                    <% if(WALLETPaymentMethods) { %>
+                                        <% WALLETPaymentMethods.forEach(element=> { %>
+                                                                          
+                                    <label class="bank">
+                                        <span class="left">
+                                            <input id="wallet_<%=element.description%>"
+                                                data-interest="<%=element.payment_method%>" name="banks" class="radio" type="radio"
+                                                onclick="selectWallet('<%=element.description%>','<%=element.payment_method%>')">
+
+                                            <input id="wallet_code" type="hidden">
+
+                                            <span class="offers">
+                                                <span class="img-wrap">
+                                                    <img src="/assets/images/preview/wallets/image/<%=element.payment_method%>"
+                                                        alt="<%=element.description%>">
+                                                </span>
+                                                <!-- <span> <%=element.description%></span> -->
+                                                <% if(additional_info.offerSummary.status) { %>
+                                                <span class="offer_text"></span>
+                                                <%}%>
+                                            </span>
+                                        </span>
+                                    </label>
+                                    
+                                <%})%>
+                                <%}%>
+
+                                <div>
+                                    <span id="Error_message_walt" style="color:red;" ;></span>
+                                </div>
+                                </div>
+
+                                <div class="tab-content-footer">
+                                    <div class="amount">
+                                        <!-- <p class="old-price">
+                                            ₹24,526
+                                        </p> -->
+                                        <p class="price">₹
+                                            <%=new Intl.NumberFormat().format(order.amount)%></p>
+                                    </div>
+
+                                    <button id="submit" class="pay-button"
+                                        onclick="proceedToPayment(event,'<%=order._id%>','<%=dec_key%>')">
+                                        <a href="javascript:void(0)" id="submit_wallet_btn_a"  class="btn btn-primary disable">
+                                            pay now
+                                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                        </a>
+                                    </button>
+                                </div>
+                        </div>
+                    </div>
+                    <!-- mobile tabs start-->
+                    <div class="pg-mobile-tabs-container">
+                        <h3 class="pg-mobile-tabs-container-heading">
+                            Payment Method
+                        </h3>
+
+                        <div class="pg-mobile-tabs-wrapper">
+                    
+
+                           
+                            <div id="card" onclick="hidePay()" class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">Credit/Debit Card</div>
+                                <!-- <div>
+                                    <div class="collapsible-content">
+                                        <form action="">
+                                            <div class="input-group">
+                                                <div class="input_wrap">
+                                                    <input type="text" name="card_no" placeholder="Card Number" />
+                                                    <label for="card_no">Enter Card Number</label>
+                                                    <div class="card_number_div form-control input-border" id="card-number"></div>
+                                                    <span id="Invalid_card_Number" style="color:blue;display:none" ;>Enter valid
+                                                        card number</span>
+                                                </div>
+                                                <span class="error-msg">Error statement</span>
+                                            </div>
+
+                                            <div class="input-group">
+                                                <div class="input_wrap">
+                                                    <input type="text" name="name"
+                                                        placeholder="Name on card (Optional)" />
+                                                    <label for="name">Name on card (Optional)</label>
+                                                </div>
+                                                <span class="error-msg">Error statement</span>
+                                            </div>
+
+                                            <div class="input-row">
+                                                <div class="input-group medium">
+                                                    <div class="input_wrap">
+                                                        <input type="text" name="validtill" placeholder="Valid Thru">
+                                                        <label for="validtill">Valid Thru</label>
+
+                                                        <img src="/indigo_img/calendar.svg" alt="calendar">
+                                                    </div>
+                                                    <span class="error-msg">Error statement</span>
+                                                </div>
+
+                                                <div class="input-group small">
+                                                    <div class="input_wrap">
+                                                        <input type="text" name="cvv" minlength="3" maxlength="3"
+                                                            placeholder="cvv">
+                                                        <label for="cvv">CVV</label>
+
+                                                        <img src="/indigo_img/lock.svg" alt="lock">
+                                                    </div>
+                                                    <span class="error-msg">Error statement</span>
+                                                </div>
+                                            </div>
+                                        </form>
+
+                                        <div class="pg-mobile-tabs-issue-container">
+                                            <h4 class="pg-mobile-tabs-issue-heading">
+                                                For Cards issued outside India:
+                                                <a href="#">Know more</a>
+                                            </h4>
+
+                                            <ul class="pg-mobile-tabs-issue-list">
+                                                <li>Please ensure your international card has 3D Secure pin enabled to
+                                                    make this booking.</li>
+                                                <li>In case of payment failure, please use the IndiGo app.</li>
+                                                <li>In case of cards issued by Indian banks, please make flight
+                                                    selection in INR currency. Alternatively, you can book on our app to
+                                                    avoid payment failures.</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div> -->
+                                <%if(device_type==false) {%>
+                                <form class="juspay_inline_form" id="payment_form_mob">
+                                    <input type="hidden" class="merchant_id" value="<%- acquire_resp.form.merchant_id %>" />
+                                    <input type="hidden" class="order_id" value="<%-order.trans_id%>" />
+                                    <input type="hidden" class="payment_method_type" value="CARD">
+                                     <input type="hidden" class="redirect" value="true"/>
+                                     <!-- <input type="hidden" class="juspay_locker_save" checked="checked" /> -->
+                                     <div class="form-group cardName">
+                                        <label class="col-sm-3 control-label" for="card-number">Name on card
+                                        </label>
+                                        <div class="col-sm-9">
+                                            <div class="name_on_card_div form-control input-border" id="card-holder-name">
+                                            </div>
+                                            <span id="Invalid_card_Nameid_mob" style="color:red;display:none" ;>Enter name on Card</span>
+                                        </div>
+                                    </div>
+                                    <div class="form-group cardNumber">
+                                        <label class="col-sm-3 control-label" for="card-number">Card Number</label>
+                                        <div class="col-sm-9">
+                                            <div class="card_number_div form-control input-border" id="card-number"></div>
+                                            <span id="Invalid_card_Number_mob" style="color:red;display:none" ;>Enter valid
+                                                card number</span>
+                                            <span id="Error_message_mob" style="color:red;" ;></span>
+                                        </div>
+                                    </div>
+                                   
+                                    <div class="form-group cardExpire">
+                                        <label class="col-sm-3 control-label exp-month" for="card-number">Expiration
+                                            Month</label>
+                                        <div class="col-sm-9">
+                                            <div class="row">
+                                                <div class="col-xs-3">
+                                                    <div class="card_exp_month_div form-control col-sm-2 input-border"
+                                                        id="card_exp_month"></div>
+                                                    <span id="Empty_card_Month_mob" style="color:red;display:none" ;>Enter
+                                                        Valid Month</span>
+    
+                                                </div>
+                                                <div class="col-xs-3">
+                                                    <div class="card_exp_year_div form-control col-sm-2 input-border"
+                                                        id="card_exp_year">
+                                                    </div>
+                                                    <span id="Invalid_card_year_mob" style="color:red;display:none" ;>Enter
+                                                        Valid Year</span>
+    
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="form-group cardCvv">
+                                        <label class="col-sm-3 control-label" for="card-number">Card CVV</label>
+                                        <div class="col-sm-3">
+                                            <div class="security_code_div form-control input-border" id="cvv"></div>
+                                            <span id="Invalid_card_CVV_mob" style="color:red;display:none" ;>Enter valid CVV</span>
+    
+                                        </div>
+    
+                                    </div>
+                                    <!-- <label class="input-group save-card">
+                                        <input type="checkbox" class="juspay_locker_save" name="save_card" />
+                                        <span>Save card securely for future payments</span>
+                                    </label> -->
+                                    <label for="save_card" class="save-card-label">
+                                        <input type="checkbox" name="save_card"  id="juspay_locker_save_mob" class="juspay_locker_save"> 
+                                        <span>Save card information</span> <br>
+                                    </label>
+    
+                                    <label for="tokenize" class="save-token">                                    
+                                   <input type="checkbox" id="tokenize_mob" name="tokenize"  class="tokenize">
+                                   <span id="tokenize-label">Consent for tokenization</span>
+                                    </label>
+                                   
+                                    <!-- <input type="hidden" class="offers" value="62dc1489-6d961ef28bc02617, de2f321f-c4ce-478a-bcca"/> -->
+                                    <input type="hidden" class="payment_channel" value="WEB"/>
+    
+                                    <label for="auth_type" class="verify-label">
+                                        <input type="radio" class="auth_type" value="" name="auth_type"> 
+                                        <span>Verify with Secure Password</span>
+                                    </label>
+    
+                                    <div class="tab-content-footer">
+                                        <div class="amount">
+                                            <!-- <p class="old-price">
+                                                ₹24,526
+                                            </p> -->
+                                            <p class="price">₹ <%=new Intl.NumberFormat().format(order.amount)%></p>
+                                        </div>
+                                        <!-- <div class="form-group">
+                                            <div class="form-group">
+                                                <button type="submit" style="display:none" class="btn btn-success"
+                                                    id="commonn_pay_btn">
+                                                    Pay Now
+                                                </button>
+                                            </div>
+                                        </div> -->
+                                        <div class="pay-button">
+                                            <button type="button" id="paymentCommitButton_mob" class="btn btn-primary disable" onclick="MobhandleButtonClick()">
+                                                pay now
+                                                <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                            </button>
+                                        </div>
+                                    </div>
+                                </form>
+                                <%}%>
+                            </div>
+                                
+                            
+                            <%if(UPIPaymentMethods.length > 0 ) {%>
+
+                            <div id="upi" onclick="shownetUPIPay()" class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">UPI</div>
+                                <div>
+                                    <div class="collapsible-content">
+                                        <img class="upi-icon" src="/indigo_img/upi.svg" alt="upi">
+                                        <p class="upi-description">
+                                            Pay instantly from your bank account using Unified Payment Interface (UPI).
+                                            To do so, you must have a registered Virtual Payment Address (VPA).
+                                        </p>
+
+                                        <p class="vpa-heading">Enter Virtual Payment Address (VPA)</p>
+                                        <a href="#" class="vpa-how-it-works">How it works?</a>
+
+                                        <form action="">
+                                            <div class="input-group">
+                                                <div class="input_wrap">
+                                                    <input type="text" id="upi_mob_id" name="upi_id"  type="text" onkeyup="checkUPIValue()" placeholder="Enter your UPI ID" />
+                                                    <!-- <label for="upi_id">UPI ID</label> -->
+                                                    <img id='tickimg_mob' src="/img/check.png"
+                                                    style="display: none;height: 15px;width: 15px;">
+                                                    <span id="error_upi_mob" class="error-message"
+                                                    style="display: none;color: red;">Please enter valid
+                                                    UPI ID. </span>
+                                                </div>
+                                            </div>
+
+                                            <button id="verifyvpa_mob" onclick="verifyVAP_MOB('<%=order._id%>','<%- order.trans_id %>','<%= dec_key %>','<%=acquire_detail.API_KEY%>','<%=acquire_detail.ORDER_URL%>')"
+                                                class="btn btn-primary">Verify</button>
+                                        </form>
+
+                                    </div>
+                                </div>
+                            </div>
+                            <%}%>
+
+                            <%if(NBPaymentMethods.length > 0 ) {%>
+
+                            <div id="netbank" onclick="shownetBankPay()"  class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">Net Banking</div>
+                                <div>
+                                    <div class="collapsible-content">
+                                        <h3 class="netbanking-heading">Welcome to net banking!</h3>
+
+                                        <div class="bank_type_name">
+                                            <div class="row">
+                                              
+                                                   <% NBPaymentMethods.forEach(element=>{%>
+                                                       <% 
+                                                       let bank_name=element.payment_method.split('_')[1];
+                                               
+                                                       %>
+                                                       <label class="bank">
+                                                           <input id="<%=bank_name%>" value="<%=bank_name%>" name="banks" class="radio" type="radio" onclick="updateSelect()">
+                                                           <div class="bank-image">
+                                                               <img src="/assets/images/preview/banks/image/<%=bank_name%>" alt="img">
+                                                           </div>
+                                                       </label>
+                                                   <%})%>
+   
+                                               <!-- <label class="bank">
+                                                   <input name="banks" class="radio" type="radio">
+   
+                                                   <div class="bank-image">
+                                                       <img src="/indigo_img/axis_full.svg" alt="axis bank">
+                                                   </div>
+                                               </label>
+   
+                                               <label class="bank">
+                                                   <input name="banks" class="radio" type="radio">
+   
+                                                   <div class="bank-image">
+                                                       <img src="/indigo_img/icici_full.svg" alt="icici bank">
+                                                   </div>
+                                               </label>
+   
+                                               <label class="bank">
+                                                   <input name="banks" class="radio" type="radio">
+   
+                                                   <div class="bank-image">
+                                                       <img src="/indigo_img/sbi_full.svg" alt="sbi bank">
+                                                   </div>
+                                               </label> -->
+                                           </div>
+                                        </div>
+
+                                        <script>
+                                            // Get all radio buttons
+                                            const radioButtons = document.querySelectorAll('input[name="banks"]');
+                                          
+                                            // Add event listener to each radio button
+                                            radioButtons.forEach(radioButton => {
+                                              radioButton.addEventListener('change', function() {
+                                                // Remove "active" class from all labels
+                                                document.querySelectorAll('.bank').forEach(label => {
+                                                  label.classList.remove('active');
+                                                });
+                                          
+                                                // Add "active" class to the selected label
+                                                this.closest('label').classList.add('active');
+                                              });
+                                            });
+                                          </script>
+
+                                        <div class="all-banks-container">
+                                            <h3 class="all-bank-heading">
+                                                All Banks
+                                            </h3>
+                                            
+
+                                            <select name="allbank" id="selectOption" onchange="handleOptionChange(this)">
+                                                <option value="defauult">Select Bank</option>
+                                               <% for(i=0;i<NBPaymentMethods.length;i++) {%>
+
+                                                        <% 
+                                                        let bank_name_mob=NBPaymentMethods[i].payment_method.split('_')[1];                            
+                                                        %>                                                      
+                                                <option value="<%=bank_name_mob%>"><%=NBPaymentMethods[i].description%></option>
+                                                <%}%>
+                                            </select>
+
+                                            <span id="error_net_mob" class="error-message"
+                                            style="display: none;color: red;">Please Select valid
+                                            Bank. </span>
+
+                                            <span id="Error_message_nb_mob" class="error-message" style="color:red;" ;></span>
+                                            <input id="netbanking_code_mob" type="hidden">
+
+                                            <span class="instructions">
+                                                Few net banking options have been disabled due to a delay in response(s)
+                                                from the bank(s).
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <%}%>
+
+                            <%if(WALLETPaymentMethods.length > 0 ) {%>
+
+                            <div id="wallet" onclick="shownetWalletPay()" class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">Wallet</div>
+                                <div>
+                                    <div class="collapsible-content">
+                                        <h3 class="wallet-heading">Wallet</h3>
+
+                                        <span class="wallet-instructions">
+                                            Please click on the <strong>Pay Now</strong> button and then select the
+                                            wallet of your choice on the following page
+                                        </span>
+
+                                        <h4 class="wallet-list-heading">
+                                            List of Wallets accepted:
+                                        </h4>
+
+                                       
+                                        <div class="wallet-list">
+                                            
+                                                                                  
+                                            <img src="/indigo_img/MobiKwik.svg" alt="mobikwik">
+                                            <img src="/indigo_img/paytm.svg" alt="paytm">
+                                            <img src="/indigo_img/amazon-pay.svg" alt="amozon">
+                                            <img src="/indigo_img/bhim.svg" alt="bhim">
+                                          
+                                        </div>
+
+                                        <div class="all-banks-container">
+                                            <h3 class="all-bank-heading">
+                                                All Wallets:
+                                            </h3>
+                                                                                                                                                              
+
+                                                <select name="allbank" id="selectWalletOption" onchange="handleWalletOptionChange(this)">
+                                                    <option value="defauult">Select Wallet</option>
+                                                
+                                                    <% for(i=0;i<WALLETPaymentMethods.length;i++) {%>                                                   
+                                                    <option value="<%=WALLETPaymentMethods[i].payment_method%>"><%=WALLETPaymentMethods[i].payment_method%></option>
+
+                                                    <%}%>
+                                                </select>
+
+                                                <span id="error_wallet_mob" class="error-message"
+                                                style="display: none;color: red;">Please Select valid
+                                                Wallet. </span>
+
+                                                <span id="Error_message_walt_mob" class="error-message" style="color:red;" ;></span>
+                                                <input id="wallet_code_mob" type="hidden">
+                                              
+                                                                                          
+                                                  
+                                          
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <%}%>
+
+
+                            <!-- <input type="hidden" id="customer_id" value="<%- acquire_resp.form.customerId %>" /> -->
+                            <!-- <input type="hidden" id="title" value="<%- order.customerId %>" /> -->
+                            <input type="hidden" id="firstName" value="<%- order.customer_first_name %>" />
+                            <input type="hidden" id="lastName" value="<%- order.customer_last_name %>" />
+                            <input type="hidden" id="email" value="<%- order.customer_email %>" />
+                            <input type="hidden" id="phone" value="<%- order.customer_mobile %>" />
+                            
+                            <input type="hidden" id="reference_id" value="<%- order.merchant_order_token %>" />
+                            <input type="hidden" id="price" value="<%- order.amount %>" />
+                            <input type="hidden" id="total_discount" value="<%- order.additional_info.offerSummary.discount %>" />
+                            <input type="hidden" id="discount_applied_count" value="<%- order.additional_info.discountSummary.length %>" />
+                            <input type="hidden" id="transaction_id" value="<%- order.trans_id %>" />
+
+                        </div>
+                    </div>
+                    <!-- mobile tabs end -->
+
+                    <!-- pay content footer -->
+                    <div class="pay-content-footer">
+
+                        <div class="policy">
+                            <img src="/indigo_img/circle-info.svg" alt="">
+
+                            <p>By continuing to pay, i understand i agree with
+                                <a href="https://www.goindigo.in/hotels/privacypolicy" target="_blank">Privacy Policy </a> and                                
+                                <a href="https://www.goindigo.in/hotels/termsandconditions" target="_blank"> Terms of use</a>.
+                            </p>
+                        </div>
+
+                        <div class="payment-type">
+                            <div class="image">
+                                <img src="/indigo_img/visa.svg" alt="visa">
+                            </div>
+
+                            <div class="image">
+                                <img src="/indigo_img/mastercard.svg" alt="mastercard">
+                            </div>
+
+                            <div class="image">
+                                <img src="/indigo_img/safekey.svg" alt="safe key">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- book summary -->
+                <%if(additional_info) { %>
+                <div class="book_summary" >
+                    <div class="header">
+                        <h2>Booking Summary</h2>
+                    </div>
+
+                    <div class="reference">
+                        <h3 class="title">Reference id</h3>
+                        <p class="id">
+                            <%=additional_info && additional_info.pgOrderId ? additional_info.pgOrderId : ''%></p>
+                    </div>
+
+                    <div class="destination">
+                        <h3><%=additional_info && additional_info.bookingDetails.hotel_name ? additional_info.bookingDetails.hotel_name : ''%>
+                        </h3>
+                        <p><%=additional_info && additional_info.bookingDetails.address ? additional_info.bookingDetails.address : ''%>
+                        </p>
+                    </div>
+
+                    <% 
+  
+                    let checkin_date = additional_info && additional_info.bookingDetails.checkin_date;
+                  
+                    // Convert the string to a JavaScript Date object
+                    let checkin_datedateObj = new Date(checkin_date);
+                  
+                    // Define an array of month names
+                    let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                  
+                    // Extract the day, month, and year
+                    let day = checkin_datedateObj.getDate();
+                    let monthIndex = checkin_datedateObj.getMonth();
+                    let year = checkin_datedateObj.getFullYear()%100;
+                  
+                    // Format the date as "DD Mon, YY"
+                    let checkinformattedDate = day + " " + monthNames[monthIndex] + ", " + year;
+                  
+                    %>
+
+                    <div class="book-date-time">
+                        <div class="datentime">
+                            <p class="date">
+                                <%= checkinformattedDate %>
+                            </p>
+                            <p class="time">
+                                <%=additional_info && additional_info.bookingDetails.checkin_time ? additional_info.bookingDetails.checkin_time : ''%>
+                            </p>
+                        </div>
+
+                        <div class="arrow">
+                            <img src="/indigo_img/arrow-right.svg" alt="right arrow">
+                        </div>
+
+                        <% 
+  
+  let dateStr = additional_info && additional_info.bookingDetails.checkout_date;
+
+  // Convert the string to a JavaScript Date object
+  let dateObj = new Date(dateStr);
+
+  // Define an array of month names
+  let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  // Extract the day, month, and year
+  let day = dateObj.getDate();
+  let monthIndex = dateObj.getMonth();
+  let year = dateObj.getFullYear()%100;
+
+  // Format the date as "DD Mon, YY"
+  let checkoutformattedDate = day + " " + monthNames[monthIndex] + ", " + year;
+
+  %>
+
+                        <div class="datentime">
+                            <p class="date">
+                                <%= checkoutformattedDate %>
+                            </p>
+                            <p class="time">
+                                <%=additional_info && additional_info.bookingDetails.checkout_time ? additional_info.bookingDetails.checkout_time : ''%>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="room-details">
+                        <h3 class="title">
+                            Room Details
+                        </h3>
+                        <p class='room-type'>
+                            <%=additional_info && additional_info.bookingDetails.no_of_room ? additional_info.bookingDetails.no_of_room : ''%>
+                            x
+                            <%=additional_info && additional_info.bookingDetails.room_name ? additional_info.bookingDetails.room_name : ''%>
+                        </p>
+                        <p class="persons">
+                            <%=additional_info && additional_info.bookingDetails.guests.adult ? additional_info.bookingDetails.guests.adult +" Adults": ''%>
+                            <%=additional_info && additional_info.bookingDetails.guests.children ? "+ "+additional_info.bookingDetails.guests.children +" Child": ''%>
+                            <%=additional_info && additional_info.bookingDetails.guests.infant ? "+ "+additional_info.bookingDetails.guests.infant +" Infant": ''%>
+                        </p>
+                    </div>
+
+                    <div class="guest-details">
+                        <h3 class="title">
+                            Guest Details
+                        </h3>
+
+                        <ol class="guest">
+                            <% for (let i =0; i< additional_info.guest_details.length;i++ ) { %>
+                            <li>
+                                <span>
+                                    <%= i + 1%>)
+                                </span>
+                                <span class="guest-details-full-name">
+                                    <%= additional_info.guest_details[i].salutation %>
+                                    <%= additional_info.guest_details[i].first_name %>
+                                    <%= additional_info.guest_details[i].last_name %>
+                                </span>
+                            </li>
+                            <%}%>
+                            </ol>
+                        </div>
+                        <% if(additional_info.paymentSummary) {%>
+
+                        <div class="payment-summary">
+                            <h3 class="title">Payment Summary</h3>
+
+                            <% for (let i =0; i< additional_info.paymentSummary.length;i++ ) { %>
+
+                                <% if(additional_info.paymentSummary[i].value !=0){%>
+                            <div class="charges">
+                                <span class="charge"><%= additional_info.paymentSummary[i].key %></span>
+                                <span
+                                    class="amount"><%=additional_info.paymentSummary[i].currency %> <%=additional_info.paymentSummary[i].value %>
+                                </span>
+                                <% if(additional_info.paymentSummary[i].key.toLowerCase()=="Hotel Taxes & fees".toLowerCase()) { %>
+                            <input type="hidden" id="hotel_taxes" value="<%- additional_info.paymentSummary[i].value %>" />
+                            <%}%>
+                            </div>
+                            <%}%>
+                            <%}%>
+                            <%if(additional_info.discountSummary.length > 0) {%>
+                            <% for (let i =0; i< additional_info.discountSummary.length;i++ ) { %>
+                                <% if(additional_info.discountSummary[i].value !=0){%>
+                            <div class="discount">
+                                <span class="charge">
+                                    <%= additional_info.discountSummary[i].key %>
+                                    <br/>
+                                    <span class="code"><%= additional_info.discountSummary[i].sub_key %></span>
+                                </span>
+                                <span
+                                    class="amount">- <%=additional_info.discountSummary[i].currency %> <%=additional_info.discountSummary[i].value %></span>
+                            </div>
+                            <%}%>
+                            <%}%>
+                            <%}%>
+                        </div>
+
+                        <%}%>
+
+                        <div class="total">
+                            <span><%= additional_info.totalSummary[0].key %></span>
+                            <span><%= additional_info.totalSummary[0].currency +" "+ additional_info.totalSummary[0].value %></span>
+                    </div>
+                    <%if(additional_info.additionalChargesSummary.length > 0) {%>
+                    <div class="additional-pay">
+                        <h3 class="title">ADDITIONAL PAYMENT</h3>
+                        <% for (let i =0; i< additional_info.additionalChargesSummary.length;i++ ) { %>
+
+                            <% if(additional_info.additionalChargesSummary[i].value !=0){%>
+
+                        <ul>
+                            <li>
+                                <span class="charge">
+                                    <%= additional_info.additionalChargesSummary[i].key %>
+                                </span>
+                                <span
+                                    class="amount"><%=additional_info.additionalChargesSummary[i].currency %> <%=additional_info.additionalChargesSummary[i].value %></span>
+                            </li>
+                        </ul>
+                        <%}%>
+                        <%}%>
+                        </div>
+                        <%}%>
+                    </div>
+                    <%}%>
+                </div>
+            </div>
+        <!-- mobile footer start-->
+        <div class="pg-mobile-footer">
+            <div class="pg-mobile-terms-container">
+                <!-- <div>
+                    <input id="chk_tnc_mob" type="checkbox">
+                </div> -->
+
+
+                <p class="terms-text">By continuing to pay, i understand i agree with
+                    <a href="https://www.goindigo.in/hotels/privacypolicy" target="_blank">Privacy Policy </a> and                                
+                    <a href="https://www.goindigo.in/hotels/termsandconditions" target="_blank"> Terms of use</a>.
+                </p>
+
+                <!-- <span class="terms-text">
+                    I Have read and understood all of the fare restrictions. I agree to the 
+                    <a href="https://www.goindigo.in/hotels/termsandconditions"  target="_blank">Terms and Conditions</a>.
+                </span>
+                <span id="error_tnc" style="display: none;color: red;">please select check box</span> -->
+            </div>
+
+            
+
+            <div class="pg-mobile-pay-container">
+                <!-- <div class="amount-container">
+                    <span class="amount-label">Total Amount Due</span>
+                    <p class="amount">11,639.00 INR</p>
+                </div> -->
+                
+                <div class="pay-button-container">
+                    <input id="paytype_mob" type="hidden" class="payment_channel"/>
+                        <button type="submit" id="mobilepay" class="btn btn-primary" onclick="proceedToPayment_formob('<%=order._id%>','<%=dec_key%>','<%=order.trans_id%>')">
+                            Pay Now
+                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                        </button>
+                   
+                </div>
+            </div>
+            
+
+            <div class="pg-mobile-logo-container">
+                <img src="/indigo_img/visa.svg" alt="visa">
+                <img src="/indigo_img/mastercard.svg" alt="mastercard">
+                <img src="/indigo_img/safekey.svg" alt="safekey">
+            </div>
+
+            <div class="pg-session-time-container">
+                <span id="mob_countdown"></span>
+            </div>
+            <div id="mob_popupOverlay">
+                <div id="mob_popupContent" class="session_time_out_popup">
+                    <div class="session_time_out_popup_content">
+                        <div class="close_btn">
+                            <img src="/indigo_img/close.svg" alt="close" onClick="redirect('<%-order.pg_cancel_url%>')">
+                        </div>
+
+                        <h2>Session Timeout</h2>
+                        <p>Your session has expired.</p>
+                    </div>
+                    
+                </div>
+            </div>
+        </div>
+
+
+
+        <!-- mobile footer End-->
+    </section>
+
+    <script>
+        function openTab(evt, tabname) {
+
+               // Get the button element that triggered the event
+            let buttonElement = evt.currentTarget;
+
+                // You can also get the data-interest attribute if needed
+    let interest = buttonElement.getAttribute("data-interest");
+    console.log("Data interest:", interest);
+
+        const eventData = {
+                order_id: '<%-order.trans_id%>', 
+                event: 'Click '+interest,
+                event_data:"", 
+                event_req:"", 
+                event_response: "" 
+                };
+
+        clickevent_call(eventData)
+    
+
+
+            document.getElementById('Error_message_nb').innerHTML=""
+            document.getElementById('Error_message_walt').innerHTML=""
+            $("input[name='banks']").prop('checked', false);
+
+            let i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tabcontent");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.getElementsByClassName("tablinks");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabname).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+        document.getElementById("submit").disabled = true
+
+        document.getElementById("defaultOpen").click();
+
+        // mobile collapse tabs start
+        const tabHeaders = document.querySelectorAll('.collapsible-header');
+
+        tabHeaders.forEach((header, index) => {
+            if (index === 0) {
+                header.nextElementSibling.style.display = 'block';
+            } else {
+                header.nextElementSibling.style.display = 'none';
+            }
+
+            header.addEventListener('click', () => {
+                console.log("header",header)
+                const content = header.nextElementSibling;
+                content.style.display = content.style.display === 'none' ? 'block' : 'none';
+
+                // Close other open tabs
+                tabHeaders.forEach(otherHeader => {
+                    if (otherHeader !== header) {
+                        otherHeader.nextElementSibling.style.display = 'none';
+                    }
+                });
+            });
+        });
+        // mobile collapse tabs end
+
+        // iframe
+    $(".name_on_card_iframe").contents().find("input").addClass("bg-red")
+    </script>
+</body>
+
+<script>
+    
+    // Clear expirationTime from localStorage
+     localStorage.removeItem('expirationTime');
+        // Function to start the countdown
+        function startCountdown() {
+        // Set the expiration time (15 minutes from now)
+        const createtime="<%- acquire_resp.form.date_created %>"
+        console.log("createtime startCountdown:::",createtime)
+    
+        const expirationTime = new Date(createtime).getTime() + 10 * 60 * 1000; // 15 minutes in milliseconds
+    
+        // Store the expiration time in localStorage
+        localStorage.setItem('expirationTime', expirationTime);
+    
+        // Start the countdown
+        updateCountdown(expirationTime);
+    }
+    
+    // Function to update the countdown
+    function updateCountdown(expirationTime) {
+        // Calculate remaining time
+        const now = new Date().getTime();
+        const timeRemaining = expirationTime - now;
+    
+        // Check if time has expired
+        if (timeRemaining <= 0) {
+           
+           // Show popup for session timeout
+            showSessionTimeoutPopup();
+            return;
+        }
+    
+        // Calculate remaining minutes and seconds
+        const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+        const seconds = Math.floor((timeRemaining % (1000 * 60)) / 1000);
+    
+        // Display the countdown
+        document.getElementById('countdown').innerHTML = `Session expires in ${minutes} minutes and ${seconds} seconds`;
+        document.getElementById('mob_countdown').innerHTML = `Session expires in ${minutes} minutes and ${seconds} seconds`;
+
+    
+        // Update the countdown every second
+        setTimeout(() => updateCountdown(expirationTime), 1000);
+    }
+    
+    // Function to show popup for session timeout
+    function showSessionTimeoutPopup() {
+        
+    
+        $.ajax({
+            url: '/core/sessiontimeout/<%=order._id %>',
+            type: "GET",
+            success: function (data) {
+                console.log("data....:", data)
+                             // Redirect to timeout page
+             const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Session Timeout',
+                event_data: {}, 
+                event_req: '/sessiontimeout/<%=order._id %>', 
+                event_response: data 
+            };
+            clickevent_call(eventData,'<%= dec_key %>')
+    
+            },
+            error: function (error) {
+                const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Session Timeout',
+                event_data: {}, 
+                event_req: '/sessiontimeout/<%=order._id %>', 
+                event_response: error 
+            };
+            clickevent_call(eventData,'<%= dec_key %>')
+            }
+    
+    
+        });
+    
+        document.getElementById('popupOverlay').style.display = 'block';
+        document.getElementById('mob_popupOverlay').style.display = 'block';
+
+    
+    }
+    
+    // Check if there's an existing expiration time in localStorage
+    const existingExpirationTime = localStorage.getItem('expirationTime');
+    if (existingExpirationTime) {
+        // If there's an existing expiration time, start the countdown from there
+        updateCountdown(parseInt(existingExpirationTime));
+    } else {
+        // If there's no existing expiration time, start a new countdown
+        startCountdown();
+    }
+    
+        </script>
+
+</html>
+<script type="text/javascript">
+
+     // Function to get the value of a specific query parameter
+     function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+        
+      window.onload = function () {
+        const paramValue = getQueryParam('retry');
+        let bank_err_msg={
+            err_code:"<%- acquire_resp.form.resp_code %>",
+            message:"<%- acquire_resp.form.bank_error_message %>"
+        }
+
+       console.log("retry",paramValue)
+        if(paramValue){
+            //call supplier response
+            const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Page Load Retry',
+                event_data:"Retry", 
+                event_req: {}, 
+                event_response:bank_err_msg
+            };
+
+            clickevent_call(eventData)
+        }
+
+        const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Page Load',
+                event_data: {}, 
+                event_req: {}, 
+                event_response: {} 
+            };
+
+            clickevent_call(eventData)
+
+        console.log("monitoring::",'<%-block_country%>')
+        
+        hidePay()
+        let display=document.querySelector('#time');
+        // if("<%-device_type=='false' %>"){
+        //     display = document.querySelector('#time_mob');
+        // }
+        // let fiveMinutes = 60 * 15
+        // startTimer(fiveMinutes, display);
+        page_loadCalling();
+    };
+    $(document).ready(function () {
+        let timesRun = 0;
+        let start = Date.now();
+        timeout = false
+      console.log("customer id::::","<%-acquire_resp.form.customerId %>")
+   document.getElementById("mobilepay").style.display="block"
+
+   
+        // let interval = setInterval(function () {
+        //     if (Date.now() - start > 300000) {
+        //         timeout = true
+        //         return;
+        //     }
+        //     fetchdata()
+        // }, 10000);
+
+     
+
+        // $("#common_pay_btn").click(function () {
+        //     $("#paymentCommitButton").attr('disabled', 'disabled')
+            
+        // })
+
+        let frm = $("#payment_form");
+        let cardfinger;
+        let cardflag_name=false
+        let cardflag_card=false
+        let cardflag_expmonth=false
+        let cardflag_expyear=false        
+        let cardflag_csv=false
+        let card_brand=""
+        let card_country=""
+
+
+        let juspay_form = Juspay.Setup({
+            payment_form: "#payment_form",
+            success_handler: function (status) {
+                console.log("hello success")
+                $("#Error_message").hide();
+
+                $('#paymentCommitButton').removeAttr('disabled');
+                $("#paymentCommitButton").prop('disabled', false);
+                $("#paymentCommitButton").text("Please Wait");
+               
+
+            },
+            error_handler: function (
+                error_code,
+                status,
+                error_message,
+                bank_error_code,
+                error_info,
+                bank_error_message,
+                gateway_id
+            ) {
+                
+              
+                console.log("hello status",status)
+
+
+                if(status=="invalid card cvv."){
+                    document.getElementById('Invalid_card_CVV').innerHTML=""
+                $("#Invalid_card_CVV").show();
+
+                document.getElementById('Invalid_card_CVV').innerHTML="Enter Valid CVV"
+                } 
+
+                if(status=="invalid_card_number"){
+                    $("#Error_message").hide();
+                 $("#Invalid_card_Number").show();
+
+                } 
+                
+
+                $("#paymentCommitButton").addClass('disable');
+                 $("#paymentCommitButton").attr('disabled', 'disabled');
+                 $("#paymentCommitButton").text("Pay Now");
+
+              
+            },
+            card_bin_digit_count: 6,
+            card_encoding_key:"<%-acquire_detail.CARD_ENCODING_KEY %>",
+            card_encoding_version: "<%-acquire_detail.CARD_ENCODING_VERSION %>",
+            customer: {
+                customer_id:"<%-acquire_resp.form.customerId %>",
+                client_auth_token: "<%- acquire_resp.form.juspay.client_auth_token %>",
+            },
+            second_factor_window_closed_handler: function () {
+                $("#commonn_pay_btn").removeAttr("disabled").removeClass("disabled");
+            },
+            iframe_elements: {
+                card_number: {
+                    container: ".card_number_div",
+                    attributes: {
+                        placeholder: "Card Number"
+                    }
+                },
+                name_on_card: {
+                    container: ".name_on_card_div",
+                    attributes: {
+                        placeholder: "Cardholder Name"
+                    }
+                },
+                card_exp_month: {
+                    container: ".card_exp_month_div",
+                    attributes: {
+                        placeholder: "MM"
+                    }
+                },
+                card_exp_year: {
+                    container: ".card_exp_year_div",
+                    attributes: {
+                        placeholder: "YY"
+                    }
+                },
+                security_code: {
+                    container: ".security_code_div",
+                    attributes: {
+                        placeholder: "CVV"
+                    }
+                }
+            },
+            auto_tab_enabled: true,
+            auto_tab_from_card_number: "card_exp_month",
+            tokenize_support: true,
+            styles: {
+                "input": {
+                    "line-height": "50px",
+                    "font-size": "16px",
+                    "font-family": "Open Sans",
+                    "font-style": "normal",
+                    'font-weight': '400',
+                    'line-height': '24px'
+                },
+                ".card_number": {
+                    "padding":"12px"
+                },
+                ".name_on_card": {
+                    "padding":"12px"
+                },
+                ".card_exp_month": {
+                    "padding":"12px"
+                },
+                ".card_exp_year": {
+                    "padding":"12px"
+                },
+                ".security_code": {
+                    "padding":"12px"
+                },
+                ":focus": {
+                    "outline":"none"
+                }
+            },
+            iframe_element_callback: function (event) {
+                $("#Error_message").hide();
+
+
+                console.log("callback event :", event);
+                console.log("cardflag_name",cardflag_name)
+                console.log("cardflag_card",cardflag_card)
+                console.log("cardflag_expmonth",cardflag_expmonth)
+                console.log("cardflag_expyear",cardflag_expyear)
+                console.log("cardflag_csv",cardflag_csv)
+                let blocked_country=[]
+                 blocked_country='<%- JSON.stringify(block_country) %>'
+                console.log("blocked_country",blocked_country)
+
+
+              
+
+                if(cardflag_card && event.country ){
+                    card_country=event.country
+                }
+                console.log("card_country",card_country)
+
+                
+                let block_country= blocked_country.includes(card_country);
+                console.log("block_country",block_country)
+
+                if(!block_country){
+                            $('#paymentCommitButton').removeAttr('disabled');
+                                $('#paymentCommitButton').removeClass('disable');
+                                $("#paymentCommitButton").prop('disabled', false);
+
+                        }else{
+                            $("#Invalid_card_Number").hide();
+                            document.getElementById('Error_message').innerHTML=""
+
+                         $("#Error_message").show();
+
+
+                     document.getElementById('Error_message').innerHTML="Unsupported country card, please use an alternative card or payment method"
+
+                        }
+
+
+                             
+                if(cardflag_card && event.card_brand ){
+                 card_brand=event.card_brand   
+
+                 }
+                
+                if(cardflag_name && cardflag_card && cardflag_expmonth && cardflag_expyear && cardflag_csv ){
+                    console.log("all true",'<%- JSON.stringify(CARDPaymentMethods) %>')
+
+                    let CARDMethods =JSON.parse('<%- JSON.stringify(CARDPaymentMethods) %>');
+                             console.log("CARDMethods",CARDMethods)
+
+
+                  // Extract payment methods into a separate array
+                        let paymentMethods = CARDMethods.map(function(obj) {
+                            return obj.payment_method;
+                        });
+
+                        // Log the new array containing payment methods
+                        console.log(paymentMethods);  
+                      
+                        console.log("card_brand",card_brand);  
+                        
+
+                        let hasBrand= paymentMethods.includes(card_brand);
+                        if(card_brand=="MASTERCARD" && (!hasBrand)){
+                            hasBrand=true
+                        }
+
+                        console.log("hasBrand",hasBrand);  
+
+                        if(hasBrand){
+                            $('#paymentCommitButton').removeAttr('disabled');
+                                $('#paymentCommitButton').removeClass('disable');
+                                $("#paymentCommitButton").prop('disabled', false);
+
+                        }else{
+                            $("#Invalid_card_Number").hide();
+                            document.getElementById('Error_message').innerHTML=""
+                         $("#Error_message").show();
+
+
+                     document.getElementById('Error_message').innerHTML="Unsupported card, please use an alternative card or payment method"
+
+                        }
+
+                               
+                }
+                else{
+                $("#Error_message").hide();
+
+                    console.log("any false")
+                    // if(cardflag_card && event.card_brand=="AMEX" && cardflag_csv==false){
+                    //     document.getElementById('Invalid_card_CVV').innerHTML="Enter valid digit CVV"
+                        
+                    // }else if(cardflag_csv==false){
+                    //     document.getElementById('Invalid_card_CVV').innerHTML="Enter valid CVV"
+                    // }else{
+                    //     document.getElementById('Invalid_card_CVV').innerHTML=""
+
+                    // }
+
+                $("#paymentCommitButton").addClass('disable');
+                 $("#paymentCommitButton").attr('disabled', 'disabled');
+                 $("#paymentCommitButton").text("Pay Now");
+
+                }
+
+                switch (event.target_element) {
+                    case "card_number":
+                        if (event.empty) {
+                            cardflag_name=false
+
+                            frm.find(".card_number_div").addClass(".Invalid");
+                            $("#Invalid_card_Number").show();
+                            $("#Error_message").hide();
+                            $("#Invalid_card_NumberId").hide();
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").addClass('disable');
+                            // $("#paymentCommitButton").text("pay now");
+                        } else if (event.valid) {
+                            cardflag_name=true
+                            frm.find(".card_number_div").addClass(".Invalid_card_Number");
+                            $("#Invalid_card_Number").hide();
+                            juspay_form.get_card_fingerprint({
+                            success_handler: function (response) {
+                            console.log("got success_handler response", response);
+                            },
+                            error_handler: function (response) {
+                            console.log("got error_handler response", response);
+
+                            
+                            },
+                            });
+
+                            juspay_form.tokenize({
+                            /* juspay_form is the reference of the object returned from Juspay.Setup() */
+                            success_handler : function(response) {
+                                console.log("response::::::::::::",response)
+                                /*
+                                * response.token contains the card token
+                                * response.start_payment() will start the transaction
+                                */
+                            },
+                            error_handler : function(response) {
+
+}
+                            })
+                            frm.find(".card_number_div").removeClass("invalid");
+                        } else if (event.partially_valid) {
+                            cardflag_name=false
+                            $("#Invalid_card_Number").show();
+                            $("#Error_message").hide();
+
+
+                            frm.find(".card_number_div").removeClass("invalid");
+                            if(event.country=="INDIA"){
+                                $("#juspay_locker_save").show();
+                                $("#tokenize,#tokenize-label").show();
+                                document.getElementById("juspay_locker_save").checked=true;
+                                document.getElementById("tokenize").checked=true;
+
+                            }
+                            else{
+                                document.getElementById("tokenize").checked=false;
+                                $("#tokenize,#tokenize-label").hide();
+                                $("#juspay_locker_save").show();
+                                document.getElementById("juspay_locker_save").checked=true;
+                            }
+                      
+                        } else {
+                            frm.find(".card_number_div").addClass("invalid");
+                            event.valid = false;
+                            cardflag_name=false
+
+                            $("#Invalid_card_Number").hide();
+                            // $('#paymentCommitButton').addClass('disable');
+                            //     $('#paymentCommitButton').attr('disabled', 'disabled')
+                            //     $("#paymentCommitButton").prop('disabled', true);
+                        }
+                        break;
+                    case "name_on_card":
+                        if (event.empty) {
+                            cardflag_card=false
+
+                            frm.find(".name_on_card_div").addClass("invalid");
+                            event.valid = true;
+                            $("#Invalid_card_Nameid").show();
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").addClass('disable');
+                            // $("#paymentCommitButton").text("pay now");
+
+                        } else if (event.valid) {
+                            cardflag_card=true
+
+                            frm.find(".name_on_card_div").removeClass("invalid");
+                            event.valid = true;
+                            $("#Invalid_card_Nameid").hide();
+                        } else {
+                            frm.find(".name_on_card_div").addClass("invalid");
+                           // $("#paymentCommitButton").addClass('disable');
+                            event.valid = true;
+                            cardflag_card=false
+                            // $("#Invalid_card_Nameid").show();
+                            //$("#paymentCommitButton").attr('disabled', 'disabled');
+                        }
+                        break;
+                    case "card_exp_month":
+                        if (event.empty) {
+                            frm.find(".card_exp_month_div").addClass("invalid");
+                            event.valid = true;
+                            cardflag_expmonth=false
+
+                            $("#Empty_card_Month").show();
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").addClass('disable');
+                            // $("#paymentCommitButton").text("pay now");
+
+                        } else if (event.valid) {
+                            cardflag_expmonth=true
+
+                            frm.find(".card_exp_month_div").removeClass("invalid");
+                                event.valid = true;
+                            // $("#card_exp_month_divid").hide();
+                            $("#Empty_card_Month").hide();
+                                    // $('#paymentCommitButton').removeAttr('disabled');
+                                    // $("#paymentCommitButton").prop('disabled', false);
+                                    // $("#paymentCommitButton").text("pay now");
+
+                            } 
+                            else if (event.valid==false && event.expiry_valid==false) {
+                                frm.find(".card_exp_month_div").addClass("invalid");
+                              //  $("#paymentCommitButton").addClass('disable');
+                                event.valid = true;
+                                cardflag_expmonth=false
+                                 $("#Empty_card_Month").show();
+                                // $("#paymentCommitButton").attr('disabled', 'disabled');
+                                // $("#paymentCommitButton").text("pay now");
+
+                                   
+                        } 
+                        else if (event.valid && event.expiry_valid==false) {
+                                frm.find(".card_exp_month_div").addClass("invalid");
+                              //  $("#paymentCommitButton").addClass('disable');
+                                event.valid = true;
+                                cardflag_expmonth=false
+                                 $("#Empty_card_Month").show();
+                                // $("#paymentCommitButton").attr('disabled', 'disabled');
+                                // $("#paymentCommitButton").text("pay now");
+
+                                   
+                        } 
+                        else {
+                                frm.find(".card_exp_month_div").addClass("invalid");
+                               // $("#paymentCommitButton").addClass('disable');
+                                event.valid = true;
+                                cardflag_expmonth=false
+
+                            //    $("#Empty_card_Month").show();
+                                // $("#paymentCommitButton").attr('disabled', 'disabled');
+                                // $("#paymentCommitButton").text("pay now");
+
+                            }
+                        break;
+                    case "card_exp_year":
+                        if (event.empty) {
+                            frm.find(".card_exp_year_div").addClass("invalid");
+                            event.valid = true;
+                            cardflag_expyear=false
+
+                           $("#Invalid_card_year").show()
+                            $("#card_exp_year_divid").show();
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").addClass('disable');
+                            // $("#paymentCommitButton").text("pay now");
+
+                        } 
+                        else if (event.valid==false && event.expiry_valid==false) {
+                            frm.find(".card_exp_year_div").addClass("invalid");
+                            //$("#paymentCommitButton").addClass('disable');
+                            event.valid = true;
+                            cardflag_expyear=false
+
+                            $("#Invalid_card_year").show()
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").text("pay now");;
+                                   
+                        } 
+                        else if (event.valid && event.expiry_valid==false) {
+                            console.log("!2222222222222")
+
+                            frm.find(".card_exp_year_div").addClass("invalid");
+                            $("#paymentCommitButton").addClass('disable');
+                            event.valid = true;
+                            cardflag_expyear=false
+
+                            $("#Invalid_card_year").show()
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").text("pay now");;
+                                   
+                        } 
+                        else if (event.valid && event.expiry_valid) {
+                            console.log("!11111111111111111111")
+
+                            frm.find(".card_exp_year_div").addClass("invalid");
+                            if(cardflag_csv){
+                            $('#paymentCommitButton').removeClass('disable');
+                            }
+                            event.valid = true;
+                            cardflag_expyear=true
+
+                            $("#Invalid_card_year").hide()
+                        }
+                          else {
+                            frm.find(".card_exp_year_div").addClass("invalid");
+                            //$("#paymentCommitButton").addClass('disable');
+                            event.valid = true;
+                            cardflag_expyear=false
+
+                           // $("#Invalid_card_year").show()
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").text("pay now");
+                        }
+                        
+                        break;
+                    case "security_code":
+                        if (event.empty) {
+                            frm.find(".security_code_div").addClass("invalid");
+                            event.valid = true;
+                            cardflag_csv=false
+
+                            $("#Invalid_card_CVV").show()
+                            $("#security_code_divid").show();
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").addClass('disable');
+
+                        } else if (event.valid) {
+                            frm.find(".security_code_div").removeClass("invalid");
+                            event.valid = true;
+                            cardflag_csv=true
+
+                            $("#Invalid_card_CVV").hide()
+                            $("#security_code_divid").hide();
+                                           
+                            
+                        } 
+                        else if (event.valid==false && event.empty==false) {
+                            frm.find(".security_code_div").addClass("invalid");
+                            event.valid = true;
+                            cardflag_csv=false
+
+                            $("#Invalid_card_CVV").show()
+                                           
+                            
+                        } else {
+                            frm.find(".security_code_div").addClass("invalid");
+                            event.valid = true;
+                            cardflag_csv=false
+
+                            // $("#Invalid_card_CVV").show()
+                            // $("#paymentCommitButton").addClass('disable');
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                        }
+                        break;
+                }
+            },
+
+           
+        })
+        
+    }) //click event close
+//     $('#paymentCommitButton').click(function () {
+//    // $("#paymentCommitButton").text("Please wait...");
+// });
+
+
+
+    //for saved card
+
+     if("<%=savedcardlist.length%>" > 0 ){
+        for(let i=0; i <"<%=savedcardlist.length%>"; i++){
+
+            // console.log("i value::",i,"<%=savedcardlist[i]%>")
+
+    let frm_savecard = $("#payment_form"+i);
+     let juspay_form2 = Juspay.Setup({
+        payment_form: "#payment_form"+i,
+        success_handler: function(status) {},
+        error_handler: function(error_code, error_message, bank_error_code, bank_error_message, gateway_id) {},
+        iframe_elements: {
+            security_code: {
+                /* Class name of the <div> which will hold the iframe element for card security code. */
+                container: ".security_code_div",
+                
+             attributes: {
+                    /* Field Attributes, which you want to set for the <input> field inside the iframe element. */
+                    placeholder: "cvv"
+                }
+            }
+        },
+        styles: {
+            /* Add the styling for card security code input field here */
+            ".security_code": {
+                "line-height": "50px",
+                "font-size": "16px",
+                "width": "100%",
+                "padding": "0 9px",
+            },
+            /* Add the styling to be added to input fields in focus state */
+            ":focus": {
+                "outline":"none"
+            }
+        },
+        /* 
+         * This function will be called with an event object as parameter in two cases:
+         * 1. When some event occurs on the security_code field inside iframe element.
+         * 2. The user clicks on the submit button and the values in some of the input fields are invalid. (In second case, we will send the event object with state of the first invalid field in checkout form, which is security_code here.)
+         
+         * This event object will contain the state of the input field. You should use this event object to show validation messages in your checkout form. */
+
+        iframe_element_callback: function(event) {
+             /* The event information will be available in the event object 
+             
+             *  1. event.target_element - (security_code) 
+             *  2. event.valid - (true/false) 
+             *  3. event.empty - (true/false) 
+             *  4. event.card_brand  */
+        }
+    })
+
+    juspay_form2.tokenize({
+      /* juspay_form is the reference of the object returned from Juspay.Setup() */
+      success_handler : function(response) {
+        console.log("response of form2",response)
+        /*
+         * response.token contains the card token
+         * response.start_payment() will start the transaction
+         */
+      },
+      error_handler : function(response) {
+        console.log("err response of form2",response)
+
+
+      }
+    })
+
+
+
+        }
+     }
+     function savecards_pay(){
+    //calll for analytics
+        const eventData = {
+            order_id:'<%=order.trans_id%>' , 
+            event: 'Saved cards Pay Now',
+            event_data: {}, 
+            event_req: {pay_type: 'CARD'}, 
+            event_response: {} 
+        };
+
+        clickevent_call(eventData)
+}                           
+
+    function handleButtonClick() {
+    
+      // Get the form element
+     let formElement = document.getElementById('payment_form');
+      
+      // Trigger the form submission
+    formElement.onsubmit(new Event("submit"))
+          //adobe pay
+    let customerid = "";
+    let firstName = document.getElementById('firstName').value;
+    let lastName = document.getElementById('lastName').value;
+    let email = document.getElementById('email').value;
+    let phone = document.getElementById('phone').value;
+
+    let referenceID = document.getElementById('reference_id').value;
+   
+    if(document.getElementById('price')!==null){
+        let price = document.getElementById('price').value;
+        }else{
+            let price =0
+        }
+
+    
+     if(document.getElementById('total_discount')!==null){
+            let totalDiscount = document.getElementById('total_discount').value;
+            }else{
+            let totalDiscount =0
+            }
+        
+     if(document.getElementById('discount_applied_count')!==null){
+         let discountAppliedCount = document.getElementById('discount_applied_count').value;
+         }else{
+         let discountAppliedCount =0
+            }
+
+    if(document.getElementById('hotel_taxes')!==null){
+    let hotelTaxes = document.getElementById('hotel_taxes').value;
+    }else{
+        let hotelTaxes ="0"
+    }
+    let transactionId = document.getElementById('transaction_id').value;
+    //get time expiration
+    const timestamp =Number(localStorage.getItem('expirationTime'));
+    const date = new Date(timestamp);
+
+// Extracting individual components of the date
+
+const hours = date.getHours();
+const minutes = date.getMinutes();
+const seconds = date.getSeconds();
+
+// Formatting the date as a string
+const formattedDate = `${hours}:${minutes}:${seconds}`;
+
+console.log("formattedDate",formattedDate);
+//end
+    let session_expire = formattedDate;
+ 
+    let pay_type = "CARD"
+   
+    let customerinfo = { customerid, firstName, lastName, email, phone, referenceID, price, totalDiscount, discountAppliedCount, hotelTaxes, transactionId, session_expire, pay_type }
+
+
+     //Adobe paynow button Click
+     paynowAdobeCall(customerinfo,"<%-dec_key%>");
+
+     //calll for analytics
+     const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Pay Now',
+                event_data: {}, 
+                event_req: {pay_type: 'CARD'}, 
+                event_response: {} 
+            };
+
+            clickevent_call(eventData)
+     
+    }
+
+    function MobhandleButtonClick() {
+    // Get the form element
+    let formElement = document.getElementById('payment_form_mob');
+    
+    // Trigger the form submission
+    formElement.onsubmit(new Event("submit"))
+
+    //adobe pay
+    let customerid = "";
+    let firstName = document.getElementById('firstName').value;
+    let lastName = document.getElementById('lastName').value;
+    let email = document.getElementById('email').value;
+    let phone = document.getElementById('phone').value;
+    let customerinfo = { customerid, firstName, lastName, email, phone }
+
+    //Adobe paynow button Click
+    paynowAdobeCall(customerinfo,"<%-dec_key%>");
+
+       //calll for analytics
+       const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Pay Now',
+                event_data: {}, 
+                event_req: {pay_type: 'CARD'}, 
+                event_response: {} 
+            };
+
+            clickevent_call(eventData)
+    }
+    
+
+
+    let frm_mob = $("#payment_form_mob");
+
+    let cardflag_name_mob=false
+        let cardflag_card_mob=false
+        let cardflag_expmonth_mob=false
+        let cardflag_expyear_mob=false        
+        let cardflag_csv_mob=false
+
+        let card_brand_mob=""
+
+        let juspay_form = Juspay.Setup({
+            payment_form: "#payment_form_mob",
+            success_handler: function (status) {
+                console.log("hello success")
+                $("#Error_message_mob").hide();
+
+                $('#paymentCommitButton_mob').removeAttr('disabled');
+                                    $("#paymentCommitButton_mob").prop('disabled', false);
+                                    $("#paymentCommitButton_mob").text("Please Wait");
+            },
+            error_handler: function (
+                error_code,
+                error_message,
+                bank_error_code,
+                error_info,
+                bank_error_message,
+                gateway_id,
+                status
+            ) {
+                console.log("hello status",status)
+
+
+            if(status=="invalid card cvv."){
+            $("#Invalid_card_CVV_mob").show();
+
+            document.getElementById('Invalid_card_CVV_mob').innerHTML="Enter Valid CVV"
+            } 
+            if(status=="invalid_card_number"){
+                $("#Error_message_mob").hide();
+
+                $("#Invalid_card_Number_mob").show();
+
+            } 
+
+                $("#paymentCommitButton_mob").addClass('disable');
+                 $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                 $("#paymentCommitButton_mob").text("Pay Now");
+
+            },
+            card_bin_digit_count: 6,
+            card_encoding_key:"<%-acquire_detail.CARD_ENCODING_KEY %>",
+            card_encoding_version: "<%-acquire_detail.CARD_ENCODING_VERSION %>",
+            customer: {
+                customer_id:"<%-acquire_resp.form.customerId %>",
+                client_auth_token: "<%- acquire_resp.form.juspay.client_auth_token %>",
+            },
+            second_factor_window_closed_handler: function () {
+                $("#commonn_pay_btn").removeAttr("disabled").removeClass("disabled");
+            },
+            iframe_elements: {
+                card_number: {
+                    container: ".card_number_div",
+                    attributes: {
+                        placeholder: "Card Number"
+                    }
+                },
+                name_on_card: {
+                    container: ".name_on_card_div",
+                    attributes: {
+                        placeholder: "Cardholder Name"
+                    }
+                },
+                card_exp_month: {
+                    container: ".card_exp_month_div",
+                    attributes: {
+                        placeholder: "MM"
+                    }
+                },
+                card_exp_year: {
+                    container: ".card_exp_year_div",
+                    attributes: {
+                        placeholder: "YY"
+                    }
+                },
+                security_code: {
+                    container: ".security_code_div",
+                    attributes: {
+                        placeholder: "CVV"
+                    }
+                }
+            },
+            auto_tab_enabled: true,
+            auto_tab_from_card_number: "card_exp_month",
+            tokenize_support: true,
+            styles: {
+                "input": {
+                    "line-height": "50px",
+                    "font-size": "16px",
+                    "font-family": "Open Sans",
+                },
+                ".card_number": {
+                    "padding":"12px"
+                },
+                ".name_on_card": {
+                    "padding":"12px"
+                },
+                ".card_exp_month": {
+                    "padding":"12px"
+                },
+                ".card_exp_year": {
+                    "padding":"12px"
+                },
+                ".security_code": {
+                    "padding":"12px"
+                },
+                ":focus": {
+                    "outline":"none"
+                }
+            },
+            iframe_element_callback: function (event) {
+                $("#Error_message_mob").hide();
+
+                console.log("callback event :", event);
+
+                console.log("cardflag_name_mob",cardflag_name_mob)
+                console.log("cardflag_card_mob",cardflag_card_mob)
+                console.log("cardflag_expmonth_mob",cardflag_expmonth_mob)
+                console.log("cardflag_expyear_mob",cardflag_expyear_mob)
+                console.log("cardflag_csv_mob",cardflag_csv_mob)
+
+                if(cardflag_card_mob && event.card_brand ){
+                card_brand_mob=event.card_brand   
+
+                 }
+                
+                if(cardflag_name_mob && cardflag_card_mob && cardflag_expmonth_mob && cardflag_expyear_mob && cardflag_csv_mob ){
+                    console.log("all true mob")
+
+                    let CARDMethods =JSON.parse('<%- JSON.stringify(CARDPaymentMethods) %>');
+                             console.log("CARDMethods",CARDMethods)
+
+                               // Extract payment methods into a separate array
+                        let paymentMethods = CARDMethods.map(function(obj) {
+                            return obj.payment_method;
+                        });
+
+                        // Log the new array containing payment methods
+                        console.log(paymentMethods);  
+                      
+                        console.log("card_brand_mob",card_brand_mob);  
+
+                        let hasBrand_mob= paymentMethods.includes(card_brand_mob);
+
+                        console.log("hasBrand_mob",hasBrand_mob);  
+
+
+                        if(hasBrand_mob){
+                            $('#paymentCommitButton_mob').removeAttr('disabled');
+                                $('#paymentCommitButton_mob').removeClass('disable');
+                                $("#paymentCommitButton_mob").prop('disabled', false);
+
+
+                            }else{
+                                $("#Invalid_card_Number_mob").hide();
+                         $("#Error_message_mob").show();
+
+
+                     document.getElementById('Error_message_mob').innerHTML="Unsupported card, please use an alternative card or payment method"
+
+                        }
+
+                               
+                }
+                else{
+                    console.log("any false mob")
+                    $("#Error_message_mob").hide();
+
+
+                    // if(cardflag_card_mob && event.card_brand=="AMEX" && cardflag_csv_mob==false){
+                    //     document.getElementById('Invalid_card_CVV').innerHTML="Enter valid digit CVV"
+                        
+                    // }else if(cardflag_csv_mob==false){
+                    //     document.getElementById('Invalid_card_CVV').innerHTML="Enter valid CVV"
+                    // }else{
+                    //     document.getElementById('Invalid_card_CVV').innerHTML=""
+
+                    // }
+
+                $("#paymentCommitButton_mob").addClass('disable');
+                 $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                 $("#paymentCommitButton_mob").text("Pay Now");
+
+
+                }
+
+                switch (event.target_element) {
+                    case "card_number":
+                        if (event.empty) {
+                            cardflag_name_mob=false
+                            frm_mob.find(".card_number_div").addClass(".Invalid");
+                            $("#Invalid_card_Number_mob").show();
+                            $("#Error_message_mob").hide();
+                            $("#Invalid_card_NumberId").hide();
+                            // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton_mob").addClass('disable');
+                            // $("#paymentCommitButton_mob").text("pay now");
+                        } else if (event.valid) {
+                            cardflag_name_mob=true
+
+                            frm_mob.find(".card_number_div").addClass(".Invalid_card_Number_mob");
+                            $("#Invalid_card_Number_mob").hide();
+                            juspay_form.get_card_fingerprint({
+                            success_handler: function (response) {
+                            console.log("got success_handler response", response);
+                            },
+                            error_handler: function (response) {
+                            console.log("got error_handler response", response);
+                            },
+                            });
+
+                            juspay_form.tokenize({
+                            /* juspay_form is the reference of the object returned from Juspay.Setup() */
+                            success_handler : function(response) {
+                                console.log("response::::::::::::",response)
+                                /*
+                                * response.token contains the card token
+                                * response.start_payment() will start the transaction
+                                */
+                            },
+                            error_handler : function(response) {
+}
+                            })
+                            frm_mob.find(".card_number_div").removeClass("invalid");
+                        } else if (event.partially_valid) {
+                            cardflag_name_mob=false
+                            $("#Invalid_card_Number_mob").show();
+
+
+                            frm_mob.find(".card_number_div").removeClass("invalid");
+                            if(event.country=="INDIA"){
+                                $("#juspay_locker_save_mob").show();
+                                $("#tokenize_mob,#tokenize-label").show();
+                                document.getElementById("juspay_locker_save_mob").checked=true;
+                                document.getElementById("tokenize_mob").checked=true;
+
+                            }
+                            else{
+                                document.getElementById("tokenize_mob").checked=false;
+                                $("#tokenize_mob,#tokenize-label").hide();
+                                $("#juspay_locker_save_mob").show();
+                                document.getElementById("juspay_locker_save_mob").checked=true;
+                            }
+                      
+                        } else {
+                            frm_mob.find(".card_number_div").addClass("invalid");
+                            event.valid = false;
+                            cardflag_name_mob=false
+                            $("#Invalid_card_Number_mob").hide();
+
+
+                            // $('#paymentCommitButton_mob').addClass('disable');
+                            //     $('#paymentCommitButton_mob').attr('disabled', 'disabled')
+                            //     $("#paymentCommitButton_mob").prop('disabled', true);
+                        }
+                        break;
+                    case "name_on_card":
+                        if (event.empty) {
+                            cardflag_card_mob=false
+                            frm_mob.find(".name_on_card_div").addClass("invalid");
+                            event.valid = true;
+                            $("#Invalid_card_Nameid_mob").show();
+                            // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton_mob").addClass('disable');
+                            // $("#paymentCommitButton_mob").text("pay now");
+
+                        } else if (event.valid) {
+                            cardflag_card_mob=true
+
+                            frm_mob.find(".name_on_card_div").removeClass("invalid");
+                            event.valid = true;
+                            $("#Invalid_card_Nameid_mob").hide();
+                        } else {
+                            cardflag_card_mob=false
+
+                            frm_mob.find(".name_on_card_div").addClass("invalid");
+                           // $("#paymentCommitButton_mob").addClass('disable');
+                            event.valid = true;
+                           // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                        }
+                        break;
+                    case "card_exp_month":
+                        if (event.empty) {
+                            event.valid = true;
+
+                            cardflag_expmonth_mob=false
+
+                            frm_mob.find(".card_exp_month_div").addClass("invalid");
+                            $("#Empty_card_Month_mob").show();
+                            // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton_mob").addClass('disable');
+                            // $("#paymentCommitButton_mob").text("pay now");
+
+                        } else if (event.valid) {
+                            cardflag_expmonth_mob=true
+
+                            frm_mob.find(".card_exp_month_div").removeClass("invalid");
+                                event.valid = true;
+                            // $("#card_exp_month_divid").hide();
+                            $("#Empty_card_Month_mob").hide();
+                                    // $('#paymentCommitButton_mob').removeAttr('disabled');
+                                    // $("#paymentCommitButton_mob").prop('disabled', false);
+                                    // $("#paymentCommitButton_mob").text("pay now");
+
+                            }
+                            else if (event.valid==false && event.expiry_valid==false) {
+
+                            frm_mob.find(".card_exp_month_div").addClass("invalid");
+                              //  $("#paymentCommitButton").addClass('disable');
+                                event.valid = true;
+                                cardflag_expmonth_mob=false
+                                 $("#Empty_card_Month_mob").show();
+                                // $("#paymentCommitButton").attr('disabled', 'disabled');
+                                // $("#paymentCommitButton").text("pay now");
+
+                                   
+                        }  
+                        
+                        else if (event.valid && event.expiry_valid==false) {
+
+                        frm_mob.find(".card_exp_month_div").addClass("invalid");
+                    //  $("#paymentCommitButton").addClass('disable');
+                        event.valid = true;
+                        cardflag_expmonth_mob=false
+                        $("#Empty_card_Month_mob").show();
+                        // $("#paymentCommitButton").attr('disabled', 'disabled');
+                        // $("#paymentCommitButton").text("pay now");
+
+       
+                            }   
+                            else {
+                                event.valid = true;
+
+                            cardflag_expmonth_mob=false
+
+                                frm_mob.find(".card_exp_month_div").addClass("invalid");
+                                //$("#paymentCommitButton_mob").addClass('disable');
+                               // $("#Empty_card_Month_mob").show();
+                               // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+
+                            }
+                        break;
+                    case "card_exp_year":
+                        if (event.empty) {
+                            event.valid = true;
+
+                            cardflag_expyear_mob=false
+                            frm_mob.find(".card_exp_year_div").addClass("invalid");
+                            $("#Invalid_card_year_mob").show();
+                            $("#card_exp_year_divid").show();
+                            // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton_mob").addClass('disable');
+                            // $("#paymentCommitButton_mob").text("pay now");
+
+                        } else if (event.valid && event.expiry_valid) {
+                            event.valid = true;
+                            cardflag_expyear_mob=true
+
+                            frm_mob.find(".card_exp_year_div").removeClass("invalid");
+                            $("#card_exp_year_divid").hide();
+                            $("#Invalid_card_year_mob").hide();
+                                    // $('#paymentCommitButton_mob').removeAttr('disabled');
+                            if(cardflag_csv_mob){
+                            $('#paymentCommitButton_mob').removeClass('disable');
+                            }
+                                    // $("#paymentCommitButton_mob").prop('disabled', false);
+                        }   
+                        else if (event.valid==false && event.expiry_valid==false) {
+                            cardflag_expyear_mob=false
+
+                            frm_mob.find(".card_exp_year_div").addClass("invalid");
+                            //$("#paymentCommitButton_mob").addClass('disable');
+                            event.valid = true;
+
+                            $("#Invalid_card_year_mob").show()
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").text("pay now");;
+                                   
+                        } 
+                        else if (event.valid && event.expiry_valid==false) {
+                            cardflag_expyear_mob=false
+
+                            frm_mob.find(".card_exp_year_div").addClass("invalid");
+                            $("#paymentCommitButton_mob").addClass('disable');
+                            event.valid = true;
+
+                            $("#Invalid_card_year_mob").show()
+                            // $("#paymentCommitButton").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton").text("pay now");;
+                                   
+                        } 
+                        
+                        else {
+                            cardflag_expyear_mob=false
+
+                            frm_mob.find(".card_exp_year_div").addClass("invalid");
+                           // $("#paymentCommitButton_mob").addClass('disable');
+                            event.valid = true;
+                           // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                        }
+                        break;
+                    case "security_code":
+                        if (event.empty) {
+                            cardflag_csv_mob=false
+
+                            frm_mob.find(".security_code_div").addClass("invalid");
+                            event.valid = true;
+                            $("#Invalid_card_CVV_mob").show()
+                            $("#security_code_divid").show();
+                            // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                            // $("#paymentCommitButton_mob").addClass('disable');
+
+                        } else if (event.valid) {
+                            cardflag_csv_mob=true
+
+                            frm_mob.find(".security_code_div").removeClass("invalid");
+                            event.valid = true;
+                            $("#Invalid_card_CVV_mob").hide()
+                            $("#security_code_divid").hide();
+                            // $('#paymentCommitButton_mob').removeAttr('disabled');
+                            //     $('#paymentCommitButton_mob').removeClass('disable');
+                            //     $("#paymentCommitButton_mob").prop('disabled', false);
+                        }   
+                         else if (event.valid==false && event.empty==false) {
+                            frm_mob.find(".security_code_div").addClass("invalid");
+                            event.valid = true;
+                            cardflag_csv_mob=false
+
+                            $("#Invalid_card_CVV").show()
+                                           
+                            
+                        }else {
+                            cardflag_csv_mob=false
+
+                            frm_mob.find(".security_code_div").addClass("invalid");
+                            event.valid = true;
+                            // $("#paymentCommitButton_mob").addClass('disable');
+                            // $("#paymentCommitButton_mob").attr('disabled', 'disabled');
+                        }
+                        break;
+                }
+            },
+       
+    }) //click event close
+
+// $('#paymentCommitButton_mob').click(function () {
+//     $("#paymentCommitButton_mob").text("Please wait...");
+// });
+
+
+
+function startTimer(duration, display) {
+        let timer = duration,
+            minutes, seconds;
+        setInterval(function () {
+            minutes = parseInt(timer / 60, 10);
+            seconds = parseInt(timer % 60, 10);
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            display.textContent = minutes + ":" + seconds;
+
+            if (--timer < 0) {
+                timer = duration;
+            }
+        }, 1000);
+    }
+
+
+    function paynowAdobeCall(customertinfo, key){
+        console.log("customertinfo",customertinfo)
+        console.log("key",key)
+
+
+encrypted_data = CryptoJS.AES.encrypt(JSON.stringify(customertinfo), key);
+console.log("encrypted_data paynowAdobeCall",encrypted_data)
+
+$.ajax({
+    url: '/api/adobe/payNowAdobe',
+    type: "POST",
+    data: {
+        encrypted_data: '' + encrypted_data + ''
+    },
+
+    success: function (data) {
+      console.log("data in adobe::::",data)
+       // Initialize window.adobeDataLayer if not defined
+       window.adobeDataLayer = window.adobeDataLayer || [];
+       window.adobeDataLayer.push(data);
+    },
+    error: function (error) {
+
+        console.log("error".error)
+
+        const errData =error.responseText?JSON.parse(error.responseText):""
+        if (errData.redirection_url) {
+            window.location.replace(errData.redirection_url);
+        } else if (errData.failed_url) {
+            window.location.replace(errData.failed_url);
+        }
+    }
+});
+}
+
+function page_loadCalling(){
+    console.log("page_loadCall====>>>>");
+    let customerid = "";
+    let firstName = document.getElementById('firstName').value;
+    let lastName = document.getElementById('lastName').value;
+    let email = document.getElementById('email').value;
+    let phone = document.getElementById('phone').value;
+
+    let referenceID = document.getElementById('reference_id').value;
+
+    if(document.getElementById('price')!==null){
+        let price = document.getElementById('price').value;
+        }else{
+            let price =0
+        }
+
+    
+     if(document.getElementById('total_discount')!==null){
+            let totalDiscount = document.getElementById('total_discount').value;
+            }else{
+            let totalDiscount =0
+            }
+        
+     if(document.getElementById('discount_applied_count')!==null){
+         let discountAppliedCount = document.getElementById('discount_applied_count').value;
+         }else{
+         let discountAppliedCount =0
+            }
+
+      //  console.log("hotel_taxes::",document.getElementById('hotel_taxes').value);
+        if(document.getElementById('hotel_taxes')!==null){
+        let hotelTaxes = document.getElementById('hotel_taxes').value;
+        }else{
+            let hotelTaxes = "0"
+        }
+    // let transactionId = document.getElementById('transaction_id').value;
+    //let session_expire = document.getElementById('session_expire').value;
+    let customerinfo = { customerid,referenceID, price, totalDiscount, discountAppliedCount, hotelTaxes }
+    console.log("page_loadCall====>>>>123======>",customerinfo);
+     //Adobe paynow button Click
+     page_loadCall(customerinfo,"<%-dec_key%>");
+    // page_loadCall();
+}
+
+function page_loadCall(customertinfo, key){
+        console.log("customertinfo",customertinfo)
+        console.log("key",key)
+
+
+encrypted_data = CryptoJS.AES.encrypt(JSON.stringify(customertinfo), key);
+console.log("encrypted_data paynowAdobeCall",encrypted_data)
+
+$.ajax({
+    url: '/api/adobe/page_load',
+    type: "POST",
+    data: {
+        encrypted_data: '' + encrypted_data + ''
+    },
+
+    success: function (data) {
+      console.log("data in adobe:111:::",data)
+       // Initialize window.adobeDataLayer if not defined
+       window.adobeDataLayer = window.adobeDataLayer || [];
+       window.adobeDataLayer.push(data);
+    },
+    error: function (error) {
+
+        const errData = JSON.parse(error.responseText)
+        if (errData.redirection_url) {
+            window.location.replace(errData.redirection_url);
+        } else if (errData.failed_url) {
+            window.location.replace(errData.failed_url);
+        }
+    }
+});
+}
+  
+    
+</script>

@@ -1,0 +1,26 @@
+<div class="vms-field-group-container" [style.width]="width()">
+  <!-- Label -->
+  @if (label()) {
+    <div class="vms-field-group-label">
+      {{ label() }}@if (required()) {
+      <span style="color: var(--error-color);">&nbsp;*</span>
+    }
+  </div>
+}
+
+<!-- Field Group Wrapper -->
+<div class="vms-field-group-wrapper" [class.has-error]="errorMessage()">
+  <div class="vms-field-group-content">
+    <ng-content></ng-content>
+  </div>
+</div>
+
+<!-- Error Message -->
+<div class="vms-error-container">
+  @if (errorMessage()) {
+    <span class="vms-error-message">
+      {{ errorMessage() }}
+    </span>
+  }
+</div>
+</div>

@@ -1,0 +1,98 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS TEXTAREA COMPONENT STYLES
+   ============================================= */
+
+/* Textarea Container */
+.vms-textarea-container {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  position: relative;
+}
+
+/* Textarea Field */
+.vms-textarea {
+  width: 100%;
+  padding: 16px;
+  font-size: var(--font_size_14);
+  font-family: var(--font_family);
+  border: 1px solid var(--input_border_color);
+  border-radius: 8px;
+  background-color: var(--color_secondary);
+  color: var(--font_color_tertiary);
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+  outline: none;
+  resize: none;
+  min-height: 112px;
+}
+.vms-input-label {
+  color: var(--black-color) !important;
+  font-size: var( --fs-14);
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-bottom: 8.5px;
+}
+
+.vms-textarea::placeholder {
+  color: var(--input_border_color);
+  font-family: var(--font_family);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_400);
+}
+
+/* Textarea States */
+.vms-textarea:focus {
+  border-color: var(--color_primary);
+
+}
+
+.vms-textarea:hover:not(:disabled):not(:focus) {
+  border-color: #bbb;
+}
+
+.vms-textarea:disabled {
+  background-color: var(--surface-2);
+  color: #999;
+  cursor: not-allowed;
+  border-color: #e0e0e0;
+}
+
+/* Error Message Styles */
+.vms-error-container {
+ position: absolute;
+    bottom: -20px;
+    left: 0px;
+}
+
+.vms-error-message {
+  color: var(--error-color);
+  font-size: var(--font_size_12);
+  font-family: var(--font_family);
+  font-weight: var(--font_weight_400);
+  line-height: 1.4;
+  margin: 0;
+  padding: 0;
+}
+
+.vms-required-asterisk{
+  color: var(--error-color);
+}
+.vms-textarea-error{
+border: 1px solid var(--error-color);
+}
+.vms-textarea-error:focus{
+  border: 1px solid var(--error-color);
+}
+.vms-error-message{
+      color: var( --error-color);
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    line-height: 1.4;
+    animation:  0.3s ease;
+    margin-top: 2px;
+}

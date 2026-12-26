@@ -1,0 +1,45 @@
+<div class="vms-popover-wrapper">
+  <!-- Trigger -->
+  <div
+    class="popover-trigger"
+    (click)="onTriggerClick($event)"
+    (keypress)="onTriggerClick($event)"
+    (mouseenter)="onTriggerMouseEnter()"
+    (mouseleave)="onTriggerMouseLeave()"
+    (focus)="onTriggerFocus()"
+    (blur)="onTriggerBlur()"
+    >
+    <ng-content select="[slot=trigger]"></ng-content>
+  </div>
+
+  <!-- Popover Content -->
+  @if (visible) {
+    <div
+      #popoverContent
+      [ngClass]="getPopoverClasses()"
+      [style.max-width]="maxWidth()"
+      (mouseenter)="onPopoverMouseEnter()"
+      (mouseleave)="onPopoverMouseLeave()"
+      >
+      <!-- Arrow -->
+      @if (showArrow()) {
+        <div [ngClass]="getArrowClasses()"></div>
+      }
+      <!-- Header -->
+      @if (title()) {
+        <div class="popover-header">
+          <h4 class="popover-title">{{ title() }}</h4>
+        </div>
+      }
+      <!-- Body -->
+      <div class="popover-body">
+        <!-- Content from input -->
+        @if (content()) {
+          <div [innerHTML]="content()"></div>
+        }
+        <!-- Content from projection -->
+        <ng-content></ng-content>
+      </div>
+    </div>
+  }
+</div>

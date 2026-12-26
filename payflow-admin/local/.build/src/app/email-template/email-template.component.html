@@ -1,0 +1,135 @@
+<div class="email-template-container">
+  <div class="email-template-container-inner">
+    <div>
+      <vms-input type="text" placeholder="Name" [(ngModel)]="filters.tmp_code" (ngModelChange)="filterdata()"></vms-input>
+    </div>
+    <div class="button-group">
+      <vms-button size="medium" label="Reset" type="secondary" (onClick)="onTmpReset()"
+      (keydown.enter)="onTmpReset()" aria-label="Reset"></vms-button>
+      @if (editAccess) {
+        <vms-button size="medium" label="Add New" type="primary" (click)="addNewTmp()"
+        (keydown.enter)="addNewTmp()" aria-label="Add new template"></vms-button>
+      }
+    </div>
+  </div>
+
+  <!-- Custom table: tmp_code via vms-table styling, tmp_desc rendered as HTML -->
+  <div class="et-table-container">
+    @if (isLoading) {
+      <div class="et-loading-state">
+        <div class="et-loading-spinner"></div>
+        <p>Loading...</p>
+      </div>
+    }
+
+    @if (!isLoading && items.length > 0) {
+      <div class="et-table-wrapper">
+        <table class="et-table">
+          <thead>
+            <tr>
+              <th>TEMPLATE CODE</th>
+              <th>TEMPLATE DESC</th>
+              <th class="et-action-col"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of items; track row['_id']) {
+              <tr class="et-row">
+                <td>{{ row['tmp_code'] }}</td>
+                <td>{{ row['tmp_desc'] }}</td>
+                <td class="et-action-col">
+                  <div class="et-action-icons">
+                    <button class="et-action-btn" (click)="onViewRow(row)" aria-label="View template">
+                      <!-- Eye icon -->
+                      <svg class="et-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                        <circle cx="12" cy="12" r="3"/>
+                      </svg>
+                    </button>
+                    @if (editAccess) {
+                      <button class="et-action-btn" (click)="onEditRow(row)" aria-label="Edit template">
+                        <!-- Pencil icon -->
+                        <svg class="et-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                          <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                        </svg>
+                      </button>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (!isLoading && items.length === 0) {
+      <div class="et-empty-state">
+        <p>No records found</p>
+      </div>
+    }
+  </div>
+
+  <vms-pagination [currentPage]="currentPage" [total_records]="totalRecords" [pageSize]="filtermodel.pagesize"
+  (onPageClick)="onPageChange($event)"></vms-pagination>
+
+
+  <vms-modal [visible]="isViewModalOpen" [title]="'View: ' + (viewRowData?.['tmp_code'] || '')" size="large"
+    (close)="onViewModalClose()">
+    @if (isViewModalOpen) {
+      @if (isViewLoading) {
+        <div class="et-view-loading">
+          <vms-spinner size="medium"></vms-spinner>
+        </div>
+      } @else if (viewRowData) {
+        <div class="et-view-content">
+          <div class="et-view-field">
+            <span class="et-view-label">Template Code</span>
+            <span class="et-view-value">{{ viewRowData['tmp_code'] }}</span>
+          </div>
+          @if (viewRowData['subject']) {
+            <div class="et-view-field">
+              <span class="et-view-label">Subject</span>
+              <span class="et-view-value">{{ viewRowData['subject'] }}</span>
+            </div>
+          }
+          @if (viewRowData['tmp_desc']) {
+            <div class="et-view-field">
+              <span class="et-view-label">Description</span>
+              <span class="et-view-value">{{ viewRowData['tmp_desc'] }}</span>
+            </div>
+          }
+          @if (viewRowData['tmp_template']) {
+            <div class="et-view-field">
+              <span class="et-view-label">Email Template Preview</span>
+              <!-- srcdoc is assigned imperatively; sandbox="" blocks all scripts -->
+              <iframe #templateFrame class="et-template-frame" sandbox
+                title="Email template preview"></iframe>
+            </div>
+          }
+        </div>
+      }
+    }
+  </vms-modal>
+
+  <vms-modal [visible]="isEditModalOpen" [title]="selectedId ? 'Edit Email Template' : 'Add Email Template'" size="large"
+    (close)="onEditModalClose()">
+    @if (isEditModalOpen) {
+      <app-edit-email-template [selectedId]="selectedId" [selectedIdData]="selectedIdData" (onCancel)="onEditModalClose()"
+        (onSave)="onEditModalSave($event)">
+      </app-edit-email-template>
+    }
+  </vms-modal>
+
+
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }
+</div>

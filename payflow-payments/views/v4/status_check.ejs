@@ -1,0 +1,85 @@
+<%- include('partials/doc_top', {
+	title: 'Payment Status Check',
+	summary: 'Fetch the latest status of a payment intent so you can fulfil the order or react to states that need further action.'
+}) %>
+
+<section id="overview">
+	<h2>Overview</h2>
+	<p>
+		Call the Status Check API whenever you need the authoritative state of a transaction — for example after the
+		customer returns to your site, or when a webhook has not arrived. Identify the transaction with the
+		<code>identifier</code> returned when you created the payment intent.
+	</p>
+	<div class="callout">
+		<span class="callout__title">Tip</span>
+		<p>Webhooks are the primary notification channel. Use Status Check to reconcile, not to poll in a tight loop.</p>
+	</div>
+</section>
+
+<section id="request">
+	<h2>Request</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/intent/check/status</code></div>
+
+	<h3>Headers</h3>
+	<table>
+		<thead>
+			<tr><th>Header</th><th>Required</th><th>Description</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td><span class="badge badge--required">Required</span></td><td>Your merchant ID.</td></tr>
+			<tr><td><code>password</code></td><td><span class="badge badge--required">Required</span></td><td>Your merchant API password.</td></tr>
+			<tr><td><code>Content-Type</code></td><td><span class="badge badge--required">Required</span></td><td><code>application/json</code></td></tr>
+		</tbody>
+	</table>
+
+	<h3>Body</h3>
+	<table>
+		<thead>
+			<tr><th>Field</th><th>Type</th><th>Required</th><th>Description</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td><code>identifier</code></td>
+				<td>string</td>
+				<td><span class="badge badge--required">Required</span></td>
+				<td>The transaction ID returned by the payment intent API.</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<h3>Example</h3>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/intent/check/status' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "identifier": "VP0000000000000001"
+  }'</code></pre>
+</section>
+
+<section id="response">
+	<h2>Response</h2>
+	<p>The response carries the current status, amount and masked payment details for the transaction.</p>
+	<pre><code class="language-json">{
+  "amount": 5000,
+  "currency": "INR",
+  "transactionId": "VP0000000000000001",
+  "customer_details": {
+    "email": "c******r@example.com",
+    "mobile": "********99"
+  },
+  "refund_items": [],
+  "orderId": "order_0000000000001",
+  "payment_details": {
+    "type": "UPI",
+    "upi": {
+      "vpa": "cus****er@upi"
+    }
+  },
+  "status": "CANCEL",
+  "message": "Transaction Cancelled by user"
+}</code></pre>
+	<p>See <a href="/docs/response_codes">Response Codes</a> for the full list of <code>status</code> values.</p>
+</section>
+
+<%- include('partials/doc_bottom') %>

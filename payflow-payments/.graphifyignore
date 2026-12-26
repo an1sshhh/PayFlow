@@ -1,0 +1,13 @@
+# .graphifyignore
+node_modules/
+dist/
+build/
+*.log
+*.tmp
+*.generated.js
+docs/
+ai/
+.vscode/
+.github/
+.angular/
+*.generated.py

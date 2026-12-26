@@ -1,0 +1,300 @@
+.mis-form-container {
+  padding: 24px;
+
+  .page-header {
+    margin-bottom: 20px;
+
+    .page-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border: 1.5px solid var(--card_border_color, #E3E3E3);
+      border-radius: 6px;
+      background: var(--color_secondary, #ffffff);
+      color: var(--font_color_secondary, #505050);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+
+      &:hover {
+        background: var(--color_light_background, #EAF1FB);
+        border-color: var(--color_primary, #1A5FBE);
+        color: var(--color_primary, #1A5FBE);
+      }
+
+      svg {
+        display: block;
+      }
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0;
+      color: var(--color_text, #212529);
+    }
+  }
+
+  .loading-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 48px 0;
+    gap: 12px;
+    color: var(--color_text_light, #666);
+
+    p {
+      margin: 0;
+    }
+  }
+
+  .mis-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+
+    .mis-field-full {
+      grid-column: 1 / -1;
+    }
+
+    .mis-merchant-hint {
+      margin: 6px 0 0;
+      font-size: 12px;
+      color: var(--color_text_light, #666);
+    }
+
+    @media (max-width: 992px) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width: 560px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .mis-section {
+    margin-bottom: 28px;
+    padding: 16px;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    background: #fff;
+
+    .mis-section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+
+      .mis-section-title {
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--color_text, #212529);
+        margin: 0;
+
+        .mis-required {
+          color: #dc3545;
+        }
+      }
+    }
+
+    .mis-section-hint {
+      color: var(--color_text_light, #666);
+      font-size: 13px;
+      margin: 0;
+    }
+
+    .mis-mapping-table {
+      overflow-x: auto;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+
+      table {
+        width: 100%;
+        min-width: 1000px;
+        table-layout: fixed;
+        border-collapse: collapse;
+        font-size: 13px;
+
+        th {
+          text-align: left;
+          padding: 8px 10px;
+          background: #f5f5f5;
+          font-weight: 600;
+          color: var(--color_text, #212529);
+          border: 1px solid #dee2e6;
+          white-space: nowrap;
+          font-size: 12px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        td {
+          padding: 6px;
+          border: 1px solid #dee2e6;
+          vertical-align: middle;
+          overflow: hidden;
+
+          ::ng-deep .vms-input-container,
+          ::ng-deep .vms-select-container {
+            width: 100% !important;
+            max-width: 100%;
+          }
+
+          ::ng-deep .vms-input,
+          ::ng-deep .vms-select-input {
+            box-sizing: border-box;
+            width: 100%;
+          }
+
+          /* Match the table's own 13px so the controls line up with the header
+             row, and give long values a little more room before truncating. */
+          ::ng-deep .vms-select-input,
+          ::ng-deep .vms-input,
+          ::ng-deep .placeholder {
+            font-size: 13px;
+          }
+
+          /* Keep the selected value inside the select.
+             vms-select's trigger is a flex row and its selected label is an
+             unclassed <span>; flex items default to min-width:auto, so a long
+             value ("merchant_order_token") refuses to shrink and spills past the
+             control and under the arrow. min-width:0 lets it shrink, and
+             display:block is required because text-overflow does nothing on a
+             flex box. The absolutely-positioned arrow and the chips are excluded
+             so neither gets clipped. */
+          ::ng-deep .vms-select-input > span:not(.vms-select-arrow):not(.vms-chip) {
+            display: block;
+            flex: 1 1 auto;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+          }
+        }
+
+        .mis-action-col {
+          width: 92px;
+          min-width: 92px;
+          text-align: center;
+          overflow: visible;
+        }
+
+        .mis-row-actions {
+          display: flex;
+          flex-direction: row;
+          flex-wrap: nowrap;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+        }
+
+        .mis-add-row-btn,
+        .mis-remove-btn {
+          flex: 0 0 auto;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 28px;
+          height: 28px;
+          border-radius: 50%;
+          font-size: 13px;
+          line-height: 1;
+          cursor: pointer;
+          transition: background 0.15s, border-color 0.15s, color 0.15s;
+        }
+
+        .mis-add-row-btn {
+          background: var(--color_light_background, #eaf1fb);
+          border: 1px solid transparent;
+          color: var(--color_primary, #1A5FBE);
+          font-weight: 700;
+          font-size: 16px;
+
+          &:hover {
+            background: var(--color_primary, #1A5FBE);
+            color: #fff;
+          }
+        }
+
+        .mis-remove-btn {
+          background: rgba(220, 53, 69, 0.08);
+          border: 1px solid transparent;
+          color: #dc3545;
+
+          &:disabled {
+            background: transparent;
+            color: #ccc;
+            cursor: not-allowed;
+          }
+
+          &:hover:not(:disabled) {
+            background: #dc3545;
+            color: #fff;
+          }
+        }
+
+        .mis-type-display {
+          display: flex;
+          align-items: center;
+          box-sizing: border-box;
+          width: 100%;
+          min-width: 90px;
+          height: 50px;
+          padding: 0 10px;
+          background: var(--color_light_background, #f0f4fb);
+          border: 1px solid var(--input_border_color, #A9A9A9);
+          border-radius: 8px;
+          font-size: var(--font_size_14, 13px);
+          color: var(--font_color_secondary, #505050);
+          font-style: italic;
+          user-select: none;
+          cursor: default;
+          /* Consistent with the other cells: never let a value escape the box. */
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+      }
+    }
+  }
+
+  .mis-form-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 12px;
+  }
+}
+
+/* ────────────────────────────────────────────────────────────────────────────
+   Mapping-field dropdown panel.
+
+   Intentionally UNSCOPED: vms-select renders its option list in a CDK overlay
+   attached to <body>, outside this component's DOM, so a scoped ::ng-deep rule
+   never matches it. Gating on `body.mis-config-form-open` — added by this
+   component on init and removed on destroy — keeps the override on this screen
+   only, so the shared vms-select component and every other dropdown in the app
+   stay exactly as they are.
+
+   Without this, values like "APPLE_PAY_MERCHANT_ID" wrap onto a second line
+   (vms-select sets white-space: normal + word-break: break-word), giving the
+   list ragged row heights.
+   ──────────────────────────────────────────────────────────────────────────── */
+::ng-deep body.mis-config-form-open .vms-select-option .vms-option-label {
+  display: block;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

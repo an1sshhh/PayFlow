@@ -1,0 +1,173 @@
+<!-- Buy Rate Report Component -->
+<div class="buy-rate-report-container">
+  <!-- Header -->
+  <div class="page-header">
+    <h4 class="page-title">
+      Buy Rate Report
+    </h4>
+  </div>
+
+  <!-- Filters Section -->
+  <vms-card class="filters-card">
+    <div class="filters-container" style="display: flex; gap: var(--gap-12); align-items: center; justify-content: space-between;">
+      <!-- VMS Filters Component -->
+      <vms-filters
+        [filterList]="filterList"
+        (emitFilter)="onFilterApply($event)">
+      </vms-filters>
+      <vms-button size="medium" label="Reset" type="primary" (onClick)="reset_filters()"
+        (keydown.enter)="reset_filters()"></vms-button>
+    </div>
+  </vms-card>
+
+  <!-- Main Content Section -->
+  <div class="content-section">
+    <div class="content-row">
+      <!-- Transaction Data Section -->
+      <div class="transaction-section">
+        <vms-card class="data-card">
+          <div class="card-header">
+            <h5>Transaction Data</h5>
+          </div>
+
+          <!-- Loading State -->
+          @if (isLoading) {
+            <div class="loading-container">
+              <vms-spinner size="medium"></vms-spinner>
+              <p>Loading buy rate data...</p>
+            </div>
+          }
+
+
+          <!-- Transaction Cards: API Data or Static Data -->
+          @if (!isLoading) {
+            <div class="transaction-cards">
+              <!-- API Data -->
+              @if (buyRateList.length > 0) {
+                @for (item of getTableData(); track item) {
+                  <ng-container *ngTemplateOutlet="transactionCardTemplate; context: {$implicit: item}"></ng-container>
+                }
+              } @else {
+                @for (item of staticTransactionList; track item) {
+                  <ng-container *ngTemplateOutlet="transactionCardTemplate; context: {$implicit: item}"></ng-container>
+                }
+              }
+              <!-- Static Data (Old Code Reference) -->
+            </div>
+          }
+
+          <!-- Reusable Transaction Card Template -->
+          <ng-template #transactionCardTemplate let-item>
+            <div
+              class="transaction-card"
+              [style.border-bottom]="'1px solid #7c7777'"
+              [style.margin-bottom]="'10px'"
+              [style.padding-bottom]="'10px'">
+              <div class="card-row">
+                <div class="card-column">
+                  <span class="field-label">Transaction Id</span>
+                  <h6 class="field-value">{{ item.trans_id }}</h6>
+                  <span class="field-label">Order Id</span>
+                  <h6 class="field-value">{{ item.merchant_order_token }}</h6>
+                  <span class="field-label">Payment Id</span>
+                  <strong class="field-value">{{ item.acquirer_id }}</strong>
+                </div>
+                <div class="card-column">
+                  <span class="field-label">Acquirer</span>
+                  <p class="field-value">{{ item.acquirer_name }}</p>
+                </div>
+                <div class="card-column">
+                  <span class="field-label">Amount</span>
+                  <h2 class="amount-value">{{ item.amount_display }}</h2>
+                  <p class="fee-value">Merchant Fee {{ item.merchant_fee }}</p>
+                </div>
+              </div>
+            </div>
+          </ng-template>
+
+          <!-- Pagination -->
+          @if (!isLoading && buyRateList.length > 0) {
+            <div class="pagination-container">
+              <vms-pagination
+                [currentPage]="paginator.page"
+                [pageSize]="paginator.pageSize"
+                [total_records]="paginator.total"
+                (onPageClick)="onPaginate($event)">
+              </vms-pagination>
+            </div>
+          }
+        </vms-card>
+      </div>
+
+      <!-- Acquirer Summary Section -->
+      <div class="summary-section">
+        <vms-card class="summary-card">
+          <div class="card-header">
+            <h5>Acquirer Summary</h5>
+          </div>
+
+          <!-- Summary Table: API Data or Static Data -->
+          @if (!isLoading) {
+            <div class="summary-table-container">
+              <table class="summary-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th>Transaction</th>
+                    <th>To be paid</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @if (acq_data.length > 0) {
+                    @for (item of getAcquirerTableData(); track item) {
+                      <tr>
+                        <td>{{ item.acq_name }}</td>
+                        <td>{{ item.total_amount_display }}</td>
+                        <td>{{ item.total_tdr_display }}</td>
+                      </tr>
+                    }
+                  } @else {
+                    @for (item of staticSummaryList; track item) {
+                      <tr>
+                        <td>{{ item.name }}</td>
+                        <td>{{ item.transaction }}</td>
+                        <td>{{ item.toBePaid }}</td>
+                      </tr>
+                    }
+                  }
+                  <!-- Static Data (Old Code Reference) -->
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="2" style="text-align: right; font-weight: bold;">Total TDR</td>
+                    <td style="font-weight: bold;">{{ acq_data.length > 0 ? acq_total_tdr.toFixed(3) : staticTotalTDR }}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          }
+
+          <!-- Loading State for Summary -->
+          @if (isLoading) {
+            <div class="summary-loading">
+              <vms-spinner size="medium"></vms-spinner>
+              <p>Loading summary...</p>
+            </div>
+          }
+
+          <!-- Summary Pagination -->
+          @if (!isLoading && acq_data.length > 0) {
+            <div class="summary-pagination">
+              <vms-pagination
+                [currentPage]="acquirerPaginator.page"
+                [pageSize]="acquirerPaginator.pageSize"
+                [total_records]="acquirerPaginator.total"
+                (onPageClick)="onAcquirerPaginate($event)">
+              </vms-pagination>
+            </div>
+          }
+        </vms-card>
+      </div>
+    </div>
+  </div>
+</div>

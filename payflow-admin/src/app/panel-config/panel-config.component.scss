@@ -1,0 +1,106 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.panel-config-container {
+  .file-upload-section {
+    margin-top: 12px;
+  }
+  .favicon-upload-container {
+    width: 500px !important;
+  }
+  .logo-upload-container {
+    width: 350px !important;
+  }
+
+  .preview-section {
+    margin-top: 16px;
+    margin-bottom: 16px;
+
+    .image-label {
+      display: block;
+      font-size: var(--fs-12);
+      font-weight: 500;
+      color: var(--black-color);
+      margin-bottom: 8px;
+    }
+
+    .preview-container {
+      background: #f9f9f9;
+      padding: 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-image {
+      width: 100px;
+      height: 100px;
+      object-fit: contain;
+      border: 2px solid #4CAF50;
+      border-radius: 8px;
+      padding: 5px;
+      display: block;
+      background: var(--surface-1);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  .preview-section {
+    animation: fadeIn 0.3s ease-in-out;
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  ::ng-deep .vms-card {
+    .vms-card__content {
+      .vms-card__body {
+        .description-input-section {
+          width: 500px;
+
+          .vms-input-container {
+            width: 500px !important;
+          }
+        }
+        label,
+        .vms-select-label {
+          color: var(--black-color) !important;
+          font-size: var(--fs-12) !important;
+          font-style: normal !important;
+          font-weight: 400 !important;
+          line-height: normal !important;
+          margin-bottom: 8.5px !important;
+        }
+        .vms-flex {
+          gap: 24px !important;
+          h4 {
+            font-size: var(--fs-16);
+            font-weight: var(--fw-600);
+            color: #1a1a1a;
+            margin: 0;
+            display: flex;
+            align-items: center;
+          }
+        }
+        .vms-flex > div > label {
+          color: var(--black-color) !important;
+          font-size: var(--fs-14);
+          font-style: normal;
+          font-weight: var(--fw-400);
+          line-height: normal;
+        }
+        // .vms-file-upload{
+        //     width: 350px;
+        // }
+      }
+    }
+  }
+}

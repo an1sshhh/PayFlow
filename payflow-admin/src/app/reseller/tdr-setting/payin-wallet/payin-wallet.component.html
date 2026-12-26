@@ -1,0 +1,101 @@
+<div class="wallet-card-section">
+  <div>
+    @if (isLoading) {
+      <div style="text-align: center; padding: 40px;">
+        <vms-spinner></vms-spinner>
+      </div>
+    }
+    @if (!isLoading) {
+      <div>
+        @for (walletMethod of settings()?.methods; track trackByWalletKey($index, walletMethod)) {
+          <div style="margin-bottom: 24px;">
+            <div style="background: var(--surface-2); color: var(--font_color_tertiary); padding: 8px 16px; border-radius: 6px 6px 0 0; font-weight: 500; font-size: 16px;">{{walletMethod.name}}</div>
+            <div style="display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; border: 1px solid #e0e0e0; border-radius: 0 0 6px 6px; padding: 20px;">
+              <div style="min-width: 120px;">
+                <label [attr.for]="'above-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Above</label>
+                <vms-input
+                  [id]="'above-' + walletMethod.key"
+                  [type]="'number'"
+                  [value]="walletMethod.above"
+                  (valueChange)="onWalletSettingChange(walletMethod.key, 'above', $event)">
+                </vms-input>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'abovecharge-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Charge</label>
+                <vms-input
+                  [id]="'abovecharge-' + walletMethod.key"
+                  [type]="'number'"
+                  [value]="walletMethod.abovecharge"
+                  (valueChange)="onWalletSettingChange(walletMethod.key, 'abovecharge', $event)">
+                </vms-input>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'abovetype-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Type</label>
+                <vms-select
+                  [id]="'abovetype-' + walletMethod.key"
+                  [options]="percentageOptions"
+                  [multiple]="false"
+                  [selected]="getSelectedAboveType(walletMethod.key)"
+                  (ngModelChange)="onPercentageChange(walletMethod.key, 'abovetype', $event)"
+                  style="width: 100%;">>
+                </vms-select>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'below-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Below</label>
+                <vms-input
+                  [id]="'below-' + walletMethod.key"
+                  [type]="'number'"
+                  [value]="walletMethod.below"
+                  (valueChange)="onWalletSettingChange(walletMethod.key, 'below', $event)">
+                </vms-input>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'belowcharge-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Charge</label>
+                <vms-input
+                  [id]="'belowcharge-' + walletMethod.key"
+                  [type]="'number'"
+                  [value]="walletMethod.belowcharge"
+                  (valueChange)="onWalletSettingChange(walletMethod.key, 'belowcharge', $event)">
+                </vms-input>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'belowtype-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Type</label>
+                <vms-select
+                  [id]="'belowtype-' + walletMethod.key"
+                  [options]="percentageOptions"
+                  [multiple]="false"
+                  [selected]="getSelectedBelowType(walletMethod.key)"
+                  (ngModelChange)="onPercentageChange(walletMethod.key, 'belowtype', $event)"
+                  style="width: 100%;">>
+                </vms-select>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'fixedfees-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">Fixed Fees</label>
+                <vms-input
+                  [id]="'fixedfees-' + walletMethod.key"
+                  [type]="'number'"
+                  [value]="walletMethod.fixedfees"
+                  (valueChange)="onWalletSettingChange(walletMethod.key, 'fixedfees', $event)">
+                </vms-input>
+              </div>
+              <div style="min-width: 120px;">
+                <label [attr.for]="'gst-' + walletMethod.key" style="font-weight: 600; margin-bottom: 8px; display: block;">GST %</label>
+                <vms-input
+                  [id]="'gst-' + walletMethod.key"
+                  [type]="'number'"
+                  [value]="walletMethod.gst"
+                  (valueChange)="onWalletSettingChange(walletMethod.key, 'gst', $event)">
+                </vms-input>
+              </div>
+            </div>
+          </div>
+        }
+        @if (!settings()?.methods || settings().methods.length === 0) {
+          <div style="text-align: center; padding: 40px; color: #666;">
+            No wallets available. Please check configuration.
+          </div>
+        }
+      </div>
+    }
+  </div>
+</div>

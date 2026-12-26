@@ -1,45 +1,36 @@
-@use 'mixins' as *;
-
-:host {
-  display: block;
+/* stylelint-disable */
+/* sonar-exclude-start */
+#service-mapping-section {
+ display: flex;
+ padding: 20px;
+ gap: 20px;
+ max-height: 400px;
+ overflow-y: auto;
 }
 
-.services-mapping {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
+
+#service-mapping-section .card {
+ border-radius: var(--radius-8);
+ overflow: hidden;
+ border: 1px solid var(--grey-3-color);
 }
 
-.services-mapping__note {
-  margin: 0;
-  color: var(--font_color_muted);
-  font-size: var(--font_size_13);
-  line-height: var(--line_height_base);
+
+#service-mapping-section .card .card-bod .table {
+ border-radius: 0 0 8px 8px;
+ border-collapse: collapse;
+}
+#service-mapping-section .card .card-bod .table .ng-star-inserted {
+ border: 1px solid var(--grey-3-color);
+ display: flex;
+ align-items: center;
+ padding: 12px 8px;
 }
 
-.services-mapping__grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: var(--spacing-md);
 
-  @include mobile {
-    grid-template-columns: minmax(0, 1fr);
-  }
+::ng-deep .vms-checkbox-container {
+ margin: 0 !important;
 }
-
-// Long lists scroll inside their card instead of stretching the modal.
-.services-mapping__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-12);
-  max-height: 360px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.services-mapping__empty {
-  margin: 0;
-  color: var(--font_color_muted);
-  font-size: var(--font_size_13);
+#service-mapping-section .card-header{
+   color: var(--grey-1-color) !important;
 }

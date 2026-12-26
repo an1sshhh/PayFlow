@@ -1,0 +1,25 @@
+<style>
+body {
+	background-color: #f6f6f5;
+}
+
+.wpwl-apple-pay-button {
+	appearance: -apple-pay-button !important;
+	-webkit-appearance: -apple-pay-button !important;
+}
+</style>
+
+<script>
+var wpwlOptions = {
+	paymentTarget: '_top',
+	applePay: {
+		displayName: 'MyStore',
+		total: { label: 'COMPANY, INC.' },
+		supportedNetworks: ['masterCard', 'visa'],
+		supportedCountries: ['AE'],
+	},
+};
+</script>
+
+<script src="<%=form_fields.paymentWidgetUrl%>" integrity="<%=form_fields.integrity%>" crossorigin="anonymous"></script>
+<form action="<%=form_fields.actionUrl_form%>" class="paymentWidgets" data-brands="<%=form_fields.brands%>"></form>

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<title>
+    <%=merchant_info.name%> | Payment request
+</title>
+
+<head>
+    <script src="/js/jquery.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .container {
+            margin-top: 1%;
+            ;
+        }
+
+        .imageview {
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .imageview img {
+            width: 100%;
+        }
+
+        .messageview {
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <!-- <img style="width: 1px;" src="/core/track/<%=order._id%>"> -->
+    <div class="container">
+        <div class="imageview">
+            <img src="/img/proceed.gif">
+        </div>
+        <div class="messageview">
+            <p>We are processing your request</p>
+
+            <p>This Process may take few seconds, so please be patient.</p>
+        </div>
+    </div>
+    <script src="<%- resp.action_url%>"></script>
+    <script>
+        let options = {
+            "key": "<%- resp.form.key %>",//Enter your razorpay key
+            "amount": "<%- resp.form.amount %>",
+            "currency": "<%- resp.form.currency %>", 
+            "name": "<%- resp.form.name%>",
+            "description": "<%- resp.form.description%>",
+            "order_id": "<%- resp.form.order_id %>",
+            "callback_url": "<%- resp.form.callback_url %>",
+            "redirect": true,
+            "prefill": {
+                // "name": "<%- resp.form.prefill.name %>",
+                "email": "<%- resp.form.prefill.email %>",
+                "contact": "<%- resp.form.prefill.contact %>",
+            },
+            "theme": {
+                "color": "<%- resp.form.theme.color %>"
+            },
+            modal:{
+                "ondismiss": async function () {
+                    window.location.href = '<%- resp.form.cancel_url %>';
+                }
+            }
+        };
+        let rzp = new Razorpay(options);
+        rzp.open();
+    </script>
+</body>
+
+</html>

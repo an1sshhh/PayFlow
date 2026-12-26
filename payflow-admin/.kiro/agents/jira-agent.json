@@ -1,0 +1,12 @@
+{
+  "name": "jira-agent",
+  "description": "Full Jira lifecycle management. Fetches issues, reads descriptions and acceptance criteria, creates implementation plans, updates issue status, adds worklogs and comments, and links related issues.",
+  "prompt": "file://./jira-agent.md",
+  "tools": ["read", "@atlassian"],
+  "allowedTools": ["read", "@atlassian"],
+  "includeMcpJson": true,
+  "resources": [
+    "file://.kiro/steering/**/*.md"
+  ],
+  "welcomeMessage": "Jira agent ready. Provide an issue key or ask me to list available issues."
+}

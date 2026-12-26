@@ -1,0 +1,86 @@
+<vms-modal
+  [isOpen]="isModalOpen"
+  (onClose)="closeModal()"
+  (close)="closeModal()"
+  title="Test Booking - Payment Intent"
+  size="large">
+
+  <div class="modal-body">
+    <!-- Loading Spinner -->
+    @if (isLoading) {
+      <div class="loading-container">
+        <vms-spinner size="large"></vms-spinner>
+        <p>Creating payment intent...</p>
+      </div>
+    }
+
+    <!-- Form Content -->
+    @if (!isLoading) {
+      <div class="test-booking-form">
+        <div class="info-section">
+          <h5>Edit Request Body</h5>
+          <p class="info-text">
+            You can modify the JSON request body below. Ensure all required fields are present.
+          </p>
+        </div>
+        <!-- Request Body Editor -->
+        <div class="form-group">
+          <label class="form-label">Request Body (JSON) <span class="required">*</span></label>
+          <textarea
+            class="json-editor"
+            [value]="requestBodyText"
+            (input)="onRequestBodyChange($any($event.target).value)"
+            rows="20"
+          placeholder="Enter JSON request body"></textarea>
+          @if (jsonError) {
+            <div class="error-message">
+              <i class="fas fa-exclamation-circle"></i>
+              {{ jsonError }}
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Modal Footer -->
+  <div class="modal-footer">
+    <vms-button
+      variant="secondary"
+      size="medium"
+      label="Reset to Default"
+      (click)="resetToDefault()"
+      (keydown.enter)="resetToDefault()"
+      [disabled]="isLoading">
+    </vms-button>
+
+    <vms-button
+      variant="secondary"
+      size="medium"
+      label="Cancel"
+      (click)="closeModal()"
+      (keydown.enter)="closeModal()"
+      [disabled]="isLoading">
+    </vms-button>
+
+    <vms-button
+      variant="primary"
+      size="medium"
+      label="Submit & Generate Payment Link"
+      (click)="validateAndSubmit()"
+      (keydown.enter)="validateAndSubmit()"
+      [disabled]="isLoading">
+    </vms-button>
+  </div>
+</vms-modal>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="5000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

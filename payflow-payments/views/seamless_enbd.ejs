@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+	<title>Emirates NBD Plus Points Payment</title>
+
+	<!-- Google tag (gtag.js) -->
+	<%- include('partials/ga4_tracking', { ga4Tags: (typeof ga4Tags !== 'undefined' && ga4Tags) || (typeof merchant_info !== 'undefined' && merchant_info.ga4Tags) || (typeof merchant !== 'undefined' && merchant.ga4Tags) || [] }) %>
+	
+	<link rel="stylesheet" href="/ENBDcss/style.css" />
+	<link rel="stylesheet" href="/ENBDfonts/stylesheet.css" />
+	<!-- <link rel="stylesheet" href="/css/loaders/credit-card.css" /> -->
+  <script src="/js/loaders/credit-card.js"></script>
+	<style>
+		.body {
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			min-height: 100vh;
+			margin: 0;
+			background-color: #f0f2f5; /* Light gray background */
+			font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+			color: #000000;
+			overflow: hidden; /* Prevent scrollbars if confetti is near edges */
+		}
+
+		#payment-loader {
+			padding: 30px 40px;
+			background-color: #ffffff;
+			border-radius: 12px;
+			box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+			display: flex;
+			justify-content: center;
+			align-items: center;
+			position: relative;
+			z-index: 1;
+		}
+
+		.loader-content {
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			width: 180px; /* Added to stabilize width */
+		}
+
+		/* Card Styles */
+		#loader-card {
+			width: 120px;
+			height: 75px;
+			background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); /* Light indigo gradient */
+			border-radius: 8px;
+			position: relative;
+			box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+			overflow: hidden;
+			/* Initial state for animation */
+			transform: translateY(60px) translateX(-40px) rotate(-15deg);
+			opacity: 0;
+		}
+
+		#loader-card::after {
+			content: '';
+			position: absolute;
+			top: 0;
+			left: -150%; /* Start further left */
+			width: 70%; /* Narrower shine */
+			height: 100%;
+			background: linear-gradient(
+				90deg,
+				transparent,
+				rgba(255, 255, 255, 0.35),
+				/* Slightly more visible shine */ transparent
+			);
+			transform: skewX(-25deg); /* Angle the shine */
+			animation: shine 3s infinite linear; /* Slower, smoother shine */
+			animation-delay: 1.5s; /* Start shine after card is somewhat visible */
+		}
+
+		.card-chip {
+			width: 20px;
+			height: 15px;
+			background-color: #a0aec0; /* Muted gray, could be light gold like #d4af37 or #c0c0c0 */
+			border-radius: 3px;
+			position: absolute;
+			top: 15px;
+			left: 15px;
+		}
+
+		.card-line {
+			height: 7px;
+			background-color: rgba(255, 255, 255, 0.6);
+			border-radius: 3px;
+			position: absolute;
+			right: 15px;
+		}
+
+		.card-line.line1 {
+			width: 40px;
+			top: 20px;
+		}
+
+		.card-line.line2 {
+			width: 50px;
+			top: 34px;
+		}
+
+		/* Processing Animation Styles */
+		#processing-animation {
+			margin-top: 25px;
+			height: 40px;
+			width: 100px;
+			position: relative; /* For absolute positioning of children */
+			display: flex;
+			justify-content: center;
+			align-items: center;
+		}
+
+		.processing-bar-container {
+			display: flex;
+			align-items: flex-end; /* Bars grow upwards */
+			height: 25px;
+			opacity: 0; /* Initially hidden */
+			position: absolute; /* To allow fade-in/out over checkmark */
+		}
+
+		.bar {
+			width: 8px;
+			height: 5px; /* Initial height */
+			background-color: #a0aec0; /* Medium gray */
+			border-radius: 4px;
+			margin: 0 3px;
+		}
+
+		/* Status Text Styles */
+		#status-text {
+			margin-top: 20px;
+			font-size: 14px;
+			color: #4a5568; /* Dark gray */
+			min-height: 20px; /* Prevents layout jank */
+			text-align: center;
+			font-weight: 500;
+		}
+
+		/* Keyframe Animations */
+		@keyframes cardEnter {
+			to {
+				transform: translateY(0) translateX(0) rotate(0deg);
+				opacity: 1;
+			}
+		}
+
+		@keyframes barPulse {
+			0%,
+			100% {
+				height: 5px;
+				background-color: #a0aec0; /* Medium gray */
+			}
+			50% {
+				height: 20px;
+				background-color: #667eea; /* Indigo pulse color */
+			}
+		}
+
+		@keyframes textFadeIn {
+			from {
+				opacity: 0;
+				transform: translateY(8px);
+			}
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		@keyframes textFadeOut {
+			from {
+				opacity: 1;
+				transform: translateY(0);
+			}
+			to {
+				opacity: 0;
+				transform: translateY(-8px);
+			}
+		}
+
+		@keyframes fadeOut {
+			to {
+				opacity: 0;
+				visibility: hidden;
+			}
+		}
+
+		@keyframes shine {
+			0% {
+				left: -150%;
+			}
+			100% {
+				left: 150%; /* Move across the entire card and beyond */
+			}
+		}
+
+		span.aed {
+			display: inline-block;
+			height: 0.75em;
+			width: 0.862em;
+			background: url("data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDEwMDAgODcwIiB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI4NzAiPgoJPHRpdGxlPkxheWVyIGNvcHk8L3RpdGxlPgoJPHN0eWxlPgoJCS5zMCB7IGZpbGw6ICMwMDAwMDAgfSAKCTwvc3R5bGU+Cgk8cGF0aCBpZD0iTGF5ZXIgY29weSIgY2xhc3M9InMwIiBkPSJtODguMyAxYzAuNCAwLjYgMi42IDMuMyA0LjcgNS45IDE1LjMgMTguMiAyNi44IDQ3LjggMzMgODUuMSA0LjEgMjQuNSA0LjMgMzIuMiA0LjMgMTI1LjZ2ODdoLTQxLjhjLTM4LjIgMC00Mi42LTAuMi01MC4xLTEuNy0xMS44LTIuNS0yNC05LjItMzIuMi0xNy44LTYuNS02LjktNi4zLTcuMy01LjkgMTMuNiAwLjUgMTcuMyAwLjcgMTkuMiAzLjIgMjguNiA0IDE0LjkgOS41IDI2IDE3LjggMzUuOSAxMS4zIDEzLjYgMjIuOCAyMS4yIDM5LjIgMjYuMyAzLjUgMSAxMC45IDEuNCAzNy4xIDEuNmwzMi43IDAuNXY0My4zIDQzLjRsLTQ2LjEtMC4zLTQ2LjMtMC4zLTgtMy4yYy05LjUtMy44LTEzLjgtNi42LTIzLjEtMTQuOWwtNi44LTYuMSAwLjQgMTkuMWMwLjUgMTcuNyAwLjYgMTkuNyAzLjEgMjguNyA4LjcgMzEuOCAyOS43IDU0LjUgNTcuNCA2MS45IDYuOSAxLjkgOS42IDIgMzguNSAyLjRsMzAuOSAwLjR2ODkuNmMwIDU0LjEtMC4zIDk0LTAuOCAxMDAuOC0wLjUgNi4yLTIuMSAxNy44LTMuNSAyNS45LTYuNSAzNy4zLTE4LjIgNjUuNC0zNSA4My42bC0zLjQgMy43aDE2OS4xYzEwMS4xIDAgMTc2LjctMC40IDE4Ny44LTAuOSAxOS41LTEgNjMtNS4zIDcyLjgtNy40IDMuMS0wLjYgOC45LTEuNSAxMi43LTIuMSA4LjEtMS4yIDIxLjUtNCA0MC44LTguOSAyNy4yLTYuOCA1Mi0xNS4zIDc2LjMtMjYuMSA3LjYtMy40IDI5LjQtMTQuNSAzNS4yLTE4IDMuMS0xLjggNi44LTQgOC4yLTQuNyAzLjktMi4xIDEwLjQtNi4zIDE5LjktMTMuMSA0LjctMy40IDkuNC02LjcgMTAuNC03LjQgNC4yLTIuOCAxOC43LTE0LjkgMjUuMy0yMSAyNS4xLTIzLjEgNDYuMS00OC44IDYyLjQtNzYuMyAyLjMtNCA1LjMtOSA2LjYtMTEuMSAzLjMtNS42IDE2LjktMzMuNiAxOC4yLTM3LjggMC42LTEuOSAxLjQtMy45IDEuOC00LjMgMi42LTMuNCAxNy42LTUwLjYgMTkuNC02MC45IDAuNi0zLjMgMC45LTMuOCAzLjQtNC4zIDEuNi0wLjMgMjQuOS0wLjMgNTEuOC0wLjEgNTMuOCAwLjQgNTMuOCAwLjQgNjUuNyA1LjkgNi43IDMuMSA4LjcgNC41IDE2LjEgMTEuMiA5LjcgOC43IDguOCAxMC4xIDguMi0xMS43LTAuNC0xMi44LTAuOS0yMC43LTEuOC0yMy45LTMuNC0xMi4zLTQuMi0xNC45LTcuMi0yMS4xLTkuOC0yMS40LTI2LjItMzYuNy00Ny4yLTQ0bC04LjItMy0zMy40LTAuNC0zMy4zLTAuNSAwLjQtMTEuN2MwLjQtMTUuNCAwLjQtNDUuOS0wLjEtNjEuNmwtMC40LTEyLjYgNDQuNi0wLjJjMzguMi0wLjIgNDUuMyAwIDQ5LjUgMS4xIDEyLjYgMy41IDIxLjEgOC4zIDMxLjUgMTcuOGw1LjggNS40di0xNC44YzAtMTcuNi0wLjktMjUuNC00LjUtMzctNy4xLTIzLjUtMjEuMS00MS00MS4xLTUxLjgtMTMtNy0xMy44LTcuMi01OC41LTcuNS0yNi4yLTAuMi0zOS45LTAuNi00MC42LTEuMi0wLjYtMC42LTEuMS0xLjYtMS4xLTIuNCAwLTAuOC0xLjUtNy4xLTMuNS0xMy45LTIzLjQtODIuNy02Ny4xLTE0OC40LTEzMS0xOTcuMS04LjctNi43LTMwLTIwLjgtMzguNi0yNS42LTMuMy0xLjktNi45LTMuOS03LjgtNC41LTQuMi0yLjMtMjguMy0xNC4xLTM0LjMtMTYuNi0zLjYtMS42LTguMy0zLjYtMTAuNC00LjQtMzUuMy0xNS4zLTk0LjUtMjkuOC0xMzkuNy0zNC4zLTcuNC0wLjctMTcuMi0xLjgtMjEuNy0yLjItMjAuNC0yLjMtNDguNy0yLjYtMjA5LjQtMi42LTEzNS44IDAtMTY5LjkgMC4zLTE2OS40IDF6bTMzMC43IDQzLjNjMzMuOCAyIDU0LjYgNC42IDc4LjkgMTAuNSA3NC4yIDE3LjYgMTI2LjQgNTQuOCAxNjQuMyAxMTcgMy41IDUuOCAxOC4zIDM2IDIwLjUgNDIuMSAxMC41IDI4LjMgMTUuNiA0NS4xIDIwLjEgNjcuMyAxLjEgNS40IDIuNiAxMi42IDMuMyAxNiAwLjcgMy4zIDEgNi40IDAuNyA2LjctMC41IDAuNC0xMDAuOSAwLjYtMjIzLjMgMC41bC0yMjIuNS0wLjItMC4zLTEyOC41Yy0wLjEtNzAuNiAwLTEyOS4zIDAuMy0xMzAuNGwwLjQtMS45aDcxLjFjMzkgMCA3OCAwLjQgODYuNSAwLjl6bTI5Ny41IDM1MC4zYzAuNyA0LjMgMC43IDc3LjMgMCA4MC45bC0wLjYgMi43LTIyNy41LTAuMi0yMjcuNC0wLjMtMC4yLTQyLjRjLTAuMi0yMy4zIDAtNDIuNyAwLjItNDMuMSAwLjMtMC41IDk3LjItMC44IDIyNy43LTAuOGgyMjcuMnptLTEwLjIgMTcxLjdjMC41IDEuNS0xLjkgMTMuOC02LjggMzMuOC01LjYgMjIuNS0xMy4yIDQ1LjItMjAuOSA2Mi0zLjggOC42LTEzLjMgMjcuMi0xNS42IDMwLjctMS4xIDEuNi00LjMgNi43LTcuMSAxMS4yLTE4IDI4LjItNDMuNyA1My45LTczIDcyLjktMTAuNyA2LjgtMzIuNyAxOC40LTM4LjYgMjAuMi0xLjIgMC4zLTIuNSAwLjktMyAxLjMtMC43IDAuNi05LjggNC0yMC40IDcuOC0xOS41IDYuOS01Ni42IDE0LjQtODYuNCAxNy41LTE5LjMgMS45LTIyLjQgMi05Ni43IDJoLTc2Ljl2LTEyOS43LTEyOS44bDIyMC45LTAuNGMxMjEuNS0wLjIgMjIxLjYtMC41IDIyMi40LTAuNyAwLjktMC4xIDEuOCAwLjUgMi4xIDEuMnoiLz4KPC9zdmc+") no-repeat center / contain;
+			margin-right: 0.15em;
+		}
+
+		.pay-button span.aed {
+			filter: brightness(0) invert(1);
+		}
+
+	</style>
+</head>
+
+<body>
+	<div id="checkout-container">
+		<div class="mobile-container">
+			<!-- Header Section -->
+			<!-- <div class="header-section">
+            <div class="close-button">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                    <path d="M18 6L6 18M6 6L18 18" stroke="#666" stroke-width="2" stroke-linecap="round" />
+                </svg>
+            </div>
+            <span class="header-text">more from Emirates NBD</span>
+        </div> -->
+
+			<!-- Sub Header -->
+			<div class="sub-header">
+				<div class="back-button">
+					<img src="/ENBD_img/chevron-left.svg" alt="Back Button">
+				</div>
+				<span class="sub-header-text" id="dynamic-header-text">
+					<% 
+						// Check if this is a point-to-point flow
+						const isPointToPointFlowHeader = typeof order !== 'undefined' 
+							&& order.additional_info 
+							&& order.additional_info.is_point_conversion === true 
+							&& order.additional_info.point_conversion_details
+							&& order.additional_info.point_conversion_details.source
+							&& order.additional_info.point_conversion_details.source.type === 'points'
+							&& order.additional_info.point_conversion_details.destination
+							&& order.additional_info.point_conversion_details.destination.type
+							&& order.additional_info.point_conversion_details.destination.type.includes('points');
+					%>
+					<%= isPointToPointFlowHeader ? 'Convert with Plus Points' : 'Pay with Plus Points' %>
+				</span>
+				<!-- Session Timer -->
+				<div class="session-timer" id="session-timer">
+					<svg width="16" height="16" viewBox="0 0 16 16" fill="none" style="margin-right: 6px;">
+						<circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.5" fill="none"/>
+						<path d="M8 4V8L11 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+					</svg>
+					<span id="timer-display">05:00</span>
+				</div>
+		</div>
+		
+		<!-- Transaction Info Header -->
+    <%
+      // Check if destination type is ONLY points (not points/cash) to hide amount field
+      const isDestinationOnlyPoints = order?.additional_info?.point_conversion_details?.destination?.type === 'points';
+    %>
+    <div class="transaction-info-header">
+      <div class="transaction-detail">
+        <span class="transaction-label">Reference No:</span>
+        <span class="transaction-value"><%= typeof order !== 'undefined' && order.merchant_order_token ? order.merchant_order_token : 'N/A' %></span>
+      </div>
+      <div class="transaction-detail" style="display: <%= isDestinationOnlyPoints ? 'none' : 'flex' %>">
+        <span class="transaction-label">Amount:</span>
+        <span class="transaction-value transaction-amount"><% if (typeof order !== 'undefined') { %><% if (order.currency === 'AED') { %><span class="aed"></span><%= parseFloat(order.amount).toLocaleString('en-IN') %><% } else { %><%= order.currency + ' ' + parseFloat(order.amount).toLocaleString('en-IN') %><% } %><% } else { %><span class="aed"></span>0<% } %></span>
+      </div>
+    </div>
+		
+		<!-- Flight Info Section -->
+			<!-- <div class="flight-info">
+            <div class="flight-icon">
+                <img src="/ENBD_img/travel.png" alt="Flight Icon">
+            </div>
+            <div class="flight-details">
+                <div class="route">Dubai <span> → </span> London</div>
+                <div class="booking-type">Flight Booking</div>
+            </div>
+            <div class="price" id="order-amount"><%= typeof order !== 'undefined' ? order.currency + ' ' + parseFloat(order.amount).toLocaleString('en-IN') : 'AED 2,670' %></div>
+        </div> -->
+				<%
+					// Check if this is a points-to-points flow (should skip payment method selection)
+					const isPointToPointFlow = typeof order !== 'undefined' 
+						&& order.additional_info 
+						&& order.additional_info.is_point_conversion === true 
+						&& order.additional_info.point_conversion_details
+						&& order.additional_info.point_conversion_details.source
+						&& order.additional_info.point_conversion_details.source.type === 'points'
+						&& order.additional_info.point_conversion_details.destination
+						&& order.additional_info.point_conversion_details.destination.type
+						&& order.additional_info.point_conversion_details.destination.type.includes('points');
+				%>
+				<div class="payment-method-section" style="display: <%= isPointToPointFlow ? 'none' : 'block' %>">
+					<div class="section-header">
+						<h3>PAYMENT METHOD</h3>
+						<p class="section-subtitle" id="options-available-subtitle">3 options available</p>
+					</div>
+
+					<!-- Segmented Control Tabs -->
+					<% 
+						// Hide EPP tab for specific api_keys
+						const hideEppTab = typeof order !== 'undefined' && order.api_key && 
+							['695e9e7fb996b5142ef2e45b', '695b865952e7525571d13086'].includes(order.api_key);
+					%>
+					<div class="segmented-tabs-container <%= hideEppTab ? 'tabs-3' : '' %>">
+						<button 
+							class="tab-button" 
+							data-tab="points-only">
+							<div class="tab-icon"><img src="/ENBD_img/points.svg" alt="Plus Points" /></div>
+							<div class="tab-title">Plus Points</div>
+						</button>
+						<button 
+							class="tab-button" 
+							data-tab="card-only">
+							<div class="tab-icon"><img src="/ENBD_img/Frame.svg" alt="Card" /></div>
+							<div class="tab-title">Card</div>
+						</button>
+						<button 
+							class="tab-button tab-button-wide" 
+							data-tab="card-points">
+							<div class="tab-icon"><img src="/ENBD_img/points.svg" alt="Points" /><span class="icon-plus">+</span><img src="/ENBD_img/Frame.svg" alt="Card" /></div>
+							<div class="tab-title">Plus Points + Card</div>
+						</button>
+						<!-- commented this code Jan 8th 2026 as per sagar sir -->
+						<!-- EMI option will be live only on UAT from Jan 15th 2026 as per sagar sir -->
+					<% if (!hideEppTab) { %>
+					<button class="tab-button" data-tab="easy-payment">
+					<div class="tab-icon"><img src="/images/calendar.png" alt="Calendar" style="width: 24px; height: 24px;" /></div>
+					<div class="tab-title">EPP</div>
+					</button>
+					<% } %>
+				</div>
+
+				<!-- Tab Content Wrapper -->
+				<div class="tab-content-wrapper">
+					
+					<!-- Placeholder message when no option is selected -->
+					<div class="tab-placeholder active" id="tab-placeholder">
+					<div class="placeholder-icon"><img src="/ENBD_img/Frame.svg" alt="Payment" /></div>
+						<h4>Select a payment option to proceed</h4>
+						<p class="placeholder-desc">Choose one of the available payment methods to continue with your transaction.</p>
+					</div>
+						
+						<!-- Payment Option 1: Pay by Points Only -->
+						<div class="tab-content" 
+							id="tabContent-points-only">
+							<div class="paymentinfo-section" id="paymentSection4">
+								<input type="radio" id="paymentOption4" name="paymentMethod" value="points-only" style="display: none;" />
+								<div class="tab-content-header">
+									<h4>Pay with Plus Points</h4>
+									<p class="tab-content-desc">Redeem your Emirates NBD Plus Points for this transaction.</p>
+								</div>
+								<div class="error-message" id="payment-option-4-error" style="display: none;"></div>
+								<div class="inline-payment-form"></div>
+								<div class="tab-placeholder" id="points-only-placeholder" style="display: none;">
+									<div class="placeholder-icon"><img src="/ENBD_img/points.svg" alt="Points" /></div>
+									<h4>Points not available</h4>
+									<p class="placeholder-desc" id="points-only-placeholder-text"></p>
+								</div>
+							</div>
+						</div>
+
+						<!-- Payment Option 2: Card Only -->
+						<div class="tab-content" 
+							id="tabContent-card-only">
+							<div class="paymentinfo-section" id="paymentSection3">
+								<input type="radio" id="paymentOption3" name="paymentMethod" value="card-only" style="display: none;" />
+								<div class="tab-content-header">
+									<h4>Pay with Card</h4>
+									<p class="tab-content-desc">Use your Emirates NBD card for payment.</p>
+								</div>
+								<div class="error-message" id="payment-option-3-error" style="display: none;"></div>
+								<div class="inline-payment-form"></div>
+							</div>
+						</div>
+
+						<!-- Payment Option 3: Card or Plus Points (Hybrid) -->
+						<div class="tab-content" id="tabContent-card-points">
+							<div class="paymentinfo-section" id="paymentSection1">
+								<input type="radio" id="paymentOption1" name="paymentMethod" value="card-points" style="display: none;" />
+								<div class="tab-content-header">
+									<h4>
+										<%= (typeof order !=='undefined' && order.additional_info &&
+											order.additional_info.is_point_conversion===false) ? 'Pay with Card'
+											: 'Pay with Plus Points and Card' %>
+									</h4>
+									<% if (typeof order==='undefined' || !order.additional_info ||
+										order.additional_info.is_point_conversion !==false) { %>
+										<p class="tab-content-desc">Use your Emirates NBD card. Redeem Plus Points + Card.</p>
+										<p class="tab-content-note">Plus Point redemption is only available on Plus Point Cards</p>
+									<% } %>
+								</div>
+								<div class="error-message" id="payment-option-1-error" style="display: none;"></div>
+								<div class="inline-payment-form"></div>
+								<div class="tab-placeholder" id="card-points-placeholder" style="display: none;">
+									<div class="placeholder-icon">
+										<img src="/ENBD_img/points.svg" alt="Points" />
+										<span class="icon-plus">+</span>
+										<img src="/ENBD_img/Frame.svg" alt="Card" />
+									</div>
+									<h4>Points not available</h4>
+									<p class="placeholder-desc" id="card-points-placeholder-text"></p>
+								</div>
+							</div>
+						</div>
+
+						<!-- Payment Option 4: Easy Payment Plan -->
+						<div class="tab-content" id="tabContent-easy-payment">
+							<div class="paymentinfo-section" id="paymentSection2">
+								<input type="radio" id="paymentOption2" name="paymentMethod" value="easy-payment" style="display: none;" />
+								<div class="tab-content-header">
+									<h4>Pay via Easy Payment Plan</h4>
+								<p class="tab-content-desc">Avail Emirates NBD EPP plans on a minimum spend of <span class="aed"></span>1,000.</p>
+								</div>
+								<div class="error-message" id="payment-option-2-error" style="display: none;"></div>
+								<button class="continue-button" id="emi-continue-btn">CONTINUE</button>
+							</div>
+						</div>
+
+					</div>
+				</div>
+				<!-- DISCARD THIS -->
+
+				<!-- <div class="payment-option payment-option-row">
+                <input type="radio" id="paymentOption2" name="paymentMethod" value="easy-payment">
+                <label for="paymentOption2" class="radio-label">
+                    <div class="option-content">
+                        <h4 class="option-title">Pay via Easy Payment Plan</h4>
+												                        <p class="option-description">
+                            You'll be redirected to Urban Ledger
+                        </p>
+                    </div>
+                </label>
+								        
+            </div>
+						 <button class="continue-button">
+                            CONTINUE
+                        </button> -->
+		</div>
+
+		<!-- Payment Form -->
+		<div class="payment-form" style="display: <%= isPointToPointFlow ? 'block' : 'none' %>;">
+				<div class="form-group">
+					<label class="form-label">Card Number</label>
+					<div class="card-number-input-group">
+						<input type="text" id="card-number" class="form-input" placeholder="Enter 16 digit card number"
+							maxlength="19" inputmode="numeric" pattern="[0-9\s]*">
+						<div class="card-brand-icon" id="card-brand-icon" style="display: none;"></div>
+					</div>
+					<div class="error-message" id="card-number-error" style="display: none; margin-top: 4px;"></div>
+				</div>
+
+				<div class="form-row">
+					<div class="form-group half-width">
+						<label class="form-label">Valid Thru</label>
+						<div class="select-group">
+
+							<input type="text" id="card-expiry-month" class="form-selectinput" placeholder="MM" maxlength="2"
+								inputmode="numeric" pattern="[0-9]*">
+							<input type="text" id="card-expiry-year" class="form-selectinput" placeholder="YY" maxlength="2"
+								inputmode="numeric" pattern="[0-9]*">
+
+						</div>
+						<div class="error-message" id="card-expiry-error" style="display: none; margin-top: 4px;"></div>
+					</div>
+					<div class="form-group half-width">
+						<label class="form-label">CVV</label>
+						<div class="cvv-input-group">
+							<input type="text" id="card-cvv" class="form-input cvv-input" placeholder="CVV" maxlength="4">
+							<div class="info-icon">
+								<img src="/ENBD_img/eye-slash.svg" alt="Info Icon">
+							</div>
+						</div>
+						<div class="error-message" id="card-cvv-error" style="display: none; margin-top: 4px;"></div>
+					</div>
+				</div>
+
+				<div class="form-group">
+					<label class="form-label">Card Holder's Name</label>
+					<input type="text" id="card-holder" class="form-input" placeholder="Name on Card" maxlength="26"
+						minlength="2">
+					<div class="error-message" id="card-holder-error" style="display: none; margin-top: 4px;"></div>
+				</div>
+
+				<!-- Check Plus Points Button -->
+				<button id="check-points-btn" class="check-points-btn">CHECK PLUS POINTS BALANCE</button>
+
+				<!-- Info Message -->
+				<div class="info-message">
+					<div class="info-icon-circle">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+							<circle cx="8" cy="8" r="7" stroke="#6c7a89" stroke-width="1" />
+							<path d="M8 11V7M8 5H8.01" stroke="#6c7a89" stroke-width="1" stroke-linecap="round" />
+						</svg>
+					</div>
+					<div class="info-text">We fetch your Plus Points securely using your Emirates NBD card.</div>
+				</div>
+		</div>
+
+		<!-- Card Info Section -->
+		<div class="card-info" style="display: none">
+				<div class="card-icon">
+					<img src="/ENBD_img/Frame.svg" alt="Card Icon" />
+				</div>
+				<div class="card-details">
+					<div class="card-number">Visa ***3456</div>
+					<div class="points-available">15,000 points available</div>
+					<div class="error-message" style="display: none"></div>
+				</div>
+				<div class="edit-icon">
+					<img src="/ENBD_img/edit.svg" alt="Edit Icon" />
+				</div>
+		</div>
+
+		<!-- Plus Points Toggle -->
+		<div class="plus-points-toggle" style="display: none">
+				<span class="toggle-text">Use Emirates NBD Plus Points</span>
+				<div class="toggle-switch">
+					<div class="toggle-slider"></div>
+				</div>
+		</div>
+
+		<!-- Points Payment Section -->
+		<div class="points-payment" style="display: none">
+				<div class="points-innerrow">
+					<div class="payment-split">
+						<div class="points-section">
+							<div class="points-icon">
+								<% const sourceLogo = order?.additional_info?.point_conversion_details?.source?.logo; %>
+								<% const isSourceLogoUrl = sourceLogo && (sourceLogo.startsWith('http://') || sourceLogo.startsWith('https://')); %>
+								<% if (isSourceLogoUrl) { %>
+									<img src="<%= sourceLogo %>" alt="Points Icon" onerror="this.onerror=null; this.src='/ENBD_img/points.svg';" />
+								<% } else { %>
+									<img src="/ENBD_img/points.svg" alt="Points Icon" />
+								<% } %>
+							</div>
+							<div class="points-label">
+								<%= typeof order !=='undefined' && order.additional_info &&
+									order.additional_info.point_conversion_details &&
+									order.additional_info.point_conversion_details.source &&
+									order.additional_info.point_conversion_details.source.name ?
+									order.additional_info.point_conversion_details.source.name.toUpperCase() : 'POINTS' %>
+							</div>
+					<input class="points-value" id="points-used" type="text" inputmode="decimal" value="0" data-increment-step="<%= typeof order !== 'undefined' && order.additional_info && order.additional_info.point_conversion_details && order.additional_info.point_conversion_details.source.incrementStep ? order.additional_info.point_conversion_details.source.incrementStep : '0.01' %>" />
+							<div class="points-text">
+								<%= typeof order !=='undefined' && order.additional_info &&
+									order.additional_info.point_conversion_details &&
+									order.additional_info.point_conversion_details.source &&
+									order.additional_info.point_conversion_details.source.currency ?
+									order.additional_info.point_conversion_details.source.currency : 'Points' %>
+							</div>
+						<div class="points-worth" id="points-worth-display">Worth of <% const _destCurrInit = order?.additional_info?.point_conversion_details?.destination?.currency || 'AED'; if (_destCurrInit === 'AED') { %><span class="aed"></span><% } else { %><%= _destCurrInit %> <% } %>0</div>
+						</div>
+
+						<div class="plus-icon">
+							<img src="/ENBD_img/plusicon.svg" alt="Plus Icon" />
+						</div>
+
+						<div class="pay-section">
+							<div class="pay-icon">
+								<% const destLogo = order?.additional_info?.point_conversion_details?.destination?.logo; %>
+								<% const isDestLogoUrl = destLogo && (destLogo.startsWith('http://') || destLogo.startsWith('https://')); %>
+								<% if (isDestLogoUrl) { %>
+									<img src="<%= destLogo %>" alt="Pay Icon" onerror="this.onerror=null; this.src='/ENBD_img/Frame.svg';" />
+								<% } else { %>
+									<img src="/ENBD_img/Frame.svg" alt="Pay Icon" />
+								<% } %>
+							</div>
+							<div class="pay-label">
+								<%= typeof order !=='undefined' && order.additional_info &&
+									order.additional_info.point_conversion_details &&
+									order.additional_info.point_conversion_details.destination &&
+									order.additional_info.point_conversion_details.destination.name ?
+									order.additional_info.point_conversion_details.destination.name.toUpperCase() : 'PAY' %>
+							</div>
+							<div class="pay-value" id="remaining-amount">0</div>
+							<div class="pay-currency" id="currency-display">
+							<% const _destCurr = (typeof order !=='undefined' && order.additional_info &&
+								order.additional_info.point_conversion_details &&
+								order.additional_info.point_conversion_details.destination &&
+								order.additional_info.point_conversion_details.destination.currency) ?
+								order.additional_info.point_conversion_details.destination.currency : 'AED'; %>
+							<% if (_destCurr === 'AED') { %><span class="aed"></span><% } else { %><%= _destCurr %><% } %>
+							</div>
+						</div>
+					</div>
+				</div>
+
+				<div class="slidersection">
+					<!-- Slider Instructions -->
+					<div class="slider-instructions">You can type the Plus Points or slide to adjust.</div>
+
+					<!-- Points Slider -->
+					<div class="points-slider">
+					<input type="range" min="0" max="10000" step="any" value="0" class="slider" id="pointsSlider"
+							data-total-amount="<%= typeof order !== 'undefined' ? order.amount : 1 %>"
+							data-conversion-rate="<%= typeof order !== 'undefined' && order.additional_info && order.additional_info.point_conversion_details && order.additional_info.point_conversion_details.destination && order.additional_info.point_conversion_details.destination.conversion_ratio ? order.additional_info.point_conversion_details.destination.conversion_ratio : '' %>"
+							data-increment-step="<%= typeof order !== 'undefined' && order.additional_info && order.additional_info.point_conversion_details && order.additional_info.point_conversion_details.source && order.additional_info.point_conversion_details.source.incrementStep ? order.additional_info.point_conversion_details.source.incrementStep : '1' %>"
+							data-min-points="<%= typeof order !== 'undefined' && order.additional_info && order.additional_info.point_conversion_details && order.additional_info.point_conversion_details.source && order.additional_info.point_conversion_details.source.minimum_points_required ? order.additional_info.point_conversion_details.source.minimum_points_required : '0' %>" />
+						<div class="slider-labels">
+							<span class="min-label" id="slider-min-label">0</span>
+							<span class="max-label" id="slider-max-label">10,000</span>
+						</div>
+					</div>
+				</div>
+
+				<!-- Payment Info -->
+				<div class="payment-info">
+					<div class="info-icon-row">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+							<circle cx="8" cy="8" r="7" stroke="#000000" stroke-width="1" />
+							<path d="M8 11V7M8 5H8.01" stroke="#000000" stroke-width="1" stroke-linecap="round" />
+						</svg>
+					</div>
+					<div>
+						<div class="info-title" id="payment-info-title">You are transferring your Emirates NBD Plus Points to the selected partner loyalty program.</div>
+						<div class="info-description">
+							<span class="aed"></span>1 will be temporarily charged for verification and reversed automatically. The same card will be used to pay remaining <span class="aed"></span>amount.
+						</div>
+					</div>
+				</div>
+		</div>
+
+		<!-- Pay Button (Always visible after continue) -->
+		<div class="pay-button-container" style="display: none">
+				<button class="pay-button" id="final-pay-button">
+				<% if (typeof order !=='undefined' && order.currency === 'AED') { %>
+					PAY <span class="aed"></span><%= parseFloat(order.amount).toLocaleString('en-IN') %>
+				<% } else if (typeof order !=='undefined') { %>
+					PAY <%= order.currency %> <%= parseFloat(order.amount).toLocaleString('en-IN') %>
+				<% } else { %>
+					PAY <span class="aed"></span>0
+				<% } %>
+				</button>
+		</div>
+
+		<div class="footer-bottomsection">
+
+			<!-- Warning Message -->
+			<div class="footer-warning-message">
+				<div class="warning-text">
+					Please do not refresh or close this page during the transaction.
+				</div>
+			</div>
+
+			<!-- Icon row below EPP heading: three centered logos -->
+      <div class="epp-badges" aria-hidden="true">
+        <div class="epp-badges-center">
+          <span class="epp-badge"><img src="/images/png/cards-icons/mastercard_PNG7.png" alt="Mastercard" /></span>
+          <span class="epp-badge"><img src="/images/png/cards-icons/Visa.png" alt="Visa" /></span>
+          <span class="epp-badge"><img src="/images/png/vernost-logo/pci@3x.png" alt="PCI Compliance" /></span>
+        </div>
+      </div>
+	  </div>
+	</div>
+	
+	<!-- Loader -->
+	<div id="loader-container" class="hidden"><%- include('./credit-card/loader'); %></div>
+
+	<!-- Pass data via JSON script block -->
+	<script type="application/json" id="payment-data">
+			<%- JSON.stringify({
+			  acquirer: typeof allAcquirer !== 'undefined' ? allAcquirer : {},
+			  order: typeof order !== 'undefined' ? order : {},
+			  merchant: typeof merchant !== 'undefined' ? merchant : {},
+			  balancePayload: typeof balancePayload !== 'undefined' ? balancePayload : {},
+			}) %>
+		</script>
+
+	<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+	<script src="/js/checkout_enbd.js?v=2"></script>
+	<script src="/js/ga4.js"></script>
+	<script>
+		GA4.init({
+			order: <%- JSON.stringify(typeof order !== 'undefined' ? order : {}) %>,
+			merchant: <%- JSON.stringify(typeof merchant !== 'undefined' ? { _id: merchant._id, name: merchant.name, mid: merchant.mid, points_multiplier: merchant.points_multiplier } : {}) %>,
+			payment_page: 'seamless_enbd'
+		}, window.__GA4_TAGS__);
+	</script>
+</body>
+
+</html>

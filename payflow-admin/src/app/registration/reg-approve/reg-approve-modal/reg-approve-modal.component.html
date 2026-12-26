@@ -1,0 +1,150 @@
+<div class="modal-content">
+  <!-- Loading state -->
+  @if (isLoading$) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
+  } @else {
+    <div class="modal-header">
+      <div class="modal-title h4" id="example-modal-sizes-title-lg">
+        @if (registrationData()) {
+          Approve Registration
+        }
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="col-lg-12">
+          <table class="table table-head-custom table-vertical-center overflow-hidden table-bordered">
+            <thead>
+              <tr>
+                <th class="selection-cell-header" data-row-selection="true">
+                  Approve Params Name
+                </th>
+                <th class="selection-cell-header" data-row-selection="true">
+                  Approve Params Value
+                </th>
+                <th class="selection-cell-header" data-row-selection="true">Actions(Approve/Reject)
+                </th>
+                <th class="selection-cell-header" data-row-selection="true">Note
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of approval_items; track item; let index = $index) {
+                <tr class="child_merchant">
+                  <td class="selection-cell"
+                    [style]="(item.key === 'email_verified' || item.key === 'phone_verified' || item.key === 'website_verified')? 'display: none !important;':''">
+                    <span class="checkbox checkbox-single"> {{item.key}} </span>
+                  </td>
+                  <td class="selection-cell"
+                    [style]="(item.key === 'email_verified' || item.key === 'phone_verified' || item.key === 'website_verified') ? 'display: none !important;':''">
+                    @if (item.key === 'contacts') {
+                      <span class="checkbox checkbox-single" style="width: 400px; display: block; overflow-wrap: anywhere;">
+                        {{ getContactsDisplay(item.value) }}
+                      </span>
+                    } @else {
+                      <span class="checkbox checkbox-single" style="width: 400px; display: block; overflow-wrap: anywhere;"> {{item.value}}
+                        @if (item.key === 'Email Id' && showEmailVerified) {
+                          <i class="fas fa-check-circle"
+                          style="color: #3CB371; margin-left: 10px;"></i>
+                        }
+                        @if (item.key === 'Email Id' && !showEmailVerified) {
+                          <i class="fas fa-window-close"
+                          style="color: #E22727; margin-left: 10px;"></i>
+                        }
+                        @if (item.key === 'Phone Number' && phoneVerified) {
+                          <i class="fas fa-check-circle"
+                          style="color: #3CB371; margin-left: 10px;"></i>
+                        }
+                        @if (item.key === 'Phone Number' && !phoneVerified) {
+                          <i class="fas fa-window-close"
+                          style="color: #E22727; margin-left: 10px;"></i>
+                        }
+                        @if (item.key === 'Website' && websiteVerified) {
+                          <i class="fas fa-check-circle"
+                          style="color: #3CB371; margin-left: 10px;"></i>
+                        }
+                        @if (item.key === 'Website' && !websiteVerified) {
+                          <i class="fas fa-window-close"
+                          style="color: #E22727; margin-left: 10px;"></i>
+                        }
+                      </span>
+                    }
+                  </td>
+                  <td class="selection-cell center-val"
+                    [style]="(item.key === 'email_verified' || item.key === 'phone_verified' || item.key === 'website_verified') ? 'display: none !important;':''">
+                    <div class="checkbox-actions">
+                      <!-- Approve Checkbox -->
+                      <vms-checkbox [checked]="item.is_approve" [disabled]="item.is_reject" [value]="item.value"
+                        [color]="'#28a745'" (onValueChange)="onApproveChange(item, $event, index)" labelPosition="right"
+                        size="small">
+                      </vms-checkbox>
+                      <!-- Reject Checkbox -->
+                      <vms-checkbox [checked]="item.is_reject" [disabled]="item.is_approve" [value]="item.value"
+                        [color]="'#dc3545'" (onValueChange)="onRejectChange(item, $event, index)" labelPosition="right"
+                        size="small">
+                      </vms-checkbox>
+                    </div>
+                  </td>
+                  <td class="selection-cell"
+                    [style]="(item.key == 'email_verified' || item.key == 'phone_verified' || item.key == 'website_verified') ? 'display: none !important;':''">
+                    <vms-input [value]="item.note || ''" [disabled]="item.is_approve || false"
+                      [required]="item.is_reject && !item.is_approve" placeholder="Enter rejection note..."
+                      (valueChange)="onNoteChange(item, $event)" size="small"
+                      [enableValidation]="true"
+                      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+                      >
+                    </vms-input>
+                    @if (displayNote && item.is_reject && !item.note) {
+                      <small class="text-danger">
+                        Please add rejection note
+                      </small>
+                    }
+                  </td>
+                </tr>
+              }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    }
+
+  </div>
+
+  <div class="modal-footer">
+    @if (displayError) {
+      <div class="alert alert-danger w-100 mb-3">
+        Please select all the checkboxes (approve or reject) for each field.
+      </div>
+    }
+    <div class="form-actions">
+      <vms-button
+        size="medium"
+        [label]="isProceeding ? 'Proceeding...' : 'Proceed'"
+        type="primary"
+        [loading]="isProceeding"
+        [disabled]="isProceeding"
+        (onClick)="save()"
+        (keydown.enter)="save()">
+      </vms-button>
+
+      <vms-button
+        size="medium"
+        label="Cancel"
+        type="secondary"
+        [disabled]="isProceeding"
+        (onClick)="cancel()"
+        (keydown.enter)="cancel()">
+      </vms-button>
+
+    </div>
+  </div>
+
+  <!-- Toast Component -->
+  @if (showToast) {
+    <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }

@@ -1,0 +1,98 @@
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Acquirer Management</h1>
+
+  </div>
+  <div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+    <div class="header-actions">
+      <!-- Search by CODE -->
+      <vms-search-bar
+        placeholder="Search by CODE"
+        [(value)]="filters.code"
+        (search)="onCodeSearch($event)"
+        size="md">
+      </vms-search-bar>
+
+      <!-- Search by Name -->
+      <vms-search-bar
+        placeholder="Search by Name"
+        [(value)]="filters.name"
+        (search)="onNameSearch($event)"
+        size="md">
+      </vms-search-bar>
+
+      <!-- Reset Button -->
+      <vms-button
+        size="medium"
+        label="Reset"
+        type="secondary"
+        (onClick)="resetSearchFilters()"
+        (keydown.enter)="resetSearchFilters()">
+      </vms-button>
+
+      @if (editAccess) {
+        <vms-button size="medium" label="Create Acquirer" type="primary" (onClick)="navigateToCreate()"
+        (keydown.enter)="navigateToCreate()"></vms-button>
+      }
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns" [data]="acquirers" [options]="tableOptions"
+          [loading]="isLoading" emptyMessage="No acquirers found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading acquirers</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && acquirers.length > 0) {
+    <div class="results-info">
+      <vms-pagination [total_records]="totalRecords" [pageSize]="totalPages" (onPageClick)="onPageChange($event)"       [pageSize]="filtermodel.pagesize"
+      [currentPage]="currentPage"></vms-pagination>
+    </div>
+  }
+</div>
+<div class="app-edit-acquirer-modal">
+  @if (isModalOpen) {
+    <vms-modal
+      [isOpen]="isModalOpen"
+      [title]="modalTitle"
+      [size]="'large'"
+      (onClose)="closeModal()">
+      <app-edit-acquirer
+        [acquirerId]="selectedAcquirerId"
+        [acquirerData]="selectedAcquirerData"
+        [mode]="modalMode"
+        [isModal]="true"
+        (onSave)="onModalSave($event)"
+        (onCancel)="onModalCancel($event)">
+      </app-edit-acquirer>
+    </vms-modal>
+  }
+</div>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

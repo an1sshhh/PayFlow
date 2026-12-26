@@ -1,0 +1,83 @@
+<div class="recon-txn-audit-logs-container">
+  <div class="page-header">
+    <h2 class="page-title">Recon Txn Audit Logs</h2>
+  </div>
+
+  <div class="filters-section">
+    <div class="preset-row">
+      @for (p of presets; track p.id) {
+        <button type="button" class="preset-chip" [class.active]="selectedPreset === p.id"
+          (click)="onPresetClick(p.id)">{{ p.label }}</button>
+      }
+    </div>
+
+    <div class="vms-filter-bar" (keydown.enter)="blockEnterInField($event)">
+      <div class="vms-filter-field">
+        <vms-date-picker label="From Date:" type="date" [(ngModel)]="from_date"
+          (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
+        </vms-date-picker>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-date-picker label="To Date:" type="date" [(ngModel)]="to_date"
+          (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
+        </vms-date-picker>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-select label="Terminal Name" [options]="terminalOptions" [multiple]="true" [showSearch]="true"
+          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedTerminals"
+          placeholder="All Terminals" width="100%" (selectionChange)="onTerminalChange($event)">
+        </vms-select>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input label="Transaction ID" [(ngModel)]="filters.transaction_id" placeholder="Transaction ID"></vms-input>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input label="Merchant Order Token" [(ngModel)]="filters.merchant_order_token" placeholder="Merchant Order Token"></vms-input>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input label="Merchant ID (MID)" [(ngModel)]="filters.mid" placeholder="Merchant ID (MID)"></vms-input>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input label="Terminal ID" [(ngModel)]="filters.terminal_id" placeholder="Terminal ID"></vms-input>
+      </div>
+
+      <div class="vms-filter-actions">
+        <vms-button size="medium" label="Search" [borderType]="'none'" (onClick)="onSearch()"></vms-button>
+        <vms-button size="medium" label="Reset" [borderType]="'none'" (onClick)="onReset()"></vms-button>
+        @if (exportAccess) {
+          <vms-button size="medium" label="Download" [borderType]="'none'" (onClick)="onDownload()"></vms-button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="table-section">
+    <vms-table
+      [columns]="tableColumns"
+      [data]="tableData"
+      [loading]="isLoading"
+      emptyMessage="No recon txn audit logs found for selected filters.">
+    </vms-table>
+
+    @if (paginator.total > 0) {
+      <div class="pagination-container">
+        <vms-pagination
+          [currentPage]="paginator.page"
+          [pageSize]="paginator.pageSize"
+          [total_records]="paginator.total"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" (closed)="showToast = false"></vms-toast>
+}

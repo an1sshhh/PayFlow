@@ -1,0 +1,56 @@
+<html>
+	<head>
+		<script src="/js/jquery.min.js"></script>
+		<script
+			src="<%=action_url%>static/checkout/checkout.min.js"
+			data-error="errorCallback"
+			data-cancel="cancelCallback"></script>
+		<script type="text/javascript">
+			function errorCallback(error) {
+				console.log(JSON.stringify(error));
+			}
+
+			function cancelCallback() {
+			}
+			Checkout.configure({
+				session: {
+					id: '<%=resp.form.sessionid%>',
+				},
+				order: {
+					description: 'Ordered goods',
+					id: '<%=order.trans_id%>',
+				},
+				interaction: {
+					merchant: {
+						name: '<%=resp.form.name%>',
+						address: {
+							line1: '200 Sample St',
+							line2: '1234 Example Town',
+						},
+					},
+				},
+			});
+		</script>
+	</head>
+
+	<body>
+		<div id="embed-target"></div>
+		<input
+			style="display: none"
+			type="button"
+			id="btnclk"
+			value="Pay with Embedded Page"
+			onclick="Checkout.showEmbeddedPage('#embed-target');" />
+		<input
+			style="display: none"
+			type="button"
+			id="btncliredirect"
+			value="Pay with Payment Page"
+			onclick="Checkout.showPaymentPage();" />
+	</body>
+</html>
+<script>
+	window.onload = function () {
+		$('#btncliredirect').click();
+	};
+</script>

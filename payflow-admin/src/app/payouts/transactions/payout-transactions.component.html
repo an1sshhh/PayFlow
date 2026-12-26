@@ -1,0 +1,189 @@
+<div class="transactions-container">
+  <h2 class="transaction-title">Transactions</h2>
+
+  <!-- VMS Filters Section -->
+  <div class="filters-section">
+    <div class="vms-filters-container">
+      <vms-filters
+        [filterList]="filterList"
+        (emitFilter)="onApplyFilter($event)">
+      </vms-filters>
+
+      <div class="search-actions">
+        <vms-button size="medium" [label]="'Search Popup'" [borderType]="'none'" (onClick)="openSearchPopup()"
+        (keydown.enter)="openSearchPopup()"></vms-button>
+        <vms-button size="medium" [label]="'Reset'" [borderType]="'none'" (onClick)="resetFilters()"
+        (keydown.enter)="resetFilters()"></vms-button>
+      </div>
+    </div>
+  </div>
+  <div class="advanced-search-modal">
+    <!-- Search Popup Modal -->
+    <vms-modal
+      [isOpen]="isSearchPopupOpen"
+      [title]="'Advanced Search'"
+      [size]="'large'"
+      [closable]="true"
+      [backdrop]="true"
+      (close)="closeSearchPopup()"
+      (backdropClick)="closeSearchPopup()">
+
+      <div class="search-popup-content">
+        <div class="search-fields-grid">
+          <vms-input
+            id="transIdFilter"
+            [type]="'text'"
+            [label]="'Transaction ID'"
+            [placeholder]="'Enter Transaction ID'"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [value]="filters.trans_id"
+            (valueChange)="filters.trans_id = $event">
+          </vms-input>
+
+          <vms-input
+            id="orderIdFilter"
+            [type]="'text'"
+            [label]="'Order ID'"
+            [placeholder]="'Enter Order ID'"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [value]="filters.order_id"
+            (valueChange)="filters.order_id = $event">
+          </vms-input>
+
+          <vms-input
+            id="amountFilter"
+            [type]="'text'"
+            [label]="'Amount'"
+            [placeholder]="'Search amount'"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [value]="filters.amount"
+            (valueChange)="filters.amount = $event">
+          </vms-input>
+
+          <vms-input
+            id="phoneFilter"
+            [type]="'text'"
+            [label]="'Phone Number'"
+            [placeholder]="'Search phone no'"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [value]="filters.phone"
+            (valueChange)="filters.phone = $event">
+          </vms-input>
+
+          <vms-input
+            id="customerMobileFilter"
+            [type]="'text'"
+            [label]="'Customer Mobile'"
+            [placeholder]="'Search customer mobile'"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [value]="filters.customer_mobile"
+            (valueChange)="filters.customer_mobile = $event">
+          </vms-input>
+
+          <vms-input
+            id="merchantOrderTokenFilter"
+            [type]="'text'"
+            [label]="'Merchant Order Token'"
+            [placeholder]="'Search merchant order token'"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [value]="filters.merchant_order_token"
+            (valueChange)="filters.merchant_order_token = $event">
+          </vms-input>
+        </div>
+
+        <div class="search-actions">
+          <vms-button size="medium" [label]="'Search'" [borderType]="'solid'" (onClick)="onSearchFromPopup(filters)"
+          (keydown.enter)="onSearchFromPopup(filters)"></vms-button>
+          <vms-button size="medium" [label]="'Clear'" [borderType]="'dashed'" (onClick)="resetFilters()"
+          (keydown.enter)="resetFilters()"></vms-button>
+          <vms-button size="medium" [label]="'Cancel'" [borderType]="'none'" (onClick)="closeSearchPopup()"
+          (keydown.enter)="closeSearchPopup()"></vms-button>
+        </div>
+      </div>
+    </vms-modal>
+  </div>
+  <!-- Status Cards Section -->
+  <div class="status-cards-section">
+    <h3>Transaction Status Overview</h3>
+    <div class="status-cards-container">
+      @for (status of getStatusCards(); track status) {
+        <vms-card
+          [title]="status.desc"
+          [subtitle]="'INR ' + status.amount.toLocaleString('en-IN', {minimumFractionDigits: 2})"
+          [clickable]="true"
+          >
+          <div class="status-card-content">
+            <p class="status-count">{{status.count}} transaction{{status.count !== 1 ? 's' : ''}}</p>
+            <small class="status-code">Code: {{status.abbreviation}}</small>
+          </div>
+        </vms-card>
+      }
+
+      <!-- Show message if no data is available -->
+      @if (getStatusCards().length === 0 && !isLoading) {
+        <div class="no-status-message">
+          <p>No status data available</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="table-section">
+    <div class="table-wrapper">
+      <vms-table
+        [columns]="column"
+        [data]="items"
+        [options]="[
+          {
+            label: 'View',
+            icon: 'view'
+          }
+        ]"
+      [showCheckboxes]="true"
+      (rowSelected)="rowSelected($event)"
+      (allRowsSelected)="allRowsSelected($event)"
+      (actionClicked)="onEditRule($event)"
+      (emitAttribute)="emitAttribute($event)"
+      (iconClick)="iconClick($event)"
+      [loading]="isLoading"
+      emptyMessage="No transactions found"
+      [expandable]="false"
+      >
+    </vms-table>
+
+    <vms-modal
+      [isOpen]="isEditModalOpen"
+      [title]="'Transaction Details'"
+      [size]="'large'"
+      [closable]="true"
+      [backdrop]="true"
+      (close)="onCloseModal()"
+      (backdropClick)="onCloseModal()">
+
+      <app-transaction-view
+        [ruleId]="selectedRuleId"
+        [selectedRuleData]="selectedRuleData"
+        (save)="onCloseModal()"
+        (cancelEvent)="onCloseModal()">
+      </app-transaction-view>
+
+    </vms-modal>
+
+
+  </div>
+</div>
+
+<vms-pagination
+  [pageSize]="pageSize"
+  [total_records]="totalRecords"
+  (onPageClick)="onPageClick($event)"
+></vms-pagination>
+
+<router-outlet></router-outlet>
+</div>

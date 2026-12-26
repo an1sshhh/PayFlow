@@ -1,0 +1,57 @@
+<vms-card [title]="mode === 'create' ? 'Create Acquirer' : mode === 'view' ? 'View Acquirer' : 'Edit Acquirer'" class="form-section">
+  <!-- Loading state -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
+  }
+
+  <!-- Content when data is loaded or in create mode -->
+  @if (!isLoading && (mode === 'create' || customer)) {
+    <vms-tabs [tabs]="tabsList" [(activeIndex)]="activeTabIndex">
+      @if (activeTabIndex === 0) {
+        <app-basic-information [customer]="customer" [currencyList]="currencyList" [integrationData]="integrationData"></app-basic-information>
+      }
+      @if (activeTabIndex === 1) {
+        <app-services-mapping [customer]="customer" ></app-services-mapping>
+      }
+      @if (activeTabIndex === 2) {
+        <app-mop-settings [customer]="customer"></app-mop-settings>
+      }
+      @if (activeTabIndex === 3) {
+        <app-tdr [customer]="customer"></app-tdr>
+      }
+      @if (activeTabIndex === 4) {
+        <app-tax [customer]="customer"></app-tax>
+      }
+      @if (activeTabIndex === 5) {
+        <app-other [customer]="customer"></app-other>
+      }
+      @if (activeTabIndex === 6) {
+        <app-status-coding-mapping [customer]="customer" [statuscodes]="statuscodes"></app-status-coding-mapping>
+      }
+      <!-- Save Button Section -->
+      @if (!isLoading && (mode === 'create' || customer)) {
+        <div class="save-section">
+          <div class="button-group">
+            @if (editAccess) {
+              <vms-button size="medium" label="Save" type="primary" (onClick)="save()"
+              (keydown.enter)="save()" [disabled]="!isValidForSave()"></vms-button>
+            }
+          </div>
+        </div>
+      }
+    </vms-tabs>
+  }
+
+</vms-card>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

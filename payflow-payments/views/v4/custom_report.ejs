@@ -1,0 +1,247 @@
+<%- include('partials/doc_top', {
+	title: 'Custom Report',
+	summary: 'Pull a transaction report for a date range, optionally filtered by acquirer, transaction, reference, status or payment method type.'
+}) %>
+
+<section id="overview">
+	<h2>Overview</h2>
+	<p>
+		This API returns a transaction report for a given date range, with optional filtering by Acquirer ID,
+		Transaction ID, Reference ID, Status and Payment Method Type. When no date range is supplied, the report
+		defaults to the previous day (T-1).
+	</p>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/custom_report</code></div>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/custom_report' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "fromdate": "2026-05-02 00:00:00",
+    "todate": "2026-05-02 23:59:59",
+    "acq_id": ["ACQ123", "ACQ456"],
+    "txn_id": ["TXN123", "TXN456"],
+    "ref_id": ["REF123", "REF456"],
+    "status": ["CAPTURED", "FAIL"],
+    "payment_method_type": ["CARD", "Points"]
+  }'</code></pre>
+	<p>For refund-level reporting, see <a href="/docs/custom_refund_report">Custom Refund Report</a>.</p>
+</section>
+
+<section id="header-authentication">
+	<h2>Header Authentication</h2>
+	<p>Enter valid MID and Password.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th><th>Required</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td>Enter valid MID available in the Developer’s section.</td><td><span class="badge badge--required">Required</span></td></tr>
+			<tr><td><code>password</code></td><td>Enter valid password available in developer section.</td><td><span class="badge badge--required">Required</span></td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="request-parameters">
+	<h2>Request Parameters</h2>
+	<p>All parameters are optional. Array filters accept either a single value or multiple values.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th><th>Required</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>fromdate</code></td><td>Start date in 24-hour IST format <code>YYYY-MM-DD HH:MM:SS</code>.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>todate</code></td><td>End date in 24-hour IST format <code>YYYY-MM-DD HH:MM:SS</code>.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>acq_id</code></td><td>Single or multiple Acquirer IDs.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>txn_id</code></td><td>Single or multiple Transaction IDs.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>ref_id</code></td><td>Single or multiple Reference IDs.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr>
+				<td><code>status</code></td>
+				<td>Single or multiple transaction statuses (e.g. <code>CAPTURED</code>, <code>FAIL</code>). Matched case-insensitively.</td>
+				<td><span class="badge badge--optional">Optional</span></td>
+			</tr>
+			<tr>
+				<td><code>payment_method_type</code></td>
+				<td>
+					Single or multiple payment method types (e.g. <code>CARD</code>, <code>Points</code>,
+					<code>Points + CARD</code>). Matched case-insensitively.
+				</td>
+				<td><span class="badge badge--optional">Optional</span></td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="validation-rules">
+	<h2>Validation Rules</h2>
+	<p>Date and range validation applied to every request.</p>
+	<table>
+		<thead>
+			<tr><th>Rule</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Date format</td><td>Must be <code>YYYY-MM-DD HH:MM:SS</code>.</td></tr>
+			<tr><td>Both dates omitted</td><td>Default report period is T-1 (the previous day).</td></tr>
+			<tr><td>Only one date supplied</td><td>Returns a validation error — both dates must be sent together.</td></tr>
+			<tr><td>Maximum interval</td><td>The date range cannot exceed 31 days.</td></tr>
+			<tr><td>Date order</td><td><code>fromdate</code> must not be greater than <code>todate</code>.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="response">
+	<h2>Response</h2>
+	<p>
+		API response details. The <code>refund_items</code> array is shown abridged here — the full set of fields is
+		listed under <a href="#refund-items">Refund Item Parameters</a>. It appears only on refunded or partially
+		refunded transactions.
+	</p>
+	<pre><code class="language-json">{
+  "status": true,
+  "message": "Report generated successfully",
+  "data": [
+    {
+      "amount": 8000,
+      "prev_amount": 8000,
+      "currency": "AED",
+      "transactionId": "TXN123",
+      "ref_id": "REF123",
+      "status": "CAPTURED",
+      "message": "Transaction successful",
+      "payment_method_type": "Points",
+      "redemption_details": {
+        "points": 1000,
+        "used": 106.67,
+        "ratio": 0.75,
+        "IsRedeem": true,
+        "IsRedeemProcessing": false,
+        "IsCancel": false,
+        "refId": "RID0000000001",
+        "entityid": "1",
+        "numberofpointsredeemed": 106.67,
+        "pointValue": 80,
+        "conversionType": "POINT_TO_CASH",
+        "isPointConversion": true,
+        "cancel_points": 0,
+        "remaining_cancel_points": null
+      },
+      "afterRedeemAmount": 0,
+      "refund_items": [
+        {
+          "_id": "650000000000000000000001",
+          "trans_id": "TXN123",
+          "amount": 8000,
+          "remaining_amnt": 0,
+          "status": "refunded",
+          "currency": "AED",
+          "createdAt": "2026-05-03 11:22:10"
+        }
+      ]
+    }
+  ]
+}</code></pre>
+</section>
+
+<section id="response-parameters">
+	<h2>Response Parameters</h2>
+	<p>Response parameter details.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td><code>amount</code></td>
+				<td>
+					Transaction amount in the stored (minor) currency unit. For fully points-funded orders
+					(<code>payment_method_type</code> exactly <code>Points</code>) no cash is charged, so this is <code>0</code>.
+				</td>
+			</tr>
+			<tr><td><code>prev_amount</code></td><td>Original order amount before points redemption, in the stored (minor) currency unit.</td></tr>
+			<tr><td><code>currency</code></td><td>ISO currency code of the transaction.</td></tr>
+			<tr><td><code>transactionId</code></td><td>Transaction ID.</td></tr>
+			<tr><td><code>ref_id</code></td><td>Reference ID (merchant order token).</td></tr>
+			<tr><td><code>status</code></td><td>Transaction status.</td></tr>
+			<tr><td><code>message</code></td><td>Transaction response message.</td></tr>
+			<tr><td><code>payment_method_type</code></td><td>Payment method type (e.g. <code>CARD</code>, <code>Points</code>, <code>Points + CARD</code>).</td></tr>
+			<tr>
+				<td><code>redemption_details</code></td>
+				<td>
+					Points redemption details for the order. Present only when the order has a points record.
+					Includes <code>points</code>, <code>used</code>, <code>ratio</code>, <code>IsRedeem</code>,
+					<code>IsRedeemProcessing</code>, <code>IsCancel</code>, <code>refId</code>, <code>entityid</code>,
+					<code>numberofpointsredeemed</code>, <code>pointValue</code>, <code>conversionType</code>,
+					<code>isPointConversion</code>, <code>cancel_points</code> and <code>remaining_cancel_points</code>.
+				</td>
+			</tr>
+			<tr>
+				<td><code>afterRedeemAmount</code></td>
+				<td>
+					Amount remaining after points redemption, in the stored (minor) currency unit. Present only when
+					points were redeemed (<code>redemption_details.IsRedeem = true</code>); <code>0</code> when points
+					cover the full amount.
+				</td>
+			</tr>
+			<tr>
+				<td><code>refund_items</code></td>
+				<td>
+					Array of refund records for the transaction. Present only when the order has been refunded or
+					partially refunded (status <code>refunded</code> / <code>partial_refunded</code>), ordered
+					most-recent first. See <a href="#refund-items">Refund Item Parameters</a> below.
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="refund-items">
+	<h2>Refund Item Parameters</h2>
+	<p>
+		Each entry in the <code>refund_items</code> array. The heavy <code>raw_response</code> and
+		<code>acquirer_status_code</code> fields are omitted.
+	</p>
+	<pre><code class="language-json">"refund_items": [
+  {
+    "_id": "650000000000000000000001",
+    "trans_id": "TXN123",
+    "mid": "MID0000000000000001",
+    "amount": 8000,
+    "total_amount": 8000,
+    "remaining_amnt": 0,
+    "status": "refunded",
+    "currency": "AED",
+    "acq_refund_id": "RFND-ACQ-001",
+    "mrt_refund_id": "",
+    "cancel_points": 0,
+    "requestID": "",
+    "remaining_cancel_points": null,
+    "createdAt": "2026-05-03 11:22:10",
+    "updatedAt": "2026-05-03 11:22:12",
+    "__v": 0
+  }
+]</code></pre>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>_id</code></td><td>Refund record identifier.</td></tr>
+			<tr><td><code>trans_id</code></td><td>Original transaction ID the refund belongs to.</td></tr>
+			<tr><td><code>mid</code></td><td>Merchant ID.</td></tr>
+			<tr><td><code>amount</code></td><td>Refund amount in the stored (minor) currency unit.</td></tr>
+			<tr><td><code>total_amount</code></td><td>Total transaction amount in the stored (minor) currency unit.</td></tr>
+			<tr><td><code>remaining_amnt</code></td><td>Amount remaining (not yet refunded) in the stored (minor) currency unit.</td></tr>
+			<tr><td><code>status</code></td><td>Refund status.</td></tr>
+			<tr><td><code>currency</code></td><td>ISO currency code of the refund.</td></tr>
+			<tr><td><code>acq_refund_id</code></td><td>Acquirer-side refund reference.</td></tr>
+			<tr><td><code>mrt_refund_id</code></td><td>Merchant-side refund reference.</td></tr>
+			<tr><td><code>cancel_points</code></td><td>Points cancelled as part of the refund.</td></tr>
+			<tr><td><code>requestID</code></td><td>Refund request identifier.</td></tr>
+			<tr><td><code>remaining_cancel_points</code></td><td>Points remaining eligible for cancellation (may be <code>null</code>).</td></tr>
+			<tr><td><code>createdAt</code></td><td>Refund creation timestamp in IST <code>YYYY-MM-DD HH:MM:SS</code>.</td></tr>
+			<tr><td><code>updatedAt</code></td><td>Refund last-updated timestamp in IST <code>YYYY-MM-DD HH:MM:SS</code>.</td></tr>
+			<tr><td><code>__v</code></td><td>Document version key.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<%- include('partials/doc_bottom') %>

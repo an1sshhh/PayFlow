@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<title>
+		<% if (typeof isCheckoutFlow !=='undefined' && isCheckoutFlow) { %>
+			<%=merchant_name%> | Payment request
+				<% } else { %>
+					Processing Your Secure Payment
+					<% } %>
+	</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="/css/loaders/credit-card.css">
+
+	<% if (typeof isCheckoutFlow !=='undefined' && isCheckoutFlow) { %>
+		<style>
+			.container {
+				margin-top: 1%;
+			}
+
+			.imageview {
+				width: 200px;
+				margin-left: auto;
+				margin-right: auto;
+			}
+
+			.imageview img {
+				width: 100%;
+			}
+
+			.messageview {
+				text-align: center;
+			}
+		</style>
+		<% } %>
+</head>
+
+<body>
+	<!-- 1) Loader is always in the DOM at first -->
+	<div id="loader-container">
+		<%- include('./credit-card/loader'); %>
+	</div>
+	<% if (typeof isQRFlow !=='undefined' && isQRFlow) { %>
+		<!-- QR Code UI -->
+		<div style="text-align:center;">
+			<img src="<%= qrImageUrl %>" alt="Scan to Pay" style="height:400px;" />
+			<h4>Scan this QR code in your UPI app to pay</h4>
+			<p>Payment may take up to 60 seconds.</p>
+			<span id="timer" style="font-size:1.5em;">01:00</span>
+			<span id="processing" style="display:none;">Processing...</span>
+		</div>
+		<script>
+			const cancelUrl = '<%= pg_cancel_url %>';
+			const successUrl = '<%= success_url %>';
+			const failUrl = '<%= fail_url %>';
+
+			// 60-second countdown
+			let timerDuration = 60;
+			const timerDisplay = document.getElementById('timer');
+			const processingDisplay = document.getElementById('processing');
+
+			const timerInterval = setInterval(() => {
+				const minutes = Math.floor(timerDuration / 60);
+				const seconds = timerDuration % 60;
+				timerDisplay.textContent =
+					(minutes < 10 ? "0" : "") + minutes + ":" +
+					(seconds < 10 ? "0" : "") + seconds;
+
+				if (--timerDuration < 0) {
+					clearInterval(timerInterval);
+					clearInterval(poll);
+					timerDisplay.style.display = "none";
+					processingDisplay.style.display = "inline";
+					window.location.href = cancelUrl;
+				}
+			}, 1000);
+
+			// Poll for payment status
+			let timedOut = false;
+			const poll = setInterval(async () => {
+				if (timedOut) return;
+				const resp = await fetch(
+					`/core/payment/response/${orderId}?timeout=${timedOut}`
+				);
+				const json = await resp.json();
+
+				if (json.success) {
+					if (json.data.status) {
+						// captured
+						clearInterval(poll);
+						window.location.href = successUrl;
+					}
+					else if (json.data.status_code === 'failed') {
+						// failed
+						clearInterval(poll);
+						window.location.href = failUrl;
+					}
+				}
+			}, 5000);
+
+			// stop polling after 5 minutes
+			setTimeout(() => {
+				timedOut = true;
+				clearInterval(poll);
+			}, 300000);
+		</script>
+		<% } else if (typeof isCheckoutFlow !=='undefined' && isCheckoutFlow) { %>
+			<!-- Checkout.js logic -->
+			<script src="<%= action_url %>"></script>
+			<script>
+				let options = {
+					key: '<%- form.key %>',
+					amount: '<%- form.amount %>',
+					currency: '<%- form.currency %>',
+					name: '<%- form.name%>',
+					description: '<%- form.description%>',
+					order_id: '<%- form.order_id %>',
+					callback_url: '<%- form.callback_url %>',
+					redirect: true,
+					prefill: {
+						email: '<%- form.prefill.email %>',
+						contact: '<%- form.prefill.contact %>',
+					},
+					<% if (form.config) { %>
+					config: <%- typeof form.config === 'string' ? form.config : JSON.stringify(form.config) %>,
+					<% } %>
+					theme: {
+						color: '<%- form.theme.color %>',
+					},
+					modal: {
+						ondismiss: async function () {
+							window.location.href = '<%- form.cancel_url %>';
+						},
+					},
+				};
+				let rzp = new Razorpay(options);
+				rzp.open();
+			</script>
+			<% } else { %>
+				<!-- Post form logic -->
+				<form action="<%=action_url%>" type="direct" method="<%=method ? method:'post'%>" name="myform" id="myform">
+					<% Object.keys(form_fields).forEach(element=> { %>
+						<input type="hidden" name="<%=element%>" value="<%=form_fields[element]%>">
+						<% }); %>
+				</form>
+				<script src="/js/loaders/credit-card.js"></script>
+				<script>
+					setTimeout(() => {
+						document.getElementById("myform").submit();
+					}, 1000);
+				</script>
+				<% } %>
+					<!-- 3) As soon as the page is fully loaded, hide the loader -->
+					<script>
+						window.addEventListener('load', () => {
+							const l = document.getElementById('loader-container');
+							if (l) l.style.display = 'none';
+						});
+					</script>
+</body>
+
+</html>

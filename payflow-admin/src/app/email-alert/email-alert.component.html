@@ -1,239 +1,263 @@
-<div class="page-container">
-  <pf-page-header title="Email alert configuration" subtitle="Who is emailed about which transactions">
-    <pf-button
-      page-actions
-      icon="refresh"
-      variant="ghost"
-      ariaLabel="Refresh"
-      [loading]="loading()"
-      (clicked)="reload()"
-    ></pf-button>
-    @if (canEdit()) {
-      <pf-button page-actions label="Add email alert" icon="plus" (clicked)="openAdd()"></pf-button>
-    }
-  </pf-page-header>
-
-  @if (apiPending()) {
-    <pf-api-pending-banner />
-  }
-
-  <div class="filters-section">
-    <pf-search-bar
-      class="filter-grow"
-      label="MID"
+<div class="email-alert-header">
+  <div class="filter-section">
+    <vms-input
+      [(ngModel)]="searchMid"
       placeholder="Search by MID"
-      [value]="searchMid()"
-      [debounceMs]="searchDebounceMs"
-      (search)="onSearchMid($event)"
-    ></pf-search-bar>
-    <pf-search-bar
-      class="filter-grow"
-      label="Email"
-      placeholder="Search by email"
-      [value]="searchEmail()"
-      [debounceMs]="searchDebounceMs"
-      (search)="onSearchEmail($event)"
-    ></pf-search-bar>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
-    </div>
+      (ngModelChange)="filterTable()"
+    ></vms-input>
+    <vms-input
+      [(ngModel)]="searchEmail"
+      id="secondInput"
+      placeholder="Search by Email ID"
+      (ngModelChange)="filterTable()"
+    ></vms-input>
+    <vms-button label="Reset" size="large" (click)="resetFilters()" (keydown.enter)="resetFilters()"></vms-button>
   </div>
-
-  <pf-table
-    caption="Email alert configurations"
-    [columns]="columns"
-    [data]="pageData().rows"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="pagination()"
-    [emptyMessage]="hasSearch() ? 'No email alerts for these filters' : 'No email alerts yet'"
-    [emptyDescription]="hasSearch() ? 'Try another MID or email.' : 'Email alerts you add are listed here.'"
-    emptyIcon="mail"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-  ></pf-table>
+  <vms-button label="Add" (click)="openAddModal()" size="large"></vms-button>
 </div>
 
-<!-- Add / Edit (one modal for both) -->
-<pf-modal
-  [(open)]="formOpen"
-  [title]="formTitle()"
-  size="large"
-  [busy]="saving()"
-  [closeOnBackdrop]="!saving()"
-  (closed)="onFormClosed()"
->
-  <form id="email-alert-form" [formGroup]="form" (ngSubmit)="save()" novalidate>
-    <div class="form-grid">
-      <div class="email-section form-grid-full">
-        <pf-input
-          formControlName="emailInput"
-          label="Email IDs"
-          inputmode="email"
-          placeholder="Enter email address"
-          hint="Press Enter or type a comma after each address"
-          [required]="true"
-          [error]="emailError()"
-          (enterPressed)="commitEmailInput()"
-          (keydown.enter)="$event.preventDefault()"
-          (blurred)="commitEmailInput()"
-        ></pf-input>
-        @if (emails().length > 0) {
-          <div class="email-chips">
-            @for (email of emails(); track email) {
-              <pf-chip [label]="email" [removable]="true" (removed)="removeEmail(email)"></pf-chip>
-            }
-          </div>
-        }
-      </div>
-
-      <pf-multi-select
-        formControlName="merchants"
-        label="Merchant"
-        [searchThreshold]="0"
-        [placeholder]="optionsLoading() ? 'Loading merchants' : 'Select merchants'"
-        [options]="merchantOptions()"
-        [errorMessages]="errorMessages.merchants"
-      ></pf-multi-select>
-
-      <pf-multi-select
-        formControlName="statuses"
-        label="Transaction status"
-        [searchThreshold]="0"
-        [placeholder]="optionsLoading() ? 'Loading statuses' : 'Any status'"
-        [options]="statusOptions()"
-      ></pf-multi-select>
-
-      <pf-select
-        formControlName="isActive"
-        label="Status"
-        [options]="activeOptions"
-      ></pf-select>
+<vms-card>
+  <!-- Table below Add button -->
+  @if (filteredConfigs.length > 0) {
+    <div class="config-list-section">
+      <vms-table
+        [columns]="columns"
+        [data]="paginatedConfigs"
+        [options]="tableActions"
+        (actionClicked)="onTableAction($event)"
+      ></vms-table>
+      <vms-pagination
+        [total_records]="filteredConfigs.length"
+        [pageSize]="itemsPerPage"
+        [currentPage]="currentPage"
+        (onPageClick)="onPageChange($event.page)"
+      ></vms-pagination>
     </div>
+  }
+  @if (filteredConfigs.length === 0) {
+    <div class="no-data">
+      No configurations found
+    </div>
+  }
 
-    <!-- Alert rules -->
-    <section class="rules-section" aria-labelledby="email-alert-rules-title">
-      <div class="rules-header">
-        <div class="rules-heading">
-          <h4 id="email-alert-rules-title" class="section-title">Alert rules</h4>
-          <p class="rules-hint">An alert is sent when the transaction matches the rules.</p>
-        </div>
-        <div class="rules-controls">
-          @if (ruleRows.length > 1) {
-            <label class="rules-combine-label" for="email-alert-rule-condition">Match</label>
-            <pf-select
-              class="rules-combine"
-              formControlName="ruleCondition"
-              size="sm"
-              fieldId="email-alert-rule-condition"
-              [options]="ruleConditionOptions"
-            ></pf-select>
-          }
-          <pf-button label="Add rule" icon="plus" size="sm" variant="secondary" (clicked)="addRule()"></pf-button>
-        </div>
-      </div>
-
-      @if (ruleRows.length > 0) {
-        <div class="rules-body" formArrayName="rules">
-          @for (rule of ruleRows.controls; track rule; let i = $index) {
-            <div class="rule-row" [formGroupName]="i">
-              <pf-select
-                formControlName="field"
-                size="sm"
-                ariaLabel="Rule field"
-                placeholder="Select field"
-                [options]="ruleFieldOptions"
-              ></pf-select>
-              <pf-select
-                formControlName="operator"
-                size="sm"
-                ariaLabel="Rule operator"
-                placeholder="Operator"
-                [options]="operatorOptions(rule)"
-              ></pf-select>
-              <div class="rule-value" [class.rule-value--between]="isBetween(rule)">
-                @switch (rule.controls.field.value) {
-                  @case ('amount') {
-                    <pf-input
-                      formControlName="value"
-                      size="sm"
-                      inputmode="decimal"
-                      ariaLabel="Amount"
-                      placeholder="Enter amount"
-                      [errorMessages]="errorMessages.amount"
-                    ></pf-input>
-                  }
-                  @case ('time') {
-                    @if (isBetween(rule)) {
-                      <pf-input
-                        formControlName="startTime"
-                        size="sm"
-                        ariaLabel="Start time"
-                        placeholder="Start (HH:MM)"
-                        [maxLength]="5"
-                        [errorMessages]="errorMessages.time"
-                      ></pf-input>
-                      <pf-input
-                        formControlName="endTime"
-                        size="sm"
-                        ariaLabel="End time"
-                        placeholder="End (HH:MM)"
-                        [maxLength]="5"
-                        [errorMessages]="errorMessages.time"
-                      ></pf-input>
-                    } @else {
-                      <pf-input
-                        formControlName="value"
-                        size="sm"
-                        ariaLabel="Time"
-                        placeholder="Time (HH:MM)"
-                        [maxLength]="5"
-                        [errorMessages]="errorMessages.time"
-                      ></pf-input>
-                    }
-                  }
-                  @default {
-                    <pf-input size="sm" ariaLabel="Rule value" placeholder="Select field first" [disabled]="true"></pf-input>
-                  }
-                }
-              </div>
-              <pf-button
-                icon="close"
-                size="sm"
-                variant="ghost"
-                ariaLabel="Delete rule"
-                title="Delete rule"
-                (clicked)="deleteRule(i)"
-              ></pf-button>
+  <!-- Add/Edit Modal (single modal for both) -->
+  <vms-modal
+    [visible]="showEditModal"
+    size="large"
+    [title]="modalMode === 'add' ? 'Add Email Alert' : 'Edit Email Alert'"
+    (close)="closeEditModal()"
+    >
+    <div class="modal-content">
+      <div class="form-row">
+        <div class="email-input-section">
+          <vms-input
+            [(ngModel)]="editEmailInput"
+            (keydown)="addEditEmail($event)"
+            (blur)="addEditEmail($event)"
+            placeholder="Enter email id"
+          ></vms-input>
+          @if (editForm.emailList.length > 0) {
+            <div class="email-chips">
+              @for (email of editForm.emailList; track email) {
+                <div class="email-chip">
+                  <span>{{ email }}</span>
+                  <button
+                    type="button"
+                    (click)="removeEditEmail(email)"
+                    class="remove-chip"
+                    >
+                    ×
+                  </button>
+                </div>
+              }
             </div>
           }
         </div>
-      } @else {
-        <pf-empty-state
-          [compact]="true"
-          icon="filter"
-          title="No rules added yet"
-          description="Without rules, every transaction of the selected merchants and statuses is alerted."
-        ></pf-empty-state>
+        <div class="merchant-section">
+          <vms-select
+            #merchantSelect
+            [options]="options"
+            [showSearch]="true"
+            placeholder="Select Merchant"
+            [multiple]="true"
+            [(ngModel)]="editForm.selectedMerchants"
+          ></vms-select>
+        </div>
+        <div class="status-section">
+          <div class="status-section">
+            <vms-select
+              #statusSelect
+              [options]="statusOptions"
+              [showSearch]="true"
+              placeholder="Select Status"
+              [multiple]="true"
+              [(ngModel)]="editForm.selectedStatuses"
+              (ngModelChange)="onStatusSelectionChange($event)"
+            ></vms-select>
+          </div>
+        </div>
+        <div class="active-section">
+          <vms-select
+            #activeSelect
+            [options]="activeOptions"
+            placeholder="Status"
+            [(ngModel)]="editForm.isActive"
+          ></vms-select>
+        </div>
+      </div>
+
+      <!-- Rules Section -->
+      <div class="rules-section">
+        <div class="rules-header">
+          <h4>Alert Rules</h4>
+          <div class="header-controls">
+            <vms-select
+              [options]="ruleConditionOptions"
+              placeholder="Select Condition"
+              [(ngModel)]="editForm.ruleCondition"
+            ></vms-select>
+            <vms-button
+              label="+ Add Rule"
+              (click)="addAlertRule()"
+              size="large"
+            ></vms-button>
+          </div>
+        </div>
+
+        @if (editForm.rules.length > 0) {
+          <div class="rules-body">
+            @for (rule of editForm.rules; track rule; let i = $index) {
+              <div class="rule-row">
+                <!-- Field Selection (Always shows) -->
+                <div class="rule-field">
+                  <vms-select
+                    [options]="ruleFieldOptions"
+                    placeholder="Select Field"
+                    [(ngModel)]="rule.field"
+                    (ngModelChange)="onRuleFieldChange(rule)"
+                  ></vms-select>
+                </div>
+                <!-- Operator Selection (Always shows, enabled after field selection) -->
+                <div class="rule-operator">
+                  <vms-select
+                    [options]="getOperatorOptions(rule.field)"
+                    placeholder="Operator"
+                    [(ngModel)]="rule.operator"
+                  ></vms-select>
+                </div>
+                <!-- Value Input (Always shows, changes based on field type) -->
+                <div class="rule-value" [class.rule-value-between]="getFieldValue(rule.field) === 'time' && getOperatorValue(rule.operator) === 'between'">
+                  @if (getFieldValue(rule.field) === 'amount') {
+                    <vms-input
+                      type="number"
+                      placeholder="Enter Amount"
+                      [(ngModel)]="rule.value"
+                    ></vms-input>
+                  }
+                  <!-- Single time input for non-between operators -->
+                  @if (getFieldValue(rule.field) === 'time' && getOperatorValue(rule.operator) !== 'between') {
+                    <vms-input
+                      type="text"
+                      placeholder="Time (HH:MM)"
+                      [(ngModel)]="rule.value"
+                      maxlength="5"
+                    ></vms-input>
+                  }
+                  <!-- Start and End time inputs for between operator (inline) -->
+                  @if (getFieldValue(rule.field) === 'time' && getOperatorValue(rule.operator) === 'between') {
+                    <vms-input
+                      type="text"
+                      placeholder="Start Time "
+                      [(ngModel)]="rule.startTime"
+                      maxlength="5"
+                      class="time-input-inline"
+                    ></vms-input>
+                    <vms-input
+                      type="text"
+                      placeholder="End Time"
+                      [(ngModel)]="rule.endTime"
+                      maxlength="5"
+                      class="time-input-inline"
+                    ></vms-input>
+                  }
+                  @if (!rule.field) {
+                    <vms-input
+                      type="text"
+                      placeholder="Select field first"
+                      [disabled]="true"
+                    ></vms-input>
+                  }
+                </div>
+                <!-- Delete Button -->
+                <div class="rule-actions">
+                  <button
+                    type="button"
+                    class="delete-rule-btn"
+                    (click)="deleteAlertRule(i)"
+                    title="Delete Rule"
+                    >
+                    ×
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (editForm.rules.length === 0) {
+          <div class="no-rules">
+            No rules added yet. Click "+ Add Rule" to create one.
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="actions" slot="footer">
+      @if (modalMode === 'add') {
+        <vms-button
+          label="Add"
+          (click)="addConfigFromModal()"
+        ></vms-button>
       }
-    </section>
-  </form>
+      @if (modalMode === 'edit') {
+        <vms-button
+          label="Update"
+          (click)="updateConfigFromModal()"
+        ></vms-button>
+      }
+      <vms-button
+        label="Cancel"
+        (click)="closeEditModal()"
+        style="margin-left: 8px"
+      ></vms-button>
+    </div>
+  </vms-modal>
 
-  <div pfModalFooter>
-    <pf-button label="Cancel" variant="ghost" [disabled]="saving()" (clicked)="formOpen.set(false)"></pf-button>
-    <pf-button
-      [label]="modalMode() === 'add' ? 'Add email alert' : 'Save changes'"
-      type="submit"
-      form="email-alert-form"
-      [loading]="saving()"
-    ></pf-button>
-  </div>
-</pf-modal>
+  <!-- View Modal with VMS Table -->
+  <vms-modal
+    [visible]="showViewModal"
+    size="large"
+    title="View Email Alert Configuration"
+    (close)="closeViewModal()"
+    >
+    <div class="view-content">
+      <vms-table
+        [columns]="viewColumns"
+        [data]="viewTableData"
+      ></vms-table>
+    </div>
 
-<!-- View -->
-<pf-modal [(open)]="viewOpen" title="Email alert" size="large">
-  <pf-list-view [items]="viewItems()" [columns]="2"></pf-list-view>
-  <div pfModalFooter>
-    <pf-button label="Close" variant="ghost" (clicked)="viewOpen.set(false)"></pf-button>
-  </div>
-</pf-modal>
+    <div class="actions" slot="footer">
+      <vms-button label="Close" (click)="closeViewModal()"></vms-button>
+    </div>
+  </vms-modal>
+</vms-card>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

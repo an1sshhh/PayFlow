@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html>
+<title>
+    <%=merchant_info.name%> | Payment request
+</title>
+
+<head>
+    <!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/mystyle.css" type="text/css">
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+    <script src="/js/tab.js" type="text/javascript"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+    <script src="https://unpkg.com/imask"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script type="text/javascript">
+        function preventBack() {
+            window.history.forward();
+        }
+        setTimeout("preventBack()", 0);
+        window.onunload = function () {
+            null
+        };
+    </script>
+    <style>
+        .btransfertd{
+            padding: 5px;
+            border: grey 1px solid;
+            border-radius: 5px;
+            background-color: #ede7e7;
+        }
+    </style>
+</head>
+
+<body>
+    <img style="width: 1px;" src="/core/track/<%=order._id%>">
+    <div id="loaderview" class="loaderview">
+        <img src="/img/proceed.gif">
+    </div>
+    <div class="mainrow">
+        <div class="container">
+            <% if(is_tataneu_otp != true) {%>
+            <div class="middlearearow">
+                <div class="imgcolum">
+                    <div class="boxrow">
+                        <!-- <img src="/assets/image/<%=merchant_info.merchant_logo%>" alt="logo" /> -->
+                        <img src="/assets/images/merchant/<%=merchant_info._id%>/logo.png" alt="img" />
+                    </div>
+                </div>
+                <div class="insidecolum">
+                    <div class="totalcolum">
+                        <h1>
+                            <%=merchant_info.name%>
+                        </h1>
+                        <p>Order Number: <%=order.trans_id%>
+                        </p>
+                    </div>
+                </div>
+                <!-- <div>
+                    <div class="logincolum">
+                        <a href="#">Login</a>
+                        <a href="#">Register</a>
+                    </div>
+                </div> -->
+                <!-- < %=JSON.stringify(acquirer)% > -->
+            </div>
+            <div class="bottominnerrow">
+                <div class="tabcolum">
+                    <div class="tabinnerrow">
+                        <ul id="pay_method">
+                            <% if(merchant_info.is_qr_code && merchant_info.is_qr_code==true){%>
+                            <li id="tabqrcode" data-interest="QR_CODE" class="tabqrcode"
+                                onclick="swichPanel('pnlqrcode')"><span></span>QR</li>
+                            <%}%>
+                            <% if(merchant_info.services.creditcards.selected || merchant_info.services.debitcards.selected){%>
+                            <li id="tabcards" data-interest="CARDS" onclick="swichPanel('pnlcards')"
+                                class="tabcards active"><span></span>CARDS</li>
+                            <%}%>
+                                    <% if(merchant_info.services.upis.selected && merchant_info.services.wallets.selected){%>
+                            <li id="tabupiwallet" data-interest="UPI_N_WALLETS" class="tabupiwallet"
+                                onclick="swichPanel('pnlupiwallet')"><span></span>UPI & WALLETS </li>
+                            <%}%>
+                                            <% if(!merchant_info.services.upis.selected &&
+                                            merchant_info.services.wallets.selected){%>
+                            <li id="tabupiwallet" data-interest="WALLETS" class="tabupiwallet"
+                                onclick="swichPanel('pnlupiwallet')"><span></span>WALLETS </li>
+                            <%}%>
+                                                    <% if(merchant_info.services.upis.selected &&
+                                                        !merchant_info.services.wallets.selected){%>
+                            <li id="tabupiwallet" data-interest="UPI" class="tabupiwallet"
+                                onclick="swichPanel('pnlupiwallet')"><span></span>UPI </li>
+                            <%}%>
+                                                            <% if(merchant_info.services.banks.selected){%>
+                            <%-console.log("netbank is already selected")%>
+                            <li id="tabbank" data-interest="NETBANKING" class="tabbank active"
+                                onclick="swichPanel('pnlbank')">
+                                <span></span>NETBANKING
+                            </li>
+                            <%}%>
+                            <% if(merchant_info.is_bank_transfer && merchant_info.is_bank_transfer==true && is_valid_bank_transfer == true){%>
+                                <li id="tabbank_transfer" data-interest="BANK_TRANSFER" class="tabbank_transfer"
+                                    onclick="swichPanel('pnlbank_transfer')"><span></span>Bank Transfer</li>
+                                <%}%>
+                        </ul>
+                    </div>
+                </div>
+                <div class="tabdatarightcolum">
+                    <div id="pnlcards" class="tabcontent">
+                        <div class="innerinforow">
+                            <div class="topinfoheadingrow">
+                                <h1>Card information</h1>
+                                <p>Your personal details are safe.</p>
+                            </div>
+                            <div class="topcheckboxrow">
+                                <% if(merchant_info.services.creditcards.selected){%>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="rdcardtype" id="rdcardtype1"
+                                    value="option1" checked>
+                                <label class="form-check-label" for="rdcardtype1">
+                                    Credit Card
+                                </label>
+                            </div>
+                            <%}%>
+                                        <% if(merchant_info.services.debitcards.selected){%>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="rdcardtype" id="rdcardtype1"
+                                    value="option2">
+                                <label class="form-check-label" for="rdcardtype2">
+                                    Debit Card
+                                </label>
+                            </div>
+                            <%}%>
+                            </div>
+                            <div class="cardselectrow">
+                                <div id="selectCreditCard" class="maincardinnertoprow">
+                                    <div class="carddetailnumberrow">
+                                        <label>Card Number</label>
+                                        <input type="text" required="" placeholder="XXXX XXXX XXXX XXXX"
+                                            id="card_number" autocomplete="off" onkeypress="validateCardNumber(event)"
+                                            onkeyup="checkCardType('<%-dec_key%>')" onfocusout="checkCardNumber(event)"
+                                            name="card_number" class="ccFormatMonitor" maxlength="19"
+                                            title="Please enter a card number">
+                                            <span><img id="cardiconcc" class="cardiconcc" alt=""></span>
+                                        <span id="errorrow" class="errorrow"></span>
+                                        <div class="card-type-icons">
+                                            
+                                        </div>
+                                    </div>
+                                    <div id="cardinfo" class="schema_flex carddetailnumberrow" style="display:flex;justify-content: space-between;margin: 0;display: none;">
+
+                                        <div class="scheme"><h5>TYPE:</h5><p id="type"></p></div>
+                                        <div  class="scheme"><p id="brand"></p></div>
+                    
+                                        <div class="scheme"><p id="bank" ></p></div>
+                    
+                            </div>
+                            <div id="cardinfo" class="schema_flex carddetailnumberrow" style="display:flex;justify-content: space-between;margin: 0;display: none;">
+
+                                <div class="scheme"><h5>TYPE:</h5><p id="type"></p></div>
+                                <div  class="scheme"><p id="brand"></p></div>
+            
+                                <div class="scheme"><p id="bank" ></p></div>
+            
+                    </div>
+                                    <div class="carddetailsrow">
+                                        <div>
+                                            <div class="cardexpiryrow">
+                                                <label>Expiry Date</label>
+                                                <input type="text" placeholder="MM / YY" id="exp_date"
+                                                    data-pattern-validate autocomplete="off" name="exp_date"
+                                                    onkeypress="if(this.value.length==5) return false; validateExpDate(event)" maxlength="5">
+                                                    <span id="error_expdate" class="error-message" style="display: none;">Enter valid month & year</span>
+                                            </div>
+                                            <div class="cardexpiryrow">
+                                                <label>CVV <span></span></label>
+                                                <input type="password" placeholder="CVV" id="card_cvv" class="cvv"
+                                                    maxlength="4" onkeypress="validateCardNumber(event)">
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                    <div class="cardholderrow">
+                                        <label>Name on card</label>
+                                        <input type="text" placeholder="Enter the Name on Card" id="card_holder_name"
+                                            name="card_holder_name" autocomplete="off" onkeypress="validateName(event)">
+                                        <span id="error_nameoncard" class="error-message"></span>
+                                    </div>
+                                   
+                                    
+                                </div>
+
+                                <div style="display: none;" class="savecard">
+                                    <input type="checkbox" id="saved_card">Save Card
+                                    </div>
+                                <div id="selectDebitCard" class="maincardinnertoprow" style="display:none;">
+
+                                    <div class="innerbankingselectrow">
+                                        <!-- <div id="backgroundOverlaydebit"></div> -->
+                                        <label>Credit Card Type</label>
+                                        <div>
+                                            <input type="text" readonly placeholder="Select Your Card"
+                                                onclick="toggledebit()" id="debitcardtype">
+                                            <span><img src="/img/arrow-down.svg" alt="img" /></span>
+                                        </div>
+                                    </div>
+                                    <div class="carddetailsrow">
+                                        <div>
+                                            <div class="cardexpiryrow">
+                                                <label>Expiry Date</label>
+                                                <input placeholder="01/22" id="exp_date1">
+                                            </div>
+                                            <div class="cardexpiryrow">
+                                                <label>CVV <span></span></label>
+                                                <input placeholder="377" id="card_cvv">
+                                            </div>
+                                        </div>
+
+                                    </div>
+                                    <div class="carddetailnumberrow">
+                                        <label>Card Number</label>
+                                        <input placeholder="3000 0000 0000 0000" id="card_number1">
+                                    </div>
+                                    <div class="cardholderrow">
+                                        <label>Name on Card</label>
+                                        <input placeholder="Enter the Name on Card" id="card_holder_name">
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <div id="pnlqrcode" class="tabcontent">
+                        <%-console.log("merchant_info.is_qr_code: ",merchant_info.is_qr_code)%>
+                            <%if(merchant_info.is_qr_code==true){%>
+                            <% if(generate_qr !=null) {%>
+                            <%- include('qrview.ejs', {src: generate_qr.form.src, data:generate_qr.form.data,query:generate_qr.form.query,id: generate_qr.form.id, _id: order._id, merchant: generate_qr.form.merchant}); %>
+                            <%}}%>
+                    </div>
+                    <div id="pnlupiwallet" class="tabcontent">
+                        <div class="innerinforow">
+                            <%-console.log("merchant_info.is_qr_code: ",merchant_info.is_qr_code)%>
+                            <%-console.log("merchant_info.upi_data: ",upi_data)%>
+                            <%-console.log("merchant_info.device_type: ",device_type)%>
+                            
+                            <%if(merchant_info.services.upis.selected){%>
+                            <% if(inhouse_qr !=null) {%>
+                            <%- include('qrview.ejs', {src: inhouse_qr.form.src, data:inhouse_qr.form.data,query:inhouse_qr.form.query,id: inhouse_qr.form.id, _id: order._id,merchant:'',upi_data,device_type}); %>
+                            <%} else if(integration_qr_result !=null){%>
+                            <%- include('qr_code.ejs', {resp: integration_qr_result, _id: order._id}); %>
+                            <%}else {%>
+                            <div class="innerinputcolum">
+                                <label>Enter UPI ID</label>
+                                <input text="type" onkeyup="onchangeupi()" name="upi_id" value=""
+                                    placeholder="Enter UPI ID" id="upi_id" autocomplete="off" onfocusout=" " />
+                                <br>
+                                <span id="error_upi" class="error-message" style="display: none;">Please enter valid
+                                    UPI
+                                    ID.</span>
+                                <!-- <button type="button">Verify & pay</button> -->
+                                <!-- <span>Verified</span> -->
+                            </div>
+                            <%}%>
+                                <%}%>
+                            <div class="optionimgrow">
+                                <%if(upi_data && device_type==false) {%>
+                                  
+                                <ul id="upi_method" style="display: flex;">
+                                    <%-console.log("merchant_info.upi_data1 : ",upi_data)%>
+                                    <li
+                                        style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+                                        <a class="upiimageview"
+                                            href="gpay://upi/pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                                            <img src="/img/gpay.png" style="width: 80px;height: 70px;">
+                                        </a>
+                                    </li>
+                                    <li
+                                        style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+                                        <a class="upiimageview"
+                                            href="paytmmp://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                                            <img src="/img/paytm.png" style="width: 80px;height: 70px">
+                                        </a>
+                                    </li>
+                                    <li
+                                        style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+                                        <a class="upiimageview"
+                                            href="phonepe://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                                            <img src="/img/phonepe.png" style="width: 80px;height: 70px">
+                                        </a>
+                                    </li>
+                                    <!-- <a class="upiimageview" href="upi://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">Upi Intent</a> -->
+                                </ul>
+                                <div style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+                                    <a class="upiimageview"
+                                        href="upi://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                                        <img src="/img/upi.png" style="width: 80px;height: 70px"><b>Pick another UPI
+                                            app</b>
+                                    </a>
+                                </div>
+                                <%}%>
+                                </div>
+                            <%if(merchant_info.services.wallets.selected){%>
+                                <div class="walletinforow">
+                                    <label>Select Wallet</label>
+                                    <ul id="wallet_method">
+                                        <%Object.keys(merchant_info.services.wallets.methods).forEach(element=> { %>
+                                        <%if(merchant_info.services.wallets.methods[element].selected){%>
+                                        <li data-interest="<%=element%>" class="wallet_options"
+                                            id="wallet_<%=merchant_info.services.wallets.methods[element].name%>"
+                                            onclick="selectWallet('<%=merchant_info.services.wallets.methods[element].name%>','<%=merchant_info.services.wallets.methods[element].mopcode%>');proceedToPayment('<%=order._id%>','<%= dec_key %>')">
+                                            <!-- onclick="selectWallet('< %=merchant_info.services.wallets.methods[element].name% >')" -->
+                                            <img class="walletsimageview"
+                                                src="/assets/images/preview/wallets/image/<%=element%>"
+                                                alt="logo" /><span>
+                                                <%=merchant_info.services.wallets.methods[element].name%>
+                                            </span>
+                                        </li>
+                                        <%}%>
+                                                            <%})%>
+                                    </ul>
+                                </div>
+                                <%}%>
+                        </div>
+                    </div>
+
+                    <div id="pnlbank" class="tabcontent">
+                        <%if(merchant_info.services.banks.selected){%>
+                                <div class="innerinforow">
+                                    <div class="bankingselectrow">
+                                        <label>Please Select Your Bank Account</label>
+                                        <!-- <select>
+                                <%Object.keys(merchant_info.services.banks.methods).forEach(element => {  %>
+                                    <%if(merchant_info.services.banks.methods[element].selected){%>
+                                    <option><%=merchant_info.services.banks.methods[element].name%></option>
+                                    <%}%>
+                                <%})%>
+                            </select> -->
+                                        <div class="innerbankingselectrow">
+                                            <!-- <div id="backgroundOverlaybank"></div> -->
+                                            <!-- < %=JSON.stringify(acquirer)% > -->
+                                            <div id="searchBank">
+                                                <input id="netbanking_ul" type="text"
+                                                    placeholder="Select your Bank Account" onclick="toggleText()"
+                                                    onkeyup="filterFunction()">
+                                                <input id="netbanking_code" type="hidden">
+                                                <span id="test">
+                                                    <!-- <img src="/img/search_bank1.png" alt="img" id="bankImg"/> -->
+                                                </span>
+                                            </div>
+                                            <div class="optiondropdownrow" id="optiondropdown">
+                                                <ul id="parent-list">
+                                                    <%Object.keys(merchant_info.services.banks.methods).forEach(element=> { %>
+                                                    <%if(merchant_info.services.banks.methods[element].selected){%>
+                                                    <li
+                                                        onclick="selectNetBank('<%=merchant_info.services.banks.methods[element].name%>','<%=element%>','/assets/images/preview/banks/image/<%=element%>')">
+                                                        <%=merchant_info.services.banks.methods[element].name%>
+                                                        <span><img src="/assets/images/preview/banks/image/<%=element%>"
+                                                                alt="img" /></span>
+                                                    </li>
+                                                    <%}%>
+                                                            <%})%>
+                                                </ul>
+                                            </div>
+                                        </div>
+
+
+                                    </div>
+                                </div>
+                                <%}%>
+                    </div>
+
+                    <div id="pnlbank_transfer" class="tabcontent">
+                        <%-console.log("merchant_info.is_bank_transfer: ",merchant_info.is_bank_transfer)%>
+                            <%if(merchant_info.is_bank_transfer==true){%>
+                            <% if(bank_transfer_data !=null && bank_transfer_data != '') {%>
+                                <div  class="maincardinnertoprow">
+                                    <div class="carddetailnumberrow">
+                                        <h4>Transfer your funds to the below mentioned account</h4>
+                                        <table style="width: 100%;">
+                                            <tr>
+                                                <td style="padding-right: 30px;width: 25%;">Payee Name</td>
+                                                <td class="btransfertd"><%- bank_transfer_data[0].payee_name%></td>
+                                            </tr>
+                                            <tr>
+                                                <td>IFSC Code</td>
+                                                <td class="btransfertd"><%- bank_transfer_data[0].payee_ifsc_code%></td>
+                                            </tr>
+                                            <tr>
+                                                <td>Account No</td>
+                                                <td class="btransfertd"><%- bank_transfer_data[0].payee_acc_no%></td>
+                                            </tr>
+                                            <tr>
+                                                <td>Amount</td>
+                                                <td class="btransfertd">₹ <%=new Intl.NumberFormat().format(order.amount)%></td>
+                                            </tr>
+                                            <tr>
+                                                <td>Remarks</td>
+                                                <td class="btransfertd"><%=order.trans_id%></td>
+                                            </tr>
+                                        </table>
+                                        <br>
+                                    </div>
+                                </div>
+                                <hr>
+                                    <p style="color: #0c1cdf;font-size: 12px;text-align: center;">
+                                        Please pay ₹ <%=new Intl.NumberFormat().format(order.amount)%> amount and enter provided remark to complete the transaction. After completion of transaction <strong>submit your UTR id.</strong></p>
+                                    <p style="color: #0c1cdf;font-size: 12px;text-align: center;">कृपया ₹ <%=new Intl.NumberFormat().format(order.amount)%> राशि का भुगतान करें और लेन-देन पूरा करने के लिए प्रदान की गई टिप्पणी दर्ज करें। लेन-देन पूरा होने के बाद अपनी <strong>यूटीआर आईडी जमा करें।</strong></p>
+                            <%}}%>
+                    </div>
+                </div>
+                <div class="cuponinsidecolum">
+                    <div class="Couponinput">
+                        <label>Order Details</label>
+                        <!-- <input text="type" placeholder="Coupon Code" />
+                        <button type="button">Apply</button> -->
+                    </div>
+                    <div class="insideinnerrow">
+                        <!-- <div class="dataorderrow">
+                            <span>Order Amount</span>
+                            <span><strong>INR</strong> <b>600.10</b></span>
+                        </div>
+                        <div class="dataorderrow">
+                            <span>Discount</span>
+                            <span><strong>INR </strong> <b>30.00</b></span>
+                        </div> -->
+                        <div class="totaldataorderrow">
+                            <span>Total Amount</span>
+                            <span><strong>
+                                    <%=order.curr_code%>
+                                </strong> <b>
+                                    <%=new Intl.NumberFormat().format(order.amount)%>
+                                </b></span>
+
+                            </div>
+                            <input type="hidden" id="inhouse_flag" value="">
+                            <input type="hidden" id="generate_qr_flag" value="">
+                            <input type="hidden" id="bank_transfer_flag" value="">
+
+
+                            <div id="is_utr_confirm">
+                                <div class="cardholderrow" id="utr_confirm" style="display:none;">
+                                    <label data-translatable>UTR Number</label>
+                                    <input type="number" placeholder="Enter UTR Number" id="utr_number"
+                                        name="utr_number" autocomplete="off">
+                                    <span id="utr_result" class="error-message"></span>
+                                    <p style="color: red; font-size: 12px;text-align: center;"><strong>More than one payment</strong> will not be accepted. Initiate a new transaction for multiple payments. Points will credited in your account after UTR submission.</p>
+                                    <p style="color: red; font-size: 12px;text-align: center;"><strong>एक से अधिक</strong> भुगतान स्वीकार नहीं किए जाएंगे। एकाधिक भुगतानों के लिए एक नया लेनदेन आरंभ करें। यूटीआर जमा करने के बाद आपके खाते में points जमा हो जाएंगे।</p>
+                                </div>
+                                <!-- <div class="applycouponrow">
+                        <input type="text" placeholder="Apply Coupon">
+                        <button type="button">Apply</button>
+
+                    </div> -->
+                                <button class="paybutton" type="submit" style="margin-top: 150px;display:none;"
+                                    id="query_submit" onclick="proceedToQuery('<%=order._id%>','<%-dec_key%>')">SUBMIT UTR</button>
+
+                                <button class="paybutton" type="submit" id="submit"
+                                    onclick="proceedToPayment('<%=order._id%>','<%- dec_key %>')">PROCEED TO PAYMENT</button>
+                            </div>
+
+
+                            <span class="errorview" id="error_view"></span>
+                            <div class="termcondrow">
+                                <P>By placing your order, you agree to the <a href="/terms-of-use" target="_blank">terms
+                                        and
+                                        conditions</a> and
+                                    acknowledge the <a href="/privacy-policy" target="_blank">privacy policy</a></P>
+                            </div>
+                            <div class="bottominforow">
+                                <div class="bothinfocolum">
+                                    <img src="/img/footer-info.svg" alt="img" />
+                                    <span>This website is secure. Your personal details are safe.</span>
+                                </div>
+                                <div class="infoimgcolum">
+                                    <img src="/img/pci@3x.png" alt="img" />
+                                </div>
+                            </div>
+                        </div>
+                </div>
+            </div>
+
+            <% } else if(is_tataneu_otp == true) {%>
+            <div class="tataneuotprow" >
+                <h1>ENTER OTP</h1>
+                <div class="userInput">
+                    <input type="text" id="fifth" maxlength="6">
+                </div>
+                <button class="paybutton" type="submit" id="submit"
+                onclick="proceedToPayment('<%=order._id%>','<%= dec_key %>')">CONFIRM</button>
+               
+            </div>
+            <%}%>
+                <div class="powerdbyrow">
+                    <span>Powered by</span>
+                    <img src="/assets/images/logo.png" alt="logo">
+                </div>
+
+            </div>
+    </div>
+
+
+
+    <script>
+            window.onload = function () {
+                console.log("window onload function", );
+                if ('<%-inhouse_qr %>' != null && '<%-inhouse_qr %>' != '') {
+                    document.getElementById("inhouse_flag").value = true;
+                } else {
+                    document.getElementById("inhouse_flag").value = false;
+                }
+
+                //generate_qr
+                if ('<%-generate_qr %>' != null && '<%-generate_qr %>' != '') {
+                    document.getElementById("generate_qr_flag").value = true;
+                } else {
+                    document.getElementById("generate_qr_flag").value = false;
+                }
+
+                //bank_transfer
+                if ('<%-bank_transfer_data %>' != null && '<%-bank_transfer_data %>' != '') {
+                    document.getElementById("bank_transfer_flag").value = true;
+                } else {
+                    document.getElementById("bank_transfer_flag").value = false;
+                }
+
+
+                let pay_type = $('ul#pay_method').find('li').data('interest');
+                console.log("pay_type: ", pay_type);
+                let pay_list;
+
+                if (pay_type == 'CARDS') {
+                    pay_list = 'pnlcards';
+                } else if (pay_type == 'NETBANKING') {
+                    pay_list = 'pnlbank';
+                } else if (pay_type == 'UPI') {
+                    pay_list = 'pnlupiwallet';
+                } else if (pay_type == 'UPI_N_WALLETS') {
+                    pay_list = 'pnlupiwallet';
+                } else if (pay_type == 'WALLETS') {
+                    pay_list = 'pnlupiwallet';
+                } else if (pay_type == 'QR_CODE') {
+                    pay_list = 'pnlqrcode'
+                } else if (pay_type == 'BANK_TRANSFER'){
+                    pay_list = 'pnlbank_transfer'
+                }
+                swichPanel(pay_list);
+            };
+    </script>
+</body>
+
+</html>

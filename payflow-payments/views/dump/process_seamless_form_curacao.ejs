@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<title>Proccessing Payment request </title>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .container{
+            margin-top: 1%;;
+        }
+        .imageview{
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .imageview img{
+            width: 100%;
+        }
+        .messageview{
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <%console.log('resp in process_seamless_form.ejs---------->',resp)%>
+    
+    <div class="container">
+        <!-- Add Journy here -->
+        <img style="width: 1px;" src="/core/track/payment/<%=resp._id%>">
+        <div class="imageview">
+            <img src="/img/proceed.gif">
+        </div>
+        <div class="messageview">
+            <p>We are processing your request</p>
+
+            <p>This Process may take few seconds, so please be patient.</p>
+        </div>
+        <% console.log("method calling::::",resp.method) %> 
+        
+           
+         </div>
+   
+    <script>
+                // Log the URL for debugging
+             const actionUrl = "<%= resp.action_url %>".replace(/&amp;/g, "&");
+
+   
+            // Redirect the user directly to the decoded URL
+             window.location.href = actionUrl;
+        
+
+        // Redirect the user directly to the action_url
+      //  window.location.href = "<%= resp.action_url %>";
+    </script>
+</body>
+
+</html>

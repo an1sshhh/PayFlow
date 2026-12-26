@@ -1,0 +1,725 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+// Buy Rate Report Component Styles
+.buy-rate-report-container {
+  max-width: 1200px;
+  margin: auto;
+  ::ng-deep .vms-card {
+    margin-bottom: 20px;
+  }
+  ::ng-deep .vms-card__body {
+    margin-bottom: 0px;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 170px !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar{
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+    .vms-select-option{
+      min-height: 40px !important;
+    }
+    .vms-option-label{
+      font-size: var(--fs-12) !important;
+    }
+    
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 170px !important;
+    margin-bottom: 0px !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar {
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+  }
+  ::ng-deep {
+    .lms_filter_type {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--gap-12);
+      flex-wrap: wrap;
+      
+      .form-group {
+        .filter-dropdown{
+          height: 36px !important;
+
+          .label-div{
+            height: 36px;
+            justify-content: space-between;
+            .small-num{
+              width: 16px !important;
+            }
+          }
+          .popover{
+            left: 0px !important;
+            .option-container{
+              // max-height: none !important;
+
+              .option{
+                align-items: center;
+                .checks{
+                  input{
+                      height: 12px !important;
+                      width: 12px !important;
+                    &::before{
+                      height: 6px !important;
+                      width: 6px !important;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        min-width: 170px;
+      }
+      
+      .filter-button {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 8px;
+        background-color: var(--surface-1);
+        color: var(--black-color);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        
+        &:hover {
+          background-color: var(--grey-1-color);
+          border-color: var(--primary-color);
+        }
+        
+        svg {
+          width: 16px;
+          height: 16px;
+          opacity: 0.7;
+        }
+      }
+    }
+  }
+  // Header Card
+  .header-card {
+    .header-content {
+      h4 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: #2c3e50;
+        font-weight: 600;
+        
+        i {
+          color: var(--color_primary);
+        }
+      }
+    }
+  }
+
+  // Filters Card
+  .filters-card {
+    ::ng-deep .vms-card__content {
+      padding: 10px;
+      margin-bottom: 0px;
+    }
+    margin-bottom: 1.5rem;
+    ::ng-deep .vms-card{
+      overflow: visible;
+    }
+    .filters-container {
+      display: flex;
+      justify-content: space-between;
+      .filters-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: var(--gap-12);
+        align-items: center;
+        
+        .filter-item {
+          .filter-label {
+            color: var(--black-color) !important;
+            font-size: var(--fs-12);
+            font-style: normal;
+            font-weight: 400;
+            line-height: normal;
+            margin-bottom: 8.5px;
+            
+            .multi-merchant-switch {
+              display: inline-block;
+              margin-left: 0.5rem;
+            }
+          }
+          
+          // Multi-merchant dropdown styling
+          .multi-merchant-container {
+            position: relative;
+            
+            .multi-merchant-dropdown {
+              position: relative;
+              
+              .selected-merchants {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 0.75rem;
+                border: 1px solid #dee2e6;
+                border-radius: 0.375rem;
+                background: var(--surface-1);
+                cursor: pointer;
+                transition: all 0.2s;
+                
+                &:hover {
+                  border-color: var(--color_primary);
+                }
+                
+                .merchant-count {
+                  color: #2c3e50;
+                  font-size: 0.875rem;
+                }
+                
+                .dropdown-arrow {
+                  color: #6c757d;
+                  transition: transform 0.2s;
+                  
+                  &.rotated {
+                    transform: rotate(180deg);
+                  }
+                }
+              }
+              
+              .merchant-dropdown-list {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                z-index: 1000;
+                background: var(--surface-1);
+                border: 1px solid #dee2e6;
+                border-top: none;
+                border-radius: 0 0 0.375rem 0.375rem;
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+                max-height: 300px;
+                overflow: hidden;
+                
+                .dropdown-header {
+                  padding: 0.75rem;
+                  border-bottom: 1px solid #dee2e6;
+                  
+                  .merchant-search {
+                    width: 100%;
+                    padding: 0.5rem;
+                    border: 1px solid #dee2e6;
+                    border-radius: 0.25rem;
+                    font-size: 0.875rem;
+                    
+                    &:focus {
+                      outline: none;
+                      border-color: var(--color_primary);
+                      box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+                    }
+                  }
+                }
+                
+                .merchant-options {
+                  max-height: 200px;
+                  overflow-y: auto;
+                  
+                  .merchant-option {
+                    padding: 0.5rem 0.75rem;
+                    border-bottom: 1px solid #f8f9fa;
+                    
+                    &:last-child {
+                      border-bottom: none;
+                    }
+                    
+                    &:hover {
+                      background: var(--surface-2);
+                    }
+                    
+                    .checkbox-wrapper {
+                      display: flex;
+                      align-items: center;
+                      gap: 0.5rem;
+                      cursor: pointer;
+                      
+                      .checkbox-input {
+                        width: 1rem;
+                        height: 1rem;
+                        accent-color: var(--color_primary);
+                        cursor: pointer;
+                      }
+                      
+                      .checkbox-label {
+                        font-size: 0.875rem;
+                        color: #2c3e50;
+                        cursor: pointer;
+                        margin: 0;
+                        user-select: none;
+                        flex: 1;
+                      }
+                    }
+                  }
+                  
+                  .no-merchants {
+                    padding: 1rem;
+                    text-align: center;
+                    color: #6c757d;
+                    font-size: 0.875rem;
+                    font-style: italic;
+                  }
+                }
+              }
+            }
+          }
+          
+          .filter-help {
+            display: block;
+            margin-top: 0.25rem;
+            font-size: 0.8rem;
+            color: #6c757d;
+            font-style: italic;
+          }
+        }
+        
+        .filter-actions {
+          display: flex;
+          gap: 0.5rem;
+          flex-wrap: wrap;
+          
+          vms-button {
+            min-width: 100px;
+          }
+        }
+      }
+      .filter-actions {
+        display: flex;
+        gap: var(--gap-12);
+        margin-top: 25px;
+      }
+    }
+  }
+
+  // Content Section
+  .content-section {
+    .content-row {
+      display: flex;
+      gap: 1rem;
+      
+      // Transaction Section (Left side)
+      .transaction-section {
+        flex: 2;
+        ::ng-deep .vms-card__content{
+          padding: 10px !important;
+        }
+        .data-card {
+          .card-header {
+            padding: 10px 0 10px 0;
+            border-bottom: 1px solid #e9ecef;
+            margin-bottom: 1rem;
+            
+            h5 {
+              margin: 0;
+              color: #2c3e50;
+              font-weight: 600;
+            }
+          }
+          
+          // Loading state
+          .loading-container {
+            text-align: center;
+            padding: 2rem;
+            color: #6c757d;
+          }
+          
+          // Transaction Cards
+          .transaction-cards {
+            padding: 0 1rem;
+            max-height: 450px;
+            overflow-y: auto;
+            background: var(--surface-1);
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            .transaction-card {
+              .card-row {
+                display: flex;
+                gap: 1rem;
+                
+                .card-column {
+                  flex: 1;
+                  
+                  .field-label {
+                    display: block;
+                    font-size: 0.8rem;
+                    color: #6c757d;
+                    margin-bottom: 0.25rem;
+                  }
+                  
+                  .field-value {
+                    margin: 0 0 0.5rem 0;
+                    color: #2c3e50;
+                    font-weight: 500;
+                  }
+                  
+                  .amount-value {
+                    margin: 0 0 0.5rem 0;
+                    // color: #E22727; // Different color for buy rate (red for cost)
+                    font-weight: bold;
+                    font-size: 1.5rem;
+                  }
+                  
+                  .fee-value {
+                    margin: 0;
+                    color: #6c757d;
+                    font-size: 0.9rem;
+                  }
+                }
+              }
+              border-bottom: 1px solid #7c7777;
+              margin-bottom: 10px;
+              padding-bottom: 10px;
+            }
+          }
+          
+          // No data state
+          .no-data-container {
+            text-align: center;
+            padding: 3rem 1rem;
+            
+            .no-data-content {
+              .no-data-icon {
+                font-size: 3rem;
+                margin-bottom: 1rem;
+              }
+              
+              h4 {
+                color: #2c3e50;
+                margin-bottom: 0.5rem;
+              }
+              
+              p {
+                color: #6c757d;
+                margin: 0;
+              }
+            }
+          }
+          
+          // Pagination
+          .pagination-container {
+            padding: 1rem;
+            border-top: 1px solid #e9ecef;
+            margin-top: 1rem;
+          }
+        }
+      }
+
+      // Summary Section (Right side)
+      .summary-section {
+        flex: 1;
+        min-width: 350px;
+        ::ng-deep .vms-card__content{
+          padding: 10px !important;
+        }
+        .summary-card {
+          .card-header {
+            padding: 10px 0 10px 0;
+            border-bottom: 1px solid #e9ecef;
+            margin-bottom: 1rem;
+            
+            h5 {
+              margin: 0;
+              color: #2c3e50;
+              font-weight: 600;
+            }
+          }
+          
+          // Summary Table
+          .summary-table-container {
+            // padding: 0 1rem;
+            background: var(--surface-1);
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            max-height: 450px;
+            overflow-y: scroll;
+            overflow-x: hidden;
+            .summary-table {
+              width: 100%;
+              border-collapse: collapse;
+              
+              th {
+                background-color: var(--surface-2);
+                padding: 0.75rem;
+                text-align: left;
+                font-weight: 600;
+                color: #2c3e50;
+                border: 1px solid #dee2e6;
+              }
+              
+              td {
+                padding: 0.75rem;
+                border: 1px solid #dee2e6;
+                color: #2c3e50;
+              }
+              
+              tbody tr:hover {
+                background-color: var(--surface-2);
+              }
+              
+              tfoot {
+                background-color: var(--surface-2);
+                font-weight: bold;
+                
+                td {
+                  background-color: var(--surface-2);
+                  color: #E22727; // Red color for total TDR to indicate cost
+                }
+              }
+            }
+          }
+          
+          // Loading state for summary
+          .summary-loading {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #6c757d;
+          }
+          
+          // No summary data
+          .no-summary-data {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #6c757d;
+          }
+          
+          // Summary pagination
+          .summary-pagination {
+            padding: 1rem;
+            border-top: 1px solid #e9ecef;
+            margin-top: 1rem;
+          }
+        }
+      }
+    }
+  }
+}
+.page-header {
+  margin-bottom: 10px;
+
+  .page-title {
+    font-size: var(--fs-16);
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+
+    i {
+      color: var(--color_primary);
+    }
+  }
+}
+// Responsive Design
+@media (max-width: 1200px) {
+  .buy-rate-report-container {
+    .content-section {
+      .content-row {
+        flex-direction: column;
+        
+        .summary-section {
+          min-width: unset;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .buy-rate-report-container {
+    padding: 0.5rem;
+    
+    .filters-card {
+      .filters-container {
+        .filters-row {
+          flex-direction: column;
+          gap: 1rem;
+          
+          .filter-item {
+            min-width: unset;
+          }
+          
+          .filter-actions {
+            justify-content: center;
+          }
+        }
+      }
+    }
+    
+    .content-section {
+      .content-row {
+        .transaction-section {
+          .transaction-cards {
+            .transaction-card {
+              .card-row {
+                flex-direction: column;
+                gap: 0.5rem;
+              }
+            }
+          }
+        }
+      }
+    }
+    
+    // Responsive multi-merchant dropdown
+    .filters-card {
+      .multi-merchant-container {
+        .multi-merchant-dropdown {
+          .merchant-dropdown-list {
+            position: fixed;
+            top: auto;
+            left: 1rem;
+            right: 1rem;
+            width: auto;
+            z-index: 9999;
+            border-radius: 0.375rem;
+            border-top: 1px solid #dee2e6;
+            max-height: 60vh;
+            
+            .dropdown-header {
+              padding: 1rem;
+              
+              .merchant-search {
+                padding: 0.75rem;
+                font-size: 1rem;
+              }
+            }
+            
+            .merchant-options {
+              max-height: 50vh;
+              
+              .merchant-option {
+                padding: 0.75rem 1rem;
+                
+                .checkbox-wrapper {
+                  gap: 0.75rem;
+                  
+                  .checkbox-input {
+                    width: 1.25rem;
+                    height: 1.25rem;
+                  }
+                  
+                  .checkbox-label {
+                    font-size: 1rem;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+@media screen and (min-width: 1200px) and (max-width: 1531px) {
+  ::ng-deep .vms-input-container {
+    margin-bottom: 0px;
+    width: 250px !important;
+  }
+  ::ng-deep .vms-select-container {
+    width: 250px !important;
+  }
+}
+// Scrollbar Styling
+.transaction-cards::-webkit-scrollbar {
+  width: 4px;
+}
+
+.transaction-cards::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.transaction-cards::-webkit-scrollbar-thumb {
+  background: var(--primary-color);
+  border-radius: 0;
+}
+
+.transaction-cards::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+// Animation for loading states
+.loading-container,
+.summary-loading {
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+// Custom focus states for accessibility
+vms-date-picker,
+vms-select {
+  &:focus-within {
+    outline: 2px solid var(--color_primary);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+// Buy Rate specific styling (cost-focused theme)
+.buy-rate-report-container {
+  .amount-value {
+    // Emphasize that this is a cost/expense
+    border-left: 3px solid var(--primary-color);
+    padding-left: 0.5rem;
+  }
+  
+  .summary-table {
+    tfoot td:last-child {
+      // Highlight total cost
+      font-size: 1.1rem;
+      color: #E22727 !important;
+    }
+  }
+}
+
+// Visual distinction for buy rate (costs) vs sell rate (revenue)
+.buy-rate-indicator {
+  &::before {
+    content: "💸";
+    margin-right: 0.25rem;
+  }
+}

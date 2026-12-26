@@ -1,0 +1,24 @@
+<!-- Card Payment Form -->
+<%- include('./card-payment-form.ejs', {
+	merchant_service_object: merchant_service_object,
+	acquirer: acquirer,
+	order: order
+}) %>
+
+<!-- UPI Payment Form -->
+<%- include('./upi-payment-form.ejs', {
+	merchant_service_object: merchant_service_object,
+	order: order
+}) %>
+
+<!-- Wallet Payment Form -->
+<%- include('./wallet-payment-form.ejs', {
+	merchant_service_object: merchant_service_object,
+	order: order
+}) %>
+
+<!-- Bank Payment Form -->
+<%- include('./bank-payment-form.ejs', {
+	merchant_service_object: merchant_service_object,
+	order: order
+}) %>

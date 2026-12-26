@@ -1,0 +1,733 @@
+  // Add these styles to email-alert.component.scss
+
+// Table wrapper to prevent horizontal scroll
+::ng-deep .config-list-section {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+// Table styling to wrap content
+::ng-deep vms-table {
+  width: 100%;
+  
+  table {
+    width: 100%;
+    table-layout: fixed; // Fixed layout for consistent column widths
+  }
+  
+  th, td {
+    word-wrap: break-word;
+    word-break: break-word;
+    white-space: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+   padding: 6px 4px;
+    vertical-align: top;
+       font-size: 13px;
+  }
+  // Main table column widths - 7 columns total
+  th:nth-child(1), td:nth-child(1) { // Emails
+    width: 16% !important;
+  }
+  
+  th:nth-child(2), td:nth-child(2) { // MID
+    width: 12% !important;
+  }
+  
+  th:nth-child(3), td:nth-child(3) { // Merchant Names
+    width: 17% !important;
+  }
+  
+  th:nth-child(4), td:nth-child(4) { // Txn Status
+    width: 16% !important;
+  }
+  
+  th:nth-child(5), td:nth-child(5) { // Status
+    width: 11% !important;
+  }
+  
+  th:nth-child(6), td:nth-child(6) { // Created At
+    width: 15% !important;
+  }
+  
+  th:nth-child(7), td:nth-child(7) { // Actions
+    width: 13% !important;
+    min-width: 120px !important;
+  }
+}
+
+// View modal table styling
+::ng-deep .view-content {
+  overflow-x: hidden;
+  width: 100%;
+  
+  vms-table {
+    width: 100%;
+    
+    table {
+      width: 100%;
+      table-layout: fixed;
+    }
+    
+    th, td {
+      word-wrap: break-word;
+      word-break: break-word;
+      white-space: normal;
+      overflow: hidden;
+      padding: 8px;
+      vertical-align: top;
+    }
+    
+    // View modal column widths - 9 columns total
+    th:nth-child(1), td:nth-child(1) { // Emails
+      width: 13% !important;
+    }
+    
+    th:nth-child(2), td:nth-child(2) { // MID
+      width: 10% !important;
+    }
+    
+    th:nth-child(3), td:nth-child(3) { // Merchant Names
+      width: 12% !important;
+    }
+    
+    th:nth-child(4), td:nth-child(4) { // Txn status
+      width: 11% !important;
+    }
+    
+    th:nth-child(5), td:nth-child(5) { // Alert Rules
+      width: 14% !important;
+    }
+    
+    th:nth-child(6), td:nth-child(6) { // Rule Condition
+      width: 9% !important;
+    }
+    
+    th:nth-child(7), td:nth-child(7) { // Status
+      width: 13% !important;
+      white-space: nowrap !important;
+      min-width: 100px !important;
+    }
+    
+    th:nth-child(8), td:nth-child(8) { // Created At
+      width: 11% !important;
+    }
+    
+    th:nth-child(9), td:nth-child(9) { // Updated At
+      width: 11% !important;
+    }
+  }
+}
+
+// Ensure card doesn't overflow
+vms-card {
+  overflow-x: hidden;
+  width: 100%;
+}
+
+// Make sure modal content doesn't overflow
+.modal-content {
+  overflow-x: hidden;
+  width: 100%;
+}
+  
+  
+  .email-alert-header {
+    padding: 20px 20px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+
+  .filter-section {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  #secondInput{
+    margin-right: 0;
+  }
+  .search-inputs {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 0;
+  }
+  .email-input-section {
+  margin-bottom: 0;
+  position: relative;
+  z-index: 10;
+}
+
+.email-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  max-height: 120px;
+  overflow-y: auto;
+  background: #f9f9f9;
+  
+  // Custom scrollbar
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 3px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 3px;
+    
+    &:hover {
+      background: #a1a1a1;
+    }
+  }
+}
+
+.email-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--color_primary);
+  color: white;
+  border-radius: 16px;
+  font-size: 13px;
+  max-width: 180px;
+  flex-shrink: 0;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 140px;
+  }
+
+  .remove-chip {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    padding: 0;
+    line-height: 1;
+    flex-shrink: 0;
+    min-width: 18px;
+    min-height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    transition: background-color 0.2s;
+    
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.2);
+      color: #9a6418;
+    }
+  }
+}
+
+  .form-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  .form-row > div {
+    width: 200px !important;
+    min-width: 200px !important;
+    max-width: 200px !important;
+    flex: 0 0 200px !important;
+  }
+
+  .form-row > div.active-section {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    flex: 0 0 110px !important;
+  }
+
+  .email-input-section,
+  .merchant-section,
+  .status-section {
+    margin-bottom: 0;
+    width: 200px !important;
+    
+    ::ng-deep {
+      vms-input,
+      vms-select {
+        display: block;
+        width: 200px !important;
+        max-width: 200px !important;
+        
+        * {
+          max-width: 200px !important;
+          box-sizing: border-box;
+        }
+        
+        input,
+        .vms-input,
+        .vms-select,
+        .vms-select__wrapper,
+        .vms-select__control {
+          width: 200px !important;
+          max-width: 200px !important;
+        }
+        
+        // Wrap selected items in multi-select
+        .vms-select__selection,
+        .selected-items,
+        .vms-select__tags,
+        .vms-select__value-container {
+          max-width: 180px !important;
+          flex-wrap: wrap !important;
+          overflow: hidden;
+        }
+        
+        .vms-select__tag,
+        .vms-select__multi-value {
+          max-width: 170px !important;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+      }
+    }
+  }
+
+  .active-section {
+    margin-bottom: 0;
+    width: 120px !important;
+    
+    ::ng-deep {
+      vms-select {
+        display: block;
+        width: 120px !important;
+        max-width: 120px !important;
+        
+        * {
+          max-width: 120px !important;
+          box-sizing: border-box;
+        }
+        
+        .vms-select,
+        .vms-select__wrapper,
+        .vms-select__control {
+          width: 120px !important;
+          max-width: 120px !important;
+        }
+      }
+    }
+  }
+
+  .actions {
+    margin-top: 20px;
+    display: flex;
+    border: none;
+    gap: 10px;
+  }
+
+  // Custom styling for email-alert modal body
+  ::ng-deep vms-modal .vms-modal__body {
+    flex: 1;
+    padding: 24px;
+    overflow-y: auto;
+    background: var(--surface-2);
+  }
+
+  .modal-content{
+    padding: 12px 16px 0 16px;
+    border: none;
+  }
+
+  .view-section {
+    margin-bottom: 24px;
+    background: var(--surface-1);
+    border-radius: 8px;
+    padding: 20px;
+    // box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+
+    h3 {
+      font-size: 18px;
+      font-weight: 600;
+      margin: 0 0 16px 0;
+      color: #2c3e50;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      
+      &::before {
+        content: '';
+        width: 4px;
+        height: 24px;
+        background: var(--color_primary);
+        border-radius: 2px;
+      }
+    }
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 20px;
+    padding: 16px;
+    background: var(--surface-2);
+    border-radius: 6px;
+    border: 1px solid #e9ecef;
+  }
+
+  .info-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    label {
+      font-weight: 600;
+      font-size: 12px;
+      color: #6c757d;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    span {
+      font-size: 15px;
+      color: #2c3e50;
+      font-weight: 500;
+    }
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    width: fit-content;
+
+    &.badge-success {
+      background-color: #d4edda;
+      color: #3CB371;
+      border: 1px solid #c3e6cb;
+    }
+
+    &.badge-danger {
+      background-color: #fcf4e3;
+      color: #9a6418;
+      border: 1px solid #ebd39e;
+    }
+  }
+
+  .no-data {
+    text-align: center;
+    color: #6c757d;
+    font-style: italic;
+    padding: 32px;
+    background: var(--surface-2);
+    border: 2px dashed #dee2e6;
+    border-radius: 6px;
+    margin-top: 12px;
+    font-size: 14px;
+  }
+
+  // Override vms-table styles for view modal
+  ::ng-deep .view-section vms-table {
+    margin-top: 12px;
+    
+    table {
+      border-radius: 6px;
+      overflow: hidden;
+    }
+  }
+// Rules Section Styles
+.rules-section {
+  margin-top: 24px;
+  padding: 16px;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  background: #f9f9f9;
+  width: 100%;
+  box-sizing: border-box;
+  overflow-x: hidden;
+}
+
+.rules-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  gap: 10px;
+
+  h4 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    color: #2c3e50;
+  }
+}
+
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    ::ng-deep vms-select {
+      width: 120px !important;
+      
+      * {
+        max-width: 120px !important;
+      }
+
+      .vms-select,
+      .vms-select__wrapper,
+      .vms-select__control {
+        width: 120px !important;
+        max-width: 120px !important;
+      }
+    }
+  }
+.rules-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-x: hidden;
+}
+
+.rule-row {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: var(--surface-1);
+  border: 1px solid #e0e0e0;
+  border-radius: 4px;
+  box-sizing: border-box;
+  overflow-x: hidden;
+
+  .rule-field,
+  .rule-operator,
+  .rule-value {
+    flex: 0 0 auto;
+    width: 150px;
+    min-width: 150px;
+    max-width: 150px;
+    
+    ::ng-deep {
+      vms-select,
+      vms-input {
+        display: block;
+        width: 150px !important;
+        max-width: 150px !important;
+        
+        * {
+          max-width: 150px !important;
+          box-sizing: border-box;
+        }
+        
+        input,
+        .vms-input,
+        .vms-select,
+        .vms-select__wrapper,
+        .vms-select__control {
+          width: 150px !important;
+          max-width: 150px !important;
+          box-sizing: border-box;
+        }
+      }
+    }
+  }
+
+  // Special styling for between operator with two inline inputs
+  .rule-value-between {
+    width: 312px !important;
+    min-width: 312px !important;
+    max-width: 312px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    gap: 12px;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    
+    ::ng-deep {
+      vms-input.time-input-inline {
+        width: 150px !important;
+        max-width: 150px !important;
+        min-width: 150px !important;
+        flex: 0 0 150px !important;
+        display: inline-block !important;
+        
+        * {
+          max-width: 150px !important;
+          box-sizing: border-box;
+        }
+        
+        input,
+        .vms-input {
+          width: 150px !important;
+          max-width: 150px !important;
+          min-width: 150px !important;
+          box-sizing: border-box;
+        }
+      }
+    }
+  }
+
+  .rule-actions {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+  }
+
+  .delete-rule-btn {
+    background: transparent;
+    border: 1px solid #9a6418;
+    color: #9a6418;
+    font-size: 20px;
+    font-weight: bold;
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.2s;
+    padding: 0;
+    line-height: 1;
+
+    &:hover {
+      background: #9a6418;
+      color: white;
+    }
+  }
+}
+
+.no-rules {
+  text-align: center;
+  padding: 24px;
+  color: #6c757d;
+  font-style: italic;
+  background: var(--surface-1);
+  border: 2px dashed #dee2e6;
+  border-radius: 4px;
+}
+
+// Update modal content to prevent overflow
+.modal-content {
+  padding: 12px 16px 0 16px;
+  border: none;
+  overflow-x: hidden;
+  
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 16px;
+    overflow-x: hidden;
+  }
+}
+
+// Ensure modal body doesn't overflow
+::ng-deep vms-modal .vms-modal__body {
+  flex: 1;
+  padding: 24px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  background: var(--surface-2);
+}
+// View modal table styling - with horizontal scroll
+::ng-deep .view-content {
+  overflow-x: auto;
+  overflow-y: hidden;
+  width: 100%;
+  padding: 0;
+  
+  // Custom scrollbar for horizontal scroll
+  &::-webkit-scrollbar {
+    height: 8px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+    
+    &:hover {
+      background: #a1a1a1;
+    }
+  }
+  
+  vms-table {
+    width: max-content;
+    min-width: 100%;
+    
+    table {
+      width: max-content;
+      min-width: 100%;
+      table-layout: auto;
+      border-collapse: collapse;
+    }
+    
+    th, td {
+      white-space: nowrap;
+      overflow: visible;
+      text-overflow: clip;
+      padding: 12px 16px;
+      vertical-align: middle;
+      font-size: 13px;
+      border-right: 1px solid #e5e7eb;
+      
+      &:last-child {
+        border-right: none;
+      }
+    }
+    
+    th {
+      background-color: var(--surface-2);
+      font-weight: 600;
+      color: #374151;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.5px;
+    }
+    
+    td {
+      color: #1f2937;
+      background-color: var(--surface-1);
+    }
+    
+    // Status badge styling in view table
+    .badge,
+    [class*="badge-"] {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+  }
+}

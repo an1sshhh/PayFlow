@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<title>Redirecting to Airwallex</title>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+		<script src="<%= form_fields.sdkUrl %>"></script>
+	</head>
+	<body>
+		<!--
+			Config is carried on data-* attributes rather than interpolated into the
+			script body: EJS interpolation escapes for HTML, which would corrupt the
+			values inside a script block but is exactly right inside an attribute.
+		-->
+		<div
+			id="awx-config"
+			data-env="<%= form_fields.env %>"
+			data-intent-id="<%= form_fields.intent_id %>"
+			data-client-secret="<%= form_fields.client_secret %>"
+			data-currency="<%= form_fields.currency %>"
+			data-success-url="<%= form_fields.successUrl %>"
+			data-fail-url="<%= form_fields.failUrl %>"
+			data-cancel-url="<%= form_fields.cancelUrl %>"
+			data-color-brand="<%= form_fields.colorBrand %>"></div>
+
+		<p id="awx-message">Redirecting to the secure payment page&hellip;</p>
+
+		<script>
+			(function () {
+				var cfg = document.getElementById('awx-config').dataset;
+
+				function fail(message) {
+					var el = document.getElementById('awx-message');
+					el.textContent = 'Unable to load the payment page. ' + (message || '');
+					// Hand the customer back to our response handler so the order is
+					// settled as a failure instead of being left orphaned on this page.
+					window.setTimeout(function () {
+						window.location.replace(cfg.failUrl);
+					}, 3000);
+				}
+
+				async function startCheckout() {
+					try {
+						var sdk = await window.AirwallexComponentsSDK.init({
+							env: cfg.env,
+							enabledElements: ['payments'],
+						});
+						sdk.payments.redirectToCheckout({
+							env: cfg.env,
+							mode: 'payment',
+							intent_id: cfg.intentId,
+							client_secret: cfg.clientSecret,
+							currency: cfg.currency,
+							successUrl: cfg.successUrl,
+							failUrl: cfg.failUrl,
+							cancelUrl: cfg.cancelUrl,
+							appearance: {
+								mode: 'light',
+								variables: { colorBrand: cfg.colorBrand },
+							},
+						});
+					} catch (error) {
+						fail(error && error.message);
+					}
+				}
+
+				if (!window.AirwallexComponentsSDK) {
+					fail('Payment SDK could not be loaded.');
+				} else {
+					startCheckout();
+				}
+			})();
+		</script>
+	</body>
+</html>

@@ -1,0 +1,51 @@
+<div class="vms-input-container">
+  @if (label()) {
+    <label [ngClass]="getLabelClasses()" [ngStyle]="labelStyles()" [attr.for]="inputId">
+      {{label()}}
+      @if (required()) {
+        <span class="vms-required-star">*</span>
+      }
+    </label>
+  }
+  <div class="input-logo-wrapper">
+    <input type="text" [ngClass]="getInputClasses()" [id]="inputId" [value]="value" readonly
+      (click)="onFocus($event)" [placeholder]="placeholder()" />
+    <img src="assets/vms_images/calendaricon.svg" alt="Logo" class="input-logo" />
+    @if (dropdownVisible) {
+      <div class="calender-container dropdown-menu">
+        <ng-container>
+          <div class="outerCard">
+            <div class="topPanel">
+              <button class="prevYearButton" type="button" (click)="decrementYear()">
+                <i class="arrow left"></i>
+              </button>
+              <span class="yearLabel">{{ years[currentYearIndex] }}</span>
+              <button class="nextYearButton" type="button" (click)="incrementYear()">
+                <i class="arrow right"></i>
+              </button>
+            </div>
+            <div class="contentPanel">
+              @for (month of monthDataSlice; track month; let i = $index) {
+                @if (!(currentYearIndex===0? i > 11:(i < 6 || i > 17))) {
+                  <div (click)="onClick(i)"
+                    class="monthItem"
+                    [ngClass]="{ isEdge: rangeIndexes[0]===globalIndexOffset+i || rangeIndexes[1]===globalIndexOffset+i, notCurrentYear: currentYearIndex===0? i > 11:(i < 6 || i > 17)}" (keydown.enter)="onClick(i)" (keydown.space)="onClick(i)">
+                    <div class="monthItemHighlight"
+                      [ngClass]="{ inRange: month.isInRange, isLowerEdge: month.isLowerEdge, isUpperEdge: month.isUpperEdge }">
+                      {{ month.monthName.toUpperCase() }}
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        </ng-container>
+      </div>
+    }
+  </div>
+  <div class="vms-error-container">
+    @if (errorMessage()) {
+      <span class="vms-error-message">{{ errorMessage() }}</span>
+    }
+  </div>
+</div>

@@ -1,0 +1,192 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.stats-card {
+  background: var(--color_secondary);
+  border-radius: 12px;
+  border: 1px solid var(--card_border_color);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  transition: all 0.3s ease;
+  
+  &:hover {
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  }
+}
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px 16px 24px;
+  border-bottom: 1px solid var(--card_border_color);
+}
+
+.card-title {
+  font-family: var(--font_family);
+  font-size: var(--font_size_18);
+  font-weight: var(--font_weight_600);
+  color: var(--font_color_title);
+  margin: 0;
+}
+
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--font_color_secondary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  
+  &:hover {
+    background: var(--color_light_background);
+    color: var(--color_primary);
+  }
+}
+
+.card-content {
+  padding: 24px;
+}
+
+/* Chart Section */
+.chart-section {
+  margin-bottom: 24px;
+}
+
+.chart-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.donut-chart {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+.donut-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.chart-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.progress-chart {
+  text-align: center;
+  width: 100%;
+}
+
+.main-value {
+  font-size: 32px;
+  font-weight: var(--font_weight_600);
+  color: var(--font_color_title);
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.main-label {
+  font-size: var(--font_size_14);
+  color: var(--font_color_secondary);
+  font-weight: var(--font_weight_400);
+}
+
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--color_light_background);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 16px;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* Statistics List */
+.statistics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stat-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stat-indicator {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.stat-icon {
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.stat-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.stat-label {
+  font-family: var(--font_family);
+  font-size: var(--font_size_14);
+  color: var(--font_color_secondary);
+  font-weight: var(--font_weight_400);
+}
+
+.stat-value {
+  font-family: var(--font_family);
+  font-size: var(--font_size_16);
+  color: var(--font_color_title);
+  font-weight: var(--font_weight_600);
+  text-align: right;
+}
+
+/* Simple Value Display */
+.simple-value {
+  text-align: center;
+  padding: 20px 0;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .card-header {
+    padding: 16px 20px 12px 20px;
+  }
+  
+  .card-content {
+    padding: 20px;
+  }
+  
+  .main-value {
+    font-size: 28px;
+  }
+  
+  .donut-chart {
+    width: 100px;
+    height: 100px;
+  }
+}

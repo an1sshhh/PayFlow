@@ -1,0 +1,103 @@
+<div class="list-user-container merchant-ledger-container">
+  <div class="page-header">
+    <h1 class="page-title">Merchant Ledger</h1>
+  </div>
+  @if (merchant_balance && merchant_balance.length > 0) {
+    <div class="merchant-balance-cards">
+      <div class="cards-grid">
+        @for (merchant of merchant_balance; track merchant) {
+          <vms-card
+            [title]="merchant.name || 'Unknown Merchant'"
+            [subtitle]="'INR ' + formatBalance(merchant.balanceAmount)"
+            [clickable]="true"
+            [loading]="isLoading">
+          </vms-card>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+    <div class="header-actions">
+      <div class="search-bars-container">
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by transaction ID..."
+            [value]="filters.transaction_id"
+            (search)="onSearch($event)">
+          </vms-search-bar>
+        </div>
+      </div>
+      <div class="action-button-container">
+        @if (exportAccess) {
+          <vms-button
+            label="Export"
+            size="medium"
+            type="primary"
+            [disabled]="!isExport"
+            (onClick)="exportData()"
+            (keydown.enter)="exportData()"
+            icon="/assets/vms_images/filedownload.svg"
+            title="Export Payment Ledger Report">
+          </vms-button>
+        }
+        <vms-button size="medium" label="Reset" type="primary" (onClick)="onResetFilters()"
+        (keydown.enter)="onResetFilters()"></vms-button>
+      </div>
+    </div>
+
+    <!-- Table Section -->
+    <div class="table-section">
+      <div class="table-wrapper">
+        <!-- VMS Table Component -->
+        @if (!isLoading) {
+          <vms-table
+            [columns]="columns"
+            [data]="ledgerEntries"
+            [options]="tableOptions"
+            [loading]="isLoading"
+            emptyMessage="No ledger entries found"
+            [expandable]="false"
+            (actionClicked)="onTableAction($event)">
+          </vms-table>
+        }
+
+        <!-- Loading State -->
+        @if (isLoading) {
+          <div class="loading-state">
+            <vms-spinner></vms-spinner>
+            <p>Loading ledger entries...</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Results Info & Pagination -->
+    @if (!isLoading && ledgerEntries.length > 0) {
+      <div class="results-info">
+        <vms-pagination
+          [total_records]="totalRecords"
+          [pageSize]="filtermodel.pagesize"
+          [currentPage]="currentPage"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+
+    <!-- Modal -->
+    @if (isModalOpen && modalInitialized) {
+      <vms-modal
+        [isOpen]="isModalOpen"
+        (onClose)="closeModal()"
+        (onBackdropClick)="onModalBackdropClick()">
+        <app-view-merchant-ledger
+          [entryId]="selectedEntryId"
+          [selectedEntry]="selectedEntry"
+          [isEditMode]="isEditMode"
+          (onSave)="onEntrySave($event)"
+          (onCancel)="closeModal()">
+        </app-view-merchant-ledger>
+      </vms-modal>
+    }
+  </div>

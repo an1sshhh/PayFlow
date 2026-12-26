@@ -1,0 +1,93 @@
+<%- include('./components/error-header.ejs') %>
+
+<img style="width: 1px" src="/core/track/<%= order ? order._id : '' %>" />
+
+<%- include('./components/loader.ejs') %>
+
+<div class="checkout-modal">
+	<!-- Left Side: Merchant Info & Order Details -->
+	<%- include('./components/merchant-sidebar.ejs') %>
+
+	<!-- Right Side: Payment Methods -->
+	<div class="payment-section">
+		<%- include('./components/payment-tabs.ejs', {
+			merchant_service_object: merchant_service_object
+		}) %>
+
+		<!-- All Payment Forms -->
+		<%- include('./components/payment-options.ejs', {
+			merchant_service_object: merchant_service_object,
+			acquirer: acquirer,
+			order: order
+		}) %>
+
+		<!-- Hidden flags -->
+		<%- include('./components/hidden-flags.ejs') %>
+
+		<!-- Footer -->
+		<%- include('./components/footer.ejs') %>
+	</div>
+</div>
+<script src="/js/partial/tezpay.js"></script>
+<script>
+	// Initialize page functionality
+	window.onload = function () {
+		if (typeof selectOnclick === 'function') {
+			selectOnclick('en');
+		}
+
+		// Track page load event
+		if (typeof clickevent_call === 'function') {
+			const eventData = {
+				order_id: '<%= order ? (order.trans_id || order.merchant_order_token) : "" %>',
+				event: 'Page Load',
+				event_data: {},
+				event_req: {},
+				event_response: {},
+			};
+			clickevent_call(eventData);
+		}
+
+		// Set flags
+		if (document.getElementById('inhouse_flag')) {
+			document.getElementById('inhouse_flag').value = !!'<%= typeof inhouse_qr !== "undefined" ? inhouse_qr : "" %>';
+		}
+		if (document.getElementById('generate_qr_flag')) {
+			document.getElementById('generate_qr_flag').value =
+				!!'<%= typeof generate_qr !== "undefined" ? generate_qr : "" %>';
+		}
+		if (document.getElementById('bank_transfer_flag')) {
+			document.getElementById('bank_transfer_flag').value =
+				!!'<%= typeof bank_transfer_data !== "undefined" ? bank_transfer_data : "" %>';
+		}
+	};
+	if (window.tezpayCardForm && typeof window.tezpayCardForm.hide === 'function') {
+		window.tezpayCardForm.hide();
+	}
+	// Language switching
+	function setLanguage(lang) {
+		const langBtns = document.querySelectorAll('.lang-btn');
+		langBtns.forEach((btn) => btn.classList.remove('active'));
+		event.target.classList.add('active');
+
+		// Update all notice elements instead of just one
+		const noticeTexts = document.querySelectorAll('.notice-text, #notice-text');
+		const noticeContent =
+			lang === 'ru'
+				? "TezJet взимает точную сумму, указанную при оформлении заказа, без дополнительного обменного курса со стороны TezJet. Однако ваш банк может применить свои собственные комиссии. Нажимая 'Оплатить', вы подтверждаете, что понимаете это, и TezJet не несет ответственности за любые дополнительные расходы."
+				: "TezJet charges the exact amount shown at checkout, with no additional exchange rate applied by TezJet. However, your bank may apply its own fees. By clicking 'Pay', you confirm that you understand this, and TezJet is not responsible for any extra charges.";
+
+		noticeTexts.forEach((notice) => {
+			notice.textContent = noticeContent;
+		});
+	}
+
+	// Show/hide loader
+	function showLoader() {
+		document.getElementById('loaderview').style.display = 'block';
+	}
+
+	function hideLoader() {
+		document.getElementById('loaderview').style.display = 'none';
+	}
+</script>

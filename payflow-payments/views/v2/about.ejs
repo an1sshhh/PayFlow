@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%=site.desc%></title>
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <link rel="stylesheet" href="./style.css">
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css"> -->
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"> -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+
+    <header>
+        <div class="container flex-row space-between align-center">
+            <div class="leftside logo">
+                <img src="/assets/images/logo.png" alt="">
+            </div>
+            <div class="nav centerside">
+                <nav>
+                    <ul>
+                        <li><a href="/" class="menu_text">Home</a></li>
+                        <li><a href="/about" class="menu_text">About</a></li>
+                        <li><a href="/services" class="menu_text">Services</a></li>
+                        <li><a href="/features" class="menu_text">Features</a></li>
+                        <li><a href="/contact" class="menu_text">Contact</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <div class="right-side flex-row">
+                <div class="search-icon">
+                    <img src="" alt="">
+                </div>
+                <button class="btn btn-white"><a target="_blank" href="<%=config.login_page%>">Login</a></button>
+            </div>
+        </div>
+    </header>
+
+
+    <section class="hero-section">
+        <div class="web-background-overlay"></div>
+        <div class="container">
+            <div class="flex-row">
+                <div class="hero-leftContent">
+                    <h3 class="hero-title">
+                        About <%=site.name%>
+                    </h3>
+                </div>
+                
+
+            </div>
+        </div>
+    </section>
+
+    <section class="whatweOffer container">
+        <br>
+        <br>
+        <br>
+        <br>
+        <br>
+        <br>
+    </section>
+
+
+
+    <footer>
+        <div class="container">
+            <div class="footer-contactdetails flex-row space-between">
+                <div class="mobile-no flex-row">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M511.2 387l-23.25 100.8c-3.266 14.25-15.79 24.22-30.46 24.22C205.2 512 0 306.8 0 54.5c0-14.66 9.969-27.2 24.22-30.45l100.8-23.25C139.7-2.602 154.7 5.018 160.8 18.92l46.52 108.5c5.438 12.78 1.77 27.67-8.98 36.45L144.5 207.1c33.98 69.22 90.26 125.5 159.5 159.5l44.08-53.8c8.688-10.78 23.69-14.51 36.47-8.975l108.5 46.51C506.1 357.2 514.6 372.4 511.2 387z"/></svg>
+                    </div>
+                    <div class="text">
+                        <h5>Give Us A Call</h5>
+                        <p><%=config.contact%></p>
+                    </div>
+                </div>
+                <div class="email-id flex-row">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M464 64C490.5 64 512 85.49 512 112C512 127.1 504.9 141.3 492.8 150.4L275.2 313.6C263.8 322.1 248.2 322.1 236.8 313.6L19.2 150.4C7.113 141.3 0 127.1 0 112C0 85.49 21.49 64 48 64H464zM217.6 339.2C240.4 356.3 271.6 356.3 294.4 339.2L512 176V384C512 419.3 483.3 448 448 448H64C28.65 448 0 419.3 0 384V176L217.6 339.2z"/></svg>
+                    </div>
+                    <div class="text">
+                        <h5>Email Address</h5>
+                        <p><%=config.support_email%></p>
+                    </div>
+                </div>
+                <div class="address flex-row">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M168.3 499.2C116.1 435 0 279.4 0 192C0 85.96 85.96 0 192 0C298 0 384 85.96 384 192C384 279.4 267 435 215.7 499.2C203.4 514.5 180.6 514.5 168.3 499.2H168.3zM192 256C227.3 256 256 227.3 256 192C256 156.7 227.3 128 192 128C156.7 128 128 156.7 128 192C128 227.3 156.7 256 192 256z"/></svg>
+                    </div>
+                    <div class="text">
+                        <h5>Office Location</h5>
+                        <p><%=config.location%></p>
+                    </div>
+                </div>
+            </div>  
+            <div class="footer-links flex-row space-between">
+                <div class="footer-logo">
+                    <div class="footer-logo-new-design">
+                        <img class="et-ft-logo" src="/assets/images/logo.png"
+                            alt="">
+                    </div>
+                    <div class="comp-name-1">
+                        <span class="comp">Achieve higher acceptance rates, block fraud and deliver frictionless customer experiences with a strategic partner for enterprise businesses.</span>
+                    </div>
+                    <div class="social_media ft-social-media">
+            
+                        <span class="social_media-logo">
+                            <a href="" target="_blank">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"/></svg>
+                                </a>
+                                <a href="">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M400 32H48C21.5 32 0 53.5 0 80v352c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V80c0-26.5-21.5-48-48-48zm-48.9 158.8c.2 2.8.2 5.7.2 8.5 0 86.7-66 186.6-186.6 186.6-37.2 0-71.7-10.8-100.7-29.4 5.3.6 10.4.8 15.8.8 30.7 0 58.9-10.4 81.4-28-28.8-.6-53-19.5-61.3-45.5 10.1 1.5 19.2 1.5 29.6-1.2-30-6.1-52.5-32.5-52.5-64.4v-.8c8.7 4.9 18.9 7.9 29.6 8.3a65.447 65.447 0 0 1-29.2-54.6c0-12.2 3.2-23.4 8.9-33.1 32.3 39.8 80.8 65.8 135.2 68.6-9.3-44.5 24-80.6 64-80.6 18.9 0 35.9 7.9 47.9 20.7 14.8-2.8 29-8.3 41.6-15.8-4.9 15.2-15.2 28-28.8 36.1 13.2-1.4 26-5.1 37.8-10.2-8.9 13.1-20.1 24.7-32.9 34z"/></svg>
+                                </a>
+                            <a href="" target="_blank">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M186.8 202.1l95.2 54.1-95.2 54.1V202.1zM448 80v352c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V80c0-26.5 21.5-48 48-48h352c26.5 0 48 21.5 48 48zm-42 176.3s0-59.6-7.6-88.2c-4.2-15.8-16.5-28.2-32.2-32.4C337.9 128 224 128 224 128s-113.9 0-142.2 7.7c-15.7 4.2-28 16.6-32.2 32.4-7.6 28.5-7.6 88.2-7.6 88.2s0 59.6 7.6 88.2c4.2 15.8 16.5 27.7 32.2 31.9C110.1 384 224 384 224 384s113.9 0 142.2-7.7c15.7-4.2 28-16.1 32.2-31.9 7.6-28.5 7.6-88.1 7.6-88.1z"/></svg>
+                            </a>
+
+                        </span>
+                    </div>
+            
+                </div>
+                <div class="footer-info footer-2" id="footerSection2">
+                    <div class="footer-headingtxt">Quick Links</div>
+                    <ul class="footer-ul">
+                        <li><a target="_blank" href="/about_us">About Us</a></li>
+                        <li><a target="_blank" href="/about_us">Services</a></li>
+                    </ul>
+                </div>
+            
+                <div class="footer-info footer-2" id="footerSection2">
+                    <div class="footer-headingtxt">Useful Links</div>
+                    <ul class="footer-ul"> 
+                        <li><a target="_blank" href="/Privacy_policy">Privacy Policy</a></li>
+                        <li><a target="_blank" href="/Privacy_policy">Terms & Conditions</a></li>
+                    </ul>
+                </div>
+                <div class="footer-info footer-3 elevate-footer-contact" id="footerSection3">
+                    <div class="signup-newletter">
+                        <div class="signup-newletter-main">
+                            <div class="footer-headingtxt">Modern money movement and the global network that makes it possible.</div>
+            
+                            <p>We empower modern money movement through a global network of regulatory licenses and partners, compliance services and world-class APIs designed to make the complexities of global commerce invisible.</p>
+            
+                            <div class="signup-newletter-search">
+                                <div class="search-container">
+                                    <form action="">
+                                        <input type="text" placeholder="Email address" name="search" class="footer-search"
+                                            autocomplete="off">
+                                        <button type="submit" class="btn btn-blue">Subscribe</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            
+            
+            
+            
+            
+            
+                </div>
+            </div>
+            <div class="company-name-mobile">
+                    <div class="comp-name-1">
+        
+                        <span class="comp"><%=config.copy_rights%></span>
+        
+                    </div>
+                </div>
+           
+        </div>
+    </footer>
+
+
+
+
+</body>
+
+</html>

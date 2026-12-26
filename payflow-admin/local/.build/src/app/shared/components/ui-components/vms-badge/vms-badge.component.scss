@@ -1,0 +1,177 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS BADGE COMPONENT STYLES
+   ============================================= */
+
+.vms-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font_family);
+  font-weight: var(--font_weight_500);
+  border-radius: 12px;
+  white-space: nowrap;
+  vertical-align: middle;
+  line-height: 1;
+  
+  &__text {
+    display: block;
+  }
+  
+  // Sizes
+  &--small {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 6px;
+    font-size: 10px;
+    
+    &.vms-badge--dot {
+      width: 8px;
+      height: 8px;
+      min-width: 8px;
+      padding: 0;
+    }
+  }
+  
+  &--medium {
+    min-width: 20px;
+    height: 20px;
+    padding: 0 8px;
+    font-size: 12px;
+    
+    &.vms-badge--dot {
+      width: 10px;
+      height: 10px;
+      min-width: 10px;
+      padding: 0;
+    }
+  }
+  
+  &--large {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 10px;
+    font-size: 14px;
+    
+    &.vms-badge--dot {
+      width: 12px;
+      height: 12px;
+      min-width: 12px;
+      padding: 0;
+    }
+  }
+  
+  // Color variants - Filled
+  &--primary.vms-badge--filled {
+    background-color: var(--color_primary);
+    color: white;
+  }
+  
+  &--secondary.vms-badge--filled {
+    background-color: #6b7280;
+    color: white;
+  }
+  
+  &--success.vms-badge--filled {
+    background-color: #3CB371;
+    color: white;
+  }
+  
+  &--warning.vms-badge--filled {
+    background-color: #f59e0b;
+    color: white;
+  }
+  
+  &--danger.vms-badge--filled {
+    background-color: #9a6418;
+    color: white;
+  }
+  
+  &--info.vms-badge--filled {
+    background-color: var(--color_primary);
+    color: white;
+  }
+  
+  // Color variants - Outlined
+  &--primary.vms-badge--outlined {
+    background-color: var(--color_light_background);
+    color: var(--color_primary);
+    border: 1px solid var(--color_primary);
+  }
+  
+  &--secondary.vms-badge--outlined {
+    background-color: var(--surface-2);
+    color: #6b7280;
+    border: 1px solid #6b7280;
+  }
+  
+  &--success.vms-badge--outlined {
+    background-color: #ecfdf5;
+    color: #3CB371;
+    border: 1px solid #3CB371;
+  }
+  
+  &--warning.vms-badge--outlined {
+    background-color: #fffbeb;
+    color: #d97706;
+    border: 1px solid #f59e0b;
+  }
+  
+  &--danger.vms-badge--outlined {
+    background-color: #fcf4e3;
+    color: #9a6418;
+    border: 1px solid #9a6418;
+  }
+  
+  &--info.vms-badge--outlined {
+    background-color: #eff6ff;
+    color: var(--color_primary_dark);
+    border: 1px solid #1A5FBE;
+  }
+  
+  // Positions
+  &--top-right {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+  }
+  
+  &--top-left {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+  }
+  
+  &--bottom-right {
+    position: absolute;
+    bottom: -8px;
+    right: -8px;
+  }
+  
+  &--bottom-left {
+    position: absolute;
+    bottom: -8px;
+    left: -8px;
+  }
+  
+  // Pulse animation
+  &--pulse {
+    animation: pulse 2s infinite;
+  }
+}
+
+@keyframes pulse {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}

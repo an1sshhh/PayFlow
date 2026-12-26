@@ -1,84 +1,56 @@
-import { Component, computed, input, output } from '@angular/core';
-import { ReactiveFormsModule } from '@angular/forms';
+import { CommonModule } from '@angular/common';
+import { Component, Input, OnInit } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
 
-import {
-  PfButtonComponent,
-  PfEmptyStateComponent,
-  PfFieldGroupComponent,
-  PfInputComponent,
-  PfNotificationBannerComponent,
-  PfSpinnerComponent,
-} from '../../../shared/components';
-import { PaymentMethod } from '../../../shared/models';
-import {
-  ACQUIRER_METHOD_CODE_MESSAGE,
-  AcquirerMethodGroup,
-  AcquirerProfileForm,
-  NO_BRACES_MESSAGE,
-} from '../edit-acquirer/acquirer-profile-form';
-
-interface MopRow {
-  id: string;
-  /** "Name (Wallet)", "Name (Bank) - inactive". */
-  label: string;
-  group: AcquirerMethodGroup;
-}
-
-/**
- * "MOP Settings" tab: the acquirer's own mode-of-payment code and description of every
- * wallet and bank, for the Wallets and Net Banking services selected in Basic Information.
- * A blank code means the PayFlow master code is sent to the acquirer.
- */
 @Component({
   selector: 'app-mop-settings',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    PfButtonComponent,
-    PfEmptyStateComponent,
-    PfFieldGroupComponent,
-    PfInputComponent,
-    PfNotificationBannerComponent,
-    PfSpinnerComponent,
-  ],
+  imports: [CommonModule, FormsModule, VmsInputComponent],
   templateUrl: './mop-settings.component.html',
-  styleUrls: ['./mop-settings.component.scss'],
+  styleUrl: './mop-settings.component.scss'
 })
-export class MopSettingsComponent {
-  readonly profile = input.required<AcquirerProfileForm>();
-  readonly selectedServices = input<readonly PaymentMethod[]>([]);
-  readonly loading = input<boolean>(false);
-  /** Load error of the services, shown with a Retry. */
-  readonly error = input<string | null>(null);
+export class MopSettingsComponent implements OnInit {
+  // TODO: Skipped for migration because:
+  //  Your application code writes to the input. This prevents migration.
+  @Input() customer: any;
 
-  readonly retry = output<void>();
+  ngOnInit() {
+    // Initialize mopcode and mopdesc for wallets
+    if (this.customer?.services?.wallets?.methods) {
+      Object.keys(this.customer.services.wallets.methods).forEach(key => {
+        const method = this.customer.services.wallets.methods[key];
+        if (method.mopcode === undefined || method.mopcode === null) {  //NOSONAR
+          method.mopcode = '';
+        }
+        if (method.mopdesc === undefined || method.mopdesc === null) {  //NOSONAR
+          method.mopdesc = '';
+        }
+      });
+    }
+    // Initialize mopcode and mopdesc for banks
+    if (this.customer?.services?.banks?.methods) {
+      Object.keys(this.customer.services.banks.methods).forEach(key => {
+        const method = this.customer.services.banks.methods[key];
+        if (method.mopcode === undefined || method.mopcode === null) { //NOSONAR
+          method.mopcode = '';
+        }
+        if (method.mopdesc === undefined || method.mopdesc === null) { //NOSONAR
+          method.mopdesc = '';
+        }
+      });
+    }
+  }
 
-  protected readonly codeMessage = ACQUIRER_METHOD_CODE_MESSAGE;
-  protected readonly noBracesMessage = NO_BRACES_MESSAGE;
-
-  protected readonly wallets = computed(() => this.selectedServices().includes('wallet'));
-  protected readonly banks = computed(() => this.selectedServices().includes('netbanking'));
-
-  /** Wallets first, then banks, as the reference lists them. */
-  protected readonly rows = computed<MopRow[]>(() => {
-    // Read once loading is over (the template shows a spinner until then): the method arrays
-    // are replaced while `loading` is true, and the tab is re-created on every visit.
-    this.loading();
-    const profile = this.profile();
-    const row = (group: AcquirerMethodGroup, service: string, prefix: string): MopRow => ({
-      id: `${prefix}-${group.controls.key.value}`,
-      label:
-        `${group.controls.name.value} (${service})` +
-        (group.controls.active.value ? '' : ' - inactive'),
-      group,
-    });
-    return [
-      ...(this.wallets()
-        ? profile.controls.wallets.controls.map((group) => row(group, 'Wallet', 'wallet'))
-        : []),
-      ...(this.banks()
-        ? profile.controls.banks.controls.map((group) => row(group, 'Bank', 'bank'))
-        : []),
-    ];
-  });
+  getMethod(obj: any, key: any) {
+    if (!obj) return { mopcode: '', mopdesc: '', status: true, pay_type: '' };
+    if (!obj[key as string]) {
+      obj[key as string] = {
+        mopcode: '',
+        mopdesc: '',
+        status: true,
+        pay_type: '',
+      };
+    }
+    return obj[key as string] || { mopcode: '', mopdesc: '', status: true, pay_type: '' };
+  }
 }

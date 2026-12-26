@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OTP</title>
+  <link rel="stylesheet" href="/css/style1.css" type="text/css">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="/css/mystyle.css" type="text/css">
+  <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+  <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+  <script src="/js/tab.js" type="text/javascript"></script>
+  <script src="/js/jquery.mask.min.js"></script>
+  <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+  <script src="https://unpkg.com/imask"></script>
+  <script src="/js/jquery.mask.min.js"></script>
+</head>
+
+<body>
+  <html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Autofocus Field</title>
+    <link rel="stylesheet" type="text/css" href="otp.css">
+  </head>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      background: #98b2ed;
+      /* fallback for old browsers */
+      background: -webkit-linear-gradient(to right,
+          #434343,
+          #98b2ed);
+      /* Chrome 10-25, Safari 5.1-6 */
+      background: linear-gradient(to right,
+          #434343,
+          #98b2ed);
+      /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+    }
+
+    .container {
+      display: flex;
+      flex-flow: column;
+      height: 100%;
+      align-items: space-around;
+      justify-content: center;
+    }
+
+    .userInput {
+      display: flex;
+      justify-content: center;
+    }
+
+    input {
+      margin: 10px;
+      height: 35px;
+      width: 65px;
+      border: none;
+      border-radius: 5px;
+      text-align: center;
+      font-family: arimo;
+      font-size: 1.2rem;
+      background: #eef2f3;
+    }
+
+    h1 {
+      text-align: center;
+      font-family: arimo;
+      color: honeydew;
+    }
+
+    button {
+      width: 150px;
+      height: 40px;
+      margin: 25px auto 0px auto;
+      font-family: arimo;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 5px;
+      letter-spacing: 2px;
+      cursor: pointer;
+      background: #616161;
+      /* fallback for old browsers */
+      background: -webkit-linear-gradient(to right,
+          #9bc5c3,
+          #616161);
+      /* Chrome 10-25, Safari 5.1-6 */
+      background: linear-gradient(to right,
+          #9bc5c3,
+          #616161);
+      /* W3C, IE 10+/ Edge, Firefox 16+, Chrome 26+, Opera 12+, Safari 7+ */
+    }
+  </style>
+
+  <body>
+    <div class="container">
+      <div id="loaderview" class="loaderview">
+        <img src="/img/proceed.gif">
+      </div>
+      <h1>ENTER OTP</h1>
+      <div class="userInput">
+        <input type="text" id='ist' maxlength="1" onkeyup="clickEvent(this,'sec')">
+        <input type="text" id="sec" maxlength="1" onkeyup="clickEvent(this,'third')">
+        <input type="text" id="third" maxlength="1" onkeyup="clickEvent(this,'fourth')">
+        <input type="text" id="fourth" maxlength="1" onkeyup="clickEvent(this,'fifth')">
+        <input type="text" id="fifth" maxlength="1" onkeyup="clickEvent(this,'sixth')">
+        <input type="text" id="sixth" maxlength="1">
+
+      </div>
+      <span class="errorview" id="error_view"></span>
+      <button  onclick="proceedToPayment('<%=order._id%>','POINTS')">CONFIRM</button>
+      
+    </div>
+  </body>
+
+  </html>
+  <script type="text/javascript">
+    function clickEvent(first, last) {
+      if (first.value.length) {
+        document.getElementById(last).focus();
+      }
+    }
+  </script>
+</body>
+
+</html>

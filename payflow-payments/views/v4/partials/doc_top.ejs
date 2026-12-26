@@ -1,0 +1,59 @@
+<%#
+	Shared docs layout (top half). Every page in views/v4 renders:
+		include('partials/doc_top', { title, summary })
+		...<section id="..."><h2>...</h2>...</section> blocks...
+		include('partials/doc_bottom')
+	`site`, `nav` and `currentPath` come from the controller (renderDoc).
+%>
+<%
+	var flatNav = [];
+	var currentGroup = '';
+	(nav || []).forEach(function (g) {
+		g.items.forEach(function (item) {
+			flatNav.push(item);
+			if (item.href === currentPath) currentGroup = g.group;
+		});
+	});
+%>
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title><%= title %> · <%= site.name %> Docs</title>
+		<link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png" />
+		<link rel="stylesheet" href="/v4/docs.css" />
+	</head>
+	<body>
+		<header class="docs-header">
+			<button type="button" class="btn nav-toggle" aria-label="Toggle navigation" aria-expanded="false">Menu</button>
+			<a class="docs-brand" href="/docs">
+				<img src="/assets/images/logo.png" alt="" />
+				<span><%= site.name %></span>
+				<span class="docs-brand__tag">Docs</span>
+			</a>
+			<span class="docs-header__spacer"></span>
+			<% if (typeof docsUser !== 'undefined' && docsUser) { %><span class="docs-user"><%= docsUser.email %></span><% } %>
+			<form method="post" action="/docs/logout">
+				<button type="submit" class="btn">Sign out</button>
+			</form>
+		</header>
+		<div class="docs-layout">
+			<nav class="docs-sidebar" aria-label="Documentation">
+				<% (nav || []).forEach(function (g) { %>
+				<div class="docs-sidebar__group">
+					<p class="docs-sidebar__title"><%= g.group %></p>
+					<ul>
+						<% g.items.forEach(function (item) { %>
+						<li><a href="<%= item.href %>" class="<%= item.href === currentPath ? 'is-active' : '' %>"><%= item.label %></a></li>
+						<% }) %>
+					</ul>
+				</div>
+				<% }) %>
+			</nav>
+			<main class="docs-main">
+				<article class="docs-content">
+					<% if (currentGroup) { %><p class="docs-eyebrow"><%= currentGroup %></p><% } %>
+					<h1><%= title %></h1>
+					<% if (typeof summary !== 'undefined' && summary) { %><p class="docs-lead"><%= summary %></p><% } %>

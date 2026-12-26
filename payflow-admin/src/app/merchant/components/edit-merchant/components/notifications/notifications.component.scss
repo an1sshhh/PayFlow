@@ -1,0 +1,337 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+
+/* ── Inputs sizing ───────────────────────────────────────────────────────── */
+.notifications-container {
+  padding: 16px 24px;
+
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-field-group-container {
+    .vms-input {
+      height: 40px !important;
+      font-size: var(--fs-13) !important;
+    }
+  }
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  padding: 48px 0;
+}
+
+/* ── Master toggle ───────────────────────────────────────────────────────── */
+.master-toggle {
+  padding: 8px 0 28px;
+}
+
+/* ── Section block ───────────────────────────────────────────────────────── */
+.settings-block {
+  margin-bottom: 36px;
+  padding-bottom: 28px;
+  border-bottom: 1px solid var(--card_border_color, #eef0f2);
+
+  &:last-child {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+  }
+}
+
+.block-title {
+  font-size: var(--fs-16, 16px);
+  font-weight: 700;
+  color: var(--color_primary);
+  margin: 0 0 20px;
+}
+
+.block-desc {
+  font-size: var(--fs-13, 13px);
+  color: var(--font_color_secondary);
+  margin: -12px 0 20px;
+}
+
+/* ── Add/Edit recipient row ──────────────────────────────────────────────── */
+.recipient-add-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.email-field {
+  flex: 1 1 260px;
+  min-width: 0;
+
+  ::ng-deep .vms-field-group-container {
+    margin-bottom: 0;
+    width: 100% !important;
+  }
+}
+
+.status-field {
+  flex: 0 0 280px;
+  width: 280px;
+
+  ::ng-deep .vms-field-group-container {
+    margin-bottom: 0;
+    width: 100% !important;
+  }
+
+  ::ng-deep .vms-select-container {
+    width: 100%;
+  }
+
+  ::ng-deep .vms-select-input {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    box-shadow: none;
+  }
+
+  ::ng-deep .vms-select-error-message {
+    display: none;
+  }
+}
+
+.action-buttons {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: 0 0 auto;
+}
+
+.add-recipient-btn {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 20px;
+  border: none;
+  border-radius: var(--radius-8, 8px);
+  background: var(--color_primary);
+  color: #fff;
+  font-size: var(--fs-13, 13px);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s, opacity 0.15s;
+
+  i {
+    font-size: 12px;
+    line-height: 1;
+    position: relative;
+    top: 0.5px;
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--color_primary_dark, #14488f);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.save-btn {
+    background: #16a34a;
+
+    &:hover:not(:disabled) {
+      background: #15803d;
+    }
+  }
+
+  &.cancel-btn {
+    background: #6b7280;
+
+    &:hover:not(:disabled) {
+      background: #4b5563;
+    }
+  }
+}
+
+/* ── Recipients table ────────────────────────────────────────────────────── */
+$recipients-cols: minmax(220px, 2fr) minmax(180px, 2fr) 120px;
+$eod-cols: minmax(220px, 3fr) 120px;
+
+.recipients-table {
+  width: 100%;
+  border: 1px solid var(--card_border_color, #e5e7eb);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.recipients-table__head {
+  display: grid;
+  grid-template-columns: $recipients-cols;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px;
+  background: var(--grey-1-color, #f9fafb);
+  border-bottom: 1px solid var(--card_border_color, #e5e7eb);
+
+  span {
+    font-size: var(--fs-13, 13px);
+    font-weight: 700;
+    color: var(--color_primary);
+  }
+
+  .col-action {
+    text-align: center;
+  }
+
+  &--eod {
+    grid-template-columns: $eod-cols;
+  }
+}
+
+.recipients-table__body {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.recipients-table__row {
+  display: grid;
+  grid-template-columns: $recipients-cols;
+  gap: 16px;
+  align-items: center;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--card_border_color, #eef0f2);
+  transition: background 0.12s;
+
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--grey-1-color, #f9fafb);
+  }
+
+  &--eod {
+    grid-template-columns: $eod-cols;
+  }
+}
+
+.col-email {
+  font-size: var(--fs-14, 14px);
+  color: var(--font_color_tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.col-status {
+  font-size: var(--fs-14, 14px);
+  color: var(--font_color_secondary);
+  overflow-wrap: anywhere;
+}
+
+.col-action {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.edit-recipient-btn,
+.remove-recipient-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--font_color_secondary);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+  }
+}
+
+.edit-recipient-btn {
+  &:hover:not(:disabled) {
+    background: #dbeafe;
+    color: var(--color_primary_dark);
+  }
+}
+
+.remove-recipient-btn {
+  &:hover:not(:disabled) {
+    background: #fee2e2;
+    color: #E22727;
+  }
+}
+
+.empty-emails-hint {
+  font-size: var(--fs-13, 13px);
+  color: var(--font_color_secondary);
+  margin: 16px 0 0;
+  padding: 12px 16px;
+}
+
+/* ── Retry configuration grid ────────────────────────────────────────────── */
+.retry-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 32px;
+  max-width: 640px;
+
+  ::ng-deep .vms-field-group-container {
+    margin-bottom: 0;
+    width: 100% !important;
+  }
+}
+
+/* ── Responsive ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .recipient-add-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .status-field {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .action-buttons {
+    width: 100%;
+
+    .add-recipient-btn {
+      flex: 1;
+    }
+  }
+
+  .retry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .recipients-table__head {
+    display: none;
+  }
+
+  .recipients-table__row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    position: relative;
+    padding: 12px 16px;
+  }
+
+  .col-action {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+}

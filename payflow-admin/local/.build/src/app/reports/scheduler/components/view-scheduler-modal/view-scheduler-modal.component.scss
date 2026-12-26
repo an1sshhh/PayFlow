@@ -1,0 +1,709 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+// View Scheduler Modal Styles with VMS Design System
+::ng-deep .vms-modal__body {
+  padding: 10px !important;
+  font-size: var(--fs-14) !important;
+
+  .vms-checkbox-container{
+    margin-bottom: 0px !important;
+    .checkbox-medium .checkbox-custom{
+      height: 20px !important;
+      width: 20px !important;
+    }
+  }
+}
+::ng-deep .vms-modal__header {
+  margin-bottom: 0px !important;
+}
+::ng-deep .vms-field-group-wrapper {
+  min-height: 36px !important;
+  .vms-select-input {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 5px !important;
+  }
+  .vms-input {
+    height: 36px !important;
+  }
+}
+.select-multi-merchant {
+  ::ng-deep .vms-field-group-container {
+    .vms-field-group-wrapper {
+      border: none !important;
+    }
+    .vms-field-group-content > *:first-child::after {
+      display: none !important;
+    }
+  }
+}
+.modal-body {
+  padding: 0;
+  max-height: calc(80vh - 80px);
+  overflow-y: auto;
+  overflow-x: visible; // Allow horizontal overflow for dropdowns
+  position: relative;
+}
+
+// Loading Container
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+
+  .spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 2px solid var(--vms-border-color, #e5e7eb);
+    border-top: 2px solid var(--color_primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 1rem;
+  }
+
+  p {
+    color: var(--vms-text-secondary, #6b7280);
+    margin: 0;
+  }
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+// Form Layout
+.scheduler-form {
+  .form-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    flex-direction: row;
+    position: relative; // For dropdown positioning
+    overflow: visible; // Allow dropdowns to overflow
+    ::ng-deep .vms-input-container,
+    ::ng-deep .vms-select-container,
+    ::ng-deep .vms-field-group-container {
+      width: 250px !important;
+    }
+    @media (max-width: 768px) {
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .col-lg-4 {
+      flex: 1;
+      min-width: 0;
+      position: relative; // For dropdown positioning
+      overflow: visible; // Allow dropdowns to overflow
+    }
+  }
+}
+
+// Required Field Indicator
+.required {
+  color: var(--vms-error-color, #9a6418);
+  margin-left: 0.25rem;
+}
+
+// Multi-Merchant Container
+.multi-merchant-container {
+  position: relative;
+  z-index: 10;
+
+  .multi-merchant-dropdown {
+    position: relative;
+
+    .selected-merchants {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem;
+      border: 1px solid var(--vms-border-color, #e5e7eb);
+      border-radius: 0.375rem;
+      background: var(--vms-background-primary, #ffffff);
+      cursor: pointer;
+      transition: all 0.2s;
+      min-height: 44px;
+
+      &:hover {
+        border-color: var(--color_primary);
+      }
+
+      &:focus {
+        outline: 2px solid var(--color_primary);
+        outline-offset: 2px;
+      }
+
+      .merchant-count {
+        color: var(--vms-text-primary, #1f2937);
+        font-size: 0.875rem;
+      }
+
+      .dropdown-arrow {
+        color: var(--vms-text-secondary, #6b7280);
+        transition: transform 0.2s;
+        font-size: 1rem;
+
+        &.rotated {
+          transform: rotate(180deg);
+        }
+      }
+    }
+
+    .merchant-dropdown-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      z-index: 999999 !important;
+      background: var(--vms-background-primary, #ffffff) !important;
+      border: 1px solid var(--vms-border-color, #e5e7eb);
+      border-top: none;
+      border-radius: 0 0 0.375rem 0.375rem;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+        0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+      max-height: 300px;
+      overflow: hidden;
+      margin-top: 0;
+      width: 100%;
+
+      // Force visibility and positioning
+      visibility: visible !important;
+      opacity: 1 !important;
+      display: block !important;
+      transform: translateY(0) !important;
+
+      .dropdown-header {
+        padding: 0.75rem;
+        border-bottom: 1px solid var(--vms-border-color, #e5e7eb);
+
+        .merchant-search {
+          width: 100%;
+          padding: 0.5rem;
+          border: 1px solid var(--vms-border-color, #e5e7eb);
+          border-radius: 0.25rem;
+          font-size: 0.875rem;
+
+          &:focus {
+            outline: none;
+            border-color: var(--color_primary);
+            box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.1);
+          }
+        }
+      }
+
+      .merchant-options {
+        max-height: 200px;
+        overflow-y: auto;
+
+        .merchant-option {
+          padding: 0.5rem 0.75rem;
+          border-bottom: 1px solid var(--vms-border-light, #f3f4f6);
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          &:hover {
+            background: var(--vms-background-hover, #f9fafb);
+          }
+
+          .checkbox-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+
+            .checkbox-input {
+              width: 1rem;
+              height: 1rem;
+              accent-color: var(--color_primary);
+              cursor: pointer;
+            }
+
+            .checkbox-label {
+              font-size: 0.875rem;
+              color: var(--vms-text-primary, #1f2937);
+              cursor: pointer;
+              margin: 0;
+              user-select: none;
+              flex: 1;
+            }
+          }
+
+          :host ::ng-deep vms-checkbox {
+            margin-bottom: 0;
+
+            .checkbox-container {
+              align-items: center;
+
+              .checkbox-label {
+                font-size: 0.875rem;
+                color: var(--vms-text-primary, #1f2937);
+                cursor: pointer;
+              }
+            }
+          }
+        }
+
+        .no-merchants {
+          padding: 1rem;
+          text-align: center;
+          color: var(--vms-text-secondary, #6b7280);
+          font-size: 0.875rem;
+          font-style: italic;
+        }
+      }
+    }
+  }
+}
+
+// Email Input Container
+.email-input-container {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+
+  vms-input {
+    flex: 1;
+  }
+
+  .email-list-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.75rem;
+    margin-left: 0.5rem;
+    border: 1px solid var(--vms-border-color, #e5e7eb);
+    border-radius: 0.375rem;
+    background: var(--vms-background-secondary, #f9fafb);
+    color: var(--color_primary);
+    cursor: pointer;
+    transition: all 0.2s;
+
+    &:hover {
+      background: var(--color_primary);
+      color: white;
+      transform: translateY(-1px);
+    }
+
+    i {
+      font-size: 0.875rem;
+    }
+  }
+}
+
+.error-message {
+  color: var(--vms-error-color, #9a6418);
+  font-size: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+// Email Popup
+.email-popup-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+}
+
+.email-popup {
+  background: var(--surface-1);
+  border-radius: 0.5rem;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  max-width: 400px;
+  width: 90%;
+  max-height: 400px;
+  overflow: hidden;
+
+  .popup-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem;
+    border-bottom: 1px solid var(--vms-border-color, #e5e7eb);
+
+    h5 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--vms-text-primary, #1f2937);
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      color: var(--vms-text-secondary, #6b7280);
+      cursor: pointer;
+      padding: 0.25rem;
+      border-radius: 0.25rem;
+
+      &:hover {
+        background: var(--vms-background-hover, #f3f4f6);
+        color: var(--vms-text-primary, #1f2937);
+      }
+    }
+  }
+
+  .email-tags {
+    padding: 1rem;
+    max-height: 300px;
+    overflow-y: auto;
+
+    .email-tag {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0.75rem;
+      margin-bottom: 0.5rem;
+      background: var(--vms-background-secondary, #f9fafb);
+      border: 1px solid var(--vms-border-color, #e5e7eb);
+      border-radius: 0.375rem;
+      font-size: 0.875rem;
+
+      .remove-btn {
+        background: none;
+        border: none;
+        color: var(--vms-error-color, #9a6418);
+        cursor: pointer;
+        font-size: 0.75rem;
+        padding: 0.25rem;
+        border-radius: 0.25rem;
+
+        &:hover {
+          background: var(--vms-error-bg, #fcf4e3);
+        }
+      }
+    }
+  }
+}
+
+// Section Titles
+.section-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--vms-text-primary, #1f2937);
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--vms-border-color, #e5e7eb);
+}
+
+// Frequency Section
+.frequency-section {
+  margin-bottom: 2rem;
+
+  .frequency-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 1.5rem;
+    align-items: start;
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .frequency-group {
+    border: 1px solid var(--vms-border-color, #e5e7eb);
+    border-radius: 0.5rem;
+    padding: 10px;
+    background: var(--vms-background-primary, #ffffff);
+
+    .frequency-config {
+      margin-top: 5px;
+      padding-top: 10px;
+      padding-bottom: 20px;
+      border-top: 1px solid var(--vms-border-color, #e5e7eb);
+      display: flex;
+      flex-direction: column;
+      ::ng-deep .vms-field-group-wrapper .vms-field-group-content .day-selection{
+        padding: 5px !important;
+      }
+      vms-field-group {
+        margin-bottom: 1rem;
+
+        &:last-child {
+          margin-bottom: 0;
+        }
+      }
+    }
+  }
+}
+
+// Day Selection
+.day-selection {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem;
+  align-items: center;
+  
+
+  .day-option {
+    display: flex;
+    align-items: center;
+
+    input[type="radio"] {
+      margin-right: 0.5rem;
+      accent-color: var(--color_primary);
+    }
+
+    label {
+      font-size: 0.875rem;
+      color: var(--vms-text-primary, #1f2937);
+      cursor: pointer;
+      user-select: none;
+    }
+  }
+}
+
+// Document Format Section
+.document-format-section {
+  .format-options {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+
+    @media (max-width: 640px) {
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+  }
+}
+
+// Modal Footer
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1rem;
+  padding: 10px;
+  border-top: 1px solid var(--vms-border-color, #e5e7eb);
+  background: var(--vms-background-secondary, #f9fafb);
+
+  @media (max-width: 640px) {
+    flex-direction: column-reverse;
+    gap: 0.75rem;
+
+    vms-button {
+      width: 100%;
+    }
+  }
+}
+
+// VMS Component Overrides
+:host ::ng-deep {
+  // Field Group spacing
+  vms-field-group {
+    margin-bottom: 1rem;
+    position: relative; // For dropdown positioning
+    overflow: visible !important; // Allow dropdowns to overflow
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // Input focus states
+  vms-input input:focus,
+  vms-select .select-container:focus-within {
+    border-color: var(--color_primary);
+    box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.1);
+  }
+
+  // Checkbox and Switch spacing
+  vms-checkbox,
+  vms-switch {
+    margin-bottom: 0.75rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  // Modal content padding adjustments
+  .vms-modal-content {
+    overflow: visible !important; // Allow modal content to overflow for dropdowns
+
+    .vms-modal-header {
+      padding: 1.5rem 1.5rem 1rem;
+    }
+
+    .vms-modal-body {
+      padding: 0;
+      overflow: visible !important; // Allow modal body to overflow for dropdowns
+    }
+  }
+
+  // Ensure VMS modal doesn't clip dropdowns
+  .vms-modal {
+    overflow: visible !important;
+  }
+
+  .vms-modal-backdrop {
+    overflow: visible !important;
+  }
+}
+
+// Dark Mode Support
+@media (prefers-color-scheme: dark) {
+  .email-popup {
+    background: var(--vms-dark-background, #1f2937);
+
+    .popup-header {
+      border-color: var(--vms-dark-border, #374151);
+
+      h5 {
+        color: var(--vms-dark-text-primary, #f9fafb);
+      }
+    }
+
+    .email-tags .email-tag {
+      background: var(--vms-dark-background-secondary, #374151);
+      border-color: var(--vms-dark-border, #4b5563);
+      color: var(--vms-dark-text-primary, #f9fafb);
+    }
+  }
+
+  .frequency-group {
+    background: var(--vms-dark-background, #1f2937);
+    border-color: var(--vms-dark-border, #374151);
+  }
+
+  .modal-footer {
+  }
+
+  .multi-merchant-container {
+    .multi-merchant-dropdown {
+      .selected-merchants {
+        height: 36px;
+        min-height: 36px;
+        &:hover {
+          border-color: var(--color_primary);
+        }
+
+        .merchant-count {
+          color: var(--grey-4-color);
+        }
+      }
+
+      .merchant-dropdown-list {
+        background: var(--vms-dark-background, #1f2937);
+        border-color: var(--vms-dark-border, #374151);
+
+        .dropdown-header {
+          border-color: var(--vms-dark-border, #374151);
+
+          .merchant-search {
+            background: var(--vms-dark-background-secondary, #374151);
+            border-color: var(--vms-dark-border, #4b5563);
+
+            &::placeholder {
+              color: var(--vms-dark-text-secondary, #9ca3af);
+            }
+          }
+        }
+
+        .merchant-options {
+          .merchant-option {
+            &:hover {
+              background: var(--vms-dark-background-secondary, #374151);
+            }
+
+            .checkbox-wrapper {
+              .checkbox-label {
+                color: var(--vms-dark-text-primary, #f9fafb);
+              }
+            }
+          }
+
+          .no-merchants {
+            color: var(--vms-dark-text-secondary, #9ca3af);
+          }
+        }
+      }
+    }
+  }
+}
+
+// Responsive Design
+@media (max-width: 1024px) {
+  .frequency-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-body {
+    padding: 1rem;
+  }
+
+  .scheduler-form .form-row {
+    gap: 1rem;
+  }
+
+  .email-popup {
+    width: 95%;
+    margin: 1rem;
+  }
+
+  .day-selection {
+    justify-content: center;
+  }
+}
+
+// Animation for smooth interactions
+.frequency-config,
+.email-popup {
+  animation: fadeIn 0.2s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Global override to ensure dropdown visibility
+.multi-merchant-container .merchant-dropdown-list {
+  position: absolute !important;
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 999999 !important;
+  background: var(--surface-1) !important;
+  border: 1px solid #e5e7eb !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+  max-height: 300px !important;
+  overflow-y: auto !important;
+  width: 100% !important;
+  top: 100% !important;
+  left: 0 !important;
+  right: 0 !important;
+}
+
+// Force show dropdown when needed
+:host {
+  .multi-merchant-container[data-show-dropdown="true"] .merchant-dropdown-list {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}

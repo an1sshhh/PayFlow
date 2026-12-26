@@ -1,0 +1,57 @@
+<div class="sort-by-container">
+  <button class="sort-by-button" (click)="toggleDropdown()" [class.active]="isDropdownOpen">
+    Sort By
+    <img src="/assets/vms_images/sort.svg" alt="">
+  </button>
+
+  @if (isDropdownOpen) {
+    <div class="dropdown-overlay" (click)="closeDropdown()" (keydown.enter)="closeDropdown()"></div>
+  }
+
+  @if (isDropdownOpen) {
+    <div class="dropdown-content">
+      <div class="sort-forms-container" cdkDropList (cdkDropListDropped)="drop($event)">
+        @for (sortItem of sortItems; track trackBySortItem(i, sortItem); let i = $index) {
+          <div class="sort-form-item"
+            cdkDrag [cdkDragData]="sortItem">
+            <div class="drag-handle" cdkDragHandle>
+              <img src="/assets/vms_images/drag.svg" alt="">
+            </div>
+            <div class="sort-form">
+              <div class="lms_flex_row">
+                <div class="lms_flex_row_50percent">
+                  <vms-select [label]="'Sort by'" [options]="getAvailableColumns(i)"
+                    [selected]="sortItem.column" [placeholder]="'Select Column'" [required]="true"
+                    (selectionChange)="onColumnChange(i, $event)" [width]="'auto'">
+                  </vms-select>
+                </div>
+                <div class="lms_flex_row_50percent">
+                  <vms-select [label]="'Order'" [options]="getSortOptions(sortItem.column)" [required]="true"
+                    [selected]="sortItem.order" (selectionChange)="onOrderChange(i, $event)" [placeholder]="'Select Order'" [width]="'auto'">
+                  </vms-select>
+                </div>
+              </div>
+            </div>
+            @if (sortItems.length > 1) {
+              <div class="remove_btn_container_outer"   >
+                <button class="remove_btn_container" (click)="removeSortItem(i)"title="Remove Sort">
+                  <img src="assets/vms_images/trash.svg" class="remove_sort_item" alt="trash_img" />
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+      <vms-button [label]="'+ Add Sort'" [type]="'flat'" [size]="'medium'" (onClick)="addSortItem()"
+        (keydown.enter)="addSortItem()"
+      [disabled]="sortItems.length >= maxSortItems"></vms-button>
+      <div class="dropdown-actions">
+        <vms-button [label]="'Cancel'" [type]="'secondary'" [size]="'large'" (onClick)="cancel()"
+        (keydown.enter)="cancel()"></vms-button>
+        <vms-button [label]="'Sort'" [type]="'primary'" [size]="'large'" (onClick)="applySorting()"
+          (keydown.enter)="applySorting()"
+        [disabled]="!isValidSort()"></vms-button>
+      </div>
+    </div>
+  }
+</div>

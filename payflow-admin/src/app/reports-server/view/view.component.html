@@ -1,0 +1,198 @@
+<div class="view-container">
+  <!-- Universal Filter Card -->
+  <div class="filters-card">
+    <div class="filters-header">
+      <h3 class="filters-title">
+        <i class="fas fa-filter"></i>
+        Report Filters
+      </h3>
+    </div>
+
+    <div class="filters-body">
+      <!-- Row 1: Report Type, From Date, To Date -->
+      <div class="filters-row" [class.single-col]="selectedReportType.id === 'summary' || isSelfContainedReport">
+        <div class="filter-group">
+          <label class="filter-label">Select Report Type</label>
+          <vms-select
+            [options]="reportTypes"
+            [ngModel]="selectedReportType"
+            (ngModelChange)="onReportTypeChange($event)"
+            placeholder="Select a report"
+            [showSearch]="true"
+            width="100%">
+          </vms-select>
+        </div>
+
+        @if (selectedReportType.id !== 'summary' && !isSelfContainedReport) {
+          <div class="filter-group">
+            <vms-date-picker
+              #fromDatePicker
+              label="From Date"
+              [(ngModel)]="fromDate"
+              (ngModelChange)="onFromDateChange($event)"
+              [maxDate]="maxDate"
+              format="DD/MM/YYYY"
+              placeholder="Select Start Date">
+            </vms-date-picker>
+          </div>
+        }
+
+        @if (selectedReportType.id !== 'summary' && !isSelfContainedReport) {
+          <div class="filter-group">
+            <vms-date-picker
+              #toDatePicker
+              label="To Date"
+              [(ngModel)]="toDate"
+              (ngModelChange)="onToDateChange($event)"
+              [maxDate]="maxDate"
+              format="DD/MM/YYYY"
+              placeholder="Select End Date">
+            </vms-date-picker>
+          </div>
+        }
+      </div>
+
+      <!-- SFTP Scheduler Logs filters (job name text + status dropdown) -->
+      @if (showSftpFilters) {
+        <div class="filters-row">
+          <div class="filter-group">
+            <label class="filter-label">Search by name</label>
+            <vms-input
+              [value]="sftpJobName"
+              (valueChange)="sftpJobName = $event.toString()"
+              placeholder="Search by job name...">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Select status</label>
+            <vms-select
+              [options]="[{id:'',itemName:'All'},{id:'pending',itemName:'Pending'},{id:'in_progress',itemName:'In Progress'},{id:'completed',itemName:'Completed'},{id:'failed',itemName:'Failed'}]"
+              [ngModel]="{id: sftpStatus, itemName: sftpStatus || 'All'}"
+              (ngModelChange)="sftpStatus = $any($event)?.id || ''"
+              placeholder="Select status"
+              width="100%">
+            </vms-select>
+          </div>
+        </div>
+      }
+
+      <!-- Recon-specific inputs (only shown for recon report types) -->
+      @if (showReconFilters) {
+        <div class="filters-row">
+          <div class="filter-group">
+            <label class="filter-label">Transaction ID</label>
+            <vms-input
+              [value]="reconTransactionId"
+              (valueChange)="reconTransactionId = $event.toString()"
+              placeholder="Transaction ID">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">MID</label>
+            <vms-input
+              [value]="reconMid"
+              (valueChange)="reconMid = $event.toString()"
+              placeholder="Merchant ID (MID)">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Terminal ID</label>
+            <vms-input
+              [value]="reconTerminalId"
+              (valueChange)="reconTerminalId = $event.toString()"
+              placeholder="Terminal ID">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Merchant Token</label>
+            <vms-input
+              [value]="reconMerchantToken"
+              (valueChange)="reconMerchantToken = $event.toString()"
+              placeholder="Merchant Token">
+            </vms-input>
+          </div>
+        </div>
+      }
+
+      <!-- Generic filters (currency, merchant, acquirer, status) — hidden for recon reports -->
+      @if (!hideGenericFilters && !isSelfContainedReport) {
+        <div class="filters-row">
+          <div class="filter-group">
+            <label class="filter-label">Currency</label>
+            <vms-select
+              [options]="currencyOptions"
+              [ngModel]="selectedCurrency"
+              (ngModelChange)="onCurrencyChange($event)"
+              placeholder="All Currencies"
+              width="100%">
+            </vms-select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Merchant</label>
+            <vms-select
+              [options]="merchantOptions"
+              [ngModel]="selectedMerchant"
+              (ngModelChange)="onMerchantChange($event)"
+              placeholder="All Merchants"
+              [showSearch]="true"
+              width="100%">
+            </vms-select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Acquirer</label>
+            <vms-select
+              [options]="acquirerOptions"
+              [ngModel]="selectedAcquirer"
+              (ngModelChange)="onAcquirerChange($event)"
+              placeholder="All Acquirers"
+              [showSearch]="true"
+              width="100%">
+            </vms-select>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Status</label>
+            <vms-select
+              [options]="statusOptions"
+              [ngModel]="selectedStatus"
+              (ngModelChange)="onStatusChange($event)"
+              placeholder="All Status"
+              width="100%">
+            </vms-select>
+          </div>
+        </div>
+      }
+
+      <!-- Actions Row (self-contained reports have their own Search/Reset/Export) -->
+      @if (!isSelfContainedReport) {
+      <div class="filter-actions">
+        <button class="btn-fetch" [class.btn-generate]="isAsyncReport" (click)="onPrimaryAction()" [disabled]="isLoading">
+          <i class="fas fa-search"></i>
+          {{ primaryBtnLabel }}
+        </button>
+        <!-- Download CSV button — shown only for search-table reports (recon etc.) -->
+        @if (isSearchReport || isCompareReport) {
+          <button class="btn-download-csv" (click)="downloadSearchCSV()">
+            <i class="fas fa-download"></i>
+            Download CSV
+          </button>
+        }
+        @if (isCompareReport) {
+          <button class="btn-download-csv" (click)="downloadSearchPDF()">
+            <i class="fas fa-file-pdf"></i>
+            Download PDF
+          </button>
+        }
+        <button class="btn-reset" (click)="resetFilters()" [disabled]="isLoading">
+          <i class="fas fa-undo"></i>
+          Reset
+        </button>
+      </div>
+      }
+    </div>
+    </div>
+
+    <!-- Report Content (routed) -->
+    <div class="report-content">
+      <router-outlet></router-outlet>
+    </div>
+  </div>

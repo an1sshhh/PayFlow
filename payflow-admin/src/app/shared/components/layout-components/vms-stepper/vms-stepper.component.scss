@@ -1,0 +1,470 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* ===========================================================================
+   VMS STEPPER COMPONENT STYLES
+   
+   Multi-step process indicators with navigation and progress tracking.
+   Supports horizontal and vertical layouts with customizable step states.
+   
+   Components:
+   - .vms-stepper: Main stepper container
+   - .stepper-step: Individual step item
+   - .step-indicator: Visual step marker
+   - .step-content: Step label and description
+   - .step-connector: Line connecting steps
+   
+   States: pending, active, completed, error, disabled
+   =========================================================================== */
+
+/* Base Stepper Component */
+.vms-stepper {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  font-family: var(--font_family);
+  
+  &.vertical {
+    flex-direction: column;
+  }
+  
+  &.horizontal {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+
+/* Individual Step */
+.stepper-step {
+  display: flex;
+  align-items: center;
+  position: relative;
+  flex: 1;
+  
+  &:last-child {
+    flex: none;
+    
+    .step-connector {
+      display: none;
+    }
+  }
+  
+  .vms-stepper.vertical & {
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    
+    &:not(:last-child) {
+      margin-bottom: 2rem;
+    }
+  }
+}
+
+/* Step Indicator */
+.step-indicator {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 0.875rem;
+  z-index: 2;
+  position: relative;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+  
+  /* Default/Pending State */
+  background: var(--surface-1);
+  border: 2px solid #d1d5db;
+  color: #6b7280;
+  
+  .vms-stepper.vertical & {
+    margin-bottom: 0.5rem;
+  }
+}
+
+/* Step Content */
+.step-content {
+  margin-left: 1rem;
+  flex: 1;
+  
+  .vms-stepper.vertical & {
+    margin-left: 0;
+    margin-top: 0.5rem;
+  }
+  
+  .vms-stepper.horizontal & {
+    margin-right: 1rem;
+  }
+}
+
+.step-title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  margin: 0 0 0.25rem 0;
+  line-height: 1.4;
+}
+
+.step-description {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0;
+  line-height: 1.4;
+}
+
+/* Step Connector */
+.step-connector {
+  flex: 1;
+  height: 2px;
+  background: #e5e7eb;
+  margin: 0 1rem;
+  position: relative;
+  transition: background-color 0.2s ease;
+  
+  .vms-stepper.vertical & {
+    width: 2px;
+    height: 2rem;
+    margin: 0;
+    position: absolute;
+    left: 19px;
+    top: 40px;
+    z-index: 1;
+  }
+}
+
+/* Step States */
+
+/* Active Step */
+.stepper-step.active {
+  .step-indicator {
+    background: var(--color_primary);
+    border-color: var(--color_primary);
+    color: white;
+    box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.1);
+  }
+  
+  .step-title {
+    color: var(--color_primary);
+    font-weight: 700;
+  }
+  
+  .step-description {
+    color: #4b5563;
+  }
+}
+
+/* Completed Step */
+.stepper-step.completed {
+  .step-indicator {
+    background: var(--color_success);
+    border-color: var(--color_success);
+    color: white;
+    
+    &::before {
+      content: '✓';
+      font-size: 1rem;
+      font-weight: bold;
+    }
+  }
+  
+  .step-title {
+    color: var(--color_success);
+  }
+  
+  .step-connector {
+    background: var(--color_success);
+  }
+  
+  & + .stepper-step .step-connector {
+    background: var(--color_success);
+  }
+}
+
+/* Error Step */
+.stepper-step.error {
+  .step-indicator {
+    background: var(--color_danger);
+    border-color: var(--color_danger);
+    color: white;
+    
+    &::before {
+      content: '!';
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+  }
+  
+  .step-title {
+    color: var(--color_danger);
+  }
+}
+
+/* Disabled Step */
+.stepper-step.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  
+  .step-indicator {
+    background: var(--surface-2);
+    border-color: #e5e7eb;
+    color: #9ca3af;
+  }
+  
+  .step-title,
+  .step-description {
+    color: #9ca3af;
+  }
+}
+
+/* Clickable Steps */
+.stepper-step.clickable {
+  cursor: pointer;
+  
+  &:hover:not(.disabled) {
+    .step-indicator {
+      transform: scale(1.05);
+    }
+    
+    .step-title {
+      color: var(--color_primary);
+    }
+  }
+  
+  &:active:not(.disabled) {
+    .step-indicator {
+      transform: scale(0.95);
+    }
+  }
+}
+
+/* Stepper Sizes */
+.vms-stepper.size-small {
+  .step-indicator {
+    width: 32px;
+    height: 32px;
+    font-size: 0.75rem;
+  }
+  
+  .step-title {
+    font-size: 0.75rem;
+  }
+  
+  .step-description {
+    font-size: 0.6875rem;
+  }
+  
+  .step-connector {
+    height: 1px;
+    
+    &.vertical {
+      width: 1px;
+      left: 15px;
+      height: 1.5rem;
+    }
+  }
+}
+
+.vms-stepper.size-large {
+  .step-indicator {
+    width: 48px;
+    height: 48px;
+    font-size: 1rem;
+  }
+  
+  .step-title {
+    font-size: 1rem;
+  }
+  
+  .step-description {
+    font-size: 0.875rem;
+  }
+  
+  .step-connector {
+    height: 3px;
+    
+    &.vertical {
+      width: 3px;
+      left: 22px;
+      height: 2.5rem;
+    }
+  }
+}
+
+/* Stepper Variants */
+.vms-stepper.variant-minimal {
+  .step-indicator {
+    border: none;
+    background: #e5e7eb;
+    color: #6b7280;
+  }
+  
+  .stepper-step.active .step-indicator {
+    background: var(--color_primary);
+    color: white;
+  }
+  
+  .stepper-step.completed .step-indicator {
+    background: var(--color_success);
+    color: white;
+  }
+}
+
+.vms-stepper.variant-dots {
+  .step-indicator {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #d1d5db;
+    border: none;
+    font-size: 0;
+  }
+  
+  .stepper-step.active .step-indicator {
+    background: var(--color_primary);
+    transform: scale(1.5);
+  }
+  
+  .stepper-step.completed .step-indicator {
+    background: var(--color_success);
+  }
+}
+
+/* Progress Bar Variant */
+.vms-stepper.variant-progress {
+  position: relative;
+  background: #e5e7eb;
+  height: 4px;
+  border-radius: 2px;
+  
+  .stepper-progress {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    background: var(--color_primary);
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+  
+  .stepper-step {
+    position: absolute;
+    top: -18px;
+    transform: translateX(-50%);
+    
+    .step-indicator {
+      width: 8px;
+      height: 8px;
+      background: var(--surface-1);
+      border: 2px solid #d1d5db;
+      font-size: 0;
+    }
+    
+    &.active .step-indicator,
+    &.completed .step-indicator {
+      border-color: var(--color_primary);
+      background: var(--color_primary);
+    }
+  }
+}
+
+/* Step Number Display */
+.stepper-step .step-indicator.show-number::before {
+  content: attr(data-step);
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.stepper-step.completed .step-indicator.show-number::before {
+  content: '✓';
+}
+
+.stepper-step.error .step-indicator.show-number::before {
+  content: '!';
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .vms-stepper.horizontal {
+    flex-direction: column;
+    align-items: flex-start;
+    
+    .stepper-step {
+      width: 100%;
+      margin-bottom: 1.5rem;
+      
+      &:last-child {
+        margin-bottom: 0;
+      }
+    }
+    
+    .step-content {
+      margin-left: 0;
+      margin-top: 0.5rem;
+    }
+    
+    .step-connector {
+      width: 2px;
+      height: 1.5rem;
+      margin: 0;
+      position: absolute;
+      left: 19px;
+      top: 40px;
+    }
+  }
+}
+
+/* Animation for Step Transitions */
+@keyframes stepAppear {
+  from {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.stepper-step.animate-in {
+  animation: stepAppear 0.3s ease-out;
+}
+
+/* Accessibility Enhancements */
+.stepper-step[aria-current="step"] .step-indicator {
+  box-shadow: 0 0 0 4px rgba(102, 126, 234, 0.2);
+}
+
+.stepper-step:focus-within .step-indicator {
+  outline: 2px solid var(--color_primary);
+  outline-offset: 2px;
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .step-indicator {
+    border-width: 3px;
+  }
+  
+  .stepper-step.active .step-indicator {
+    box-shadow: 0 0 0 6px rgba(102, 126, 234, 0.2);
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .step-indicator,
+  .step-connector,
+  .stepper-progress {
+    transition: none;
+  }
+  
+  .stepper-step.animate-in {
+    animation: none;
+  }
+  
+  .stepper-step.clickable:hover .step-indicator {
+    transform: none;
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch"
+      ],
+      "env": {},
+      "disabled": false,
+      "autoApprove": []
+    },
+    "atlassian": {
+      "url": "https://mcp.atlassian.com/v1/mcp/authv2",
+      "autoApprove": [
+        "addCommentToJiraIssue",
+        "getJiraIssue",
+        "getAccessibleAtlassianResources"
+      ]
+    }
+  }
+}

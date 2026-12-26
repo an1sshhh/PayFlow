@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<%
+	const safeOrder = typeof order !== 'undefined' ? order : {};
+	const safeMerchant = typeof merchant !== 'undefined' ? merchant : {};
+	const safeAcquirer = typeof acquirer !== 'undefined' ? acquirer : {};
+	const exchangeDetails = safeOrder.additional_info?.exchange_details || {};
+
+	// ── Page language ────────────────────────────────────────────────────
+	// additional_info.exchange_details.page_language:
+	//   "ar-JO" → Arabic + RTL
+	//   "en-JO" → English
+	// Anything else (missing, "ar", "en", other locales) → English (default).
+	// arabbank-checkout.js reads the result back from <html lang>.
+	const lang = String(exchangeDetails.page_language || '').trim().toLowerCase() === 'ar-jo' ? 'ar' : 'en';
+	const dir = lang === 'ar' ? 'rtl' : 'ltr';
+
+	// Every user-visible string on the page. Keys must exist in both
+	// languages; JS-side strings (errors, pay button) live in
+	// arabbank-checkout.js → I18N.
+	const STRINGS = {
+		en: {
+			docTitle: 'Secure Checkout',
+			back: 'Back',
+			payment: 'Payment',
+			timerTitle: 'Payment session expires in',
+			timerHelper: 'Complete payment before the timer ends.',
+			transactionId: 'Transaction ID:',
+			totalPayable: 'Total payable',
+			amountYoullPay: 'Amount you’ll pay',
+			fxNoteBefore: 'Payment will be processed in',
+			fxNoteAfter: '. Your bank may apply its own exchange rate and foreign currency charges.',
+			payByCard: 'Pay by card',
+			cardSecure: 'Your card details are encrypted and never stored.',
+			cardNumber: 'Card number',
+			expiryDate: 'Expiry date',
+			expiryMonth: 'Expiry month',
+			expiryYear: 'Expiry year',
+			cvv: 'CVV',
+			cardholderName: 'Cardholder name',
+			cardholderPlaceholder: 'As shown on the card',
+			address: 'Address',
+			addressPlaceholder: 'Enter address',
+			city: 'City',
+			state: 'State',
+			zip: 'Zip code',
+			pay: 'Pay',
+			orContinueWith: 'Or continue with',
+			samsungPayTitle: 'Pay with Samsung Pay',
+			pciAlt: 'PCI DSS Compliant',
+			acceptedCards: 'Accepted cards: Visa, Mastercard, American Express',
+			poweredBy: 'Powered by',
+			cancelTitle: 'Cancel payment?',
+			cancelDesc: 'Are you sure you want to cancel? Your payment will not be processed.',
+			cancelNo: 'No, continue',
+			cancelYes: 'Yes, cancel',
+		},
+		ar: {
+			docTitle: 'الدفع الآمن',
+			back: 'رجوع',
+			payment: 'الدفع',
+			timerTitle: 'تنتهي جلسة الدفع خلال',
+			timerHelper: 'أكمل الدفع قبل انتهاء الوقت.',
+			transactionId: 'رقم المعاملة:',
+			totalPayable: 'المبلغ الإجمالي المستحق',
+			amountYoullPay: 'المبلغ الذي ستدفعه',
+			fxNoteBefore: 'ستتم معالجة الدفعة بعملة',
+			fxNoteAfter: '. قد يطبّق البنك الذي تتعامل معه سعر الصرف الخاص به ورسوم العملات الأجنبية.',
+			payByCard: 'الدفع بالبطاقة',
+			cardSecure: 'بيانات بطاقتك مشفّرة ولا يتم تخزينها أبدًا.',
+			cardNumber: 'رقم البطاقة',
+			expiryDate: 'تاريخ الانتهاء',
+			expiryMonth: 'شهر الانتهاء',
+			expiryYear: 'سنة الانتهاء',
+			cvv: 'رمز CVV',
+			cardholderName: 'اسم حامل البطاقة',
+			cardholderPlaceholder: 'كما هو مكتوب على البطاقة',
+			address: 'العنوان',
+			addressPlaceholder: 'أدخل العنوان',
+			city: 'المدينة',
+			state: 'المنطقة',
+			zip: 'الرمز البريدي',
+			pay: 'ادفع',
+			orContinueWith: 'أو تابع باستخدام',
+			samsungPayTitle: 'الدفع عبر Samsung Pay',
+			pciAlt: 'متوافق مع معيار PCI DSS',
+			acceptedCards: 'البطاقات المقبولة: Visa وMastercard وAmerican Express',
+			poweredBy: 'مدعوم من',
+			cancelTitle: 'إلغاء الدفع؟',
+			cancelDesc: 'هل أنت متأكد من رغبتك في الإلغاء؟ لن تتم معالجة الدفعة.',
+			cancelNo: 'لا، متابعة',
+			cancelYes: 'نعم، إلغاء',
+		},
+	};
+	const s = STRINGS[lang];
+
+	const showSamsungPay = safeAcquirer.showSamsungPay === 'true';
+
+	const currCode = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+	const amountNumber = Number(safeOrder.amount) || 0;
+
+	// Formats an amount the way the Arab Bank design shows it: "JOD 614.00",
+	// "$360.40". Up to 3 fraction digits so 3-decimal currencies (JOD, KWD,
+	// BHD, OMR) never get rounded on display. Latin digits in both languages.
+	// Must stay in sync with formatMoney() in public/js/arabbank-checkout.js.
+	const formatMoney = (amount, code) => {
+		try {
+			return new Intl.NumberFormat('en-US', {
+				style: 'currency', currency: code, minimumFractionDigits: 2, maximumFractionDigits: 3,
+			}).format(amount);
+		} catch {
+			return `${code} ${amount.toFixed(2)}`;
+		}
+	};
+	// AED has no distinct Intl symbol, so the Dirham glyph (.aed) is
+	// rendered in front of the bare number instead.
+	const plainAmount = amountNumber.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+	const displayAmount = formatMoney(amountNumber, currCode);
+	const transactionId = safeOrder.trans_id || safeOrder.merchant_order_token || safeOrder._id || 'N/A';
+	// Currency named in "Payment will be processed in …" — read straight from
+	// the order's curr_code (falls back to the page currency if it's missing).
+	const processingCurrCode = String(safeOrder.curr_code || currCode).trim().toUpperCase();
+
+	// "Total payable" in JOD — merchant-supplied display text from
+	// additional_info.exchange_details.display_string, shown as-is after
+	// "JOD" (HTML-escaped, capped at 40 chars). Display only: never used in
+	// any calculation or sent with the payment. Block is hidden when absent.
+	const jodDisplayString = String(exchangeDetails.display_string ?? '').trim().slice(0, 40);
+
+	// Session timeout: acquirer credential session_timeout (minutes); 0/missing → 5 minutes.
+	// Initial text only — arabbank-checkout.js runs the countdown with the same rule.
+	const sessionMinutes = Number(safeAcquirer.credential?.session_timeout);
+	const sessionSeconds = Number.isFinite(sessionMinutes) && sessionMinutes > 0 ? Math.floor(sessionMinutes * 60) : 300;
+	const initialTimer = `${String(Math.floor(sessionSeconds / 60)).padStart(2, '0')}:${String(sessionSeconds % 60).padStart(2, '0')}`;
+
+	const isVacMode = safeOrder.additional_info?.card_token?.flag === true && !!safeOrder.vac_card_details?.card_number;
+	const prefillFName = isVacMode ? (safeOrder.additional_info.card_token.card_fname || '').trim() : '';
+	const prefillLName = isVacMode ? (safeOrder.additional_info.card_token.card_lname || '').trim() : '';
+	const prefillName = [prefillFName, prefillLName].filter(Boolean).join(' ');
+
+	const sensitiveKeys = [
+		'HYPERPAY_ACCESS_TOKEN', 'apiKey', 'api_key', 'access_token',
+		'SAMSUNG_PAY_SERVICE_KEY', 'SECRET', 'secret_key', 'private_key',
+	];
+	const publicAcquirer = Object.fromEntries(
+		Object.entries(safeAcquirer).filter(([k]) => !sensitiveKeys.includes(k))
+	);
+%>
+<html lang="<%= lang %>" dir="<%= dir %>" id="hp-html">
+
+<head>
+	<meta charset="UTF-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+	<title><%= s.docTitle %></title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&display=swap" rel="stylesheet" />
+	<% if (lang === 'ar') { %>
+		<!-- Arabic glyphs (Inter has none); only loaded for Arabic pages -->
+		<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500&display=swap" rel="stylesheet" />
+	<% } %>
+	<!-- credit-card.css must load BEFORE arabbank-checkout.css: it has an
+	     unscoped `body { overflow: hidden; ... }` rule meant for its own
+	     standalone loader page. If loaded last (equal specificity), it
+	     silently wins the cascade and disables page scrolling / breaks
+	     loader centering on this checkout page. -->
+	<link rel="stylesheet" href="/css/loaders/credit-card.css" />
+	<link rel="stylesheet" href="/css/arabbank-checkout.css" />
+	<script src="/js/loaders/credit-card.js"></script>
+</head>
+
+<body>
+
+	<!-- ── Loader (JS expects id="hp-loader") ──────────────────── -->
+	<div class="hp-loader-overlay ab-loader-overlay" id="hp-loader">
+		<%- include('./credit-card/loader'); %>
+	</div>
+
+	<!-- .ab-viewport only lays out the page: on desktop (≥ 621px) it centres
+	     .ab-shell as a nexus-style card; on mobile it is a plain block.
+	     #hp-checkout-container is dimmed / made inert by showLoader() while a
+	     payment is processing — it wraps the top bar too so Back is disabled. -->
+	<div class="ab-viewport">
+	<div class="ab-shell" id="hp-checkout-container">
+
+	<!-- ── Top bar — Figma: "Top bar · Payment" (4484:6311). The design's
+	       42px phone status bar is device chrome and is intentionally omitted. -->
+	<header class="ab-topbar">
+		<div class="ab-topbar__inner">
+			<button type="button" class="ab-topbar__back" id="hp-back-btn" aria-label="<%= s.back %>">
+				<img src="/images/arabbank/arrow-left.svg" alt="" width="24" height="24" />
+			</button>
+			<h1 class="ab-topbar__title"><%= s.payment %></h1>
+		</div>
+	</header>
+
+	<!-- ════════════════════════════════════════════════════════════
+	     MAIN CHECKOUT — Figma: Arab Bank Marketplace › Payment content
+	     Numbers, amounts and IDs are wrapped in <bdi dir="ltr"> so they keep
+	     their left-to-right order inside Arabic (RTL) text.
+	     ════════════════════════════════════════════════════════════ -->
+	<main class="ab-page">
+
+		<!-- ── Session timer (JS expects id="session-timer", id="timer-display";
+		       toggles .warning / .danger on #session-timer) ────────── -->
+		<section class="ab-card ab-timer" id="session-timer">
+			<img src="/images/arabbank/timer.svg" alt="" width="22" height="22" class="ab-timer__icon" />
+			<div class="ab-timer__copy">
+				<p class="ab-text-title"><%= s.timerTitle %></p>
+				<p class="ab-text-caption"><%= s.timerHelper %></p>
+			</div>
+			<div class="ab-timer__pill" role="timer" aria-live="off">
+				<bdi dir="ltr" id="timer-display"><%= initialTimer %></bdi>
+			</div>
+		</section>
+
+		<!-- ── Total payable ───────────────────────────────────── -->
+		<section class="ab-card ab-total">
+			<p class="ab-text-caption"><%= s.transactionId %> <bdi dir="ltr"><%= transactionId %></bdi></p>
+			<div class="ab-total__groups">
+				<% if (jodDisplayString) { %>
+					<div class="ab-total__amount">
+						<p class="ab-text-title"><%= s.totalPayable %></p>
+						<p class="ab-total__value"><bdi dir="ltr">JOD <%= jodDisplayString %></bdi></p>
+					</div>
+				<% } %>
+				<!-- Amount actually charged — the order amount in the order currency.
+				     Must match the pay button label. -->
+				<div class="ab-total__charge">
+					<div class="ab-total__amount">
+						<p class="ab-text-title"><%= s.amountYoullPay %></p>
+						<p class="ab-total__value">
+							<bdi dir="ltr"><% if (currCode === 'AED') { %><span class="aed"></span><%= plainAmount %><% } else { %><%= displayAmount %><% } %></bdi>
+						</p>
+					</div>
+					<p class="ab-text-caption"><%= s.fxNoteBefore %> <bdi dir="ltr"><%= processingCurrCode %></bdi><%= s.fxNoteAfter %></p>
+				</div>
+			</div>
+		</section>
+
+		<!-- ════════════════════════════════════════════════════════
+		     CARD FORM
+		     JS expects: .hp-screen, id="hp-card-form",
+		     id="hp-card-number-wrapper", id="hp-card-number",
+		     id="hp-card-brand-img", id="hp-card-brand-slot",
+		     id="hp-card-expiry-month", id="hp-card-expiry-year",
+		     id="hp-card-expiry" (hidden), id="hp-cvv-box", id="hp-card-cvv",
+		     id="hp-card-holder" (hidden + prefilled in VAC mode),
+		     id="hp-pay-btn", id="hp-pay-btn-text", id="hp-pay-btn-label",
+		     id="hp-pay-btn-spinner", id="hp-bin-status",
+		     id="hp-card-number-error", id="hp-card-expiry-month-error",
+		     id="hp-card-expiry-year-error", id="hp-card-cvv-error",
+		     id="hp-card-holder-error"; class .hp-field-error
+		     ════════════════════════════════════════════════════════ -->
+		<section class="hp-screen ab-screen active" id="screen-card">
+			<div class="ab-form-heading">
+				<h2 class="ab-text-heading"><%= s.payByCard %></h2>
+				<p class="ab-text-caption"><%= s.cardSecure %></p>
+			</div>
+
+			<form id="hp-card-form" class="ab-form" novalidate autocomplete="off">
+
+				<!-- ── Card number ──────────────────────────────────── -->
+				<div class="ab-field">
+					<label class="ab-label" for="hp-card-number"><%= s.cardNumber %></label>
+					<div class="ab-input-wrap ab-card-field" id="hp-card-number-wrapper">
+						<input id="hp-card-number" type="tel" class="ab-input ab-input--numeric" placeholder="0000 0000 0000 0000"
+							maxlength="19" inputmode="numeric" autocomplete="cc-number" />
+						<div class="card-brand-slot ab-card-brand" id="hp-card-brand-slot">
+							<img id="hp-card-brand-img" src="" alt="" class="card-brand-img" style="display:none;" />
+						</div>
+					</div>
+					<div class="hp-bin-status ab-bin" id="hp-bin-status"></div>
+					<div class="hp-field-error ab-error" id="hp-card-number-error"></div>
+				</div>
+
+				<!-- ── Expiry date + CVV ────────────────────────────────
+				     Design shows one "MM / YY" field; it's two inputs inside a
+				     single bordered box so the existing month/year JS (auto
+				     advance, VAC prefill, per-part errors) keeps working. -->
+				<div class="ab-field-row">
+					<div class="ab-field">
+						<label class="ab-label" for="hp-card-expiry-month"><%= s.expiryDate %></label>
+						<div class="ab-input-wrap ab-expiry">
+							<input type="tel" id="hp-card-expiry-month" class="ab-input ab-expiry__part" placeholder="MM"
+								maxlength="2" inputmode="numeric" autocomplete="cc-exp-month" aria-label="<%= s.expiryMonth %>" />
+							<span class="ab-expiry__sep" aria-hidden="true">/</span>
+							<input type="tel" id="hp-card-expiry-year" class="ab-input ab-expiry__part ab-expiry__part--year"
+								placeholder="YY" maxlength="2" inputmode="numeric" autocomplete="cc-exp-year"
+								aria-label="<%= s.expiryYear %>" />
+						</div>
+						<input type="hidden" id="hp-card-expiry" autocomplete="cc-exp" />
+						<div class="hp-field-error ab-error" id="hp-card-expiry-month-error"></div>
+						<div class="hp-field-error ab-error" id="hp-card-expiry-year-error"></div>
+						<div class="hp-field-error ab-error" id="hp-card-expiry-error" style="display:none;"></div>
+					</div>
+					<div class="ab-field">
+						<label class="ab-label" for="hp-card-cvv"><%= s.cvv %></label>
+						<div class="ab-input-wrap" id="hp-cvv-box">
+							<input type="password" id="hp-card-cvv" class="ab-input ab-input--numeric" placeholder="•••" maxlength="4"
+								inputmode="numeric" autocomplete="cc-csc" />
+						</div>
+						<div class="hp-field-error ab-error" id="hp-card-cvv-error"></div>
+					</div>
+				</div>
+
+				<!-- ── Cardholder name — dir="auto" so a Latin name reads left-to-right
+				       and Arabic text right-to-left; on the Arabic page the field is
+				       right-aligned via arabbank-checkout.css ──────────────── -->
+				<% if (!isVacMode) { %>
+					<div class="ab-field">
+						<label class="ab-label" for="hp-card-holder"><%= s.cardholderName %></label>
+						<div class="ab-input-wrap">
+							<input type="text" id="hp-card-holder" class="ab-input" placeholder="<%= s.cardholderPlaceholder %>"
+								maxlength="40" autocomplete="cc-name" dir="auto" />
+						</div>
+						<div class="hp-field-error ab-error" id="hp-card-holder-error"></div>
+					</div>
+				<% } else { %>
+					<input type="hidden" id="hp-card-holder" autocomplete="cc-name" value="<%= prefillName %>" />
+				<% } %>
+
+				<!-- ── Billing address (only when the merchant sends billing data;
+				       not part of the Figma frame — styled with the same field tokens) -->
+				<% if (safeOrder.billing_address || safeOrder.billing_city || safeOrder.billing_state || safeOrder.billing_zip) { %>
+					<div class="ab-field">
+						<label class="ab-label" for="hp-billing-address"><%= s.address %></label>
+						<div class="ab-input-wrap">
+							<input type="text" id="hp-billing-address" class="ab-input" placeholder="<%= s.addressPlaceholder %>"
+								maxlength="250" value="<%= safeOrder.billing_address || '' %>" autocomplete="street-address" dir="auto" />
+						</div>
+						<div class="hp-field-error ab-error" id="hp-billing-address-error"></div>
+					</div>
+					<div class="ab-field-row ab-field-row--3col">
+						<div class="ab-field">
+							<label class="ab-label" for="hp-billing-city"><%= s.city %></label>
+							<div class="ab-input-wrap">
+								<input type="text" id="hp-billing-city" class="ab-input" placeholder="<%= s.city %>"
+									value="<%= safeOrder.billing_city || '' %>" autocomplete="address-level2" dir="auto" />
+							</div>
+							<div class="hp-field-error ab-error" id="hp-billing-city-error"></div>
+						</div>
+						<div class="ab-field">
+							<label class="ab-label" for="hp-billing-state"><%= s.state %></label>
+							<div class="ab-input-wrap">
+								<input type="text" id="hp-billing-state" class="ab-input" placeholder="<%= s.state %>"
+									value="<%= safeOrder.billing_state || '' %>" autocomplete="address-level1" dir="auto" />
+							</div>
+							<div class="hp-field-error ab-error" id="hp-billing-state-error"></div>
+						</div>
+						<div class="ab-field">
+							<label class="ab-label" for="hp-billing-zip"><%= s.zip %></label>
+							<div class="ab-input-wrap">
+								<input type="text" id="hp-billing-zip" class="ab-input ab-input--numeric" placeholder="<%= s.zip %>" maxlength="10"
+									value="<%= safeOrder.billing_zip || '' %>" autocomplete="postal-code" inputmode="numeric" />
+							</div>
+							<div class="hp-field-error ab-error" id="hp-billing-zip-error"></div>
+						</div>
+					</div>
+				<% } %>
+
+				<!-- ── Pay button (label rewritten by updatePayButtonText) ── -->
+				<button type="submit" class="pay-btn ab-pay-btn" id="hp-pay-btn">
+					<span class="hp-pay-btn-spinner ab-pay-btn__spinner" id="hp-pay-btn-spinner"></span>
+					<span class="hp-pay-btn-text ab-pay-btn__text" id="hp-pay-btn-text">
+						<span id="hp-pay-btn-label"><%= s.pay %> <bdi dir="ltr"><% if (currCode === 'AED') { %><span class="aed"></span><%= plainAmount %><% } else { %><%= displayAmount %><% } %></bdi></span>
+					</span>
+				</button>
+			</form>
+
+			<!-- ── Samsung Pay (shown by JS once the SDK reports it available) ── -->
+			<% if (showSamsungPay) { %>
+				<div id="alt-pay-methods" class="ab-alt-pay">
+					<div id="hp-or-divider" class="ab-or-divider" style="display:none;"><span><%= s.orContinueWith %></span></div>
+					<div id="samsung-pay-container" class="ab-alt-row" style="display:none;">
+						<button id="samsung-pay-btn" type="button" class="ab-samsung-btn" title="<%= s.samsungPayTitle %>">Samsung Pay</button>
+					</div>
+				</div>
+			<% } %>
+		</section>
+
+		<!-- ── Trust badges + Powered by ───────────────────────── -->
+		<footer class="ab-footer">
+			<div class="ab-trust-row">
+				<img src="/images/arabbank/pci-dss.svg" alt="<%= s.pciAlt %>" width="67" height="40" class="ab-trust-pci" />
+				<div class="ab-accepted-cards" aria-label="<%= s.acceptedCards %>">
+					<img src="/images/arabbank/visa.svg" alt="Visa" width="37.3333" height="25.7778" />
+					<img src="/images/arabbank/mastercard.svg" alt="Mastercard" width="37.3333" height="25.7778" />
+					<img src="/images/arabbank/amex.svg" alt="American Express" width="37.3333" height="25.7778" />
+				</div>
+			</div>
+			<div class="ab-powered">
+				<span class="ab-powered__label"><%= s.poweredBy %></span>
+				<img src="/images/arabbank/vernost-logo.svg" alt="Vernost" width="102" height="24" class="ab-powered__logo" />
+			</div>
+		</footer>
+	</main>
+
+	</div>
+	</div>
+
+	<!-- ── Cancel Modal ──────────────────────────────────────────
+	     JS expects: id="hp-cancel-modal", id="hp-cancel-modal-yes",
+	     id="hp-cancel-modal-no"; toggles .active -->
+	<div class="hp-cancel-modal-overlay ab-modal-overlay" id="hp-cancel-modal" role="dialog" aria-modal="true"
+		aria-labelledby="hp-cancel-modal-title">
+		<div class="hp-cancel-modal-box ab-modal">
+			<h2 class="ab-text-heading" id="hp-cancel-modal-title"><%= s.cancelTitle %></h2>
+			<p class="ab-modal__desc"><%= s.cancelDesc %></p>
+			<div class="hp-cancel-modal-actions ab-modal__actions">
+				<button type="button" class="ab-pay-btn" id="hp-cancel-modal-no" onclick="closeCancelModal()"><%= s.cancelNo %></button>
+				<button type="button" class="ab-modal__btn--secondary" id="hp-cancel-modal-yes"
+					onclick="confirmCancelPayment()"><%= s.cancelYes %></button>
+			</div>
+		</div>
+	</div>
+
+	<!-- ── Data Payload ──────────────────────────────────────────
+	     JS expects: id="payment-data", id="hp-selected-method" -->
+	<script type="application/json" id="payment-data">
+  <%- JSON.stringify({
+    acquirer:         publicAcquirer,
+    order:            safeOrder,
+    merchant:         safeMerchant,
+    fetch_card:       typeof fetch_card       !== 'undefined' ? fetch_card       : false,
+    vac_card_details: typeof vac_card_details !== 'undefined' ? vac_card_details : null,
+  }) %>
+</script>
+
+	<input type="hidden" id="hp-selected-method" value="" />
+
+	<% if (showSamsungPay) { %>
+		<script src="https://img.mpay.samsung.com/gsmpi/sdk/samsungpay_web_sdk.js" crossorigin="anonymous"></script>
+	<% } %>
+
+	<!-- ════════════════════════════════════════════════════════════
+	     EXTERNAL JS — arabbank-checkout.js
+	     ════════════════════════════════════════════════════════════ -->
+	<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+	<script src="/js/arabbank-checkout.js?v=2"></script>
+
+</body>
+
+</html>

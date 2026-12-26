@@ -1,0 +1,309 @@
+
+<div class="merchant-card-token-container">
+  <!-- Header Section -->
+  <div class="header-section">
+    <div class="page-title">
+      <h2>
+        {{ showCardLogs ? 'Card Token Logs' : 'Merchant Card Token Management' }}
+      </h2>
+    </div>
+    <div class="header-actions">
+      @if (!showCardLogs) {
+        <vms-button
+          size="medium"
+          label="Card Token Logs"
+          type="secondary"
+          (click)="showLogs()"
+          (keydown.enter)="showLogs()"
+          aria-label="View card token logs">
+        </vms-button>
+      }
+      @if (showCardLogs) {
+        <vms-button
+          size="medium"
+          label="Back"
+          type="secondary"
+          (click)="showLogs()"
+          (keydown.enter)="showLogs()"
+          aria-label="Back to card tokens">
+        </vms-button>
+      }
+    </div>
+  </div>
+
+  <!-- Advanced Filters Section -->
+  @if (!showCardLogs) {
+    <div class="advanced-filters">
+      <div class="filter-row">
+        <div class="filter-group">
+          <vms-input
+            placeholder="Search by Vepay ID"
+            [(ngModel)]="filters.vepay_id">
+          </vms-input>
+        </div>
+        <div class="filter-group">
+          <vms-input
+            placeholder="Search by Customer ID"
+            [(ngModel)]="filters.customer_id">
+          </vms-input>
+        </div>
+        <div class="filter-group">
+          <vms-input
+            placeholder="Search by Reference ID"
+            [(ngModel)]="filters.reference_id">
+          </vms-input>
+        </div>
+        <div class="filter-group">
+          <vms-input
+            placeholder="Search by Merchant ID"
+            [(ngModel)]="filters.MID">
+          </vms-input>
+        </div>
+        <div class="filter-group">
+          <vms-input
+            placeholder="Search by Card Token"
+            [(ngModel)]="filters.card_token">
+          </vms-input>
+        </div>
+        <div class="filter-group">
+          <vms-select
+            placeholder="Select status"
+            [(ngModel)]="filters.is_blocked"
+            [options]="statusOptions"
+            (selectionChange)="onStatusSelectionChange($event)">
+          </vms-select>
+        </div>
+        <div class="filter-actions">
+          <vms-button
+            size="medium"
+            label="Search"
+            type="primary"
+            (click)="filterdata()"
+            (keydown.enter)="filterdata()"
+            aria-label="Apply search filters">
+          </vms-button>
+          <vms-button
+            size="medium"
+            label="Reset"
+            type="secondary"
+            (click)="reset_filters()"
+            (keydown.enter)="reset_filters()"
+            aria-label="Reset all filters">
+          </vms-button>
+          <vms-button
+            size="medium"
+            label="Export CSV"
+            type="primary"
+            (click)="exportToCSV()"
+            (keydown.enter)="exportToCSV()"
+            [disabled]="!canExport"
+            aria-label="Export data to CSV">
+          </vms-button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (isLoading && !showCardLogs) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading card token data...</p>
+    </div>
+  }
+
+  <!-- Card Tokens Table -->
+  @if (!isLoading && !showCardLogs) {
+    <div class="card-tokens-table-container">
+      <vms-table
+        [data]="items"
+        [columns]="columns"
+        [loading]="isLoading"
+        [options]="tableOptions"
+        (actionClicked)="onActionClicked($event)">
+      </vms-table>
+      <!-- Pagination -->
+      @if (totalRecords > 0) {
+        <div class="pagination-container">
+          <vms-pagination
+            [currentPage]="currentPage"
+            [total_records]="totalRecords"
+            [pageSize]="filtermodel.pagesize"
+            (onPageClick)="onPageChange($event)">
+          </vms-pagination>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!isLoading && items.length === 0 && !showCardLogs) {
+    <div class="empty-state">
+      <div class="empty-icon">💳</div>
+      <h4>No Card Tokens Found</h4>
+      <p>No card tokens match your current filters. Try adjusting your search criteria or clear filters to see all tokens.</p>
+      <vms-button
+        size="medium"
+        label="Clear Filters"
+        type="secondary"
+        (click)="reset_filters()"
+        (keydown.enter)="reset_filters()">
+      </vms-button>
+      <vms-button
+        size="medium"
+        label="Add First Card Token"
+        type="primary"
+        (click)="add_new()"
+        (keydown.enter)="add_new()"
+        [disabled]="!isEdit">
+      </vms-button>
+    </div>
+  }
+
+  <!-- Card Token Logs Section -->
+  @if (showCardLogs) {
+    <div>
+      <!-- Logs Filters Section -->
+      <div class="advanced-filters">
+        <div class="filter-row">
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by MID"
+              [(ngModel)]="logsFilter.MID">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by Customer ID"
+              [(ngModel)]="logsFilter.customer_id">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by Reference ID"
+              [(ngModel)]="logsFilter.reference_id">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by Card Token"
+              [(ngModel)]="logsFilter.card_token">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by Card ID"
+              [(ngModel)]="logsFilter.card_id">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by Vepay ID"
+              [(ngModel)]="logsFilter.vepay_id">
+            </vms-input>
+          </div>
+          <div class="filter-group">
+            <vms-button
+              size="medium"
+              label="Search"
+              type="primary"
+              (click)="cardLogsFilter()"
+              (keydown.enter)="cardLogsFilter()"
+              aria-label="Search logs">
+            </vms-button>
+          </div>
+          <div class="filter-actions">
+            <vms-button
+              size="medium"
+              label="Reset"
+              type="secondary"
+              (click)="reset_logs_filters()"
+              (keydown.enter)="reset_logs_filters()"
+              aria-label="Reset log filters">
+            </vms-button>
+            <vms-button
+              size="medium"
+              label="Export CSV"
+              type="primary"
+              (click)="exportLogsToCSV()"
+              (keydown.enter)="exportLogsToCSV()"
+              [disabled]="!showDownload || !canExport"
+              aria-label="Export logs to CSV">
+            </vms-button>
+          </div>
+        </div>
+      </div>
+      <!-- Loading State for Logs -->
+      @if (isLoading) {
+        <div class="loading-container">
+          <div class="loading-spinner"></div>
+          <p>Loading card token logs...</p>
+        </div>
+      }
+      <!-- Logs Table -->
+      @if (!isLoading && logItems && logItems.length > 0) {
+        <div class="card-tokens-table-container">
+          <vms-table
+            [data]="logItems"
+            [columns]="logColumns"
+            [loading]="isLoading"
+            [options]="[]">
+          </vms-table>
+          <!-- Logs Pagination -->
+          @if (totalLogRecords > 0) {
+            <div class="pagination-container">
+              <vms-pagination
+                [currentPage]="currentLogPage"
+                [total_records]="totalLogRecords"
+                [pageSize]="logFilterModel.pagesize"
+                (onPageClick)="onLogPageChange($event)">
+              </vms-pagination>
+            </div>
+          }
+        </div>
+      }
+      <!-- Empty State for Logs -->
+      @if (!isLoading && showError) {
+        <div class="empty-state">
+          <div class="empty-icon">📋</div>
+          <h4>No Log Data Found!</h4>
+          <p>No card token logs match your current filters. Try adjusting your search criteria.</p>
+          <vms-button
+            size="medium"
+            label="Clear Filters"
+            type="secondary"
+            (click)="reset_logs_filters()"
+            (keydown.enter)="reset_logs_filters()">
+          </vms-button>
+        </div>
+      }
+    </div>
+  }
+</div>
+<div class="edit-card-token-modal">
+  <!-- Edit Card Token Modal -->
+  <vms-modal
+    [visible]="isEditModalOpen"
+    [title]="selectedTokenId ? 'Edit Card Token' : 'Add Card Token'"
+    size="large"
+    (close)="onEditModalClose()">
+
+    <app-edit-merchant-card-token
+      [entityId]="selectedTokenId"
+      [entityData]="selectedTokenData"
+      [isEdit]="isEdit ? 'true' : 'false'"
+      (onSave)="onTokenUpdated($event)"
+      (onCancel)="onEditModalClose()"
+      (onClose)="onEditModalClose()">
+    </app-edit-merchant-card-token>
+  </vms-modal>
+</div>
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

@@ -1,0 +1,263 @@
+<div class="email-alert-header">
+  <div class="filter-section">
+    <vms-input
+      [(ngModel)]="searchMid"
+      placeholder="Search by MID"
+      (ngModelChange)="filterTable()"
+    ></vms-input>
+    <vms-input
+      [(ngModel)]="searchEmail"
+      id="secondInput"
+      placeholder="Search by Email ID"
+      (ngModelChange)="filterTable()"
+    ></vms-input>
+    <vms-button label="Reset" size="large" (click)="resetFilters()" (keydown.enter)="resetFilters()"></vms-button>
+  </div>
+  <vms-button label="Add" (click)="openAddModal()" size="large"></vms-button>
+</div>
+
+<vms-card>
+  <!-- Table below Add button -->
+  @if (filteredConfigs.length > 0) {
+    <div class="config-list-section">
+      <vms-table
+        [columns]="columns"
+        [data]="paginatedConfigs"
+        [options]="tableActions"
+        (actionClicked)="onTableAction($event)"
+      ></vms-table>
+      <vms-pagination
+        [total_records]="filteredConfigs.length"
+        [pageSize]="itemsPerPage"
+        [currentPage]="currentPage"
+        (onPageClick)="onPageChange($event.page)"
+      ></vms-pagination>
+    </div>
+  }
+  @if (filteredConfigs.length === 0) {
+    <div class="no-data">
+      No configurations found
+    </div>
+  }
+
+  <!-- Add/Edit Modal (single modal for both) -->
+  <vms-modal
+    [visible]="showEditModal"
+    size="large"
+    [title]="modalMode === 'add' ? 'Add Email Alert' : 'Edit Email Alert'"
+    (close)="closeEditModal()"
+    >
+    <div class="modal-content">
+      <div class="form-row">
+        <div class="email-input-section">
+          <vms-input
+            [(ngModel)]="editEmailInput"
+            (keydown)="addEditEmail($event)"
+            (blur)="addEditEmail($event)"
+            placeholder="Enter email id"
+          ></vms-input>
+          @if (editForm.emailList.length > 0) {
+            <div class="email-chips">
+              @for (email of editForm.emailList; track email) {
+                <div class="email-chip">
+                  <span>{{ email }}</span>
+                  <button
+                    type="button"
+                    (click)="removeEditEmail(email)"
+                    class="remove-chip"
+                    >
+                    ×
+                  </button>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <div class="merchant-section">
+          <vms-select
+            #merchantSelect
+            [options]="options"
+            [showSearch]="true"
+            placeholder="Select Merchant"
+            [multiple]="true"
+            [(ngModel)]="editForm.selectedMerchants"
+          ></vms-select>
+        </div>
+        <div class="status-section">
+          <div class="status-section">
+            <vms-select
+              #statusSelect
+              [options]="statusOptions"
+              [showSearch]="true"
+              placeholder="Select Status"
+              [multiple]="true"
+              [(ngModel)]="editForm.selectedStatuses"
+              (ngModelChange)="onStatusSelectionChange($event)"
+            ></vms-select>
+          </div>
+        </div>
+        <div class="active-section">
+          <vms-select
+            #activeSelect
+            [options]="activeOptions"
+            placeholder="Status"
+            [(ngModel)]="editForm.isActive"
+          ></vms-select>
+        </div>
+      </div>
+
+      <!-- Rules Section -->
+      <div class="rules-section">
+        <div class="rules-header">
+          <h4>Alert Rules</h4>
+          <div class="header-controls">
+            <vms-select
+              [options]="ruleConditionOptions"
+              placeholder="Select Condition"
+              [(ngModel)]="editForm.ruleCondition"
+            ></vms-select>
+            <vms-button
+              label="+ Add Rule"
+              (click)="addAlertRule()"
+              size="large"
+            ></vms-button>
+          </div>
+        </div>
+
+        @if (editForm.rules.length > 0) {
+          <div class="rules-body">
+            @for (rule of editForm.rules; track rule; let i = $index) {
+              <div class="rule-row">
+                <!-- Field Selection (Always shows) -->
+                <div class="rule-field">
+                  <vms-select
+                    [options]="ruleFieldOptions"
+                    placeholder="Select Field"
+                    [(ngModel)]="rule.field"
+                    (ngModelChange)="onRuleFieldChange(rule)"
+                  ></vms-select>
+                </div>
+                <!-- Operator Selection (Always shows, enabled after field selection) -->
+                <div class="rule-operator">
+                  <vms-select
+                    [options]="getOperatorOptions(rule.field)"
+                    placeholder="Operator"
+                    [(ngModel)]="rule.operator"
+                  ></vms-select>
+                </div>
+                <!-- Value Input (Always shows, changes based on field type) -->
+                <div class="rule-value" [class.rule-value-between]="getFieldValue(rule.field) === 'time' && getOperatorValue(rule.operator) === 'between'">
+                  @if (getFieldValue(rule.field) === 'amount') {
+                    <vms-input
+                      type="number"
+                      placeholder="Enter Amount"
+                      [(ngModel)]="rule.value"
+                    ></vms-input>
+                  }
+                  <!-- Single time input for non-between operators -->
+                  @if (getFieldValue(rule.field) === 'time' && getOperatorValue(rule.operator) !== 'between') {
+                    <vms-input
+                      type="text"
+                      placeholder="Time (HH:MM)"
+                      [(ngModel)]="rule.value"
+                      maxlength="5"
+                    ></vms-input>
+                  }
+                  <!-- Start and End time inputs for between operator (inline) -->
+                  @if (getFieldValue(rule.field) === 'time' && getOperatorValue(rule.operator) === 'between') {
+                    <vms-input
+                      type="text"
+                      placeholder="Start Time "
+                      [(ngModel)]="rule.startTime"
+                      maxlength="5"
+                      class="time-input-inline"
+                    ></vms-input>
+                    <vms-input
+                      type="text"
+                      placeholder="End Time"
+                      [(ngModel)]="rule.endTime"
+                      maxlength="5"
+                      class="time-input-inline"
+                    ></vms-input>
+                  }
+                  @if (!rule.field) {
+                    <vms-input
+                      type="text"
+                      placeholder="Select field first"
+                      [disabled]="true"
+                    ></vms-input>
+                  }
+                </div>
+                <!-- Delete Button -->
+                <div class="rule-actions">
+                  <button
+                    type="button"
+                    class="delete-rule-btn"
+                    (click)="deleteAlertRule(i)"
+                    title="Delete Rule"
+                    >
+                    ×
+                  </button>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        @if (editForm.rules.length === 0) {
+          <div class="no-rules">
+            No rules added yet. Click "+ Add Rule" to create one.
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="actions" slot="footer">
+      @if (modalMode === 'add') {
+        <vms-button
+          label="Add"
+          (click)="addConfigFromModal()"
+        ></vms-button>
+      }
+      @if (modalMode === 'edit') {
+        <vms-button
+          label="Update"
+          (click)="updateConfigFromModal()"
+        ></vms-button>
+      }
+      <vms-button
+        label="Cancel"
+        (click)="closeEditModal()"
+        style="margin-left: 8px"
+      ></vms-button>
+    </div>
+  </vms-modal>
+
+  <!-- View Modal with VMS Table -->
+  <vms-modal
+    [visible]="showViewModal"
+    size="large"
+    title="View Email Alert Configuration"
+    (close)="closeViewModal()"
+    >
+    <div class="view-content">
+      <vms-table
+        [columns]="viewColumns"
+        [data]="viewTableData"
+      ></vms-table>
+    </div>
+
+    <div class="actions" slot="footer">
+      <vms-button label="Close" (click)="closeViewModal()"></vms-button>
+    </div>
+  </vms-modal>
+</vms-card>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

@@ -1,0 +1,252 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.lable{
+  margin-right: 10px;
+}
+.value{
+  font-weight: 700;
+}
+::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 240px !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      padding: 5px;
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar {
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+    label {
+      color: var(--black-color) !important;
+      font-size: var(--fs-12) !important;
+      font-style: normal !important;
+      font-weight: 400 !important;
+      line-height: normal !important;
+      margin-bottom: 8.5px !important;
+    }
+  }
+  ::ng-deep th{
+    padding: 10px 5px !important;
+  }
+  ::ng-deep td{
+    padding: 5px !important;
+    font-size: var(--fs-12) !important;
+  }
+/*.child_merchant label.checkbox.checkbox-single {
+  flex-direction: row-reverse;
+  justify-content: left;
+}
+.child_merchant label span{
+  margin-right: 10px;
+}
+
+.checkbox > input:checked ~ span:after {
+  border-color: #162e70;
+}*/
+
+.main_test {
+  display: inline-block;
+  position: relative;
+}
+
+// / Hide the default checkbox /
+.main_test input[type=checkbox] {
+  visibility: hidden;
+}
+
+/* Creating a custom checkbox
+based on demand */
+.geekmark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 20px;
+  width: 20px;
+  background-color: var(--surface-1);
+  border: 1px grey solid;
+  // border-radius: 50%;
+}
+
+/* Specify the background color to be
+shown when checkbox is checked */
+.main_test input:checked ~ .geekmark {
+  background-color: #3CB371;
+}
+
+// / Checkmark to be shown in checkbox /
+// / It is not be shown when not checked /
+.geekmark:after {
+  content: "";
+  position: absolute;
+  display: none;
+}
+
+// / Display checkmark when checked /
+.main_test input:checked ~ .geekmark:after {
+  display: block;
+}
+
+// / Styling the checkmark using webkit /
+/* Rotated the rectangle by 45 degree and 
+showing only two border to make it look
+like a tickmark */
+.main_test .geekmark:after {
+left: 6px;
+bottom: 5px;
+width: 8px;
+height: 12px;
+border: solid white;
+border-width: 0 3px 3px 0;
+transform: rotate(45deg);
+}
+
+//red button
+
+.main_test_red {
+  display: inline-block;
+  position: relative;
+  margin-left: 10px;
+}
+
+// / Hide the default checkbox /
+.main_test_red input[type=checkbox] {
+  visibility: hidden;
+}
+
+.redmark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 20px;
+  width: 20px;
+  background-color: var(--surface-1);
+  border: 1px grey solid;
+  // border-radius: 50%;
+}
+
+/* Specify the background color to be
+shown when checkbox is checked */
+.main_test_red input:checked ~ .redmark {
+  background-color: #E22727;
+}
+
+// / Checkmark to be shown in checkbox /
+// / It is not be shown when not checked /
+.redmark:after {
+  content: "";
+  position: absolute;
+  display: none;
+}
+
+// / Display checkmark when checked /
+.main_test_red input:checked ~ .redmark:after {
+  display: block;
+}
+
+// / Styling the checkmark using webkit /
+/* Rotated the rectangle by 45 degree and 
+showing only two border to make it look
+like a tickmark */
+.main_test_red .redmark:after {
+left: 6px;
+bottom: 5px;
+width: 8px;
+// background-image: url(../../../../assets/images/images.png);
+height: 12px;
+border: solid white;
+border-width: 0 3px 3px 0;
+transform: rotate(45deg);
+}
+
+.center-val{
+  text-align: center;
+}
+.modal-content {
+  overflow: auto;
+}
+.modal-footer {
+  padding: 1rem;
+  border-top: 1px solid #dee2e6;
+  background-color: var(--surface-2);
+  
+  .form-actions {
+    display: flex;
+    gap: 1rem;
+    margin-top: 10px;
+    justify-content: flex-end;
+    align-items: center;
+  }
+}
+.modal-title{
+  margin: 0;
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_600);
+  color: var(--font_color_tertiary);
+  line-height: 1.4;
+  margin-bottom: 10px;
+}
+.table {
+  border-spacing: 0;
+  border-radius: var(--radius-8, 8px);
+  overflow: hidden;
+  width: 100%;
+  
+  thead tr th{
+    border: 1px solid var(--grey-2-color, #e0e0e0);
+    padding: 10px;
+    font-size: var(--fs-12);
+  }
+  tbody tr td{
+    border: 1px solid var(--grey-2-color, #e0e0e0);
+    padding: 10px;
+    font-size: var(--fs-12);
+  }
+  border: 1px solid var(--grey-2-color, #e0e0e0);
+
+  .checkbox-actions{
+    display: flex;
+    gap: var(--gap-20, 20px);
+    justify-content: center;
+
+    ::ng-deep .vms-checkbox-container{
+      .checkbox-wrapper{
+        .checkbox-input-wrapper {
+          .checkbox-custom{
+            width: 20px !important;
+            height: 20px !important;
+          }
+        }
+      }
+    }
+  }
+}
+
+.alert-danger, .text-danger{
+  color: var(--error-color);
+}
+
+::ng-deep .vms-modal-backdrop .vms-modal{
+  max-width: 72%;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 200px;
+  
+  p {
+    font-size: 1.1rem;
+    color: #666;
+    margin: 0;
+  }
+}

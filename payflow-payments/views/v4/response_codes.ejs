@@ -1,0 +1,25 @@
+<%- include('partials/doc_top', {
+	title: 'Response Codes',
+	summary: 'Status codes returned by the payment gateway and what each one means.'
+}) %>
+
+<section id="get-started">
+	<h2>Get Started</h2>
+	<p>Status details provided to find out the details on any transaction made on payment gateway.</p>
+</section>
+
+<section id="status-codes">
+	<h2>Status Codes</h2>
+	<table>
+		<thead>
+			<tr><th>Code</th><th>Message</th></tr>
+		</thead>
+		<tbody>
+			<% for (let codes of status_codes_data) { %>
+			<tr><td><code><%= codes.abbreviation %></code></td><td><%= codes.message %></td></tr>
+			<% } %>
+		</tbody>
+	</table>
+</section>
+
+<%- include('partials/doc_bottom') %>

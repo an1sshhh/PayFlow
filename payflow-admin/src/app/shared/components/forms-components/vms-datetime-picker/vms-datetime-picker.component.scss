@@ -1,0 +1,394 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* VMS DateTime Picker Component Styles */
+
+.vms-datetime-picker {
+  --primary-color: #1A5FBE;
+  --primary-hover: #3A0185;
+  --border-color: #d1d5db;
+  --border-radius: 8px;
+  --focus-ring: 0 0 0 2px rgba(26, 95, 190, 0.2);
+  --error-color: #E22727;
+  --success-color: #3CB371;
+  --text-primary: #111827;
+  --text-secondary: #6b7280;
+  --background: var(--surface-1);
+  --input-background: var(--surface-1);
+
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+
+  /* Label */
+  .datetime-label {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    display: block;
+
+    .required-indicator {
+      color: var(--error-color);
+      margin-left: 2px;
+    }
+  }
+
+  /* Main Input Container */
+  .datetime-input-container {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    position: relative;
+    
+    .date-section,
+    .time-section {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .date-input,
+    .time-input {
+      width: 100%;
+      padding: 12px 40px 12px 16px;
+      border: 2px solid var(--border-color);
+      border-radius: var(--border-radius);
+      font-size: 14px;
+      color: var(--text-primary);
+      background: var(--input-background);
+      transition: all 0.2s ease;
+
+      &:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: var(--focus-ring);
+      }
+
+      &:hover:not(:disabled) {
+        border-color: #9ca3af;
+      }
+
+      &:disabled {
+        background: var(--surface-2);
+        color: #9ca3af;
+        cursor: not-allowed;
+        border-color: #e5e7eb;
+      }
+
+      &::placeholder {
+        color: var(--text-secondary);
+      }
+
+      /* Remove default date/time input styling */
+      &::-webkit-calendar-picker-indicator {
+        opacity: 0;
+        position: absolute;
+        right: 12px;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+      }
+
+      &::-webkit-datetime-edit {
+        padding: 0;
+      }
+
+      &::-webkit-datetime-edit-fields-wrapper {
+        padding: 0;
+      }
+
+      &::-webkit-datetime-edit-text {
+        color: var(--text-secondary);
+        padding: 0 4px;
+      }
+
+      &::-webkit-datetime-edit-month-field,
+      &::-webkit-datetime-edit-day-field,
+      &::-webkit-datetime-edit-year-field,
+      &::-webkit-datetime-edit-hour-field,
+      &::-webkit-datetime-edit-minute-field,
+      &::-webkit-datetime-edit-second-field,
+      &::-webkit-datetime-edit-millisecond-field,
+      &::-webkit-datetime-edit-meridiem-field {
+        padding: 0;
+      }
+    }
+
+    .input-icon {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 16px;
+      color: var(--text-secondary);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .clear-btn {
+      position: absolute;
+      right: -8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: #E22727;
+      color: white;
+      font-size: 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s ease;
+      z-index: 2;
+
+      &:hover {
+        background: #E22727;
+        transform: translateY(-50%) scale(1.1);
+      }
+
+      &:focus {
+        outline: none;
+        box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+      }
+    }
+  }
+
+  /* Now Button */
+  .now-btn {
+    padding: 8px 16px;
+    border: 2px solid var(--primary-color);
+    border-radius: var(--border-radius);
+    background: transparent;
+    color: var(--primary-color);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    align-self: flex-start;
+
+    &:hover {
+      background: var(--primary-color);
+      color: white;
+    }
+
+    &:focus {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    &:active {
+      transform: translateY(1px);
+    }
+  }
+
+  /* Help Text */
+  .help-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 4px;
+    line-height: 1.4;
+  }
+
+  /* Error Message */
+  .error-message {
+    font-size: 12px;
+    color: var(--error-color);
+    margin-top: 4px;
+    font-weight: 500;
+    line-height: 1.4;
+  }
+
+  /* Format Examples */
+  .format-examples {
+    font-size: 11px;
+    color: var(--text-secondary);
+    font-style: italic;
+    margin-top: 2px;
+
+    small {
+      opacity: 0.8;
+    }
+  }
+
+  /* States */
+  &.focused {
+    .datetime-input-container {
+      .date-input,
+      .time-input {
+        border-color: var(--primary-color);
+        box-shadow: var(--focus-ring);
+      }
+    }
+  }
+
+  &.disabled {
+    opacity: 0.6;
+    pointer-events: none;
+
+    .datetime-label {
+      color: #9ca3af;
+    }
+  }
+
+  /* Error State */
+  &.error {
+    .datetime-input-container {
+      .date-input,
+      .time-input {
+        border-color: var(--error-color);
+
+        &:focus {
+          box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+        }
+      }
+    }
+  }
+
+  /* Success State */
+  &.success {
+    .datetime-input-container {
+      .date-input,
+      .time-input {
+        border-color: var(--success-color);
+
+        &:focus {
+          box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+        }
+      }
+    }
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .vms-datetime-picker {
+    .datetime-input-container {
+      flex-direction: column;
+      gap: 12px;
+
+      .date-section,
+      .time-section {
+        width: 100%;
+      }
+
+      .clear-btn {
+        position: absolute;
+        right: 8px;
+        top: 12px;
+        transform: none;
+      }
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .vms-datetime-picker {
+    .datetime-input-container {
+      .date-input,
+      .time-input {
+        padding: 10px 36px 10px 12px;
+        font-size: 13px;
+      }
+
+      .input-icon {
+        right: 8px;
+        font-size: 14px;
+      }
+    }
+
+    .now-btn {
+      padding: 6px 12px;
+      font-size: 11px;
+    }
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .vms-datetime-picker {
+    --text-primary: #f9fafb;
+    --text-secondary: #9ca3af;
+    --background: #1f2937;
+    --input-background: #374151;
+    --border-color: #4b5563;
+
+    .datetime-input-container {
+      .date-input,
+      .time-input {
+        background: var(--input-background);
+        color: var(--text-primary);
+
+        &:disabled {
+          background: #4b5563;
+          color: #6b7280;
+        }
+
+        &::-webkit-datetime-edit-text {
+          color: var(--text-secondary);
+        }
+      }
+    }
+  }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .vms-datetime-picker {
+    .datetime-input-container {
+      .date-input,
+      .time-input {
+        border-width: 3px;
+      }
+    }
+
+    .now-btn {
+      border-width: 3px;
+    }
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .vms-datetime-picker {
+    .datetime-input-container {
+      .date-input,
+      .time-input,
+      .clear-btn {
+        transition: none;
+      }
+    }
+
+    .now-btn {
+      transition: none;
+
+      &:active {
+        transform: none;
+      }
+    }
+  }
+}
+
+/* RTL Support */
+[dir="rtl"] .vms-datetime-picker {
+  .datetime-input-container {
+    .date-input,
+    .time-input {
+      padding: 12px 16px 12px 40px;
+    }
+
+    .input-icon {
+      right: auto;
+      left: 12px;
+    }
+
+    .clear-btn {
+      right: auto;
+      left: -8px;
+    }
+  }
+}

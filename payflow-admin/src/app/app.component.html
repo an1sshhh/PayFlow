@@ -1,17 +1,1 @@
 <router-outlet></router-outlet>
-
-<pf-snackbar></pf-snackbar>
-
-@if (dialog.state(); as request) {
-  <pf-confirmation-dialog
-    [open]="true"
-    [title]="request.title"
-    [message]="request.message"
-    [confirmLabel]="request.confirmLabel"
-    [cancelLabel]="request.cancelLabel"
-    [tone]="request.tone"
-    [icon]="request.icon"
-    (confirmed)="dialog.resolve(true)"
-    (cancelled)="dialog.resolve(false)"
-  ></pf-confirmation-dialog>
-}

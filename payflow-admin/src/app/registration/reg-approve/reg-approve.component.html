@@ -1,0 +1,67 @@
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Approve Registration Requests</h1>
+
+  </div>
+  <div class="vms_filter_search_container">
+    <div style="display: flex; gap: var(--gap-12); align-items: center;">
+      <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+      <vms-search-bar
+        placeholder="Search By Name,Email,Phone ..."
+        [value]="filters.email"
+        [searchOnType]="false"
+        (valueChange)="onSearchValueChange($event)"
+        (search)="onEmailSearch($event)">
+      </vms-search-bar>
+    </div>
+    <vms-button size="medium" label="Reset" type="primary" [disabled]="!hasActiveFilters" (onClick)="resetFilters()"
+      (keydown.enter)="resetFilters()"></vms-button>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    @if (isLoading) {
+      <div class="loading-container">
+        <vms-spinner size="medium"></vms-spinner>
+      </div>
+    }
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns" [data]="acquirers" [options]="tableOptions"
+          emptyMessage="No requests found" (actionClicked)="onEditRule($event)"
+          [expandable]="false">
+        </vms-table>
+      }
+    </div>
+  </div>
+  <vms-modal [isOpen]="isEditModalOpen" [title]="selectedRuleId ? 'Edit Registration' : 'Approve Registration'"
+    [size]="'large'" [closable]="true" [backdrop]="true" (close)="onCloseModal()" (backdropClick)="onCloseModal()">
+
+    <!-- Created/destroyed with the modal so each open starts with clean state:
+         the validation error, checkbox selections and pending payload are not
+         carried over from a previous session (vms-modal only hides projected
+         content, so without @if the component instance would persist). -->
+    @if (isEditModalOpen) {
+      <app-reg-approve-modal [ruleId]="selectedRuleId" [registrationData]="selectedRegistrationData" [isEdit]="'true'"
+        (onSave)="onRegistrationUpdated($event)" (onCancel)="onCloseModal()" [editAccess]="editAccess">
+      </app-reg-approve-modal>
+    }
+
+  </vms-modal>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && acquirers.length > 0) {
+    <div class="results-info">
+      <vms-pagination [currentPage]="currentPage" [total_records]="totalRecords" [pageSize]="filtermodel.pagesize"
+      (onPageClick)="onPageChange($event)"></vms-pagination>
+    </div>
+  }
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

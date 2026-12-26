@@ -1,0 +1,57 @@
+<div class="merchant-roles-container">
+  <div class="page-header">
+    <h2 class="page-title">Merchant Roles</h2>
+    @if (editAccess) {
+      <vms-button label="Add Role" type="primary" size="medium" (onClick)="openAddModal()"></vms-button>
+    }
+  </div>
+  <div class="table-container">
+    <vms-table [data]="items" [columns]="[{key:'name',label:'Name'},{key:'desc',label:'Description'},{key:'status',label:'Status',type:'badge'}]" [loading]="isLoading" [options]="editAccess ? [{label:'Edit',icon:'edit'},{label:'Delete',icon:'delete'}] : []" (actionClicked)="onActionClicked($event)"></vms-table>
+    @if (!isLoading && items.length > 0) {
+      <div class="pagination-container">
+        <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPageChange($event)"></vms-pagination>
+      </div>
+    }
+  </div>
+</div>
+
+<vms-modal [isOpen]="isModalOpen" [title]="isEdit ? 'Edit Role' : 'Add Role'" size="large" (close)="onModalClose()">
+  <div class="modal-form">
+    <vms-input label="Role Name" placeholder="Enter role name" [required]="true" [(ngModel)]="role.name" [maxLength]="100"></vms-input>
+    <vms-input label="Description" placeholder="Optional description" [(ngModel)]="role.desc" [maxLength]="500"></vms-input>
+    <div class="form-field status-field">
+      <label class="field-label">Status</label>
+      <div class="status-toggle-group">
+        <button type="button" class="status-btn" [class.active]="role.status === true" (click)="role.status = true">Active</button>
+        <button type="button" class="status-btn" [class.active]="role.status === false" (click)="role.status = false">Inactive</button>
+      </div>
+    </div>
+    @if (activeRoutes && activeRoutes.length > 0) {
+      <div class="permissions-matrix">
+        <h3 class="permissions-title">Route Permissions</h3>
+        <table>
+          <thead><tr><th class="route-col">Route</th><th>View</th><th>Create</th><th>Update</th><th>Delete</th></tr></thead>
+          <tbody>
+            @for (r of activeRoutes; track r) {
+              <tr>
+                <td class="route-name">{{ r.title }}</td>
+                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['view']"></vms-checkbox></td>
+                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['create']"></vms-checkbox></td>
+                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['update']"></vms-checkbox></td>
+                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['delete']"></vms-checkbox></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  </div>
+  <div class="modal-button-group">
+    <vms-button label="Save" type="primary" size="medium" (onClick)="saveRole()"></vms-button>
+    <vms-button label="Cancel" type="secondary" size="medium" (onClick)="onModalClose()"></vms-button>
+  </div>
+</vms-modal>
+
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000" (closed)="onToastClosed()"></vms-toast>
+}

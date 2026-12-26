@@ -1,0 +1,167 @@
+<%- include('partials/doc_top', {
+	title: 'Seamless Integration',
+	summary: 'Capture a payment with a specific payment method — net banking, UPI or wallet — against an existing payment intent.'
+}) %>
+
+<section id="get-started">
+	<h2>Get Started</h2>
+	<p>
+		To accept payments payment-method-wise, follow the steps below. Before performing a payment-type-wise capture,
+		complete the <a href="/docs/intent">payment intent</a> steps first.
+	</p>
+	<h3>Capture Payment Integration API</h3>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/payment/capture</code></div>
+	<p>Examples for net banking, UPI and wallet capture follow.</p>
+</section>
+
+<section id="netbanking-capture">
+	<h2>Net Banking Payment Capture</h2>
+	<div class="code-block"><span class="code-block__label">Request</span><pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/payment/capture' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "billing_details": {
+      "address": {
+        "country": "",
+        "city": "",
+        "state": "",
+        "postal_code": "",
+        "line2": "",
+        "line1": ""
+      },
+      "phone": "",
+      "name": "",
+      "email": ""
+    },
+    "coupon_code": "",
+    "authorization_id": "",
+    "save_method": false,
+    "payment_token": "650000000000000000000001",
+    "payment_method_details": {
+      "type": "NETBANKING",
+      "bank_code": "BANK_CODE"
+    }
+  }'</code></pre></div>
+	<p>Replace <code>BANK_CODE</code> with a value from the <a href="/docs/payment_methods">bank codes</a> list.</p>
+</section>
+
+<section id="upi-capture">
+	<h2>UPI Payment Capture</h2>
+	<div class="code-block"><span class="code-block__label">Request</span><pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/payment/capture' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "billing_details": {
+      "address": {
+        "country": "",
+        "city": "",
+        "state": "",
+        "postal_code": "",
+        "line2": "",
+        "line1": ""
+      },
+      "phone": "",
+      "name": "",
+      "email": ""
+    },
+    "coupon_code": "",
+    "authorization_id": "",
+    "save_method": false,
+    "payment_token": "650000000000000000000001",
+    "payment_method_details": {
+      "type": "UPI",
+      "upi": {
+        "vpa": "customer@upi"
+      }
+    }
+  }'</code></pre></div>
+</section>
+
+<section id="wallet-capture">
+	<h2>Wallet Payment Capture</h2>
+	<div class="code-block"><span class="code-block__label">Request</span><pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/payment/capture' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "billing_details": {
+      "address": {
+        "country": "",
+        "city": "",
+        "state": "",
+        "postal_code": "",
+        "line2": "",
+        "line1": ""
+      },
+      "phone": "",
+      "name": "",
+      "email": ""
+    },
+    "coupon_code": "",
+    "authorization_id": "",
+    "save_method": false,
+    "payment_token": "650000000000000000000001",
+    "payment_method_details": {
+      "type": "WL",
+      "provider": "WALLET_CODE"
+    }
+  }'</code></pre></div>
+	<p>Replace <code>WALLET_CODE</code> with a value from the <a href="/docs/payment_methods">wallet codes</a> list.</p>
+</section>
+
+<section id="header-authentication">
+	<h2>Header Authentication</h2>
+	<p>Enter a valid MID and password.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid MID which is available in the developer section.</td></tr>
+			<tr><td><code>password</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid password which is available in the developer section.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="request-parameters">
+	<h2>Request Parameters</h2>
+	<p>Enter all the mandatory parameters and a valid API key.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>billing_details</code></td><td><span class="badge badge--optional">Optional</span></td><td>Customer billing address details.</td></tr>
+			<tr><td><code>coupon_code</code></td><td><span class="badge badge--optional">Optional</span></td><td>Coupon code, if the coupon engine is enabled on your MID.</td></tr>
+			<tr><td><code>authorization_id</code></td><td><span class="badge badge--optional">Optional</span></td><td>Customer’s unique authorization ID, which you will get in this API when the customer has given consent to store their payment methods.</td></tr>
+			<tr><td><code>save_method</code></td><td><span class="badge badge--optional">Optional</span></td><td>Saves the selected payment method if the flag is set to <code>true</code>.</td></tr>
+			<tr><td><code>payment_token</code></td><td><span class="badge badge--required">Required</span></td><td>Enter the <a href="/docs/intent">payment intent</a> token.</td></tr>
+			<tr>
+				<td><code>payment_method_details</code></td>
+				<td><span class="badge badge--required">Required</span></td>
+				<td>
+					Enter payment method details.<br />
+					<code>type</code>: <code>"NETBANKING"</code>, <code>"UPI"</code>, <code>"WL"</code>, <code>"CARD"</code><br />
+					<a href="/docs/payment_methods">Bank codes and wallet codes</a>
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="response">
+	<h2>Capture Payment API Response</h2>
+	<p>Redirect payment intent link on customer browser which is available in <code>ref_link</code> parameter of the payment intent response.</p>
+	<div class="code-block"><span class="code-block__label">Response</span><pre><code class="language-json">{
+  "status": true,
+  "data": "650000000000000000000003",
+  "message": "Proccesing Payment",
+  "status_code": 200,
+  "payment_link": "https://{BASE_URL}/core/process/payment/650000000000000000000003",
+  "payment_s2s": "https://{BASE_URL}/core/process/payment_s2s/650000000000000000000003"
+}</code></pre></div>
+</section>
+
+<%- include('partials/doc_bottom') %>

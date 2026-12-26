@@ -1,33 +1,18 @@
-<pf-table
-  [columns]="columns"
-  [data]="rows()"
-  [loading]="loading()"
-  [pagination]="current().pagination"
-  [pageSizeOptions]="pageSizeOptions"
-  [expandable]="true"
-  [dense]="true"
-  caption="Job runs"
-  emptyMessage="No job runs found"
-  emptyDescription="Runs appear here once the job has run."
-  (pageChange)="onPage($event)"
->
-  <ng-template pfTableCell="finalStatus" [pfTableCellOf]="rows()" let-row>
-    <pf-badge size="sm" [label]="statusLabel(row.finalStatus)" [tone]="statusTone(row.finalStatus)"></pf-badge>
-  </ng-template>
+@if (isLoading) {
+  <div class="loading-container">
+    <vms-spinner></vms-spinner>
+  </div>
+}
 
-  <ng-template pfTableExpand [pfTableExpandOf]="rows()" let-row>
-    <div class="run-steps">
-      <pf-table
-        [columns]="stepColumns"
-        [data]="row.steps"
-        [dense]="true"
-        caption="Run steps"
-        emptyMessage="This run has no steps"
-      >
-        <ng-template pfTableCell="status" [pfTableCellOf]="row.steps" let-step>
-          <pf-badge size="sm" [label]="statusLabel(step.status)" [tone]="statusTone(step.status)"></pf-badge>
-        </ng-template>
-      </pf-table>
-    </div>
-  </ng-template>
-</pf-table>
+@if (!isLoading && tableData.length === 0) {
+  <div class="empty-state">
+    <p>No job runs found</p>
+  </div>
+}
+
+@if (!isLoading && tableData.length > 0) {
+  <div style="padding: 10px;" class="table-view">
+    <vms-table [data]="tableData" [columns]="tableColumns" [expandable]="expandable" [expandedType]="expandedType" [expanded_columns]="expandedColumns"></vms-table>
+    <vms-pagination [total_records]="totalRecords" [pageSize]="pageSize" [currentPage]="currentPage" (onPageClick)="onPaginationChange($event)"></vms-pagination>
+  </div>
+}

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<title>Simulator</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
+
+<body>
+    <div class="w3-container">
+        <div class="w3-card-4 w3-dark-grey" style="width:100%">
+            <div class="w3-container w3-center" style="height:600px">
+                <h3>Payment Simulator <%- resp.orderId %>
+                </h3>
+                <div class="w3-section">
+                    <form action="/core/payment/submitstagingform" method="post" id="formid">
+                        <input type="hidden" name="orderid" value="<%- resp.orderId %>">
+                        <input type="hidden" name="action" id="action" value="">
+                        <input type="hidden" name="redirecturl" value="<%- resp.returnUrl %>">
+                        <button id="accept" class="w3-button w3-green">Accept</button>
+                        <button id="reject" class="w3-button w3-red">Decline</button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</body>
+<script>
+    let form = document.getElementById("formid");
+
+    document.getElementById("accept").addEventListener("click", function () {
+        document.getElementById("action").value = "accept"
+        form.submit();
+    });
+    document.getElementById("reject").addEventListener("click", function () {
+        document.getElementById("action").value = "reject"
+        form.submit();
+    });
+</script>
+
+</html>

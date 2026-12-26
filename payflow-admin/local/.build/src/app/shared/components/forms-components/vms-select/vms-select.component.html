@@ -1,0 +1,206 @@
+<div class="vms-select-container" [class.dropdown-active]="dropdownOpen" [ngStyle]="getContainerStyles()">
+  @if (label()) {
+    <div class="vms-select-label">
+      {{ label() }}@if (required()) {
+      <span class="vms-select-required">*</span>
+    }
+    @if (tooltip()) {
+      <span class="vms-select-tooltip-wrapper">
+        <span class="vms-select-tooltip-icon">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M8 0C12.4183 0 16 3.58172 16 8C16 12.4183 12.4183 16 8 16C3.58172 16 0 12.4183 0 8C0 3.58172 3.58172 0 8 0ZM8 1.14286C4.2129 1.14286 1.14286 4.2129 1.14286 8C1.14286 11.7871 4.2129 14.8571 8 14.8571C11.7871 14.8571 14.8571 11.7871 14.8571 8C14.8571 4.2129 11.7871 1.14286 8 1.14286Z" fill="#505050"/>
+            <path d="M8.16341 4.97915C8.56917 4.97915 8.8981 4.65022 8.8981 4.24446C8.8981 3.8387 8.56917 3.50977 8.16341 3.50977C7.75764 3.50977 7.42871 3.8387 7.42871 4.24446C7.42871 4.65022 7.75764 4.97915 8.16341 4.97915Z" fill="#505050"/>
+            <path d="M9.94596 10.8356C10.6603 10.8702 10.6603 11.9422 9.94596 11.9768L6.71303 11.9776C6.39744 11.9776 6.1416 11.7218 6.1416 11.4062C6.1416 11.1011 6.38067 10.8519 6.68168 10.8356L7.75499 10.8347V7.03922L7.02046 7.03934C6.71538 7.03934 6.46615 6.80028 6.44987 6.49927L6.44903 6.46791C6.44903 6.16284 6.68809 5.91361 6.9891 5.89733L7.02046 5.89648H8.32658C8.63165 5.89648 8.88088 6.13555 8.89716 6.43656L8.89801 6.46791L8.89784 10.8347L9.94596 10.8356Z" fill="#505050"/>
+          </svg>
+        </span>
+        <span class="vms-select-tooltip-text">{{ tooltip() }}</span>
+      </span>
+    }
+  </div>
+}
+<div #trigger
+  class="vms-select-input"
+  [class.dropdown-open]="dropdownOpen"
+  [class.disabled]="isDisabled"
+  [class.has-error]="!!errorMessage()"
+  [attr.tabindex]="isDisabled ? -1 : 0"
+  [attr.role]="'combobox'"
+  [attr.aria-expanded]="dropdownOpen"
+  [attr.aria-haspopup]="'listbox'"
+  (click)="toggleDropdown()"
+  (keydown.enter)="toggleDropdown()"
+  (keydown.space)="toggleDropdown(); $event.preventDefault()"
+  (keydown.escape)="closeDropdown()"
+  (keydown.arrowdown)="!dropdownOpen && toggleDropdown(); $event.preventDefault()"
+  (keydown.arrowup)="!dropdownOpen && toggleDropdown(); $event.preventDefault()">
+  <!-- Trigger content -->
+  @if (shouldShowChips()) {
+    <div class="vms-chips-container"
+      [ngClass]="{'vms-chips-single-line': getShouldCutChips()}"
+      >
+      @for (val of getVisibleChipsWithLabels(); track val; let i = $index; let last = $last) {
+        <span class="vms-chip" [class.vms-chip-last]="last && getShouldCutChips()">
+          @if (getImageForValue(val)) {
+            <img [src]="getImageForValue(val)" alt="" class="vms-chip-image" (load)="onImageLoad($event)" />
+          }
+          <span class="vms-chip-label">{{ getLabelForValue(val) }}</span>
+          @if (!isDisabled) {
+            <button class="vms-chip-close"
+              type="button"
+              [attr.aria-label]="'Remove ' + getLabelForValue(val)"
+              (click)="removeSelectedValue(val); $event.stopPropagation()"
+              (keydown.enter)="removeSelectedValue(val); $event.stopPropagation()"
+              (keydown.space)="removeSelectedValue(val); $event.stopPropagation(); $event.preventDefault()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14" fill="none">
+                <path d="M10.5 3.5L3.5 10.5" stroke="#1B1D21" stroke-linecap="round"/>
+                <path d="M10.5 10.5L3.5 3.5" stroke="#1B1D21" stroke-linecap="round"/>
+              </svg>
+            </button>
+          }
+        </span>
+      }
+    </div>
+  }
+  @if (multiple() && showAllSelectedText()) {
+    <span class="vms-all-selected-text">All selected</span>
+  }
+  @if (!multiple() && selected && hasLabelsForSelectedValues()) {
+    <span>
+      @if (getImageForValue(selected)) {
+        <img [src]="getImageForValue(selected)" alt="" class="vms-chip-image" (load)="onImageLoad($event)" />
+      }
+      {{ getSingleSelectedLabelWithCheck() }}
+    </span>
+  }
+  @if ((!selected || (multiple() && !selected.length) || !hasLabelsForSelectedValues())) {
+    <span class="placeholder">{{ placeholder() }}</span>
+  }
+  @if (getShowExtraChip() && hasLabelsForSelectedValues()) {
+    <span class="vms-chip vms-chip-extra">
+      +{{ getExtraChipCount() }}
+    </span>
+  }
+  <span class="vms-select-arrow"><svg xmlns="http://www.w3.org/2000/svg" width="23" height="22" viewBox="0 0 23 22" fill="none">
+    <path fill-rule="evenodd" clip-rule="evenodd" d="M6.5246 8.22285C6.79309 7.95436 7.22839 7.95436 7.49688 8.22285L11.5941 12.32L15.6913 8.22285C15.9598 7.95436 16.395 7.95436 16.6635 8.22285C16.932 8.49133 16.932 8.92664 16.6635 9.19509L12.0802 13.7784C11.9513 13.9074 11.7764 13.9798 11.5941 13.9798C11.4117 13.9798 11.2368 13.9074 11.108 13.7784L6.5246 9.19509C6.25612 8.92664 6.25612 8.49133 6.5246 8.22285Z" fill="#1B1D21"/>
+  </svg></span>
+</div>
+
+<!-- Reusable Option Template -->
+<ng-template #optionTemplate let-option="option">
+  <div class="vms-select-option"
+    [class.selected]="isSelected(option)"
+    [class.disabled]="isOptionDisabled(option)"
+    [attr.tabindex]="isOptionDisabled(option) ? -1 : 0"
+    role="option"
+    aria-selected="false"
+    [attr.aria-selected]="isSelected(option)"
+    (click)="onOptionClick($event, option)"
+    (keydown.enter)="onOptionClick($event, option)"
+    (keydown.space)="onOptionClick($event, option); $event.preventDefault()">
+    @if (multiple()) {
+      <input type="checkbox" [checked]="isSelected(option)" [disabled]="isOptionDisabled(option)" (click)="onCheckboxClick($event, option)" (keydown.enter)="onCheckboxClick($event, option)" (keydown.space)="onCheckboxClick($event, option); $event.preventDefault()"/>
+    }
+    @if (multiple() && option.image) {
+      <img [src]="option.image" alt="" class="vms-option-image vms-option-image-right" (load)="onImageLoad($event)" />
+    }
+    @if (!multiple() && option.image) {
+      <img [src]="option.image" alt="" class="vms-option-image" (load)="onImageLoad($event)" />
+    }
+    <span class="vms-option-label">
+      {{ option.itemName }}
+    </span>
+  </div>
+</ng-template>
+
+<!-- CDK Overlay Template -->
+<ng-template #dropdownTemplate>
+  <div class="vms-select-dropdown">
+    <div class="vms-select-options" role="listbox">
+      @if (showSearch()) {
+        <div>
+          <div class="vms-select-search-wrapper">
+            <span class="vms-select-search-icon">
+              <svg width="16" height="17" viewBox="0 0 16 17" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M7.66659 2.33398C4.44492 2.33398 1.83325 4.94566 1.83325 8.16732C1.83325 11.389 4.44492 14.0007 7.66659 14.0007C10.8882 14.0007 13.4999 11.389 13.4999 8.16732C13.4999 4.94566 10.8882 2.33398 7.66659 2.33398ZM0.833252 8.16732C0.833252 4.39337 3.89264 1.33398 7.66659 1.33398C11.4405 1.33398 14.4999 4.39337 14.4999 8.16732C14.4999 9.87433 13.874 11.4351 12.8392 12.6328L15.0201 14.8138C15.2154 15.009 15.2154 15.3256 15.0201 15.5209C14.8249 15.7161 14.5083 15.7161 14.313 15.5209L12.1321 13.3399C10.9344 14.3747 9.37359 15.0007 7.66659 15.0007C3.89264 15.0007 0.833252 11.9413 0.833252 8.16732Z" fill="#1B1D21"/>
+              </svg>
+            </span>
+            <input type="text"
+              [(ngModel)]="searchTerm"
+              placeholder="Search..."
+              class="vms-select-search"
+              [disabled]="isDisabled" />
+          </div>
+        </div>
+      }
+
+      @if (multiple() && enableCheckAll() && filteredOptions.length) {
+        <div
+          class="vms-select-option vms-select-option-selectall"
+          [class.disabled]="isDisabled"
+          [attr.tabindex]="isDisabled ? -1 : 0"
+          (click)="toggleSelectAll($event)"
+          (keydown.enter)="toggleSelectAll($event)"
+          (keydown.space)="toggleSelectAll($event); $event.preventDefault()">
+          <input type="checkbox"
+            [checked]="isAllSelected()"
+            [disabled]="isDisabled"
+            (click)="$event.stopPropagation(); toggleSelectAll($event)"
+            (keydown.enter)="$event.stopPropagation(); toggleSelectAll($event)"
+            (keydown.space)="$event.stopPropagation(); toggleSelectAll($event)" />
+          <span>{{ isAllSelected() ? 'Deselect All' : 'Select All' }}</span>
+        </div>
+      }
+
+      <!-- When priority sectioning is enabled -->
+      @if (showPriorityItemsFirst()) {
+        <!-- Priority Section -->
+        @if (showPrioritySection) {
+          @if (prioritySectionLabel()) {
+            <div class="vms-section-header">{{ prioritySectionLabel() }}</div>
+          }
+          @for (option of priorityOptions; track option) {
+            <ng-container *ngTemplateOutlet="optionTemplate; context: {option: option}"></ng-container>
+          }
+        }
+        <!-- Separator -->
+        @if (showSeparator) {
+          <div class="vms-options-separator"></div>
+        }
+        <!-- Regular Options -->
+        @if (regularOptions.length > 0) {
+          @for (option of regularOptions; track option) {
+            <ng-container *ngTemplateOutlet="optionTemplate; context: {option: option}"></ng-container>
+          }
+        }
+      }
+
+      <!-- When grouping is enabled, show grouped options -->
+      @if (shouldShowGroupedView) {
+        @for (group of groupedOptions; track group; let groupIndex = $index) {
+          <div class="vms-group-header">{{ group.name }}</div>
+          @for (option of group.options; track option) {
+            <ng-container *ngTemplateOutlet="optionTemplate; context: {option: option}"></ng-container>
+          }
+          @if (groupIndex < groupedOptions.length - 1) {
+            <div class="vms-group-separator"></div>
+          }
+        }
+      }
+
+      <!-- When priority sectioning is disabled and grouping is disabled, show all options normally -->
+      @if (shouldShowUngroupedView) {
+        @for (option of filteredOptions; track option) {
+          <ng-container *ngTemplateOutlet="optionTemplate; context: {option: option}"></ng-container>
+        }
+      }
+
+      @if (filteredOptions.length === 0) {
+        <div class="vms-select-no-options">No options found</div>
+      }
+    </div>
+  </div>
+</ng-template>
+<div class="vms-select-error-message" [class.has-error]="!!errorMessage()">
+  {{ errorMessage() }}
+</div>
+</div>

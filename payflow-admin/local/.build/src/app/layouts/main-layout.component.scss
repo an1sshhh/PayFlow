@@ -1,0 +1,653 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.layout_main_wrapper {
+  display: flex;
+  height: 100vh;
+  width: 100%;
+  overflow: hidden;
+}
+
+.last-login-text {
+  color: #374151;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: center;
+  margin: 0 0 4px;
+  padding: 0;
+}
+
+.version-text {
+  color: #9ca3af;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: center;
+  margin: 0;
+  padding: 0;
+}
+
+.line{
+  border: none;
+  border-top: 1px solid #e5e7eb;
+  margin: 8px auto;
+}
+.loader-container{
+  display: flex;
+  position: fixed;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  width: 100vw;
+  z-index: 9999;
+  background-color: var(--surface-1);
+  transition: all 0.3s ease-in-out;
+}
+.layout_main_wrapper_stepper {
+  flex-shrink: 0;
+  z-index: 40;
+  position: relative;
+}
+
+.layout_main_wrapper_router_main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background-color: var(--color_light_background);
+}
+
+.layout_header_wrapper {
+  position: sticky;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  min-height: 68px;
+  padding: 0 2.5rem;
+  background: var(--surface-1);
+  box-shadow: 0 1px 3px rgba(13, 27, 42, 0.06), 0 1px 0 rgba(13, 27, 42, 0.04);
+  border-bottom: 1px solid var(--card_border_color);
+  z-index: 30;
+}
+
+.layout_header_wrapper_left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.layout_header_wrapper_name {
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_24);
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Hamburger — hidden on desktop, shown on tablet/mobile */
+.mobile-menu-toggle {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border: 1px solid var(--card_border_color);
+  border-radius: 10px;
+  background: var(--surface-1);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+
+  span {
+    display: block;
+    height: 2px;
+    width: 100%;
+    border-radius: 2px;
+    background: var(--color_primary);
+    transition: transform 0.25s ease, opacity 0.2s ease;
+  }
+
+  &:hover {
+    background: var(--color_light_background);
+    border-color: var(--color_primary);
+  }
+}
+
+/* Overlay behind the mobile drawer */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(13, 27, 42, 0.45);
+  backdrop-filter: blur(1px);
+  z-index: 40;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+
+.layout_header_wrapper_right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  
+  .header-icon {
+    width: 24px;
+    height: 24px;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+    
+    &:hover {
+      opacity: 0.7;
+    }
+  }
+}
+
+// Profile Dropdown Styles
+.profile-dropdown-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.profile-trigger {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  
+  &:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+  }
+}
+
+.profile-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color_primary), var(--color_primary_dark));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatar-initials {
+  color: white;
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.profile-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.profile-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--font_color_tertiary);
+  line-height: 1.2;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile-email {
+  font-size: 12px;
+  color: #6b7280;
+  line-height: 1.2;
+  max-width: 120px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dropdown-arrow {
+  width: 16px;
+  height: 16px;
+  transition: transform 0.2s ease;
+  
+  @media (max-width: 768px) {
+    display: none;
+  }
+  
+  &.rotated {
+    transform: rotate(180deg);
+  }
+}
+
+.dropdown-arrow-wrapper {
+  position: relative;
+  
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.dropdown-arrow-fallback {
+  font-size: 12px;
+  color: #6b7280;
+  transition: transform 0.2s ease;
+  
+  &.rotated {
+    transform: rotate(180deg);
+  }
+  
+  @media (max-width: 768px) {
+    display: none;
+  }
+}
+
+.profile-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--surface-1);
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
+  min-width: 280px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-10px);
+  transition: all 0.2s ease;
+  
+  &.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+}
+
+.dropdown-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background-color: var(--surface-2);
+}
+
+.dropdown-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--color_primary), var(--color_primary_dark));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  
+  .avatar-initials {
+    font-size: 13px;
+  }
+}
+
+.dropdown-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dropdown-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.dropdown-email {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background-color: #e5e7eb;
+}
+
+.dropdown-items {
+  padding: 8px;
+}
+
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: none;
+  background: none;
+  text-align: left;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  font-size: 14px;
+  color: #374151;
+  
+  &:hover {
+    background-color: var(--surface-2);
+  }
+  
+  .dropdown-icon {
+    width: 18px;
+    height: 18px;
+    opacity: 0.7;
+  }
+  
+  span {
+    font-weight: 500;
+  }
+}
+
+.layout_main_wrapper_router {
+  flex: 1;
+  overflow: auto;
+  padding: 16px 2.5rem 32px;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ===========================================================
+   Responsive shell — tablet & mobile (off-canvas sidebar)
+   =========================================================== */
+@media (max-width: 1024px) {
+  .mobile-menu-toggle {
+    display: flex;
+  }
+
+  .layout_header_wrapper {
+    padding: 0 1.25rem;
+    min-height: 60px;
+  }
+
+  .layout_header_wrapper_name {
+    font-size: 1.05rem;
+  }
+
+  .layout_main_wrapper_router {
+    padding: 14px 1.25rem 28px;
+  }
+
+  /* Sidebar becomes an off-canvas drawer */
+  .layout_main_wrapper_stepper {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    max-width: 88vw;
+    z-index: 50;
+    transform: translateX(-100%);
+    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: 4px 0 24px rgba(13, 27, 42, 0.18);
+  }
+
+  .layout_main_wrapper.mobile-sidebar-open {
+    .layout_main_wrapper_stepper {
+      transform: translateX(0);
+    }
+
+    .sidebar-overlay {
+      display: block;
+      opacity: 1;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .layout_header_wrapper {
+    padding: 0 0.875rem;
+  }
+
+  .layout_main_wrapper_router {
+    padding: 12px 0.875rem 24px;
+  }
+
+  .layout_header_wrapper_name {
+    font-size: 0.95rem;
+  }
+}
+
+// Profile Modal Content Styling (using VMS Modal)
+::ng-deep vms-modal .vms-modal--large {
+  .vms-modal__body {
+    padding: 0;
+    
+    app-profile {
+      .profile-container {
+        padding: 24px;
+        margin: 0;
+      }
+
+      .user-info-card {
+        margin-bottom: 24px;
+      }
+
+      .profile-tabs-wrapper {
+        flex-direction: column;
+        gap: 20px;
+
+        @media (min-width: 768px) {
+          flex-direction: row;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  ::ng-deep vms-modal .vms-modal--large .vms-modal__body app-profile .profile-container {
+    padding: 16px;
+  }
+}
+/* ============================================================
+   Theme customizer panel
+   ============================================================ */
+.theme-menu-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.theme-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: 268px;
+  background: var(--surface-1, #fff);
+  border: 1px solid var(--card_border_color);
+  border-radius: 14px;
+  box-shadow: 0 12px 30px rgba(13, 27, 42, 0.18);
+  padding: 16px;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  transition: opacity 0.18s ease, transform 0.18s ease, visibility 0.18s ease;
+
+  &.open {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+
+  &__section { margin-bottom: 16px; }
+
+  &__label {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--font_color_secondary);
+    margin-bottom: 10px;
+  }
+}
+
+.theme-mode {
+  display: flex;
+  gap: 8px;
+
+  button {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--font_color_secondary);
+    background: transparent;
+    border: 1px solid var(--card_border_color);
+    border-radius: 9px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+
+    &:hover { border-color: var(--color_primary); color: var(--color_primary); }
+
+    &.active {
+      background: var(--color_primary);
+      border-color: var(--color_primary);
+      color: #fff;
+    }
+  }
+}
+
+.theme-swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+
+  .swatch {
+    aspect-ratio: 1 / 1;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 0.6rem;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    padding: 0;
+
+    &:hover { transform: scale(1.12); }
+
+    &.active {
+      box-shadow: 0 0 0 2px var(--surface-1, #fff), 0 0 0 4px var(--color_primary);
+    }
+  }
+}
+
+.theme-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--font_color_secondary);
+  font-weight: 500;
+
+  input[type="color"] {
+    width: 40px;
+    height: 28px;
+    border: 1px solid var(--card_border_color);
+    border-radius: 7px;
+    background: none;
+    cursor: pointer;
+    padding: 2px;
+  }
+}
+
+.theme-reset {
+  width: 100%;
+  margin-top: 4px;
+  padding: 9px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--font_color_secondary);
+  background: var(--surface-2, #f5f7fa);
+  border: 1px solid var(--card_border_color);
+  border-radius: 9px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+
+  &:hover { color: var(--color_primary); border-color: var(--color_primary); }
+}
+
+/* Dark-style variant chooser: 2x2 grid */
+.theme-mode.theme-mode--variants {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+
+  button {
+    padding: 8px 4px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+}
+
+
+// Password-expiry reminder under the header (Vernost Blue, not an error style).
+.password-expiry-banner {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 2.5rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #1A5FBE;
+  border-radius: 6px;
+  background: rgba(26, 95, 190, 0.08);
+  color: var(--text-color, #0D1B2A);
+  font-size: 0.875rem;
+
+  i { color: #1A5FBE; }
+
+  &__text { flex: 1; }
+
+  &__action {
+    border: 1px solid #1A5FBE;
+    border-radius: 6px;
+    background: #1A5FBE;
+    color: #FFFFFF;
+    padding: 0.35rem 0.85rem;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  &__close {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 0.25rem;
+  }
+
+  @media (max-width: 768px) {
+    margin: 0.75rem 1rem 0;
+    flex-wrap: wrap;
+  }
+}
+
+/* PayFlow pages are white; cards carry their own border. Appended to main-layout.component.scss. */
+.layout_main_wrapper_router_main { background-color: #ffffff; }
+.layout_header_wrapper { box-shadow: none; }

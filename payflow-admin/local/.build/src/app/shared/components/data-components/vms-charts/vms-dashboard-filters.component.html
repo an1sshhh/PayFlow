@@ -1,0 +1,62 @@
+<div class="dashboard-filters">
+  <!-- Title -->
+  <div class="filters-header">
+    <h1 class="dashboard-title">{{ title() }}</h1>
+  </div>
+
+  <!-- Filters Row -->
+  <div class="filters-row">
+    <div class="filters-left">
+      @for (filter of filters(); track filter; let i = $index) {
+        <div
+          class="filter-dropdown"
+          [class.open]="openDropdownIndex === i">
+          <button
+            class="filter-button"
+            (click)="toggleDropdown(i)">
+            <span class="filter-label">{{ getSelectedLabel(filter) }}</span>
+            <svg
+              class="dropdown-icon"
+              width="12"
+              height="12"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2">
+              <polyline points="6,9 12,15 18,9"></polyline>
+            </svg>
+          </button>
+          <!-- Dropdown Menu -->
+          @if (openDropdownIndex === i && filter.options) {
+            <div
+              class="dropdown-menu">
+              @for (option of filter.options; track option) {
+                <div
+                  class="dropdown-item"
+                  [class.selected]="option.selected"
+                  (click)="selectOption(i, option)" (keydown.enter)="selectOption(i, option)" (keydown.space)="selectOption(i, option)">
+                  {{ option.label }}
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Export Button -->
+    @if (showExport()) {
+      <div class="filters-right">
+        <button
+          class="export-button"
+          (click)="onExport()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7,10 12,15 17,10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+        </button>
+      </div>
+    }
+  </div>
+</div>

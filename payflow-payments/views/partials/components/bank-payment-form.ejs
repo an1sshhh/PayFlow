@@ -1,0 +1,38 @@
+<%
+	const services = merchant_service_object?.services || {};
+	const showBanks = services.banks?.selected || false;
+	const bankMethods = services.banks?.methods || {};
+	
+	// Check if this is the first available payment method
+	const availableMethods = [];
+	if (services.creditcards?.selected || services.debitcards?.selected) availableMethods.push('card');
+	if (services.upis?.selected) availableMethods.push('upi');
+	if (services.wallets?.selected) availableMethods.push('wallet');
+	if (services.banks?.selected) availableMethods.push('bank');
+	const isFirstMethod = availableMethods[0] === 'bank';
+%>
+
+<% if (showBanks) { %>
+<div id="bank-payment" class="payment-content <%= isFirstMethod ? 'active' : '' %>">
+	<h4 class="section-title">Net Banking</h4>
+	
+	<form id="bank-form">
+		<div class="bank-grid">
+			<% Object.entries(bankMethods).forEach(([code, bank]) => { %>
+				<% if (bank.selected) { %>
+				<label class="bank-card">
+					<input type="radio" name="bank" value="<%= code %>" required />
+					<div class="bank-info">
+						<img src="/images/png/banks/<%= code.toLowerCase() %>.png" alt="<%= bank.name %>" />
+						<span><%= bank.name %></span>
+					</div>
+				</label>
+				<% } %>
+			<% }) %>
+		</div>
+		
+		<div class="important-notice"><%- include('./payment-notice.ejs') %></div>
+		<button type="submit" class="pay-button">Pay <%= order ? '₹' + order.amount : '₹1.00' %></button>
+	</form>
+</div>
+<% } %>

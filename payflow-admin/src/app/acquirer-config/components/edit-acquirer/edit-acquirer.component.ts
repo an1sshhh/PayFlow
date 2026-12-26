@@ -1,733 +1,665 @@
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-} from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ReactiveFormsModule } from '@angular/forms';
-import { Observable, of } from 'rxjs';
-import { catchError, finalize, map, startWith, switchMap } from 'rxjs/operators';
+import { ChangeDetectorRef, Component, inject, OnInit, Input, input, output } from "@angular/core";
 
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfNotificationBannerComponent,
-  PfTab,
-  PfTabsComponent,
-} from '../../../shared/components';
-import {
-  ApiResponse,
-  Gateway,
-  GatewayIntegration,
-  GatewayServicesResponse,
-  PAYMENT_METHODS,
-  ReplaceGatewayStatusMappingRequest,
-  StatusCodeOption,
-  UpdateGatewayServicesRequest,
-} from '../../../shared/models';
-import { ApiService, ToasterService } from '../../../shared/services';
-import {
-  apiErrorMessage,
-  applyServerIssues,
-  isApiPending,
-  revealErrors,
-} from '../../../shared/utils';
-import {
-  AcquirerCurrency,
-  AcquirerModalMode,
-  AcquirerProfileResponse,
-  AcquirerStatusMapping,
-} from '../../acquirer-config.models';
-import { AcquirerConfigService } from '../../acquirer-config.service';
-import { BasicInformationComponent } from '../basic-information/basic-information.component';
-import { MopSettingsComponent } from '../mop-settings/mop-settings.component';
-import { OtherComponent } from '../other/other.component';
-import { PerformanceComponent } from '../performance/performance.component';
-import { ServicesMappingComponent } from '../services-mapping/services-mapping.component';
-import { StatusCodingMappingComponent } from '../status-coding-mapping/status-coding-mapping.component';
-import { TdrComponent } from '../tdr/tdr.component';
-import { FORM_ERROR_TABS, createAcquirerForm, syncFeeControls } from './acquirer-form';
-import {
-  PROFILE_ERROR_TABS,
-  createAcquirerProfileForm,
-  createStatusMappingGroup,
-} from './acquirer-profile-form';
+import { ReactiveFormsModule } from "@angular/forms";
+import { RouterModule, ActivatedRoute, Router } from "@angular/router";
+import { VmsCardComponent } from "../../../shared/components/layout-components/vms-card/vms-card.component";
+import { VmsTabsComponent } from "../../../shared/components/layout-components/vms-tabs/vms-tabs.component";
+import { BasicInformationComponent } from "../basic-information/basic-information.component";
+import { ServicesMappingComponent } from "../services-mapping/services-mapping.component";
+import { BackendService } from "../../../shared/services/backend.service";
+import { MopSettingsComponent } from "../mop-settings/mop-settings.component";
+import { TdrComponent } from "../tdr/tdr.component";
+import { TaxComponent } from "../tax/tax.component";
+import { OtherComponent } from "../other/other.component";
+import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
+import { CustomErrorService } from "../../../shared/services/custom-error.service";
+import { StatusCodingMappingComponent } from "../status-coding-mapping/status-coding-mapping.component";
+import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
+import { VmsToastComponent } from "../../../shared/components/notification-components/vms-toast/vms-toast.component";
+import { Subject, takeUntil } from "rxjs";
+import { SimpleAccessService } from "../../../shared/services/simpleaccess.service";
 
-type AcquirerTab =
-  'basic' | 'services' | 'mop' | 'tdr' | 'other' | 'status' | 'performance';
+type ComponentMode = "create" | "view" | "edit";
 
-const STATUS_MAPPING_ERROR =
-  'Status Code Mapping validation failed: Status Code and Acquirer Code are mandatory, and each Acquirer Code must be unique';
+interface IntegrationItem {
+  id: string;
+  title: string;
+  [key: string]: unknown;
+}
 
-const PENDING_EDIT_MESSAGE =
-  'You can save services, fees, amount limits and status mappings. Integration type, base currency and downtime count require API support.';
+interface ServiceMethod {
+  name: string;
+  selected: boolean;
+}
 
-const SERVICES_LOAD_ERROR = 'Failed to load the services of this acquirer.';
-const PENDING_CREATE_MESSAGE =
-  'Creating an acquirer is ready, but the PayFlow API does not serve it yet. Until then acquirers are onboarded in code.';
+interface ServiceConfig {
+  selected: boolean;
+  methods?: { [key: string]: ServiceMethod };
+  [key: string]: unknown;
+}
 
-/**
- * Body of the Create / Edit / View Acquirer modal: the tabs and the Save button. Created each
- * time the modal opens (the list renders it inside `@if`), so the forms always start from the
- * acquirer as loaded. Without write access every field is read-only and Save is not shown.
- *
- * Two forms: the PayFlow gateway form (`PATCH gateways/:code`, Basic Information, TDR and
- * amount limits) and the reference-panel profile form (planned endpoints, see
- * acquirer-config.models.ts). The profile only saves once its endpoints answer.
- *
- * The profile form's `statusMapping` rows are loaded and saved on their own
- * (`gateways/:code/status-mapping`), whatever the planned endpoints answer: an existing
- * acquirer's mapping is saved after the PATCH, and only when it changed.
- *
- * Likewise an existing acquirer's services (the Basic Information switches, the banks and
- * wallets of Services Mapping and their codes in MOP Settings) are loaded from and saved to
- * `gateways/:code/services`: after the PATCH, only the services that changed (partial body).
- * They are no longer part of the planned profile body, so no save can wipe another's data.
- */
+interface CustomerData {
+  code: string;
+  name: string;
+  type: string;
+  basecurrency: string;
+  allowedcurrency: string[];
+  maxDowntimeCount: number;
+  services: {
+    creditcards: ServiceConfig;
+    debitcards: ServiceConfig;
+    upis: ServiceConfig;
+    wallets: ServiceConfig;
+    banks: ServiceConfig;
+    neft: ServiceConfig;
+    imps: ServiceConfig;
+    rtgs: ServiceConfig;
+    [key: string]: ServiceConfig;
+  };
+  tdr: unknown;
+  tax: {
+    gst: number;
+    service_charge: number;
+    pancard: string;
+    tan_no: string;
+    tds: number;
+  };
+  setupcost: number;
+  maintenance_cost: number;
+  rolling_reserve: number;
+  rolling_reserve_type: string;
+  rolling_reserve_days: number;
+  refund_fees: number;
+  chargeback_fees: number;
+  settlement_cycle: number;
+  week_start: string;
+  week_days: number;
+  mops: unknown[];
+  credential: unknown[];
+  status_mapping?: unknown[];
+  status: boolean | null;
+  pay_type: string;
+  [key: string]: unknown;
+}
+
 @Component({
-  selector: 'app-edit-acquirer',
-  standalone: true,
+  selector: "app-edit-acquirer",
   imports: [
     ReactiveFormsModule,
+    RouterModule,
+    VmsCardComponent,
+    VmsTabsComponent,
     BasicInformationComponent,
-    MopSettingsComponent,
-    OtherComponent,
-    PerformanceComponent,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfNotificationBannerComponent,
-    PfTabsComponent,
     ServicesMappingComponent,
-    StatusCodingMappingComponent,
+    MopSettingsComponent,
     TdrComponent,
-  ],
-  templateUrl: './edit-acquirer.component.html',
-  styleUrls: ['./edit-acquirer.component.scss'],
+    TaxComponent,
+    OtherComponent,
+    VmsButtonComponent,
+    StatusCodingMappingComponent,
+    VmsSpinnerComponent,
+    VmsToastComponent
+],
+  templateUrl: "./edit-acquirer.component.html",
+  styleUrl: "./edit-acquirer.component.scss",
 })
 export class EditAcquirerComponent implements OnInit {
-  private readonly service = inject(AcquirerConfigService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+  readonly acquirerId = input<string>();
+  readonly acquirerData = input<any>(); // Add this input to receive data from parent
+  // TODO: Skipped for migration because:
+  //  This input is used in a control flow expression (e.g. `@if` or `*ngIf`)
+  //  and migrating would break narrowing currently.
+  @Input() mode: ComponentMode = "create";
+  readonly isModal = input(false); // Add this to know if it's in modal mode
 
-  readonly gateway = input.required<Gateway>();
-  readonly canWrite = input<boolean>(false);
-  /** Shows the Performance tab (API entry Gateways / Performance). */
-  readonly canViewPerformance = input<boolean>(false);
-  /** `create` starts from a blank acquirer (Create Acquirer button of the list). */
-  readonly mode = input<AcquirerModalMode>('edit');
+  readonly onSave = output<any>(); //NOSONAR
+  readonly onCancel = output<any>();//NOSONAR
 
-  /** The saved acquirer (the list refreshes and closes the modal). */
-  readonly saved = output<Gateway>();
-  /** A new acquirer was created (the list refreshes and closes the modal). */
-  readonly created = output<void>();
-  /** The acquirer after a health check or circuit reset (the form keeps its edits). */
-  readonly changed = output<Gateway>();
-  /** True while the PATCH runs, so the modal cannot be closed. */
-  readonly busy = output<boolean>();
+  // Toast properties
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
-  protected readonly form = createAcquirerForm();
-  protected readonly profile = createAcquirerProfileForm();
-  protected readonly saving = signal(false);
-  protected readonly formError = signal<string | null>(null);
-  protected readonly activeTab = signal<AcquirerTab>('basic');
+  activeTabIndex = 0;
+  tabsList = [
+    { label: "Basic Information" },
+    { label: "Services Mapping" },
+    { label: "MOP Settings" },
+    { label: "TDR Settings" },
+    { label: "Tax Settings" },
+    { label: "Other Settings" },
+    { label: "Status Coding Mapping" }
+  ];
+  customer: CustomerData | null = null;
+  currencyList: { code: string; name: string; }[] = [];
 
-  // ── Reference-panel settings ────────────────────────────────────────────
-  protected readonly profileLoading = signal(false);
-  protected readonly profilePending = signal(false);
-  /** True once every planned endpoint answered, so the profile may be saved. */
-  private readonly profileReady = signal(false);
-  private loadedProfile: AcquirerProfileResponse | null = null;
+  isViewMode = false;
+  isLoading = false;
+  statuscodes = [];
 
-  private readonly currencies = signal<AcquirerCurrency[]>([]);
+  // Integration data object for child components
+  integrationData = {
+    integrationinfo: {} as Record<string, IntegrationItem>,
+    intergrationkeys: [] as string[],
+    payoutintegrationinfo: {} as Record<string, IntegrationItem>,
+    payoutintegrationkeys: [] as string[]
+  };
 
-  // ── Status Coding Mapping (served) ──────────────────────────────────────
-  protected readonly mappingLoading = signal(false);
-  protected readonly mappingError = signal<string | null>(null);
-  /** True once an existing acquirer's saved mapping was read, so it may be replaced. */
-  private readonly mappingReady = signal(false);
-  /** The mapping as last read or saved, to save only when it changed. */
-  private savedMapping: ReplaceGatewayStatusMappingRequest = { mappings: [] };
-  private readonly statusCodes = signal<StatusCodeOption[]>([]);
-  private readonly integrations = signal<GatewayIntegration[]>([]);
-
-  // ── Services (served) ───────────────────────────────────────────────────
-  protected readonly servicesLoading = signal(false);
-  protected readonly servicesError = signal<string | null>(null);
-  /** The services as last read or saved; null until read (nothing is saved before). */
-  private readonly loadedServices = signal<GatewayServicesResponse | null>(null);
-  /** True while the profile form is filled from the API (its change handlers stay quiet). */
-  private filling = false;
-
-  protected readonly isCreate = computed(() => this.mode() === 'create');
-  protected readonly pendingMessage = computed(() =>
-    this.isCreate() ? PENDING_CREATE_MESSAGE : PENDING_EDIT_MESSAGE,
-  );
-
-  protected readonly tabs = computed<PfTab[]>(() => [
-    { id: 'basic', label: 'Basic information' },
-    { id: 'services', label: 'Services mapping' },
-    { id: 'mop', label: 'MOP settings' },
-    { id: 'tdr', label: 'TDR settings' },
-    { id: 'other', label: 'Other settings' },
-    { id: 'status', label: 'Status code mapping' },
-    ...(this.canViewPerformance() && !this.isCreate()
-      ? [{ id: 'performance', label: 'Performance' }]
-      : []),
-  ]);
-
-  private readonly value = toSignal(
-    this.form.valueChanges.pipe(
-      startWith(null),
-      map(() => this.form.getRawValue()),
-    ),
-    { initialValue: this.form.getRawValue() },
-  );
-  private readonly profileValue = toSignal(
-    this.profile.valueChanges.pipe(
-      startWith(null),
-      map(() => this.profile.getRawValue()),
-    ),
-    { initialValue: this.profile.getRawValue() },
-  );
-
-  protected readonly selectedServices = computed(() =>
-    this.service.selectedServices(this.value().services),
-  );
-  protected readonly statusCodeOptions = computed(() =>
-    this.service.statusCodeSelectOptions(
-      this.statusCodes(),
-      this.profileValue().statusMapping.map((row) => row.code),
-    ),
-  );
-  /** Base Currency options (`base/list`, model `currencies`), else the PayFlow currencies. */
-  protected readonly baseCurrencyOptions = computed(() =>
-    this.service.currencySelectOptions(this.currencies()),
-  );
-
-  /** New acquirers also need a code and integration type. */
-  protected readonly canSave = computed(
-    () =>
-      this.value().name.trim().length > 0 &&
-      this.selectedServices().length > 0 &&
-      (!this.isCreate() ||
-        (this.profileValue().code.trim().length > 0 && !!this.profileValue().integrationType)),
-  );
+  private readonly route: ActivatedRoute = inject(ActivatedRoute);
+  private readonly router: Router = inject(Router);
+  private readonly backendService = inject(BackendService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly customErrorService = inject(CustomErrorService);
+  private readonly destroy$ = new Subject<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess: boolean = false;
 
   ngOnInit(): void {
-    this.fill(this.gateway());
-    this.form.controls.services.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((services) => {
-        for (const method of PAYMENT_METHODS) {
-          syncFeeControls(this.form, method, services[method] === true);
-        }
-      });
-    this.profile.controls.integrationType.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((type) => this.onIntegrationChange(type));
-    // Only an Active acquirer routes payments: InActive and Suspended both disable it.
-    this.profile.controls.status.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((status) => {
-        const enabled = status === 'active';
-        if (this.form.controls.enabled.value !== enabled) {
-          this.form.controls.enabled.setValue(enabled);
-          this.form.controls.enabled.markAsDirty();
-        }
-      });
-    this.loadProfile();
-    this.loadMapping();
-    this.loadServices();
-  }
 
-  protected selectTab(tab: string): void {
-    this.activeTab.set(tab as AcquirerTab);
-  }
-
-  protected onChanged(gateway: Gateway): void {
-    this.changed.emit(gateway);
-  }
-
-  protected loadProfile(): void {
-    const gateway = this.gateway();
-    this.profileLoading.set(true);
-    this.profilePending.set(false);
-    this.profileReady.set(false);
-    this.service
-      .loadProfileBundle(this.isCreate() ? null : gateway.id)
-      .pipe(
-        finalize(() => this.profileLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((bundle) => {
-        this.currencies.set(bundle.currencies);
-        this.profilePending.set(bundle.pending);
-        this.profileReady.set(!bundle.pending && bundle.error === null);
-        if (bundle.error) {
-          this.toaster.error(bundle.error);
-        }
-        if (bundle.profile) {
-          this.loadedProfile = bundle.profile;
-          this.fillProfile(bundle.profile);
-        }
-      });
-  }
-
-  /** The Status Coding Mapping tab's data; independent of the planned profile endpoints. */
-  protected loadMapping(): void {
-    this.mappingLoading.set(true);
-    this.mappingError.set(null);
-    this.mappingReady.set(false);
-    this.service
-      .loadMappingBundle(this.isCreate() ? null : this.gateway().code)
-      .pipe(
-        finalize(() => this.mappingLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((bundle) => {
-        this.statusCodes.set(bundle.statusCodes);
-        this.integrations.set(bundle.integrations);
-        this.mappingError.set(bundle.error);
-        if (this.isCreate()) {
-          return;
-        }
-        this.mappingReady.set(bundle.mappingLoaded);
-        if (bundle.mappingLoaded) {
-          this.fillMapping(this.service.mappingRows(bundle.mapping));
-        } else {
-          // Nothing to replace until the saved mapping could be read (Retry in the tab).
-          this.profile.controls.statusMapping.disable({ emitEvent: false });
-        }
-      });
-  }
-  /** Switches, banks and wallets of an existing acquirer (`gateways/:code/services`). */
-  protected loadServices(): void {
-    if (this.isCreate()) {
-      return;
-    }
-    this.servicesLoading.set(true);
-    this.servicesError.set(null);
-    this.service
-      .loadServices(this.gateway().code)
-      .pipe(
-        finalize(() => this.servicesLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.backendService
+      .listData({
+        model: "currencies",
+        fields: ["code", "name"],
+      })
       .subscribe({
-        next: (response) => this.fillServices(response),
-        error: (error: unknown) => {
-          this.servicesError.set(apiErrorMessage(error, SERVICES_LOAD_ERROR));
-          this.syncServiceRowState();
+        next: (data: unknown) => {
+          if (data && typeof data === 'object' && 'data' in data) {
+            const nestedData = (data as { data: unknown }).data;
+            if (nestedData && typeof nestedData === 'object' && 'items' in nestedData && Array.isArray((nestedData as { items: unknown[] }).items)) {
+              this.currencyList = (nestedData as { items: { code: string; name: string; }[] }).items || [];
+              return;
+            }
+          }
+
+          if (data && typeof data === 'object' && 'items' in data && Array.isArray((data as { items: unknown[] }).items)) {
+            this.currencyList = (data as { items: { code: string; name: string; }[] }).items || [];
+          }
+        },
+        error: (error) => {
+          console.error("Error fetching currency list:", error);
         },
       });
+    this.backendService.listData({
+      model: "status_codes",
+      fields: ["code", "desc"]
+    }).subscribe(data => {
+      this.statuscodes = (data as any)?.data?.items ?? [];
+    })
+
+    const integrationInfo$ = this.backendService.getAcqIntegrationInfo();
+
+    if (this.mode === 'create') {
+      this.isViewMode = false;
+      // For create mode, load integration info independently
+      integrationInfo$.subscribe({
+        next: (response: unknown) => {
+          this.processIntegrationInfo(response);
+          this.cdr.detectChanges();
+        },
+        error: (error) => {
+          console.error("Error fetching acquirer integration info:", error);
+        },
+      });
+      this.initializeEmptyCustomer();
+    } else {
+      // For edit mode, wait for integration info before loading the acquirer
+      // so syncStatusMappingWithIntegrationConfig can run with full config data.
+      integrationInfo$.subscribe({
+        next: (response: unknown) => {
+          this.processIntegrationInfo(response);
+          this.loadAcquirer();
+        },
+        error: (error) => {
+          console.error("Error fetching acquirer integration info:", error);
+          // Still attempt to load the acquirer even if integration info fails
+          this.loadAcquirer();
+        },
+      });
+    }
+
+    this.simpleAccessService.getData("Configurations", "Acquirer Configuration")
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(data => {
+        if (data?.access?.includes("Edit")) {
+          this.editAccess = true;
+        }
+        this.cdr.detectChanges();
+      });
   }
 
-  protected save(): void {
-    if (!this.canWrite() || this.saving()) {
+  private processIntegrationInfo(response: unknown): void {
+    const result = response as { payin: Record<string, unknown>; payout: Record<string, unknown> };
+
+    // Process payin integration info
+    this.integrationData.integrationinfo = result.payin as Record<string, IntegrationItem>;
+    const payinArray = Object.keys(this.integrationData.integrationinfo)
+      .map(id => ({ ...this.integrationData.integrationinfo[id], id }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+
+    // Rebuild sorted object
+    this.integrationData.integrationinfo = payinArray.reduce((acc, item) => {
+      acc[item.id] = item;
+      return acc;
+    }, {} as Record<string, IntegrationItem>);
+
+    this.integrationData.intergrationkeys = Object.keys(this.integrationData.integrationinfo);
+
+    // Process payout integration info
+    this.integrationData.payoutintegrationinfo = result.payout as Record<string, IntegrationItem>;
+    this.integrationData.payoutintegrationkeys = Object.keys(result.payout);
+  }
+
+  private loadAcquirer(): void {
+    const acquirerId = this.acquirerId();
+    if (!acquirerId) {
       return;
     }
-    if (!this.form.valid && !this.form.disabled) {
-      revealErrors(this.form);
-      this.showFirstError();
-      this.toaster.warning('Please fill all required fields and select at least one service.');
-      return;
-    }
-    const checkProfile = this.isCreate() || this.profileReady();
-    const checkMapping = this.isCreate() || (this.mappingReady() && this.mappingChanged());
-    const mappingInvalid = checkMapping && this.profile.controls.statusMapping.invalid;
-    if (this.servicesRowsInvalid()) {
-      for (const array of [this.profile.controls.banks, this.profile.controls.wallets]) {
-        array.markAllAsTouched();
+
+    this.isLoading = true;
+    this.backendService.loadAcquirer(acquirerId).subscribe({
+      next: (data: any) => {
+        if (
+          data &&
+          typeof data === "object" &&
+          data !== null &&
+          "config" in data
+        ) {
+          // Handle case where data has a config property (new acquirer)
+          this.customer = {
+            code: "",
+            name: "",
+            type: "",
+            basecurrency: "INR",
+            allowedcurrency: [],
+            maxDowntimeCount: 5, // Default value
+            services: data.config, // Use the config data which has methods populated
+            tdr: {},
+            tax: {
+              gst: 0,
+              service_charge: 0,
+              pancard: "",
+              tan_no: "",
+              tds: 0,
+            },
+            setupcost: 0,
+            maintenance_cost: 0,
+            rolling_reserve: 0,
+            rolling_reserve_type: "percent",
+            rolling_reserve_days: 30,
+            refund_fees: 0,
+            chargeback_fees: 0,
+            settlement_cycle: 1,
+            week_start: "Mon",
+            week_days: 5,
+            mops: [],
+            credential: [],
+            status: data.status ?? true,
+            pay_type: data.pay_type ?? "",
+            // Copy status_mapping from DB data so edit mode shows saved mappings
+            status_mapping: data.status_mapping ?? []
+          };
+        } else {
+          // Handle direct customer data (existing acquirer)
+          this.customer = data as CustomerData;
+
+          // Initialize maxDowntimeCount if not present
+          if (!this.customer.maxDowntimeCount) {
+            this.customer.maxDowntimeCount = 5; // Default value
+          }
+
+          // Ensure services structure is properly initialized
+          if (!this.customer.services) {
+            this.customer.services = {
+              creditcards: { selected: false },
+              debitcards: { selected: false },
+              upis: { selected: false },
+              wallets: { selected: false },
+              banks: { selected: false },
+              neft: { selected: false },
+              imps: { selected: false },
+              rtgs: { selected: false }
+            };
+          } else {
+            // Ensure all required service types exist
+            const requiredServices = ['creditcards', 'debitcards', 'upis', 'wallets', 'banks', 'neft', 'imps', 'rtgs'];
+            requiredServices.forEach(service => {
+              if (!this.customer!.services[service]) {
+                this.customer!.services[service] = { selected: false };
+              }
+            });
+          }
+
+          // Edit mode must show status_mapping exactly as saved in the DB.
+          // Create mode handles auto-population via BasicInformationComponent.checkstatus().
+          // Therefore, no syncStatusMappingWithIntegrationConfig() call here.
+        }
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error("Error loading acquirer:", error);
+        this.initializeEmptyCustomer();
+        this.isLoading = false;
+      },
+      complete: () => {
+        this.cdr.detectChanges();
       }
-      this.activeTab.set('mop');
-      this.toaster.warning('Please correct the acquirer codes and descriptions in MOP Settings.');
-      return;
-    }
-    if ((checkProfile && this.profileSectionsInvalid()) || mappingInvalid) {
-      revealErrors(this.profile);
-      this.showFirstProfileError(checkProfile);
-      this.toaster.warning(
-        mappingInvalid
-          ? STATUS_MAPPING_ERROR
-          : 'Please fill all required fields and select at least one service.',
-      );
-      return;
-    }
-    if (this.isCreate()) {
-      this.create();
-      return;
-    }
-    const gateway = this.gateway();
-    const body = this.service.buildUpdate(this.form.getRawValue());
-    this.setSaving(true);
-    this.formError.set(null);
-    this.service
-      .update(gateway.code, body)
-      .pipe(
-        switchMap((response) => this.saveProfileAfter(response)),
-        switchMap((response) => this.saveMappingAfter(response)),
-        switchMap(({ response, mappingSaved }) =>
-          this.saveServicesAfter(response).pipe(
-            map((servicesSaved) => ({ response, complete: mappingSaved && servicesSaved })),
-          ),
-        ),
-        finalize(() => this.setSaving(false)),
-      )
-      .subscribe({
-        next: ({ response, complete }) => {
-          this.form.markAsPristine();
-          if (!complete) {
-            // The acquirer is saved; the modal stays open on the rows the API refused.
-            this.changed.emit(response.data);
-            return;
-          }
-          this.toaster.success('Acquirer updated');
-          this.profile.markAsPristine();
-          this.saved.emit(response.data);
-        },
-        error: (error: unknown) => {
-          const apiError = ApiService.toApiError(error);
-          const unmatched = applyServerIssues(
-            this.form,
-            this.service.toFormIssues(apiError.issues),
-          );
-          if (apiError.issues.length) {
-            this.showFirstError();
-          }
-          if (unmatched.length) {
-            this.formError.set(
-              unmatched.map((issue) => `${issue.path}: ${issue.message}`).join(' '),
-            );
-          }
-          this.toaster.error(apiError.message || 'Failed to update acquirer');
-        },
-      });
+    });
   }
 
-  /** After the PATCH: the profile, when its endpoints answer. Its failure never undoes the PATCH. */
-  private saveProfileAfter(response: ApiResponse<Gateway>): Observable<ApiResponse<Gateway>> {
-    if (!this.profileReady()) {
-      return of(response);
-    }
-    const body = this.service.buildProfile(
-      this.form.getRawValue(),
-      this.profile.getRawValue(),
-      response.data ?? this.gateway(),
-      'edit',
-      this.loadedProfile,
-    );
-    return this.service.saveProfile(body).pipe(
-      map(() => response),
-      catchError((error: unknown) => {
-        if (isApiPending(error)) {
-          this.profilePending.set(true);
-          this.profileReady.set(false);
-        } else {
-          this.toaster.warning(apiErrorMessage(error), {
-            title: 'Acquirer saved, extended settings not saved',
+  private initializeEmptyCustomer(): void {
+    // First load default payment methods
+    this.backendService.loadAcquirer(undefined).subscribe({
+      next: (data: any) => {
+        let defaultServices: CustomerData['services'] = {
+          creditcards: { selected: false },
+          debitcards: { selected: false },
+          upis: { selected: false },
+          wallets: { selected: false },
+          banks: { selected: false },
+          neft: { selected: false },
+          imps: { selected: false },
+          rtgs: { selected: false }
+        };
+
+        // If we get config data with methods, use it
+        if (data && typeof data === "object" && "config" in data) {
+          defaultServices = data.config;
+          // Set all services to not selected initially for new acquirer
+          Object.keys(defaultServices).forEach(service => {
+            if (defaultServices[service]) {
+              defaultServices[service].selected = false;
+            }
           });
         }
-        return of(response);
-      }),
-    );
-  }
 
-  /**
-   * After the PATCH (and the profile): the status mapping, when it was read and changed. Its
-   * failure never undoes the PATCH; validation issues go onto the rows and the modal stays open.
-   */
-  private saveMappingAfter(
-    response: ApiResponse<Gateway>,
-  ): Observable<{ response: ApiResponse<Gateway>; mappingSaved: boolean }> {
-    if (!this.mappingReady() || !this.mappingChanged()) {
-      return of({ response, mappingSaved: true });
-    }
-    const code = response.data?.code ?? this.gateway().code;
-    const body = this.service.toMappingRequest(this.profile.controls.statusMapping.getRawValue());
-    return this.service.saveStatusMapping(code, body).pipe(
-      map((mapping) => {
-        this.savedMapping = this.service.toMappingRequest(this.service.mappingRows(mapping));
-        return { response, mappingSaved: true };
-      }),
-      catchError((error: unknown) => {
-        const apiError = ApiService.toApiError(error);
-        const unmatched = applyServerIssues(
-          this.profile,
-          this.service.toMappingIssues(apiError.issues),
-        );
-        if (apiError.issues.length) {
-          this.activeTab.set('status');
-        }
-        if (unmatched.length) {
-          this.formError.set(unmatched.map((issue) => `${issue.path}: ${issue.message}`).join(' '));
-        }
-        this.toaster.warning(apiErrorMessage(error, 'Failed to save the status code mapping.'), {
-          title: 'Acquirer saved, status code mapping not saved',
-        });
-        return of({ response, mappingSaved: false });
-      }),
-    );
-  }
-
-  /**
-   * After the PATCH, the profile and the mapping: the services that changed since they were
-   * read (`PUT gateways/:code/services`, partial). Nothing is sent before they were read. Its
-   * failure never undoes the PATCH; row issues go onto MOP Settings and the modal stays open.
-   */
-  private saveServicesAfter(response: ApiResponse<Gateway>): Observable<boolean> {
-    const loaded = this.loadedServices();
-    const body = loaded ? this.servicesUpdate(loaded) : null;
-    if (!loaded || !body) {
-      return of(true);
-    }
-    const code = response.data?.code ?? this.gateway().code;
-    return this.service.saveServices(code, body).pipe(
-      map((saved) => {
-        this.loadedServices.set(saved);
-        return true;
-      }),
-      catchError((error: unknown) => {
-        const apiError = ApiService.toApiError(error);
-        const unmatched = applyServerIssues(
-          this.profile,
-          this.service.toServicesIssues(apiError.issues),
-        );
-        if (apiError.issues.length) {
-          this.activeTab.set(unmatched.length === apiError.issues.length ? 'services' : 'mop');
-        }
-        if (unmatched.length) {
-          this.formError.set(unmatched.map((issue) => `${issue.path}: ${issue.message}`).join(' '));
-        }
-        this.toaster.warning(apiErrorMessage(error, 'Failed to save the services.'), {
-          title: 'Acquirer saved, services not saved',
-        });
-        return of(false);
-      }),
-    );
-  }
-
-  private servicesUpdate(loaded: GatewayServicesResponse): UpdateGatewayServicesRequest | null {
-    return this.service.buildServicesUpdate(
-      this.form.controls.services.getRawValue(),
-      this.profile.controls.banks.getRawValue(),
-      this.profile.controls.wallets.getRawValue(),
-      loaded,
-    );
-  }
-
-  /** Bank / wallet codes or descriptions that cannot be saved, when the lists would be sent. */
-  private servicesRowsInvalid(): boolean {
-    const loaded = this.loadedServices();
-    if (this.isCreate() || !loaded || !this.servicesUpdate(loaded)) {
-      return false;
-    }
-    return [...this.profile.controls.banks.controls, ...this.profile.controls.wallets.controls].some(
-      (group) => group.controls.mopCode.invalid || group.controls.mopDesc.invalid,
-    );
-  }
-
-  /** The services as read: switches (unless already changed), banks and wallets. */
-  private fillServices(response: GatewayServicesResponse): void {
-    this.loadedServices.set(response);
-    this.service.fillServiceRows(this.profile, response);
-    const switches = this.form.controls.services;
-    if (switches.pristine) {
-      switches.setValue(this.service.serviceSwitches(response), { emitEvent: false });
-      for (const method of PAYMENT_METHODS) {
-        syncFeeControls(this.form, method, switches.controls[method].value);
+        this.customer = {
+          code: "",
+          name: "",
+          type: "",
+          basecurrency: "INR",
+          allowedcurrency: [],
+          maxDowntimeCount: 5, // Default value
+          services: defaultServices,
+          tdr: {},
+          tax: {
+            gst: 0,
+            service_charge: 0,
+            pancard: "",
+            tan_no: "",
+            tds: 0,
+          },
+          setupcost: 0,
+          maintenance_cost: 0,
+          rolling_reserve: 0,
+          rolling_reserve_type: "percent",
+          rolling_reserve_days: 30,
+          refund_fees: 0,
+          chargeback_fees: 0,
+          settlement_cycle: 1,
+          week_start: "Mon",
+          week_days: 5,
+          mops: [],
+          credential: [],
+          status: true,
+          pay_type: "pay_in",
+        };
+        this.cdr.detectChanges();
+      },
+      error: (error) => {
+        console.error("Error loading default payment methods:", error);
+        // Fallback to basic structure if API fails
+        this.customer = {
+          code: "",
+          name: "",
+          type: "",
+          basecurrency: "INR",
+          allowedcurrency: [],
+          maxDowntimeCount: 5, // Default value
+          services: {
+            creditcards: { selected: false },
+            debitcards: { selected: false },
+            upis: { selected: false },
+            wallets: { selected: false },
+            banks: { selected: false },
+            neft: { selected: false },
+            imps: { selected: false },
+            rtgs: { selected: false }
+          },
+          tdr: {},
+          tax: {
+            gst: 0,
+            service_charge: 0,
+            pancard: "",
+            tan_no: "",
+            tds: 0,
+          },
+          setupcost: 0,
+          maintenance_cost: 0,
+          rolling_reserve: 0,
+          rolling_reserve_type: "percent",
+          rolling_reserve_days: 30,
+          refund_fees: 0,
+          chargeback_fees: 0,
+          settlement_cycle: 1,
+          week_start: "Mon",
+          week_days: 5,
+          mops: [],
+          credential: [],
+          status: true,
+          pay_type: "pay_in",
+        };
+        this.cdr.detectChanges();
       }
-      // Lets the signals (selected services, labels) see the switches.
-      this.form.updateValueAndValidity();
-      switches.markAsPristine();
-    }
-    this.syncServiceRowState();
-    // Emits once, so the tabs see the new rows.
-    this.profile.updateValueAndValidity();
+    });
   }
 
-  /**
-   * An existing acquirer's bank / wallet rows (selection, codes and their TDR fields) are
-   * editable only with write access and once the services were read.
-   */
-  private syncServiceRowState(): void {
-    if (this.isCreate()) {
+  // Validation method to check if form is ready to save
+  isValidForSave(): boolean {
+    if (!this.customer) return false;
+
+    // Basic required fields
+    const hasCode = !!(this.customer.code && this.customer.code.toString().trim());
+    const hasName = !!(this.customer.name && this.customer.name.toString().trim());
+
+    // Determine if integration type is required based on pay_type and available integration info
+    let typeRequired = false;
+    if (this.customer.pay_type === 'pay_in' && this.integrationData?.integrationinfo && Object.keys(this.integrationData.integrationinfo).length > 0) {
+      typeRequired = true;
+    } else if (this.customer.pay_type === 'pay_out' && this.integrationData?.payoutintegrationinfo && Object.keys(this.integrationData.payoutintegrationinfo).length > 0) {
+      typeRequired = true;
+    }
+
+    const hasType = !typeRequired || (this.customer.type && this.customer.type.toString().trim() !== '');
+
+    // Check that at least one allowed service is selected
+    const servicesSelected = this.hasSelectedServices();
+
+    return !!(hasCode && hasName && hasType && servicesSelected);
+  }
+
+  // Check if at least one service is selected
+  hasSelectedServices(): boolean {
+    if (!this.customer?.services) return false;
+
+    const services = this.customer.services;
+    
+    // Check services based on pay_type
+    if (this.customer.pay_type === 'pay_out') {
+      // Check payout services: UPI, NEFT, IMPS, RTGS, Net Banking
+      return (
+        services.upis?.selected === true ||
+        services.banks?.selected === true ||
+        services['neft']?.selected === true ||
+        services['imps']?.selected === true ||
+        services['rtgs']?.selected === true
+      );
+    } else {
+      // Check all services for pay_in
+      return Object.keys(services).some(
+        (serviceKey) => services[serviceKey]?.selected === true
+      );
+    }
+  }
+
+  // Save method - handles both create and update
+  save(): void {
+    if (!this.customer) {
+      console.error("Cannot save: customer data is null");
       return;
     }
-    const editable = this.canWrite() && this.loadedServices() !== null;
-    for (const group of [...this.profile.controls.banks.controls, ...this.profile.controls.wallets.controls]) {
-      if (editable) {
-        group.enable({ emitEvent: false });
-      } else {
-        group.disable({ emitEvent: false });
+    // Validate required fields
+    if (!this.isValidForSave()) {
+      this.showErrorToast('Please fill all required fields and select at least one service.');
+      return;
+    }
+
+    // Extract values from objects if needed (for selects that return objects)
+    if (this.customer.status && typeof this.customer.status === 'object' && 'id' in this.customer.status) {
+      const statusValue = (this.customer.status as { id: boolean | null }).id;
+      this.customer.status = statusValue;
+    }
+
+    if (this.customer.type && typeof this.customer.type === 'object' && 'id' in this.customer.type) {
+      this.customer.type = (this.customer.type as { id: string }).id;
+    }
+    // Base currency must be a plain string (backend schema: String). The
+    // vms-select control can emit { id, itemName } on selection — unwrap it
+    // here as a safety net so a non-INR currency never reaches the API as an
+    // object (which previously caused a Mongoose CastError -> 500 on create).
+    if (this.customer.basecurrency && typeof this.customer.basecurrency === 'object' && 'id' in this.customer.basecurrency) {
+      this.customer.basecurrency = (this.customer.basecurrency as unknown as { id: string }).id;
+    }
+    // Extract settlement_cycle value from object
+    if (this.customer.settlement_cycle && typeof this.customer.settlement_cycle === 'object' && 'id' in this.customer.settlement_cycle) {
+      this.customer.settlement_cycle = (this.customer.settlement_cycle as { id: number }).id;
+    }
+
+    // Clean up services based on pay_type before saving
+    if (this.customer.pay_type === 'pay_out') {
+      // For payout, ensure only UPI and Net Banking are considered
+      // Explicitly set non-payout services to false
+      if (this.customer.services.creditcards) {
+        this.customer.services.creditcards.selected = false;
+      }
+      if (this.customer.services.debitcards) {
+        this.customer.services.debitcards.selected = false;
+      }
+      if (this.customer.services.wallets) {
+        this.customer.services.wallets.selected = false;
       }
     }
-  }
 
-  private mappingChanged(): boolean {
-    return this.service.mappingChanged(
-      this.profile.controls.statusMapping.getRawValue(),
-      this.savedMapping,
-    );
-  }
-
-  /** The profile sections other than the status mapping (which has its own endpoint). */
-  private profileSectionsInvalid(): boolean {
-    return Object.entries(this.profile.controls).some(
-      ([name, control]) => name !== 'statusMapping' && control.invalid,
-    );
-  }
-
-  /** Rows of the Status Coding Mapping tab, as read or saved. */
-  private fillMapping(rows: AcquirerStatusMapping[]): void {
-    const array = this.profile.controls.statusMapping;
-    array.clear({ emitEvent: false });
-    for (const row of rows) {
-      array.push(createStatusMappingGroup(row.code, row.aqcode, row.desc, row.trncode), {
-        emitEvent: false,
-      });
-    }
-    if (this.canWrite()) {
-      array.enable({ emitEvent: false });
-    } else {
-      array.disable({ emitEvent: false });
-    }
-    // Emits once, so the tab and the option list see the new rows.
-    array.updateValueAndValidity();
-    array.markAsPristine();
-    this.savedMapping = this.service.toMappingRequest(array.getRawValue());
-  }
-
-  private create(): void {
-    const body = this.service.buildProfile(
-      this.form.getRawValue(),
-      this.profile.getRawValue(),
-      this.gateway(),
-      'create',
-      this.loadedProfile,
-    );
-    this.setSaving(true);
-    this.formError.set(null);
-    this.service
-      .saveProfile(body)
-      .pipe(finalize(() => this.setSaving(false)))
-      .subscribe({
-        next: () => {
-          this.toaster.success('Acquirer created');
-          this.created.emit();
-        },
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.profilePending.set(true);
-            return;
-          }
-          const apiError = ApiService.toApiError(error);
-          const unmatched = applyServerIssues(this.profile, apiError.issues);
-          if (unmatched.length) {
-            this.formError.set(
-              unmatched.map((issue) => `${issue.path}: ${issue.message}`).join(' '),
-            );
-          }
-          this.toaster.error(apiErrorMessage(error, 'An error occurred while creating acquirer'));
-        },
-      });
-  }
-
-  private fill(gateway: Gateway): void {
-    const value = this.service.toForm(gateway);
-    if (this.isCreate()) {
-      value.services = { card: false, upi: false, netbanking: false, wallet: false };
-      value.minAmount = '';
-      value.maxAmount = '';
-    }
-    this.form.reset(value);
-    for (const method of PAYMENT_METHODS) {
-      syncFeeControls(this.form, method, value.services[method]);
-    }
-    this.fillProfile(null);
-    if (!this.canWrite()) {
-      this.form.disable({ emitEvent: false });
-    }
-    this.form.markAsPristine();
-  }
-
-  private fillProfile(response: AcquirerProfileResponse | null): void {
-    this.filling = true;
-    this.profile.enable({ emitEvent: false });
-    this.service.fillProfile(this.profile, response, this.gateway(), this.mode());
-    this.filling = false;
-    if (!this.isCreate()) {
-      // An existing acquirer keeps its code; PayFlow acquirers take payments in.
-      this.profile.controls.code.disable({ emitEvent: false });
-    }
-    if (!this.canWrite()) {
-      this.profile.disable({ emitEvent: false });
-    } else if (!this.isCreate() && !this.mappingReady()) {
-      // The mapping is editable once its saved rows were read (loadMapping).
-      this.profile.controls.statusMapping.disable({ emitEvent: false });
-    }
-    this.syncServiceRowState();
-    this.profile.markAsPristine();
-  }
-
-  /**
-   * Reference rule: picking an integration type pre-fills the status mapping with the
-   * acquirer's status codes (`gateways/integrations`, by this acquirer's code). Rows already
-   * typed for the same acquirer code keep their status code. When the API declares no status
-   * codes for this acquirer (or the type is cleared), the rows are left as they are.
-   */
-  private onIntegrationChange(type: string | null): void {
-    if (this.filling) {
+    // Check status code mapping if it exists
+    const statusMappingValid = this.checkStatusCodeMapping(this.customer.status_mapping);
+    if (!statusMappingValid) { // NOSONAR
+      this.showErrorToast('Status Code Mapping validation failed: Acquirer Status Code is mandatory and must be unique');
       return;
     }
-    const code = this.isCreate() ? this.profile.controls.code.value : this.gateway().code;
-    const array = this.profile.controls.statusMapping;
-    const integration = this.service.integrationFor(this.integrations(), code);
-    if (!type || !integration?.statusCodes.length) {
-      // Nothing to pre-fill (no type, no client for this code, or the integrations did not
-      // load): keep the rows, so a saved mapping is never wiped by a type change.
-      return;
-    }
-    const rows = this.service.statusMappingFor(integration, array.getRawValue());
-    array.clear();
-    for (const row of rows) {
-      array.push(createStatusMappingGroup(row.code, row.aqcode, row.desc, row.trncode));
-    }
-    array.markAsDirty();
-  }
 
-  /** Opens the tab of the first invalid field so that its message is visible. */
-  private showFirstError(): void {
-    const controls = this.form.controls as Record<string, { invalid: boolean }>;
-    const groupErrors = this.form.errors ?? {};
-    let tab: string | undefined;
-    if (groupErrors['noService']) {
-      tab = 'basic';
+    // Call the backend service
+    if (this.mode === 'create') {
+      this.backendService
+        .create(this.customer, "acquirer")
+        .subscribe({
+          next: (res: any) => {
+            if (res?.status) {
+              this.showSuccessToast('Acquirer created successfully!');
+              this.onSave.emit(res);
+            } else {
+              this.showErrorToast('Failed to create acquirer');
+              this.onCancel.emit(res);
+            }
+          },
+          error: (err) => {
+            console.error("Error creating acquirer:", err);
+            this.showErrorToast('An error occurred while creating acquirer');
+            this.onCancel.emit(err);
+          }
+        });
     } else {
-      const key = Object.keys(FORM_ERROR_TABS).find((name) => controls[name]?.invalid);
-      tab = key ? FORM_ERROR_TABS[key] : groupErrors['limits'] ? 'other' : undefined;
-    }
-    if (tab) {
-      this.activeTab.set(tab as AcquirerTab);
+      // Update logic - implement when needed
+      this.backendService
+        .create(this.customer, "acquirer") // Using create for now since update doesn't exist
+        .subscribe({
+          next: (res: any) => {
+            if (res?.status) {
+              this.onSave.emit({ status: true, message: 'Acquirer updated successfully!' });
+            } else {
+              this.onSave.emit({ status: false, message: 'Failed to update acquirer' });
+            }
+          },
+          error: (err) => {
+            console.error("Error updating acquirer:", err);
+            this.onSave.emit({ status: false, message: 'An error occurred while updating acquirer' });
+            this.onCancel.emit(err);
+          }
+        });
     }
   }
 
-  private showFirstProfileError(includeProfile = true): void {
-    const controls = this.profile.controls as Record<string, { invalid: boolean }>;
-    const key = Object.keys(PROFILE_ERROR_TABS).find(
-      (name) => (includeProfile || name === 'statusMapping') && controls[name]?.invalid,
-    );
-    if (key) {
-      this.activeTab.set(PROFILE_ERROR_TABS[key] as AcquirerTab);
-    }
+  // Cancel method - navigate back to list
+  cancel(): void {
+    this.showInfoToast('Changes cancelled');
+    this.onCancel.emit(undefined);
   }
 
-  private setSaving(saving: boolean): void {
-    this.saving.set(saving);
-    this.busy.emit(saving);
+  // Helper method to check status code mapping
+  // Validates:
+  // 1. Acquirer Status Code (aqcode) is mandatory
+  // 2. No duplicate Acquirer Status Codes
+  private checkStatusCodeMapping(statusArray: unknown[] | undefined): boolean {
+    let statusCode = true;
+    
+    if (statusArray && statusArray.length > 0) {
+      // Check for mandatory Acquirer Status Code fields
+      for (const status of statusArray) {
+        const mapping = status as { aqcode?: string };
+        
+        if (!mapping.aqcode || mapping.aqcode.trim() === "") {
+          statusCode = false;
+          break;
+        }
+      }
+
+      // Check for duplicate Acquirer Status Codes
+      if (statusCode) {
+        const aqcodes = (statusArray as { aqcode: string }[])
+          .map(m => m.aqcode?.trim().toLowerCase())
+          .filter(Boolean);
+        
+        const uniqueAqcodes = new Set(aqcodes);
+        if (uniqueAqcodes.size !== aqcodes.length) {
+          statusCode = false;
+        }
+      }
+    }
+    return statusCode;
+  }
+
+  // Toast helper methods following status-codes pattern
+  private showSuccessToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'success';
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  private showErrorToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'error';
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  private showInfoToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'info';
+    this.showToast = true;
+    this.cdr.detectChanges();
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
   }
 }
+

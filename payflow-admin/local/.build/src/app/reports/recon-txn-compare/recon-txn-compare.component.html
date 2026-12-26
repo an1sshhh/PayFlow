@@ -1,0 +1,196 @@
+<div class="recon-txn-compare-container">
+  <div class="page-header">
+    <h2 class="page-title">ENBD Recon Transaction Compare</h2>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <div class="preset-row">
+      @for (p of presets; track p.id) {
+        <button type="button" class="preset-chip" [class.active]="selectedPreset === p.id"
+          (click)="onPresetClick(p.id)">{{ p.label }}</button>
+      }
+    </div>
+
+    <div class="vms-filter-bar" (keydown.enter)="blockEnterInField($event)">
+      <div class="vms-filter-field">
+        <vms-date-picker label="From Date:" type="date" [(ngModel)]="from_date"
+          (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
+        </vms-date-picker>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-date-picker label="To Date:" type="date" [(ngModel)]="to_date"
+          (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
+        </vms-date-picker>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-select label="Terminal Name" [options]="terminalOptions" [multiple]="true" [showSearch]="true"
+          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedTerminals"
+          placeholder="All Terminals" width="100%" (selectionChange)="onTerminalChange($event)">
+        </vms-select>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-select label="PayFlow Status" [options]="statusOptions" [multiple]="true" [showSearch]="true"
+          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedStatuses"
+          placeholder="All Statuses" width="100%" (selectionChange)="onStatusChange($event)">
+        </vms-select>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input label="Transaction ID" [(ngModel)]="filters.transaction_id" placeholder="Transaction ID"></vms-input>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input label="Merchant Order Token" [(ngModel)]="filters.merchant_order_token" placeholder="Merchant Order Token"></vms-input>
+      </div>
+
+      <div class="vms-filter-actions">
+        <vms-button size="medium" label="Search" [borderType]="'none'" (onClick)="onSearch()"></vms-button>
+        <vms-button size="medium" label="Reset" [borderType]="'none'" (onClick)="onReset()"></vms-button>
+        @if (exportAccess) {
+          <div class="download-dropdown">
+            <button class="download-btn" (click)="toggleDownloadMenu($event)">
+              Download
+              <span class="chevron" [class.open]="showDownloadMenu">&#9660;</span>
+            </button>
+            @if (showDownloadMenu) {
+              <ul class="download-menu">
+                <li (click)="onDownload(); showDownloadMenu = false"><i class="fas fa-file-csv"></i> CSV</li>
+                <li (click)="onDownloadPdf(); showDownloadMenu = false"><i class="fas fa-file-pdf"></i> PDF</li>
+              </ul>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+
+    <!-- Loading -->
+    @if (isLoading) {
+      <div class="loading-state">
+        <div class="loading-spinner"></div>
+        <p>Loading...</p>
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!isLoading && tableData.length === 0) {
+      <div class="empty-state">
+        No records found for the selected filters.
+      </div>
+    }
+
+    <!-- Compare Table -->
+    @if (!isLoading && tableData.length > 0) {
+      <div class="table-wrapper">
+        <table class="compare-table">
+          <thead>
+            <!-- Group header row -->
+            <tr class="group-header-row">
+              <th colspan="10" class="group-header vepay-group">PayFlow Details</th>
+              <th colspan="7" class="group-header recon-group">Project Wise Details</th>
+              <th colspan="3" class="group-header status-group">Recon Status</th>
+            </tr>
+            <!-- Column header row -->
+            <tr class="col-header-row">
+              <!-- PayFlow Details -->
+              <th>Txn ID</th>
+              <th>Mrt Ref ID</th>
+              <th>Terminal ID</th>
+              <th>Terminal Name</th>
+              <th>Acq ID</th>
+              <th>Payment Type</th>
+              <th>Old Amount</th>
+              <th>Amount</th>
+              <th>Points</th>
+              <th>Status</th>
+              <!-- Internal Details -->
+              <th>Txn ID</th>
+              <th>Mrt Ref ID</th>
+              <th>Terminal ID</th>
+              <th>Terminal Name</th>
+              <th>Amount</th>
+              <th>Points</th>
+              <th>Status</th>
+              <!-- Recon Status -->
+              <th>Amount</th>
+              <th>Points</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of tableData; track row) {
+              <tr>
+                <!-- PayFlow Details -->
+                <td class="vepay-col">{{ row.vepay_txn_id }}</td>
+                <td class="vepay-col">{{ row.vepay_mrt_ref_id }}</td>
+                <td class="vepay-col">{{ row.vepay_terminal_id }}</td>
+                <td class="vepay-col">{{ row.vepay_terminal_name }}</td>
+                <td class="vepay-col">{{ row.vepay_acq_id }}</td>
+                <td class="vepay-col">{{ row.vepay_payment_type }}</td>
+                <td class="vepay-col">{{ row.vepay_old_amount }}</td>
+                <td class="vepay-col">{{ row.vepay_new_amount }}</td>
+                <td class="vepay-col">{{ row.vepay_points ?? '-' }}</td>
+                <td class="vepay-col">
+                  <span class="status-badge" [class]="'status-' + (row.vepay_status | lowercase)">
+                    {{ row.vepay_status }}
+                  </span>
+                </td>
+                <!-- Internal Details -->
+                <td class="recon-col">{{ row.recon_txn_id }}</td>
+                <td class="recon-col">{{ row.recon_mrt_ref_id }}</td>
+                <td class="recon-col">{{ row.recon_terminal_id }}</td>
+                <td class="recon-col">{{ row.recon_terminal_name }}</td>
+                <td class="recon-col">{{ row.recon_new_amount ?? '-' }}</td>
+                <td class="recon-col">{{ row.recon_points ?? '-' }}</td>
+                <td class="recon-col">
+                  <span class="status-badge" [class]="'status-' + (row.recon_status | lowercase)">
+                    {{ row.recon_status }}
+                  </span>
+                </td>
+                <!-- Recon Status -->
+                <td>
+                  <span class="match-badge" [class]="matchClass(row.recon_amount_match)">
+                    {{ matchLabel(row.recon_amount_match) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="match-badge" [class]="matchClass(row.recon_points_match)">
+                    {{ matchLabel(row.recon_points_match) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="match-badge" [class]="matchClass(row.recon_status_match)">
+                    {{ matchLabel(row.recon_status_match) }}
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- Pagination -->
+    @if (paginator.total > 0) {
+      <div class="pagination-container">
+        <vms-pagination
+          [currentPage]="paginator.page"
+          [pageSize]="paginator.pageSize"
+          [total_records]="paginator.total"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+  </div>
+</div>
+
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" (closed)="showToast = false"></vms-toast>
+}

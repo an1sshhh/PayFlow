@@ -1,0 +1,137 @@
+<div class="edit-card-token-container">
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-state">
+      <div class="loading-spinner"></div>
+      <p>Loading card token details...</p>
+    </div>
+  }
+
+  <!-- Form Content -->
+  @if (!isLoading) {
+    <div class="form-content">
+      <div class="modal-body">
+        @if (cardtokenData) {
+          <form>
+            <div class="form-grid">
+              <!-- Column 1 -->
+              <div class="form-column">
+                <div class="form-group">
+                  <vms-input
+                    label="ID"
+                    type="text"
+                    [(ngModel)]="cardtokenData._id"
+                    name="card_id"
+                    [readonly]="true"
+                    placeholder="Auto-generated ID">
+                  </vms-input>
+                </div>
+                <div class="form-group">
+                  <vms-input
+                    label="Card Data"
+                    type="text"
+                    [(ngModel)]="cardtokenData.mask_card_details"
+                    name="mask_card_details"
+                    [readonly]="id() ? true : false"
+                    placeholder="Enter masked card details"
+                    [required]="true"
+                    [errorMessage]="formErrors.mask_card_details">
+                  </vms-input>
+                  @if (formErrors.mask_card_details) {
+                    <small class="error-message">
+                      {{ formErrors.mask_card_details }}
+                    </small>
+                  }
+                </div>
+              </div>
+              <!-- Column 2 -->
+              <div class="form-column">
+                <div class="form-group">
+                  <label class="form-label" for="updated_at">Updated At</label>
+                  <input
+                    id="updated_at"
+                    type="datetime-local"
+                    class="form-control"
+                    [value]="getLocalDateTimeString(cardtokenData.updated_at)"
+                    (input)="onDateTimeChange($event)"
+                    name="updated_at"
+                    placeholder="Select date and time">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="is_blocked">Block Status</label>
+                  <vms-switch
+                    label="Block this card token"
+                    [checked]="cardtokenData.is_blocked"
+                    (change)="onToggleChange($event)"
+                    name="is_blocked">
+                  </vms-switch>
+                  <small class="form-help">
+                    {{ cardtokenData.is_blocked ? 'This card token is currently blocked' : 'This card token is currently active' }}
+                  </small>
+                </div>
+                @if (cardtokenData.updated_by) {
+                  <div class="form-group">
+                    <vms-input
+                      label="Updated By"
+                      type="text"
+                      [(ngModel)]="cardtokenData.updated_by"
+                      name="updated_by"
+                      [readonly]="true"
+                      placeholder="System user">
+                    </vms-input>
+                  </div>
+                }
+              </div>
+            </div>
+            <!-- Created At Info (if available) -->
+            @if (cardtokenData.created_at) {
+              <div class="info-section">
+                <div class="info-item">
+                  <span class="info-label">Created At:</span>
+                  <span>{{ cardtokenData.created_at | date:'dd/MM/yyyy HH:mm:ss' }}</span>
+                </div>
+              </div>
+            }
+          </form>
+        }
+      </div>
+      <div class="modal-footer">
+        <div class="action-buttons">
+          <vms-button
+            size="medium"
+            label="Cancel"
+            type="secondary"
+            (click)="cancel()"
+            (keydown.enter)="cancel()"
+            [disabled]="isSaving">
+          </vms-button>
+          <vms-button
+            size="medium"
+            label="{{ id() ? 'Update' : 'Create' }}"
+            type="primary"
+            (click)="save()"
+            (keydown.enter)="save()"
+            [disabled]="!isEdit() || isSaving"
+            [loading]="isSaving">
+            @if (!isSaving) {
+              <i class="fas fa-save" style="margin-right: 5px;"></i>
+            }
+          </vms-button>
+        </div>
+      </div>
+    </div>
+  }
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+
+

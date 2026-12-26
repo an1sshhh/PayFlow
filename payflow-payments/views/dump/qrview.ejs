@@ -1,0 +1,91 @@
+<head>
+    <title>Payment</title>
+    <!-- <meta charset="utf-8"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+</head>
+<div style="text-align: center;">
+    <img src=<%=src%> alt="QR Code Image">
+
+    <br>
+    <h4 style="font-weight: bold;"><%=merchant ? merchant : ''%></h4>
+    <p style="color: red;">Please do not make multiple payments</p>
+    <p style="color: red;">कृपया एक से अधिक भुगतान न करें</p>
+    <h4>Payment confirmation might take 30 to 60 seconds, your patience is appreciated</h6>
+    <h6>भुगतान की पुष्टि में 30 से 60 सेकंड लग सकते हैं, आपके धैर्य की सराहना की जाती है</h6>
+</div>
+<div class="optionimgrow">
+    <%if(upi_data && device_type==false) {%>
+      
+    <ul id="upi_method" style="display: flex;">
+        <%-console.log("merchant_info.upi_data1 : ",upi_data)%>
+        <li
+            style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+            <a class="upiimageview"
+                href="gpay://upi/pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                <img src="/img/gpay.png" style="width: 80px;height: 70px;">
+            </a>
+        </li>
+        <li
+            style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+            <a class="upiimageview"
+                href="paytmmp://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                <img src="/img/paytm.png" style="width: 80px;height: 70px">
+            </a>
+        </li>
+        <li
+            style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+            <a class="upiimageview"
+                href="phonepe://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+                <img src="/img/phonepe.png" style="width: 80px;height: 70px">
+            </a>
+        </li>
+        <!-- <a class="upiimageview" href="upi://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">Upi Intent</a> -->
+    </ul>
+    <div style="margin-left: auto;margin-right: auto;border: 1px solid grey;padding: 5px;">
+        <a class="upiimageview"
+            href="upi://pay?pa=<%-upi_data.pa%>&pn=<%- upi_data.pn%>&am=<%-upi_data.am%>&cu=<%-upi_data.cu%>&tn=<%-upi_data.tn%>&mode=00">
+            <img src="/img/upi.png" style="width: 80px;height: 70px"><b>Pick another UPI
+                app</b>
+        </a>
+    </div>
+    <%}%>
+    </div>
+
+<script type="text/javascript">
+    $(document).ready(function () {
+        let timesRun = 0;
+        let interval = setInterval(function () {
+            timesRun += 1;
+            if (timesRun === 30) {
+                clearInterval(interval);
+                window.location.href = '/core/payment/response/<%=_id%>';
+            }
+            fetchdata()
+        }, 10000);
+    });
+
+    function fetchdata() {
+        let YourData = {
+            identifier: '<%=_id%>'
+        }
+        $.ajax({
+            url: '/api/transaction/status',
+            dataType: 'text',
+            type: 'post',
+            contentType: 'application/json',
+            data: JSON.stringify(YourData),
+            success: function (data) {
+                let response = JSON.parse(data)
+                if (response.status) {
+                    if (response.flag) {
+                        window.location.href = response.url;
+                        return;
+                    }
+                }
+            }
+        });
+    }
+</script>

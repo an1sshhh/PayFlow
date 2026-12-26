@@ -1,10 +1,559 @@
-@use 'mixins' as *;
+/* stylelint-disable */
+/* sonar-exclude-start */
+.acquirer-tabs {
+  margin-bottom: 1.5rem;
+  
+  .tab-header {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 1px solid #e0e0e0;
+    
+    .tab-btn {
+      padding: 0.75rem 1rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--font_color_secondary);
+      border-bottom: 2px solid transparent;
+      transition: all 0.3s ease;
+      
+      &.active {
+        color: var(--color_primary);
+        border-bottom-color: var(--color_primary);
+      }
+      
+      &:hover {
+        color: var(--color_primary);
+        background-color: var(--color_light_background);
+      }
+    }
+  }
+}
+.pay-in-cred-modal, .pay-out-cred-modal{
+  ::ng-deep .vms-modal{
+    .vms-modal__header{
+      margin-bottom: 0px !important;
+      padding: 10px 10px 0 10px !important;
+    }
+  }
 
-:host {
-  display: block;
+  .modal-body {
+    display: block;
+    padding: 0 1rem 1rem;
+  }
+
+  .modal-footer {
+    padding: 0 1rem 1rem;
+  }
+}
+.acquirer-service-container{
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-field-group-container,
+  ::ng-deep .vms-select-container {
+    width: 350px !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar {
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+  }
+  ::ng-deep .vms-field-group-container{
+    .vms-field-group-wrapper{
+      min-height: 36px !important;
+    }
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+  ::ng-deep .vms-card__content{
+    padding: 10px !important;
+  }
+  ::ng-deep.vms-card--default {
+    border: none;
+    box-shadow: none;
+    .vms-card__content {
+      padding: 10px 10px 0 10px;
+    }
+  }
+
+  ::ng-deep .vms-card__header{
+    margin-bottom: 10px !important;
+
+    .vms-card__title{
+      font-size: var(--fs-16) !important;
+    }
+  }
+  .acquirer-wrapper ::ng-deep.vms-card--default {
+    border: 1px solid var(--card_border_color);
+    border-radius: 8px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+}
+.tab-content {
+  display: grid;
+  gap: 1.5rem;
 }
 
-// "Test booking" sits in the pf-tabs trailing slot, so the divider runs under it.
-.acquirer-bar {
-  margin-bottom: var(--spacing-md);
+.action-header {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  justify-content: flex-end;
+}
+
+.acquirer-wrapper {
+  margin-bottom: 1rem;
+  display: block !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+.acquirer-service-container .modal-body{
+  display: flex;
+  gap: var(--gap-12);
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.acquirer-entry {
+  display: flex;
+  margin-bottom: 1rem;
+  display: block !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  
+  // Force card to be always expanded
+  ::ng-deep .vms-card {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+    transition: none !important;
+  }
+  
+  ::ng-deep .vms-card__content {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+  }
+  
+  ::ng-deep .vms-card__body {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    overflow: visible !important;
+    transform: none !important;
+    max-height: none !important;
+  }
+  .acquirer-form-grid-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .acquirer-form-grid {
+    display: flex !important;
+    flex-wrap: wrap;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: var(--gap-12);
+    align-items: end;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    overflow: visible !important;
+
+    ::ng-deep .vms-field-group-container{
+      width: 250px !important;
+      @media screen and (max-width: 1250px) {
+        width: 130px !important;
+      }
+      @media screen and (min-width:1251px) and (max-width: 1300px) {
+        width: 160px !important;
+      }
+      @media screen and (min-width:1301px) and (max-width: 1400px) {
+        width: 200px !important;
+      }
+    }
+    ::ng-deep .vms-input-container{
+      width: 300px !important;
+      @media screen and (max-width: 1250px) {
+        width: 130px !important;
+      }
+      @media screen and (min-width:1251px) and (max-width: 1300px) {
+        width: 160px !important;
+      }
+      @media screen and (min-width:1301px) and (max-width: 1400px) {
+        width: 200px !important;
+      }
+    }
+    .priority-input ::ng-deep .vms-input-container{
+      width: 100px !important;
+    }
+    ::ng-deep .vms-checkbox-container{
+      margin-bottom: 0px;
+    }
+    ::ng-deep .vms-checkbox-container{
+      .checkbox-wrapper{
+        flex-direction: column-reverse;
+
+        .checkbox-input-wrapper{
+          display: flex;
+
+          .checkbox-custom .checkbox-checkmark::after{
+            height: 16px;
+            width: 6px;
+            border-width: 0 4px 4px 0;
+          }
+        }
+      }
+    }
+    ::ng-deep .checkbox-custom{
+      height: 36px;
+      width: 36px;
+      border-radius: var(--radius-8);
+    }
+    .action-buttons {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+  }
+}
+
+
+.save-section {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e0e0e0;
+}
+
+// Form styles for compatibility
+.vms-input {
+  padding: 10px;
+  font-size: var(--fs-12);
+  font-family: inherit;
+  border: 1px solid var(--grey-4-color);
+  border-radius: 8px;
+  background-color: var(--surface-1);
+  color: var(--black-color);
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+  outline: none;
+  height: 36px;
+  width: 100%;
+  &:focus {
+    outline: none;
+    border-color: var(--color_primary);
+    box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.12);
+  }
+}
+
+.vms-select {
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 0.875rem;
+  background-color: var(--surface-1);
+  
+  &:focus {
+    outline: none;
+    border-color: var(--color_primary);
+    box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.12);
+  }
+}
+
+// Responsive design
+@media (max-width: 768px) {
+  .acquirer-form-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .action-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .tab-header {
+    flex-wrap: wrap;
+    
+    .tab-btn {
+      flex: 1;
+      min-width: 120px;
+    }
+  }
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 200px;
+  
+  p {
+    font-size: 1.1rem;
+    color: var(--font_color_secondary);
+    margin: 0;
+  }
+}
+
+/* Branded empty / info notes (replaces inline-styled message boxes) */
+.empty-note {
+  background: var(--color_light_background);
+  border: 1px solid rgba(26, 95, 190, 0.25);
+  color: var(--font_color_secondary);
+  padding: 16px;
+  border-radius: 8px;
+  margin: 10px 0;
+  text-align: center;
+
+  p { margin: 0; }
+  p + p { margin-top: 4px; font-size: 0.85rem; }
+
+  &--warning {
+    background: rgba(232, 131, 12, 0.1);
+    border-color: rgba(232, 131, 12, 0.35);
+  }
+}
+
+
+/* ========================= */
+/* QR Section Styling        */
+/* ========================= */
+
+.qr-section {
+  @extend .acquirer-service-container; // Reuse common input styles if possible
+}
+
+.qr-mapping-wrapper {
+  margin-bottom: 1rem;
+  display: block !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  ::ng-deep.vms-card--default {
+    border: 1px solid var(--card_border_color);
+    border-radius: 8px !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.qr-mapping-entry {
+  display: flex;
+  margin-bottom: 1rem;
+  display: block !important;
+  width: 100% !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+
+  ::ng-deep .vms-card {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  ::ng-deep .vms-card__content {
+    display: block !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .qr-form-grid-container {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+
+  .qr-form-grid {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: var(--gap-12);
+    align-items: end;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    overflow: visible !important;
+
+    ::ng-deep .vms-field-group-container {
+      width: 250px !important;
+      @media screen and (max-width: 1250px) {
+        width: 130px !important;
+      }
+      @media screen and (min-width: 1251px) and (max-width: 1300px) {
+        width: 160px !important;
+      }
+      @media screen and (min-width: 1301px) and (max-width: 1400px) {
+        width: 200px !important;
+      }
+    }
+
+    ::ng-deep .vms-input-container {
+      width: 300px !important;
+      @media screen and (max-width: 1250px) {
+        width: 130px !important;
+      }
+      @media screen and (min-width: 1251px) and (max-width: 1300px) {
+        width: 160px !important;
+      }
+      @media screen and (min-width: 1301px) and (max-width: 1400px) {
+        width: 200px !important;
+      }
+    }
+
+    .priority-input ::ng-deep .vms-input-container {
+      width: 100px !important;
+    }
+
+    ::ng-deep .vms-checkbox-container {
+      margin-bottom: 0px;
+
+      .checkbox-wrapper {
+        flex-direction: column-reverse;
+
+        .checkbox-input-wrapper {
+          display: flex;
+
+          .checkbox-custom .checkbox-checkmark::after {
+            height: 16px;
+            width: 6px;
+            border-width: 0 4px 4px 0;
+          }
+        }
+      }
+    }
+
+    ::ng-deep .checkbox-custom {
+      height: 36px;
+      width: 36px;
+      border-radius: var(--radius-8);
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+  }
+}
+
+/* Empty State & Header */
+.qr-section {
+  .action-header {
+    display: flex;
+    gap: 1rem;
+    margin-bottom: 1rem;
+    justify-content: flex-end;
+  }
+
+  .empty-state {
+    background: #e3f2fd;
+    padding: 15px;
+    border-radius: 4px;
+    margin: 10px 0;
+    text-align: center;
+  }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .qr-form-grid {
+    flex-direction: column;
+  }
+
+  .action-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.cred-popup-tabs {
+  display: flex;
+  gap: 0;
+  border-bottom: 1px solid #e0e0e0;
+  margin: 0 1rem 1rem;
+
+  .cred-tab-btn {
+    padding: 0.6rem 1.2rem;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: var(--font_color_secondary);
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s ease;
+
+    &.active {
+      color: var(--color_primary);
+      border-bottom-color: var(--color_primary);
+    }
+
+    &:hover {
+      color: var(--color_primary);
+    }
+  }
+}
+
+.cred-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  width: 100%;
+
+  .cred-grid-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+
+    .form-label {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--font_color_secondary);
+    }
+
+    .vms-input {
+      width: 100%;
+    }
+  }
+}
+
+.permissions-tab {
+  padding: 0.5rem 0;
+  width: 100%;
+
+  .permissions-section-title {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--font_color_primary);
+    margin-bottom: 1rem;
+  }
+}
+
+.permissions-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  width: 100%;
 }

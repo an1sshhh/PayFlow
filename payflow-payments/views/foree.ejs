@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+	<title>Processing Payment</title>
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="/css/loaders/credit-card.css">
+</head>
+
+<body>
+	<div id="loader-container">
+		<%- include('./credit-card/loader'); %>
+	</div>
+
+	<script src="<%- checkout_js_url %>"></script>
+	<script>
+		var foreeConfig = {
+			'key': '<%- foree_key %>',
+			'amount': '<%- foree_amount %>',
+			'create_bill': false,
+			'reference_number': '<%- foree_reference_number %>',
+			'callback_url': '<%- foree_callback_url %>',
+			'customer_email_address': '<%- foree_customer_email %>',
+			'customer_phone_number': '<%- foree_customer_phone %>',
+			'consumer_name': '<%- foree_consumer_name %>',
+		};
+
+		window.addEventListener('load', function () {
+			initiateForeeCheckout(foreeConfig);
+		});
+	</script>
+</body>
+
+</html>

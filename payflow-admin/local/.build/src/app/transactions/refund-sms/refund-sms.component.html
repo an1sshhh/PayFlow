@@ -1,0 +1,67 @@
+<vms-card>
+  <div class="refund-sms-content">
+    <!-- Status Header -->
+    <div class="status-header" [class]="'status-' + statusInfo.type">
+      <div class="status-icon">
+        <i class="fas" [ngClass]="{
+          'fa-circle-check': statusInfo.type === 'success',
+          'fa-triangle-exclamation': statusInfo.type === 'warning',
+          'fa-circle-xmark': statusInfo.type === 'error',
+          'fa-circle-info': statusInfo.type === 'info'
+        }"></i>
+      </div>
+      <h2 class="status-title">{{ statusInfo.title }}</h2>
+    </div>
+
+    <!-- Status Description -->
+    <div class="status-description">
+      <p>{{ statusInfo.description }}</p>
+    </div>
+
+    <!-- Refund Details (if response data available) -->
+    @if (refundResponse) {
+      <div class="refund-details">
+        @if (refundResponse.id) {
+          <div class="detail-row">
+            <span class="label">Refund ID:</span>
+            <span class="value">{{ refundResponse.id }}</span>
+          </div>
+        }
+        @if (refundResponse.transaction_id) {
+          <div class="detail-row">
+            <span class="label">Transaction ID:</span>
+            <span class="value">{{ refundResponse.transaction_id }}</span>
+          </div>
+        }
+        @if (refundResponse.amount) {
+          <div class="detail-row">
+            <span class="label">Refund Amount:</span>
+            <span class="value amount">{{ currencyCode }} {{ formattedAmount }}</span>
+          </div>
+        }
+        <div class="detail-row">
+          <span class="label">Date & Time:</span>
+          <span class="value">{{ refundDateTime }}</span>
+        </div>
+      </div>
+    }
+
+    <!-- Fallback message for simple text -->
+    @if (!refundResponse && refund_message) {
+      <div class="simple-message">
+        <p>{{ refund_message }}</p>
+      </div>
+    }
+
+    <!-- Action Buttons -->
+    <div class="button-container">
+      <vms-button
+        label="Close"
+        type="primary"
+        size="medium"
+        (onClick)="closeAllModals()"
+        (keydown.enter)="closeAllModals()">
+      </vms-button>
+    </div>
+  </div>
+</vms-card>

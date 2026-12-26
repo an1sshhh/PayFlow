@@ -1,0 +1,521 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.settings-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e1e5e9;
+}
+
+.settings-tab-btn {
+  padding: 0.6rem 1.25rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--font_color_secondary, #666);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+
+  &.active {
+    color: var(--color_primary);
+    border-bottom-color: var(--color_primary);
+  }
+
+  &:hover {
+    color: var(--color_primary);
+  }
+}
+
+.other-settings-container {
+  ::ng-deep .vms-card {
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible;
+
+    .vms-card__content {
+      padding: 10px;
+    }
+
+    .vms-card__title {
+      font-size: var(--fs-14) !important;
+    }
+  }
+
+  ::ng-deep .vms-card__body .vms-card {
+    .vms-card__title {
+      font-size: var(--fs-14) !important;
+    }
+  }
+
+  ::ng-deep .checkbox-custom {
+    height: 24px !important;
+    width: 24px !important;
+    border-radius: var(--radius-8);
+  }
+
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-field-group-container,
+  ::ng-deep .vms-select-container {
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+
+    .dropdown-menu-calendar {
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+  }
+
+  ::ng-deep .vms-field-group-container {
+    .vms-field-group-wrapper {
+      min-height: 36px !important;
+    }
+
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+}
+
+.tdr-layout {
+  display: flex;
+  gap: 24px;
+  min-height: 600px;
+}
+
+.settings-divider {
+  display: block;
+  width: 100%;
+  height: 1px;
+  border: 0;
+  background-color: var(--grey-2-color);
+  margin: var(--gap-20) 0;
+  flex-shrink: 0;
+}
+
+.settings-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap-12);
+  width: 100%;
+
+  vms-field-group {
+    display: block;
+    width: 100%;
+  }
+}
+
+.settings-grid {
+  display: grid;
+  flex-wrap: wrap;
+  gap: var(--gap-20);
+  margin-bottom: 0px;
+  align-items: center;
+  grid-template-columns: repeat(2, 2fr);
+}
+
+.nested-section {
+  margin-top: 16px;
+  border: 1px solid #e1e5e9;
+  border-radius: 8px;
+}
+
+.surcharge-config {
+  margin-top: 20px;
+  padding: 16px;
+  background-color: var(--surface-2);
+  border-radius: 8px;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  position: absolute;
+  right: 194px;
+  top: 101%;
+}
+
+.vms-input {
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.vms-input:focus {
+  outline: none;
+  border-color: var(--color_primary);
+  box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.12);
+}
+
+@media (max-width: 768px) {
+  .settings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .action-buttons {
+    flex-direction: column;
+  }
+}
+
+::ng-deep .card-token {
+  .vms-textarea {
+    padding: 10px !important;
+    min-height: 36px;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+  }
+}
+
+.other-settings-container {
+  ::ng-deep .vms-card {
+    .vms-card__content {
+      .vms-card__body {
+        display: flex;
+        gap: var(--gap-12);
+        flex-direction: row;
+        flex-wrap: wrap;
+        margin-bottom: 0px;
+
+        .settings-section {
+          width: 49.2% !important;
+          min-width: 350px !important;
+          border: 1px solid var(--card_border_color) !important;
+          border-radius: 8px !important;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+        }
+      }
+    }
+
+    .vms-field-group-container {
+      width: 200px !important;
+      min-width: 150px !important;
+      max-width: 250px !important;
+
+      .vms-select-container {
+        width: 200px !important;
+        min-width: 150px !important;
+        max-width: 250px !important;
+      }
+    }
+  }
+
+  ::ng-deep .general-settings-card {
+    .vms-card {
+      .vms-card__content {
+        .vms-card__body .vms-checkbox-container .checkbox-wrapper {
+          flex-direction: column-reverse;
+
+          .checkbox-input-wrapper {
+            height: 50px;
+
+            .checkbox-custom {
+              height: 50px;
+              width: 50px;
+              border-radius: var(--radius-8);
+
+              .checkbox-checkmark::after {
+                height: 24px;
+                width: 10px;
+                border-width: 0 4px 4px 0;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .surcharge-config {
+      ::ng-deep .nested-section {
+        border: none;
+      }
+    }
+  }
+}
+
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 200px;
+
+  p {
+    font-size: 1.1rem;
+    color: var(--font_color_secondary);
+    margin: 0;
+  }
+}
+
+// API fields grid styling
+.api-fields-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-top: 1rem;
+}
+
+/* Hash Configuration specific styling */
+.hash-config {
+  padding: 8px 12px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+
+  .settings-grid {
+    display: grid;
+    gap: 12px;
+    align-items: center;
+    margin: 0;
+  }
+
+  .vms-card .vms-field-group-container  {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .vms-input {
+    padding: 8px 12px !important;
+    min-height: 40px !important;
+  }
+
+  .hash-switch-row {
+    margin-top: 12px;
+    display: flex;
+    align-items: center;
+    /* place switch to the left; change to flex-end to align right */
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    width: 100% !important;
+    padding-left: 4px;
+  }
+
+  /* Ensure the vms-switch inside the hash row behaves as a block and aligns with field labels */
+  .hash-switch-row ::ng-deep .vms-switch {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 4px 0 !important;
+  }
+
+  /* Force the internal card body to stack elements vertically so switch appears on next line */
+  ::ng-deep .vms-card__content ::ng-deep .vms-card__body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  /* Make secret key input wider and responsive */
+  ::ng-deep .vms-field-group-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 720px !important;
+    /* cap width on large screens */
+  }
+
+  ::ng-deep .vms-input {
+    width: 100% !important;
+    max-width: 720px !important;
+    min-width: 320px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Validation error message styling */
+  .validation-error {
+    color: #E22727;
+    font-size: 12px;
+    margin-top: 6px;
+    margin-left: 4px;
+    line-height: 1.2;
+  }
+}
+
+/* Extra strong overrides to override inline styles set by vms components */
+.hash-config ::ng-deep .vms-field-group-container,
+.hash-config ::ng-deep .vms-input-container,
+.hash-config ::ng-deep .vms-input-wrapper,
+.hash-config ::ng-deep .vms-input-container[style],
+.hash-config ::ng-deep .vms-field-group-container[style] {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 720px !important;
+}
+
+.hash-config ::ng-deep .vms-input-container[style] {
+  width: 100% !important;
+}
+
+/* GA4 Analytics Settings */
+.ga4-helper-text {
+    font-size: var(--fs-14);
+    color: var(--font_color_secondary);
+    margin: 8px 0;
+}
+
+.ga4-settings {
+  .ga4-card__body {
+    flex-direction: column;
+  }
+
+
+  .ga4-tag-list__title {
+    font-weight: 500;
+    font-size: var(--fs-14);
+    margin-top: 16px;
+   
+  }
+  .ga4-tags-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .ga4-tag-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .ga4-tag-label {
+      font-size: var(--fs-12);
+      font-weight: 500;
+      white-space: nowrap;
+      min-width: 70px;
+    }
+
+    ::ng-deep .vms-input-container {
+      flex: 1;
+      width: auto !important;
+      max-width: none !important;
+    }
+  }
+}
+
+
+.ga4-add-modal-body,
+.ga4-delete-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  p {
+    margin: 0;
+    font-size: var(--fs-14);
+  }
+}
+
+.ga4-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* GA4 Property Manager */
+.ga4-properties {
+  .ga4-props-header {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+    width: 100%;
+    
+  }
+
+  .ga4-props-table-wrapper {
+    width: 100%;
+    max-height: 220px;
+    overflow-y: auto;
+    border: 1px solid var(--card_border_color);
+    border-radius: 6px;
+  }
+
+  .ga4-props-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--fs-12);
+
+    th, td {
+      padding: 8px 12px;
+      text-align: left;
+      white-space: nowrap;
+
+      &:nth-child(3),
+      &:nth-child(4) {
+        width: 50px;
+        text-align: center;
+      }
+    }
+
+    thead tr {
+      background: var(--surface-2);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+
+    th {
+      font-weight: 600;
+      border-bottom: 1px solid var(--card_border_color);
+    }
+
+    td {
+      border-bottom: 1px solid var(--card_border_color);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+  }
+
+  .ga4-prop-delete {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    filter: brightness(0) saturate(100%) invert(19%) sepia(95%) saturate(6000%) hue-rotate(355deg) brightness(95%) contrast(90%);
+    opacity: 0.8;
+
+    &:hover {
+      opacity: 1;
+    }
+  }
+}
+
+/* Status Check Rate Limit (internal, temporary switch). Amber while it is on: it should be noticed, and red is not used. */
+.status-check-flag {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 480px;
+
+  .status-check-flag-help {
+    margin: 0;
+    font-size: var(--fs-12);
+    color: var(--font_color_secondary);
+  }
+
+  .status-check-flag-on {
+    margin: 0;
+    padding: 6px 10px;
+    font-size: var(--fs-12);
+    font-weight: var(--fw-600);
+    color: #cc5500;
+    background-color: #ffe0b3;
+    border: 1px solid #ff9800;
+    border-radius: 6px;
+  }
+}

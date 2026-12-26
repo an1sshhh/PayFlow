@@ -1,0 +1,125 @@
+<style>
+    .col-6{
+        width: 50%;
+    }
+    .row{
+        display: flex;
+    }
+    .table{
+        width: 100%;
+    }
+    .col-md-12{
+        width: 100%;
+    }
+    .text-right{
+        text-align: right;
+    }
+    .text-center{
+        text-align: center;
+    }
+</style>
+<table style="background: grey;width: 100%;">
+    <tr>
+        <td>
+            <img src="/api/base/site/image/logo.png" style="width: 200;height: 70;">
+        </td>
+    </tr>
+</table>
+<div class="modal-content">
+    <div class="modal-header">
+        <div class="container">
+            <div class="row">
+                <div class="col-6">
+                    <div class="invoice-title">
+                        <p><strong>Merchant Name:</strong> <%=data.name%>
+                        </p>
+                        <h1 style="color: grey;"><%=data.alldata.status%></h1>
+                    </div>
+                </div>
+                <div class="col-6" style="text-align: right;">
+                    <div class="invoice-title">
+                        <p><strong>From:</strong> <%=data.alldata.from_date.toISOString().substring(0,10)%> <strong
+                               >To:</strong> <%=data.alldata.to_date.toISOString().substring(0,10)%></p>
+                    </div>
+                </div>
+            </div>
+            <hr>
+            <div class="row">
+                <div class="col-md-12">
+                    <div class="panel panel-default">
+                        <div class="panel-heading">
+                            <h3 class="panel-title"><strong>Order
+                                    summary</strong></h3>
+                        </div>
+                        <div class="panel-body">
+                            <div class="table-responsive">
+                                <table class="table table-condensed">
+                                    <thead>
+                                        <tr>
+                                            <td><strong>Transaction
+                                                    Id</strong></td>
+                                            <td class="text-center"><strong
+                                                   >TDR</strong></td>
+                                            <td class="text-center"><strong
+                                                   >Tax</strong></td>
+                                            <td class="text-right"><strong
+                                                   >Trans Amt</strong></td>
+                                            <td class="text-right"><strong
+                                                   >Settlement Amt</strong></td>
+                                        </tr>
+                                    </thead>
+                                    <% for(let orders of data.groupdata) {%>
+                                    <tbody>
+                                        <% for(let ord of orders.currency_order) {%>
+                                        <tr>
+                                            <td><%=ord.txnid%></td>
+                                            <td class="text-center"><%=ord.tdr%></td>
+                                            <td class="text-center"><%=ord.tax%></td>
+                                            <td class="text-right"><small><%=ord.currency%></small> <%=ord.amount/100%></td>
+                                            <td class="text-right"><small><%=ord.currency%></small> <%=ord.settlement_amount%></td>
+                                        </tr>
+                                        <%}%>
+                                        <tr>
+                                            <td colspan="5"><hr></td>
+                                        </tr>   
+                                    </tbody>
+                                    <%}%>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-footer">
+        <table style="text-align: right;float: right;">
+            <tr>
+                <th>Total Transaction Amount</th>
+            </tr>
+            <% for(let tamt of data.totalamount) {%>
+            <tr>
+                <td><small><%=tamt._id%></small> <%=(tamt.total_amount/100).toFixed(2)%></td>
+            </tr>
+            <%}%>
+            <tr>
+                <th>Total Settlement Amount</th>
+            </tr>
+            <% for(let tamt of data.totalamount) {%>
+            <tr>
+                <td><small><%=tamt._id%></small> <%=tamt.settlement_amount.toFixed(2)%></td>
+            </tr>
+            <%}%>
+            <tr>
+                <th>Net Settlement Amount</th>
+            </tr>
+            <tr>
+                <td><strong><%=data.settlement_currency%></strong><span
+                        style="font-size: xx-large;"><%=data.netamount.toFixed(2)%> </span></td>
+            </tr>
+        </table>
+    </div>
+</div>
+
+<!-- External (not inline) so the CSP in server/app.js can keep script-src 'self'. -->
+<script src="/print-on-load.js"></script>

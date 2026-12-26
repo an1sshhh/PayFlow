@@ -1,26 +1,34 @@
-import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
-
+import { Injectable } from '@angular/core';
+import { CanActivate, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { Observable, map, take } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 
-/**
- * Login page reasons that must be shown even while a session exists: a refused page
- * (adminPermissionGuard), an idle timeout, a password change or a failed session check.
- */
-export const LOGIN_PASS_THROUGH_REASONS: readonly string[] = [
-  'unauthorized',
-  'expired',
-  'password-changed',
-  'session-unavailable',
-];
+@Injectable({
+  providedIn: 'root'
+})
+export class GuestGuard implements CanActivate {
 
-/** Keeps signed-in users away from the login page, except for the reasons above. */
-export const guestGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  const reason = route.queryParamMap.get('reason');
-  if (reason && LOGIN_PASS_THROUGH_REASONS.includes(reason)) {
-    return true;
+  constructor(
+    private readonly authService: AuthService,
+    private readonly router: Router
+  ) {}
+
+  canActivate(
+    route: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): Observable<boolean> | boolean {
+    return this.authService.authState$.pipe(
+      take(1),
+      map(authState => {
+        if (authState.isAuthenticated) {
+          // User is already authenticated, redirect to dashboard
+          this.router.navigate(['/dashboard']);
+          return false;
+        } else {
+          // User is not authenticated, allow access to auth pages
+          return true;
+        }
+      })
+    );
   }
-  return auth.isAuthenticated() ? router.createUrlTree(['/dashboard']) : true;
-};
+}

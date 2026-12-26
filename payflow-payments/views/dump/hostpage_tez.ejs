@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>
+        <%=merchant_info.name%> | Payment request
+    </title>
+
+
+
+    <script src="https://use.typekit.net/hoy3lrg.js"></script>
+    <script>try { Typekit.load({ async: true }); } catch (e) { }</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+    <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css'>
+    <!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css" type="text/css">
+
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+    <script src="/js/tab.js" type="text/javascript"></script>
+    <script src="/js/tab_tez.js" type="text/javascript"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+    <script src="https://unpkg.com/imask"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script src="https://use.fontawesome.com/2d1c7583b1.js"></script>
+    <script type="text/javascript">
+        function preventBack() {
+            window.history.forward();
+        }
+        setTimeout("preventBack()", 0);
+        window.onunload = function () {
+            null
+        };
+    </script>
+    <!-- <script src="/js/telrsdk.js" type="text/javascript"></script>
+    <script src="https://secure.telr.com/jssdk/v2/telr_sdk.js"></script> -->
+
+    <style>
+        .btransfertd{
+            padding: 5px;
+            border: grey 1px solid;
+            border-radius: 5px;
+            background-color: #ede7e7;
+        }
+    </style>
+      <style>
+        .error-header {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #f5c6cb;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- partial:index.partial.html -->
+    <%if(retryvalue){ %>
+
+    <div class="error-header">
+        Oops! Your payment has been declined by your bank. For details, contact your bank or choose another form of payment and try again.
+    </div>
+    <% } %>
+    <img style="width: 1px;" src="/core/track/<%=order._id%>">
+ 
+    <div id="loaderview" class="loaderview">
+        <img src="/img/proceed.gif">
+    </div>
+    <div id="wrapper">
+        <div id="container">
+            <div class="inner-div">
+                <div id="left-col" style=" background-color: rgb(0,114,54); ">
+                    <div id="left-col-cont">
+                        <div class="imgcolum">
+                            <div class="boxrow">
+                                <!-- <img src="/assets/image/<%=merchant_info.merchant_logo%>" alt="logo" /> -->
+                                <!-- <img src="/assets/images/merchant/<%=merchant_info._id%>/logo.png" alt="img" /> -->
+                                <img src="/assets/img/TezJetlogo.jpg" alt="img" />
+                                
+                                
+                            </div>
+                        </div>
+                        <div class="insidecolum">
+                            <div class="totalcolum">
+                                <h1>
+                                    <%=merchant_info.name%>
+                                </h1>
+                                <p data-translatable>Order Number: <%=order.trans_id%> // رقم الطلب: <%=order.trans_id%>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="Couponinput">
+                            <label data-translatable>Order Details // تفاصيل الطلب</label>
+                            <!-- <input text="type" placeholder="Coupon Code" />
+                    <button type="button">Apply</button> -->
+                        </div>
+
+
+
+                        <div class="totaldataorderrow">
+                            <span data-translatable>Total Amount // المبلغ الإجمالي</span>
+                            <span><strong>
+                                    <%=order.curr_code%>
+                                </strong> <b>
+                                    <%=new Intl.NumberFormat().format(order.amount)%>
+                                </b></span>
+
+                        </div>
+
+                        <div class="termcondrow">
+                            <!-- <P>By placing your order, you agree to the <a href="/terms-of-use" target="_blank">terms and
+                                    conditions</a> and
+                                acknowledge the <a href="/privacy-policy" target="_blank">privacy policy</a></P> -->
+                                <p><a href="https://flytezjet.com/terms-and-conditions.html" style=" color: #fbfbfb !important; ">Terms and Conditions</a></p>
+                                <p><a href="https://flytezjet.com/privacy-policy.html" style=" color: #fbfbfb !important;">privacy policy</a></p>
+                                <div class="powerdbyrow">
+                                <span data-translatable>Powered by // مشغل بواسطة</span>
+                                <img src="/assets/images/logo.png" alt="logo">
+                            </div>
+
+                            <div class="bottominforow">
+                                <div class="bothinfocolum">
+                                    <img src="/img/footer-info.svg" alt="img" />
+                                    <span data-translatable>This website is secure. Your personal details are safe.  // هذا الموقع هو آمن. التفاصيل الشخصية الخاصة بك في أمان.</span>
+                                </div>
+                                <div class="infoimgcolum">
+                                    <img src="/img/pci@3x.png" alt="img" />
+                                </div>
+                            </div>
+
+                        </div>
+
+
+                    </div>
+
+                    <!-- <select placeholder="Choose a Language..." style="color: rgb(255, 251, 251);margin-left: 168px;"
+                        id="tag1" onclick="selectOnclick(tag1.value)">
+                        <option value="en">English</option>
+                        <option value="ar">Arabic</option>
+                    </select> -->
+
+
+                </div>
+                <div id="right-col">
+                    <div class="payment_method">
+                        <ul id="pay_method">
+
+
+                            <% if(merchant_info.services.creditcards.selected ||
+                            merchant_info.services.debitcards.selected){%>
+                            <li id="tabcards" data-interest="CARDS" onclick="swichPanel('pnlcards','<%=order.trans_id%>')"
+                                class="tabcards active" data-translatable>CARDS</li>
+                            <%}%>
+                            <% if(merchant_info.services.wallets.selected){%>
+                            <li id="tabupiwallet" data-interest="WALLETS" class="tabupiwallet"
+                                onclick="swichPanel('pnlupiwallet','<%=order.trans_id%>')" data-translatable>WALLETS</li>
+                            <%}%>
+                          
+                        </ul>
+                    </div>
+
+
+                    <div class="innerinforow_card">
+                        <%- include('./cardcomponent.ejs',{dec_key:dec_key}) %>
+                    </div>
+                   
+
+             <div id="pnlupiwallet" class="tabcontent">
+                <%if(merchant_info.services.wallets.selected){%>
+                    <%- include('./walletcomponent.ejs',{dec_key:dec_key},{merchant_info : merchant_info.services.wallets})%>
+                <%}%>
+            </div>
+                <input type="hidden" id="inhouse_flag" value="">
+                <input type="hidden" id="generate_qr_flag" value="">
+                <input type="hidden" id="bank_transfer_flag" value="">
+
+                <div class="cardholderrow" id="utr_confirm" style="display:none;">
+                    <label data-translatable>UTR Number</label>
+                    <input type="number" placeholder="Enter UTR Number" id="utr_number"
+                        name="utr_number" autocomplete="off">
+                    <span id="utr_result" class="error-message"></span>
+                    <p style="color: red; font-size: 12px;text-align: center;">More than one payment will not be accepted. Initiate a new transaction for multiple payments. Points will credited in your account after UTR submission.</p>
+                    <!-- <p style="color: red; font-size: 12px;text-align: center;">एक से अधिक भुगतान स्वीकार नहीं किए जाएंगे। एकाधिक भुगतानों के लिए एक नया लेनदेन आरंभ करें। यूटीआर जमा करने के बाद आपके खाते में points जमा हो जाएंगे।</p> -->
+                </div>
+
+                <button class="paybutton" type="submit" style="margin-top: 150px;display:none;" id="query_submit"
+                    onclick="proceedToQuery('<%=order._id%>','<%= dec_key %>','<%=order.trans_id%>')" data-translatable>SUBMIT UTR</button>
+
+                <button id="submit" style=" background-color: rgb(0,114,54); " onclick="proceedToPayment('<%=order._id%>','<%= dec_key %>','','<%=order.trans_id%>')" data-translatable>PAY NOW</button>
+
+
+
+            </div>
+        </div>
+    </div>
+    </div>
+    <h1 id="dailyui"></h1>
+    <script>
+        window.onload = function () {
+            selectOnclick('en')
+            const eventData = {
+                order_id:'<%=order.trans_id%>' , 
+                event: 'Page Load',
+                event_data: {}, 
+                event_req: {}, 
+                event_response: {} 
+            };
+
+            clickevent_call(eventData)
+            console.log("window onload function",);
+            if ('<%-inhouse_qr %>' != null && '<%-inhouse_qr %>' != '') {
+                document.getElementById("inhouse_flag").value = true;
+            } else {
+                document.getElementById("inhouse_flag").value = false;
+            }
+
+            //generate_qr
+            if ('<%-generate_qr %>' != null && '<%-generate_qr %>' != '') {
+                document.getElementById("generate_qr_flag").value = true;
+            } else {
+                document.getElementById("generate_qr_flag").value = false;
+            }
+
+            //bank_transfer
+            if ('<%-bank_transfer_data %>' != null && '<%-bank_transfer_data %>' != '') {
+                document.getElementById("bank_transfer_flag").value = true;
+            } else {
+                document.getElementById("bank_transfer_flag").value = false;
+            }
+
+
+            let pay_type = $('ul#pay_method').find('li').data('interest');
+            console.log("pay_type: ", pay_type);
+            let pay_list;
+
+            if (pay_type == 'CARDS') {
+                pay_list = 'pnlcards';
+            } else if (pay_type == 'WALLETS') {
+                pay_list = 'pnlupiwallet';
+            }
+            swichPanel(pay_list,'<%=order.trans_id%>');
+
+        };
+    </script>
+    <script src="/js/dom-i18n.min.js"></script>
+    <script>
+        let i18n = window.domI18n({
+            selector: '[data-translatable]',
+            separator: ' // ',
+            languages: ['en', 'ar'],
+            defaultLanguage: 'en'
+        });
+
+
+
+        function selectOnclick(value) {
+            console.log("value", value)
+
+            i18n.changeLanguage(value);
+        }
+
+    </script>
+
+    <!-- partial -->
+
+</body>
+
+</html>

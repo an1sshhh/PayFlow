@@ -1,0 +1,65 @@
+.card-scheme-add,
+.card-scheme-edit,
+.card-scheme-view {
+  padding: 16px;
+
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .add-form,
+  .edit-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+
+    @media (max-width: 576px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .form-field {
+    width: 100%;
+  }
+
+  .action-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--card_border_color, #E3E3E3);
+  }
+}
+
+.card-scheme-view {
+  .view-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 16px;
+    gap: 8px;
+
+    vms-button {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      min-width: fit-content;
+    }
+
+    @media (max-width: 560px) {
+      justify-content: stretch;
+
+      vms-button {
+        width: 100%;
+      }
+    }
+  }
+}

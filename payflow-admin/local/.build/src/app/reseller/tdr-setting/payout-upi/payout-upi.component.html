@@ -1,0 +1,42 @@
+<div class="upi-card-section">
+  <div>
+    <div class="form-row">
+      @for (field of mainFormFields; track field) {
+        <div class="form-field">
+          <label class="form-label" [attr.for]="'payout-upi-main-' + field.field">{{ field.label }}</label>
+          @if (field.type === 'number') {
+            <vms-input
+              [id]="'payout-upi-main-' + field.field"
+              [type]="'number'"
+              [value]="settings()[field.field] || 1"
+              (valueChange)="onSettingChange(field.field, $event)">
+            </vms-input>
+          }
+          @if (field.type === 'select') {
+            <vms-select
+              [id]="'payout-upi-main-' + field.field"
+              [options]="field.options!"
+              [multiple]="false"
+              [selected]="getSelectedOption(field.field)"
+              (selectionChange)="onPercentageChange(field.field, $event)"
+              class="select-field">
+            </vms-select>
+          }
+        </div>
+      }
+    </div>
+    <div class="form-row form-row-additional">
+      @for (field of additionalFields; track field) {
+        <div class="form-field">
+          <label class="form-label" [attr.for]="'payout-upi-additional-' + field.field">{{ field.label }}</label>
+          <vms-input
+            [id]="'payout-upi-additional-' + field.field"
+            [type]="'number'"
+            [value]="settings()[field.field] || 1"
+            (valueChange)="onSettingChange(field.field, $event)">
+          </vms-input>
+        </div>
+      }
+    </div>
+  </div>
+</div>

@@ -1,0 +1,235 @@
+@if (type === 'restrictbinrange') {
+  <div class="tabs-container">
+    <!-- Tab Navigation -->
+    <div class="tabs-nav">
+      <button
+        class="tab-button"
+        [class.active]="activeTab === 'manual'"
+        (click)="activeTab = 'manual'">
+        Manual
+      </button>
+      <button
+        class="tab-button"
+        [class.active]="activeTab === 'bulk'"
+        (click)="activeTab = 'bulk'">
+        Bulk Upload
+      </button>
+    </div>
+
+    <!-- Manual Tab Content -->
+    @if (activeTab === 'manual') {
+      <div class="tab-content">
+        <div class="block-bin-container">
+          <div class="bin-field-group">
+            <div class="bin-input-wrapper">
+              <vms-input
+                label="From Card *"
+                [(ngModel)]="binFrom"
+                [digitOnly]="true"
+                [maxLength]="12"
+                [errorMessage]="binFromError"
+                (valueChange)="onBinFromChange($event)"
+                (inputBlur)="onBinFromBlur()">
+              </vms-input>
+            </div>
+            <div class="bin-input-wrapper">
+              <vms-input
+                label="To Card *"
+                [(ngModel)]="binTo"
+                [digitOnly]="true"
+                [maxLength]="12"
+                [errorMessage]="binToError"
+                (valueChange)="onBinToChange($event)"
+                (inputBlur)="onBinToBlur()">
+              </vms-input>
+            </div>
+          </div>
+          <div class="bin-field-group">
+             <vms-select
+              label="CardType"
+              [options]="binCardTypeOptions"
+              [selected]="binCardType"
+              (selectionChange)="binCardType = $event"
+              [placeholder]="'Select Card Type'"
+              >
+
+            </vms-select>
+            <vms-select
+              label="Scheme"
+              [options]="binSchemaOptions"
+              [selected]="binSchema"
+              (selectionChange)="binSchema = $event"
+              [placeholder]="'Select Scheme'"
+              >
+            </vms-select>
+          </div>
+          <div class="bin-field-group ">
+            <vms-select
+              label="Type"
+              [options]="binTypeOptions"
+              [selected]="binType"
+              (selectionChange)="binType = $event"
+               [placeholder]="'Select Type'"
+              >
+            </vms-select>
+            <vms-select
+              [label]="'Status'"
+              [options]="statusOptions"
+              [selected]="binStatus"
+              (selectionChange)="binStatus = $event"
+              [placeholder]="'Select Status'">
+            </vms-select>
+          </div>
+          <div class="bin-field-group">
+            <vms-input label="Description" [(ngModel)]="binDescription"></vms-input>
+            <vms-switch label="Dynamic Descriptor Support" [(ngModel)]="binDynamicDescriptorSupport" size="medium" labelPosition="top">
+            </vms-switch>
+          </div>
+        </div>
+
+        <!-- Buttons for Manual Tab -->
+        <div class="dialog-actions">
+          <vms-button [size]="'medium'" label="Cancel" [type]="'secondary'" [disabled]="isSaving" (click)="closeModal()"
+                  (keydown.enter)="closeModal()"></vms-button>
+          <vms-button [size]="'medium'" [label]="isEditMode() ? 'Update' : 'Save'" [type]="'primary'" [disabled]="isSubmitDisabled || isSaving" [loading]="isSaving" (click)="save()"
+                  (keydown.enter)="save()"></vms-button>
+        </div>
+      </div>
+    }
+
+    <!-- Bulk Tab Content -->
+    @if (activeTab === 'bulk') {
+      <div class="tab-content">
+        <app-bulk-bin-upload
+          [merchantId]="id()"
+          (onComplete)="onBulkUploadComplete($event)">
+        </app-bulk-bin-upload>
+      </div>
+    }
+  </div>
+}
+
+<!-- Original content for non-bin-range types -->
+@if (type !== 'restrictbinrange') {
+  @if (type === 'restrictusercountry' || type === 'restrictissuercountry') {
+    <vms-select
+      [label]="'Select Country'"
+      [options]="countryList"
+      [selected]="{ id: value }"
+      [showSearch]="true"
+      (selectionChange)="onCountryChange($event)"
+      [placeholder]="'Select Country'">
+    </vms-select>
+  }
+
+  <!-- Show input for all other types -->
+  @if (type !== 'restrictusercountry' && type !== 'restrictissuercountry') {
+    <div>
+      @if (type === 'whitelistipaddress') {
+        <div class="ip-fields-grid">
+          <vms-input
+            label="IP Address"
+            [ngModel]="value"
+            (ngModelChange)="onIpChange($event)"
+            (inputKeydown)="onIpKeypress($event)"
+            (inputPaste)="onIpPaste($event)"
+            [errorMessage]="inputError">
+          </vms-input>
+          <vms-input
+            label="Range End (Optional)"
+            [ngModel]="rangeEnd"
+            (ngModelChange)="onRangeEndChange($event)"
+            (inputKeydown)="onIpKeypress($event)"
+            [errorMessage]="rangeEndError"
+            [placeholder]="'e.g., 192.168.1.50'">
+          </vms-input>
+          <vms-select
+            label="Status"
+            [options]="ipStatusOptions"
+            [selected]="ipStatus"
+            (selectionChange)="ipStatus = $event"
+            [placeholder]="'Select Status'">
+          </vms-select>
+        </div>
+      }
+      @if (type !== 'whitelistipaddress') {
+        <div>
+          @if (type === 'restrictmobilenumber') {
+            <div class="mobile-number-row">
+              <div class="mobile-country-select">
+                <vms-select
+                  [label]="'Country'"
+                  [options]="countryListWithFlags"
+                  [showSearch]="true"
+                  [selected]="selectedMobileCountry"
+                  [placeholder]="'Select Country'"
+                  (selectionChange)="onMobileCountryChange($event)">
+                </vms-select>
+              </div>
+              <div class="mobile-number-input">
+                <vms-input
+                  label="Mobile Number"
+                  [(ngModel)]="value"
+                  (ngModelChange)="validateInput()"
+                  [digitOnly]="true"
+                  [maxLength]="15"
+                  [errorMessage]="inputError">
+                </vms-input>
+              </div>
+            </div>
+
+          } @else if (type === 'restrictcard') {
+            <vms-input
+              label="Card Number"
+              [(ngModel)]="value"
+              (ngModelChange)="validateInput()"
+              (inputPaste)="onCardPaste($event)"
+              [digitOnly]="true"
+              [maxLength]="CARD_NUMBER_MAX_LENGTH"
+              [placeholder]="'e.g., 4111111111111111'"
+              [errorMessage]="inputError">
+            </vms-input>
+
+          } @else if (type === 'restrictdomain') {
+            <vms-input
+              label="Domain / URL"
+              [(ngModel)]="value"
+              (ngModelChange)="validateInput()"
+              [maxLength]="250"
+              [placeholder]="'e.g., example.com'"
+              [errorMessage]="inputError">
+            </vms-input>
+          } @else if (type === 'allowed_currencies') {
+            <vms-select
+              [label]="'Currency'"
+              [options]="currencyOptions"
+              [multiple]="!isEditMode()"
+              [selected]="isEditMode() ? selectedCurrencies[0] : selectedCurrencies"
+              [showSearch]="true"
+              [enableCheckAll]="!isEditMode()"
+              [width]="'100%'"
+              [placeholder]="isEditMode() ? 'Select Currency' : 'Select Currencies'"
+              (selectionChange)="onCurrencyChange($event)">
+            </vms-select>
+
+          } @else {
+            <vms-input
+              label="Enter Value"
+              [(ngModel)]="value"
+              (ngModelChange)="validateInput()"
+              [errorMessage]="inputError">
+            </vms-input>
+          }
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Buttons for Non-Bin-Range Types -->
+  <div class="dialog-actions">
+    <vms-button [size]="'medium'" label="Cancel" [type]="'secondary'" [disabled]="isSaving" (click)="closeModal()"
+            (keydown.enter)="closeModal()"></vms-button>
+    <vms-button [size]="'medium'" [label]="isEditMode() ? 'Update' : 'Save'" [type]="'primary'" [disabled]="isSubmitDisabled || isSaving" [loading]="isSaving" (click)="save()"
+            (keydown.enter)="save()"></vms-button>
+  </div>
+}

@@ -1,0 +1,163 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.about-company-form {
+  padding: 0;
+  ::ng-deep label {
+    color: var(--black-color) !important;
+    font-size: var(--fs-12) !important;
+    font-style: normal !important;
+    font-weight: 400 !important;
+    line-height: normal !important;
+    margin-bottom: 8.5px !important;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-textarea-container,
+  ::ng-deep .vms-select-container {
+    width: 100% !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      padding: 5px;
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar {
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+    .placeholder, ::placeholder {
+      font-size: var(--fs-12) !important;
+      font-family: "Inter" !important;
+    }
+  }
+  ::ng-deep .vms-textarea {
+    padding: 10px;
+    min-height: 36px !important;
+  }
+  .form-container {
+    gap: var(--gap-12);
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  .form-row {
+    display: flex;
+    gap: 1rem;
+    
+    @media (max-width: 768px) {
+      flex-direction: column;
+      gap: 1rem;
+    }
+  }
+  
+  .form-group {
+    flex: 1;
+    max-width: 400px; // Limit the width similar to col-3 in Bootstrap
+    
+    @media (max-width: 768px) {
+      max-width: 100%;
+    }
+    
+    // Full width for textarea
+    &.full-width {
+      max-width: 100%;
+    }
+  }
+  
+  // Debug styles (hidden by default)
+  .form-debug {
+    margin-top: 2rem;
+    padding: 1rem;
+    background: var(--surface-2);
+    border-radius: 4px;
+    border-left: 4px solid var(--color_primary);
+    
+    p {
+      margin: 0.5rem 0;
+      font-size: 0.875rem;
+      color: #6c757d;
+    }
+  }
+  
+  // Error message styling (if needed for custom validation)
+  .error-message {
+    color: #9a6418;
+    font-size: 0.875rem;
+    margin-top: 0.25rem;
+  }
+  
+  // Success state styling
+  .form-group.valid {
+    .vms-input,
+    .vms-text-area {
+      border-color: #3CB371;
+    }
+  }
+  
+  // Platform indicator (if needed)
+  .platform-indicator {
+    display: inline-block;
+    padding: 0.25rem 0.5rem;
+    background: var(--surface-2);
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: #6c757d;
+    margin-bottom: 1rem;
+  }
+
+  // Input formatting helpers
+  .format-hint {
+    font-size: 0.75rem;
+    color: #6c757d;
+    margin-top: 0.25rem;
+    font-style: italic;
+  }
+
+  // URL input specific styling
+  .url-input {
+    font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+    font-size: 0.9rem;
+  }
+
+  // Readonly field styling enhancement
+  :host ::ng-deep {
+    .vms-input-container input[readonly],
+    .vms-text-area-container textarea[readonly] {
+      background-color: #f4f6f9;
+      cursor: not-allowed;
+    }
+  }
+}
+
+// Responsive adjustments
+@media (max-width: 576px) {
+  .about-company-form {
+    .form-group {
+      max-width: 100%;
+    }
+  }
+}
+
+// Custom styling for URL inputs
+.url-input-wrapper {
+  position: relative;
+  
+  &::before {
+    content: '🔗';
+    position: absolute;
+    left: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    pointer-events: none;
+    color: #6c757d;
+  }
+  
+  input {
+    padding-left: 2.25rem;
+  }
+}

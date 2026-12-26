@@ -1,0 +1,180 @@
+<!-- Settlement View Modal -->
+<vms-modal [isOpen]="isModalOpen" [title]="'Settlement Details - ' + (mer_name || 'Loading...')" [size]="'large'"
+  (close)="closeModal()">
+
+  @if (order_result && !isLoading) {
+    <div class="settlement-view-container">
+      <!-- Header Section -->
+      <vms-card>
+        <div class="settlement-header">
+          <div class="status-badge" [class]="'status-' + order_result.alldata.status.toLowerCase()">
+            {{ order_result.alldata.status }}
+          </div>
+          <div class="header-info">
+            <div class="merchant-info">
+              <strong>Merchant Name:</strong>{{ mer_name }}
+            </div>
+            <div class="date-range">
+              <strong>From:</strong>{{ formatDate(order_result.alldata.from_date) }}
+              <strong>To:</strong>{{ formatDate(order_result.alldata.to_date) }}
+            </div>
+          </div>
+        </div>
+      </vms-card>
+      <!-- Order Summary Section -->
+      <vms-card>
+        <div class="card-header" style="margin-bottom: 10px;">
+          <h3 class="card-title">Order Summary</h3>
+          <vms-button label="Print Report" type="primary" size="medium" (click)="openPrintReport()"
+            (keydown.enter)="openPrintReport()" class="print-btn">
+          </vms-button>
+        </div>
+        <div class="card-content">
+          <!-- Transactions Table -->
+          <div class="transactions-section">
+            <vms-table [columns]="transactionColumns" [data]="transactionTableData" [loading]="isLoading"
+            emptyMessage="No transactions found"></vms-table>
+          </div>
+          <!-- Refunds Table -->
+          @if (hasRefunds()) {
+            <div class="refunds-section">
+              <h5 class="section-title">Refund Order Summary</h5>
+              <vms-table [columns]="refundColumns" [data]="refundTableData" [loading]="isLoading"
+              emptyMessage="No refunds found"></vms-table>
+            </div>
+          }
+          <!-- Pagination -->
+          @if (paginator.total > paginator.pageSize) {
+            <div class="pagination-section">
+              <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize"
+              [total_records]="paginator.total" (onPageClick)="paginate($event)"></vms-pagination>
+            </div>
+          }
+        </div>
+      </vms-card>
+      <!-- Settlement Summary Section -->
+      <vms-card>
+        <div class="settlement-summary">
+          <h4 class="summary-title">Settlement Summary</h4>
+          <div class="summary-table">
+            <!-- Total Transaction Amount -->
+            <div class="summary-row header-row">
+              <span class="summary-label">Total Transaction Amount</span>
+            </div>
+            @for (totalcurrency of order_result.totalamount; track totalcurrency) {
+              <div class="summary-row">
+                <span class="summary-value">
+                  {{ totalcurrency._id }} {{ totalcurrency.total_amount.toFixed(2) }}
+                </span>
+              </div>
+            }
+            <!-- Total Settlement Amount -->
+            <div class="summary-row header-row">
+              <span class="summary-label">Total Settlement Amount</span>
+            </div>
+            @for (totalcurrency of order_result.totalamount; track totalcurrency) {
+              <div class="summary-row">
+                <span class="summary-value">
+                  {{ totalcurrency._id }} {{ totalcurrency.settlement_amount.toFixed(2) }}
+                </span>
+              </div>
+            }
+            <!-- Net Settlement Amount -->
+            <div class="summary-row header-row highlight">
+              <span class="summary-label">Net Settlement Amount</span>
+            </div>
+            <div class="summary-row highlight">
+              <span class="summary-value net-amount">
+                <strong>{{ order_result.settlement_currency }}</strong>
+                <span class="amount">{{ order_result.netamount.toFixed(2) }}</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </vms-card>
+      <!-- Settlement Actions Section (Edit Mode) -->
+      @if (isEditMode()) {
+        <vms-card>
+          <div class="settlement-actions">
+            <h4 class="actions-title">Settlement Actions</h4>
+            <div class="actions-form" style="display: flex; gap: 15px; flex-wrap: wrap;">
+              <!-- Settlement Type -->
+              <div class="form-group" style="flex: 1; min-width: 200px;">
+                <label class="form-label" for="settlement-type-select">Settlement Type <span style="color: #E22727;">*</span></label>
+                <vms-select
+                  id="settlement-type-select"
+                  [options]="settlementTypeOptions"
+                  [ngModel]="settlementForm.settlement_type"
+                  (ngModelChange)="setSettlementType($event)"
+                  placeholder="Select Type"
+                  [required]="true">
+                </vms-select>
+              </div>
+              <!-- Bank Account (only shown when BANK is selected) -->
+              @if (is_bank_selected) {
+                <div class="form-group" style="flex: 1; min-width: 200px;">
+                  <label class="form-label" for="bank-account-select">Bank Account <span style="color: #E22727;">*</span></label>
+                  <vms-select
+                    id="bank-account-select"
+                    [options]="bankAccountOptions"
+                    [ngModel]="settlementForm.bankaccount"
+                    (ngModelChange)="onBankAccountChange($event)"
+                    placeholder="Select Account"
+                    [required]="true">
+                  </vms-select>
+                </div>
+              }
+              <!-- Note -->
+              <div class="form-group" style="flex: 1; min-width: 200px;">
+                <label class="form-label" for="settlement-note-textarea">Note</label>
+                <vms-text-area
+                  id="settlement-note-textarea"
+                  [(ngModel)]="settlementForm.note"
+                  placeholder="Eg: 1212109"
+                  [rows]="3">
+                </vms-text-area>
+              </div>
+            </div>
+            <!-- Action Buttons -->
+            <div class="form-actions">
+              @if (editAccess) {
+                <vms-button type="primary" (click)="updateSettlements()"
+                  (keydown.enter)="updateSettlements()" [disabled]="!settlementForm.settlement_type"
+                  class="approve-btn" label="Approve Settlement">
+                  <i class="fas fa-thumbs-up"></i>
+                </vms-button>
+              }
+              <vms-button type="secondary" (click)="closeModal()"
+                (keydown.enter)="closeModal()" class="cancel-btn" label="Cancel">
+                <i class="fas fa-times"></i>
+              </vms-button>
+            </div>
+          </div>
+        </vms-card>
+      }
+    </div>
+  }
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner">
+        <i class="fas fa-spinner fa-spin"></i>
+        <p>Loading settlement details...</p>
+      </div>
+    </div>
+  }
+
+  <!-- No Data State -->
+  @if (!isLoading && !order_result) {
+    <div class="no-data-container">
+      <div class="no-data-message">
+        <i class="fas fa-exclamation-triangle"></i>
+        <h4>No Settlement Data Found</h4>
+        <p>Unable to load settlement details for ID: {{ id }}</p>
+        <vms-button type="secondary" (click)="closeModal()"
+        (keydown.enter)="closeModal()">Close</vms-button>
+      </div>
+    </div>
+  }
+</vms-modal>

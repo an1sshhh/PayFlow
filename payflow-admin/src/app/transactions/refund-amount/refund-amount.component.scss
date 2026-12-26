@@ -1,0 +1,105 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* ============================================================
+   Refund Amount form — modern, responsive (Vernost brand)
+   ============================================================ */
+
+/* Nested result popup (refund-sms) sits above this modal */
+::ng-deep .vms-modal.vms-modal--small {
+  z-index: 2000;
+
+  .vms-modal__header {
+    text-align: center;
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 16px;
+
+    .vms-modal__title {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--font_color_tertiary);
+    }
+  }
+
+  .vms-modal__body {
+    padding: 16px 24px 24px;
+    text-align: center;
+
+    .success-modal-content,
+    .refund-message-modal-content { padding: 20px 0; }
+  }
+}
+
+::ng-deep .vms-modal-backdrop:has(.vms-modal--small) { z-index: 1999; }
+
+/* ---- Form ---- */
+.refund-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+
+  ::ng-deep .vms-input-container {
+    width: 100% !important;
+
+    .vms-input-wrapper { width: 100%; }
+
+    input {
+      font-size: var(--fs-13, 13px);
+
+      &::placeholder { font-size: var(--fs-12) !important; }
+    }
+  }
+}
+
+.field-label {
+  font-size: var(--fs-13, 13px);
+  font-weight: 600;
+  color: var(--font_color_secondary);
+
+  &.required::after {
+    content: '*';
+    color: var(--color_required_star, #E22727);
+    margin-left: 4px;
+  }
+}
+
+.field-error {
+  font-size: 12px;
+  color: #E22727;
+}
+
+.field-hint {
+  font-size: 12px;
+  color: var(--font_color_secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+}

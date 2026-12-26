@@ -1,0 +1,28 @@
+<%console.log("resp------------->",resp)%>
+    <form method="post" action="<%-resp.credential['3D_URL']%>">
+    <!-- <form method="post" action="https://testvpos.asseco-see.com.tr/fim/est3Dgate"> -->
+
+        <input type="hidden" name="clientid" value="<%-resp.form.clienid%>" />
+        <input type="hidden" name="storetype" value="<%-resp.form.storetype%>" />
+        <input type="hidden" name="hash" value="<%-resp.form.hash%>" />
+        <input type="hidden" name="islemtipi" value="<%-resp.form.islemtipi%>" />
+        <input type="hidden" name="amount" value="<%-resp.form.amount%>" />
+        <input type="hidden" name="currency" value="<%-resp.form.currency%>" />
+        <input type="hidden" name="oid" value="<%-resp.form.oid%>" />
+        <input type="hidden" name="encoding" value="<%-resp.form.encoding%>">
+        <input type="hidden" name="okUrl" value="<%-resp.form.okurl%>" />
+        <input type="hidden" name="failUrl" value="<%-resp.form.failurl%>" />
+        <input type="hidden" name="lang" value="<%-resp.form.lang%>" />
+        <input type="hidden" name="rnd" value="<%-resp.form.rnd%>" />
+        <input type="hidden" name="pan" value="4242424242424242">
+        <input type="hidden" name="Ecom_Payment_Card_ExpDate_Year" value="28">
+        <input type="hidden" name="Ecom_Payment_Card_ExpDate_Month" value="10">
+        <!-- <input type="hidden" name="xid" value="egsF658v9uNpdqmksFZ5j9xHV/U=" /> -->
+        <button class="paybutton" type="submit" id="pay_now">submit</button>
+    </form>
+    <script>
+        window.onload = function () {
+            // $("#pay_now").click();
+            document.getElementById('pay_now').click();
+        }
+    </script>

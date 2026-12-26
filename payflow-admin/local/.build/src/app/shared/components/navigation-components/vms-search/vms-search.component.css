@@ -1,0 +1,57 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+}
+
+.search-wrapper {
+  position: relative;
+  width: 36px;
+  transition: width 0.4s ease;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.search-wrapper.expanded {
+  width: 200px;
+  height: 40px;
+}
+
+.search-input {
+  width: 100%;
+  height: 50px;
+  border-top-left-radius: 6px;
+  border-bottom-left-radius: 6px;
+  border: 0px;
+  background: var(--surface-1);
+  font-size: 14px;
+  box-sizing: border-box;
+  outline: none;
+  color: #333;
+  padding-left: 36px;
+  transition: all 0.3s ease;
+  cursor: pointer;
+  border-right: none;
+}
+
+.search-wrapper:not(.expanded) .search-input {
+  background: transparent;
+  box-shadow: none;
+  color: transparent;
+  caret-color: transparent;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: 10px;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  background: url('data:image/svg+xml;utf8,<svg fill="%23505050" height="20" viewBox="0 0 512 512" width="20" xmlns="http://www.w3.org/2000/svg"><path d="M505 442.7L405.3 343a208.2 208.2 0 0046.4-128C451.7 96.5 355.2 0 232.9 0 110.6 0 14.1 96.5 14.1 215.1S110.6 430.2 232.9 430.2a208.2 208.2 0 00128-46.4l99.7 99.7c6.8 6.8 17.8 6.8 24.6 0s6.8-17.8 0-24.6zM232.9 381.2c-91.5 0-165.9-74.4-165.9-165.9S141.4 49.3 232.9 49.3s165.9 74.4 165.9 165.9-74.4 165.9-165.9 165.9z"/></svg>') no-repeat center center;
+  background-size: contain;
+  pointer-events: none;
+}

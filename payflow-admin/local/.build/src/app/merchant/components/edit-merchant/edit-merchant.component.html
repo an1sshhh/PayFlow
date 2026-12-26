@@ -1,0 +1,138 @@
+<!-- Modal Body with Tabs -->
+<div class="edit-merchant-content">
+
+  <vms-tabs [tabs]="merchantTabs" [(activeIndex)]="activeTabIndex" class="partner-tabs" role="tablist">
+
+    <!-- Tab Content -->
+    <div class="tab-content-wrapper">
+      @if (activeTabIndex === 0) {
+        <div class="tab-content">
+          <app-basic-merchant #appBasicMerchant [merchantId]="merchantId"></app-basic-merchant>
+        </div>
+      }
+
+      @if (activeTabIndex === 1) {
+        <div class="tab-content">
+          <app-bank-service #appBankService [merchantId]="merchantId"></app-bank-service>
+        </div>
+      }
+
+      @if (activeTabIndex === 2) {
+        <div class="tab-content">
+          <app-acquirer-merchant #appAcquirerMerchant [merchantId]="merchantId"></app-acquirer-merchant>
+        </div>
+      }
+
+      @if (activeTabIndex === 3) {
+        <div class="tab-content">
+          <app-tdr-setting #appTdrSetting [merchantId]="merchantId"></app-tdr-setting>
+        </div>
+      }
+
+      @if (activeTabIndex === 4) {
+        <div class="tab-content">
+          <app-other-settings #appOtherSettings [merchantId]="merchantId"></app-other-settings>
+        </div>
+      }
+
+      @if (activeTabIndex === 5) {
+        <div class="tab-content">
+          <app-velocity-monitoring #appVelocityMonitoring [merchantId]="merchantId"></app-velocity-monitoring>
+        </div>
+      }
+
+      @if (activeTabIndex === 6) {
+        <div class="tab-content">
+          <app-smart-routing-rule #appSmartRoutingRule [merchantId]="merchantId"></app-smart-routing-rule>
+        </div>
+      }
+
+      @if (activeTabIndex === 7) {
+        <div class="tab-content">
+          <app-webhook #appWebhook [merchantId]="merchantId"></app-webhook>
+        </div>
+      }
+
+      @if (activeTabIndex === 8) {
+        <div class="tab-content">
+          <app-notifications #appNotifications [merchantId]="merchantId"></app-notifications>
+        </div>
+      }
+
+      @if (activeTabIndex === 9) {
+        <div class="tab-content">
+          <app-sftp-details #appSftpDetails [merchantId]="merchantId"></app-sftp-details>
+        </div>
+      }
+
+      @if (activeTabIndex === 10) {
+        <div class="tab-content">
+          <app-pgp-decryption #appPgpDecryption [merchantId]="merchantId"></app-pgp-decryption>
+        </div>
+      }
+
+      @if (activeTabIndex === 11) {
+        <div class="tab-content">
+          <app-analytics #appAnalytics [merchantId]="merchantId"></app-analytics>
+        </div>
+      }
+
+      @if (activeTabIndex === 12) {
+        <div class="tab-content">
+          <app-token-config #appTokenConfig [merchantId]="merchantId"></app-token-config>
+        </div>
+      }
+
+      @if (activeTabIndex === 13) {
+        <div class="tab-content">
+          <app-terminals [merchantId]="merchantId"></app-terminals>
+        </div>
+      }
+
+      @if (activeTabIndex === 14) {
+        <div class="tab-content">
+          <app-mcp-access [merchantId]="merchantId"></app-mcp-access>
+        </div>
+      }
+
+
+    </div>
+
+
+    <!-- Save Button Section. Terminals saves from its own dialog, and MCP Access acts as you go (switch, generate, regenerate, revoke), so neither shows it. -->
+    @if (showSaveSection) {
+      <div class="save-section" >
+        <div class="button-group">
+          <vms-button
+            size="medium"
+            label="Cancel"
+            type="secondary"
+            [disabled]="isLoading"
+            (onClick)="onCancel()"
+            (keydown.enter)="onCancel()">
+          </vms-button>
+          <vms-button
+            size="medium"
+            [label]="isLoading ? 'Saving...' : 'Save'"
+            type="primary"
+            [disabled]="isLoading"
+            (onClick)="onSave()"
+            (keydown.enter)="onSave()">
+          </vms-button>
+        </div>
+      </div>
+    }
+
+
+  </vms-tabs>
+
+
+</div>
+<!-- Save Button -->
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

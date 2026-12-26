@@ -1,250 +1,274 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { Subject, takeUntil } from 'rxjs';
+import { VmsTableComponent, TableRow, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
+import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
+import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { ApiService } from '../shared/services/api.service';
+import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
-import { MENU_PERMISSIONS } from '../app.permissions';
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfInputComponent,
-  PfModalComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSpinnerComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent, Pagination } from '../shared/models';
-import { SimpleAccessService, ToasterService } from '../shared/services';
-import { apiErrorMessage, isApiPending, revealErrors } from '../shared/utils';
-import { MerchantTemplateRow, TemplateMode } from './merchant-templates.models';
-import {
-  MerchantTemplatesService,
-  TEMPLATE_COLUMNS,
-  TEMPLATE_PAGE_SIZE,
-  TEMPLATE_TITLES,
-} from './merchant-templates.service';
+const MODEL = 'merchant_templates';
 
-/** Masters > Merchant SL Templates: search by template id and name; add, view and edit. */
+interface TemplateData {
+  _id: string;
+  id: string;
+  itemName: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+interface FilterModel {
+  model: string;
+  filters: any;
+  sortby: string;
+  page: number;
+  pagesize: number;
+  sortdirection: number;
+  fields: string[];
+}
+
 @Component({
   selector: 'app-merchant-templates',
-  standalone: true,
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfInputComponent,
-    PfModalComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSpinnerComponent,
-    PfTableComponent,
+    FormsModule,
+    VmsTableComponent,
+    VmsModalComponent,
+    VmsInputComponent,
+    VmsButtonComponent,
+    VmsPaginationComponent,
+    VmsToastComponent
   ],
   templateUrl: './merchant-templates.component.html',
-  styleUrls: ['./merchant-templates.component.scss'],
+  styleUrl: './merchant-templates.component.scss'
 })
-export class MerchantTemplatesComponent implements OnInit {
-  private readonly service = inject(MerchantTemplatesService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+export class MerchantTemplatesComponent implements OnInit, OnDestroy {
+  private readonly apiService = inject(ApiService);
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  private readonly cd = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.merchantTemplates, 'Edit'),
-  );
+  // ── Table ──────────────────────────────────────────────────────
+  items: TableRow[] = [];
+  isLoading = false;
 
-  protected readonly loading = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly rows = signal<MerchantTemplateRow[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(TEMPLATE_PAGE_SIZE);
+  tableColumns: TableColumn[] = [
+    { key: 'templateId', label: 'Template ID' },
+    { key: 'itemName', label: 'Template Name' },
+    { key: 'createdAt', label: 'Created At', type: 'date', filterFormat: 'medium' },
+    { key: 'updatedAt', label: 'Updated At', type: 'date', filterFormat: 'medium' }
+  ];
 
-  protected readonly columns = TEMPLATE_COLUMNS;
-  protected readonly actions = computed<PfTableAction<MerchantTemplateRow>[]>(() => [
-    { id: 'view', label: 'View', icon: 'eye' },
-    ...(this.canEdit() ? [{ id: 'edit', label: 'Edit', icon: 'edit' as const }] : []),
-  ]);
+  // ── Pagination ─────────────────────────────────────────────────
+  paginator = { page: 1, pageSize: 10, total: 0 };
+  filtermodel: FilterModel = {
+    model: MODEL,
+    filters: {},
+    sortby: 'createdAt',
+    page: 1,
+    pagesize: 10,
+    sortdirection: -1,
+    fields: ['_id', 'id', 'itemName', 'createdAt', 'updatedAt']
+  };
 
-  protected readonly filters = new FormGroup({
-    id: new FormControl('', { nonNullable: true }),
-    itemName: new FormControl('', { nonNullable: true }),
-  });
+  // ── Filters ────────────────────────────────────────────────────
+  filters = { id: '', itemName: '' };
 
-  /** Any filter set: the empty table then suggests clearing them. */
-  protected filtersActive(): boolean {
-    return Object.values(this.filters.getRawValue()).some(
-      (value) => value !== null && String(value).trim() !== '',
-    );
+  // ── Modal ──────────────────────────────────────────────────────
+  isEditModalOpen = false;
+  isEdit = false;
+  isViewMode = false;
+  selectedId: string | null = null;
+  editItem: { id: string; itemName: string } = { id: '', itemName: '' };
+
+  // ── Access Control ─────────────────────────────────────────────
+  canEdit = true;  // Default true — Edit is always available to users who can navigate here
+
+  // ── Toast ──────────────────────────────────────────────────────
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
+
+  get tableActions() {
+    const actions: { label: string; icon: string }[] = [];
+    actions.push({ label: 'View', icon: 'view' });
+    if (this.canEdit) actions.push({ label: 'Edit', icon: 'edit' });
+    return actions;
   }
-
-  // Add / View / Edit modal
-  protected readonly form = this.service.form();
-  protected readonly modalOpen = signal(false);
-  protected readonly mode = signal<TemplateMode>('create');
-  protected readonly selectedId = signal<string | null>(null);
-  protected readonly recordLoading = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly modalTitle = computed(() => TEMPLATE_TITLES[this.mode()]);
-  protected readonly isView = computed(() => this.mode() === 'view');
-
-  private listSubscription: Subscription | null = null;
-  private recordSubscription: Subscription | null = null;
 
   ngOnInit(): void {
-    this.load();
-  }
-
-  protected load(): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .list(this.filters.getRawValue(), this.page(), this.limit())
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: ({ rows, pagination }) => {
-          this.apiPending.set(false);
-          this.rows.set(rows);
-          this.pagination.set(pagination);
-        },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.pagination.set(null);
-          this.handleError(error, 'Failed to load templates');
-        },
+    this.isLoading = true;
+    this.simpleAccessService.getData('Masters', 'Merchant SL Templates')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(data => {
+        if (data?.access) {
+          this.canEdit = data.access.includes('Edit');
+        }
+        this.cd.detectChanges();
       });
+    this.fetchData();
   }
 
-  protected search(): void {
-    this.page.set(1);
-    this.load();
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
-  protected reset(): void {
-    this.filters.reset({ id: '', itemName: '' }, { emitEvent: false });
-    this.limit.set(TEMPLATE_PAGE_SIZE);
-    this.search();
+  // ── Data fetching ──────────────────────────────────────────────
+  fetchData(): void {
+    this.buildFilters();
+    this.filtermodel.page = this.paginator.page;
+    this.filtermodel.pagesize = this.paginator.pageSize;
+    this.isLoading = true;
+
+    this.apiService.post('/base/filter', this.filtermodel).subscribe({
+      next: (res: any) => {
+        const rawItems = res.data?.items || res.items || [];
+        this.items = rawItems.map((item: TemplateData) => ({
+          ...item,
+          id: item._id || '',          // id = _id for TableRow internal use (API calls)
+          templateId: item.id || ''     // Preserve business id for column display
+        }));
+        this.paginator.total = res.pagination?.totalItems || 0;
+        this.isLoading = false;
+        this.cd.detectChanges();
+      },
+      error: () => {
+        this.items = [];
+        this.paginator.total = 0;
+        this.isLoading = false;
+        this.cd.detectChanges();
+      }
+    });
   }
 
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.load();
+  private buildFilters(): void {
+    this.filtermodel.filters = {};
+    if (this.filters.id.trim()) {
+      this.filtermodel.filters['id'] = '/' + this.escapeRegex(this.filters.id) + '/';
+    }
+    if (this.filters.itemName.trim()) {
+      this.filtermodel.filters['itemName'] = '/' + this.escapeRegex(this.filters.itemName) + '/';
+    }
   }
 
-  protected onAction(event: PfTableActionEvent<MerchantTemplateRow>): void {
-    if (event.action === 'view') {
+  /** Escape MongoDB regex special characters to prevent NoSQL injection / unintended matching. */
+  private escapeRegex(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  // ── Search / Reset ─────────────────────────────────────────────
+  search(): void {
+    this.paginator.page = 1;
+    this.fetchData();
+  }
+
+  resetFilters(): void {
+    this.filters = { id: '', itemName: '' };
+    this.paginator.page = 1;
+    this.fetchData();
+  }
+
+  onPageChange(event: { page: number; pageSize: number }): void {
+    this.paginator.page = event.page;
+    this.paginator.pageSize = event.pageSize;
+    this.fetchData();
+  }
+
+  // ── Modal operations ───────────────────────────────────────────
+  addNew(): void {
+    this.isEdit = false;
+    this.isViewMode = false;
+    this.selectedId = null;
+    this.editItem = { id: '', itemName: '' };
+    this.isEditModalOpen = true;
+  }
+
+  onActionClicked(event: any): void {
+    if (event.option.label === 'View') {
       this.openView(event.row);
-    } else if (event.action === 'edit') {
+    } else if (event.option.label === 'Edit') {
       this.openEdit(event.row);
     }
   }
 
-  // ── Modal ───────────────────────────────────────────────────────────────
-
-  protected addNew(): void {
-    this.recordSubscription?.unsubscribe();
-    this.mode.set('create');
-    this.selectedId.set(null);
-    this.recordLoading.set(false);
-    this.form.enable();
-    this.form.reset({ id: '', itemName: '' });
-    this.modalOpen.set(true);
+  openView(row: TableRow): void {
+    this.isViewMode = true;
+    this.editItem = { id: String(row['templateId'] || row['id'] || ''), itemName: String(row['itemName'] || '') };
+    this.isEditModalOpen = true;
   }
 
-  /** View shows the row as listed, read-only. */
-  private openView(row: MerchantTemplateRow): void {
-    this.recordSubscription?.unsubscribe();
-    this.mode.set('view');
-    this.selectedId.set(null);
-    this.recordLoading.set(false);
-    this.form.reset({ id: row.templateId, itemName: row.itemName });
-    this.form.disable();
-    this.modalOpen.set(true);
-  }
-
-  /** Edit loads the stored record first. */
-  private openEdit(row: MerchantTemplateRow): void {
-    this.recordSubscription?.unsubscribe();
-    this.mode.set('edit');
-    this.selectedId.set(row.id);
-    this.form.enable();
-    this.form.reset({ id: '', itemName: '' });
-    this.recordLoading.set(true);
-    this.modalOpen.set(true);
-    this.recordSubscription = this.service
-      .byId(row.id)
-      .pipe(
-        finalize(() => this.recordLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+  openEdit(row: TableRow): void {
+    this.apiService
+      .post('/base/find/data/byid', {
+        id: row['id'],                // id here is _id (for the API call)
+        model: MODEL,
+        fields: ['_id', 'id', 'itemName']
+      })
       .subscribe({
-        next: (record) => {
-          if (!record) {
-            this.modalOpen.set(false);
-            this.toaster.error('Failed to load template details');
-            return;
-          }
-          this.selectedId.set(record._id);
-          this.form.reset({ id: record.id ?? '', itemName: record.itemName ?? '' });
+        next: (data: any) => {
+          if (!data) return;
+          this.isEdit = true;
+          this.isViewMode = false;
+          this.selectedId = data._id;
+          this.editItem = { id: String(data.id || ''), itemName: String(data.itemName || '') };
+          this.isEditModalOpen = true;
+          this.cd.detectChanges();
         },
-        error: (error: unknown) => {
-          this.modalOpen.set(false);
-          this.handleError(error, 'Failed to load template details');
-        },
+        error: () => {
+          this.triggerToast('Failed to load template details', 'error');
+        }
       });
   }
 
-  protected save(): void {
-    if (this.isView() || !this.canEdit() || this.saving() || this.recordLoading()) {
+  onSave(): void {
+    if (this.isViewMode) return;
+    const idVal = this.editItem.id.trim();
+    const nameVal = this.editItem.itemName.trim();
+
+    if (!idVal || !nameVal) {
+      this.triggerToast('Both Template ID and Template Name are required', 'error');
       return;
     }
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      this.toaster.warning('Both template ID and template name are required');
-      return;
-    }
-    const editing = this.mode() === 'edit';
-    this.saving.set(true);
-    this.service
-      .save(this.service.toData(this.form, this.selectedId()))
-      .pipe(
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: () => {
-          this.toaster.success(
-            editing ? 'Template updated successfully' : 'Template created successfully',
-          );
-          this.modalOpen.set(false);
-          this.load();
-        },
-        error: (error: unknown) => this.handleError(error, 'Failed to save template'),
-      });
+
+    const payload: any = { id: idVal, itemName: nameVal };
+    if (this.selectedId) payload._id = this.selectedId;
+
+    this.apiService.post('/base/create', { model: MODEL, data: payload }).subscribe({
+      next: () => {
+        this.triggerToast(this.isEdit ? 'Template updated successfully' : 'Template created successfully', 'success');
+        this.isEditModalOpen = false;
+        this.selectedId = null;
+        this.fetchData();
+      },
+      error: (err: any) => {
+        const msg = err?.error?.message || err?.message || 'Failed to save template';
+        this.triggerToast(msg, 'error');
+      }
+    });
   }
 
-  protected closeModal(): void {
-    this.modalOpen.set(false);
+  onEditModalClose(): void {
+    this.isEditModalOpen = false;
+    this.isViewMode = false;
+    this.selectedId = null;
   }
 
-  protected onModalClosed(): void {
-    this.recordSubscription?.unsubscribe();
-    this.selectedId.set(null);
-    this.form.enable();
+  // ── Toast helpers ──────────────────────────────────────────────
+  private triggerToast(msg: string, type: 'success' | 'error' | 'warning' | 'info'): void {
+    this.showToast = false;
+    setTimeout(() => {
+      this.toastMessage = msg;
+      this.toastType = type;
+      this.showToast = true;
+      this.cd.detectChanges();
+    }, 10);
   }
 
-  private handleError(error: unknown, fallback: string): void {
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
-      return;
-    }
-    this.toaster.error(apiErrorMessage(error, fallback));
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cd.detectChanges();
   }
 }

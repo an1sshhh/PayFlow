@@ -1,13 +1,118 @@
-@use 'mixins' as *;
+/* stylelint-disable */
+/* sonar-exclude-start */
+:host { display: block; }
 
-:host,
-.add-rule {
+.error-message {
+  color: #E22727;
+  font-size: 12px;
+  margin-top: 4px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.block-bin-container {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
 }
 
-.add-rule > p {
-  margin: 0;
-  font-size: var(--font_size_13);
+.bin-field-group {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
 }
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card_border_color);
+  flex-wrap: wrap;
+}
+
+.ip-fields-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.country-master-select {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--card_border_color);
+}
+
+.mobile-number-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Fields fill their grid cell instead of a fixed overflowing width */
+::ng-deep .vms-input-container,
+::ng-deep .vms-select-container {
+  width: 100% !important;
+}
+
+/* Tabs Styling */
+.tabs-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.tabs-nav {
+  display: flex;
+  gap: 0;
+  border-bottom: 2px solid var(--card_border_color);
+  margin-bottom: 20px;
+}
+
+.tab-button {
+  padding: 12px 24px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: var(--font_size_14);
+  font-weight: 500;
+  color: var(--font_color_secondary);
+  border-bottom: 3px solid transparent;
+  transition: all 0.3s ease;
+  position: relative;
+  bottom: -2px;
+
+  &:hover {
+    color: var(--color_primary);
+  }
+
+  &.active {
+    color: var(--color_primary);
+    border-bottom-color: var(--color_primary);
+  }
+}
+
+.tab-content {
+  animation: fadeIn 0.2s ease-in;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+

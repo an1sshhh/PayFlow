@@ -1,0 +1,54 @@
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Team Members List</h1>
+
+  </div>
+  <div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+    <div class="header-actions">
+      <vms-search></vms-search>
+      <button class="btn-export"><img slot="left" src="/assets/vms_images/filedownload.svg" alt="Export" /></button>
+      <vms-button label="+ Create Member" type="primary" (onClick)="navigateToCreate()"
+      (keydown.enter)="navigateToCreate()"></vms-button>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns1" [data]="tableData1" [options]="tableOptions"
+          [expanded_columns]="expanded_columns1" [loading]="isLoading" emptyMessage="No team members found"
+          [expandable]="true">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading team members...</p>
+        </div>
+      }
+
+      <!-- Empty State -->
+      @if (!isLoading && filteredUsers.length === 0) {
+        <div class="empty-state">
+          <img src="/assets/vms_images/user_nav.svg" alt="No users" class="empty-icon">
+          <h3>No team members found</h3>
+          <p>Try adjusting your filters or create a new team member</p>
+          <vms-button label="+ Create Member" type="primary" (onClick)="navigateToCreate()"
+          (keydown.enter)="navigateToCreate()"></vms-button>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Results Info -->
+  @if (!isLoading) {
+    <div class="results-info">
+      <p>Showing {{ filteredUsers.length }} of {{ users.length }} team members</p>
+    </div>
+  }
+</div>

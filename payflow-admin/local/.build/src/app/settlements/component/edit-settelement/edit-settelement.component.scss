@@ -1,0 +1,814 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.settlement-view-container {
+  max-height: 70vh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  ::ng-deep .vms-modal .vms-modal__header {
+    padding: 10px !important;
+    margin-bottom: 0px !important;
+  }
+  ::ng-deep .vms-textarea-container{
+    width: 100% !important;
+  }
+  .vms-modal__header {
+    padding: 10px !important;
+    margin-bottom: 0px !important;
+  }
+  .vms-modal__body {
+    overflow-y: hidden !important;
+  }
+  .vms-modal__header {
+    padding: 10px !important;
+    margin-bottom: 0px !important;
+  }
+  ::ng-deep .vms-card {
+    box-shadow: none !important;
+    border: none !important;
+    .vms-card__content {
+      padding: 0 !important;
+    }
+  }
+  // Loading state
+  .loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem;
+    text-align: center;
+
+    .loading-text {
+      margin-top: 1rem;
+      color: #6b7280;
+      font-size: 0.875rem;
+    }
+  }
+
+  // Main modal content structure like old-settlement
+  .modal-content {
+    background: var(--surface-1);
+    border-radius: 8px;
+    padding: 0 10px 10px 10px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+
+    .modal-header {
+      border-bottom: 1px solid #e5e7eb;
+
+      .container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+
+        // Status badge centered like old-settlement
+        .status-badge-center {
+          font-size: var(--fs-18);
+          color: #aba6a6;
+          font-weight: bold;
+        }
+
+        .row {
+          display: flex;
+          margin: 0 -15px;
+
+          .col-6 {
+            flex: 0 0 50%;
+            padding: 0 15px;
+
+            &:last-child {
+              text-align: right;
+            }
+          }
+
+          .col-md-12 {
+            flex: 0 0 100%;
+            padding: 0 15px;
+          }
+        }
+
+        .invoice-title {
+          p {
+            margin: 0;
+            font-size: 1rem;
+
+            strong {
+              color: #111827;
+            }
+          }
+        }
+
+        hr {
+          border: 0;
+          height: 1px;
+          background-color: #e5e7eb;
+          margin: 1rem 0;
+        }
+
+        // Settlement actions form
+        .settlement-actions-card {
+          margin-top: 2rem;
+          border-top: 3px solid rgb(104, 103, 36);
+
+          .settlement-actions {
+            padding: 1.5rem;
+
+            .actions-title {
+              margin: 0 0 1.5rem 0;
+              color: #374151;
+              font-size: 1.125rem;
+              font-weight: 600;
+              border-bottom: 1px solid #e5e7eb;
+              padding-bottom: 0.75rem;
+            }
+
+            .settlement-form-container {
+              .form-row {
+                display: flex;
+                flex-wrap: wrap;
+                gap: 1rem;
+                align-items: end;
+
+                .form-column {
+                  flex: 1;
+                  min-width: 200px;
+                  display: flex;
+                  flex-direction: column;
+
+                  .form-label {
+                    display: block;
+                    margin-bottom: 0.5rem;
+                    font-weight: 500;
+                    color: #374151;
+                    font-size: 0.875rem;
+
+                    &:empty::before {
+                      content: "\00a0"; // Non-breaking space for empty labels
+                    }
+                  }
+
+                  // Special styling for approve button column
+                  &:last-child {
+                    .approve-button {
+                      width: 100%;
+                      min-height: 42px;
+                    }
+                  }
+
+                  // Ensure form controls take full width
+                  ::ng-deep {
+                    vms-select,
+                    vms-text-area,
+                    vms-button {
+                      width: 100%;
+                    }
+
+                    .vms-select,
+                    .vms-text-area {
+                      .form-control {
+                        width: 100%;
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Responsive adjustments for settlement actions
+        @media (max-width: 1024px) {
+          .settlement-actions-card {
+            .settlement-actions {
+              .settlement-form-container {
+                .form-row {
+                  flex-direction: column;
+                  gap: 1.5rem;
+
+                  .form-column {
+                    min-width: unset;
+                    flex: unset;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        @media (max-width: 640px) {
+          .settlement-actions-card {
+            margin-top: 1rem;
+
+            .settlement-actions {
+              padding: 1rem;
+
+              .actions-title {
+                font-size: 1rem;
+                margin-bottom: 1rem;
+              }
+
+              .settlement-form-container {
+                .form-row {
+                  gap: 1rem;
+                }
+              }
+            }
+          }
+        }
+        vms-card {
+          .card-header {
+            background: var(--surface-2);
+            padding: 10px;
+            border-bottom: 1px solid #e5e7eb;
+            border-radius: 8px 8px 0 0;
+
+            .panel-title {
+              margin: 0;
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+
+              strong {
+                color: #111827;
+                font-size: 1.125rem;
+              }
+
+              .float-right {
+                margin-left: auto;
+              }
+
+              // Print Report button styling
+              .btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                padding: 0.5rem 1rem;
+                font-size: 0.875rem;
+                font-weight: 500;
+                text-decoration: none;
+                border-radius: 4px;
+                transition: all 0.2s ease;
+
+                &.btn-primary {
+                  background-color: var(--color_primary);
+                  border: 1px solid var(--color_primary);
+                  color: white;
+
+                  &:hover {
+                    background-color: var(--color_primary_dark);
+                    border-color: var(--color_primary_dark);
+                    text-decoration: none;
+                  }
+                }
+
+                &.btn-secondary {
+                  background-color: #6b7280;
+                  border: 1px solid #6b7280;
+                  color: white;
+
+                  &:hover {
+                    background-color: #4b5563;
+                    border-color: #4b5563;
+                    text-decoration: none;
+                  }
+
+                  &.disabled {
+                    background-color: #9ca3af;
+                    border-color: #9ca3af;
+                    color: #d1d5db;
+                    cursor: not-allowed;
+                    pointer-events: none;
+                  }
+                }
+
+                i {
+                  font-size: 0.875rem;
+                }
+              }
+            }
+          }
+
+          .card-body {
+            .table-responsive {
+              margin-bottom: 1rem;
+            }
+
+            .refunds-section {
+              margin-top: 2rem;
+
+              .panel-heading {
+                margin-bottom: 1rem;
+
+                .panel-title {
+                  margin: 0;
+                  color: #374151;
+                  font-weight: 600;
+
+                  strong {
+                    color: #111827;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    .modal-footer {
+      background: var(--surface-2);
+      border-top: 1px solid #e5e7eb;
+      border-radius: 0 0 8px 8px;
+
+      // Summary table like old-settlement
+      table {
+        width: 100%;
+        text-align: right;
+        margin-bottom: 10px;
+        padding: 0px 10px 10px 10px;
+        font-size: var(--fs-13, 13px);
+        background: var(--surface-2);
+        border-top: 1px solid #e5e7eb;
+        border-radius: 0 0 8px 8px;
+
+        th {
+          padding: 0.5rem 0;
+          font-weight: 600;
+          color: #374151;
+          border-bottom: 1px solid #e5e7eb;
+        }
+
+        td {
+          padding: 0.5rem 0;
+          color: #111827;
+
+          strong {
+            color: #111827;
+          }
+
+          span[style*="font-size: x-large"] {
+            font-size: 1.5rem !important;
+            font-weight: 600;
+            color: #3CB371;
+          }
+        }
+      }
+
+      // Settlement actions table like old-settlement
+      hr[style*="rgb(104, 103, 36)"] {
+        border: 1px solid rgb(104, 103, 36) !important;
+        margin: 10px 0;
+      }
+
+      table:last-of-type {
+        margin-bottom: 0;
+        text-align: start;
+        tr {
+          td {
+            vertical-align: top;
+            padding: 0 0.5rem;
+
+            .col {
+              .form-label {
+                display: block;
+                margin-bottom: 0.5rem;
+                font-weight: 500;
+                color: #374151;
+                font-size: 0.875rem;
+
+                &:empty::before {
+                  content: "\00a0"; // Non-breaking space for empty labels
+                }
+              }
+
+              vms-select,
+              vms-text-area,
+              vms-button {
+                width: 100%;
+              }
+
+              vms-button.form-control {
+                min-height: 38px;
+              }
+            }
+          }
+        }
+      }
+
+      .view-actions {
+        display: flex;
+        justify-content: flex-end;
+        margin-top: 1rem;
+      }
+    }
+  }
+
+  // Basic settlement view
+  .basic-settlement-view {
+    .settlement-basic-info {
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f3f4f6;
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        strong {
+          color: #374151;
+          font-weight: 600;
+          min-width: 140px;
+        }
+
+        span {
+          color: #111827;
+          text-align: right;
+        }
+
+        .status-badge {
+          padding: 4px 12px;
+          border-radius: 4px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+
+          &.status-settled {
+            background-color: #dcfce7;
+            color: #3CB371;
+          }
+
+          &.status-unsettled,
+          &.status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+          }
+
+          &.status-unknown {
+            background-color: var(--surface-2);
+            color: #6b7280;
+          }
+        }
+      }
+
+      .minimal-info {
+        text-align: center;
+        padding: 2rem;
+        color: #6b7280;
+      }
+    }
+
+    .actions-section {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+
+      small {
+        font-style: italic;
+      }
+    }
+  }
+
+  // Alert styles
+  .alert {
+    padding: 1rem;
+    border-radius: 4px;
+    margin-bottom: 1rem;
+
+    &.alert-warning {
+      background: #fff3cd;
+      border: 1px solid #ffeaa7;
+      color: #856404;
+
+      h5 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1rem;
+        font-weight: 600;
+
+        i {
+          margin-right: 0.5rem;
+        }
+      }
+
+      p {
+        margin: 0;
+      }
+
+      small {
+        display: block;
+        margin-top: 0.5rem;
+        font-size: 0.75rem;
+        opacity: 0.8;
+      }
+    }
+
+    &.alert-info {
+      background: #e7f3ff;
+      color: #0369a1;
+      border: 1px solid #bae6fd;
+
+      p {
+        margin: 0;
+
+        strong {
+          font-weight: 600;
+        }
+      }
+    }
+  }
+
+  // VMS component overrides
+  ::ng-deep {
+    vms-card {
+      .card {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        overflow: hidden;
+
+        .card-content {
+          padding: 1.5rem;
+        }
+      }
+    }
+
+    vms-table {
+      .vms-table {
+        border-radius: 0;
+        box-shadow: none;
+        border: 1px solid #e5e7eb;
+
+        thead th {
+          background-color: var(--surface-2);
+          font-weight: 600;
+          color: #374151;
+          padding: 0.75rem;
+          border-bottom: 2px solid #e5e7eb;
+        }
+
+        tbody {
+          tr {
+            &:hover {
+              background-color: var(--surface-2);
+            }
+
+            td {
+              padding: 0.75rem;
+              border-bottom: 1px solid #f3f4f6;
+            }
+          }
+
+          // Separator row styling
+          tr:has(td[colspan]) {
+            td {
+              border-top: 2px solid #9a6418;
+              padding: 0;
+              height: 1rem;
+            }
+          }
+        }
+      }
+    }
+
+    vms-button {
+      &.float-right {
+        margin-left: auto;
+      }
+
+      &.form-control {
+        width: 100%;
+        justify-content: center;
+      }
+
+      // Success-style button for approve action
+      &[label="Approve"] .btn,
+      &.success-style .btn {
+        background-color: #3CB371 !important;
+        border-color: #3CB371 !important;
+        color: white !important;
+
+        &:hover {
+          background-color: #047857 !important;
+          border-color: #047857 !important;
+        }
+
+        &:disabled {
+          background-color: #9ca3af !important;
+          border-color: #9ca3af !important;
+        }
+      }
+
+      // Alternative success button styling
+      &[type="success"] .btn {
+        background-color: #3CB371;
+        border-color: #3CB371;
+        color: white;
+
+        &:hover {
+          background-color: #047857;
+          border-color: #047857;
+        }
+
+        &:disabled {
+          background-color: #9ca3af;
+          border-color: #9ca3af;
+        }
+      }
+    }
+
+    vms-select,
+    vms-text-area {
+      .form-control {
+        border: 1px solid #d1d5db;
+        border-radius: 4px;
+        padding: 0.5rem 0.75rem;
+        font-size: 0.875rem;
+
+        &:focus {
+          border-color: var(--color_primary);
+          box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.1);
+        }
+      }
+    }
+
+    vms-pagination {
+      display: flex;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+
+    vms-empty-state {
+      padding: 3rem;
+      text-align: center;
+    }
+  }
+}
+
+// Bootstrap-like grid system for compatibility
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 -15px;
+}
+
+.col-6 {
+  flex: 0 0 50%;
+  padding: 0 15px;
+}
+
+.col-md-12 {
+  flex: 0 0 100%;
+  padding: 0 15px;
+}
+
+// Responsive design
+@media (max-width: 1024px) {
+  .settlement-view-container {
+    padding: 1rem;
+
+    .modal-content {
+      .modal-header {
+        .container {
+          .status-badge-center {
+            position: static;
+            display: block;
+            text-align: center;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+          }
+
+          .row {
+            flex-direction: column;
+
+            .col-6 {
+              flex: 1;
+              text-align: left !important;
+              margin-bottom: 0.5rem;
+
+              &:last-child {
+                margin-bottom: 0;
+              }
+            }
+          }
+        }
+      }
+
+      .modal-footer {
+        table:last-of-type {
+          tr {
+            td {
+              display: block;
+              width: 100%;
+              padding: 0.5rem 0;
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .settlement-view-container {
+    padding: 0.75rem;
+    max-height: 85vh;
+
+    .modal-content {
+      .modal-header {
+        padding: 1rem;
+
+        .container {
+          .status-badge-center {
+            font-size: 1.25rem;
+          }
+        }
+      }
+
+      .modal-footer {
+        padding: 1rem;
+
+        table:last-of-type {
+          tr {
+            td {
+              .col {
+                margin-bottom: 1rem;
+
+                &:last-child {
+                  margin-bottom: 0;
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+.basic-settlement-view {
+    .settlement-basic-info {
+      .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 0;
+        border-bottom: 1px solid #f3f4f6;
+
+        &:last-child {
+          border-bottom: none;
+        }
+
+        strong {
+          color: #374151;
+          font-weight: 600;
+          min-width: 140px;
+        }
+
+        span {
+          color: #111827;
+          text-align: right;
+        }
+
+        .status-badge {
+          padding: 4px 12px;
+          border-radius: 4px;
+          font-size: 0.75rem;
+          font-weight: 600;
+          text-transform: uppercase;
+
+          &.status-settled {
+            background-color: #dcfce7;
+            color: #3CB371;
+          }
+
+          &.status-unsettled,
+          &.status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+          }
+
+          &.status-unknown {
+            background-color: var(--surface-2);
+            color: #6b7280;
+          }
+        }
+      }
+
+      .minimal-info {
+        text-align: center;
+        padding: 2rem;
+        color: #6b7280;
+      }
+    }
+
+    .actions-section {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+
+      small {
+        font-style: italic;
+      }
+    }
+  }

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>Redirecting...</title>
+	</head>
+	<body>
+		<div style="text-align: center; margin-top: 50px; font-family: Arial, sans-serif">
+			<h3>Please wait, redirecting...</h3>
+			<p>
+				If you are not redirected automatically,
+				<a href="<%-url%>">click here</a>
+			</p>
+		</div>
+
+		<script>
+			(function () {
+				var url = '<%- url %>';
+				if (window.parent && window.parent !== window) {
+					// Inside an iframe — postMessage to parent so it can close
+					// the overlay cleanly, then the parent navigates the top window.
+					window.parent.postMessage({ type: '3ds-complete', url: url }, '*');
+				} else {
+					// Top-level navigation — just redirect normally.
+					window.location.href = url;
+				}
+			})();
+		</script>
+	</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Security Review Gate",
+  "description": "Triggers after any write operation and checks if the edit touches security-critical files (crypto, auth middleware, money math, config). If it does, pauses and asks the user for explicit approval before continuing.",
+  "version": "1",
+  "when": {
+    "type": "postToolUse",
+    "toolTypes": [
+      "write"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "Check if the file that was just written matches any of these security-critical paths:\n- src/shared/utils/crypt.js\n- src/shared/utils/crypto.js\n- src/shared/utils/hash.js\n- src/shared/utils/keystore.js\n- src/shared/middleware/rsaExpress.js\n- src/shared/middleware/rsaCrypto.js\n- src/middleware/intent.js\n- src/middleware/securityHeader.js\n- src/middleware/refund.js\n- src/middleware/refundAccess.js\n- src/modules/payment/order_calculations.js\n- src/config.js\n- .env\n\nIf the written file matches ANY of these paths: STOP immediately. Inform the user which security-critical file was modified, summarize what changed, and ask for explicit approval to continue. Do NOT proceed with further changes until the user confirms.\n\nIf the file does NOT match any of these paths: continue normally without interruption."
+  }
+}

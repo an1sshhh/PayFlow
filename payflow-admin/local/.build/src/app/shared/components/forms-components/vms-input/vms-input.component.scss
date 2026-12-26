@@ -1,0 +1,161 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+// :host {
+//   display: inline-block;
+// }
+
+/* Input Container */
+.vms-input-container {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Input Label */
+.vms-input-label {
+  color: var(--black-color) !important;
+  font-size: var( --fs-14);
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-bottom: 8.5px;
+}
+
+.vms-required-star {
+  color: var( --error-color);
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+/* Input Wrapper */
+.vms-input-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+
+/* Input Field */
+.vms-input {
+  padding: 16px;
+  font-size: var( --fs-14);
+  font-family: inherit;
+  border: 1px solid var( --grey-4-color);
+  border-radius: 8px;
+  background-color: var(--surface-1);
+  color: var(--black-color);
+  transition: all 0.3s ease;
+  box-sizing: border-box;
+  outline: none;
+  height: 50px;
+  width: 100%;
+}
+
+.vms-input::placeholder {
+  color: var( --grey-4-color);
+  font-family: inherit;
+  font-size: var( --fs-14);
+  font-weight: 400;
+}
+
+/* Input States */
+.vms-input:focus {
+  box-shadow: none;
+  border-color: var(--primary-color);
+}
+
+.vms-input:hover:not(:disabled):not(:focus) {
+  border-color: #bbb;
+}
+
+.vms-input:disabled {
+  background-color: var(--surface-2);
+  color: #999;
+  cursor: not-allowed;
+  border-color: var( --grey-4-color);
+}
+
+.vms-input:read-only {
+  background-color: var(--surface-2);
+  cursor: default;
+}
+
+/* Error States */
+.vms-input-error {
+  border-color: var( --error-color) !important;
+  box-shadow: none !important;
+}
+
+.vms-input-error:focus {
+  border-color: var( --error-color) !important;
+  box-shadow: none !important;
+}
+
+.vms-error-message {
+  font-size: 12px;
+  color: var( --error-color);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* Number Input Specific Styles */
+.vms-input[type="number"] {
+  appearance: textfield;
+  -moz-appearance: textfield;
+  -webkit-appearance: textfield;
+}
+
+.vms-input[type="number"]::-webkit-outer-spin-button,
+.vms-input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+/* Password Input Specific Styles */
+.vms-input[type="password"] {
+  font-family: monospace;
+}
+
+/* Right Text Overlay */
+.vms-right-text {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var( --fs-14);
+  color: var(--black-color) !important;
+  font-weight: 400;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 1;
+  background-color: transparent;
+  line-height: 1;
+  max-width: 100px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+/* Loading Spinner */
+.vms-loading-spinner {
+  position: absolute;
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.vms-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var( --grey-4-color);
+  border-top: 2px solid var(--primary-color);
+  border-radius: 50%;
+  animation: vms-spin 1s linear infinite;
+}
+
+@keyframes vms-spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}

@@ -1,0 +1,166 @@
+<div class="acquirer-status-container">
+  <header class="page-header">
+    <div class="page-heading">
+      <h1 class="page-title">{{ title }}</h1>
+      <p class="page-subtitle">The acquirer's raw answer to each transaction status check.</p>
+    </div>
+  </header>
+
+  <!-- Filters (same layout as Transactions) -->
+  <div class="filters-section panel">
+    <div class="preset-row">
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'all'" (click)="setPreset('all')">All time</button>
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'today'" (click)="setPreset('today')">Today</button>
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'yesterday'" (click)="setPreset('yesterday')">Yesterday</button>
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'weekly'" (click)="setPreset('weekly')">Weekly</button>
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'monthly'" (click)="setPreset('monthly')">This month</button>
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'lastMonth'" (click)="setPreset('lastMonth')">Last month</button>
+      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'custom'" (click)="setPreset('custom')">Custom</button>
+    </div>
+
+    <div class="vms-filter-bar" (keydown.enter)="onFieldEnter($event)">
+      <div class="vms-filter-field">
+        <vms-date-picker label="From Date:" type="date" [(ngModel)]="from_date"
+          (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
+        </vms-date-picker>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-date-picker label="To Date:" type="date" [(ngModel)]="to_date"
+          (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
+        </vms-date-picker>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-select label="Merchant" [options]="merchantOptions" [multiple]="true" [showSearch]="true"
+          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selected.mid"
+          placeholder="All Merchants" width="100%" (selectionChange)="onSelectChange('mid', $event)">
+        </vms-select>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-select label="Acquirer" [options]="acquirerOptions" [multiple]="true" [showSearch]="true"
+          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selected.acquirer_id"
+          placeholder="All Acquirers" width="100%" (selectionChange)="onSelectChange('acquirer_id', $event)">
+        </vms-select>
+      </div>
+
+      <div class="vms-filter-field">
+        <vms-input [type]="'text'" [label]="'Search'" [placeholder]="'Txn ID, order token or MID'"
+          [value]="search" (valueChange)="search = $any($event)">
+        </vms-input>
+      </div>
+
+      <div class="vms-filter-actions">
+        <vms-button size="medium" [label]="'Search'" [borderType]="'none'" (onClick)="onSearchFilters()"></vms-button>
+        <vms-button size="medium" [label]="'Search Popup'" [borderType]="'none'" (onClick)="openSearchPopup()"></vms-button>
+        <vms-button size="medium" [label]="'Reset'" [borderType]="'none'" (onClick)="resetFilters()"></vms-button>
+        @if (canExport) {
+          <vms-button size="medium" [label]="exporting === 'csv' ? 'Exporting…' : 'Export CSV'" [borderType]="'none'"
+            [disabled]="!!exporting || paginator.total === 0" [loading]="exporting === 'csv'" (onClick)="export('csv')"></vms-button>
+          <vms-button size="medium" [label]="exporting === 'pdf' ? 'Exporting…' : 'Export PDF'" [borderType]="'none'"
+            [disabled]="!!exporting || paginator.total === 0" [loading]="exporting === 'pdf'" (onClick)="export('pdf')"></vms-button>
+        }
+        @if (canDelete && selectedCount > 0) {
+          <vms-button size="medium" [label]="'Delete Selected (' + selectedCount + ')'" [borderType]="'none'"
+            (onClick)="confirmDelete()"></vms-button>
+        }
+        @if (canDelete && paginator.total > 0) {
+          <vms-button size="medium" [label]="'Delete All Matching (' + paginator.total + ')'" [borderType]="'none'"
+            [disabled]="isLoading || deleting" (onClick)="confirmDeleteAll()"></vms-button>
+        }
+      </div>
+    </div>
+
+    @if (advancedFilterChips.length) {
+      <div class="active-filters" aria-label="Advanced search filters in use">
+        <span class="active-filters__label">Advanced search:</span>
+        @for (chip of advancedFilterChips; track chip.key) {
+          <span class="filter-chip">
+            {{ chip.label }}: <strong>{{ chip.value }}</strong>
+            <button type="button" class="filter-chip__remove" (click)="removeAdvancedFilter(chip.key)"
+              [attr.aria-label]="'Remove ' + chip.label + ' filter'">&times;</button>
+          </span>
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Advanced Search popup -->
+  <vms-modal [isOpen]="isSearchPopupOpen" [title]="'Advanced Search'" [size]="'large'" [closable]="true"
+    [backdrop]="true" (close)="closeSearchPopup()" (backdropClick)="closeSearchPopup()">
+    <div class="search-popup-content">
+      <div class="search-fields-grid" (keydown.enter)="$event.preventDefault(); onSearchFromPopup()">
+        <vms-input [type]="'text'" [label]="'Transaction ID'" [placeholder]="'Enter transaction ID'"
+          [value]="advanced.trans_id" (valueChange)="advanced.trans_id = $any($event)"></vms-input>
+        <vms-input [type]="'text'" [label]="'Merchant Order Token'" [placeholder]="'Enter order token'"
+          [value]="advanced.merchant_order_token" (valueChange)="advanced.merchant_order_token = $any($event)"></vms-input>
+      </div>
+      <div class="search-popup-actions">
+        <vms-button size="medium" [label]="'Search'" [borderType]="'none'" (onClick)="onSearchFromPopup()"></vms-button>
+      </div>
+    </div>
+  </vms-modal>
+
+  <!-- View popup: one record in full -->
+  <vms-modal [isOpen]="isViewOpen" [title]="'Status Response Details'" [size]="'large'" [closable]="true"
+    [backdrop]="true" (close)="closeView()" (backdropClick)="closeView()">
+    <div class="log-view">
+      @if (viewLoading) {
+        <p class="log-view__loading">Loading…</p>
+      } @else if (viewRecord) {
+        <dl class="log-view__grid">
+          <div><dt>Created At</dt><dd>{{ viewRecord.created_at_fmt || 'NA' }}</dd></div>
+          <div><dt>Transaction ID</dt><dd>{{ viewRecord.trans_id || 'NA' }}</dd></div>
+          <div class="log-view__wide"><dt>Merchant Order Token</dt><dd>{{ viewRecord.merchant_order_token || 'NA' }}</dd></div>
+          <div><dt>Merchant</dt><dd>{{ viewRecord.merchant_name || 'NA' }} @if (viewRecord.mid) {({{ viewRecord.mid }})}</dd></div>
+          <div><dt>Acquirer</dt><dd>{{ viewRecord.acquirer_name || viewRecord.acquirer_id || 'NA' }} @if (viewRecord.acquirer_code) {({{ viewRecord.acquirer_code }})}</dd></div>
+        </dl>
+
+        <section class="log-view__block">
+          <div class="log-view__block-head">
+            <h3>Raw Response</h3>
+            @if (viewRecord.raw_response_pretty) {
+              <button type="button" class="log-view__copy" (click)="copyText(viewRecord.raw_response_pretty, 'Raw response')">Copy</button>
+            }
+          </div>
+          <pre>{{ viewRecord.raw_response_pretty || 'NA' }}</pre>
+        </section>
+      }
+    </div>
+  </vms-modal>
+
+  <div class="table-section panel">
+    <div class="table-wrapper">
+      <vms-table
+        [columns]="tableColumns"
+        [data]="tableData"
+        [loading]="isLoading"
+        [options]="rowActions"
+        [showCheckboxes]="canDelete"
+        [expandable]="false"
+        (actionClicked)="onActionClicked($event)"
+        (rowSelected)="onRowSelected($event)"
+        (allRowsSelected)="onAllRowsSelected($event)"
+        emptyMessage="No status responses found">
+      </vms-table>
+    </div>
+  </div>
+
+  @if (paginator.total > 0) {
+    <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total"
+      (onPageClick)="onPageClick($event)"></vms-pagination>
+  }
+</div>
+
+<vms-confirmation-dialog
+  [(visible)]="showDeleteDialog"
+  [config]="deleteDialogConfig"
+  [loading]="deleting"
+  (confirm)="onDeleteConfirmed()"
+  (cancel)="onDeleteCancelled()">
+</vms-confirmation-dialog>
+
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()"></vms-toast>
+}

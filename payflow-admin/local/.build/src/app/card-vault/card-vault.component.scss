@@ -1,0 +1,61 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.card-vault-container {
+  max-width: 1200px;
+  margin: auto;
+  border-radius: var(--radius-8);
+
+  .card-vault-title {
+    font-size: var(--fs-16) !important;
+    font-weight: var(--fw-600) !important;
+    color: var(--header-primary-color) !important;
+    display: flex !important;
+    align-items: center !important;
+    margin-bottom: 10px !important;
+  }
+
+  .form-group {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--gap-20);
+  }
+  ::ng-deep .pagination-wrapper {
+    font-family: var(--font-primary);
+    padding: 0px;
+    gap: var(--gap-20);
+    border-top: none;
+    margin-top: 10px;
+  }
+
+  ::ng-deep th {
+    padding: 10px 5px !important;
+  }
+  ::ng-deep td {
+    padding: 10px !important;
+    font-size: var(--fs-12) !important;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 250px !important;
+    label,
+    .vms-select-label {
+      color: var(--black-color) !important;
+      font-size: var(--fs-12) !important;
+      font-style: normal !important;
+      font-weight: 400 !important;
+      line-height: normal !important;
+      margin-bottom: 8.5px !important;
+    }
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      padding: 5px;
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+}

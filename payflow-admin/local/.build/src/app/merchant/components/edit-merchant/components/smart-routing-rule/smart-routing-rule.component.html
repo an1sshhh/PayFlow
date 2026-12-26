@@ -1,0 +1,65 @@
+<div class="smart-routing-container">
+  <vms-card title="Smart Routing Rules">
+
+    <!-- Search and Add Section -->
+    <div class="routing-controls">
+      <div class="search-section">
+        <vms-input
+          label="Search Rules"
+          type="text"
+          [(value)]="searchTerm"
+          (valueChange)="onSearchChange()"
+        ></vms-input>
+
+        <div class="post-pay-section">
+          <vms-switch
+            label="Post Pay Rule"
+            labelPosition="top"
+            [checked]="postPay"
+            [disabled]="!editAccess"
+            (change)="onPostPayChange($event)"
+            name="postPay">
+          </vms-switch>
+        </div>
+      </div>
+      <div class="add-section">
+        @if (editAccess) {
+          <vms-button [type]="'primary'" size="medium" label="Add New" (onClick)="addRule()"
+            (keydown.enter)="addRule()"
+          ></vms-button>
+        }
+      </div>
+    </div>
+
+    <!-- Rules Table -->
+    <vms-card title="Routing Rules List" class="rules-table-card">
+      <vms-table [columns]="tableColumns" [data]="tableData" [loading]="isLoading" [options]="tableOptions"
+        (actionClicked)="onEditRule($event)" emptyMessage="No routing rules found">
+      </vms-table>
+    </vms-card>
+
+    <!-- Edit Modal -->
+    <vms-modal [isOpen]="isEditModalOpen" [title]="pageTitle" [size]="'large'" [closable]="true" [backdrop]="true"
+      (close)="onCloseModal()" (backdropClick)="onCloseModal()">
+      <!-- Created on every open, so Add always starts empty and a cancelled
+           Edit does not carry over. -->
+      @if (isEditModalOpen) {
+        <app-edit-smart-routing-rule [ruleId]="selectedRuleId" [mrtId]="selectedMrtId"
+          [originalResponse]="originalResponse" (onSave)="onSaveModal($event)" [optionLabel]="optionLabel"
+          (onCancel)="onCloseModal()" [acquirerList]="acquirerList">
+        </app-edit-smart-routing-rule>
+      }
+    </vms-modal>
+  </vms-card>
+</div>
+
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

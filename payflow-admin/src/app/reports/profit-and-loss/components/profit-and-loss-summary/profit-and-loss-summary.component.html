@@ -1,143 +1,165 @@
-<pf-modal [(open)]="open" title="Set proration" size="large" [busy]="saving()">
-  <div class="proration">
-    @if (apiPending()) {
-      <pf-api-pending-banner />
-    }
+<div class="profit-and-loss-summary-container">
+  <!-- Proration Modal using VMS Components -->
+  <vms-modal
+    [visible]="isVisible"
+    (visibleChange)="onVisibilityChange($event)"
+    title="Set Proration"
+    size="large"
+    [closable]="true"
+    (close)="cancel()">
 
-    <div class="proration__head">
-      <span class="proration__total"
-        >Total allocated <strong>{{ totalLabel() }}</strong></span
-      >
-      @if (canEdit()) {
-        <pf-button
-          label="Add share"
-          icon="plus"
-          size="sm"
-          variant="outline"
-          (clicked)="addShare()"
-        ></pf-button>
+    <!-- Modal Content -->
+    <div class="proration-content">
+      <!-- Add New Button -->
+      <div class="proration-header">
+        <vms-button
+          label="Add New"
+          type="primary"
+          size="medium"
+          (onClick)="add_new()"
+          (keydown.enter)="add_new()">
+          <span slot="left"></span>
+        </vms-button>
+      </div>
+
+      <!-- Main Proration Table -->
+      <vms-card class="proration-table-card">
+        <div class="table-container">
+          <table class="proration-table">
+            <thead>
+              <tr>
+                <th>Share Name</th>
+                <th>Profit (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pro of set_proration; track pro; let i = $index) {
+                <tr class="proration-row">
+                  <td class="share-name-cell">
+                    <!-- Share Name Input -->
+                    <vms-input
+                      [(ngModel)]="pro.share_name"
+                      placeholder="Enter share name"
+                      type="text">
+                    </vms-input>
+                    <!-- Sub Proration Table -->
+                    @if (pro.sub_set_proration && pro.sub_set_proration.length > 0) {
+                      <vms-card class="sub-proration-card">
+                        <div class="sub-table-header">
+                          <h6>{{ pro.share_name || 'Share' }} Sub-allocation</h6>
+                        </div>
+                        <table class="sub-proration-table">
+                          <thead>
+                            <tr>
+                              <th>{{ pro.share_name || 'Share' }} Name</th>
+                              <th>Sub Profit (%)</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (subpro of pro.sub_set_proration; track subpro; let j = $index) {
+                              <tr>
+                                <td>
+                                  <vms-input
+                                    [(ngModel)]="subpro.sub_share_name"
+                                    placeholder="Enter sub share name"
+                                    type="text">
+                                  </vms-input>
+                                </td>
+                                <td>
+                                  <vms-input
+                                    [(ngModel)]="subpro.sub_profit"
+                                    placeholder="Enter percentage"
+                                    type="number">
+                                  </vms-input>
+                                </td>
+                                <td>
+                                  <vms-button
+                                    label="Delete"
+                                    type="secondary"
+                                    size="small"
+                                    (onClick)="removeSubRow(i, j)"
+                                    (keydown.enter)="removeSubRow(i, j)">
+                                  </vms-button>
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </vms-card>
+                    }
+                  </td>
+                  <td class="profit-cell">
+                    <vms-input
+                      [(ngModel)]="pro.profit"
+                      placeholder="Enter percentage"
+                      type="number">
+                    </vms-input>
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                      <vms-button
+                        label="Delete"
+                        type="secondary"
+                        size="small"
+                        (onClick)="removeRow(i)"
+                        (keydown.enter)="removeRow(i)">
+                      </vms-button>
+                      <vms-button
+                        label="Add Sub"
+                        type="flat"
+                        size="small"
+                        (onClick)="sub_add_new(i)"
+                        (keydown.enter)="sub_add_new(i)">
+                        <span slot="left">➕</span>
+                      </vms-button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </vms-card>
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-container">
+          <p>Loading proration data...</p>
+        </div>
+      }
+
+      <!-- No Data State -->
+      @if (!isLoading && (!set_proration || set_proration.length === 0)) {
+        <vms-card class="no-data-card">
+          <div class="no-data-content">
+            <div class="no-data-icon">📊</div>
+            <h4>No Proration Data</h4>
+            <p>Click "Add New" to create proration entries.</p>
+          </div>
+        </vms-card>
       }
     </div>
 
-    @if (overAllocated()) {
-      <pf-notification-banner
-        tone="warning"
-        message="The shares add up to more than 100%. Lower one of them before saving."
-      ></pf-notification-banner>
-    }
+    <!-- Modal Footer -->
+    <div slot="footer" class="modal-footer">
+      <vms-button
+        label="Cancel"
+        type="secondary"
+        size="medium"
+        (onClick)="cancel()"
+        (keydown.enter)="cancel()">
+      </vms-button>
 
-    @if (loading()) {
-      <pf-spinner [block]="true" label="Loading proration data..."></pf-spinner>
-    } @else if (!shares.length) {
-      <pf-empty-state
-        icon="percent"
-        title="No proration shares yet"
-        description='Choose "Add share" to split the profit between parties.'
-        [compact]="true"
-      ></pf-empty-state>
-    } @else {
-      <form [formGroup]="form" id="proration-form" (ngSubmit)="save()">
-        <div formArrayName="shares" class="proration__list">
-          @for (share of shares.controls; track share; let i = $index) {
-            <div [formGroupName]="i" class="proration__share">
-              <div class="proration__row">
-                <pf-input
-                  formControlName="shareName"
-                  label="Share name"
-                  placeholder="Enter share name"
-                  size="sm"
-                  [readonly]="!canEdit()"
-                ></pf-input>
-                <pf-input
-                  formControlName="profit"
-                  label="Profit (%)"
-                  type="number"
-                  placeholder="Enter percentage"
-                  size="sm"
-                  suffixText="%"
-                  [min]="0"
-                  [max]="100"
-                  [step]="0.01"
-                  [readonly]="!canEdit()"
-                ></pf-input>
-                @if (canEdit()) {
-                  <div class="proration__actions">
-                    <pf-button
-                      label="Add sub-share"
-                      icon="plus"
-                      size="sm"
-                      variant="ghost"
-                      (clicked)="addSubShare(i)"
-                    ></pf-button>
-                    <pf-button
-                      icon="trash"
-                      size="sm"
-                      variant="ghost"
-                      ariaLabel="Delete share"
-                      (clicked)="removeShare(i)"
-                    ></pf-button>
-                  </div>
-                }
-              </div>
-
-              @if (subShares(i).length) {
-                <div class="proration__subs" formArrayName="subShares">
-                  <h4 class="proration__subs-title">
-                    {{ share.controls.shareName.value || 'Share' }} sub-allocation
-                  </h4>
-                  @for (sub of subShares(i).controls; track sub; let j = $index) {
-                    <div class="proration__row" [formGroupName]="j">
-                      <pf-input
-                        formControlName="subShareName"
-                        [label]="(share.controls.shareName.value || 'Share') + ' sub-share name'"
-                        placeholder="Enter sub share name"
-                        size="sm"
-                        [readonly]="!canEdit()"
-                      ></pf-input>
-                      <pf-input
-                        formControlName="subProfit"
-                        label="Sub-share profit (%)"
-                        type="number"
-                        placeholder="Enter percentage"
-                        size="sm"
-                        suffixText="%"
-                        [min]="0"
-                        [max]="100"
-                        [step]="0.01"
-                        [readonly]="!canEdit()"
-                      ></pf-input>
-                      @if (canEdit()) {
-                        <div class="proration__actions">
-                          <pf-button
-                            icon="trash"
-                            size="sm"
-                            variant="ghost"
-                            ariaLabel="Delete sub-share"
-                            (clicked)="removeSubShare(i, j)"
-                          ></pf-button>
-                        </div>
-                      }
-                    </div>
-                  }
-                </div>
-              }
-            </div>
-          }
-        </div>
-      </form>
-    }
-  </div>
-
-  <div pfModalFooter>
-    <pf-button label="Cancel" variant="secondary" (clicked)="cancel()"></pf-button>
-    @if (canEdit()) {
-      <pf-button
+      <vms-button
         label="Save"
-        type="submit"
-        form="proration-form"
-        [loading]="saving()"
-        [disabled]="loading() || overAllocated() || !shares.length"
-      ></pf-button>
-    }
-  </div>
-</pf-modal>
+        type="primary"
+        size="medium"
+        [loading]="isLoading"
+        [disabled]="isLoading"
+        (onClick)="save()"
+        (keydown.enter)="save()">
+      </vms-button>
+    </div>
+  </vms-modal>
+
+</div>

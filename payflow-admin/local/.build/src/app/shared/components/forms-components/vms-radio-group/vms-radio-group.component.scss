@@ -1,0 +1,255 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS RADIO COMPONENT STYLES
+   ============================================= */
+
+/* Main Container */
+.vms-radio-group-container {
+  font-family: var(--font_family);
+  position: relative;
+}
+
+/* Radio Options Container */
+.radio-options-container {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+}
+
+.radio-options-container.layout-vertical {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.radio-options-container.layout-horizontal {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+/* Group Header */
+
+
+.group-label {
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_500);
+  color: var(--font_color_tertiary);
+  margin-bottom: 8px;
+  display: inline-block;
+  font-family: var(--font_family);
+  line-height: normal;
+}
+
+.required-asterisk {
+  color: #9a6418;
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+.group-hint {
+  font-size: var(--font_size_12);
+  color: var(--font_color_secondary);
+  margin-top: 4px;
+  font-family: var(--font_family);
+}
+
+/* Radio Option Wrapper */
+.radio-option-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.radio-option-wrapper:hover:not(.disabled):not(.readonly) {
+  opacity: 0.8;
+}
+
+/* Radio Input Wrapper */
+.radio-input-wrapper {
+  position: relative;
+  display: inline-block;
+  transform: translateY(3px);
+}
+
+.radio-input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  z-index: 2;
+  top: 0;
+  left: 0;
+}
+
+/* Custom Radio Button */
+.radio-custom {
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--input_border_color);
+  border-radius: 50%;
+  background-color: var(--color_secondary);
+  transition: all 0.2s ease;
+  pointer-events: none;
+}
+
+/* Radio Inner Circle */
+.radio-inner {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--color_secondary);
+  transition: all 0.2s ease;
+}
+
+/* Radio Checked State */
+.radio-input:checked+.radio-custom {
+  border-color: var(--color_radio_colour);
+  background-color: var(--color_radio_colour);
+}
+
+.radio-input:checked+.radio-custom .radio-inner {
+  transform: translate(-50%, -50%) scale(1);
+}
+
+/* Radio Label */
+.radio-label {
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  line-height: 1.4;
+  user-select: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  font-family: var(--font_family);
+  margin-bottom: 0;
+}
+
+/* Legacy Radio Styles (for backward compatibility) */
+.lms-radio-group {
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  font-family: var(--font_family);
+  margin-top: 10px;
+}
+
+.lms-radio-label {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: var(--font_size_14);
+  color: var(--font_color_radio_label);
+}
+
+.lms-radio-label input[type="radio"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--input_border_color);
+  border-radius: 50%;
+  margin-right: 8px;
+  display: grid;
+  place-content: center;
+  transition: border-color 0.2s;
+}
+
+.lms-radio-label input[type="radio"]::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: scale(0);
+  transition: 0.2s transform ease-in-out;
+  background-color: var(--color_secondary);
+}
+
+.lms-radio-label input[type="radio"]:checked {
+  border-color: var(--color_radio_colour);
+  background-color: var(--color_radio_colour);
+}
+
+.lms-radio-label input[type="radio"]:checked::before {
+  transform: scale(1);
+}
+
+/* Radio States */
+.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.disabled .radio-option-wrapper {
+  cursor: not-allowed;
+}
+
+.disabled .radio-label {
+  cursor: not-allowed;
+  color: #999;
+}
+
+.disabled .radio-custom {
+  background-color: var(--surface-2);
+  border-color: #ccc;
+}
+
+.readonly {
+  cursor: default;
+}
+
+.readonly .radio-option-wrapper {
+  cursor: default;
+}
+
+.readonly .radio-label {
+  cursor: default;
+}
+
+/* Radio Focus State */
+.radio-input:focus+.radio-custom {
+  outline: none;
+}
+
+/* Radio Animation */
+@keyframes radioScale {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+  }
+
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.radio-input:checked+.radio-custom .radio-inner {
+  animation: radioScale 0.2s ease;
+}
+
+/* Error State */
+.radio-group-error .radio-custom {
+  border-color: #9a6418;
+}
+
+.error-message {
+  font-size: var(--font_size_12);
+  color: #9a6418;
+  font-weight: var(--font_weight_400);
+  line-height: 1.4;
+  position: absolute;
+}

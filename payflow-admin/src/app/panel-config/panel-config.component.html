@@ -1,0 +1,142 @@
+<div class="panel-config-container">
+  <vms-card style="padding: 20px; border-radius: 8px">
+    <vms-flex [justify]="justifyContent">
+      <h4 style="margin-top: 0">Panel Configuration</h4>
+      <div>
+        @if (editRoleAccess) {
+          <vms-button
+            size="medium"
+            label="Save"
+            type="primary"
+            (click)="onSave()"
+            [disabled]="isLoading || !editAccess"
+            (keydown)="onSaveKeyDown($event)"
+            >
+          </vms-button>
+        }
+      </div>
+    </vms-flex>
+
+    <vms-flex [gap]="gapSize">
+      <div class="name-input-section">
+        <vms-input
+          label="Application Name"
+          type="text"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          placeholder="Enter application name"
+          [value]="applicationName"
+          (valueChange)="onApplicationNameChange($event)"
+          [disabled]="isLoading || !editAccess"
+          >
+        </vms-input>
+      </div>
+      <div class="description-input-section">
+        <vms-input
+          label="Description"
+          type="text"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          placeholder="Enter application description"
+          [value]="description"
+          (valueChange)="onDescriptionChange($event)"
+          [disabled]="isLoading || !editAccess"
+          >
+        </vms-input>
+      </div>
+    </vms-flex>
+
+    <div class="file-upload-section">
+      <vms-flex [gap]="gapSize" style="margin-top: 16px">
+        <!-- Logo Section -->
+        <div style="margin-bottom: 16px" class="logo-upload-container">
+          <!-- Upload New Logo -->
+          <label for="logo">Logo</label>
+          <vms-file-upload
+            #logoUpload
+            label="logo"
+            [accept]="'.png,.jpeg,.jpg'"
+            [uploadSubtext]="'PNG, JPG or JPEG (max. 10MB)'"
+            (filesChange)="onLogoFilesChange($event)"
+            id="logo"
+            placeholder="Upload logo"
+            aria-describedby="logo-help"
+            [multiple]="false"
+            [maxFiles]="1"
+            >
+          </vms-file-upload>
+          @if (logoFile) {
+            <small style="color: #28a745; display: block; margin-top: 4px;"
+              >Selected: {{ logoFile!.name }}</small
+              >
+            }
+
+            <!-- Logo Preview -->
+            @if (logoPreviewUrl) {
+              <div class="preview-section">
+                <label class="image-label">Preview</label>
+                <div class="preview-container">
+                  <img
+                    [src]="logoPreviewUrl"
+                    alt="Logo Preview"
+                    class="preview-image"
+                    />
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Favicon Section -->
+          <div style="margin-bottom: 16px" class="favicon-upload-container">
+            <!-- Upload New Favicon -->
+            <label for="favicon">Favicon</label>
+            <vms-file-upload
+              #faviconUpload
+              label="favicon"
+              [accept]="'.png,.jpeg,.jpg'"
+              [uploadSubtext]="'PNG, JPG or JPEG (max. 10MB)'"
+              (filesChange)="onFaviconFilesChange($event)"
+              id="favicon"
+              placeholder="Upload favicon"
+              aria-describedby="favicon-help"
+              [multiple]="false"
+              [maxFiles]="1"
+              >
+            </vms-file-upload>
+            @if (faviconFile) {
+              <small style="color: #28a745; display: block; margin-top: 4px;"
+                >Selected: {{ faviconFile!.name }}</small
+                >
+              }
+
+              <!-- Favicon Preview -->
+              @if (faviconPreviewUrl) {
+                <div class="preview-section">
+                  <label class="image-label">Preview</label>
+                  <div class="preview-container">
+                    <img
+                      [src]="faviconPreviewUrl"
+                      alt="Favicon Preview"
+                      class="preview-image"
+                      style="width: 48px; height: 48px;"
+                      />
+                  </div>
+                </div>
+              }
+            </div>
+          </vms-flex>
+        </div>
+      </vms-card>
+
+      <!-- Toast Component -->
+      @if (showToast) {
+        <vms-toast
+          [message]="toastMessage"
+          [type]="toastType"
+          position="top-right"
+          [duration]="3000"
+          (closed)="onToastClosed()"
+          >
+        </vms-toast>
+      }
+    </div>

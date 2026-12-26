@@ -1,0 +1,246 @@
+/* stylelint-disable */
+.sftp-details-container {
+  .loading-container { display: flex; justify-content: center; padding: 40px; }
+
+  .settings-block {
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fafafa;
+  }
+
+  .block-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a2b4a;
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .block-desc {
+    font-size: 12px;
+    color: #6b7280;
+    margin: 0 0 12px 0;
+    line-height: 1.5;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+    margin-top: 10px;
+  }
+
+  .switch-row {
+    margin: 8px 0;
+  }
+
+  .pgp-key-section {
+    margin-top: 12px;
+  }
+
+  .pgp-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 6px;
+  }
+
+  .pgp-textarea {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 11px;
+    resize: vertical;
+    min-height: 100px;
+    &:focus { outline: none; border-color: #1a5fbe; box-shadow: 0 0 0 2px rgba(26,95,190,0.1); }
+  }
+
+  // ── Recipient Management Styles (shared with notifications component) ──────
+
+  .recipient-add-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 12px;
+
+    .email-field {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+      padding-top: 22px;
+      flex-shrink: 0;
+    }
+  }
+
+  .add-recipient-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 16px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #fff;
+    background: #1a5fbe;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background 0.15s ease;
+    white-space: nowrap;
+    &:hover:not(:disabled) { background: #164a96; }
+    &:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    &.save-btn { background: #059669; &:hover:not(:disabled) { background: #047857; } }
+    &.cancel-btn { background: #6b7280; &:hover:not(:disabled) { background: #4b5563; } }
+  }
+
+  .recipients-table {
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    overflow: hidden;
+    margin-top: 8px;
+  }
+
+  .recipients-table__head {
+    display: flex;
+    padding: 10px 16px;
+    background: #f3f4f6;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6b7280;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    &--eod {
+      .col-email { flex: 1; }
+      .col-action { width: 100px; text-align: right; }
+    }
+  }
+
+  .recipients-table__body {
+    max-height: 240px;
+    overflow-y: auto;
+  }
+
+  .recipients-table__row {
+    display: flex;
+    padding: 10px 16px;
+    align-items: center;
+    border-bottom: 1px solid #f3f4f6;
+    transition: background 0.1s ease;
+
+    &:hover { background: #f9fafb; }
+    &:last-child { border-bottom: none; }
+
+    &--eod {
+      .col-email {
+        flex: 1;
+        font-size: 13px;
+        color: #374151;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .col-action {
+        width: 100px;
+        display: flex;
+        gap: 8px;
+        justify-content: flex-end;
+      }
+    }
+  }
+
+  .edit-recipient-btn,
+  .remove-recipient-btn {
+    width: 30px;
+    height: 30px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    transition: all 0.15s ease;
+
+    &:disabled { opacity: 0.3; cursor: not-allowed; }
+  }
+
+  .edit-recipient-btn {
+    color: #1a5fbe;
+    background: transparent;
+    &:hover:not(:disabled) { background: #eff6ff; }
+  }
+
+  .remove-recipient-btn {
+    color: #9a6418;
+    background: transparent;
+    &:hover:not(:disabled) { background: #fcf4e3; }
+  }
+
+  .empty-emails-hint {
+    p {
+      font-size: 13px;
+      color: #9ca3af;
+      text-align: center;
+      padding: 20px;
+      margin: 0;
+      border: 1px dashed #e5e7eb;
+      border-radius: 8px;
+    }
+  }
+
+  // ── Password Visibility Toggle ────────────────────────────────────────────
+
+  .password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    vms-input {
+      width: 100%;
+    }
+  }
+
+  .password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #9ca3af;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    z-index: 2;
+
+    i {
+      font-size: 14px;
+    }
+
+    &:hover {
+      color: #374151;
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    &:active {
+      color: #1a5fbe;
+    }
+  }
+}

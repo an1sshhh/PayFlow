@@ -1,0 +1,85 @@
+<div class="user-management-container">
+  <vms-card [title]="title">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;gap:10px">
+      <div class="d-flex justify-content-between mb-3 ">
+        <vms-filters #vmsFiltersRef [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+      </div>
+      <div style="display: flex; gap: 20px; align-items: center;flex-wrap: wrap;">
+        <vms-search-bar placeholder="Search by name..." [(value)]="filters.name" (search)="onNameSearch($event)">
+        </vms-search-bar>
+        <vms-search-bar placeholder="Search by email..." [(value)]="filters.email" (search)="onEmailSearch($event)">
+        </vms-search-bar>
+        <vms-button label="Reset"  [size]="'medium'" (onClick)="reset_filters()"
+        (keydown.enter)="reset_filters()"></vms-button>
+        @if (!showingDeleted) {
+          <vms-button label="Add New" [size]="'medium'" (click)="addUser($event)"
+          (keydown.enter)="addUser($event)"></vms-button>
+        }
+        @if (canDelete && selectedCount > 0) {
+          <vms-button
+            [label]="(showingDeleted ? 'Restore' : 'Delete') + ' Selected (' + selectedCount + ')'"
+            [size]="'medium'"
+            (click)="bulkAction()"
+            (keydown.enter)="bulkAction()"></vms-button>
+        }
+      </div>
+    </div>
+    <div style="margin-top: 20px;">
+      <vms-table [columns]="columns" [data]="userData" [loading]="loading" [options]="tableOptions"
+        [showCheckboxes]="canDelete"
+        (rowSelected)="onRowSelected($event)"
+        (allRowsSelected)="onAllRowsSelected($event)"
+        (actionClicked)="onActionClicked($event)"  emptyMessage="No data available"  >
+      </vms-table>
+    </div>
+  </vms-card>
+
+  <!-- Results Info & Pagination -->
+  @if (!loading && userData.length > 0) {
+    <div class="results-info">
+      <vms-pagination
+        [total_records]="totalRecords"
+        [pageSize]="filtermodel.pagesize"
+        [currentPage]="currentPage"
+        (onPageClick)="onPageChange($event)">
+      </vms-pagination>
+    </div>
+  }
+
+</div>
+
+<div class="add-merchant-user-ma-modal">
+  <vms-modal [title]="isEditMode ? 'Edit User' : 'Add User'" [(visible)]="isAddUserModalVisible" [size]="'large'" (close)="closeAddUserModal()">
+    <app-add-user
+      #addUserModalRef
+      [editMode]="isEditMode"
+      [userData]="editUserData"
+      [userId]="editUserData?._id || editUserData?.id"
+      [accessRoles]="allAccessRoles"
+      [terminals]="terminals"
+      [merchants]="merchants"
+      (userAdded)="onUserAdded($event)"
+      (userError)="onUserError($event)"
+      (cancelEvent)="closeAddUserModal()">
+    </app-add-user>
+  </vms-modal>
+</div>
+<!-- Delete Confirmation Dialog -->
+<vms-confirmation-dialog
+  [(visible)]="showDeleteDialog"
+  [config]="deleteDialogConfig"
+  [loading]="deleting"
+  (confirm)="onDeleteConfirmed()"
+  (cancel)="onDeleteCancelled()">
+</vms-confirmation-dialog>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="5000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

@@ -1,0 +1,245 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.blocklists-container {
+  padding: 10px;
+  background: var(--surface-1);
+  border-radius: 8px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  max-width: 1200px;
+  margin: 0 auto;
+
+  ::ng-deep .search-wrapper {
+    width: 200px !important;
+    transition: none !important;
+    border: 1px solid var(--grey-2-color) !important;
+    border-radius: 8px;
+    height: 36px;
+
+    .search-input {
+      height: 36px;
+      transition: none !important;
+      background: var(--surface-1) !important;
+      box-shadow: none !important;
+      color: #333 !important;
+      caret-color: auto !important;
+    }
+  }
+  .page-header {
+    margin-bottom: 10px;
+
+    .page-title {
+      font-size: var(--fs-16);
+      font-weight: var(--fw-600);
+      color: var(--header-primary-color);
+      margin: 0;
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  .tab-navigation {
+    margin-bottom: 1.5rem;
+
+    ::ng-deep .vms-tabs {
+      .tab-list {
+        overflow-y: hidden;
+        li {
+          padding: 10px 20px;
+        }
+        .active::before {
+          height: 5px !important;
+        }
+      }
+      .tab-content {
+        padding: 10px;
+
+        .form-group,
+        .filter-dropdown,
+        .label-div {
+          height: 36px;
+        }
+      }
+    }
+  }
+
+  .vms_filter_search_container {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+    flex-wrap: wrap;
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    @media (max-width: 768px) {
+      flex-direction: column;
+      align-items: stretch;
+
+      .header-actions {
+        justify-content: space-between;
+      }
+    }
+  }
+
+  .filter-actions {
+    margin-bottom: 1rem;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .table-section {
+    .table-wrapper {
+      background: var(--surface-1);
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+    }
+    ::ng-deep th {
+      padding: 10px 5px !important;
+    }
+    ::ng-deep td {
+      padding: 5px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .loading-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem;
+      text-align: center;
+
+      .loading-spinner {
+        width: 32px;
+        height: 32px;
+        border: 3px solid #e2e8f0;
+        border-top: 3px solid var(--color_primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-bottom: 1rem;
+      }
+
+      p {
+        color: #64748b;
+        margin: 0;
+      }
+    }
+  }
+}
+
+.results-info {
+  // display: flex;
+  justify-content: space-between;
+  align-items: center;
+  p {
+    color: #6b7280;
+    font-size: 14px;
+    margin: 0;
+  }
+}
+.edit-create-modal-container {
+  ::ng-deep .vms-modal {
+    .vms-modal__header {
+      padding: 10px 10px 0px 10px;
+      margin-bottom: 0px;
+    }
+    .vms-modal__body {
+      padding: 10px;
+      label {
+        color: var(--black-color) !important;
+        font-size: var(--fs-12) !important;
+        font-style: normal !important;
+        font-weight: 400 !important;
+        line-height: normal !important;
+        margin-bottom: 8.5px !important;
+      }
+    }
+  }
+}
+// Modal Styles
+.modal-header {
+  padding-bottom: 1rem;
+
+  h2 {
+    font-size: var(--fs-16);
+    font-weight: 600;
+    color: var(--header-primary-color);
+    margin: 0;
+    display: flex;
+    align-items: center;
+  }
+}
+
+.modal-content {
+  .form-group {
+    margin-bottom: 1.5rem;
+    width: 100% !important;
+    ::ng-deep .vms-input-container {
+      width: 100% !important;
+    }
+    &:last-of-type {
+      margin-bottom: 2rem;
+    }
+    .text-muted {
+      font-size: var(--fs-12);
+    }
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid #e2e8f0;
+
+    @media (max-width: 480px) {
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+  }
+}
+
+ .error-message{
+    color: #E22727;
+    font-size: var(--fs-12);
+    margin-top: 4px;
+  }
+
+// Loading animation
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+// Responsive Design
+@media (max-width: 1024px) {
+  .blocklists-container {
+    padding: 1rem;
+  }
+}
+
+@media (max-width: 768px) {
+  .blocklists-container {
+    .page-header .page-title {
+      font-size: 1.5rem;
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .blocklists-container {
+    padding: 0.75rem;
+  }
+}
+// ::ng-deep .vms-modal-backdrop .vms-modal {
+//   max-width: 800px !important;
+// }

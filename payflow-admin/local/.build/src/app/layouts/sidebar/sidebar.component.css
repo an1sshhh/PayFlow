@@ -1,0 +1,1182 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* Sidebar styles. You can customize as needed. */
+.sidebar {
+  padding: 0 32px 0 40px;
+  margin: 0;
+  overflow-y: scroll;
+  overflow-x: visible; /* Allow dropdown to extend beyond sidebar */
+  background: var(--surface-1);
+  border-right: 1px solid #e3e3e3;
+  box-shadow: none;
+  position: relative;
+  height: 100%;
+  top: 0;
+  z-index: 20;
+  transition: width 0.3s cubic-bezier(0.4,0.0,0.2,1);
+}
+
+.sidebar-version {
+  margin-top: auto;
+  padding: 12px 0;
+  background: var(--surface-1);
+  flex-shrink: 0;
+}
+
+.sidebar-version .version-text {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: #9ca3af;
+  font-weight: 400;
+  text-align: center;
+}
+.lms_sidebar_fixed{
+  position: fixed;
+}
+.collapsed-sidebar {
+  width: 110px;
+  overflow-x: visible; /* Ensure dropdown can extend beyond sidebar width */
+  padding: 24px 32px;
+}
+
+/* Version footer styles */
+.sidebar-version {
+  margin-top: auto;
+  padding: 12px 0;
+  background: var(--surface-1);
+  flex-shrink: 0;
+}
+
+.sidebar-version .version-text {
+  margin: 0;
+  padding: 0;
+  font-size: 15px;
+  color: #9ca3af;
+  font-weight: 400;
+  text-align: center;
+}
+
+.lms_versiontext{
+  color: #505050;
+  text-align: center;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-top: 100px;
+}
+.dropdown-menu {
+  position: absolute; 
+  left: 50px; /* 10px right from icon (sidebar padding: 6px + icon: 24px + gap: 10px + margin: 4px) */
+  top: 0; 
+  min-width: 250px;
+  max-width: 320px;
+  background: var(--surface-1);
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  z-index: 9999; 
+  padding: 0;
+  max-height: 400px;
+  overflow-y: auto;
+  transform-origin: left top;
+  display: block; 
+  visibility: visible; 
+  opacity: 1; 
+}
+
+/* Dropdown header styles */
+.dropdown-header {
+  display: flex;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 8px 8px 0 0;
+  margin-bottom: 0;
+}
+
+.dropdown-header-text {
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  color: #333;
+  flex: 1;
+}
+
+.expanded-sidebar {
+  width: 300px;
+
+  .vepay-logo{
+    max-height: 63px;
+    padding-top: 10px;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
+.menu, .submenu {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow: visible; /* Allow dropdown to extend beyond menu boundaries */
+}
+
+.menu {
+  margin-top: 20px; /* Add space for toggle button */
+  overflow: scroll; /* Allow dropdown to extend beyond menu */
+  max-height: 80vh;
+}
+.menu::-webkit-scrollbar {
+  width: 2px;
+  display: block;
+}
+.menu::-webkit-scrollbar-track {
+  background: transparent !important;
+  border-radius: 4px;
+}
+.menu > li, .submenu > li {
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  margin-bottom: 0 !important; /* Remove any bottom margin */
+}
+.sidebar-label {
+  border: none;
+  color: #505050;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: normal;
+  padding: 6px;
+  line-height: 20px;
+  gap: 10px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: none;
+  /* Remove border line */
+  width: 100%;
+  box-sizing: border-box;
+  background: none;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Keep icon position consistent */
+.sidebar-label .icon {
+  flex-shrink: 0;
+  transition: margin-right 0.3s cubic-bezier(0.4,0.0,0.2,1);
+  width: 20px;
+  height: 20px;
+}
+
+.sidebar-label .icon img{
+  width: 100%;
+  height: 100%;
+}
+
+/* Menu text handling */
+.menu-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  text-align: start;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  position: relative;
+}
+.arrow {
+  margin-left: auto;
+  transition: transform 0.2s cubic-bezier(0.4,0.0,0.2,1);
+  display: inline-block;
+}
+.arrow.expanded {
+  transform: rotate(180deg);
+}
+.submenu {
+  padding-left: 0;
+  overflow: hidden;
+  width: 100%;
+  background: var(--surface-1);
+  box-sizing: border-box;
+}
+.menu-item, .submenu_main_menu, .submenu_main_menu_menu, .li-hover-icons {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.menu a,
+.submenu a {
+  flex: 1;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 4px 8px 36px;
+  color: #505050;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  position: relative;
+  margin-bottom: 5px;
+}
+
+.menu a:hover, .submenu a:hover, .sidebar-label:hover {
+   background: var(--color_light_background);
+    border-radius: 8px;
+}
+
+/* Focus styles for keyboard navigation */
+.sidebar-label:focus,
+.dropdown-sidebar-label:focus {
+  outline: 2px solid var(--color_primary);
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+.selected-main{
+  font-weight: 600;
+}
+.menu a:after:hover, .submenu a:after:hover {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.submenu a:hover::after {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.dropdown-submenu-toggle-fchild a:hover::after {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.submenu-toggle-child .sidebar-label {
+    padding: 8px 4px 8px 36px;
+}
+
+.submenu-toggle-child .submenu_main_menu_menu  a {
+   margin-left:48px ;
+}
+.submenu-toggle-fchild,
+.submenu-toggle-child,
+.submenu_main_menu_menu{
+  position: relative;
+}
+.submenu > li .submenu-arrow {
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.submenu li.submenu_main_menu .submenu-toggle-fchild::before {
+  content: '';
+  position: absolute;
+   top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 14px;
+}
+
+.submenu li.submenu_main_menu .submenu-toggle-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 14px;
+}
+
+.submenu-toggle-child li.submenu_main_menu_menu::before {
+  content: '';
+  position: absolute;
+   top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 62px;
+}
+
+
+.submenu-toggle-child li.submenu_main_menu_menu .submenu-arrow {
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 62px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.hide-arrow{
+  visibility: hidden;
+}
+.hide-line::before{
+  display: none !important;
+}
+::-webkit-scrollbar {
+    display: none;
+  }
+
+.collasiable-barmenu{
+    position: absolute;
+    top: 20px;
+    z-index: 9999;
+    border: 2px solid var(--color_primary);
+    border-radius: 9px;
+    width: 30px;
+    height: 30px;
+    right: -15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--color_primary_ghost, rgba(26, 95, 190, 0.10));
+}
+.lms-navbar-brand{
+  margin-bottom: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lms-navbar-brand img{
+     width: 176px;
+    height: 35px;
+}
+
+.menu a.selected, .submenu a.selected {
+  background-color: var(--color_primary);
+border-radius: 8px;
+color:#FFF;
+font-family: 'Inter', Arial, Helvetica, sans-serif;
+font-size: 14px;
+font-style: normal;
+font-weight: 500;
+line-height: normal;
+}
+
+.menu a.selected:hover, .submenu a.selected:hover{
+    background-color: var(--color_primary);
+border-radius: 8px;
+color:#FFF;
+font-family: 'Inter', Arial, Helvetica, sans-serif;
+font-size: 14px;
+font-style: normal;
+font-weight: 500;
+line-height: normal;
+}
+.dropdown-submenu-toggle-fchild a.dropdown-selected,
+.dropdown-submenu-toggle-fchild a.dropdown-selected:hover
+{
+  border-radius: 0 !important;
+}
+.selected:before{
+  display: none !important;
+}
+
+/* Toggle icon styling */
+.toggle-icon {
+  font-size: 16px;
+  color: #666;
+  transition: transform 0.3s ease;
+  display: inline-block;
+}
+
+.toggle-icon.rotated {
+  transform: rotate(180deg);
+}
+
+/* Sidebar animation and collapsed state */
+/* .sidebar {
+  position: relative;
+  transition: width 0.3s cubic-bezier(0.4,0.0,0.2,1);
+  overflow: hidden;
+} */
+
+.collapsed-sidebar .sidebar-label {
+  white-space: nowrap;
+  overflow: hidden;
+  padding: 6px;
+justify-content: center;
+    height: 32px;
+    width: 32px;
+}
+
+.collapsed-sidebar .menu-text {
+  display: none;
+  /* opacity: 0;
+  visibility: hidden;
+  max-width: 0;
+  transition: opacity 0.3s ease, visibility 0.3s ease, max-width 0.3s ease;
+  overflow: hidden; */
+}
+
+.expanded-sidebar .menu-text {
+  opacity: 1;
+  visibility: visible;
+  max-width: 200px;
+  transition: opacity 0.3s ease, visibility 0.3s ease, max-width 0.3s ease;
+}
+
+.collapsed-sidebar .arrow {
+  display: none;
+  /* opacity: 0;
+  visibility: hidden;
+  width: 0;
+  display: inline-block;
+  transition: opacity 0.25s ease, visibility 0.25s ease, width 0.25s ease; */
+}
+
+.expanded-sidebar .arrow {
+  opacity: 1;
+  visibility: visible;
+  width: auto;
+  display: inline-block;
+  transition: opacity 0.25s ease, visibility 0.25s ease, width 0.25s ease;
+}
+
+/* Tooltip for collapsed state */
+.collapsed-sidebar .sidebar-label[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  left: calc(100% + 10px);
+  top: 50%;
+  transform: translateY(-50%);
+  background: #333;
+  color: white;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+}
+
+/* Dropdown menu styles for collapsed sidebar */
+.dropdown-menu {
+  position: absolute; 
+  left: 50px; /* 10px right from icon (icon: 24px + 10px) */
+  top: 0; 
+  min-width: 220px;
+  max-width: 300px;
+  background: var(--surface-1);
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  z-index: 9999; 
+  padding: 0 0 5px 0; /* Remove padding to fix spacing */
+  max-height: 400px;
+  overflow: visible; /* Allow nested dropdowns to extend beyond main dropdown */
+  transform-origin: left top;
+  display: block; 
+  visibility: visible; 
+  opacity: 1; 
+}
+
+/* Dropdown positioning variants */
+.dropdown-menu.dropdown-down {
+  top: 0;
+  transform-origin: left top;
+}
+
+.dropdown-menu.dropdown-up {
+  bottom: 0;
+  top: auto;
+  transform-origin: left bottom;
+}
+
+/* Dropdown submenu styles - exact copy of regular submenu styles */
+.dropdown-submenu {
+  list-style: none;
+  padding: 0; /* Remove excessive padding */
+  margin: 0;
+  width: 100%;
+  background: var(--surface-1);
+  box-sizing: border-box;
+  overflow: visible; /* Allow nested dropdowns to extend beyond */
+}
+
+.dropdown-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dropdown-submenu-toggle-fchild,
+.dropdown-submenu-toggle-child {
+  position: relative;
+  width: 100%;
+  overflow: visible; /* Allow nested dropdown to extend beyond */
+}
+
+/* Dropdown submenu arrows - same as regular submenu */
+.dropdown-submenu-arrow {
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* Dropdown lines - same as regular submenu */
+.dropdown-menu-item.submenu_main_menu .dropdown-submenu-toggle-fchild::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 14px;
+}
+
+.dropdown-menu-item.submenu_main_menu .dropdown-submenu-toggle-child::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 14px;
+}
+
+.dropdown-submenu-toggle-child .dropdown-menu-item.submenu_main_menu_menu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 34px;
+}
+
+.dropdown-submenu-toggle-child .dropdown-menu-item.submenu_main_menu_menu .dropdown-submenu-arrow {
+  left: 34px;
+}
+
+/* Dropdown links - same styling as regular submenu */
+.dropdown-selected {
+  flex: 1;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 4px 8px 36px;
+  color: #505050;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  position: relative;
+  margin-bottom: 0; /* Remove margin to fix spacing */
+}
+
+.dropdown-selected:hover {
+  background: var(--color_light_background);
+  border-radius: 8px;
+}
+
+/* Dropdown sidebar label for expandable items */
+.dropdown-sidebar-label {
+  border: none;
+  color: #505050;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  padding: 8px 4px 8px 36px;
+  line-height: 20px;
+  gap: 10px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  border-bottom: none;
+  width: 100%;
+  box-sizing: border-box;
+  background: none;
+  margin-bottom: 0; /* Remove margin to fix spacing */
+  white-space: nowrap;
+  overflow: hidden;
+  position: relative;
+}
+
+.dropdown-sidebar-label:hover {
+  background: var(--color_light_background);
+  border-radius: 8px;
+}
+
+/* Dropdown arrow for expandable items */
+.dropdown-arrow {
+  margin-left: auto;
+  transition: transform 0.2s cubic-bezier(0.4,0.0,0.2,1);
+  display: inline-block;
+}
+
+.dropdown-arrow.expanded {
+  transform: rotate(180deg);
+}
+
+/* Hide line and arrow classes work the same in dropdown */
+.dropdown-submenu .hide-arrow {
+  visibility: hidden;
+}
+
+.dropdown-submenu .hide-line::before {
+  display: none !important;
+}
+
+/* Nested dropdown submenu styles */
+.dropdown-submenu .dropdown-submenu {
+  padding: 0;
+  overflow: hidden;
+  width: 100%;
+  background: var(--surface-1);
+  box-sizing: border-box;
+}
+
+/* Level 2 menu items in dropdown */
+.dropdown-submenu .dropdown-menu-item.submenu_main_menu_menu .dropdown-selected {
+  margin-left: 20px;
+  padding: 8px 4px 8px 36px;
+}
+
+/* Selected state for dropdown items */
+.dropdown-selected.selected {
+  background-color: var(--color_primary);
+  border-radius: 8px;
+  color: #FFF;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: normal;
+}
+
+.dropdown-selected.selected:hover {
+  background-color: var(--color_primary);
+  border-radius: 8px;
+  color: #FFF;
+}
+
+.dropdown-selected.selected:before {
+  display: none !important;
+}
+
+/* Ensure dropdown appears above other content */
+.submenu-toggle {
+  position: relative;
+  z-index: 1;
+  overflow: visible; /* Allow dropdown to extend beyond menu item */
+}
+
+.submenu-toggle.dropdown-active {
+  z-index: 1001; /* Higher than sidebar z-index */
+  overflow: visible; /* Ensure dropdown is not clipped */
+}
+
+/* Active dropdown state for menu item */
+.dropdown-active {
+  position: relative;
+}
+
+.dropdown-active > .sidebar-label {
+  background-color: var(--color_light_background);
+  border-radius: 6px;
+}
+
+/* Ensure dropdown doesn't get clipped */
+.collapsed-sidebar {
+  overflow: visible;
+}
+
+.collapsed-sidebar .submenu-toggle {
+  position: relative;
+  overflow: visible;
+  align-content: center;
+    justify-items: center;
+}
+
+/* Ensure nested dropdown positioning works properly */
+.collapsed-sidebar .dropdown-menu-item {
+  position: relative;
+  overflow: visible;
+}
+
+/* Hide scrollbar for dropdown */
+.dropdown-menu::-webkit-scrollbar {
+  width: 4px;
+}
+
+.dropdown-menu::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 2px;
+}
+
+.dropdown-menu::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 2px;
+}
+
+.dropdown-menu::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+/* Nested dropdown menu styles for cascading menus */
+.nested-dropdown-menu {
+  position: absolute;
+  left: 100%; /* Position next to the main dropdown */
+  top: 0;
+  min-width: 200px;
+  max-width: 280px;
+  background: var(--surface-1);
+  border: 1px solid #e3e3e3;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  z-index: 10000; /* Higher than main dropdown */
+  padding: 8px 0; /* Add padding since no header */
+  max-height: 350px;
+  overflow: visible; /* Don't clip content */
+  transform-origin: left top;
+  margin-left: 5px; /* Small gap between dropdowns */
+}
+
+/* Nested dropdown submenu */
+.nested-dropdown-submenu {
+  list-style: none;
+  padding: 8px 0; /* Add some padding around the menu items */
+  margin: 0;
+  width: 100%;
+  background: var(--surface-1);
+  box-sizing: border-box;
+}
+
+.nested-dropdown-menu-item {
+  display: flex;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  width: 100%;
+  box-sizing: border-box;
+  position: relative;
+}
+
+/* Nested dropdown arrows */
+.nested-dropdown-submenu-arrow {
+  display: inline-block;
+  width: 16px;
+  height: 20px;
+  background: url('/assets/vms_images/sidebararrow.svg') no-repeat left center;
+  background-size: contain;
+  vertical-align: middle;
+  position: absolute;
+  z-index: 2;
+  flex-shrink: 0;
+  top: 0;
+  left: 14px;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+/* Nested dropdown lines */
+.nested-dropdown-menu-item.submenu_main_menu_menu::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: #AAAAAA;
+  z-index: 1;
+  left: 14px;
+}
+
+/* Nested dropdown links */
+.nested-dropdown-selected {
+  flex: 1;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 4px 8px 36px;
+  color: #505050;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  position: relative;
+  margin-bottom: 0;
+}
+
+.nested-dropdown-selected:hover {
+  background: var(--color_light_background);
+  border-radius: 8px;
+}
+
+/* Selected state for nested dropdown items */
+.nested-dropdown-selected.selected {
+  background-color: var(--color_primary);
+  border-radius: 8px;
+  color: #FFF;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 500;
+  line-height: normal;
+}
+
+.nested-dropdown-selected.selected:hover {
+  background-color: var(--color_primary);
+  border-radius: 8px;
+  color: #FFF;
+}
+
+/* Hide lines for nested dropdown */
+.nested-dropdown-submenu .hide-line::before {
+  display: none !important;
+}
+
+.nested-dropdown-submenu .hide-arrow {
+  visibility: hidden;
+}
+
+/* Active state for items that trigger nested dropdown */
+.dropdown-sidebar-label.nested-active {
+  background-color: #f0f0f0;
+  border-radius: 6px;
+}
+
+/* Hover state for dropdown sidebar label */
+.dropdown-sidebar-label:hover {
+  background: var(--color_light_background);
+  border-radius: 8px;
+}
+
+/* Ensure nested dropdown appears properly */
+.dropdown-submenu-toggle-child {
+  position: relative;
+}
+
+/* Arrow indicator for expandable items in dropdown */
+.dropdown-arrow {
+  margin-left: auto;
+  transition: transform 0.2s cubic-bezier(0.4,0.0,0.2,1);
+  display: inline-block;
+  font-size: 12px;
+  color: #666;
+}
+
+/* Hide scrollbar for nested dropdown */
+.nested-dropdown-menu::-webkit-scrollbar {
+  width: 4px;
+}
+
+.nested-dropdown-menu::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 2px;
+}
+
+.nested-dropdown-menu::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 2px;
+}
+
+.nested-dropdown-menu::-webkit-scrollbar-thumb:hover {
+  background: #a1a1a1;
+}
+
+/* Hover icons styles */
+.hover-icons {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: none;
+  align-items: center;
+  gap: 10px;
+  z-index: 10;
+  /* background: rgba(255, 255, 255, 0.9); */
+  /* padding: 2px 4px;
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); */
+}
+
+/* Show hover icons when hovering over anchor elements */
+.menu a:hover .hover-icons,
+.submenu a:hover .hover-icons,
+.dropdown-selected:hover .hover-icons,
+.nested-dropdown-selected:hover .hover-icons {
+  display: flex;
+}
+
+/* Show hover icons when menu item is selected */
+
+/* Make hover icons white when selected */
+.menu a.selected .hover-icons .dots-icon,
+.submenu a.selected .hover-icons .dots-icon,
+.dropdown-selected.selected .hover-icons .dots-icon,
+.nested-dropdown-selected.selected .hover-icons .dots-icon {
+  color: #FFF;
+}
+
+/* Make plus icon white when selected by using filter */
+.menu a.selected .hover-icons .plus-icon img,
+.submenu a.selected .hover-icons .plus-icon img,
+.dropdown-selected.selected .hover-icons .plus-icon img,
+.nested-dropdown-selected.selected .hover-icons .plus-icon img {
+  filter: brightness(0) invert(1); /* Makes the image white */
+}
+
+/* Show .hover-action in white color when selected and hovered */
+.menu a.selected:hover .hover-action,
+.submenu a.selected:hover .hover-action,
+.dropdown-selected.selected:hover .hover-action,
+.nested-dropdown-selected.selected:hover .hover-action {
+  color: #FFF !important;
+  fill: #FFF !important;
+  filter: brightness(0) invert(1);
+}
+
+/* Individual icon styling */
+.plus-icon,
+.dots-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  /* padding: 3px;
+  border-radius: 3px; */
+  transition: background-color 0.2s ease;
+  /* width: 18px;
+  height: 18px; */
+}
+
+/* .plus-icon:hover,
+.dots-icon:hover {
+  background-color: rgba(0, 0, 0, 0.15);
+} */
+
+.plus-icon img {
+  width: 16px;
+  height: 16px;
+  filter: brightness(0) saturate(100%)
+}
+
+.dots-icon {
+  font-size: 16px;
+  color: #000;
+  font-weight: bold;
+  line-height: 1;
+}
+
+/* Ensure anchor elements have relative positioning and space for icons */
+.menu a,
+.submenu a,
+.dropdown-selected,
+.nested-dropdown-selected {
+  position: relative;
+}
+
+/* Prevent icons from interfering with text selection */
+.hover-icons {
+  pointer-events: none;
+}
+
+.plus-icon,
+.dots-icon {
+  pointer-events: auto;
+}
+
+
+span.small-label {
+    color: #505050;
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    white-space: nowrap; /* Prevent text from wrapping */
+    overflow: hidden; /* Hide overflowing text */
+    transition: max-width 0.3s ease, opacity 0.3s ease; /* Animate width and opacity */
+    opacity: 1; /* Default opacity */
+    max-width: 100%; /* Default max-width */
+}
+
+.collapsed-sidebar span.small-label {
+  opacity: 0;
+  max-width: 0;
+}
+
+.submenu-toggle label.sidebar-label-small,
+.submenu-toggle div.sidebar-label-small{
+  margin-bottom: 0 !important;
+  position: relative;
+}
+span.line-gray {
+    width: 32px;
+    height: 2px;
+    display: flex;
+    background: #E3E3E3;
+    left: 6px;
+    top: -6px;
+    position: absolute;
+}
+.collapsed-logo{
+      width: 40px;
+}
+
+
+/* Hide scrollbar in Chrome, Edge, Safari */
+.menu::-webkit-scrollbar,
+.sidebar::-webkit-scrollbar,
+.dropdown-menu::-webkit-scrollbar,
+.nested-dropdown-menu::-webkit-scrollbar {
+    width: 0;        /* Remove scrollbar width */
+    height: 0;       /* Remove horizontal scrollbar if any */
+    background: transparent; /* Optional: hide track */
+}
+
+/* Optional: keep scrolling functional */
+.menu,
+.sidebar,
+.dropdown-menu,
+.nested-dropdown-menu {
+    -ms-overflow-style: none;  /* IE and Edge */
+    scrollbar-width: none;     /* Firefox */
+}
+
+/* PayFlow sidebar: navy surface, mint rail on the current page. Appended to sidebar.component.css. */
+.sidebar { padding: 0 12px; background: linear-gradient(155deg, #10294d, #0d1b2a 75%); border-right: 0; }
+.collapsed-sidebar { padding: 0 32px; }
+.sidebar .submenu, .sidebar-version { background: transparent; }
+
+.expanded-sidebar .vepay-logo,
+.collapsed-logo {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 68px;
+  max-height: none;
+  padding: 16px 6px;
+  object-fit: contain;
+  object-position: left center;
+}
+.collapsed-logo { width: 46px; padding: 18px 0; object-position: center; }
+
+.sidebar .sidebar-label, .sidebar .submenu a, .sidebar .small-label { color: #c9d4e1; }
+.sidebar .sidebar-label .icon img, .sidebar .arrow img { filter: brightness(0) invert(0.85); }
+.sidebar .line-gray { background: #22364d; }
+.sidebar .sidebar-label:hover, .sidebar .submenu a:hover { background: #16273a; color: #ffffff; }
+.sidebar .sidebar-label:focus { outline: none; }
+.sidebar .sidebar-label:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: -2px; }
+
+.sidebar .submenu li.submenu_main_menu .submenu-toggle-fchild::before,
+.sidebar .submenu li.submenu_main_menu .submenu-toggle-child::before,
+.sidebar .submenu-toggle-child li.submenu_main_menu_menu::before { background-color: #22364d; }
+.sidebar .submenu-arrow { opacity: 0.35; }
+
+.sidebar .submenu a.selected, .sidebar .submenu a.selected:hover {
+  background: #204474;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #65edcb;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Flyout of the collapsed sidebar: a card in the page colours. The original clips it at the edge of the menu. */
+.collapsed-sidebar:has(.dropdown-menu), .collapsed-sidebar:has(.dropdown-menu) .menu { overflow: visible; }
+.sidebar .submenu-toggle.dropdown-active > .sidebar-label { background: #204474; }
+.sidebar .dropdown-menu .dropdown-sidebar-label, .sidebar .dropdown-menu a { color: var(--font_color_tertiary); }
+.sidebar .dropdown-menu a:hover, .sidebar .dropdown-menu .dropdown-sidebar-label:hover { background: var(--color_light_background); color: var(--font_color_tertiary); }
+.sidebar .dropdown-menu a.selected, .sidebar .dropdown-menu a.selected:hover { background: #e3edfa; color: #1a5fbe; }
+
+/* Long groups scroll, except while a nested group is open beside the card. */
+.sidebar .dropdown-submenu:not(:has(.nested-dropdown-menu)) { max-height: 350px; overflow-y: auto; }
+
+.collasiable-barmenu { border: 1px solid #c3d7f3; background: #ffffff; }

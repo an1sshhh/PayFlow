@@ -1,5 +1,0 @@
-dist
-node_modules
-.angular
-# Column-aligned route table, kept readable on purpose.
-src/app/app.routes.ts

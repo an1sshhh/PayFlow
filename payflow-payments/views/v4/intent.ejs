@@ -1,0 +1,117 @@
+<%- include('partials/doc_top', {
+	title: 'Payment Intent',
+	summary: 'Create a payment intent on your server, then redirect the customer to the hosted payment page returned in the response.'
+}) %>
+
+<section id="get-started">
+	<h2>Get Started</h2>
+	<p>
+		To get started, you need to first go through the ‘Accept a Payment’ guide. It describes how to create a Payment
+		Intent on the server and pass its client secret to the client instead of passing the entire Payment Intent object.
+		As a next step, the client confirms the payment and your server monitors the webhooks to detect if the payment is
+		successfully completed or failed.
+	</p>
+	<p>Please contact our Sales Executive to get your credentials.</p>
+	<p>Please log in to your dashboard to get the ‘Integration kit’ details.</p>
+
+	<h3>Log in to your dashboard to get integration kit details</h3>
+	<p>The <strong>Your Unique Keys</strong> panel of the merchant dashboard lists the values you need for integration:</p>
+	<table>
+		<thead>
+			<tr><th>Dashboard field</th><th>Used as</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Base URL</td><td>The host for every API call (<code>https://{BASE_URL}</code>).</td></tr>
+			<tr><td>Merchant ID</td><td>The <code>mid</code> header.</td></tr>
+			<tr><td>Merchant Key (Password)</td><td>The <code>password</code> header.</td></tr>
+			<tr><td>Terminals (API Keys) — Default</td><td>The <code>api_key</code> request parameter.</td></tr>
+		</tbody>
+	</table>
+	<div class="callout callout--warning">
+		<span class="callout__title">Important</span>
+		<p>These keys are unique credentials issued to every merchant. Keep the merchant key on the server side and do not share it with anyone.</p>
+	</div>
+</section>
+
+<section id="intent-integration-api">
+	<h2>Intent Integration API</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/payment/intents</code></div>
+	<div class="code-block"><span class="code-block__label">Request</span><pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/payment/intents' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "curr_code": "INR",
+    "amount": 1000,
+    "desc": "Transaction Details",
+    "merchant_order_token": "ORDER0000000001",
+    "customer_email": "customer@example.com",
+    "customer_mobile": "9999999999",
+    "customer_first_name": "Jane",
+    "customer_last_name": "Doe",
+    "ord_title": "Title",
+    "success_url": "https://your_success_url.com",
+    "fail_url": "https://your_failure_url.com",
+    "pg_cancel_url": "https://your_payment_cancel_url.com",
+    "api_key": "650000000000000000000002"
+  }'</code></pre></div>
+</section>
+
+<section id="header-authentication">
+	<h2>Header Authentication</h2>
+	<p>Enter a valid MID and password.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid MID available in the Developer’s section.</td></tr>
+			<tr><td><code>password</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid password available in the Developer’s section.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="request-parameters">
+	<h2>Request Parameters</h2>
+	<p>Enter all the mandatory parameters and a valid API key.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>curr_code</code></td><td><span class="badge badge--required">Required</span></td><td>The code of the currency. One currency code is required.</td></tr>
+			<tr><td><code>amount</code></td><td><span class="badge badge--required">Required</span></td><td>Charge amount with 100 multiplier, e.g. if the capture amount is 300.50, enter amount as <code>30050</code>.</td></tr>
+			<tr><td><code>desc</code></td><td><span class="badge badge--optional">Optional</span></td><td>Enter a description to identify your transaction.</td></tr>
+			<tr><td><code>merchant_order_token</code></td><td><span class="badge badge--required">Required</span></td><td>Your unique order ID to identify and reconcile transaction details.</td></tr>
+			<tr><td><code>customer_email</code></td><td><span class="badge badge--required">Required</span></td><td>Enter your customer’s valid email ID.</td></tr>
+			<tr><td><code>customer_mobile</code></td><td><span class="badge badge--required">Required</span></td><td>Enter your customer’s valid mobile number.</td></tr>
+			<tr><td><code>customer_first_name</code></td><td><span class="badge badge--required">Required</span></td><td>Enter your customer’s first name.</td></tr>
+			<tr><td><code>customer_last_name</code></td><td><span class="badge badge--required">Required</span></td><td>Enter your customer’s last name.</td></tr>
+			<tr><td><code>ord_title</code></td><td><span class="badge badge--optional">Optional</span></td><td>Enter a valid title which will display on your payment page.</td></tr>
+			<tr><td><code>success_url</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid https success URL where the payment page will redirect after the transaction is performed as captured.</td></tr>
+			<tr><td><code>fail_url</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid https fail URL where the payment page will redirect after the transaction is performed as failed.</td></tr>
+			<tr><td><code>pg_cancel_url</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid https cancel URL where the payment page will redirect if the customer cancelled the transaction.</td></tr>
+			<tr><td><code>api_key</code></td><td><span class="badge badge--required">Required</span></td><td>Enter a valid terminal key (API Key).</td></tr>
+			<tr><td><code>payment_method</code></td><td><span class="badge badge--optional">Optional</span></td><td>Default value is <code>"automatic"</code>. If you want to capture the payment manually, pass <code>"manual"</code>; you then need to call the <a href="/docs/capture">Capture API</a>.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="intent-api-response">
+	<h2>Intent API Response</h2>
+	<p>Redirect the customer’s browser to the payment intent link, which is available in the <code>ref_link</code> parameter of the payment intent response.</p>
+	<div class="code-block"><span class="code-block__label">Response</span><pre><code class="language-json">{
+  "status": true,
+  "data": "650000000000000000000001",
+  "transaction_id": "VP0000000000000001",
+  "message": "Order created",
+  "status_code": 200,
+  "ref_link": "https://{BASE_URL}/core/capture/650000000000000000000001"
+}</code></pre></div>
+	<div class="callout callout--success">
+		<span class="callout__title">Congratulations!</span>
+		<p>You’re ready to accept payments.</p>
+	</div>
+</section>
+
+<%- include('partials/doc_bottom') %>

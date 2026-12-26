@@ -1,0 +1,45 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+:host { display: block; }
+
+.error-message {
+  color: #9a6418;
+  font-size: 12px;
+  margin-top: 4px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.block-bin-container {
+  display: flex;
+  flex-direction: column;
+}
+
+.bin-field-group {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+
+  @media (max-width: 560px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--card_border_color);
+  flex-wrap: wrap;
+}
+
+/* Fields fill their grid cell instead of a fixed overflowing width */
+::ng-deep .vms-input-container,
+::ng-deep .vms-select-container {
+  width: 100% !important;
+}

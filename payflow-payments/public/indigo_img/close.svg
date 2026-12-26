@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="17" height="16">
+    <defs>
+        <filter id="tp2yqg4z4a">
+            <feFlood flood-color="#919191" flood-opacity="1" result="floodOut"/>
+            <feComposite operator="atop" in="floodOut" in2="SourceGraphic" result="compOut"/>
+            <feBlend in="compOut" in2="SourceGraphic"/>
+        </filter>
+    </defs>
+    <g filter="url(#tp2yqg4z4a)">
+        <path fill-rule="evenodd" fill="#97144D" d="M8.472 15.989c-4.416 0-8.005-3.588-8.005-8.001 0-4.414 3.589-8 8.005-8 4.417 0 8.005 3.586 8.005 8 0 4.413-3.588 8.001-8.005 8.001zm0-15.273a7.27 7.27 0 0 0-7.277 7.272 7.271 7.271 0 0 0 7.277 7.273 7.27 7.27 0 0 0 7.277-7.273A7.268 7.268 0 0 0 8.472.716zm.514 7.276 2.473 2.466a.366.366 0 0 1-.517.518L8.475 8.504l-2.474 2.472a.366.366 0 0 1-.517-.518l2.468-2.466-2.468-2.471a.365.365 0 0 1 .256-.625.361.361 0 0 1 .261.108L8.475 7.47l2.467-2.466a.363.363 0 0 1 .25-.108.363.363 0 0 1 .267.625L8.986 7.992z"/>
+    </g>
+</svg>

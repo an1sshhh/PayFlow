@@ -1,0 +1,46 @@
+<%
+	const services = merchant_service_object?.services || {};
+	const showWallets = services.wallets?.selected || false;
+	const walletMethods = services.wallets?.methods || {};
+	
+	// Check if this is the first available payment method
+	const availableMethods = [];
+	if (services.creditcards?.selected || services.debitcards?.selected) availableMethods.push('card');
+	if (services.upis?.selected) availableMethods.push('upi');
+	if (services.wallets?.selected) availableMethods.push('wallet');
+	if (services.banks?.selected) availableMethods.push('bank');
+	const isFirstMethod = availableMethods[0] === 'wallet';
+%>
+
+<% if (showWallets) { %>
+<div id="wallet-payment" class="payment-content <%= isFirstMethod ? 'active' : '' %>">
+  <h4 class="section-title">Select Wallet</h4>
+
+  <form id="wallet-form">
+    <div class="wallet-grid">
+      <% const enabledWallets = Object.entries(walletMethods).filter(([code, wallet]) => wallet.selected); %>
+      <% if (!enabledWallets.length) { %>
+        <p>No wallets available.</p>
+      <% } else { %>
+        <% enabledWallets.forEach(([code, wallet]) => { %>
+          <label class="wallet-card">
+            <input type="radio" name="wallet" value="<%= code %>" required />
+            <div class="wallet-info">
+              <img src="/images/png/wallets/<%= code.toLowerCase() %>.png" alt="<%= wallet.name %>" />
+              <span><%= wallet.name %></span>
+            </div>
+          </label>
+        <% }) %>
+      <% } %>
+    </div>
+    
+    <div class="important-notice"><%- include('./payment-notice.ejs') %></div>
+    <button type="submit" class="pay-button">Pay <%= order ? '₹' + order.amount : '₹1.00' %></button>
+  </form>
+</div>
+<% } %>
+<!-- <script>
+  // serialize merchant into JS and log it
+  const merchantData = <%- JSON.stringify(merchant, null, 2) %>;
+  console.log('merchant →', merchantData);
+</script> -->

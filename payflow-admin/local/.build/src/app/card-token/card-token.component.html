@@ -1,0 +1,141 @@
+<div class="card-token-container">
+  <!-- Header Section -->
+  <div class="header-section">
+    <div class="page-title">
+      <h2>
+        Card Token Details
+      </h2>
+    </div>
+
+  </div>
+
+  <!-- Advanced Filters Section -->
+  <div class="advanced-filters">
+    <div class="filter-row">
+      <div class="filter-group">
+        <vms-input
+          placeholder="Search by Card ID"
+          [(ngModel)]="filters._id"
+          (ngModelChange)="onFilterChange()"
+          >
+        </vms-input>
+      </div>
+
+      <div class="filter-actions">
+        <vms-button
+          size="medium"
+          label="Reset"
+          type="secondary"
+          (click)="reset_filters()"
+          (keydown.enter)="reset_filters()"
+          aria-label="Reset all filters"
+          >
+        </vms-button>
+        <vms-button
+          size="medium"
+          label="Export CSV"
+          type="primary"
+          (click)="exportToCSV()"
+          (keydown.enter)="exportToCSV()"
+          [disabled]="!canExport"
+          aria-label="Export data to CSV"
+          >
+          <i class="fas fa-download" style="margin-right: 5px"></i>
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading card token data...</p>
+    </div>
+  }
+
+  <!-- Card Tokens Table -->
+  @if (!isLoading) {
+    <div class="card-tokens-table-container">
+      <vms-table
+        [data]="items"
+        [columns]="columns"
+        [loading]="isLoading"
+        [options]="tableOptions"
+        (actionClicked)="onActionClicked($event)"
+        >
+      </vms-table>
+      <!-- Pagination -->
+      @if (totalRecords > 0) {
+        <div class="pagination-container">
+          <vms-pagination
+            [currentPage]="currentPage"
+            [total_records]="totalRecords"
+            [pageSize]="filtermodel.pagesize"
+            (onPageClick)="onPageChange($event)"
+            >
+          </vms-pagination>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Empty State -->
+  @if (!isLoading && items.length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">💳</div>
+      <h4>No Card Tokens Found</h4>
+      <p>
+        No card tokens match your current filters. Try adjusting your search
+        criteria or clear filters to see all tokens.
+      </p>
+      <vms-button
+        size="medium"
+        label="Clear Filters"
+        type="secondary"
+        (click)="reset_filters()"
+        (keydown.enter)="reset_filters()"
+        >
+      </vms-button>
+      <vms-button
+        size="medium"
+        label="Add First Card Token"
+        type="primary"
+        (click)="add_new()"
+        (keydown.enter)="add_new()"
+        [disabled]="!canCreate">
+      </vms-button>
+    </div>
+  }
+</div>
+<div class="edit-card-token-modal">
+  <!-- Edit Card Token Modal -->
+  <vms-modal
+    [visible]="isEditModalOpen"
+    [title]="selectedTokenId ? 'Edit Card Token' : 'Add Card Token'"
+    size="large"
+    (close)="onEditModalClose()"
+    >
+    <app-edit-card-token
+      [id]="selectedTokenId"
+      [isEdit]="isEdit"
+      [cardTokenData]="selectedTokenData"
+      (tokenUpdated)="onTokenUpdated($event)"
+      (saveResult)="saveResult($event)"
+      (closeModal)="onEditModalClose()"
+      >
+    </app-edit-card-token>
+  </vms-modal>
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()"
+    >
+  </vms-toast>
+}

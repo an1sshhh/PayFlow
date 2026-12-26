@@ -1,0 +1,68 @@
+<div class="payout-transactions-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <h2 class="page-title">
+      Payout Transactions Report
+    </h2>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <vms-filters
+      [filterList]="filterList"
+      (emitFilter)="onFilterChange($event)">
+    </vms-filters>
+
+    <!-- Reset Button -->
+    <div class="filter-actions-container">
+      <vms-button
+        label="Reset"
+        variant="secondary"
+        size="medium"
+        (click)="onReset()"
+        (keydown.enter)="onReset()">
+      </vms-button>
+    </div>
+  </div>
+
+  <!-- Download History Section -->
+  <div class="download-history-section">
+    <div class="d-flex justify-content-between align-items-center mb-3 section-title-container">
+      <h3 class="section-title mb-0">Download History</h3>
+
+      <!-- Download status indicator -->
+      @if (downloadInProgress) {
+        <div class="download-status alert alert-info py-2 px-3 mb-0">
+          <small>Download in progress... Other downloads are temporarily disabled.</small>
+        </div>
+      }
+    </div>
+
+    <!-- Reports Table -->
+    <div class="reports-table-container">
+      <div class="vms-table-wrapper">
+        <vms-table
+          [columns]="tableColumns"
+          [data]="tableData"
+          [options]="tableOptions"
+          [loading]="isLoading"
+          (actionClicked)="onActionClicked($event)"
+          emptyMessage="No payout reports available. Generate a report to see download history."
+        ></vms-table>
+      </div>
+
+      <!-- Pagination Section - Following transactions component pattern -->
+      @if (totalRecords > 0) {
+        <div class="pagination-container">
+          <vms-pagination
+            [currentPage]="currentPage"
+            [total_records]="totalRecords"
+            [pageSize]="paginator.pageSize"
+            (onPageClick)="onPageChange($event)"
+            >
+          </vms-pagination>
+        </div>
+      }
+    </div>
+  </div>
+</div>

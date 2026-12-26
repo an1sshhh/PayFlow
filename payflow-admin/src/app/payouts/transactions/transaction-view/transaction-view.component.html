@@ -1,0 +1,82 @@
+<div class="transaction-view-container">
+
+  <!-- Top Navigation Bar with VMS Buttons -->
+  <div class="transaction-nav-bar">
+    <div class="nav-buttons-wrapper">
+      <button class="vms-nav-btn" [class.active]="activeTab === 'overview'" (click)="setActiveTab('overview')">
+        <i class="icon-dashboard"></i>
+        Overview
+      </button>
+    </div>
+  </div>
+
+  <!-- Transaction Display using VMS Cards -->
+  @if (selectedRuleData) {
+    <div class="vms-cards-wrapper">
+      <!-- Overview Tab Content -->
+      @if (activeTab === 'overview') {
+        <div class="tab-content">
+          <!-- Primary Transaction Card -->
+          <vms-card [title]="(selectedRuleData.status || 'UNKNOWN')"
+            [subtitle]="'Status: ' + (selectedRuleData['status'] || 'UNKNOWN')" variant="elevated" elevation="medium"
+            [clickable]="false">
+            <div class="transaction-details">
+              <div class="amount-display">
+                <span class="currency">{{ selectedRuleData['currency'] || selectedRuleData['curr_code'] || 'INR' }}</span>
+                <span class="amount">{{ selectedRuleData['amount'] }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Order ID:</span>
+                <span class="field-value">{{ selectedRuleData['order_id'] || selectedRuleData['merchant_order_token'] ||
+                'N/A' }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Transaction ID:</span>
+                <span class="field-value">{{ selectedRuleData['transaction_id'] || selectedRuleData['merchant_order_token']
+                || 'N/A' }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Mobile:</span>
+                <span class="field-value">{{ selectedRuleData['customer_mobile'] || 'N/A' }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Merchant Name:</span>
+                <span class="field-value">{{ selectedRuleData['merchant_name'] || getMerchantName(selectedRuleData)
+                }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Payment Mode:</span>
+                <span class="field-value">{{ ledgerRes && ledgerRes[0]?.paymentMode || 'N/A' }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Merchant Remaining Amount:</span>
+                <span class="field-value">{{ selectedRuleData['currency'] || selectedRuleData['curr_code'] || 'INR' }} {{ ledgerRes && ledgerRes[0]?.balanceAmount ? (ledgerRes[0].balanceAmount/100) : 'N/A' }}</span>
+              </div>
+              <div class="field-row">
+                <span class="field-label">Merchant Remaining Count:</span>
+                <span class="field-value">{{ ledgerRes && ledgerRes[0]?.balanceCount || 'N/A' }}</span>
+              </div>
+            </div>
+          </vms-card>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- No Data State -->
+  @if (!selectedRuleData) {
+    <div class="vms-no-data">
+      <vms-card title="No Transaction Data" subtitle="No transaction data available to display" variant="outlined"
+        elevation="small" [clickable]="false">
+        <div class="no-data-content">
+          <div class="no-data-icon">
+            <i class="icon-info"></i>
+          </div>
+          <p>Please select a transaction to view its details</p>
+        </div>
+      </vms-card>
+    </div>
+  }
+
+
+</div>

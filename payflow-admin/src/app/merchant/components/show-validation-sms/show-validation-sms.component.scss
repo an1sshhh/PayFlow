@@ -1,20 +1,91 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
 .validation-dialog {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: var(--spacing-md);
-  text-align: center;
-
-  &__icon {
-    color: var(--color_warning);
+  min-width: 350px;
+  background: var(--surface-1);
+  
+  .validation-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #e5e7eb;
+    background: var(--surface-1);
+    
+    .validation-icon-globe {
+      font-size: 1.25rem;
+      line-height: 1;
+    }
+    
+    .validation-domain {
+      font-size: 0.875rem;
+      color: #374151;
+      font-weight: 500;
+    }
   }
+  
+  .validation-message {
+    padding: 1.5rem 1.25rem;
+    font-size: 0.9375rem;
+    color: #1f2937;
+    line-height: 1.5;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+  }
+  
+  .validation-actions {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.75rem 1.25rem;
+    border-top: 1px solid #e5e7eb;
+    background: var(--surface-2);
+    
+    vms-button {
+      min-width: 80px;
+      
+      ::ng-deep button {
+        background-color: var(--color_primary_dark);
+        border-color: var(--color_primary_dark);
+        color: white;
+        padding: 0.5rem 1.5rem;
+        border-radius: 4px;
+        font-weight: 500;
+        font-size: 0.875rem;
+        
+        &:hover {
+          background-color: var(--color_primary_dark);
+          border-color: var(--color_primary_dark);
+        }
+      }
+    }
+  }
+}
 
-  &__message {
-    margin: 0;
-    color: var(--font_color_title);
-    font-size: var(--font_size_14);
-    font-weight: var(--font_weight_600);
-    line-height: var(--line_height_base);
-    overflow-wrap: anywhere;
+// Override modal styles to match screenshot
+::ng-deep {
+  .vms-modal--small {
+    max-width: 450px;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    
+    .vms-modal__header {
+      display: none; // Hide default header since we're using custom
+    }
+
+    .vms-modal__body {
+      padding: 0;
+    }
+
+    .vms-modal__footer {
+      display: none; // Hide default footer since we're using custom
+    }
+  }
+  
+  .vms-modal-backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
   }
 }

@@ -1,0 +1,124 @@
+<div class="settlements-container">
+  <!-- Header Section -->
+  <div class="page-header">
+    <h2 class="page-title">
+      Settlements Report
+    </h2>
+    <div class="header-actions">
+      <!-- Additional header actions can be added here -->
+    </div>
+  </div>
+
+  <!-- Tabs Section -->
+  <div class="tabs-section">
+    <div class="vms-tabs-container">
+      <vms-button type="flat" size="medium" [label]="'Unsettled Transactions'"
+        [class]="'tab-button ' + (getActiveTabCSSClass(1) ? 'active' : '')" (onClick)="setActiveTab(1)"
+        (keydown.enter)="setActiveTab(1)">
+      </vms-button>
+
+      <vms-button type="flat" size="medium" [label]="'Settled Transactions'"
+        [class]="'tab-button ' + (getActiveTabCSSClass(2) ? 'active' : '')" (onClick)="setActiveTab(2)"
+        (keydown.enter)="setActiveTab(2)">
+      </vms-button>
+    </div>
+  </div>
+
+  <!-- Filters Section -->
+  <div class="filters-section">
+    <div class="vms-filters-container">
+      <vms-filters [filterList]="filterList" (emitFilter)="onFilterChange($event)">
+      </vms-filters>
+
+      <!-- Reset and Action Buttons -->
+      <div class="filter-actions-row">
+        <vms-button type="secondary" size="medium" label="Reset" (onClick)="reset_filters()"
+          (keydown.enter)="reset_filters()" class="reset-button">
+        </vms-button>
+
+        <div class="action-buttons">
+          @if (editAccess) {
+            <vms-button label="New Settlement" size="medium" type="primary" (onClick)="openSettlementSearch()"
+              (keydown.enter)="openSettlementSearch()"
+              >
+            </vms-button>
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settlements Table Section -->
+  <div class="settlements-table-section">
+    <div class="section-header">
+      <div class="section-header-content">
+        <h3 class="section-title">
+          Settlements Data
+        </h3>
+        <div class="section-info">
+          @if (settlementList && settlementList.length > 0) {
+            <span class="records-count">
+              {{ settlementList.length }} of {{ totalRecords }} records
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Settlements Table -->
+    <div class="settlements-table-container">
+      <div class="vms-table-wrapper">
+        <vms-table [columns]="tableColumns" [data]="tableData" [options]="tableOptions"
+          [loading]="isLoading" (actionClicked)="onActionClicked($event)"
+        [emptyMessage]="activeTabId === 1 ? 'No unsettled transactions available.' : 'No settled transactions available.'"></vms-table>
+      </div>
+    </div>
+
+    <!-- Pagination -->
+    @if (settlementList && settlementList.length > 0) {
+      <div class="pagination-section">
+        <vms-pagination
+          [currentPage]="currentPage"
+          [pageSize]="pageSize"
+          [total_records]="totalRecords"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+  </div>
+</div>
+<div class="search-settlements-modal">
+
+  <!-- Settlement Search Modal -->
+  <vms-modal
+    [visible]="settlementSearchModalOpen"
+    title="Search Settlements"
+    size="large"
+    [closable]="true"
+    (close)="onSettlementSearchModalClosed()">
+
+    <app-settlement-search
+      (modalClosed)="onSettlementSearchModalClosed()"
+      (settlementCreated)="onSettlementCreated()">
+    </app-settlement-search>
+  </vms-modal>
+</div>
+
+<!-- Settlement View Modal -->
+<vms-modal
+  [visible]="settlementViewModalOpen"
+  title="Settlement Details"
+  size="large"
+  [closable]="true"
+  (close)="onSettlementViewModalClosed()">
+
+  <app-settlement-view
+    #settlementViewComponent
+    [id]="selectedSettlementId"
+    [mer_name]="selectedMerchantName"
+    [action]="settlementViewAction"
+    [isModalOpen]="settlementViewModalOpen"
+    (modalClosed)="onSettlementViewModalClosed()"
+    (settlementUpdated)="onSettlementUpdated()">
+  </app-settlement-view>
+</vms-modal>

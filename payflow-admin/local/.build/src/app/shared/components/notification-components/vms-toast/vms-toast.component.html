@@ -1,0 +1,30 @@
+<div class="vms-toast"
+  [class]="'vms-toast--' + type() + ' vms-toast--' + position()">
+
+  <div class="vms-toast__content">
+    <div class="vms-toast__icon">
+      <vms-icon [name]="getIconClass()"></vms-icon>
+    </div>
+
+    <div class="vms-toast__message">{{ message() }}</div>
+
+    <div class="vms-toast__actions">
+      @if (actionText()) {
+        <button
+          class="vms-toast__action-btn"
+          (click)="onActionClick()">
+          {{ actionText() }}
+        </button>
+      }
+
+      @if (showCloseButton()) {
+        <button
+          class="vms-toast__close-btn"
+          (click)="close()"
+          aria-label="Close toast">
+          <vms-icon name="close.svg"></vms-icon>
+        </button>
+      }
+    </div>
+  </div>
+</div>

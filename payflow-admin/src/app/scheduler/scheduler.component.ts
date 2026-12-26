@@ -1,364 +1,353 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, finalize } from 'rxjs';
-
-import { MENU_PERMISSIONS } from '../app.permissions';
 import {
-  BadgeTone,
-  PfApiPendingBannerComponent,
-  PfBadgeComponent,
-  PfButtonComponent,
-  PfModalComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSwitchComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableCellDirective,
-  PfTableColumn,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent, Pagination } from '../shared/models';
-import { SimpleAccessService, ToasterService } from '../shared/services';
-import { apiErrorMessage, isApiPending } from '../shared/utils';
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  inject,
+  ViewChild,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { takeUntil, debounceTime } from 'rxjs/operators';
+
+// VMS Components
+import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsCardComponent } from '../shared/components/layout-components/vms-card/vms-card.component';
+import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { VmsSpinnerComponent } from '../shared/components/ui-components/vms-spinner/vms-spinner.component';
+import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
+import {
+  VmsTableComponent,
+  TableColumn,
+  TableRow,
+  ActionOption,
+} from '../shared/components/data-components/vms-table/vms-table.component';
+
+// Services
+import { SchedulerService } from '../services/scheduler.service';
+
+// Child Components
 import { AddJobsComponent } from './components/add-jobs/add-jobs.component';
-import { DeleteConfirmationComponent } from './components/delete-confirmation/delete-confirmation.component';
 import { ListRunsComponent } from './components/list-runs/list-runs.component';
-import {
-  SCHEDULER_PAGE_SIZE,
-  SCHEDULER_PAGE_SIZE_OPTIONS,
-  SCHEDULER_SEARCH_DEBOUNCE_MS,
-  SchedulerJobRow,
-  SchedulerRunRow,
-  runStatusLabel,
-  runStatusTone,
-  triggerTypeLabel,
-} from './scheduler.models';
-import { SchedulerService } from './scheduler.service';
+import { DeleteConfirmationComponent } from './components/delete-confirmation/delete-confirmation.component';
 
-/**
- * Configurations > Scheduler: the scheduled jobs (search by Job ID, enable / disable, add, edit,
- * delete) and the run logs of each job.
- */
+interface SchedulerJobRow extends TableRow {
+  jobId: string;
+  name: string;
+  description: string;
+  triggerType: string;
+  handler: string;
+  isEnabled: boolean;
+  retries: number;
+  lastStatus: string;
+}
+
 @Component({
   selector: 'app-scheduler',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    CommonModule,
+    FormsModule,
+    VmsTableComponent,
+    VmsButtonComponent,
+    VmsCardComponent,
+    VmsInputComponent,
+    VmsPaginationComponent,
+    VmsSpinnerComponent,
+    VmsToastComponent,
+    VmsModalComponent,
     AddJobsComponent,
-    DeleteConfirmationComponent,
     ListRunsComponent,
-    PfApiPendingBannerComponent,
-    PfBadgeComponent,
-    PfButtonComponent,
-      PfModalComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSwitchComponent,
-    PfTableCellDirective,
-    PfTableComponent,
+    DeleteConfirmationComponent,
   ],
   templateUrl: './scheduler.component.html',
-  styleUrls: ['./scheduler.component.scss'],
+  styleUrl: './scheduler.component.scss',
 })
-export class SchedulerComponent implements OnInit {
-  private readonly service = inject(SchedulerService);
-  private readonly toaster = inject(ToasterService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly destroyRef = inject(DestroyRef);
+export class SchedulerComponent implements OnInit, OnDestroy {
+  private readonly schedulerService = inject(SchedulerService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
+  private readonly searchSubject$ = new Subject<string>();
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.configScheduler, 'Edit'),
-  );
-  protected readonly canDelete = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.configScheduler, 'Delete'),
-  );
-
-  protected readonly searchDebounceMs = SCHEDULER_SEARCH_DEBOUNCE_MS;
-  protected readonly pageSizeOptions = SCHEDULER_PAGE_SIZE_OPTIONS;
-
-  protected readonly apiPending = signal(false);
-  protected readonly loading = signal(false);
-  protected readonly jobs = signal<SchedulerJobRow[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(SCHEDULER_PAGE_SIZE);
-  /** Job ID search; while set, the table shows that one job. */
-  protected readonly searchJobId = signal('');
-  /** Jobs whose Enabled switch is being saved. */
-  protected readonly toggling = signal<ReadonlySet<string>>(new Set());
-
-  // Add / Edit Job
-  protected readonly jobFormOpen = signal(false);
-  protected readonly editingJob = signal<SchedulerJobRow | null>(null);
-
-  // Logs (runs)
-  protected readonly runsOpen = signal(false);
-  protected readonly runsLoading = signal(false);
-  protected readonly runs = signal<SchedulerRunRow[]>([]);
-  protected readonly runsTitle = signal('Job runs');
-
-  // Delete
-  protected readonly jobToDelete = signal<SchedulerJobRow | null>(null);
-  protected readonly deleting = signal(false);
-
-  protected readonly columns: PfTableColumn<SchedulerJobRow>[] = [
-    { key: 'jobId', label: 'Job ID', mono: true, copyable: true },
-    { key: 'name', label: 'Job name' },
-    { key: 'description', label: 'Description', hideOn: 'tablet' },
+  // Table columns — no isEnabled column here; handled by toggleKey
+  readonly tableColumns: TableColumn[] = [
+    { key: 'jobId',       label: 'Job ID' },
+    { key: 'name',        label: 'Job Name' },
+    { key: 'description', label: 'Description' },
+    { key: 'triggerType', label: 'Trigger Type' },
     {
-      key: 'triggerType',
-      label: 'Trigger type',
-      format: (row) => triggerTypeLabel(row.triggerType),
-      hideOn: 'mobile',
+      key: 'lastStatus',
+      label: 'Last Status',
+      type: 'badge',
+      badgeMapping: {
+        colors: {
+          success: 'green',
+          partial: 'orange',
+          running: 'orange',
+          pending: 'orange',
+          missed:  'orange',
+          failed:  'red',
+          timeout: 'red',
+          skipped: 'grey',
+        },
+      },
     },
-    { key: 'lastStatus', label: 'Last status' },
-    { key: 'isEnabled', label: 'Enabled', align: 'center' },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
   ];
 
-  protected readonly actions = computed<PfTableAction<SchedulerJobRow>[]>(() => {
-    const actions: PfTableAction<SchedulerJobRow>[] = [{ id: 'logs', label: 'Logs', icon: 'eye' }];
-    if (this.canEdit()) {
-      actions.push({ id: 'edit', label: 'Edit', icon: 'edit' });
-    }
-    if (this.canDelete()) {
-      actions.push({ id: 'delete', label: 'Delete', icon: 'trash', tone: 'warning' });
-    }
-    return actions;
-  });
+  // toggleKey wires vms-table's built-in switch column to the isEnabled field
+  readonly toggleKey = 'isEnabled';
+  readonly toggleLabel = 'Enabled';
+  readonly viewOptions: ActionOption[] = [
+    { label: 'Logs', icon: 'eye' },
+  ];
+  // 3 action options — now works regardless of count after the vms-table fix
+  readonly actionOptions: ActionOption[] = [
+    { label: 'Logs',   icon: 'eye' },
+    { label: 'Edit',   icon: 'edit' },
+    { label: 'Delete', icon: 'trash' },
+  ];
 
-  private listSubscription: Subscription | null = null;
-  private runsSubscription: Subscription | null = null;
+  tableData: SchedulerJobRow[] = [];
+  isLoading = false;
+  isAddJobModalOpen = false;
+  isListRunsModalOpen = false;
+  isDeleteConfirmationOpen = false;
+  runData: any[] = [];
+  selectedJobIdTitle = '';
+  isEditMode = false;
+  editingJob: SchedulerJobRow | null = null;
+  jobToDelete: SchedulerJobRow | null = null;
+  searchJobId = '';
+
+  // Toast
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'error';
+  showToast = false;
+
+  // Pagination
+  currentPage = 1;
+  pageSize = 10;
+  totalRecords = 0;
+
+  @ViewChild(AddJobsComponent) addJobsRef!: AddJobsComponent;
 
   ngOnInit(): void {
-    this.load();
+    this.searchSubject$
+      .pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe((term) => this.performSearch(term));
+    this.loadSchedulerJobs();
   }
 
-  /** Reloads what the table shows: the searched job or the current page. */
-  protected reload(): void {
-    if (this.searchJobId()) {
-      this.performSearch(this.searchJobId());
-    } else {
-      this.load();
-    }
-  }
+  loadSchedulerJobs(page = 1, limit = 10): void {
+    this.isLoading = true;
+    this.schedulerService.getJobs(page, limit).subscribe({
+      next: (response) => {
+        const jobsData = response.data?.data || [];
+        const paginationData = response.data?.pagination;
 
-  protected onSearch(term: string): void {
-    const jobId = term.trim();
-    this.searchJobId.set(jobId);
-    if (!jobId) {
-      this.page.set(1);
-      this.load();
-      return;
-    }
-    this.performSearch(jobId);
-  }
+        this.tableData = jobsData.map((job) => ({
+          ...job,
+          id: (job as any)['_id'] || job.jobId,
+          lastStatus: job.lastStatus ?? 'pending',
+        })) as SchedulerJobRow[];
 
-  protected onReset(): void {
-    this.searchJobId.set('');
-    this.page.set(1);
-    this.limit.set(SCHEDULER_PAGE_SIZE);
-    this.load();
-  }
-
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.load();
-  }
-
-  protected onAction(event: PfTableActionEvent<SchedulerJobRow>): void {
-    switch (event.action) {
-      case 'logs':
-        this.viewRuns(event.row);
-        break;
-      case 'edit':
-        this.openJobForm(event.row);
-        break;
-      case 'delete':
-        if (this.canDelete()) {
-          this.jobToDelete.set(event.row);
+        if (paginationData) {
+          this.currentPage  = paginationData.page;
+          this.pageSize     = paginationData.limit;
+          this.totalRecords = paginationData.total > 0 ? paginationData.total : jobsData.length;
+        } else {
+          this.totalRecords = jobsData.length;
         }
-        break;
-    }
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.isLoading = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
-  protected openJobForm(job: SchedulerJobRow | null): void {
-    this.editingJob.set(job);
-    this.jobFormOpen.set(true);
+  onPageChange(event: { page: number; pageSize: number }): void {
+    this.currentPage = event.page;
+    this.pageSize    = event.pageSize;
+    this.loadSchedulerJobs(event.page, event.pageSize);
   }
 
-  protected onJobSaved(): void {
-    this.editingJob.set(null);
-    this.reload();
+  onReset(): void {
+    this.searchJobId  = '';
+    this.currentPage  = 1;
+    this.pageSize     = 10;
+    this.loadSchedulerJobs(1, 10);
   }
 
-  /** Enabled switch: saved at once, reverted when the save fails. */
-  protected onToggle(job: SchedulerJobRow, value: boolean): void {
-    if (!this.canEdit() || value === job.isEnabled) {
+  onSearchJobId(): void {
+    this.searchSubject$.next(this.searchJobId);
+  }
+
+  private performSearch(term: string): void {
+    if (!term?.trim()) {
+      this.loadSchedulerJobs(1, 10);
       return;
     }
-    this.setEnabled(job.jobId, value);
-    this.toggling.update((set) => new Set(set).add(job.jobId));
-    this.service
-      .updateJob(job.jobId, { isEnabled: value })
-      .pipe(
-        finalize(() =>
-          this.toggling.update((set) => {
-            const next = new Set(set);
-            next.delete(job.jobId);
-            return next;
-          }),
-        ),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) =>
-          this.toaster.success(response.message || (value ? 'Job enabled' : 'Job disabled')),
-        error: (error: unknown) => {
-          this.setEnabled(job.jobId, !value);
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          this.toaster.error(apiErrorMessage(error, 'Failed to update job'));
-        },
-      });
-  }
-
-  protected onDeleteConfirmed(): void {
-    const job = this.jobToDelete();
-    if (!job) {
-      return;
-    }
-    this.deleting.set(true);
-    this.service
-      .deleteJob(job.jobId, true)
-      .pipe(
-        finalize(() => this.deleting.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.isLoading = true;
+    this.schedulerService
+      .getJobById(term.trim())
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: (response) => {
-          this.toaster.success(response.message || 'Job deleted');
-          this.jobToDelete.set(null);
-          if (this.searchJobId() === job.jobId) {
-            this.searchJobId.set('');
-          }
-          this.reload();
+          const job = response.data ?? (response as any);
+          this.tableData = job
+            ? [{ ...job, id: (job as any)['_id'] || job.jobId, lastStatus: job.lastStatus ?? 'pending' } as SchedulerJobRow]
+            : [];
+          this.isLoading = false;
+          this.cdr.markForCheck();
         },
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            this.jobToDelete.set(null);
-            return;
-          }
-          this.toaster.error(`Failed to delete job: ${apiErrorMessage(error)}`);
+        error: () => {
+          this.tableData = [];
+          this.isLoading = false;
+          this.cdr.markForCheck();
         },
       });
   }
 
-  protected onDeleteCancelled(): void {
-    if (!this.deleting()) {
-      this.jobToDelete.set(null);
+  onActionClicked(action: { option: ActionOption; row: TableRow }): void {
+    const job = action.row as SchedulerJobRow;
+    switch (action.option.label) {
+      case 'Logs':   this.viewJob(job);   break;
+      case 'Edit':   this.editJob(job);   break;
+      case 'Delete': this.deleteJob(job); break;
     }
   }
 
-  protected onRunsClosed(): void {
-    this.runsSubscription?.unsubscribe();
-    this.runs.set([]);
-    this.runsTitle.set('Job runs');
-  }
+  // Fired by vms-table's (toggleChanged) output
+  onToggleChanged(event: { row: TableRow; value: boolean }): void {
+    const job = event.row as SchedulerJobRow;
+    const newValue = event.value;
+    const target = this.tableData.find(j => j.jobId === job.jobId);
 
-  protected statusLabel(status: string): string {
-    return runStatusLabel(status);
-  }
-
-  protected statusTone(status: string): BadgeTone {
-    return runStatusTone(status);
-  }
-
-  private load(): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .listJobs(this.page(), this.limit())
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.schedulerService.updateJob(job.jobId, { isEnabled: newValue })
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (page) => {
-          this.apiPending.set(false);
-          this.jobs.set(page.rows);
-          this.pagination.set(page.pagination);
-        },
-        error: (error: unknown) => this.onListError(error),
-      });
-  }
-
-  private performSearch(jobId: string): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .getJob(jobId)
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (job) => {
-          this.apiPending.set(false);
-          this.jobs.set(job ? [job] : []);
-          this.pagination.set(null);
-        },
-        error: (error: unknown) => {
-          // An unknown Job ID simply shows no rows.
-          if (isApiPending(error)) {
-            this.onListError(error);
-            return;
-          }
-          this.jobs.set([]);
-          this.pagination.set(null);
+        next: () => this.cdr.markForCheck(),
+        error: () => {
+          // Revert on failure
+          if (target) target.isEnabled = !newValue;
+          this.cdr.markForCheck();
         },
       });
   }
 
-  private onListError(error: unknown): void {
-    this.jobs.set([]);
-    this.pagination.set(null);
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
-      return;
-    }
-    this.toaster.error(apiErrorMessage(error, 'Failed to load jobs'));
-  }
+  viewJob(job: SchedulerJobRow): void {
+    this.isLoading = true;
+    this.selectedJobIdTitle = job.name || job.jobId;
+    this.runData = [];
 
-  private viewRuns(job: SchedulerJobRow): void {
-    this.runsSubscription?.unsubscribe();
-    this.runsTitle.set(job.name || job.jobId);
-    this.runs.set([]);
-    this.runsOpen.set(true);
-    this.runsLoading.set(true);
-    this.runsSubscription = this.service
-      .runsForJob(job.jobId)
-      .pipe(
-        finalize(() => this.runsLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.schedulerService
+      .getRunsForJob(job.jobId)
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (runs) => this.runs.set(runs),
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          this.toaster.error(apiErrorMessage(error, 'Failed to load job runs'));
+        next: (response) => {
+          const runsData = response.data?.data ?? (response as any).data ?? [];
+          this.runData = Array.isArray(runsData) ? runsData : [];
+          this.isLoading = false;
+          this.isListRunsModalOpen = true;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.isLoading = false;
+          this.cdr.markForCheck();
         },
       });
   }
 
-  private setEnabled(jobId: string, isEnabled: boolean): void {
-    this.jobs.update((rows) => rows.map((row) => (row.jobId === jobId ? { ...row, isEnabled } : row)));
+  editJob(job: SchedulerJobRow): void {
+    this.isEditMode = true;
+    this.editingJob = job;
+    this.isAddJobModalOpen = true;
+  }
+
+  deleteJob(job: SchedulerJobRow): void {
+    this.jobToDelete = job;
+    this.isDeleteConfirmationOpen = true;
+  }
+
+  onDeleteConfirmed(): void {
+    if (!this.jobToDelete) return;
+    this.isLoading = true;
+    this.schedulerService
+      .deleteJob(this.jobToDelete.jobId, true)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: () => {
+          this.isLoading = false;
+          this.isDeleteConfirmationOpen = false;
+          this.jobToDelete = null;
+          setTimeout(() => this.loadSchedulerJobs(), 500);
+        },
+        error: (err) => {
+          this.isLoading = false;
+          this.displayToast(`Failed to delete job: ${err.error?.message ?? err.message}`, 'error');
+        },
+      });
+  }
+
+  onDeleteCancelled(): void {
+    this.isDeleteConfirmationOpen = false;
+    this.jobToDelete = null;
+  }
+
+  openAddJobModal(): void {
+    this.isEditMode = false;
+    this.editingJob = null;
+    this.isAddJobModalOpen = true;
+  }
+
+  closeAddJobModal(): void {
+    this.isAddJobModalOpen = false;
+    this.isEditMode = false;
+    this.editingJob = null;
+  }
+
+  onSubmitAddJob(): void {
+    this.addJobsRef?.onSubmit();
+  }
+
+  onJobAdded(): void {
+    this.closeAddJobModal();
+    setTimeout(() => this.loadSchedulerJobs(), 500);
+  }
+
+  onJobError(message: string): void {
+    this.displayToast(message, 'error');
+  }
+
+  displayToast(message: string, type: 'success' | 'error' | 'warning' | 'info' = 'error'): void {
+    this.toastMessage = message;
+    this.toastType    = type;
+    this.showToast    = true;
+    this.cdr.markForCheck();
+  }
+
+  onToastClosed(): void {
+    this.showToast    = false;
+    this.toastMessage = '';
+    this.cdr.markForCheck();
+  }
+
+  closeListRunsModal(): void {
+    this.isListRunsModalOpen = false;
+    this.runData = [];
+    this.selectedJobIdTitle = '';
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 }

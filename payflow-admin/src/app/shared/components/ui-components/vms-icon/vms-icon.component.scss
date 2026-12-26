@@ -1,0 +1,446 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* ===========================================================================
+   VMS ICON COMPONENT STYLES
+   
+   Flexible icon system supporting SVG icons, icon fonts, and custom images.
+   Provides consistent sizing, colors, and interactive states across the application.
+   
+   Components:
+   - .vms-icon: Base icon container
+   - .icon-[size]: Size variations (xs, sm, md, lg, xl)
+   - .icon-[color]: Color variations
+   - .icon-interactive: Clickable icons
+   
+   Features: multiple formats, sizes, colors, hover states, accessibility
+   =========================================================================== */
+
+/* Base Icon Component */
+.vms-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+  
+  svg,
+  img,
+  i {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  
+  svg {
+    fill: currentColor;
+  }
+  
+  img {
+    object-fit: contain;
+  }
+}
+
+/* Icon Sizes */
+.vms-icon.size-xs,
+.icon-xs {
+  width: 12px;
+  height: 12px;
+}
+
+.vms-icon.size-sm,
+.icon-sm {
+  width: 16px;
+  height: 16px;
+}
+
+.vms-icon.size-md,
+.icon-md {
+  width: 20px;
+  height: 20px;
+}
+
+.vms-icon.size-lg,
+.icon-lg {
+  width: 24px;
+  height: 24px;
+}
+
+.vms-icon.size-xl,
+.icon-xl {
+  width: 32px;
+  height: 32px;
+}
+
+.vms-icon.size-2xl,
+.icon-2xl {
+  width: 40px;
+  height: 40px;
+}
+
+.vms-icon.size-3xl,
+.icon-3xl {
+  width: 48px;
+  height: 48px;
+}
+
+/* Default Size */
+.vms-icon,
+.icon {
+  width: 20px;
+  height: 20px;
+}
+
+/* Icon Colors */
+.vms-icon.color-primary,
+.icon-primary {
+  color: var(--color_primary);
+}
+
+.vms-icon.color-secondary,
+.icon-secondary {
+  color: var(--color_secondary);
+}
+
+.vms-icon.color-success,
+.icon-success {
+  color: var(--color_success);
+}
+
+.vms-icon.color-warning,
+.icon-warning {
+  color: var(--color_warning);
+}
+
+.vms-icon.color-danger,
+.icon-danger {
+  color: var(--color_danger);
+}
+
+.vms-icon.color-info,
+.icon-info {
+  color: var(--color_info);
+}
+
+.vms-icon.color-muted,
+.icon-muted {
+  color: #6b7280;
+}
+
+.vms-icon.color-white,
+.icon-white {
+  color: white;
+}
+
+.vms-icon.color-black,
+.icon-black {
+  color: #000000;
+}
+
+/* Interactive Icons */
+.vms-icon.interactive,
+.icon-interactive {
+  cursor: pointer;
+  border-radius: 4px;
+  padding: 4px;
+  margin: -4px;
+  transition: all 0.15s ease;
+  
+  &:hover {
+    background: rgba(0, 0, 0, 0.05);
+    transform: scale(1.1);
+  }
+  
+  &:active {
+    transform: scale(0.95);
+  }
+  
+  &:focus {
+    outline: 2px solid var(--color_primary);
+    outline-offset: 2px;
+  }
+  
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+    
+    &:hover {
+      background: none;
+      transform: none;
+    }
+  }
+}
+
+/* Icon Button Combinations */
+.vms-icon.in-button {
+  margin-right: 0.5rem;
+  
+  &.icon-only {
+    margin: 0;
+  }
+  
+  &.icon-right {
+    margin-left: 0.5rem;
+    margin-right: 0;
+  }
+}
+
+/* Loading/Spinning Icons */
+.vms-icon.spinning,
+.icon-spinning {
+  animation: icon-spin 1s linear infinite;
+}
+
+@keyframes icon-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Icon with Text */
+.icon-with-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  
+  .vms-icon,
+  .icon {
+    flex-shrink: 0;
+  }
+}
+
+/* Icon Badge/Notification */
+.icon-badge {
+  position: relative;
+  
+  &::after {
+    content: '';
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    width: 8px;
+    height: 8px;
+    background: var(--color_danger);
+    border-radius: 50%;
+    border: 2px solid white;
+  }
+  
+  &.badge-with-count::after {
+    content: attr(data-count);
+    min-width: 16px;
+    height: 16px;
+    font-size: 10px;
+    font-weight: 600;
+    color: white;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 4px;
+    top: -8px;
+    right: -8px;
+  }
+}
+
+/* Icon Group */
+.icon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  
+  .vms-icon,
+  .icon {
+    &:not(:last-child) {
+      margin-right: 0.25rem;
+    }
+  }
+}
+
+/* Icon Stack */
+.icon-stack {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  
+  .icon-background {
+    position: absolute;
+    z-index: 1;
+  }
+  
+  .icon-foreground {
+    position: relative;
+    z-index: 2;
+  }
+}
+
+/* Social Media Icons */
+.icon-social {
+  border-radius: 50%;
+  padding: 8px;
+  transition: all 0.2s ease;
+  
+  &.twitter {
+    background: #1da1f2;
+    color: white;
+    
+    &:hover {
+      background: #0d8bd9;
+    }
+  }
+  
+  &.facebook {
+    background: #4267b2;
+    color: white;
+    
+    &:hover {
+      background: #365899;
+    }
+  }
+  
+  &.linkedin {
+    background: #0077b5;
+    color: white;
+    
+    &:hover {
+      background: #005885;
+    }
+  }
+  
+  &.github {
+    background: #333;
+    color: white;
+    
+    &:hover {
+      background: #24292e;
+    }
+  }
+}
+
+/* Status Icons */
+.icon-status {
+  &.status-online {
+    color: var(--color_success);
+  }
+  
+  &.status-offline {
+    color: #6b7280;
+  }
+  
+  &.status-busy {
+    color: var(--color_danger);
+  }
+  
+  &.status-away {
+    color: var(--color_warning);
+  }
+}
+
+/* File Type Icons */
+.icon-file {
+  &.file-pdf {
+    color: #E22727;
+  }
+  
+  &.file-doc {
+    color: var(--color_primary_dark);
+  }
+  
+  &.file-excel {
+    color: #3CB371;
+  }
+  
+  &.file-image {
+    color: var(--color_primary_dark);
+  }
+  
+  &.file-video {
+    color: #E22727;
+  }
+  
+  &.file-audio {
+    color: #ea580c;
+  }
+}
+
+/* Icon in Different Components */
+.vms-input .vms-icon,
+.vms-input .icon {
+  color: #6b7280;
+  pointer-events: none;
+}
+
+.vms-button .vms-icon,
+.vms-button .icon {
+  flex-shrink: 0;
+}
+
+.vms-alert .vms-icon,
+.vms-alert .icon {
+  flex-shrink: 0;
+  margin-right: 0.75rem;
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  .vms-icon.interactive,
+  .icon-interactive {
+    &:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+  }
+  
+  .icon-badge::after {
+    border-color: #1f2937;
+  }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+  .vms-icon.interactive,
+  .icon-interactive {
+    border: 1px solid currentColor;
+    
+    &:focus {
+      outline-width: 3px;
+    }
+  }
+}
+
+/* Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .vms-icon,
+  .icon {
+    transition: none;
+  }
+  
+  .vms-icon.spinning,
+  .icon-spinning {
+    animation: none;
+  }
+  
+  .vms-icon.interactive:hover,
+  .icon-interactive:hover {
+    transform: none;
+  }
+}
+
+/* Custom SVG Icon Definitions */
+.icon-custom {
+  &.chevron-down::before {
+    content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m6 8 4 4 4-4'/%3e%3c/svg%3e");
+  }
+  
+  &.chevron-up::before {
+    content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='m14 12-4-4-4 4'/%3e%3c/svg%3e");
+  }
+  
+  &.check::before {
+    content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m5 10 3 3 7-7'/%3e%3c/svg%3e");
+  }
+  
+  &.times::before {
+    content: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m6 6 8 8m0-8-8 8'/%3e%3c/svg%3e");
+  }
+}

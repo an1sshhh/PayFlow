@@ -1,0 +1,109 @@
+<div class="list-user-container ip-whitelisting-container">
+
+  <div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+    <div class="header-actions">
+      <div class="action-buttons">
+        <vms-button
+          size="medium"
+          label="Reset Filters"
+          type="secondary"
+          (onClick)="onResetFilters()"
+          (keydown.enter)="onResetFilters()">
+        </vms-button>
+
+        @if (editAccess) {
+          <vms-button
+            size="medium"
+            label="Add Entry"
+            type="primary"
+            (onClick)="openAddModal()"
+            (keydown.enter)="openAddModal()"
+            >
+          </vms-button>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table
+          [columns]="columns"
+          [data]="selfLedgerEntries"
+          [options]="tableOptions"
+          [loading]="isLoading"
+          emptyMessage="No IP whitelisting entries found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <vms-spinner></vms-spinner>
+          <p>Loading IP whitelisting entries...</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && selfLedgerEntries.length > 0) {
+    <div class="results-info">
+      <vms-pagination
+        [currentPage]="currentPage"
+        [total_records]="totalRecords"
+        [pageSize]="filtermodel.pagesize"
+        (onPageClick)="onPageChange($event)">
+      </vms-pagination>
+    </div>
+  }
+
+  <div class="edit-ip-modal">
+    @if (isEditModalOpen) {
+      <vms-modal
+        [isOpen]="isEditModalOpen"
+        [title]="modalTitle"
+        [size]="'large'"
+        (onClose)="closeEditModal()">
+        <app-edit-ip-whitelisting
+          [entryData]="selectedEntry"
+          [isEditMode]="editMode"
+          [merchantsList]="merchantList"
+          (onSave)="onSaveResult($event)"
+          (onCancel)="closeEditModal()">
+        </app-edit-ip-whitelisting>
+      </vms-modal>
+    }
+  </div>
+  <div class="view-ip-modal">
+    @if (isModalOpen) {
+      <vms-modal
+        [isOpen]="isModalOpen"
+        [title]="'View IP Whitelisting Entry'"
+        [size]="'large'"
+        (onClose)="closeModal()">
+        <app-view-ip-whitelisting
+          [entryData]="selectedEntry">
+        </app-view-ip-whitelisting>
+      </vms-modal>
+    }
+  </div>
+
+  <!-- Toast Component -->
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }
+</div>
+

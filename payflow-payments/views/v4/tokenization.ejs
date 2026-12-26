@@ -1,0 +1,533 @@
+<%- include('partials/doc_top', {
+	title: 'Tokenization',
+	summary: 'Store a customer card once in the VePay vault and charge it later with a card token, without holding card data yourself.'
+}) %>
+
+<section id="get-started">
+	<h2>Get Started</h2>
+	<p>
+		Tokenization lets you store a customer's card once and charge it again later without holding card data
+		yourself. VePay keeps the card in its vault and returns a <code>card_token</code> plus a <code>vepay_id</code>;
+		you store only those two values and use them for subsequent payments.
+	</p>
+	<p>There are two ways to create a token:</p>
+	<table>
+		<thead>
+			<tr><th>Flow</th><th>When to use</th><th>API</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>Hosted (recommended)</td>
+				<td>You do not want card data to touch your servers. VePay hosts the card-entry page and captures the card.</td>
+				<td><code>POST /api/intent/saveCard</code> &rarr; <code>GET /api/saveCard/html</code></td>
+			</tr>
+			<tr>
+				<td>Direct (server-to-server)</td>
+				<td>You already collect card data in a PCI-DSS compliant environment and want to vault it yourself.</td>
+				<td><code>POST /api/saveCardToken</code></td>
+			</tr>
+		</tbody>
+	</table>
+	<p>
+		Once a token exists, the same set of APIs is used in both flows to list tokens (<code>POST /api/getCardToken</code>),
+		block or delete a token (<code>POST /api/cardBlock</code>) and charge a token
+		(<code>POST /api/payment/intents/direct</code>).
+	</p>
+	<div class="callout">
+		<span class="callout__title">Prerequisite</span>
+		<p>
+			Your merchant account must have RSA key pairs and an AES salt configured. Requests to the tokenization APIs
+			are rejected with <em>"RSA or keys are not configured for this merchant"</em> until this is done. Please
+			contact our Sales Executive to get your credentials, and log in to your dashboard for the Integration kit
+			details.
+		</p>
+	</div>
+</section>
+
+<section id="keys-and-encryption">
+	<h2>Keys &amp; Encryption</h2>
+	<p>
+		Every tokenization request and response body is RSA encrypted end-to-end, on top of TLS. At onboarding you are
+		issued <strong>two RSA key pairs</strong>:
+	</p>
+	<table>
+		<thead>
+			<tr><th>Key</th><th>Held by</th><th>Used for</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>vepay_public_rsa</code></td><td>You</td><td>Encrypt the request payload you send in <code>encReq</code>.</td></tr>
+			<tr><td><code>vepay_private_rsa</code></td><td>VePay</td><td>Decrypt your <code>encReq</code>. Never shared.</td></tr>
+			<tr><td><code>client_public_rsa</code></td><td>VePay</td><td>Encrypt the response payload returned to you.</td></tr>
+			<tr><td><code>client_private_rsa</code></td><td>You</td><td>Decrypt the response payload / <code>card_token</code>. Never share this key.</td></tr>
+		</tbody>
+	</table>
+
+	<h3>Encryption scheme</h3>
+	<table>
+		<thead>
+			<tr><th>Property</th><th>Value</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Algorithm</td><td>RSA (the keys VePay issues are 4096-bit)</td></tr>
+			<tr><td>Padding</td><td><code>RSA_PKCS1_OAEP_PADDING</code></td></tr>
+			<tr><td>OAEP hash</td><td><code>SHA-256</code></td></tr>
+			<tr><td>Plaintext</td><td>A JSON string (<code>JSON.stringify</code> of the request object), UTF-8 encoded.</td></tr>
+			<tr><td>Ciphertext encoding</td><td>Base64 &mdash; send it as the <code>encReq</code> string. With a 4096-bit key it is always 684 characters long.</td></tr>
+			<tr><td>Maximum payload</td><td>446 bytes of plaintext per RSA-4096 OAEP-SHA256 block (key size in bytes minus 66). Keep payloads to the documented fields only.</td></tr>
+			<tr><td>Key format</td><td>PEM. Whitespace is normalised server-side, so a single-line key body is accepted.</td></tr>
+		</tbody>
+	</table>
+
+	<h3>Request and response at a glance</h3>
+	<table>
+		<thead>
+			<tr><th>Step</th><th>Request (you to VePay)</th><th>Response (VePay to you)</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>1</td><td>Build the JSON payload shown for the API.</td><td>Take the Base64 value from <code>encRes</code>.</td></tr>
+			<tr><td>2</td><td>Encrypt it with your <code>vepay_public_rsa</code> key: RSA, OAEP padding, SHA-256.</td><td>Decrypt it with your <code>client_private_rsa</code> key: the same algorithm.</td></tr>
+			<tr><td>3</td><td>Convert the result to Base64 and send it as <code>encReq</code>.</td><td>Read the JSON payload.</td></tr>
+		</tbody>
+	</table>
+	<div class="callout">
+		<span class="callout__title">Note</span>
+		<p>
+			The encrypted values on this page are shortened samples (first and last characters only) so you can see what
+			they look like. A full value made with a 4096-bit key is 684 characters long. Yours will be different: RSA
+			OAEP gives a new result every time you encrypt. On Get Card Token only each <code>card_token</code> value is
+			encrypted, as that section explains.
+		</p>
+	</div>
+
+	<h3>Encrypting a request (Node.js)</h3>
+	<pre><code class="language-javascript">const crypto = require('crypto');
+
+function encryptRequest(vepayPublicKeyPem, payload) {
+  return crypto
+    .publicEncrypt(
+      {
+        key: vepayPublicKeyPem,
+        padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+        oaepHash: 'sha256',
+      },
+      Buffer.from(JSON.stringify(payload), 'utf8')
+    )
+    .toString('base64');
+}
+
+function decryptResponse(clientPrivateKeyPem, encrypted) {
+  return crypto
+    .privateDecrypt(
+      {
+        key: clientPrivateKeyPem,
+        padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
+        oaepHash: 'sha256',
+      },
+      Buffer.from(encrypted, 'base64')
+    )
+    .toString('utf8');
+}</code></pre>
+
+	<h3>Card data at rest</h3>
+	<p>
+		The PAN is stored in the vault encrypted with <strong>AES-256-GCM</strong> using a VePay-held key and your
+		merchant-specific salt. A separate AES-256-GCM hash of the card number is kept so the same card is
+		de-duplicated across tokens. Only masked card details (<code>Nxx***xxe|4111**********1111|**/**</code>) are
+		ever returned to you. <strong>CVV is never vaulted</strong>, so it cannot be charged from the vault. A saved
+		card paid through <a href="/docs/direct_intent">Direct Seamless Intent</a> does not need one when the acquirer
+		already holds a reference for the card.
+	</p>
+</section>
+
+<section id="header-authentication">
+	<h2>Header Authentication</h2>
+	<p>Enter valid MID and Password. Every tokenization API below uses the same headers.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td><span class="badge badge--required">Required</span></td><td>Enter valid MID available in the Developer’s section.</td></tr>
+			<tr><td><code>password</code></td><td><span class="badge badge--required">Required</span></td><td>Enter valid password available in developer section.</td></tr>
+			<tr><td><code>Content-Type</code></td><td><span class="badge badge--required">Required</span></td><td><code>application/json</code></td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="save-card-intent">
+	<h2>Save Card Intent (Hosted)</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/intent/saveCard</code></div>
+	<p>
+		Starts the hosted save-card flow. VePay creates a low-value verification order and returns a
+		<code>redirection_url</code> — redirect the customer's browser to it. The customer enters the card on the VePay
+		hosted page, the card is verified against the acquirer and vaulted, and the customer is returned to the VePay
+		result page. Card data never reaches your servers, so <strong>this request body is plain JSON — no encryption
+		is required</strong>.
+	</p>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/intent/saveCard' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "ref_id": "REF0000000001",
+    "cust_id": "CUST0000000001",
+    "token_exp": "12/30"
+  }'</code></pre>
+
+	<h3>Request Parameters</h3>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td><code>ref_id</code></td>
+				<td><span class="badge badge--required">Required</span></td>
+				<td>Your unique reference for this card token. Must be unique for your MID — a repeat value is rejected with <em>"Duplicate reference id found"</em>.</td>
+			</tr>
+			<tr>
+				<td><code>cust_id</code></td>
+				<td><span class="badge badge--required">Required</span></td>
+				<td>Your customer identifier. All tokens for a customer can later be listed with this value.</td>
+			</tr>
+			<tr>
+				<td><code>token_exp</code></td>
+				<td><span class="badge badge--optional">Optional</span></td>
+				<td>Token expiry you want recorded against the token, in <code>MM/YY</code> format.</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<h3>Response</h3>
+	<pre><code class="language-json">{
+  "status": true,
+  "redirection_url": "https://{BASE_URL}/api/saveCard/html?data=3f9a1c..."
+}</code></pre>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>status</code></td><td><code>true</code> when the save-card intent was created.</td></tr>
+			<tr>
+				<td><code>redirection_url</code></td>
+				<td>Hosted card-capture URL. The <code>data</code> query parameter is an AES-256-GCM encrypted envelope carrying your MID, credentials, <code>ref_id</code>, <code>cust_id</code>, <code>token_exp</code>, currency and the verification <code>order_id</code>. Treat it as opaque, do not modify it, and redirect to it as-is.</td>
+			</tr>
+		</tbody>
+	</table>
+	<div class="callout">
+		<span class="callout__title">Verification order</span>
+		<p>
+			The flow creates an order of <strong>200</strong> minor units (2.00 in your base currency) described as
+			<code>Save_Card_Intent</code>, with a generated <code>merchant_order_token</code> prefixed
+			<code>SaveCard</code>. It appears in your reports like any other transaction.
+		</p>
+	</div>
+</section>
+
+<section id="hosted-card-capture-page">
+	<h2>Hosted Card Capture Page</h2>
+	<div class="endpoint"><span class="method method--get">GET</span><code>/api/saveCard/html?data=&lt;encrypted&gt;</code></div>
+	<p>
+		This is the page the <code>redirection_url</code> points to — you do not call it directly. It renders the
+		card-entry form, encrypts the entered card with your <code>vepay_public_rsa</code> in the browser, vaults the
+		card and charges the verification order in one step.
+	</p>
+	<table>
+		<thead>
+			<tr><th>Stage</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td>Rendering</td>
+				<td>The default VePay card page is used. If a white-label <code>save_card_html</code> template is configured for your MID, that template is rendered instead, with <code>{{url}}</code>, <code>{{mid}}</code>, <code>{{ref_id}}</code>, <code>{{cust_id}}</code>, <code>{{token_exp}}</code>, <code>{{vepay_public_key}}</code> and <code>{{order_id}}</code> substituted.</td>
+			</tr>
+			<tr>
+				<td>Completion</td>
+				<td>The customer is redirected to <code>/api/payment/result</code> with the outcome. Fetch the stored token afterwards with <a href="#get-card-token">Get Card Token</a> using the <code>ref_id</code> you supplied.</td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="save-card-token">
+	<h2>Save Card Token (Direct)</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/saveCardToken</code></div>
+	<p>
+		Vaults a card you have already collected. The request body carries a single <code>encReq</code> field: the
+		RSA-OAEP-SHA256, base64 encoded ciphertext of your payload, encrypted with <code>vepay_public_rsa</code>. The
+		response is encrypted with your <code>client_public_rsa</code>; decrypt it with <code>client_private_rsa</code>.
+	</p>
+	<div class="callout callout--warning">
+		<span class="callout__title">Important</span>
+		<p>
+			You are handling raw card data on this path — use HTTPS only and ensure your integration is PCI-DSS
+			compliant. Prefer the hosted flow if you are not.
+		</p>
+	</div>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/saveCardToken' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "encReq": "d4HFIKH3D0uaLOyj...Q2afpmJea4HESK4="
+  }'</code></pre>
+
+	<h3>Payload to encrypt</h3>
+	<pre><code class="language-json">{
+  "card_details": "Jane Doe | 4111111111111111 | 12/30",
+  "cust_id": "CUST0000000001",
+  "ref_id": "REF0000000001",
+  "token_exp": "12/30"
+}</code></pre>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr>
+				<td><code>card_details</code></td>
+				<td><span class="badge badge--required">Required</span></td>
+				<td>Single string of three parts joined by <strong>space-pipe-space</strong> (<code> | </code>): <code>Name | CardNumber | MM/YY</code>. See the validation rules below.</td>
+			</tr>
+			<tr><td><code>cust_id</code></td><td><span class="badge badge--required">Required</span></td><td>Your customer identifier.</td></tr>
+			<tr><td><code>ref_id</code></td><td><span class="badge badge--required">Required</span></td><td>Your unique reference for this token. A repeat value for the same MID is rejected as a duplicate.</td></tr>
+			<tr><td><code>token_exp</code></td><td><span class="badge badge--optional">Optional</span></td><td>Token expiry recorded against the token, <code>MM/YY</code>. Returned as an empty string when omitted.</td></tr>
+		</tbody>
+	</table>
+
+	<h3>card_details validation rules</h3>
+	<table>
+		<thead>
+			<tr><th>Rule</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Format</td><td>Exactly three non-empty parts separated by <code> | </code> — <code>Name | CardNumber | Expiry</code>.</td></tr>
+			<tr><td>Name</td><td>3 to 26 characters.</td></tr>
+			<tr><td>Card number</td><td>16 to 19 digits, no spaces, and must pass the Luhn check.</td></tr>
+			<tr><td>Expiry</td><td>Exactly 5 characters in <code>MM/YY</code> format, month <code>01</code>–<code>12</code>.</td></tr>
+			<tr>
+				<td>Duplicate card</td>
+				<td>If this <code>cust_id</code> has already tokenised this card on your MID, no new token is created &mdash; the existing token is returned instead, with <code>existing: true</code> and its original <code>ref_id</code>. This is safe to retry with the same <code>ref_id</code>. The same card saved for a different <code>cust_id</code> receives its own token.</td>
+			</tr>
+		</tbody>
+	</table>
+
+	<h3>Response</h3>
+	<pre><code class="language-json">{
+  "encRes": "vaI27rpeC5EFkbxH...pdahNHiM/AjsXqw="
+}</code></pre>
+	<p>After decrypting <code>encRes</code> with your <code>client_private_rsa</code>:</p>
+	<pre><code class="language-json">{
+  "vepay_id": "650000000000000000000001",
+  "ref_id": "REF0000000001",
+  "cust_id": "CUST0000000001",
+  "card_token": "TOKEN000000000000000000000000000001",
+  "card_details": "Jan***Doe|4111**********1111|**/**",
+  "token_exp": "12/30"
+}</code></pre>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>vepay_id</code></td><td>VePay token identifier. Store it — it is required to charge or block the token.</td></tr>
+			<tr><td><code>ref_id</code></td><td>The reference you supplied.</td></tr>
+			<tr><td><code>cust_id</code></td><td>The customer identifier you supplied.</td></tr>
+			<tr><td><code>card_token</code></td><td>The card token. Store it alongside <code>vepay_id</code>; both are needed to charge the card.</td></tr>
+			<tr><td><code>card_details</code></td><td>Masked card details. Safe to display and store.</td></tr>
+			<tr><td><code>token_exp</code></td><td>Token expiry, or an empty string if none was supplied.</td></tr>
+			<tr><td><code>existing</code></td><td>Present and <code>true</code> only when the card was already tokenised for this <code>cust_id</code>. The response then describes that existing token, and <code>ref_id</code> and <code>token_exp</code> are the values it was created with.</td></tr>
+			<tr><td><code>is_blocked</code></td><td>Returned alongside <code>existing</code>. <code>true</code> when the existing token has been blocked and cannot be charged.</td></tr>
+		</tbody>
+	</table>
+	<p>
+		When this API is called from the hosted card page the verification payment is created in the same call, and
+		the response instead carries a <code>createPayment</code> object describing that payment.
+	</p>
+</section>
+
+<section id="get-card-token">
+	<h2>Get Card Token</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/getCardToken</code></div>
+	<p>
+		Lists the stored, non-deleted tokens for a customer, a reference or a single token. As above, the request
+		payload is RSA encrypted with <code>vepay_public_rsa</code> and sent as <code>encReq</code>.
+	</p>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/getCardToken' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "encReq": "C9sFWZ5G1VUlc4ZP...RKOH7hIrNzqL6sQ="
+  }'</code></pre>
+
+	<h3>Payload to encrypt</h3>
+	<p>Send <strong>exactly one</strong> lookup key. They are evaluated in the order <code>cust_id</code>, <code>vepay_id</code>, <code>ref_id</code>.</p>
+	<pre><code class="language-json">{ "cust_id": "CUST0000000001" }</code></pre>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>cust_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns every stored token for that customer. One of the three.</td></tr>
+			<tr><td><code>vepay_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns the single token with that VePay identifier. One of the three.</td></tr>
+			<tr><td><code>ref_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns the token stored against that reference. One of the three.</td></tr>
+		</tbody>
+	</table>
+
+	<h3>Response</h3>
+	<div class="callout">
+		<span class="callout__title">Note</span>
+		<p>
+			On this API the envelope is plain JSON — only each <code>card_token</code> value is RSA encrypted with your
+			<code>client_public_rsa</code>. Decrypt the individual <code>card_token</code> values with your
+			<code>client_private_rsa</code>.
+		</p>
+	</div>
+	<pre><code class="language-json">{
+  "encRes": {
+    "cust_id": "CUST0000000001",
+    "cards": [
+      {
+        "vepay_id": "650000000000000000000001",
+        "ref_id": "REF0000000001",
+        "card_token": "dyOyj6xQuWkbM/m4...OWm+2q00qX7cae8=",
+        "token_exp": "12/30",
+        "mask_card_details": "Jan***Doe|4111**********1111|**/**",
+        "is_blocked": false
+      }
+    ]
+  }
+}</code></pre>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>cust_id</code></td><td>Customer identifier the returned tokens belong to.</td></tr>
+			<tr><td><code>cards[].vepay_id</code></td><td>VePay token identifier — pass this with the token when charging.</td></tr>
+			<tr><td><code>cards[].ref_id</code></td><td>Your reference for the token.</td></tr>
+			<tr><td><code>cards[].card_token</code></td><td>RSA encrypted card token (base64). Decrypt with <code>client_private_rsa</code>.</td></tr>
+			<tr><td><code>cards[].token_exp</code></td><td>Token expiry recorded when the token was created.</td></tr>
+			<tr><td><code>cards[].mask_card_details</code></td><td>Masked card details, safe to display.</td></tr>
+			<tr><td><code>cards[].is_blocked</code></td><td><code>true</code> when the token — or the underlying vaulted card — has been blocked. A blocked token cannot be charged.</td></tr>
+		</tbody>
+	</table>
+	<p>When nothing matches, the API responds with HTTP 500 and <em>"No card token details found"</em>. Deleted tokens are never returned.</p>
+</section>
+
+<section id="block-delete-card-token">
+	<h2>Block / Delete Card Token</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/cardBlock</code></div>
+	<p>
+		Blocks or soft-deletes stored tokens. The request payload is RSA encrypted with <code>vepay_public_rsa</code>
+		and sent as <code>encReq</code>; the response is plain JSON.
+	</p>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/cardBlock' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "encReq": "nw5zOl0V5gLTAd2n...2hCYLmq5GsaDwMQ="
+  }'</code></pre>
+
+	<h3>Payload to encrypt</h3>
+	<pre><code class="language-json">{
+  "ref_id": "REF0000000001",
+  "is_blocked": true,
+  "is_deleted": false
+}</code></pre>
+	<p>Send one of <code>vepay_id</code>, <code>ref_id</code> or <code>cust_id</code> to identify the token(s).</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>vepay_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target a single token by VePay identifier. One of the three.</td></tr>
+			<tr><td><code>ref_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target the token stored against your reference. One of the three.</td></tr>
+			<tr><td><code>cust_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target <strong>every</strong> token belonging to that customer. One of the three.</td></tr>
+			<tr><td><code>is_blocked</code></td><td><span class="badge badge--required">Required</span></td><td><code>true</code> to block the token from being charged, <code>false</code> to unblock.</td></tr>
+			<tr><td><code>is_deleted</code></td><td><span class="badge badge--required">Required</span></td><td><code>true</code> to soft-delete the token. Deleted tokens stop appearing in <a href="#get-card-token">Get Card Token</a>.</td></tr>
+		</tbody>
+	</table>
+
+	<h3>Response</h3>
+	<pre><code class="language-json">{
+  "status": true,
+  "message": "Card token blocked successfully"
+}</code></pre>
+	<p>If no token matches the identifier you sent, the API responds with HTTP 500 and <em>"No card token found to block"</em>.</p>
+</section>
+
+<section id="pay-with-saved-token">
+	<h2>Pay with a Saved Token</h2>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/payment/intents/direct</code></div>
+	<p>
+		Charge a saved card with the <code>vepay_id</code> and <code>card_token</code> you received when the card was
+		saved: from the decrypted <code>encRes</code> of Save Card Token, or from the decrypted <code>card_token</code>
+		of Get Card Token. Do not send them as they are. Encrypt them first, then send the encrypted value.
+	</p>
+	<ol class="steps">
+		<li>Make this JSON text: <code>{"vepay_id":"&lt;vepay_id&gt;","card_token":"&lt;card_token&gt;"}</code>.</li>
+		<li>Encrypt it with your <code>vepay_public_rsa</code> key: RSA, OAEP padding, SHA-256.</li>
+		<li>Convert the result to Base64 and send it as <code>additional_info.card_token_details.enc_card_token_details</code>.</li>
+	</ol>
+
+	<div class="code-block"><span class="code-block__label">Plain text</span><pre><code class="language-json">{"vepay_id":"650000000000000000000001","card_token":"TOKEN000000000000000000000000000001"}</code></pre></div>
+
+	<div class="code-block"><span class="code-block__label">Sent in the request</span><pre><code class="language-json">"additional_info": {
+  "card_token_details": {
+    "enc_card_token_details": "nGk0RLBpzU9TEKt8...kg947vtQ4OOwVmo="
+  }
+}</code></pre></div>
+
+	<p>
+		No CVV is needed to send this. The complete request, the code samples, paying with loyalty points, the
+		response and the error messages are in the <a href="/docs/direct_intent">Direct Seamless Intent</a>
+		documentation.
+	</p>
+	<p>
+		If the token is unknown, blocked or expired the order is marked <code>FAIL</code> and the API returns HTTP 400
+		with <em>"Invalid or expired card token"</em>.
+	</p>
+</section>
+
+<section id="error-responses">
+	<h2>Error Responses</h2>
+	<p>
+		Errors follow the standard VePay envelope. Business failures on the tokenization APIs are returned as HTTP 500
+		with the reason in <code>message</code>.
+	</p>
+	<pre><code class="language-json">{
+  "status": false,
+  "message": "Duplicate reference id found"
+}</code></pre>
+	<table>
+		<thead>
+			<tr><th>Message</th><th>Cause</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>RSA or keys are not configured for this merchant</td><td>Your MID is missing one of the RSA key pairs or the AES salt. Contact support to complete onboarding.</td></tr>
+			<tr><td>Duplicate reference id found</td><td>The <code>ref_id</code> is already used by another token on your MID. Use a fresh reference.</td></tr>
+			<tr><td>Card details not found / Invalid card details format …</td><td>The decrypted <code>card_details</code> string does not match <code>Name | CardNumber | Expiry</code>.</td></tr>
+			<tr><td>Card number is invalid</td><td>The card number failed the Luhn check.</td></tr>
+			<tr><td>Customer Id not found / Reference Id not found</td><td><code>cust_id</code> or <code>ref_id</code> was missing from the decrypted payload.</td></tr>
+			<tr><td>No card token details found</td><td>No stored, non-deleted token matched the lookup key.</td></tr>
+			<tr><td>No card token found to block</td><td>The block/delete request matched no token for your MID.</td></tr>
+			<tr><td>Invalid or expired card token</td><td>The token supplied to the payment API could not be resolved in the vault.</td></tr>
+			<tr><td>additional_info.card_token_details.enc_card_token_details is required</td><td>The payment API was called with a plain <code>vepay_id</code> / <code>card_token</code>. Send them encrypted in <code>enc_card_token_details</code>.</td></tr>
+			<tr><td>Invalid additional_info.card_token_details.enc_card_token_details</td><td>The value could not be decrypted, or the decrypted JSON does not hold both <code>vepay_id</code> and <code>card_token</code>.</td></tr>
+		</tbody>
+	</table>
+	<p>
+		An invalid MID or password returns HTTP 401 before any of the above is evaluated. Every tokenization request
+		and response is written to an audit trail with card data masked.
+	</p>
+	<div class="callout callout--success">
+		<span class="callout__title">Congratulations!</span>
+		<p>You’re ready to tokenize cards and charge saved tokens.</p>
+	</div>
+</section>
+
+<%- include('partials/doc_bottom') %>

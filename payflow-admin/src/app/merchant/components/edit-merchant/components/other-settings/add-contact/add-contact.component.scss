@@ -1,0 +1,146 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.contact-container {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.overlay {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+
+  .spinner {
+    width: 40px;
+    height: 40px;
+    border: 4px solid #f3f3f3;
+    border-top: 4px solid var(--color_primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.contact-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #e1e5e9;
+
+  h4 {
+    margin: 0;
+    color: #374151;
+    font-weight: 600;
+  }
+}
+
+.contact-table-container {
+  min-height: 300px;
+  margin-bottom: 20px;
+}
+
+.contact-table {
+  width: 100%;
+  border: 1px solid #e1e5e9;
+  border-radius: 8px;
+  overflow: hidden;
+
+  .table-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr auto;
+    gap: 16px;
+    background-color: var(--surface-2);
+    padding: 12px 16px;
+    border-bottom: 1px solid #e1e5e9;
+    font-weight: 600;
+    color: #374151;
+
+    .header-cell {
+      text-align: left;
+    }
+  }
+
+  .table-body {
+    .table-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 16px;
+      padding: 12px 16px;
+      border-bottom: 1px solid #f3f4f6;
+      align-items: center;
+
+      &:last-child {
+        border-bottom: none;
+      }
+
+      &:hover {
+        background-color: var(--surface-2);
+      }
+
+      .table-cell {
+        display: flex;
+        align-items: center;
+      }
+    }
+  }
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6b7280;
+  font-style: italic;
+  
+  p {
+    margin: 0;
+    font-size: 16px;
+  }
+}
+
+.contact-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid #e1e5e9;
+}
+
+// Responsive Design
+@media (max-width: 768px) {
+  .contact-table {
+    .table-header,
+    .table-body .table-row {
+      grid-template-columns: 1fr;
+      gap: 8px;
+    }
+
+    .header-cell,
+    .table-cell {
+      padding: 8px 0;
+    }
+  }
+
+  .contact-header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: stretch;
+  }
+
+  .contact-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+}

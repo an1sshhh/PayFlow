@@ -1,0 +1,305 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.new-settlement-container {
+  max-height: 80vh;
+  overflow-y: visible;
+  background: var(--surface-1);
+  ::ng-deep .dropdown-menu-calendar {
+    min-width: 350px !important;
+    left: 0 !important;
+    height: 350px !important;
+  }
+  ::ng-deep .vms-select-option{
+    height: auto !important;
+  }
+  // Search Form Section
+  .search-form {
+    background: var(--surface-1);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    border: 1px solid #e9ecef;
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 20px;
+
+      @media (max-width: 768px) {
+        grid-template-columns: 1fr;
+        gap: 15px;
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+
+      label {
+        font-size: 14px;
+        font-weight: 500;
+        color: #495057;
+        margin-bottom: 5px;
+      }
+
+      &.search-btn-group {
+        margin-top: 25px;
+      }
+    }
+  }
+
+  // Loading State
+  .loading-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 20px;
+    min-height: 300px;
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, 0px);
+
+    .loading-text {
+      margin-top: 15px;
+      color: #6c757d;
+      font-size: 14px;
+    }
+  }
+
+  // Results Container
+  .results-container {
+    background: var(--surface-1);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid #e9ecef;
+    min-height: 40vh !important;
+  }
+
+  // Transactions Section
+  .transactions-section {
+    .transactions-table {
+      margin-bottom: 2rem;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+      // VMS table wrapper styling
+      ::ng-deep .vms-table-container {
+        background: var(--surface-1);
+        border-radius: 8px;
+
+        .vms-table {
+          border-radius: 8px;
+
+          thead th {
+            background-color: var(--surface-2);
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+          }
+
+          tbody tr {
+            &:hover {
+              background-color: var(--surface-2);
+            }
+
+            &:nth-child(even) {
+              background-color: var(--surface-2);
+            }
+          }
+
+          .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 500;
+
+            &.status-active,
+            &.status-success {
+              background-color: #dcfce7;
+              color: #3CB371;
+            }
+
+            &.status-pending {
+              background-color: #fef3c7;
+              color: #92400e;
+            }
+
+            &.status-failed,
+            &.status-error {
+              background-color: #fcf4e3;
+              color: #9a6418;
+            }
+          }
+        }
+      }
+    } // Settlement Summary
+    .settlement-summary {
+      padding: 20px;
+      border-top: 1px solid #dee2e6;
+      background-color: var(--surface-2);
+
+      .summary-tables {
+        display: flex;
+        justify-content: flex-end;
+        gap: 30px;
+        margin-bottom: 30px;
+
+        @media (max-width: 768px) {
+          flex-direction: column;
+          gap: 20px;
+        }
+
+        .summary-table {
+          text-align: right;
+          min-width: 200px;
+
+          h6 {
+            margin: 0 0 10px 0;
+            font-size: 16px;
+            font-weight: 600;
+            color: #495057;
+          }
+
+          .amounts {
+            .amount-row {
+              padding: 5px 0;
+              font-family: "Roboto Mono", monospace;
+              font-size: 14px;
+              color: #495057;
+
+              &.large {
+                font-size: 18px;
+                font-weight: 600;
+                color: #3CB371;
+
+                .large-amount {
+                  font-size: 24px;
+                  margin-left: 10px;
+                }
+              }
+            }
+          }
+
+          &.highlight {
+            background-color: #d4edda;
+            padding: 15px;
+            border-radius: 8px;
+            border: 2px solid #c3e6cb;
+          }
+        }
+      }
+
+      // Settlement Form
+      .settlement-form {
+        background: var(--surface-1);
+        padding: 20px;
+        border-radius: 8px;
+        margin-bottom: 20px;
+        border: 1px solid #dee2e6;
+
+        .form-row {
+          margin-bottom: 15px;
+
+          .form-group {
+            label {
+              font-size: 14px;
+              font-weight: 500;
+              color: #495057;
+              margin-bottom: 5px;
+            }
+          }
+        }
+      }
+
+      // Action Buttons
+      .action-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 12px;
+        padding-top: 20px;
+        border-top: 1px solid #dee2e6;
+
+        @media (max-width: 768px) {
+          justify-content: stretch;
+
+          vms-button {
+            flex: 1;
+          }
+        }
+      }
+    }
+  }
+
+  // VMS Empty State styling
+  ::ng-deep vms-empty-state {
+    margin: 3rem 0;
+  }
+}
+
+// Responsive Design
+@media (max-width: 1024px) {
+  .new-settlement-container {
+    .transactions-section {
+      .settlement-summary {
+        .summary-tables {
+          flex-direction: column;
+          align-items: flex-end;
+        }
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .new-settlement-container {
+    padding: 15px;
+
+    .search-form {
+      padding: 15px;
+    }
+
+    .transactions-section {
+      .transactions-table {
+        .settlement-table {
+          min-width: 600px;
+        }
+      }
+
+      .settlement-summary {
+        padding: 15px;
+
+        .summary-tables {
+          .summary-table {
+            min-width: auto;
+            width: 100%;
+          }
+        }
+
+        .settlement-form {
+          padding: 15px;
+        }
+      }
+    }
+  }
+}
+
+// Custom Scrollbar
+.new-settlement-container::-webkit-scrollbar {
+  width: 8px;
+}
+
+.new-settlement-container::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.new-settlement-container::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+}
+
+.new-settlement-container::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}

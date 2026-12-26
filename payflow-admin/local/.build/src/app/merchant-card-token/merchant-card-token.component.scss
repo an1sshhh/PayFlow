@@ -1,0 +1,427 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.merchant-card-token-container {
+  max-width: 1200px;
+  margin: auto;
+
+  .header-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+
+    .page-title {
+      h2 {
+        font-size: var(--fs-16) !important;
+        font-weight: var(--fw-600) !important;
+        color: var(--header-primary-color) !important;
+        display: flex !important;
+        align-items: center !important;
+        margin-bottom: 10px !important;
+      }
+
+      p {
+        margin: 0;
+        color: #6b7280;
+        font-size: var(--fs-14) !important;
+      }
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 12px;
+    }
+  }
+
+  .search-filter-section {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 20px;
+
+    .search-container {
+      flex: 1;
+      min-width: 300px;
+    }
+
+    .filters-container {
+      flex-shrink: 0;
+    }
+    ::ng-deep .filter-dropdown {
+      height: 36px;
+
+      .label-div {
+        height: 36px;
+      }
+    }
+    ::ng-deep .search-wrapper.expanded {
+      height: 36px;
+      border-radius: var(--radius-6, 6px);
+      border: 1px solid var(--card_border_color);
+    }
+    ::ng-deep .search-wrapper {
+      .search-input {
+        height: 36px !important;
+      }
+    }
+    ::ng-deep .lms_filter_type .form-group .filter-dropdown {
+      height: 36px !important;
+
+      .label-div {
+        height: 36px !important;
+      }
+    }
+  }
+
+  .advanced-filters {
+    background: var(--white-color);
+    padding: 10px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    border: 1px solid var(--grey-2-color);
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--gap-20);
+      flex-direction: row;
+      align-items: flex-end;
+
+      .filter-group {
+        min-width: 200px;
+      }
+
+      .filter-actions {
+        display: flex;
+        gap: 8px;
+        justify-self: end;
+
+        @media (max-width: 768px) {
+          justify-self: stretch;
+
+          > * {
+            flex: 1;
+          }
+        }
+      }
+    }
+  }
+  ::ng-deep .pagination-wrapper {
+    font-family: var(--font-primary);
+    padding: 0px;
+    gap: var(--gap-20);
+    border-top: none;
+  }
+
+  ::ng-deep th {
+    padding: 10px 5px !important;
+  }
+  ::ng-deep td {
+    padding: 10px !important;
+    font-size: var(--fs-12) !important;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+    label,
+    .vms-select-label {
+      color: var(--black-color) !important;
+      font-size: var(--fs-12) !important;
+      font-style: normal !important;
+      font-weight: 400 !important;
+      line-height: normal !important;
+      margin-bottom: 8.5px !important;
+    }
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      padding: 5px;
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+  .loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+
+    .loading-spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid #e5e7eb;
+      border-top: 4px solid var(--color_primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 16px;
+    }
+
+    p {
+      color: #6b7280;
+      margin: 0;
+      font-size: 16px;
+    }
+  }
+
+  .card-tokens-table-container {
+    background: var(--surface-1);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+    border: 1px solid var(--grey-2-color);
+  }
+
+  .pagination-container {
+    // display: flex;
+    justify-content: flex-start;
+    gap: var(--gap-20);
+    align-items: center;
+    padding: 10px;
+    background: var(--surface-2);
+    border-top: 1px solid #e5e7eb;
+    ::ng-deep .show-entries-select {
+      height: 36px !important;
+    }
+    .pagination-info {
+      color: #6b7280;
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    @media (max-width: 768px) {
+      flex-direction: column;
+      gap: 12px;
+
+      .pagination-info {
+        order: 2;
+      }
+    }
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 80px 20px;
+    background: var(--surface-1);
+    border-radius: 12px;
+    border: 1px solid #e5e7eb;
+
+    .empty-icon {
+      font-size: 72px;
+      margin-bottom: 24px;
+      opacity: 0.6;
+    }
+
+    h4 {
+      color: #1f2937;
+      margin: 0 0 12px 0;
+      font-size: 20px;
+      font-weight: 600;
+    }
+
+    p {
+      color: #6b7280;
+      margin: 0 0 32px 0;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+      line-height: 1.5;
+    }
+
+    vms-button {
+      margin: 0 8px;
+    }
+  }
+}
+
+// Animations
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+// Card Token Status Badges
+:host ::ng-deep {
+  .vms-table {
+    .status-badge {
+      &.active {
+        background-color: #dcfce7;
+        color: #3CB371;
+        border: 1px solid #bbf7d0;
+      }
+
+      &.blocked {
+        background-color: #fcf4e3;
+        color: #9a6418;
+        border: 1px solid #ebd39e;
+      }
+    }
+  }
+
+  // Table responsiveness
+  .vms-table-container {
+    overflow-x: auto;
+
+    @media (max-width: 768px) {
+      .table {
+        min-width: 800px;
+      }
+    }
+  }
+}
+
+// Responsive design
+@media (max-width: 1024px) {
+  .merchant-card-token-container {
+    padding: 16px;
+
+    .header-section {
+      flex-direction: column;
+      gap: 16px;
+      align-items: stretch;
+
+      .header-actions {
+        justify-content: flex-end;
+      }
+    }
+
+    .search-filter-section {
+      flex-direction: column;
+
+      .search-container {
+        min-width: 100%;
+      }
+    }
+  }
+}
+
+@media (max-width: 768px) {
+  .merchant-card-token-container {
+    padding: 12px;
+
+    .advanced-filters {
+      padding: 16px;
+
+      .filter-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+    }
+
+    .empty-state {
+      padding: 60px 16px;
+
+      .empty-icon {
+        font-size: 56px;
+      }
+
+      h4 {
+        font-size: 18px;
+      }
+
+      vms-button {
+        display: block;
+        margin: 8px 0;
+        width: 100%;
+      }
+    }
+  }
+}
+
+// Dark mode support (if needed)
+@media (prefers-color-scheme: dark) {
+  .merchant-card-token-container {
+    .header-section {
+      border-bottom-color: var(--grey-2-color);
+
+      .page-title {
+        p {
+          color: #9ca3af;
+        }
+      }
+    }
+
+    // .advanced-filters {
+
+    // }
+
+    // .card-tokens-table-container {
+    //   background: #1f2937;
+    //   border-color: #374151;
+    // }
+
+    .pagination-container {
+      .pagination-info {
+        color: #9ca3af;
+      }
+    }
+
+    .empty-state {
+      background: #1f2937;
+      border-color: #374151;
+
+      h4 {
+        color: #f9fafb;
+      }
+
+      p {
+        color: #9ca3af;
+      }
+    }
+  }
+}
+.edit-card-token-modal {
+  ::ng-deep .vms-modal {
+    .vms-modal__header {
+      margin-bottom: 0px !important;
+      padding: 10px 10px 0px 10px !important;
+
+      .vms-modal__title {
+        font-size: var(--fs-16) !important;
+      }
+    }
+    .vms-modal__body {
+      padding: 20px !important;
+
+      .vms-card {
+        box-shadow: none !important;
+        border: none !important;
+        border-radius: 0px !important;
+        .vms-card__content {
+          padding: 0px !important;
+        }
+      }
+    }
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 100% !important;
+    label,
+    .vms-select-label {
+      color: var(--black-color) !important;
+      font-size: var(--fs-12) !important;
+      font-style: normal !important;
+      font-weight: 400 !important;
+      line-height: normal !important;
+      margin-bottom: 8.5px !important;
+    }
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      padding: 5px;
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+}

@@ -1,0 +1,57 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.edit-merchant-content {
+  max-width: 1200px;
+  margin: auto;
+  ::ng-deep.vms-tabs {
+    box-shadow: none;
+
+    .tab-list > li {
+      font-size: var(--fs-14) !important;
+      padding: 10px 20px !important;
+    }
+  }
+}
+.edit-merchant-content ::ng-deep .partner-tabs .tab-list {
+  overflow-y: hidden;
+}
+
+.edit-merchant-content ::ng-deep .vms-tabs .tab-list li.active::before {
+  height: 5px !important;
+}
+
+::ng-deep .vms-modal--large {
+  max-width: 90vw !important;
+}
+
+.save-section {
+  position: sticky;
+  bottom: 0;
+  padding: 14px 10px;
+  background: var(--surface-1);
+  border-top: 1px solid var(--card_border_color);
+  z-index: 2;
+}
+
+.save-section .button-group {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 200px;
+
+  p {
+    font-size: 1.1rem;
+    color: var(--font_color_secondary);
+    margin: 0;
+  }
+}
+
+

@@ -1,0 +1,636 @@
+/* stylelint-disable */
+/* ============================================================
+   VePay — Dark theme (opt-in). Activated by `.theme-dark` on <html>.
+   Light Vernost brand remains the default; this is an exception layer.
+   Restrained "techno" treatment: deep navy surfaces, thin cyan accent
+   lines, subtle blue glow on primary/active elements.
+   ============================================================ */
+
+html.theme-dark {
+  color-scheme: dark;
+
+  /* ---- Dark surface scale (neutral slate) + accents ---- */
+  --surface-0: #0d1117;   /* app background */
+  --surface-1: #161b22;   /* cards / panels */
+  --surface-2: #11151c;   /* header / sidebar (darker) */
+  --surface-3: #1c222b;   /* inputs / raised */
+  --dark-border: #2a313c;
+  --techno-accent: #2bd4e0;            /* cyan techno line */
+  --techno-glow: rgba(46, 116, 214, 0.40);
+
+  /* ---- Remap brand design tokens (flips token-driven styling) ---- */
+  --color_primary: #4d8df0;
+  --color_primary_dark: #2E74D6;
+  --color_secondary: #161b22;
+  --color_light_background: #1c2530;
+  --font_color_primary: #6aa6ff;
+  --font_color_secondary: #9aa6b2;
+  --font_color_tertiary: #e6edf3;
+  --font_color_title: #f0f3f6;
+  --font_color_white: #ffffff;
+  --card_border_color: #2a313c;
+  --input_border_color: #39414d;
+  --input_border_hover: #4b5563;
+  --input_border_disabled: #2a313c;
+  --color_disabled_bg: #1a1f27;
+  --color_disabled_text: #6e7681;
+  --color_disabled_border: #2a313c;
+  --color_chip_bg: #1c2530;
+  --color_chip_text: #c9d3de;
+  --color_section_header_bg: #1a1f27;
+  --color_section_header_border: #2a313c;
+  --color_accordion_bg: #1a1f27;
+  --color_accordion_content_text: #c9d3de;
+
+  /* styles.scss token set */
+  --primary-color: #4d8df0;
+  --primary-color-dark: #2E74D6;
+  --primary-bg-color: #1c2530;
+  --dark-color: #e6edf3;
+  --black-color: #e6edf3;
+  --header-primary-color: #f0f3f6;
+  --grey-1-color: #1a1f27;
+  --grey-2-color: #2a313c;
+  --grey-3-color: #6e7681;
+  --grey-4-color: #7d8590;
+  --grey-5-color: #c9d3de;
+}
+
+/* ---- OLED variant: pure-black surfaces (html.theme-dark.theme-oled) ---- */
+html.theme-dark.theme-oled {
+  --surface-0: #000000;   /* app — true black */
+  --surface-1: #0d0d11;   /* cards (slightly lifted so they read against black) */
+  --surface-2: #000000;   /* header / sidebar — true black, separated by borders */
+  --surface-3: #131318;   /* inputs / raised */
+  --dark-border: #20202a;
+
+  --color_secondary: #0d0d11;
+  --color_light_background: #16161d;
+  --card_border_color: #20202a;
+  --input_border_color: #2c2c38;
+  --input_border_hover: #3a3a48;
+  --color_disabled_bg: #101015;
+  --color_chip_bg: #16161d;
+  --color_section_header_bg: #101015;
+  --color_section_header_border: #20202a;
+  --color_accordion_bg: #101015;
+
+  --primary-bg-color: #16161d;
+  --grey-1-color: #101015;
+  --grey-2-color: #20202a;
+  --font_color_tertiary: #ededf1;
+  --font_color_secondary: #98989f;
+  --font_color_title: #f5f5f7;
+  --black-color: #ededf1;
+  --dark-color: #ededf1;
+}
+
+/* OLED scrollbar */
+html.theme-dark.theme-oled ::-webkit-scrollbar-thumb { background: #2a2a35; }
+html.theme-dark.theme-oled ::-webkit-scrollbar-track { background: #000; }
+
+/* ---- Midnight variant: deep navy surfaces (html.theme-dark.theme-midnight) ---- */
+html.theme-dark.theme-midnight {
+  --surface-0: #0a1422;   /* app — deep navy */
+  --surface-1: #0f1d30;   /* cards */
+  --surface-2: #0a1626;   /* header / sidebar */
+  --surface-3: #14253a;   /* inputs / raised */
+  --dark-border: #1f3349;
+
+  --color_secondary: #0f1d30;
+  --color_light_background: #16293f;
+  --card_border_color: #1f3349;
+  --input_border_color: #2c4058;
+  --input_border_hover: #3a5270;
+  --color_disabled_bg: #102134;
+  --color_chip_bg: #16293f;
+  --color_section_header_bg: #122339;
+  --color_section_header_border: #1f3349;
+  --color_accordion_bg: #122339;
+
+  --primary-bg-color: #16293f;
+  --grey-1-color: #122339;
+  --grey-2-color: #1f3349;
+  --font_color_tertiary: #e6eef8;
+  --font_color_secondary: #93a6bd;
+  --font_color_title: #f1f6fc;
+  --black-color: #e6eef8;
+  --dark-color: #e6eef8;
+}
+
+html.theme-dark.theme-midnight ::-webkit-scrollbar-thumb { background: #25415c; }
+html.theme-dark.theme-midnight ::-webkit-scrollbar-track { background: #0a1422; }
+
+/* ---- Dim variant: low-contrast (lighter surfaces + muted text) ---- */
+html.theme-dark.theme-dim {
+  --surface-0: #1a1d23;   /* app — lighter than slate */
+  --surface-1: #21242b;   /* cards */
+  --surface-2: #1d2027;   /* header / sidebar */
+  --surface-3: #262a32;   /* inputs / raised */
+  --dark-border: #323742;
+
+  --color_secondary: #21242b;
+  --color_light_background: #262a32;
+  --card_border_color: #323742;
+  --input_border_color: #3a404b;
+  --input_border_hover: #4a5160;
+  --color_disabled_bg: #23262e;
+  --color_chip_bg: #262a32;
+  --color_section_header_bg: #24272f;
+  --color_section_header_border: #323742;
+  --color_accordion_bg: #24272f;
+
+  --primary-bg-color: #262a32;
+  --grey-1-color: #24272f;
+  --grey-2-color: #323742;
+  /* Lower-contrast text (not bright white) */
+  --font_color_tertiary: #c5c9d0;
+  --font_color_secondary: #8a9099;
+  --font_color_title: #d6dae0;
+  --black-color: #c5c9d0;
+  --dark-color: #c5c9d0;
+}
+
+html.theme-dark.theme-dim ::-webkit-scrollbar-thumb { background: #3a404b; }
+html.theme-dark.theme-dim ::-webkit-scrollbar-track { background: #1a1d23; }
+
+/* ============================================================
+   Global surfaces
+   ============================================================ */
+html.theme-dark,
+html.theme-dark body {
+  background: var(--surface-0);
+  color: var(--font_color_tertiary);
+}
+
+/* Faint techno radial glow on the app canvas (restrained) */
+html.theme-dark body {
+  background-image:
+    radial-gradient(900px circle at 100% 0%, rgba(46, 116, 214, 0.10), transparent 55%),
+    radial-gradient(700px circle at 0% 100%, rgba(43, 212, 224, 0.06), transparent 50%);
+  background-attachment: fixed;
+}
+
+html.theme-dark a { color: var(--font_color_primary); }
+html.theme-dark a:hover { color: #8cbcff; }
+
+/* ============================================================
+   App shell (layout + sidebar + header)
+   ============================================================ */
+html.theme-dark .layout_main_wrapper_router_main { background: var(--surface-0); }
+
+html.theme-dark .layout_header_wrapper {
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--dark-border);
+  box-shadow: 0 1px 0 rgba(43, 212, 224, 0.15), 0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+html.theme-dark .sidebar,
+html.theme-dark .layout_main_wrapper_stepper {
+  background: var(--surface-2) !important;
+  border-right: 1px solid var(--dark-border);
+}
+html.theme-dark .sidebar .sidebar-label,
+html.theme-dark .menu a,
+html.theme-dark .submenu a,
+html.theme-dark .small-label,
+html.theme-dark .menu-text { color: #c2cedd !important; }
+html.theme-dark .menu a:hover,
+html.theme-dark .submenu a:hover,
+html.theme-dark .sidebar-label:hover {
+  background: var(--color_primary_hover_bg, rgba(46, 116, 214, 0.14)) !important;
+}
+/* Active nav item — techno glow */
+html.theme-dark .menu a.selected,
+html.theme-dark .submenu a.selected {
+  background: var(--color_primary) !important;
+  color: #fff !important;
+  box-shadow: 0 0 0 1px rgba(43, 212, 224, 0.4), 0 4px 14px var(--techno-glow);
+}
+html.theme-dark .version-text,
+html.theme-dark .lms_versiontext { color: #6b7e93 !important; }
+
+/* Profile dropdown */
+html.theme-dark .profile-dropdown-menu,
+html.theme-dark .dropdown-header { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .dropdown-name,
+html.theme-dark .profile-name { color: var(--font_color_tertiary) !important; }
+html.theme-dark .dropdown-item { color: #c2cedd !important; }
+html.theme-dark .dropdown-item:hover { background: var(--color_primary_hover_bg, rgba(46, 116, 214, 0.14)) !important; }
+html.theme-dark .profile-trigger:hover { background: rgba(255, 255, 255, 0.06) !important; }
+
+/* ============================================================
+   Shared surfaces & components (global, reach into vms-* via class)
+   ============================================================ */
+html.theme-dark .panel,
+html.theme-dark .vms-card,
+html.theme-dark .vms-card--default,
+html.theme-dark .vms-card--elevated,
+html.theme-dark .kpi-card,
+html.theme-dark .status-card,
+html.theme-dark .collection-card,
+html.theme-dark .detail-panel,
+html.theme-dark .metric-row,
+html.theme-dark .daily-chart-card-wrapper,
+html.theme-dark .daily-chart-card-wrapper-list,
+html.theme-dark .table-section,
+html.theme-dark .filters-bar {
+  background: var(--surface-1) !important;
+  border-color: var(--dark-border) !important;
+  color: var(--font_color_tertiary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Cards lift with a subtle glow on hover (techno, restrained) */
+html.theme-dark .kpi-card:hover,
+html.theme-dark .status-card:hover,
+html.theme-dark .collection-card--clickable:hover {
+  box-shadow: 0 0 0 1px rgba(43, 212, 224, 0.25), 0 10px 24px rgba(0, 0, 0, 0.6) !important;
+}
+
+/* Card inner text */
+html.theme-dark .vms-card__title,
+html.theme-dark .panel-title,
+html.theme-dark .page-title,
+html.theme-dark .section-title,
+html.theme-dark h1, html.theme-dark h2, html.theme-dark h3,
+html.theme-dark h4, html.theme-dark h5, html.theme-dark h6 { color: var(--font_color_title); }
+html.theme-dark .page-subtitle,
+html.theme-dark .vms-card__subtitle,
+html.theme-dark .metric-label { color: var(--font_color_secondary); }
+
+/* Tables */
+html.theme-dark .vms-table,
+html.theme-dark table {
+  background: transparent !important;
+  color: var(--font_color_tertiary);
+}
+html.theme-dark .vms-table th,
+html.theme-dark table th {
+  background: var(--surface-2) !important;
+  color: #cdd9e6 !important;
+  border-color: var(--dark-border) !important;
+}
+html.theme-dark .vms-table td,
+html.theme-dark table td {
+  border-color: var(--dark-border) !important;
+  color: #c2cedd !important;
+}
+html.theme-dark .vms-table tbody tr:hover,
+html.theme-dark table tbody tr:hover { background: rgba(46, 116, 214, 0.10) !important; }
+
+/* Inputs / selects / textareas */
+html.theme-dark .vms-input,
+html.theme-dark .vms-select-input,
+html.theme-dark .vms-textarea,
+html.theme-dark input,
+html.theme-dark textarea,
+html.theme-dark select {
+  background: var(--surface-3) !important;
+  color: var(--font_color_tertiary) !important;
+  border-color: var(--input_border_color) !important;
+}
+html.theme-dark input::placeholder,
+html.theme-dark textarea::placeholder { color: #6b7e93 !important; }
+html.theme-dark .vms-input:focus,
+html.theme-dark input:focus,
+html.theme-dark textarea:focus {
+  border-color: var(--color_primary) !important;
+  box-shadow: 0 0 0 3px var(--techno-glow) !important;
+}
+
+/* Dropdowns / popovers / modals / overlays */
+html.theme-dark .vms-modal,
+html.theme-dark .vms-modal__header,
+html.theme-dark .vms-modal__body,
+html.theme-dark .vms-select-dropdown,
+html.theme-dark .vms-select-options,
+html.theme-dark .dropdown-menu,
+html.theme-dark .popover,
+html.theme-dark .cdk-overlay-pane .mat-mdc-select-panel,
+html.theme-dark .dropdown-content {
+  background: var(--surface-1) !important;
+  color: var(--font_color_tertiary) !important;
+  border-color: var(--dark-border) !important;
+}
+html.theme-dark .vms-select-option:hover,
+html.theme-dark .dropdown-menu-item:hover { background: rgba(46, 116, 214, 0.14) !important; }
+
+/* Primary buttons — subtle techno glow */
+html.theme-dark .vms-btn.primary,
+html.theme-dark .vms-btn--primary,
+html.theme-dark button.primary {
+  box-shadow: 0 2px 10px var(--techno-glow);
+}
+
+/* Tabs */
+html.theme-dark .vms-tabs .tab-list,
+html.theme-dark .partner-tabs .tab-list { background: var(--surface-2) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .vms-tabs .tab-list li { color: #9fb2c7 !important; }
+html.theme-dark .vms-tabs .tab-list li.active { color: #6aa6ff !important; }
+
+/* Pagination */
+html.theme-dark .pagination-wrapper { color: var(--font_color_secondary); border-color: var(--dark-border) !important; }
+
+/* ============================================================
+   Reports-server: view, schedule, summary, funnel, transactions
+   ============================================================ */
+html.theme-dark .filters-card,
+html.theme-dark .filter-board,
+html.theme-dark .schedule-content,
+html.theme-dark .section-card,
+html.theme-dark .summary-report-container .section-card,
+html.theme-dark .funnel-report-container .section-card,
+html.theme-dark .empty-state,
+html.theme-dark .rate-summary-bar,
+html.theme-dark .summary-report-container .period-filter-card,
+html.theme-dark .filters-section .filters-card { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+
+html.theme-dark .filters-header { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+
+html.theme-dark .filter-actions,
+html.theme-dark .section-header,
+html.theme-dark .filters-row .section-header { border-color: var(--dark-border) !important; }
+
+html.theme-dark .filter-label,
+html.theme-dark .filters-title i,
+html.theme-dark .filter-subtitle,
+html.theme-dark .filter-title,
+html.theme-dark .rate-stat-label,
+html.theme-dark .section-subtitle,
+html.theme-dark .funnel-label,
+html.theme-dark .funnel-count-label,
+html.theme-dark .funnel-conversion .conversion-rate { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .filters-title,
+html.theme-dark .page-title,
+html.theme-dark .section-title,
+html.theme-dark .rate-stat-value.neutral,
+html.theme-dark .funnel-report-container .page-title,
+html.theme-dark .summary-report-container .section-title { color: var(--font_color_title) !important; }
+
+html.theme-dark .btn-fetch,
+html.theme-dark .btn-search,
+html.theme-dark .summary-report-container .btn-search { background: var(--color_primary) !important; }
+html.theme-dark .btn-fetch:hover:not(:disabled),
+html.theme-dark .btn-search:hover { background: var(--color_primary_dark) !important; }
+
+html.theme-dark .btn-reset,
+html.theme-dark .btn-reset-period,
+html.theme-dark .summary-report-container .btn-reset-period {
+  background: transparent !important;
+  color: var(--font_color_secondary) !important;
+  border-color: var(--input_border_color) !important;
+}
+html.theme-dark .btn-reset:hover:not(:disabled),
+html.theme-dark .btn-reset-period:hover { background: var(--color_light_background) !important; }
+
+html.theme-dark .action-bar { background: var(--surface-2) !important; border-color: var(--dark-border) !important; }
+
+html.theme-dark .table-wrap,
+html.theme-dark .report-table thead tr,
+html.theme-dark .sched-table thead tr { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .report-table th,
+html.theme-dark .sched-table th,
+html.theme-dark .kpi-table th,
+html.theme-dark .data-table th { background: var(--surface-2) !important; color: var(--font_color_secondary) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .report-table td,
+html.theme-dark .sched-table td,
+html.theme-dark .kpi-table td,
+html.theme-dark .data-table td { border-color: var(--dark-border) !important; color: var(--font_color_tertiary) !important; }
+html.theme-dark .report-table tbody tr:hover td,
+html.theme-dark .sched-table tbody tr:hover,
+html.theme-dark .data-table tr:hover td { background: rgba(46, 116, 214, 0.10) !important; }
+
+html.theme-dark .kpi-card,
+html.theme-dark .chart-wrapper { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+
+html.theme-dark .date-col,
+html.theme-dark .filter-col,
+html.theme-dark .info-text { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .btn-download { background: var(--surface-1) !important; border-color: var(--dark-border) !important; color: var(--color_primary) !important; }
+html.theme-dark .btn-download:hover:not(:disabled) { background: var(--color_primary_hover_bg) !important; }
+
+html.theme-dark .period-tab {
+  background: var(--surface-2) !important;
+  border-color: var(--dark-border) !important;
+  color: var(--font_color_secondary) !important;
+}
+html.theme-dark .period-tab:hover { border-color: var(--color_primary) !important; color: var(--color_primary) !important; }
+html.theme-dark .period-tab.active { background: var(--color_primary) !important; border-color: var(--color_primary) !important; color: #fff !important; }
+
+html.theme-dark .currency-badge,
+html.theme-dark .chip { background: var(--color_primary_ghost) !important; color: var(--color_primary) !important; }
+html.theme-dark .chip-x { color: var(--color_primary) !important; }
+
+html.theme-dark .filter-input,
+html.theme-dark .filter-select,
+html.theme-dark .search-input {
+  background: var(--surface-3) !important;
+  color: var(--font_color_tertiary) !important;
+  border-color: var(--input_border_color) !important;
+}
+html.theme-dark .filter-input:focus,
+html.theme-dark .filter-select:focus,
+html.theme-dark .search-input:focus { border-color: var(--color_primary) !important; box-shadow: 0 0 0 3px var(--techno-glow) !important; }
+
+html.theme-dark .btn-primary { background: var(--color_primary) !important; }
+html.theme-dark .btn-secondary {
+  background: transparent !important;
+  color: var(--color_primary) !important;
+  border-color: var(--color_primary) !important;
+}
+html.theme-dark .btn-secondary:hover { background: var(--color_primary_ghost) !important; }
+
+html.theme-dark .icon-btn:hover { background: var(--color_primary_ghost) !important; color: var(--font_color_title) !important; }
+
+html.theme-dark .status-tile.status-total { background: var(--surface-2) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .status-tile.status-total .st-label { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .btn-add { background: var(--color_primary) !important; }
+html.theme-dark .btn-add:hover { background: var(--color_primary_dark) !important; }
+html.theme-dark .btn-cancel {
+  background: transparent !important;
+  color: var(--color_primary) !important;
+  border-color: var(--color_primary) !important;
+}
+html.theme-dark .btn-cancel:hover { background: var(--color_primary_ghost) !important; }
+
+html.theme-dark .checkbox-label,
+html.theme-dark .checkbox-group,
+html.theme-dark .email-row { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .checkbox-inline { color: var(--font_color_tertiary) !important; }
+html.theme-dark .checkbox-inline input[type="checkbox"] { accent-color: var(--color_primary) !important; }
+
+html.theme-dark .form-label { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .modal-box,
+html.theme-dark .modal-header .modal-title { background: var(--surface-1) !important; color: var(--font_color_title) !important; }
+html.theme-dark .modal-job-name,
+html.theme-dark .modal-footer { border-color: var(--dark-border) !important; color: var(--font_color_secondary) !important; }
+html.theme-dark .modal-close:hover { color: var(--font_color_tertiary) !important; }
+
+html.theme-dark .vms-modal-footer { border-color: var(--dark-border) !important; }
+html.theme-dark .form-row-3 { background: linear-gradient(180deg, var(--surface-1) 0%, var(--surface-2) 100%) !important; border-color: var(--dark-border) !important; }
+
+html.theme-dark .cron-toggle { background: var(--surface-2) !important; border-color: var(--dark-border) !important; color: var(--font_color_secondary) !important; }
+html.theme-dark .cron-toggle:hover { border-color: var(--color_primary) !important; color: var(--color_primary) !important; }
+html.theme-dark .cron-toggle.on { background: var(--color_primary_ghost) !important; border-color: var(--color_primary) !important; color: var(--color_primary) !important; }
+html.theme-dark .cron-toggle .toggle-indicator { background: var(--input_border_color) !important; }
+html.theme-dark .cron-toggle.on .toggle-indicator { background: var(--color_primary) !important; }
+html.theme-dark .cron-input-area { background: var(--surface-2) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .cron-input-label { color: var(--color_primary) !important; }
+html.theme-dark .auto-cron-hint code { background: var(--surface-2) !important; color: var(--color_primary) !important; }
+
+html.theme-dark .page-btn { background: var(--surface-1) !important; border-color: var(--dark-border) !important; color: var(--font_color_tertiary) !important; }
+html.theme-dark .page-btn:hover:not(:disabled) { background: var(--color_primary_hover_bg) !important; }
+html.theme-dark .page-btn.active { background: var(--color_primary) !important; border-color: var(--color_primary) !important; color: #fff !important; }
+html.theme-dark .page-info { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .funnel-overall { background: var(--surface-2) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .funnel-overall .overall-label { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .failure-bar-wrap { background: var(--surface-2) !important; }
+html.theme-dark .failure-count { color: var(--font_color_secondary) !important; }
+
+html.theme-dark .logs-table th { background: var(--color_primary_navy) !important; color: #fff !important; }
+html.theme-dark .logs-table td { border-color: var(--dark-border) !important; color: var(--font_color_tertiary) !important; }
+html.theme-dark .logs-table tr:hover td { background: rgba(46, 116, 214, 0.10) !important; }
+html.theme-dark .logs-empty { color: var(--font_color_disabled) !important; }
+
+html.theme-dark .eod-report-container .summary-card { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .eod-report-container .summary-card .card-label { color: var(--font_color_secondary) !important; }
+html.theme-dark .eod-report-container .summary-card .card-value { color: var(--font_color_title) !important; }
+html.theme-dark .eod-report-container .panel { background: var(--surface-1) !important; border-color: var(--dark-border) !important; }
+html.theme-dark .eod-report-container .panel .panel-header { border-color: var(--dark-border) !important; }
+html.theme-dark .eod-report-container .panel .panel-title { color: var(--font_color_secondary) !important; }
+html.theme-dark .eod-report-container .breakdown-table thead tr th { background: var(--surface-2) !important; border-color: var(--dark-border) !important; color: var(--font_color_secondary) !important; }
+html.theme-dark .eod-report-container .breakdown-table tbody tr { border-color: var(--dark-border) !important; }
+html.theme-dark .eod-report-container .breakdown-table tbody tr:hover { background: rgba(46, 116, 214, 0.10) !important; }
+html.theme-dark .eod-report-container .breakdown-table td { color: var(--font_color_tertiary) !important; }
+html.theme-dark .eod-report-container .breakdown-table .terminal-name { color: var(--font_color_title) !important; }
+html.theme-dark .eod-report-container .breakdown-table .col-amount { color: var(--color_primary) !important; }
+
+/* Misc dividers / hr */
+html.theme-dark hr,
+html.theme-dark .line,
+html.theme-dark .dropdown-divider { border-color: var(--dark-border) !important; background-color: var(--dark-border) !important; }
+
+/* White loading overlays → dark */
+html.theme-dark .loading-state,
+html.theme-dark .loading-overlay,
+html.theme-dark .form-loading::after {
+  background: rgba(10, 14, 20, 0.72) !important;
+}
+
+/* Scrollbar */
+html.theme-dark ::-webkit-scrollbar-thumb { background: #2a3a4d; }
+html.theme-dark ::-webkit-scrollbar-track { background: #0e1620; }
+
+/* ============================================================
+   Theme toggle button (header)
+   ============================================================ */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid var(--card_border_color);
+  background: #fff;
+  color: var(--color_primary);
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+
+  &:hover { background: var(--color_light_background); border-color: var(--color_primary); }
+}
+
+html.theme-dark .theme-toggle {
+  background: var(--surface-3);
+  border-color: var(--dark-border);
+  color: var(--techno-accent);
+  box-shadow: 0 0 0 1px rgba(43, 212, 224, 0.2), 0 0 12px rgba(43, 212, 224, 0.18);
+}
+
+/* ============================================================
+   VMS filters, date-range picker & select dropdown overlays
+   (vms-table / vms-select / vms-filters / date range)
+   ============================================================ */
+html.theme-dark .vms-select-input,
+html.theme-dark .filter-button,
+html.theme-dark .input-box,
+html.theme-dark .filter-dropdown .search {
+  background: var(--surface-3) !important;
+  color: var(--font_color_tertiary) !important;
+  border-color: var(--input_border_color) !important;
+}
+
+html.theme-dark .vms-select-option:hover::before {
+  background: var(--color_primary_hover_bg, rgba(46, 116, 214, 0.14)) !important;
+}
+
+html.theme-dark .vms-select-option.selected,
+html.theme-dark .vms-chip,
+html.theme-dark .vms-chip-extra,
+html.theme-dark .filter-dropdown .popover .option-container .option:hover,
+html.theme-dark .vms_sideview .lms_datepicker_option,
+html.theme-dark .applied-filters .applied-filters-items span {
+  background: var(--color_light_background) !important;
+  color: var(--font_color_tertiary) !important;
+}
+
+html.theme-dark .filter-dropdown .popover,
+html.theme-dark .filter-dropdown .popover .footer,
+html.theme-dark .lms_filterbg,
+html.theme-dark .lms_filter_type ::ng-deep .form-group .filter-dropdown {
+  background: var(--surface-1) !important;
+  color: var(--font_color_tertiary) !important;
+  border-color: var(--dark-border) !important;
+}
+
+html.theme-dark .vms_sideview .lms_quickfiltertext,
+html.theme-dark .lms_date_field_inner label,
+html.theme-dark .footer .date-text p {
+  color: var(--font_color_tertiary) !important;
+}
+
+/* Angular Material date-range calendar (not scoped by component style
+   encapsulation — needs global override to follow dark mode) */
+html.theme-dark ::ng-deep mat-calendar,
+html.theme-dark .mat-calendar,
+html.theme-dark .cdk-overlay-pane mat-calendar {
+  background: var(--surface-1) !important;
+  color: var(--font_color_tertiary) !important;
+  border-color: var(--dark-border) !important;
+}
+
+html.theme-dark .mat-calendar-body-cell-content {
+  color: var(--font_color_tertiary) !important;
+}
+
+html.theme-dark .mat-calendar-table-header tr th span,
+html.theme-dark .mat-calendar-arrow,
+html.theme-dark .mat-calendar-period-button .mdc-button__label span {
+  color: var(--font_color_secondary) !important;
+}
+
+html.theme-dark .mat-calendar-body-disabled .mat-calendar-body-cell-content {
+  color: var(--color_disabled_text) !important;
+  background-color: var(--color_disabled_bg) !important;
+}
+
+html.theme-dark .mat-calendar-body-in-range::before {
+  background-color: var(--color_primary_ghost, rgba(46, 116, 214, 0.20)) !important;
+}
+
+html.theme-dark .mat-calendar-body-selected {
+  background-color: var(--color_primary) !important;
+  color: #fff !important;
+}
+
+html.theme-dark .mat-calendar-body-today:not(.mat-calendar-body-selected) {
+  border-color: var(--color_primary) !important;
+}

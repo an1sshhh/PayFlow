@@ -1,544 +1,958 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import {
-  FormArray,
-  FormControl,
-  FormGroup,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  Validators,
-} from '@angular/forms';
-import { Observable, Subscription, finalize } from 'rxjs';
+import { Component, OnInit, inject, viewChild } from "@angular/core";
 
-import { MENU_PERMISSIONS } from '../app.permissions';
+import { FormsModule } from "@angular/forms";
+import { VmsCardComponent } from "../shared/components/layout-components/vms-card/vms-card.component";
+import { VmsInputComponent } from "../shared/components/forms-components/vms-input/vms-input.component";
+import { VmsSelectComponent } from "../shared/components/forms-components/vms-select/vms-select.component";
+import { ChangeDetectorRef } from "@angular/core";
+import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
+import { ApiService } from "../shared/services/api.service";
+import { environment } from "../../environments/environment";
 import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfChipComponent,
-  PfEmptyStateComponent,
-  PfInputComponent,
-  PfListItem,
-  PfListViewComponent,
-  PfModalComponent,
-  PfMultiSelectComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSelectComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableColumn,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent, SelectOption } from '../shared/models';
-import { DialogService, SimpleAccessService, ToasterService } from '../shared/services';
-import { amountValidator, apiErrorMessage, isApiPending, paginateRows, revealErrors } from '../shared/utils';
-import {
-  ACTIVE_OPTIONS,
-  EMAIL_ALERT_PAGE_SIZE,
-  EMAIL_ALERT_SEARCH_DEBOUNCE_MS,
-  EmailAlertFormValue,
-  EmailAlertRow,
-  EmailAlertRuleCondition,
-  EmailAlertRuleField,
-  EmailAlertRuleFormValue,
-  EmailAlertRuleOperator,
-  RULE_CONDITION_OPTIONS,
-  RULE_FIELD_OPTIONS,
-  RULE_OPERATOR_OPTIONS,
-  TIME_PATTERN,
-} from './email-alert.models';
-import { EmailAlertService } from './email-alert.service';
-
-type RuleGroup = FormGroup<{
-  field: FormControl<EmailAlertRuleField | null>;
-  operator: FormControl<EmailAlertRuleOperator | null>;
-  value: FormControl<string>;
-  startTime: FormControl<string>;
-  endTime: FormControl<string>;
-}>;
-
-/**
- * Configurations > Email Alert Configuration: who is emailed about which merchants'
- * transactions, for which transaction statuses, and under which amount / time rules.
- */
+  VmsTableComponent,
+  TableColumn,
+} from "../shared/components/data-components/vms-table/vms-table.component";
+import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
+import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
+import { color } from "echarts";
+import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 @Component({
-  selector: 'app-email-alert',
-  standalone: true,
+  selector: "app-email-alert",
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfChipComponent,
-    PfEmptyStateComponent,
-    PfInputComponent,
-    PfListViewComponent,
-    PfModalComponent,
-    PfMultiSelectComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSelectComponent,
-    PfTableComponent,
-  ],
-  templateUrl: './email-alert.component.html',
-  styleUrls: ['./email-alert.component.scss'],
+    FormsModule,
+    VmsCardComponent,
+    VmsInputComponent,
+    VmsSelectComponent,
+    VmsButtonComponent,
+    VmsTableComponent,
+    VmsModalComponent,
+    VmsPaginationComponent,
+    VmsToastComponent
+],
+  templateUrl: "./email-alert.component.html",
+  styleUrl: "./email-alert.component.scss",
 })
 export class EmailAlertComponent implements OnInit {
-  private readonly service = inject(EmailAlertService);
-  private readonly toaster = inject(ToasterService);
-  private readonly dialog = inject(DialogService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly fb = inject(NonNullableFormBuilder);
+  private readonly apiService = inject(ApiService);
+  private readonly API_URL = environment.apiUrl;
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.emailAlert, 'Edit'),
-  );
+  // ViewChild references for clearing search in vms-select components
+  readonly merchantSelect = viewChild<any>('merchantSelect');
+  readonly statusSelect = viewChild<any>('statusSelect');
+  readonly activeSelect = viewChild<any>('activeSelect');
 
-  protected readonly searchDebounceMs = EMAIL_ALERT_SEARCH_DEBOUNCE_MS;
-  protected readonly activeOptions = ACTIVE_OPTIONS;
-  protected readonly ruleFieldOptions = RULE_FIELD_OPTIONS;
-  protected readonly ruleConditionOptions = RULE_CONDITION_OPTIONS;
+  merchants: { mid: string; name: string }[] = [];
+  options: { id: string; itemName: string }[] = [];
+  searchMid: string = "";
+  searchEmail: string = "";
+  filteredConfigs: any[] = [];
+  private filterTimeout: any;
+  currentPage: number = 1;
+  itemsPerPage: number = 10;
 
-  protected readonly apiPending = signal(false);
-  protected readonly loading = signal(false);
-  /** Every configuration of the current filter (the table pages through it in memory). */
-  protected readonly rows = signal<EmailAlertRow[]>([]);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(EMAIL_ALERT_PAGE_SIZE);
-  protected readonly searchMid = signal('');
-  protected readonly searchEmail = signal('');
-  /** A MID or email search is applied (picks the empty-table copy). */
-  protected readonly hasSearch = computed(() => !!this.searchMid().trim() || !!this.searchEmail().trim());
+  // Toast properties
+  showToast: boolean = false;
+  toastMessage: string = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'info';
 
-  protected readonly pageData = computed(() => paginateRows(this.rows(), this.page(), this.limit()));
-  protected readonly pagination = computed(() =>
-    this.rows().length > 0 ? this.pageData().pagination : null,
-  );
+  // Toast methods
+  private showSuccessToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'success';
+    this.showToast = true;
+    this.cdr.markForCheck();
+  }
 
-  // Pickers
-  protected readonly merchantOptions = signal<SelectOption[]>([]);
-  protected readonly statusOptions = signal<SelectOption[]>([]);
-  protected readonly optionsLoading = signal(false);
+  private showErrorToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'error';
+    this.showToast = true;
+    this.cdr.markForCheck();
+  }
 
-  // Add / Edit modal
-  protected readonly formOpen = signal(false);
-  protected readonly modalMode = signal<'add' | 'edit'>('add');
-  protected readonly editRowId = signal<string | null>(null);
-  protected readonly saving = signal(false);
-  protected readonly emails = signal<string[]>([]);
-  protected readonly emailError = signal('');
-  protected readonly formTitle = computed(() =>
-    this.modalMode() === 'add' ? 'Add email alert' : 'Edit email alert',
-  );
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cdr.markForCheck();
+  }
 
-  protected readonly form = this.fb.group({
-    emailInput: this.fb.control(''),
-    merchants: this.fb.control<string[]>([], Validators.required),
-    statuses: this.fb.control<string[]>([]),
-    isActive: this.fb.control(true),
-    ruleCondition: this.fb.control<EmailAlertRuleCondition>('AND'),
-    rules: this.fb.array<RuleGroup>([]),
-  });
+  get paginatedConfigs(): any[] {
+    const startIndex = (this.currentPage - 1) * this.itemsPerPage;
+    const endIndex = startIndex + this.itemsPerPage;
+    return this.filteredConfigs.slice(startIndex, endIndex);
+  }
 
-  protected readonly errorMessages = {
-    merchants: { required: 'Please select at least one merchant' },
-    time: { pattern: 'Use 24-hour HH:MM', required: 'Time is required' },
-    amount: { required: 'Amount is required' },
-  };
+  // Status options
+statusOptions: { id: string; itemName: string }[] = [];
 
-  // View modal
-  protected readonly viewOpen = signal(false);
-  protected readonly viewItems = signal<PfListItem[]>([]);
-
-  protected readonly columns: PfTableColumn<EmailAlertRow>[] = [
-    { key: 'emailsText', label: 'Emails' },
-    { key: 'merchantIdsText', label: 'MID', mono: true, hideOn: 'mobile' },
-    { key: 'merchantNamesText', label: 'Merchant names', hideOn: 'tablet' },
-    { key: 'statusesText', label: 'Transaction status', hideOn: 'tablet' },
-    {
-      key: 'activeStatus',
-      label: 'Status',
-      type: 'badge',
-      badgeMapping: { ACTIVE: 'success', INACTIVE: 'neutral' },
-    },
-    { key: 'createdAt', label: 'Created', type: 'date', hideOn: 'mobile' },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
+  // Active/Inactive options
+  activeOptions = [
+    { id: true, itemName: "Active" },
+    { id: false, itemName: "Inactive" },
   ];
 
-  protected readonly actions = computed<PfTableAction<EmailAlertRow>[]>(() => {
-    const view: PfTableAction<EmailAlertRow> = { id: 'view', label: 'View', icon: 'eye' };
-    if (!this.canEdit()) {
-      return [view];
-    }
-    return [
-      { id: 'update', label: 'Update', icon: 'edit' },
-      { id: 'delete', label: 'Delete', icon: 'trash', tone: 'warning' },
-      view,
-    ];
-  });
+  // Email management
+  emailInput: string = "";
+  emailList: string[] = [];
+  selectedMerchants: any[] = [];
+  selectedStatuses: any[] = [];
 
-  private listSubscription: Subscription | null = null;
+  // List of all configs
+  allConfigs: any[] = [];
+  editId: string | null = null;
+  showEditModal = false;
+  showViewModal = false;
+  editRowId: string | null = null;
+  viewData: any = null;
 
-  protected get ruleRows(): FormArray<RuleGroup> {
-    return this.form.controls.rules;
+  // View modal table
+  viewTableData: any[] = [];
+
+viewColumns: TableColumn[] = [
+  { key: "emailids", label: "Emails" },
+  { key: "merchant_ids", label: "MID" },
+  { key: "merchant_names", label: "Merchant Names" },
+  { key: "statuses", label: "Txn status" },
+  { key: "rules", label: "Alert Rules" },
+  { key: "ruleCondition", label: "Rule Condition" },
+  { key: "is_active", label: "Status", type: "badge" },
+  { key: "createdAt", label: "Created At", type: "date", filterFormat: "short" },
+  { key: "updatedAt", label: "Updated At", type: "date", filterFormat: "short" },
+];
+  editForm = {
+    emailList: [] as string[],
+    selectedMerchants: [] as any[],
+    selectedStatuses: [] as any[],
+    isActive: true as boolean | any,
+     rules: [] as Array<{field: string, operator: string, value: any, startTime?: string, endTime?: string}>,
+      ruleCondition: 'AND' as string | any
+  };
+
+  ruleFieldOptions = [
+  { id: 'amount', itemName: 'Amount' },
+  { id: 'time', itemName: 'Time' }
+];
+
+// Add condition options (AND/OR)
+ruleConditionOptions = [
+  { id: 'AND', itemName: 'AND' },
+  { id: 'OR', itemName: 'OR' }
+];
+// Operator options for different field types
+operatorOptions: any = {
+  amount: [
+    { id: '>', itemName: '>' },
+    { id: '<', itemName: '<' },
+    { id: '>=', itemName: '>=' },
+    { id: '<=', itemName: '<=' },
+    { id: '=', itemName: '=' },
+    { id: '!=', itemName: '!=' }
+  ],
+  time: [
+    { id: '>', itemName: '>' },
+    { id: '<', itemName: '<' },
+    { id: '>=', itemName: '>=' },
+    { id: '<=', itemName: '<=' },
+    { id: '=', itemName: '=' },
+    { id: '!=', itemName: '!=' },
+    { id: 'between', itemName: 'Between' }
+  ]
+};
+
+  editEmailInput: string = "";
+  modalMode: "add" | "edit" = "add";
+  openAddModal() {
+    this.modalMode = "add";
+    this.showEditModal = true;
+    this.editRowId = null;
+    this.editForm = {
+      emailList: [],
+      selectedMerchants: [],
+      selectedStatuses: [],
+      isActive: true,
+     rules: [],
+    ruleCondition: 'AND' 
+    };
+    this.editEmailInput = "";
+      this.allStatusesSelected = false;
+    this.cdr.markForCheck();
   }
+  addEditEmail(event?: KeyboardEvent | FocusEvent): void {
+    // Add on Enter, comma, or blur
+    if (event instanceof KeyboardEvent) {
+      if (event.key !== "Enter" && event.key !== ",") {
+        return;
+      }
+      event.preventDefault();
+    }
+     if (event instanceof FocusEvent) {
+      const relatedTarget = event.relatedTarget as HTMLElement;
+      if (relatedTarget && relatedTarget.classList.contains('remove-chip')) {
+        return;
+      }
+    }
+    // Accept comma-separated or single email
+    const input = this.editEmailInput.trim();
+    if (!input) {
+      this.cdr.markForCheck();
+      return;
+    }
+    // Split by comma, but allow single email
+    const emails = input
+      .split(",")
+      .map((e) => e.trim())
+      .filter((e) => e);
+    let added = false;
+    for (const email of emails) {
+      if (
+        !this.isValidEmail(email) ||
+        this.editForm.emailList.includes(email)
+      ) {
+        continue;
+      }
+      this.editForm.emailList.push(email);
+      added = true;
+    }
+    if (added) {
+      this.editEmailInput = "";
+    }
+    this.cdr.markForCheck();
+  }
+
+  removeEditEmail(email: string): void {
+    const index = this.editForm.emailList.indexOf(email);
+    if (index > -1) {
+      this.editForm.emailList.splice(index, 1);
+    }
+    this.cdr.markForCheck();
+    this.cdr.detectChanges();
+  }
+  columns: TableColumn[] = [
+    { key: "emailids", label: "Emails" },
+    { key: "merchant_ids", label: "MID" },
+    { key: "merchant_names", label: "Merchant Names" },
+    { key: "statuses", label: "Txn Status" },
+    { key: "is_active", label: "Status", type: "badge" },
+    {
+      key: "createdAt",
+      label: "Created At",
+      type: "date",
+      filterFormat: "short",
+    },
+  ];
+
+  tableActions = [
+    { label: "Update", icon: "edit", action: "update" },
+    { label: "Delete", icon: "delete", action: "delete" },
+    { label: "View", icon: "view", action: "view" },
+  ];
 
   ngOnInit(): void {
-    this.loadOptions();
-    this.loadAll();
-    this.form.controls.emailInput.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((value) => this.onEmailTyped(value));
+    this.loadmerchants();
+    this.loadAllConfigs();
+    this.loadStatusOptions();
+
   }
 
-  // ── List and filters ────────────────────────────────────────────────────
-
-  protected reload(): void {
-    this.applyFilter();
-  }
-
-  protected onSearchMid(term: string): void {
-    this.searchMid.set(term);
-    this.page.set(1);
-    this.applyFilter();
-  }
-
-  protected onSearchEmail(term: string): void {
-    this.searchEmail.set(term);
-    this.page.set(1);
-    this.applyFilter();
-  }
-
-  protected resetFilters(): void {
-    this.searchMid.set('');
-    this.searchEmail.set('');
-    this.page.set(1);
-    this.loadAll();
-  }
-
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-  }
-
-  protected onAction(event: PfTableActionEvent<EmailAlertRow>): void {
-    switch (event.action) {
-      case 'update':
-        this.openEdit(event.row);
-        break;
-      case 'delete':
-        void this.confirmDelete(event.row);
-        break;
-      case 'view':
-        this.openView(event.row);
-        break;
-    }
-  }
-
-  // ── Add / Edit ──────────────────────────────────────────────────────────
-
-  protected openAdd(): void {
-    this.modalMode.set('add');
-    this.editRowId.set(null);
-    this.resetForm();
-    this.formOpen.set(true);
-  }
-
-  protected openEdit(row: EmailAlertRow): void {
-    this.modalMode.set('edit');
-    this.editRowId.set(row.id);
-    this.resetForm();
-    this.emails.set([...row.emails]);
-    this.form.patchValue({
-      merchants: [...row.merchantIds],
-      statuses: [...row.statuses],
-      isActive: row.isActive,
-      ruleCondition: row.ruleCondition,
-    });
-    for (const rule of this.service.ruleFormValues(row.rules)) {
-      this.ruleRows.push(this.createRuleGroup(rule));
-    }
-    this.formOpen.set(true);
-  }
-
-  protected onFormClosed(): void {
-    this.editRowId.set(null);
-    this.resetForm();
-  }
-
-  /** Enter or blur in the email box: every complete address becomes a chip. */
-  protected commitEmailInput(): void {
-    const text = this.form.controls.emailInput.value;
-    if (!text.trim()) {
-      this.emailError.set('');
-      return;
-    }
-    const { added, invalid } = this.service.parseEmails(text, this.emails());
-    if (added.length) {
-      this.emails.update((list) => [...list, ...added]);
-    }
-    this.form.controls.emailInput.setValue(invalid.join(', '), { emitEvent: false });
-    this.emailError.set(invalid.length ? 'Enter a valid email address' : '');
-  }
-
-  protected removeEmail(email: string): void {
-    this.emails.update((list) => list.filter((item) => item !== email));
-  }
-
-  protected addRule(): void {
-    this.ruleRows.push(this.createRuleGroup());
-  }
-
-  protected deleteRule(index: number): void {
-    this.ruleRows.removeAt(index);
-  }
-
-  protected operatorOptions(group: RuleGroup): SelectOption<EmailAlertRuleOperator>[] {
-    const field = group.controls.field.value;
-    return field ? RULE_OPERATOR_OPTIONS[field] : [];
-  }
-
-  protected isBetween(group: RuleGroup): boolean {
-    return group.controls.field.value === 'time' && group.controls.operator.value === 'between';
-  }
-
-  protected save(): void {
-    if (this.saving()) {
-      return;
-    }
-    this.commitEmailInput();
-    if (this.emails().length === 0) {
-      this.emailError.set('Please add at least one email address');
-      this.toaster.warning('Please add at least one email address');
-      revealErrors(this.form);
-      return;
-    }
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      if (this.form.controls.merchants.invalid) {
-        this.toaster.warning('Please select at least one merchant');
-      }
-      return;
-    }
-
-    const raw = this.form.getRawValue();
-    const value: EmailAlertFormValue = {
-      merchants: raw.merchants,
-      statuses: raw.statuses,
-      isActive: raw.isActive,
-      ruleCondition: raw.ruleCondition,
-      rules: raw.rules,
-    };
-    const payload = this.service.buildPayload(this.emails(), value);
-    const id = this.editRowId();
-    const request = id ? this.service.update(id, payload) : this.service.create(payload);
-    const fallback = id ? 'Configuration updated successfully' : 'Configuration added successfully';
-
-    this.saving.set(true);
-    this.run(request, () => this.saving.set(false)).subscribe({
-      next: (response) => {
-        this.toaster.success(response.message || fallback);
-        this.formOpen.set(false);
-        this.applyFilter();
+  loadAllConfigs(): void {
+    this.apiService.get(this.API_URL + "/email-alert/list").subscribe({
+      next: (res: any) => {
+        if (res.status && Array.isArray(res.data)) {
+          this.allConfigs = res.data.map((row: any) => ({
+            ...row,
+            id: row._id,
+            emailids: Array.isArray(row.emailids)
+              ? row.emailids.join(", ")
+              : row.emailids,
+            merchant_ids: Array.isArray(row.merchant_ids)
+              ? row.merchant_ids.join(", ")
+              : row.merchant_ids,
+              merchant_names: Array.isArray(row.merchant_names)
+              ? row.merchant_names.join(", ")
+              : row.merchant_names,
+            statuses: Array.isArray(row.statuses)
+              ? row.statuses.join(", ")
+              : row.statuses,
+            is_active:
+              row.is_active !== undefined
+                ? row.is_active
+                  ? "Active"
+                  : "Inactive"
+                : "Active",
+          }));
+        } else {
+          this.allConfigs = [];
+        }
+        this.filteredConfigs = [...this.allConfigs];
+        this.cdr.markForCheck();
       },
-      error: (error: unknown) =>
-        this.onError(error, id ? 'Error updating configuration' : 'Error adding configuration'),
-    });
-  }
-
-  // ── View ────────────────────────────────────────────────────────────────
-
-  private openView(row: EmailAlertRow): void {
-    this.viewItems.set([
-      { label: 'Emails', value: row.emailsText, fullWidth: true },
-      { label: 'MID', value: row.merchantIdsText, type: 'code' },
-      { label: 'Merchant names', value: row.merchantNamesText },
-      { label: 'Transaction status', value: row.statusesText, fullWidth: true },
-      { label: 'Alert rules', value: this.service.describeRules(row.rules), fullWidth: true },
-      { label: 'Rule condition', value: row.ruleCondition },
-      { label: 'Status', value: row.isActive ? 'Active' : 'Inactive' },
-      { label: 'Created', value: row.createdAt, type: 'date' },
-      { label: 'Updated', value: row.updatedAt, type: 'date' },
-    ]);
-    this.viewOpen.set(true);
-  }
-
-  // ── Delete ──────────────────────────────────────────────────────────────
-
-  private async confirmDelete(row: EmailAlertRow): Promise<void> {
-    const confirmed = await this.dialog.confirm({
-      title: 'Delete configuration',
-      message: 'Are you sure you want to delete this configuration?',
-      confirmLabel: 'Delete',
-      tone: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.loading.set(true);
-    this.run(this.service.remove(row.id), () => this.loading.set(false)).subscribe({
-      next: (response) => {
-        this.toaster.success(response.message || 'Configuration deleted successfully');
-        this.applyFilter();
+      error: (err) => {
+        console.error("Error fetching configs:", err);
+        this.allConfigs = [];
+        this.filteredConfigs = [];
+        this.cdr.markForCheck();
       },
-      error: (error: unknown) => this.onError(error, 'Error deleting configuration'),
     });
   }
 
-  // ── Internals ───────────────────────────────────────────────────────────
-
-  private loadOptions(): void {
-    this.optionsLoading.set(true);
-    let pending = 2;
-    const done = () => {
-      pending -= 1;
-      if (pending === 0) {
-        this.optionsLoading.set(false);
-      }
+  loadmerchants(): void {
+    const payload = {
+      model: "merchant",
+      fields: ["mid", "name"],
     };
-    this.service
-      .merchantOptions()
-      .pipe(finalize(done), takeUntilDestroyed(this.destroyRef))
-      .subscribe((options) => this.merchantOptions.set(options));
-    this.service
-      .statusOptions()
-      .pipe(finalize(done), takeUntilDestroyed(this.destroyRef))
-      .subscribe((options) => this.statusOptions.set(options));
+    this.apiService.post(this.API_URL + "/base/list", payload).subscribe({
+      next: (res: any) => {
+        this.merchants = res.data.items || [];
+        this.options = this.merchants.map((merchant) => ({
+          id: merchant.mid,
+          itemName: merchant.name,
+        }));
+      },
+      error: (err) => {
+        console.error("Error fetching merchant data:", err);
+        this.merchants = [];
+        this.options = [];
+      },
+    });
   }
 
-  /** The search boxes decide the source: the full list, or the filter endpoint. */
-  private applyFilter(): void {
-    const filter = this.service.buildFilter(this.searchMid(), this.searchEmail());
-    if (!filter) {
-      this.loadAll();
+loadStatusOptions(): void {
+    const payload = {
+      model: "status_codes",
+      fields: ["abbreviation", "desc"],
+    };
+    this.apiService.post(this.API_URL + "/base/list", payload).subscribe({
+      next: (res: any) => {
+        const statuses = res.data.items || [];
+   
+          this.statusOptions = [
+        { id: 'SELECT_ALL', itemName: 'Select All' },
+        ...statuses.map((statusObj: any) => ({
+          id: statusObj.abbreviation,
+          itemName: statusObj.abbreviation,
+        }))
+      ];
+        this.cdr.markForCheck();
+      },
+      error: (err) => {
+        console.error("Error fetching status options:", err);
+        this.statusOptions = [];
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  private allStatusesSelected = false;
+onStatusSelectionChange(selected: any[]): void {
+  const SELECT_ALL_ID = 'SELECT_ALL';
+  
+  // Get all status IDs except SELECT_ALL
+  const allStatusIds = this.statusOptions
+    .filter(option => option.id !== SELECT_ALL_ID)
+    .map(option => option.id);
+  
+  // Normalize current selection to IDs
+  const selectedIds = selected.map((item: any) => 
+    typeof item === 'string' ? item : item.id
+  );
+  
+  // Check if SELECT_ALL is in the current click
+  const hasSelectAll = selectedIds.includes(SELECT_ALL_ID);
+  
+  // Check if SELECT_ALL was previously selected (all statuses were selected)
+  const wasAllSelected = this.allStatusesSelected;
+  
+  // Filter out SELECT_ALL from the selection
+  const statusesOnly = selectedIds.filter(id => id !== SELECT_ALL_ID);
+  
+  if (hasSelectAll) {
+    if (wasAllSelected) {
+      // User clicked SELECT_ALL when all were already selected -> DESELECT ALL
+      this.editForm.selectedStatuses = [];
+      this.allStatusesSelected = false;
+    } else {
+      // User clicked SELECT_ALL to select all -> SELECT ALL
+      this.editForm.selectedStatuses = [SELECT_ALL_ID, ...allStatusIds];
+      this.allStatusesSelected = true;
+    }
+  } else if (wasAllSelected && statusesOnly.length === allStatusIds.length) {
+    // SELECT_ALL was removed but all items are still there
+    // This means user clicked SELECT_ALL to deselect -> DESELECT ALL
+    this.editForm.selectedStatuses = [];
+    this.allStatusesSelected = false;
+  } else if (!wasAllSelected && statusesOnly.length === allStatusIds.length) {
+    // All items manually selected without SELECT_ALL being clicked before
+    // Add SELECT_ALL checkbox
+    this.editForm.selectedStatuses = [SELECT_ALL_ID, ...allStatusIds];
+    this.allStatusesSelected = true;
+  } else {
+    // Partial selection
+    this.editForm.selectedStatuses = statusesOnly;
+    this.allStatusesSelected = false;
+  }
+  
+  this.cdr.markForCheck();
+}
+
+
+  // Validate email format
+  isValidEmail(email: string): boolean {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    this.cdr.markForCheck();
+    return emailRegex.test(email.trim());
+  }
+
+  // Add email to list (handles Enter key or comma)
+  addEmail(event?: KeyboardEvent): void {
+    if (event && event.key !== "Enter" && event.key !== ",") {
       return;
     }
-    this.fetch(this.service.filter(filter));
+
+    if (event) {
+      event.preventDefault();
+    }
+
+    const email = this.emailInput.trim().replace(/,$/g, ""); // Remove trailing comma
+
+    if (!email) {
+      return;
+    }
+
+    if (!this.isValidEmail(email)) {
+      this.cdr.markForCheck();
+
+      return;
+    }
+
+    this.emailList.push(email);
+    this.cdr.markForCheck();
+    this.emailInput = "";
   }
 
-  private loadAll(): void {
-    this.fetch(this.service.list());
+  // Remove email from list
+  removeEmail(email: string): void {
+    this.emailList = this.emailList.filter((e) => e !== email);
   }
 
-  private fetch(source: Observable<EmailAlertRow[]>): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = source
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+  // Handle paste event for multiple emails
+  onEmailPaste(event: ClipboardEvent): void {
+    event.preventDefault();
+    const pastedText = event.clipboardData?.getData("text") || "";
+
+    // Split by comma, semicolon, space, or newline
+    const emails = pastedText.split(/[,;\s\n]+/).filter((e) => e.trim());
+
+    emails.forEach((email) => {
+      const trimmedEmail = email.trim();
+      if (
+        this.isValidEmail(trimmedEmail) &&
+        !this.emailList.includes(trimmedEmail)
+      ) {
+        this.emailList.push(trimmedEmail);
+      }
+    });
+  }
+
+  filterTable(): void {
+    // Clear any existing timeout
+    if (this.filterTimeout) {
+      clearTimeout(this.filterTimeout);
+    }
+
+    // Debounce the filter to avoid too many API calls
+    this.filterTimeout = setTimeout(() => {
+      const mid = (this.searchMid || "").trim();
+      const email = (this.searchEmail || "").trim();
+
+      // If both fields are empty, always show all data immediately
+      if (!mid && !email) {
+        this.filteredConfigs = [...this.allConfigs];
+        this.cdr.markForCheck();
+        this.cdr.detectChanges();
+        return;
+      }
+
+      // Build payload for API filter
+      const payload: any = {};
+      if (mid) payload.merchant_id = mid;
+      if (email) payload.email_id = email;
+
+      this.apiService
+        .post(this.API_URL + "/email-alert/filter", payload)
+        .subscribe({
+          next: (res: any) => {
+            if (res.status && Array.isArray(res.data)) {
+              this.filteredConfigs = res.data.map((row: any) => ({
+                ...row,
+                id: row._id,
+                emailids: Array.isArray(row.emailids)
+                  ? row.emailids.join(", ")
+                  : row.emailids,
+                merchant_ids: Array.isArray(row.merchant_ids)
+                  ? row.merchant_ids.join(", ")
+                  : row.merchant_ids,
+                   merchant_names: Array.isArray(row.merchant_names)
+                  ? row.merchant_names.join(", ")
+                  : row.merchant_names || "",
+                statuses: Array.isArray(row.statuses)
+                  ? row.statuses.join(", ")
+                  : row.statuses,
+                is_active:
+                  row.is_active !== undefined
+                    ? row.is_active
+                      ? "Active"
+                      : "Inactive"
+                    : "Active",
+              }));
+            } else {
+              this.filteredConfigs = [];
+            }
+            this.cdr.markForCheck();
+          },
+          error: (err: any) => {
+            console.error("Filter error:", err);
+            this.filteredConfigs = [];
+            this.cdr.markForCheck();
+          },
+        });
+    }, 300); // 300ms debounce
+  }
+
+  // Handle merchant selection
+  onMerchantChange(selected: any): void {
+    this.selectedMerchants = selected;
+  }
+
+  // Handle status selection
+  onStatusChange(selected: any): void {
+    this.selectedStatuses = selected;
+  }
+
+  // Save configuration
+  saveEmailAlert(): void {
+    // If in edit mode, call update API
+    if (this.editId) {
+      const payload = {
+        emailids: this.emailList,
+        merchant_ids: this.selectedMerchants.map((m: any) => m.id || m),
+        statuses: this.selectedStatuses.map((s: any) => s.id || s),
+        template_id: "Email-Alert",
+      };
+      // Use POST for update
+      this.apiService
+        .post(this.API_URL + "/email-alert/update/" + this.editId, payload)
+        .subscribe({
+          next: (res: any) => {
+            if (res.status) {
+              this.showSuccessToast('Configuration updated successfully!');
+              this.resetForm();
+              this.loadAllConfigs();
+              this.editId = null;
+            } else {
+              this.showErrorToast(res.message || 'Failed to update configuration');
+            }
+          },
+          error: (err) => {
+            this.showErrorToast('Error updating configuration');
+          },
+        });
+      return;
+    }
+    // Add flow (create new config)
+    // Try to add any pending email in the input field
+    if (this.emailInput.trim()) {
+      this.cdr.markForCheck();
+      const email = this.emailInput.trim();
+      if (this.isValidEmail(email) && !this.emailList.includes(email)) {
+        this.emailList.push(email);
+        this.emailInput = "";
+      }
+    }
+    if (this.emailList.length === 0) {
+      this.showErrorToast('Please add at least one email address');
+      return;
+    }
+    if (this.selectedMerchants.length === 0) {
+      this.showErrorToast('Please select at least one merchant');
+      return;
+    }
+    const payload = {
+      emailids: this.emailList,
+      merchant_ids: this.selectedMerchants.map((m: any) => m.id || m),
+      statuses: this.selectedStatuses.map((s: any) => s.id || s),
+      template_id: "Email-Alert",
+    };
+  
+    // Call API to save
+    this.apiService
+      .post(this.API_URL + "/email-alert/save", payload)
       .subscribe({
-        next: (rows) => {
-          this.apiPending.set(false);
-          this.rows.set(rows);
+        next: (res: any) => {
+          if (res.status) {
+            this.showSuccessToast('Configuration saved successfully!');
+            this.resetForm();
+            this.loadAllConfigs();
+          } else {
+            this.showErrorToast(res.message || 'Failed to save configuration');
+          }
         },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.onError(error, 'Error fetching configurations');
+        error: (err) => {
+          console.error("Error saving email alert:", err);
+          this.showErrorToast('Error saving configuration');
         },
       });
   }
 
-  private run<T>(request: Observable<T>, onDone: () => void): Observable<T> {
-    return request.pipe(finalize(onDone), takeUntilDestroyed(this.destroyRef));
+  // Handle table actions
+  onTableAction(event: { option: any; row: any }) {
+    if (event.option.action === "delete") {
+      if (confirm("Are you sure you want to delete this configuration?")) {
+        this.apiService
+          .delete(this.API_URL + "/email-alert/delete/" + event.row.id)
+          .subscribe({
+            next: (res: any) => {
+              if (res.status) {
+                this.showSuccessToast('Configuration deleted successfully!');
+                this.loadAllConfigs();
+              } else {
+                this.showErrorToast(res.message || 'Failed to delete configuration');
+              }
+              this.cdr.markForCheck();
+            },
+            error: (err) => {
+              this.showErrorToast('Error deleting configuration');
+              this.cdr.markForCheck();
+            },
+          });
+      }
+    } else if (event.option.action === "update") {
+      // Open modal and prefill data for edit
+      const config = event.row;
+      this.modalMode = "edit";
+      this.editRowId = config.id;
+      this.editForm.emailList = (config.emailids || "")
+        .split(",")
+        .map((e: string) => e.trim())
+        .filter((e: string) => e);
+      this.editForm.selectedMerchants = (config.merchant_ids || "")
+        .split(",")
+        .map((m: string) => m.trim())
+        .filter((m: string) => m);
+      this.editForm.selectedStatuses = (config.statuses || "")
+        .split(",")
+        .map((s: string) => s.trim())
+        .filter((s: string) => s);
+      // Convert 'Active'/'Inactive' text back to boolean
+      this.editForm.isActive =
+        config.is_active === "Active" || config.is_active === true;
+        // Load rules if they exist
+  this.editForm.rules = config.rules || [];
+  this.editForm.ruleCondition = config.ruleCondition || 'AND';
+  
+      this.editEmailInput = "";
+      this.showEditModal = true;
+      this.cdr.markForCheck();
+    } else if (event.option.action === "view") {
+      // Open view modal with data table
+     const config = event.row;
+  
+  // Format rules for display
+  let rulesDisplay = 'No rules';
+  if (config.rules && config.rules.length > 0) {
+    rulesDisplay = config.rules.map((rule: any, index: number) => {
+      let ruleText = `${index + 1}. ${rule.field} ${rule.operator}`;
+      if (rule.field === 'time' && rule.operator === 'between') {
+        ruleText += ` ${rule.startTime} - ${rule.endTime}`;
+      } else {
+        ruleText += ` ${rule.value}`;
+      }
+      return ruleText;
+    }).join(' | ');
+  }
+      // Prepare single row table data
+      this.viewTableData = [{
+        emailids: config.emailids,
+        merchant_ids: config.merchant_ids,
+        merchant_names: config.merchant_names,
+        statuses: config.statuses,
+        is_active: config.is_active,
+        createdAt: config.createdAt,
+        updatedAt: config.updatedAt,
+        rules: rulesDisplay,
+        ruleCondition: config.ruleCondition || 'AND'
+      }];
+
+      this.showViewModal = true;
+      this.cdr.markForCheck();
+    }
   }
 
-  private onError(error: unknown, fallback: string): void {
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
+  closeEditModal() {
+    this.showEditModal = false;
+    this.editRowId = null;
+    this.editForm = {
+      emailList: [],
+      selectedMerchants: [],
+      selectedStatuses: [],
+      isActive: true,
+      rules: [],
+    ruleCondition: 'AND' 
+    };
+    this.editEmailInput = "";
+      this.allStatusesSelected = false;
+    
+    // Clear search fields in vms-select components
+    this.clearSelectSearchFields();
+    
+    this.cdr.markForCheck();
+  }
+
+  closeViewModal() {
+    this.showViewModal = false;
+    this.viewData = null;
+    this.viewTableData = [];
+    this.cdr.markForCheck();
+  }
+
+  updateConfigFromModal() {
+    if (!this.editRowId) return;
+
+    // Try to add any pending email in the input field first
+    if (this.editEmailInput.trim()) {
+      const input = this.editEmailInput.trim();
+      const emails = input
+        .split(",")
+        .map((e) => e.trim())
+        .filter((e) => e);
+      for (const email of emails) {
+        if (
+          this.isValidEmail(email) &&
+          !this.editForm.emailList.includes(email)
+        ) {
+          this.editForm.emailList.push(email);
+        }
+      }
+      this.editEmailInput = "";
+    }
+
+    const payload = {
+  emailids: this.editForm.emailList,
+  merchant_ids: this.editForm.selectedMerchants.map((m: any) =>
+    typeof m === "string" ? m : m.id
+  ),
+  statuses: this.editForm.selectedStatuses
+  .filter((s: any) => (typeof s === "string" ? s : s.id) !== 'SELECT_ALL')
+  .map((s: any) => typeof s === "string" ? s : s.id),
+  template_id: "Email-Alert",
+  is_active:
+    typeof this.editForm.isActive === "object"
+      ? this.editForm.isActive.id
+      : this.editForm.isActive,
+  rules: this.editForm.rules.map(rule => ({
+    field: this.getFieldValue(rule.field),
+    operator: this.getOperatorValue(rule.operator),
+    value: rule.value,
+    startTime: rule.startTime,
+    endTime: rule.endTime
+  })),
+  ruleCondition: typeof this.editForm.ruleCondition === 'object' 
+    ? this.editForm.ruleCondition.id 
+    : this.editForm.ruleCondition
+};
+
+    this.apiService
+      .post(this.API_URL + "/email-alert/update/" + this.editRowId, payload)
+      .subscribe({
+        next: (res: any) => {
+          if (res.status) {
+            this.showSuccessToast('Configuration updated successfully!');
+            this.closeEditModal();
+            this.loadAllConfigs();
+          } else {
+            this.showErrorToast(res.message || 'Failed to update configuration');
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.showErrorToast('Error updating configuration');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  addConfigFromModal() {
+    // Try to add any pending email in the input field first
+    if (this.editEmailInput.trim()) {
+      const input = this.editEmailInput.trim();
+      const emails = input
+        .split(",")
+        .map((e) => e.trim())
+        .filter((e) => e);
+      for (const email of emails) {
+        if (
+          this.isValidEmail(email) &&
+          !this.editForm.emailList.includes(email)
+        ) {
+          this.editForm.emailList.push(email);
+        }
+      }
+      this.editEmailInput = "";
+    }
+
+    // Validate
+    if (this.editForm.emailList.length === 0) {
+      this.showErrorToast('Please add at least one email address');
+      this.cdr.markForCheck();
       return;
     }
-    this.toaster.error(apiErrorMessage(error, fallback));
+    if (this.editForm.selectedMerchants.length === 0) {
+      this.showErrorToast('Please select at least one merchant');
+      this.cdr.markForCheck();
+      return;
+    }
+  const payload = {
+  emailids: this.editForm.emailList,
+  merchant_ids: this.editForm.selectedMerchants.map((m: any) =>
+    typeof m === "string" ? m : m.id
+  ),
+ statuses: this.editForm.selectedStatuses
+  .filter((s: any) => (typeof s === "string" ? s : s.id) !== 'SELECT_ALL')
+  .map((s: any) => typeof s === "string" ? s : s.id),
+  template_id: "Email-Alert",
+  is_active:
+    typeof this.editForm.isActive === "object"
+      ? this.editForm.isActive.id
+      : this.editForm.isActive,
+  rules: this.editForm.rules.map(rule => ({
+    field: this.getFieldValue(rule.field),
+    operator: this.getOperatorValue(rule.operator),
+    value: rule.value,
+    startTime: rule.startTime,
+    endTime: rule.endTime
+  })),
+  ruleCondition: typeof this.editForm.ruleCondition === 'object' 
+    ? this.editForm.ruleCondition.id 
+    : this.editForm.ruleCondition
+};
+
+    this.apiService
+      .post(this.API_URL + "/email-alert/save", payload)
+      .subscribe({
+        next: (res: any) => {
+          if (res.status) {
+            this.showSuccessToast('Configuration added successfully!');
+            this.closeEditModal();
+            this.loadAllConfigs();
+          } else {
+            this.showErrorToast(res.message || 'Failed to add configuration');
+          }
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.showErrorToast('Error adding configuration');
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  resetForm(): void {
+    this.emailList = [];
+    this.emailInput = "";
+    this.selectedMerchants = [];
+    this.selectedStatuses = [];
+    this.clearSelectSearchFields();
+    this.cdr.markForCheck();
   }
 
   /**
-   * Typing (or pasting) a comma or semicolon turns the addresses before it into chips. When one
-   * of them is not a valid address the text stays in the box with a message.
+   * Helper method to clear search fields in all vms-select components
    */
-  private onEmailTyped(value: string): void {
-    const lastSeparator = Math.max(value.lastIndexOf(','), value.lastIndexOf(';'));
-    if (lastSeparator < 0) {
-      if (this.emailError() && !value.trim()) {
-        this.emailError.set('');
-      }
-      return;
+  private clearSelectSearchFields(): void {
+    const merchantSelect = this.merchantSelect();
+    if (merchantSelect && merchantSelect.clearSearch) {
+      merchantSelect.clearSearch();
     }
-    const { added, invalid } = this.service.parseEmails(
-      value.slice(0, lastSeparator),
-      this.emails(),
-    );
-    if (invalid.length) {
-      this.emailError.set('Enter a valid email address');
-      return;
+    const statusSelect = this.statusSelect();
+    if (statusSelect && statusSelect.clearSearch) {
+      statusSelect.clearSearch();
     }
-    if (added.length) {
-      this.emails.update((list) => [...list, ...added]);
-    }
-    this.form.controls.emailInput.setValue(value.slice(lastSeparator + 1).trimStart(), {
-      emitEvent: false,
-    });
-    this.emailError.set('');
-  }
-
-  private resetForm(): void {
-    this.ruleRows.clear();
-    this.form.reset({
-      emailInput: '',
-      merchants: [],
-      statuses: [],
-      isActive: true,
-      ruleCondition: 'AND',
-    });
-    this.emails.set([]);
-    this.emailError.set('');
-  }
-
-  private createRuleGroup(value?: EmailAlertRuleFormValue): RuleGroup {
-    const group: RuleGroup = this.fb.group({
-      field: this.fb.control<EmailAlertRuleField | null>(value?.field ?? null, Validators.required),
-      operator: this.fb.control<EmailAlertRuleOperator | null>(
-        value?.operator ?? null,
-        Validators.required,
-      ),
-      value: this.fb.control(value?.value ?? ''),
-      startTime: this.fb.control(value?.startTime ?? ''),
-      endTime: this.fb.control(value?.endTime ?? ''),
-    });
-    this.applyRuleValidators(group);
-
-    // A new field clears the operator and the values (the operators differ per field).
-    group.controls.field.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
-      group.patchValue(
-        { operator: null, value: '', startTime: '', endTime: '' },
-        { emitEvent: false },
-      );
-      this.applyRuleValidators(group);
-    });
-    group.controls.operator.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.applyRuleValidators(group));
-    return group;
-  }
-
-  /** Amount rules need an amount; time rules a time, or a start and end time for `between`. */
-  private applyRuleValidators(group: RuleGroup): void {
-    const { value, startTime, endTime } = group.controls;
-    const field = group.controls.field.value;
-    const between = this.isBetween(group);
-    const timeValidators = [Validators.required, Validators.pattern(TIME_PATTERN)];
-
-    value.setValidators(
-      field === 'amount'
-        ? [Validators.required, amountValidator]
-        : field === 'time' && !between
-          ? timeValidators
-          : null,
-    );
-    startTime.setValidators(between ? timeValidators : null);
-    endTime.setValidators(between ? timeValidators : null);
-    for (const control of [value, startTime, endTime]) {
-      control.updateValueAndValidity({ emitEvent: false });
+    const activeSelect = this.activeSelect();
+    if (activeSelect && activeSelect.clearSearch) {
+      activeSelect.clearSearch();
     }
   }
+
+  resetFilters(): void {
+    this.searchMid = "";
+    this.searchEmail = "";
+    this.currentPage = 1;
+    this.filteredConfigs = [...this.allConfigs];
+    this.cdr.markForCheck();
+  }
+
+  onPageChange(page: number): void {
+    this.currentPage = page;
+    this.cdr.markForCheck();
+  }
+
+  /**
+ * Add a new alert rule
+ */
+addAlertRule(): void {
+ this.editForm.rules.push({
+    field: '',
+    operator: '',
+    value: '',
+    startTime: '',
+    endTime: ''
+  });
+  this.cdr.markForCheck();
+}
+
+/**
+ * Delete an alert rule
+ */
+deleteAlertRule(index: number): void {
+  this.editForm.rules.splice(index, 1);
+  this.cdr.markForCheck();
+}
+
+/**
+ * Helper to get field value (handles both string and object)
+ */
+getFieldValue(field: string | any): string {
+  return typeof field === 'object' && field ? field.id : field;
+}
+
+/**
+ * Helper to get operator value (handles both string and object)
+ */
+getOperatorValue(operator: string | any): string {
+  return typeof operator === 'object' && operator ? operator.id : operator;
+}
+
+/**
+ * Get operator options based on field type
+ */
+getOperatorOptions(field: string | any): any[] {
+  const fieldValue = this.getFieldValue(field);
+  
+  if (!fieldValue) {
+    return [];
+  }
+  
+  return this.operatorOptions[fieldValue] || [];
+}
+
+/**
+ * Handle rule field change
+ */
+onRuleFieldChange(rule: any): void {
+  // Reset operator and value when field changes
+  rule.operator = '';
+  rule.value = '';
+  rule.startTime = '';
+  rule.endTime = '';
+  this.cdr.markForCheck();
+}
 }

@@ -1,139 +1,344 @@
-@use 'mixins' as *;
-
-:host,
-.velocity,
-.velocity__fields {
+/* stylelint-disable */
+/* sonar-exclude-start */
+.velocity-tabs {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid #e1e5e9;
 }
 
-.velocity {
-  gap: var(--spacing-lg);
-}
+.velocity-tab-btn {
+  padding: 0.6rem 1.25rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-weight: 500;
+  color: var(--font_color_secondary, #666);
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
 
-.velocity__help {
-  margin: 0 0 var(--spacing-lg);
-  color: var(--font_color_muted);
-}
-
-.velocity__note {
-  margin: 0;
-  color: var(--font_color_muted);
-  font-size: var(--font_size_13);
-}
-
-// Monitoring rules and velocity limits: sub-sections of the card, divided by a rule (no nested
-// cards).
-.velocity__section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  min-width: 0;
-
-  & + & {
-    padding-top: var(--spacing-lg);
-    border-top: 1px solid var(--divider_color);
+  &.active {
+    color: var(--color_primary);
+    border-bottom-color: var(--color_primary);
   }
 
-  .section-title {
-    margin: 0;
+  &:hover {
+    color: var(--color_primary);
   }
 }
 
-.velocity__cards {
+.monitoring-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
-  gap: var(--spacing-md);
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--gap-12);
 }
 
-// One rule list: a flat bordered tile (title, entry count, what it does, actions).
-.rule-tile {
-  @include surface;
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-sm);
-  min-width: 0;
-  padding: var(--spacing-md);
+.rule-card {
+  border: 1px solid #e1e5e9;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+}
 
-  &__head {
+.rule-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  border-color: #d1d5db;
+}
+
+.rule-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding: 10px;
+  background-color: var(--surface-2);
+  border-radius: 6px;
+}
+
+.rule-count {
+  font-size: 18px;
+  font-weight: bold;
+  min-width: 24px;
+  text-align: center;
+}
+
+.rule-count.error {
+  color: var(--font_color_tertiary);
+}
+
+.rule-count.success {
+  color: #28a745;
+}
+
+.rule-text {
+  font-size: 14px;
+  color: #6c757d;
+}
+
+.rule-actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-start;
+}
+
+.velocity-header {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 16px;
+  padding: 16px 10px;
+  background-color: var(--surface-2);
+  border-bottom: 2px solid #e9ecef;
+  border-radius: 8px 8px 0 0;
+}
+
+.velocity-column {
+  display: flex;
+  align-items: center;
+}
+
+.column-title {
+  font-weight: 600;
+  font-size: 14px;
+  color: #495057;
+  margin: 0;
+}
+
+.velocity-content {
+  background-color: var(--surface-1);
+  border-radius: 0 0 8px 8px;
+}
+
+.velocity-row {
+  display: grid;
+  grid-template-columns: 2fr 2fr 1fr;
+  gap: 16px;
+  padding: 7px 10px;
+  align-items: start;
+  border-left: 1px solid #e9ecef;
+  border-bottom: 1px solid #e9ecef;
+  border-right: 1px solid #e9ecef;
+
+  .velocity-column {
+    ::ng-deep .vms-field-group-container {
+      height: 36px !important;
+      width: 250px !important;
+      .vms-field-group-wrapper {
+        min-height: 36px !important;
+
+        .vms-input {
+          height: 36px !important;
+        }
+      }
+    }
+  }
+}
+
+.velocity-row:last-child {
+  border-bottom: none;
+}
+
+.limit-type {
+  font-weight: 500;
+  font-size: 14px;
+  color: #212529;
+  display: flex;
+  align-items: center;
+  height: 36px;
+}
+
+.error-message {
+  color: #E22727;
+  font-size: 12px;
+  margin-top: 4px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  
+  &::before {
+    content: '';
+    font-size: 14px;
+  }
+}
+
+.save-section {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e1e5e9;
+}
+
+// Responsive Design
+@media (max-width: 1200px) {
+  .monitoring-grid {
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .monitoring-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .velocity-header,
+  .velocity-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .velocity-header {
+    text-align: center;
+  }
+
+  .rule-actions {
+    flex-direction: column;
+  }
+
+  .save-section {
+    justify-content: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .rule-content {
+    padding: 12px;
+  }
+
+  .rule-status {
+    flex-direction: column;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .velocity-header,
+  .velocity-row {
+    padding: 12px;
+  }
+}
+
+.velocity-monitoring-container {
+  ::ng-deep .vms-card {
+    box-shadow: none !important;
+    border: none !important;
+    .vms-card__content {
+      padding: 10px 0px;
+      .vms-card__header .vms-card__title {
+        margin-left: 10px !important;
+      }
+      .vms-card__content {
+        padding: 4px;
+        .vms-card__header .vms-card__title {
+          margin-left: 0px !important;
+        }
+      }
+    }
+    .vms-card__title {
+      font-size: var(--fs-14) !important;
+    }
+  }
+  ::ng-deep .vms-card__body .vms-card {
+    .vms-card__title {
+      font-size: var(--fs-14) !important;
+    }
+  }
+  ::ng-deep .vms-card .vms-card__body {
     display: flex;
     flex-direction: column;
-    gap: 2px;
+    margin-bottom: 0px;
   }
-
-  &__title {
-    margin: 0;
-    color: var(--font_color_title);
-    font-size: var(--font_size_14);
-    font-weight: var(--font_weight_600);
-    line-height: var(--line_height_snug);
+  .monitoring-section {
+    .monitoring-grid ::ng-deep .vms-card {
+      border: 1px solid var(--card_border_color) !important;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1) !important;
+      border-radius: var(--radius-8);
+      .vms-card__content {
+        padding: 10px;
+      }
+      .vms-card__title {
+        font-size: var(--fs-14) !important;
+      }
+    }
   }
+}
 
-  &__count {
-    @include tabular;
-    color: var(--font_color_muted);
-    font-size: var(--font_size_13);
+.monitoring-grid {
+  ::ng-deep .rule-card {
+    border: none;
+
+    .vms-card {
+      border-radius: var(--radius-8);
+    }
   }
+}
 
-  &__text {
-    flex: 1 1 auto;
-    margin: 0;
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 200px;
+
+  p {
+    font-size: 1.1rem;
     color: var(--font_color_secondary);
-    font-size: var(--font_size_13);
-    line-height: var(--line_height_base);
+    margin: 0;
   }
 }
 
-.velocity__card-actions {
+
+// Widen the view-rules modal to fit the bin range table comfortably
+:host ::ng-deep .vms-modal--medium {
+  max-width: 720px;
+}
+
+// Velocity Settings Section
+.velocity-settings-section {
+  margin-top: var(--spacing-lg);
+  
+  ::ng-deep .vms-card {
+    border: 1px solid var(--card_border_color);
+    border-radius: var(--radius-8);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  }
+}
+
+.settings-row {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--spacing-xs);
+  align-items: center;
+  padding: 12px 0;
 }
 
-// Type (with the window and usage) | threshold | limit, one row per period or method.
-.velocity__row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr);
-  align-items: start;
-  gap: var(--spacing-md);
-
-  & + & {
-    padding-top: var(--spacing-md);
-    border-top: 1px solid var(--divider_color);
-  }
-}
-
-.velocity__type,
-.velocity__usage {
+.setting-item {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-xs);
-  min-width: 0;
+  align-items: center;
+  gap: 12px;
 }
 
-.velocity__window,
-.velocity__used {
-  @include tabular;
-  color: var(--font_color_muted);
-  font-size: var(--font_size_13);
+.setting-label {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--font_color_primary);
+  white-space: nowrap;
+  line-height: 20px;
 }
 
-.velocity__usage {
-  max-width: 320px;
-  margin-top: var(--spacing-xs);
+.setting-item ::ng-deep vms-switch {
+  display: inline-flex;
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 40px;
 }
 
-@include mobile {
-  .velocity__row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+@media (max-width: 768px) {
+  .settings-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
   }
 
-  .velocity__type {
-    grid-column: 1 / -1;
-  }
-
-  .velocity__usage {
-    max-width: none;
+  .setting-item {
+    width: 100%;
+    justify-content: space-between;
   }
 }

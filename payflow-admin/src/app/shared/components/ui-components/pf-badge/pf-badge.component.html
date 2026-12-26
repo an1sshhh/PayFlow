@@ -1,8 +1,0 @@
-<span class="pf-badge pf-badge--{{ resolvedTone() }}" [class.pf-badge--sm]="size() === 'sm'">
-  @if (resolvedIcon(); as icon) {
-    <pf-icon class="pf-badge__icon" [name]="icon" [size]="12" [strokeWidth]="2.2"></pf-icon>
-  } @else {
-    <span class="pf-badge__dot" aria-hidden="true"></span>
-  }
-  <span class="pf-badge__text">{{ text() }}</span>
-</span>

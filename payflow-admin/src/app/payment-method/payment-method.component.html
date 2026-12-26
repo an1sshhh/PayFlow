@@ -1,38 +1,72 @@
-<div class="page-container">
-  <pf-page-header
-    title="Payment methods"
-    subtitle="Master lists of cards, UPI apps, wallets, banks and BIN ranges"
-  ></pf-page-header>
-
-  <div class="payment-method">
-    <pf-tabs
-      ariaLabel="Payment method types"
-      [tabs]="tabs"
-      [activeTab]="activeTab()"
-      (activeTabChange)="onTabChange($event)"
-    ></pf-tabs>
-
-    <div class="payment-method__panel" role="tabpanel" [attr.aria-labelledby]="'pf-tab-' + activeTab()">
-      @switch (activeTab()) {
-        @case ('debitcard') {
-          <app-credit-card type="DEBIT"></app-credit-card>
-        }
-        @case ('creditcard') {
-          <app-credit-card type="CREDIT"></app-credit-card>
-        }
-        @case ('upi') {
-          <app-upi></app-upi>
-        }
-        @case ('wallets') {
-          <app-wallets></app-wallets>
-        }
-        @case ('banks') {
-          <app-banks></app-banks>
-        }
-        @case ('bin-map') {
-          <app-bin-numbers></app-bin-numbers>
-        }
-      }
-    </div>
+<div class="tabs-form-container">
+  <div class="page-header">
+    <h1>Payment Methods</h1>
   </div>
+  <!-- Main Form -->
+  <main class="form-main">
+    <form [formGroup]="partnerForm" (ngSubmit)="onSubmit()" novalidate class="partner-form">
+      <vms-card class="partner-form-card">
+        <!-- Form Header Section -->
+        <!-- Tabs Navigation and Content -->
+        <section class="tabs-section" aria-label="Partner details tabs">
+          <vms-tabs [tabs]="tabsConfig" [(activeIndex)]="activeTabIndex" class="partner-tabs" role="tablist">
+
+            <!-- DETAILS Tab Content -->
+            @if (activeTabIndex === 0) {
+              <div class="tab-content" role="tabpanel" aria-labelledby="tab-details">
+                <app-credit-card type="DC"></app-credit-card>
+              </div>
+            }
+
+            <!-- CONTACT INFO Tab Content -->
+            @if (activeTabIndex === 1) {
+              <div class="tab-content" role="tabpanel" aria-labelledby="tab-contact">
+                <app-credit-card type="CC"></app-credit-card>
+              </div>
+            }
+
+            <!-- Additional Tabs Placeholder Content -->
+            @if (activeTabIndex === 2) {
+              <div class="tab-content" role="tabpanel" aria-labelledby="tab-membership">
+                <app-upi></app-upi>
+              </div>
+            }
+
+            @if (activeTabIndex === 3) {
+              <div class="tab-content" role="tabpanel" aria-labelledby="tab-fields">
+                <app-wallets></app-wallets>
+              </div>
+            }
+
+            @if (activeTabIndex === 4) {
+              <div class="tab-content" role="tabpanel" aria-labelledby="tab-currency">
+                <app-banks></app-banks>
+              </div>
+            }
+
+            @if (activeTabIndex === 5) {
+              <div class="tab-content" role="tabpanel" aria-labelledby="tab-terms">
+                <app-bin-numbers></app-bin-numbers>
+              </div>
+            }
+          </vms-tabs>
+        </section>
+
+        <!-- Form Actions -->
+      </vms-card>
+    </form>
+  </main>
+
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }
 </div>
+
+
+

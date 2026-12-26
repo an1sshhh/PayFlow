@@ -1,0 +1,327 @@
+<%
+  // ════════════════════════════════════════════════════════════
+  //  VP Bank checkout template (VP-3528)
+  //  Based on nexus-checkout.ejs. Selected via merchant.template = 'vpbank-checkout'.
+  //
+  //  additional_info.exchangeDetails (or exchange_details) from the Intent API:
+  //    page_language  → 'vi-VN' = Vietnamese, anything else = English
+  //    display_string → booking total shown verbatim (never parsed/recalculated)
+  // ════════════════════════════════════════════════════════════
+  const safeOrder    = typeof order    !== 'undefined' ? order    : {};
+  const safeMerchant = typeof merchant !== 'undefined' ? merchant : {};
+  const safeAcquirer = typeof acquirer !== 'undefined' ? acquirer : {};
+
+  // Accept both the documented camelCase key and the snake_case form integrators send.
+  const pickObject = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : null);
+  const exchangeDetails =
+    pickObject(safeOrder.additional_info?.exchangeDetails) ||
+    pickObject(safeOrder.additional_info?.exchange_details) ||
+    {};
+
+  // ── i18n ──────────────────────────────────────────────────────
+  // Single source of truth for page strings. The selected language's
+  // strings are also handed to vpbank-checkout.js via #payment-data.
+  const I18N = {
+    en: {
+      'page.title': 'Secure Checkout',
+      'header.title': 'Payment',
+      'header.back': 'Back',
+      'timer.title': 'Payment session expires in',
+      'timer.sub': 'Complete payment before the timer ends.',
+      'summary.transId': 'Transaction ID',
+      'summary.bookingTotal': 'Booking total',
+      'summary.amountToPay': 'Amount you’ll pay',
+      'summary.fxNote': 'Payment will be processed in {currency}. Your bank may apply its own exchange rate and foreign currency charges.',
+      'card.title': 'Pay by card',
+      'card.subtitle': 'We never store your card details',
+      'field.cardNumber': 'Card number',
+      'field.expiry': 'Expiry date',
+      'field.cvv': 'CVV',
+      'field.holder': 'Cardholder name',
+      'ph.expiry': 'MM / YY',
+      'ph.holder': 'As shown on the card',
+      'pay.btn': 'Pay',
+      'pay.processing': 'Processing…',
+      'footer.poweredBy': 'Powered by',
+      'err.cardNumber': 'Enter a valid card number',
+      'err.cardUnsupported': 'This card isn’t supported',
+      'err.cardBin': 'Invalid card BIN',
+      'err.expiry': 'Enter a valid expiry date',
+      'err.cardExpired': 'This card has expired.',
+      'err.cvv': 'Enter a valid security code',
+      'err.holderName': 'Enter the cardholder’s name',
+      'err.paymentFailed': 'Payment processing failed',
+      'modal.cancelTitle': 'Cancel payment?',
+      'modal.cancelDesc': 'Are you sure you want to cancel? Your payment will not be processed.',
+      'modal.no': 'No, continue',
+      'modal.yes': 'Yes, cancel',
+    },
+    vi: {
+      'page.title': 'Thanh toán an toàn',
+      'header.title': 'Thanh toán',
+      'header.back': 'Quay lại',
+      'timer.title': 'Phiên thanh toán hết hạn sau',
+      'timer.sub': 'Vui lòng hoàn tất thanh toán trước khi hết thời gian.',
+      'summary.transId': 'Mã giao dịch',
+      'summary.bookingTotal': 'Tổng tiền đặt chỗ',
+      'summary.amountToPay': 'Số tiền bạn sẽ thanh toán',
+      'summary.fxNote': 'Giao dịch sẽ được xử lý bằng {currency}. Ngân hàng của bạn có thể áp dụng tỷ giá và phí giao dịch ngoại tệ riêng.',
+      'card.title': 'Thanh toán bằng thẻ',
+      'card.subtitle': 'Chúng tôi không bao giờ lưu thông tin thẻ của bạn',
+      'field.cardNumber': 'Số thẻ',
+      'field.expiry': 'Ngày hết hạn',
+      'field.cvv': 'CVV',
+      'field.holder': 'Tên chủ thẻ',
+      'ph.expiry': 'MM / YY',
+      'ph.holder': 'Như in trên thẻ',
+      'pay.btn': 'Thanh toán',
+      'pay.processing': 'Đang xử lý…',
+      'footer.poweredBy': 'Cung cấp bởi',
+      'err.cardNumber': 'Vui lòng nhập số thẻ hợp lệ',
+      'err.cardUnsupported': 'Thẻ này không được hỗ trợ',
+      'err.cardBin': 'BIN thẻ không hợp lệ',
+      'err.expiry': 'Vui lòng nhập ngày hết hạn hợp lệ',
+      'err.cardExpired': 'Thẻ này đã hết hạn.',
+      'err.cvv': 'Vui lòng nhập mã bảo mật hợp lệ',
+      'err.holderName': 'Vui lòng nhập tên chủ thẻ',
+      'err.paymentFailed': 'Thanh toán không thành công',
+      'modal.cancelTitle': 'Hủy thanh toán?',
+      'modal.cancelDesc': 'Bạn có chắc chắn muốn hủy? Khoản thanh toán của bạn sẽ không được xử lý.',
+      'modal.no': 'Không, tiếp tục',
+      'modal.yes': 'Có, hủy',
+    },
+  };
+  // 'vi-VN' → Vietnamese; 'en-US', missing or anything else → English.
+  const lang    = exchangeDetails.page_language === 'vi-VN' ? 'vi' : 'en';
+  const strings = I18N[lang];
+  const t = (key, vars) => {
+    let s = strings[key] || I18N.en[key] || key;
+    if (vars) Object.keys(vars).forEach((k) => { s = s.split('{' + k + '}').join(vars[k]); });
+    return s;
+  };
+
+  // ── Amounts ───────────────────────────────────────────────────
+  // order.amount is already in major units here (converted in tryAcquirer).
+  // The symbol follows the order currency (USD → "$360.40", EUR → "€360.40",
+  // JOD → "JOD 614.00"). Up to 3 fraction digits so 3-decimal currencies
+  // (JOD, KWD, BHD, OMR) never get rounded on display.
+  // Must stay in sync with formatMoney() in public/js/vpbank-checkout.js.
+  const PAY_CURRENCY_CODE = String(safeOrder.currency || safeOrder.curr_code || 'USD').trim().toUpperCase();
+  const amountNumber = Number(safeOrder.amount) || 0;
+  const formatMoney = (amount, code) => {
+    try {
+      return new Intl.NumberFormat('en-US', {
+        style: 'currency', currency: code, minimumFractionDigits: 2, maximumFractionDigits: 3,
+      }).format(amount);
+    } catch {
+      return `${code} ${amount.toFixed(2)}`;
+    }
+  };
+  // AED has no distinct Intl symbol, so the Dirham glyph (.aed) is
+  // rendered in front of the bare number instead.
+  const isAed = PAY_CURRENCY_CODE === 'AED';
+  const plainAmount = amountNumber.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 3 });
+  const displayAmount = formatMoney(amountNumber, PAY_CURRENCY_CODE);
+
+  // Booking total: the currency glyph is fixed for VP Bank (VND); the amount
+  // text comes from display_string exactly as the integrator sent it.
+  const BOOKING_TOTAL_CURRENCY = '₫';
+  const rawDisplayString = exchangeDetails.display_string;
+  const displayString =
+    typeof rawDisplayString === 'string' || typeof rawDisplayString === 'number' ? String(rawDisplayString).trim() : '';
+  const hasBookingTotal = displayString.length > 0;
+
+  // Session timeout: acquirer credential session_timeout (minutes); 0/missing → 10 minutes.
+  // Initial text only — vpbank-checkout.js runs the countdown with the same rule.
+  const sessionMinutes = Number(safeAcquirer.credential?.session_timeout);
+  const sessionSeconds = Number.isFinite(sessionMinutes) && sessionMinutes > 0 ? Math.floor(sessionMinutes * 60) : 600;
+  const initialTimerText = String(Math.floor(sessionSeconds / 60)).padStart(2, '0') + ':' + String(sessionSeconds % 60).padStart(2, '0');
+
+  const transId      = safeOrder.trans_id || '';
+  const merchantName = safeMerchant.name || 'Merchant';
+
+  const isVacMode    = safeOrder.additional_info?.card_token?.flag === true && !!safeOrder.vac_card_details?.card_number;
+  const prefillFName = isVacMode ? (safeOrder.additional_info.card_token.card_fname || '').trim() : '';
+  const prefillLName = isVacMode ? (safeOrder.additional_info.card_token.card_lname || '').trim() : '';
+  const prefillName  = [prefillFName, prefillLName].filter(Boolean).join(' ');
+
+  const sensitiveKeys = [
+    'HYPERPAY_ACCESS_TOKEN', 'apiKey', 'api_key', 'access_token',
+    'SAMSUNG_PAY_SERVICE_KEY', 'SECRET', 'secret_key', 'private_key',
+  ];
+  const publicAcquirer = Object.fromEntries(
+    Object.entries(safeAcquirer).filter(([k]) => !sensitiveKeys.includes(k))
+  );
+%>
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="ltr" id="hp-html">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title><%= t('page.title') %> — <%= merchantName %></title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&display=swap" rel="stylesheet" />
+  <!-- credit-card.css must load BEFORE vpbank-checkout.css: it has an unscoped
+       `body { overflow: hidden; }` rule that would otherwise win the cascade. -->
+  <link rel="stylesheet" href="/css/loaders/credit-card.css" />
+  <link rel="stylesheet" href="/css/vpbank-checkout.css" />
+  <script src="/js/loaders/credit-card.js"></script>
+</head>
+<body>
+
+<!-- ── Loader (JS expects id="hp-loader") ───────────────────── -->
+<div class="vpb-loader-overlay" id="hp-loader">
+  <%- include('./credit-card/loader'); %>
+</div>
+
+<div class="vpb-page" id="hp-checkout-container">
+  <div class="vpb-checkout">
+
+    <!-- ── Header ─────────────────────────────────────────── -->
+    <header class="vpb-header">
+      <button type="button" class="vpb-back-btn" id="hp-back-btn" aria-label="<%= t('header.back') %>">
+        <img src="/images/vpbank/chevron-left.svg" width="24" height="24" alt="" />
+      </button>
+      <h1 class="vpb-header-title"><%= t('header.title') %></h1>
+    </header>
+
+    <!-- ── Session timer (JS expects id="session-timer", id="timer-display") ── -->
+    <div class="vpb-timer-bar">
+      <img class="vpb-timer-icon" src="/images/vpbank/alarm.svg" width="24" height="24" alt="" />
+      <div class="vpb-timer-text">
+        <div class="vpb-timer-title"><%= t('timer.title') %></div>
+        <div class="vpb-timer-sub"><%= t('timer.sub') %></div>
+      </div>
+      <div class="vpb-timer-pill" id="session-timer" role="timer" aria-live="off">
+        <span id="timer-display"><%= initialTimerText %></span>
+      </div>
+    </div>
+
+    <main class="vpb-body">
+
+      <!-- ── Order summary: Transaction ID only (VP-3528 AC 9) ── -->
+      <section class="vpb-summary">
+        <% if (transId) { %>
+        <div class="vpb-summary-txn">
+          <span><%= t('summary.transId') %>:</span> <span id="hp-trans-id"><%= transId %></span>
+        </div>
+        <% } %>
+
+        <% if (hasBookingTotal) { %>
+        <div class="vpb-summary-block">
+          <div class="vpb-summary-label"><%= t('summary.bookingTotal') %></div>
+          <div class="vpb-summary-amount" id="hp-booking-total"><span class="vpb-booking-currency"><%= BOOKING_TOTAL_CURRENCY %></span> <%= displayString %></div>
+        </div>
+        <% } %>
+
+        <div class="vpb-summary-block">
+          <div class="vpb-summary-label"><%= t('summary.amountToPay') %></div>
+          <div class="vpb-summary-amount" id="hp-pay-amount"><% if (isAed) { %><span class="aed"></span><%= plainAmount %><% } else { %><%= displayAmount %><% } %></div>
+        </div>
+
+        <% if (hasBookingTotal) { %>
+        <p class="vpb-summary-note"><%= t('summary.fxNote', { currency: PAY_CURRENCY_CODE }) %></p>
+        <% } %>
+      </section>
+
+      <!-- ════════════════════════════════════════════════════
+           CARD FORM
+           JS expects: id="hp-card-form", id="hp-card-number-wrapper",
+           id="hp-card-number", id="hp-card-brand-img", id="hp-card-expiry",
+           id="hp-cvv-box", id="hp-card-cvv",
+           id="hp-card-holder", id="hp-pay-btn", id="hp-pay-btn-label",
+           error ids id="hp-<field>-error"
+           ════════════════════════════════════════════════════ -->
+      <section class="vpb-card-section">
+        <h2 class="vpb-section-title"><%= t('card.title') %></h2>
+        <p class="vpb-section-subtitle"><%= t('card.subtitle') %></p>
+
+        <form id="hp-card-form" novalidate autocomplete="off">
+
+          <div class="vpb-field">
+            <label class="vpb-label" for="hp-card-number"><%= t('field.cardNumber') %></label>
+            <div class="vpb-card-number-wrap" id="hp-card-number-wrapper">
+              <input id="hp-card-number" type="tel" class="vpb-input" placeholder="0000  0000  0000  0000" maxlength="19" inputmode="numeric" autocomplete="cc-number" />
+              <img id="hp-card-brand-img" src="" alt="" class="vpb-card-brand" style="display:none;" />
+            </div>
+            <div class="vpb-error" id="hp-card-number-error"></div>
+          </div>
+
+          <div class="vpb-field-row">
+            <div class="vpb-field">
+              <label class="vpb-label" for="hp-card-expiry"><%= t('field.expiry') %></label>
+              <input id="hp-card-expiry" type="tel" class="vpb-input" placeholder="<%= t('ph.expiry') %>" maxlength="7" inputmode="numeric" autocomplete="cc-exp" />
+              <div class="vpb-error" id="hp-card-expiry-error"></div>
+            </div>
+            <div class="vpb-field">
+              <label class="vpb-label" for="hp-card-cvv"><%= t('field.cvv') %></label>
+              <div class="vpb-cvv-wrap" id="hp-cvv-box">
+                <input id="hp-card-cvv" type="password" class="vpb-input" placeholder="•••" maxlength="4" inputmode="numeric" autocomplete="cc-csc" />
+              </div>
+              <div class="vpb-error" id="hp-card-cvv-error"></div>
+            </div>
+          </div>
+
+          <% if (!isVacMode) { %>
+          <div class="vpb-field">
+            <label class="vpb-label" for="hp-card-holder"><%= t('field.holder') %></label>
+            <input id="hp-card-holder" type="text" class="vpb-input" placeholder="<%= t('ph.holder') %>" maxlength="40" autocomplete="cc-name" />
+            <div class="vpb-error" id="hp-card-holder-error"></div>
+          </div>
+          <% } else { %>
+          <input type="hidden" id="hp-card-holder" autocomplete="cc-name" value="<%= prefillName %>" />
+          <% } %>
+
+          <button type="submit" class="vpb-pay-btn" id="hp-pay-btn" disabled>
+            <span class="vpb-pay-btn__spinner" aria-hidden="true"></span>
+            <span id="hp-pay-btn-label"><%= t('pay.btn') %> <% if (isAed) { %><span class="aed"></span><%= plainAmount %><% } else { %><%= displayAmount %><% } %></span>
+          </button>
+
+          <div class="vpb-trust-row">
+            <img src="/images/vpbank/pci-dss.svg" width="67" height="40" alt="PCI DSS Compliant" />
+            <div class="vpb-accepted-cards" aria-label="Visa, Mastercard, American Express">
+              <img src="/images/vpbank/visa.svg" width="37.3333" height="25.7778" alt="Visa" />
+              <img src="/images/vpbank/mastercard.svg" width="37.3333" height="25.7778" alt="Mastercard" />
+              <img src="/images/vpbank/amex.svg" width="37.3333" height="25.7778" alt="Amex" />
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <footer class="vpb-footer">
+        <span><%= t('footer.poweredBy') %></span>
+        <img src="/images/vpbank/vernost-logo.svg" width="102" height="24" alt="Vernost" />
+      </footer>
+    </main>
+  </div>
+</div>
+
+<!-- ── Cancel modal (opened by the header back button) ────── -->
+<div class="vpb-modal-overlay" id="hp-cancel-modal" role="dialog" aria-modal="true" aria-labelledby="hp-cancel-modal-title">
+  <div class="vpb-modal">
+    <h2 class="vpb-modal__title" id="hp-cancel-modal-title"><%= t('modal.cancelTitle') %></h2>
+    <p class="vpb-modal__desc"><%= t('modal.cancelDesc') %></p>
+    <div class="vpb-modal__actions">
+      <button type="button" class="vpb-modal__btn vpb-modal__btn--primary" id="hp-cancel-modal-no"><%= t('modal.no') %></button>
+      <button type="button" class="vpb-modal__btn vpb-modal__btn--secondary" id="hp-cancel-modal-yes"><%= t('modal.yes') %></button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Data payload (JS expects id="payment-data") ─────────── -->
+<script type="application/json" id="payment-data">
+  <%- JSON.stringify({
+    acquirer:         publicAcquirer,
+    order:            safeOrder,
+    merchant:         safeMerchant,
+    fetch_card:       typeof fetch_card       !== 'undefined' ? fetch_card       : false,
+    vac_card_details: typeof vac_card_details !== 'undefined' ? vac_card_details : null,
+    lang:             lang,
+    i18n:             strings,
+  }).replace(/</g, '\\u003c') %>
+</script>
+
+<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+<script src="/js/vpbank-checkout.js?v=2"></script>
+</body>
+</html>

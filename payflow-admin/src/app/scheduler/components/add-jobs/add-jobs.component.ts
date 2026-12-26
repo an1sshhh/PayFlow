@@ -1,383 +1,662 @@
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  effect,
-  inject,
-  input,
-  model,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
+import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, inject, ChangeDetectorRef } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfCheckboxComponent,
-  PfDatePickerComponent,
-  PfInputComponent,
-  PfModalComponent,
-  PfNotificationBannerComponent,
-  PfSelectComponent,
-  PfTextAreaComponent,
-} from '../../../shared/components';
-import { SelectOption } from '../../../shared/models';
-import { ApiService, ToasterService, UserService } from '../../../shared/services';
-import { apiErrorMessage, applyServerIssues, isApiPending, revealErrors } from '../../../shared/utils';
-import {
-  DEFAULT_CRON_EXPRESSION,
-  DEFAULT_INTERVAL_MS,
-  DEFAULT_TIMEOUT_MS,
-  DEFAULT_TIMEZONE,
-  MIN_INTERVAL_MS,
-  MIN_TIMEOUT_MS,
-  SchedulerHandler,
-  SchedulerJobFormValue,
-  SchedulerJobRow,
-  SchedulerTriggerType,
-  TRIGGER_TYPE_OPTIONS,
-} from '../../scheduler.models';
-import { SchedulerService, buildJobPayload } from '../../scheduler.service';
+// VMS Components
+import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
+import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsTextAreaComponent } from '../../../shared/components/forms-components/vms-text-area/vms-text-area.component';
+import { VmsDatePickerComponent } from '../../../shared/components/forms-components/vms-date-picker/vms-date-picker.component';
 
-const DUPLICATE_JOB_STATUS = 409;
+// Services
+import { SchedulerService } from '../../../services/scheduler.service';
 
-/** "Add New Job" / "Edit Job" modal of Configurations > Scheduler. */
 @Component({
   selector: 'app-add-jobs',
   standalone: true,
   imports: [
+    CommonModule,
+    FormsModule,
     ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfCheckboxComponent,
-    PfDatePickerComponent,
-    PfInputComponent,
-    PfModalComponent,
-    PfNotificationBannerComponent,
-    PfSelectComponent,
-    PfTextAreaComponent,
+    VmsInputComponent,
+    VmsSelectComponent,
+    VmsButtonComponent,
+    VmsTextAreaComponent,
+    VmsDatePickerComponent,
   ],
   templateUrl: './add-jobs.component.html',
-  styleUrls: ['./add-jobs.component.scss'],
+  styleUrl: './add-jobs.component.scss',
 })
-export class AddJobsComponent implements OnInit {
-  private readonly service = inject(SchedulerService);
-  private readonly userService = inject(UserService);
-  private readonly toaster = inject(ToasterService);
+export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
+  @Input() isOpen: boolean = false;
+  @Input() isEditMode: boolean = false;
+  @Input() editingJob: any = null;
+  @Output() close = new EventEmitter<void>();
+  @Output() jobAdded = new EventEmitter<void>();
+  @Output() jobError = new EventEmitter<string>();
+
   private readonly fb = inject(FormBuilder);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly schedulerService = inject(SchedulerService);
+  private readonly destroy$ = new Subject<void>();
+  private handlersLoaded$ = new Subject<void>();
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  readonly open = model<boolean>(false);
-  /** The job to edit; `null` adds a new one. */
-  readonly editingJob = input<SchedulerJobRow | null>(null);
-  readonly saved = output<void>();
+  jobForm!: FormGroup;
+  isSubmitting: boolean = false;
+  isFormSubmitted: boolean = false;
+  selectedTriggerType: string = '';
+  selectedHandler: string = '';
+  selectedTriggerTypeOption: { id: string; itemName: string } | null = null;
+  selectedHandlerOption: { id: string; itemName: string } | null = null;
+  selectedMerchantOption: { id: string; itemName: string } | null = null;
+  modalTitle: string = 'Add New Job';
+  submitError: string = '';
+  minEndDate: Date | null = null; // Minimum date for end date picker (based on start date)
 
-  protected readonly isEditMode = computed(() => this.editingJob() !== null);
-  protected readonly title = computed(() => (this.isEditMode() ? 'Edit job' : 'Add job'));
-  protected readonly submitLabel = computed(() => (this.isEditMode() ? 'Save changes' : 'Add job'));
+  triggerTypes = [
+    { id: 'cron', itemName: 'Cron' },
+    { id: 'interval', itemName: 'Interval' },
+    // { id: 'oneTime', itemName: 'One Time' },
+  ];
 
-  protected readonly saving = signal(false);
-  protected readonly submitError = signal('');
-  protected readonly apiPending = signal(false);
-  protected readonly handlersLoading = signal(false);
-  protected readonly handlers = signal<SchedulerHandler[]>([]);
-  protected readonly handlerOptions = computed<SelectOption[]>(() =>
-    this.handlers().map((handler) => ({
-      value: handler.id,
-      label: handler.name || handler.id,
-      description: handler.description ?? undefined,
-    })),
-  );
-  protected readonly merchantOptions = this.userService.merchantOptions;
-  protected readonly triggerTypeOptions = TRIGGER_TYPE_OPTIONS;
-
-  protected readonly triggerType = signal<SchedulerTriggerType | null>(null);
-  protected readonly handlerId = signal<string | null>(null);
-  protected readonly useCustomDateRange = signal(false);
-  /** Minimum of the End Date picker (the Start Date). */
-  protected readonly minEndDate = signal('');
-
-  protected readonly selectedHandler = computed(
-    () => this.handlers().find((handler) => handler.id === this.handlerId()) ?? null,
-  );
-  protected readonly merchantRequired = computed(() => !!this.selectedHandler()?.requiresMerchant);
-  protected readonly showDateRange = computed(
-    () => !!this.selectedHandler()?.supportsCustomDateRange,
-  );
-
-  protected readonly messages = {
-    jobId: { required: 'Job ID is required', minlength: 'Job ID must be at least 3 characters' },
-    name: { required: 'Job name is required' },
-    triggerType: { required: 'Trigger type is required' },
-    handler: { required: 'Handler is required' },
-    merchantId: { required: 'Merchant is required for this handler' },
-    customStartDate: { required: 'Start date is required' },
-    customEndDate: { required: 'End date is required' },
-    cronExpression: { required: 'Cron expression is required' },
-    timezone: { required: 'Timezone is required' },
-    intervalMs: { required: 'Interval is required', min: `Interval must be at least ${MIN_INTERVAL_MS}ms` },
-    retries: { required: 'Retries is required', min: 'Retries cannot be negative' },
-    timeoutMs: { required: 'Timeout is required', min: `Timeout must be at least ${MIN_TIMEOUT_MS}ms` },
-  };
-
-  protected readonly form = this.fb.group({
-    jobId: this.fb.nonNullable.control('', [Validators.required, Validators.minLength(3)]),
-    name: this.fb.nonNullable.control('', [Validators.required]),
-    description: this.fb.nonNullable.control(''),
-    triggerType: this.fb.control<SchedulerTriggerType | null>(null, [Validators.required]),
-    handler: this.fb.control<string | null>(null, [Validators.required]),
-    merchantId: this.fb.control<string | null>(null),
-    useCustomDateRange: this.fb.nonNullable.control(false),
-    customStartDate: this.fb.nonNullable.control(''),
-    customEndDate: this.fb.nonNullable.control(''),
-    triggerConfig: this.fb.group({
-      cronExpression: this.fb.nonNullable.control(DEFAULT_CRON_EXPRESSION, [Validators.required]),
-      timezone: this.fb.nonNullable.control(DEFAULT_TIMEZONE, [Validators.required]),
-      intervalMs: this.fb.control<number | null>(DEFAULT_INTERVAL_MS, [
-        Validators.required,
-        Validators.min(MIN_INTERVAL_MS),
-      ]),
-    }),
-    retries: this.fb.control<number | null>(0, [Validators.required, Validators.min(0)]),
-    timeoutMs: this.fb.control<number | null>(DEFAULT_TIMEOUT_MS, [
-      Validators.required,
-      Validators.min(MIN_TIMEOUT_MS),
-    ]),
-    isEnabled: this.fb.nonNullable.control(true),
-  });
-
-  constructor() {
-    const controls = this.form.controls;
-    controls.triggerType.valueChanges.pipe(takeUntilDestroyed()).subscribe((type) => {
-      this.triggerType.set(type);
-      this.applyTriggerType(type, true);
-    });
-    controls.handler.valueChanges.pipe(takeUntilDestroyed()).subscribe((handler) => {
-      this.handlerId.set(handler);
-      this.applyHandlerRules();
-    });
-    controls.useCustomDateRange.valueChanges.pipe(takeUntilDestroyed()).subscribe((use) => {
-      this.useCustomDateRange.set(use);
-      this.applyDateRangeRules();
-    });
-    controls.customStartDate.valueChanges.pipe(takeUntilDestroyed()).subscribe((start) => {
-      this.minEndDate.set(start);
-      const end = controls.customEndDate.value;
-      if (start && end && end < start) {
-        controls.customEndDate.setValue('');
-      }
-    });
-
-    // Reset (add) or fill (edit) the form each time the modal opens.
-    effect(() => {
-      if (!this.open()) {
-        return;
-      }
-      const job = this.editingJob();
-      untracked(() => this.prepareForm(job));
-    });
-  }
+  handlerOptions: { id: string; itemName: string }[] = [];
+  merchantOptions: { id: string; itemName: string }[] = [];
+  allMerchants: { id: string; itemName: string }[] = []; // Store all merchants
+  pgpMerchants: { id: string; itemName: string }[] = []; // Store PGP merchants
 
   ngOnInit(): void {
+    this.initializeForm();
+    this.setupTriggerTypeListener();
     this.loadHandlers();
-    if (!this.userService.merchants().length && !this.userService.merchantsLoading()) {
-      this.userService.loadMerchants().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        error: () => undefined,
+    
+    // Load all merchants on init
+    this.loadAllMerchants();
+  }
+
+  loadAllMerchants(): void {
+    
+    // Load all active merchants and store them
+    this.schedulerService.getMerchantList().subscribe({
+      next: (response: any) => {
+        
+        let merchants = [];
+        if (response?.data) {
+          merchants = Array.isArray(response.data) ? response.data : [];
+        } else if (Array.isArray(response)) {
+          merchants = response;
+        }
+        
+        
+        if (Array.isArray(merchants) && merchants.length > 0) {
+          this.allMerchants = merchants.map((m: any) => ({
+            id: m._id || m.id || m.merchantId,
+            itemName: `${m.name || 'Unknown'} (${m.mid || m._id || 'No MID'})`
+          }));
+          
+          // Set as default merchant options - use direct assignment
+          this.merchantOptions = this.allMerchants.slice();
+          this.selectedMerchantOption = this.findOptionById(
+            this.merchantOptions,
+            this.jobForm?.get('merchantId')?.value,
+          );
+          
+     
+          // Force change detection
+          this.cdr.detectChanges();
+        } else {
+          this.allMerchants = [];
+          this.merchantOptions = [];
+        }
+      },
+      error: (error: any) => {
+        this.allMerchants = [];
+        this.merchantOptions = [];
+        this.cdr.markForCheck();
+      },
+    });
+    
+    // Also load PGP merchants separately
+    this.loadPgpMerchantsData();
+  }
+
+  loadPgpMerchantsData(): void {
+    // Load PGP-specific merchants and store them separately
+    this.schedulerService.getPgpMerchantList().subscribe({
+      next: (response: any) => {
+        
+        let merchants = [];
+        if (response?.data) {
+          merchants = Array.isArray(response.data) ? response.data : [];
+        } else if (Array.isArray(response)) {
+          merchants = response;
+        }
+        
+        
+        if (Array.isArray(merchants) && merchants.length > 0) {
+          this.pgpMerchants = merchants.map((m: any) => ({
+            id: m._id || m.id || m.merchantId,
+            itemName: `${m.name || 'Unknown'} (${m.mid || m._id || 'No MID'})`
+          }));
+          
+        }
+        
+        this.cdr.markForCheck();
+      },
+      error: (error: any) => {
+        this.pgpMerchants = [];
+      },
+    });
+  }
+
+  loadMerchants(): void {
+    // Switch to all merchants
+    this.merchantOptions = this.allMerchants.slice();
+    this.selectedMerchantOption = this.findOptionById(
+      this.merchantOptions,
+      this.jobForm?.get('merchantId')?.value,
+    );
+    this.cdr.detectChanges();
+  }
+
+  loadPgpMerchants(): void {
+    // Switch to PGP merchants
+    this.merchantOptions = this.pgpMerchants.slice();
+    this.selectedMerchantOption = this.findOptionById(
+      this.merchantOptions,
+      this.jobForm?.get('merchantId')?.value,
+    );
+    this.cdr.detectChanges();
+  }
+
+  private processMerchantResponse(response: any): void {
+    // This method is no longer used but kept for compatibility
+  }
+
+  loadHandlers(): void {
+    this.schedulerService.listHandlers().subscribe({
+      next: (response: any) => {
+        
+        // Response structure: { status: true, data: [{ id: 'PGP_DECRYPTION', name: 'PGP Decryption', ... }] }
+        const handlers = response.data || response || [];
+                
+        // Map handlers to VMS select options
+        if (Array.isArray(handlers) && handlers.length > 0) {
+          this.handlerOptions = handlers.map((h: any) => {
+            const mappedOption = {
+              id: h.id || h,
+              itemName: h.name || h.itemName || h
+            };
+            return mappedOption;
+          });
+          this.selectedHandlerOption = this.findOptionById(this.handlerOptions, this.selectedHandler);
+          
+          
+          // Trigger change detection to update the view
+          this.cdr.markForCheck();
+          this.cdr.detectChanges();
+          
+          // If we have PGP_DECRYPTION handler, preload PGP merchants
+          const hasPgpHandler = this.handlerOptions.some(h => h.id === 'PGP_DECRYPTION');
+          if (hasPgpHandler) {
+            // Don't set it immediately, just preload the data
+            this.loadPgpMerchants();
+          }
+        } else {
+          this.handlerOptions = [];
+        }
+        
+        this.handlersLoaded$.next(); // Signal that handlers are loaded
+      },
+      error: (error: any) => {
+        this.handlerOptions = [];
+        this.cdr.markForCheck();
+        this.handlersLoaded$.next(); // Signal loaded even on error
+      },
+    });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    // When modal opens
+    if (changes['isOpen'] && this.isOpen) {
+      // Ensure merchants are loaded
+      if (this.allMerchants.length === 0) {
+        this.loadAllMerchants();
+      }
+      
+      setTimeout(() => {
+        // Check if in edit mode with job data
+        if (this.isEditMode && this.editingJob) {
+          this.loadEditingJobData();
+        } else {
+          // Reset to add mode
+          this.loadEditingJobData();
+        }
+      }, 0);
+    }
+    // When edit mode or job data changes
+    else if ((changes['editingJob'] || changes['isEditMode']) && this.isOpen) {
+      setTimeout(() => {
+        if (this.isEditMode && this.editingJob) {
+          this.loadEditingJobData();
+        } else {
+          this.loadEditingJobData();
+        }
+      }, 0);
+    }
+  }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  private loadEditingJobData(): void {
+    // Reset submission flag when modal opens
+    this.isFormSubmitted = false;
+    this.submitError = '';
+    
+    if (this.isEditMode && this.editingJob) {
+      this.modalTitle = 'Edit Job';
+      
+      // Disable jobId in edit mode
+      const jobIdControl = this.jobForm.get('jobId');
+      if (jobIdControl) {
+        jobIdControl.disable();
+      }
+      
+      const triggerType = this.editingJob.triggerType;
+      this.selectedTriggerType = triggerType; // Set selected trigger type for display
+      this.selectedHandler = this.editingJob.handler; // Set selected handler for display
+      
+      // Convert isEnabled from string to boolean if needed
+      let isEnabledValue: boolean = true;
+      if (typeof this.editingJob.isEnabled === 'string') {
+        isEnabledValue = this.editingJob.isEnabled.toLowerCase() === 'enabled' || this.editingJob.isEnabled === 'true';
+      } else if (typeof this.editingJob.isEnabled === 'boolean') {
+        isEnabledValue = this.editingJob.isEnabled;
+      } else {
+        isEnabledValue = Boolean(this.editingJob.isEnabled);
+      }
+      
+      // Reset trigger config first
+      this.updateTriggerConfig(triggerType);
+      
+      // Wait for handlers to be loaded before patching form
+      this.handlersLoaded$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+        setTimeout(() => {
+          this.jobForm.patchValue({
+            jobId: this.editingJob.jobId,
+            name: this.editingJob.name,
+            description: this.editingJob.description || '',
+            triggerType: triggerType,
+            handler: this.editingJob.handler,
+            merchantId: this.editingJob.merchantId || '', // Load merchantId if present
+            useCustomDateRange: !!(this.editingJob.customDateRange?.startDate && this.editingJob.customDateRange?.endDate),
+            customStartDate: this.editingJob.customDateRange?.startDate || '',
+            customEndDate: this.editingJob.customDateRange?.endDate || '',
+            isEnabled: isEnabledValue,
+            retries: this.editingJob.retries || 0,
+            timeoutMs: this.editingJob.timeoutMs || 30000,
+          });
+          this.selectedTriggerTypeOption = this.findOptionById(this.triggerTypes, triggerType);
+          this.selectedHandlerOption = this.findOptionById(this.handlerOptions, this.editingJob.handler);
+          this.selectedMerchantOption = this.findOptionById(this.merchantOptions, this.editingJob.merchantId);
+
+          // Populate trigger config values after patching main form
+          if (this.editingJob.triggerConfig) {
+            this.populateTriggerConfigValues(triggerType, this.editingJob.triggerConfig);
+          }
+
+          // Mark pristine to avoid dirty state
+          this.jobForm.markAsPristine();
+        }, 10);
       });
+    } else {
+      this.modalTitle = 'Add New Job';
+      
+      // Enable jobId in add mode
+      const jobIdControl = this.jobForm.get('jobId');
+      if (jobIdControl) {
+        jobIdControl.enable();
+      }
+      
+      // Reset form for add mode
+      this.jobForm.reset({ isEnabled: true });
+      this.selectedTriggerType = '';
+      this.selectedHandler = ''; // Reset selected handler
+      this.selectedTriggerTypeOption = null;
+      this.selectedHandlerOption = null;
+      this.selectedMerchantOption = null;
     }
   }
 
-  protected close(): void {
-    if (!this.saving()) {
-      this.open.set(false);
+  private populateTriggerConfigValues(triggerType: string, config: any): void {
+    const triggerConfigGroup = this.jobForm.get('triggerConfig') as FormGroup;
+    
+    switch (triggerType) {
+      case 'cron':
+        if (config.cron) {
+          triggerConfigGroup.patchValue({
+            cronExpression: config.cron.cronExpression,
+            timezone: config.cron.timezone,
+          });
+        }
+        break;
+      case 'interval':
+        if (config.interval) {
+          triggerConfigGroup.patchValue({
+            intervalMs: config.interval.intervalMs,
+          });
+        }
+        break;
+      case 'oneTime':
+        if (config.oneTime) {
+          triggerConfigGroup.patchValue({
+            executeAt: config.oneTime.executeAt,
+          });
+        }
+        break;
     }
   }
 
-  protected submit(): void {
-    this.submitError.set('');
-    if (this.form.invalid) {
-      revealErrors(this.form);
+  get triggerConfigGroup(): FormGroup {
+    return this.jobForm.get('triggerConfig') as FormGroup;
+  }
+
+  private initializeForm(): void {
+    this.jobForm = this.fb.group({
+      jobId: ['', [Validators.required, Validators.minLength(3)]],
+      name: ['', [Validators.required]],
+      description: [''],
+      triggerType: ['', [Validators.required]],
+      triggerConfig: this.fb.group({}),
+      handler: ['', [Validators.required]],
+      merchantId: [''], // Optional - required only for PGP_DECRYPTION handler
+      useCustomDateRange: [false], // Toggle for ENBD_REPORT custom date range
+      customStartDate: [''], // Start date for custom range
+      customEndDate: [''], // End date for custom range
+      isEnabled: [true],
+      retries: [0, [Validators.required, Validators.min(0)]],
+      timeoutMs: [30000, [Validators.required, Validators.min(1000)]],
+    });
+
+    // Listen to handler changes to conditionally require merchantId for PGP_DECRYPTION
+    this.jobForm.get('handler')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((handler) => {
+      const handlerId = typeof handler === 'object' ? handler?.id : handler;
+   
+      this.selectedHandler = handlerId; // Track the selected handler for conditional display
+      
+      const merchantControl = this.jobForm.get('merchantId');
+      
+      if (handlerId === 'PGP_DECRYPTION') {
+        merchantControl?.setValidators([Validators.required]);
+        // Switch to PGP merchants
+        this.loadPgpMerchants();
+      } else if (handlerId) {
+        merchantControl?.clearValidators();
+        // Switch to all merchants
+        this.loadMerchants();
+      }
+      merchantControl?.updateValueAndValidity();
+
+      // Reset custom date range when handler changes away from ENBD_REPORT
+      if (handlerId !== 'ENBD_REPORT') {
+        this.jobForm.get('useCustomDateRange')?.setValue(false);
+        this.jobForm.get('customStartDate')?.clearValidators();
+        this.jobForm.get('customEndDate')?.clearValidators();
+        this.jobForm.get('customStartDate')?.updateValueAndValidity();
+        this.jobForm.get('customEndDate')?.updateValueAndValidity();
+      }
+    });
+
+    // Listen to useCustomDateRange toggle to conditionally require date fields
+    this.jobForm.get('useCustomDateRange')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((useCustomDate) => {
+      const startDateControl = this.jobForm.get('customStartDate');
+      const endDateControl = this.jobForm.get('customEndDate');
+
+      if (useCustomDate && this.selectedHandler === 'ENBD_REPORT') {
+        startDateControl?.setValidators([Validators.required]);
+        endDateControl?.setValidators([Validators.required]);
+      } else {
+        startDateControl?.clearValidators();
+        endDateControl?.clearValidators();
+        startDateControl?.setValue('');
+        endDateControl?.setValue('');
+        this.minEndDate = null;
+      }
+      startDateControl?.updateValueAndValidity();
+      endDateControl?.updateValueAndValidity();
+    });
+
+    // Listen to customStartDate changes to set minDate on end date picker
+    this.jobForm.get('customStartDate')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((startDate) => {
+      if (startDate) {
+        const date = startDate instanceof Date ? startDate : new Date(startDate);
+        this.minEndDate = date;
+
+        // If end date is before start date, clear it
+        const endDate = this.jobForm.get('customEndDate')?.value;
+        if (endDate) {
+          const endDateObj = endDate instanceof Date ? endDate : new Date(endDate);
+          if (endDateObj < date) {
+            this.jobForm.get('customEndDate')?.setValue('');
+          }
+        }
+      } else {
+        this.minEndDate = null;
+      }
+    });
+  }
+
+  private setupTriggerTypeListener(): void {
+    this.jobForm
+      .get('triggerType')
+      ?.valueChanges.pipe(takeUntil(this.destroy$))
+      .subscribe((triggerType) => {
+        // Extract ID if it's an object (from VMS select)
+        const triggerTypeId = typeof triggerType === 'object' ? triggerType?.id : triggerType;
+        this.selectedTriggerType = triggerTypeId;
+        this.updateTriggerConfig(triggerTypeId);
+      });
+  }
+
+  onTriggerTypeSelected(option: { id: string; itemName: string } | null): void {
+    this.selectedTriggerTypeOption = option;
+    this.jobForm.get('triggerType')?.setValue(option?.id || '');
+    this.jobForm.get('triggerType')?.markAsTouched();
+  }
+
+  onHandlerSelected(option: { id: string; itemName: string } | null): void {
+    this.selectedHandlerOption = option;
+    this.jobForm.get('handler')?.setValue(option?.id || '');
+    this.jobForm.get('handler')?.markAsTouched();
+  }
+
+  onMerchantSelected(option: { id: string; itemName: string } | null): void {
+    this.selectedMerchantOption = option;
+    this.jobForm.get('merchantId')?.setValue(option?.id || '');
+    this.jobForm.get('merchantId')?.markAsTouched();
+  }
+
+  private findOptionById(
+    options: { id: string; itemName: string }[],
+    id: string | null | undefined,
+  ): { id: string; itemName: string } | null {
+    if (!id) return null;
+    return options.find(option => String(option.id) === String(id)) || null;
+  }
+
+  private updateTriggerConfig(triggerType: string): void {
+    const triggerConfigGroup = this.jobForm.get('triggerConfig') as FormGroup;
+
+    // Clear existing controls
+    Object.keys(triggerConfigGroup.controls).forEach((key) => {
+      triggerConfigGroup.removeControl(key);
+    });
+
+    // Add controls based on trigger type
+    switch (triggerType) {
+      case 'cron':
+        triggerConfigGroup.addControl(
+          'cronExpression',
+          this.fb.control('*/5 * * * *', Validators.required),
+        );
+        triggerConfigGroup.addControl('timezone', this.fb.control('UTC', Validators.required));
+        break;
+      case 'interval':
+        triggerConfigGroup.addControl(
+          'intervalMs',
+          this.fb.control(1800000, [Validators.required, Validators.min(1000)]),
+        );
+        break;
+      case 'oneTime':
+        triggerConfigGroup.addControl('executeAt', this.fb.control('', Validators.required));
+        break;
+      default:
+        break;
+    }
+  }
+
+  onSubmit(): void {
+    // Mark form as submitted
+    this.isFormSubmitted = true;
+    this.submitError = '';
+
+    if (this.jobForm.invalid) {
+      console.warn('Form is invalid');
       return;
     }
-    const value: SchedulerJobFormValue = this.form.getRawValue();
-    const job = this.editingJob();
-    const payload = buildJobPayload(value, this.selectedHandler(), job?.jobId ?? null);
-    const request$ = job ? this.service.updateJob(job.jobId, payload) : this.service.createJob(payload);
 
-    this.saving.set(true);
-    request$
-      .pipe(
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message || (job ? 'Job updated' : 'Job created'));
-          this.open.set(false);
-          this.saved.emit();
+    this.isSubmitting = true;
+    
+    // Get all form values including disabled fields
+    const formValue = this.jobForm.value;
+    const jobIdValue = this.isEditMode ? this.editingJob.jobId : formValue.jobId;
+    
+    const formData = {
+      ...formValue,
+      jobId: jobIdValue,
+    };
+
+    // Extract trigger type ID if it's an object
+    const triggerType =
+      typeof formData.triggerType === 'object' ? formData.triggerType?.id : formData.triggerType;
+
+    // Extract handler ID if it's an object (from VMS select)
+    const handler =
+      typeof formData.handler === 'object' ? formData.handler?.id : formData.handler;
+
+    // Extract merchant ID if it's an object (from VMS select)
+    let merchantId = formData.merchantId;
+    if (merchantId && typeof merchantId === 'object') {
+      merchantId = merchantId?.id || merchantId?.merchantId;
+    }
+
+    const triggerConfigData = formData.triggerConfig;
+
+    const payload = {
+      ...formData,
+      triggerType,
+      handler,
+      merchantId: merchantId || undefined, // Remove if empty
+      triggerConfig: this.formatTriggerConfig(triggerType, triggerConfigData),
+      customDateRange: formData.useCustomDateRange && handler === 'ENBD_REPORT' ? {
+        startDate: formData.customStartDate instanceof Date ? this.formatDateToLocal(formData.customStartDate) : formData.customStartDate,
+        endDate: formData.customEndDate instanceof Date ? this.formatDateToLocal(formData.customEndDate) : formData.customEndDate,
+      } : null,
+    };
+
+    // Remove form-only fields from payload
+    delete (payload as any).useCustomDateRange;
+    delete (payload as any).customStartDate;
+    delete (payload as any).customEndDate;
+
+
+    if (this.isEditMode && this.editingJob) {
+      // Call update API for edit mode
+      this.schedulerService.updateJob(this.editingJob.jobId, payload).subscribe({
+        next: (response: any) => {
+          this.isSubmitting = false;
+          this.jobForm.reset({ isEnabled: true });
+          this.jobAdded.emit();
         },
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          const apiError = ApiService.toApiError(error);
-          applyServerIssues(this.form, apiError.issues);
-          const fallback = job
-            ? 'Failed to update job. Please try again.'
-            : 'Failed to create job. Please try again.';
-          const message =
-            apiError.status === DUPLICATE_JOB_STATUS
-              ? apiError.message || 'A job with this Job ID already exists.'
-              : apiErrorMessage(apiError, fallback);
-          this.submitError.set(message);
-          this.toaster.error(message);
+        error: (error: any) => {
+          console.error('Error updating job:', error);
+          this.isSubmitting = false;
+          this.submitError = this.extractErrorMessage(error, 'Failed to update job. Please try again.');
+          this.jobError.emit(this.submitError);
         },
       });
-  }
-
-  private loadHandlers(): void {
-    this.handlersLoading.set(true);
-    this.service
-      .listHandlers()
-      .pipe(
-        finalize(() => this.handlersLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (handlers) => {
-          this.handlers.set(handlers);
-          this.applyHandlerRules();
+    } else {
+      // Call create API for add mode
+      this.schedulerService.createJob(payload).subscribe({
+        next: (response: any) => {
+          this.isSubmitting = false;
+          this.jobForm.reset({ isEnabled: true });
+          this.jobAdded.emit();
         },
-        error: (error: unknown) => {
-          this.handlers.set([]);
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          this.toaster.error(apiErrorMessage(error, 'Failed to load handlers'));
+        error: (error: any) => {
+          console.error('Error creating job:', error);
+          this.isSubmitting = false;
+          this.submitError = this.extractErrorMessage(error, 'Failed to create job. Please try again.');
+          this.jobError.emit(this.submitError);
         },
       });
+    }
   }
 
-  private prepareForm(job: SchedulerJobRow | null): void {
-    this.submitError.set('');
-    const controls = this.form.controls;
-    if (!job) {
-      this.form.reset(
-        {
-          jobId: '',
-          name: '',
-          description: '',
-          triggerType: null,
-          handler: null,
-          merchantId: null,
-          useCustomDateRange: false,
-          customStartDate: '',
-          customEndDate: '',
-          triggerConfig: {
-            cronExpression: DEFAULT_CRON_EXPRESSION,
-            timezone: DEFAULT_TIMEZONE,
-            intervalMs: DEFAULT_INTERVAL_MS,
+  /**
+   * Extract a user-friendly error message from an HttpErrorResponse.
+   * Surfaces duplicate-job (409) and validation errors returned by the API.
+   */
+  private extractErrorMessage(error: any, fallback: string): string {
+    if (error?.status === 409) {
+      return error?.error?.message || 'A job with this Job ID already exists.';
+    }
+    return error?.error?.message || error?.message || fallback;
+  }
+
+  /**
+   * Format a Date object to YYYY-MM-DD using local date components (avoids UTC timezone shift).
+   */
+  private formatDateToLocal(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+
+  private formatTriggerConfig(triggerType: string, configData: any): any {
+    switch (triggerType) {
+      case 'cron':
+        return {
+          cron: {
+            cronExpression: configData.cronExpression,
+            timezone: configData.timezone,
           },
-          retries: 0,
-          timeoutMs: DEFAULT_TIMEOUT_MS,
-          isEnabled: true,
-        },
-        { emitEvent: false },
-      );
-      controls.jobId.enable({ emitEvent: false });
-    } else {
-      const range = job.customDateRange;
-      const hasRange = !!(range?.startDate && range?.endDate);
-      this.form.reset(
-        {
-          jobId: job.jobId,
-          name: job.name,
-          description: job.description ?? '',
-          triggerType: job.triggerType,
-          handler: job.handler,
-          merchantId: job.merchantId || null,
-          useCustomDateRange: hasRange,
-          customStartDate: hasRange ? (range?.startDate ?? '') : '',
-          customEndDate: hasRange ? (range?.endDate ?? '') : '',
-          triggerConfig: {
-            cronExpression: job.triggerConfig?.cron?.cronExpression ?? DEFAULT_CRON_EXPRESSION,
-            timezone: job.triggerConfig?.cron?.timezone ?? DEFAULT_TIMEZONE,
-            intervalMs: job.triggerConfig?.interval?.intervalMs ?? DEFAULT_INTERVAL_MS,
+        };
+      case 'interval':
+        return {
+          interval: {
+            intervalMs: configData.intervalMs,
           },
-          retries: job.retries || 0,
-          timeoutMs: job.timeoutMs || DEFAULT_TIMEOUT_MS,
-          isEnabled: job.isEnabled,
-        },
-        { emitEvent: false },
-      );
-      controls.jobId.disable({ emitEvent: false });
-    }
-    const value = this.form.getRawValue();
-    this.triggerType.set(value.triggerType);
-    this.handlerId.set(value.handler);
-    this.useCustomDateRange.set(value.useCustomDateRange);
-    this.minEndDate.set(value.customStartDate);
-    this.applyTriggerType(value.triggerType, false);
-    this.applyHandlerRules();
-  }
-
-  /** Only the chosen trigger's settings are validated; a new choice starts from the defaults. */
-  private applyTriggerType(type: SchedulerTriggerType | null, resetDefaults: boolean): void {
-    const config = this.form.controls.triggerConfig.controls;
-    const cron = type === 'cron';
-    const interval = type === 'interval';
-    for (const control of [config.cronExpression, config.timezone]) {
-      if (cron) {
-        control.enable({ emitEvent: false });
-      } else {
-        control.disable({ emitEvent: false });
-      }
-    }
-    if (interval) {
-      config.intervalMs.enable({ emitEvent: false });
-    } else {
-      config.intervalMs.disable({ emitEvent: false });
-    }
-    if (resetDefaults) {
-      config.cronExpression.reset(DEFAULT_CRON_EXPRESSION, { emitEvent: false });
-      config.timezone.reset(DEFAULT_TIMEZONE, { emitEvent: false });
-      config.intervalMs.reset(DEFAULT_INTERVAL_MS, { emitEvent: false });
+        };
+      case 'oneTime':
+        return {
+          oneTime: {
+            executeAt: configData.executeAt,
+          },
+        };
+      default:
+        return {};
     }
   }
 
-  /** Merchant is required for merchant handlers; the date range exists only where supported. */
-  private applyHandlerRules(): void {
-    const merchant = this.form.controls.merchantId;
-    merchant.setValidators(this.merchantRequired() ? [Validators.required] : []);
-    merchant.updateValueAndValidity({ emitEvent: false });
-    // Until the handlers are known, an edited job keeps its date range.
-    if (this.handlers().length && !this.showDateRange() && this.form.controls.useCustomDateRange.value) {
-      this.form.controls.useCustomDateRange.setValue(false);
-    } else {
-      this.applyDateRangeRules();
-    }
-  }
-
-  private applyDateRangeRules(): void {
-    const { customStartDate: start, customEndDate: end } = this.form.controls;
-    const supported = this.showDateRange() || !this.handlers().length;
-    const required = this.useCustomDateRange() && supported;
-    for (const control of [start, end]) {
-      control.setValidators(required ? [Validators.required] : []);
-      if (!required && control.value) {
-        control.setValue('', { emitEvent: false });
-      }
-      control.updateValueAndValidity({ emitEvent: false });
-    }
-    if (!required) {
-      this.minEndDate.set('');
-    }
+  onCancel(): void {
+    this.jobForm.reset({ isEnabled: true });
+    this.close.emit();
   }
 }

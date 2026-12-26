@@ -1,0 +1,182 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS CHECKBOX COMPONENT STYLES
+   ============================================= */
+
+/* Checkbox Container */
+.vms-checkbox-container {
+  display: inline-block;
+  position: relative;
+  font-family: var(--font_family);
+  margin-bottom: 8px;
+}
+
+/* Checkbox Wrapper */
+.checkbox-wrapper {
+  display: flex;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.checkbox-wrapper:hover:not(.disabled):not(.readonly) {
+  opacity: 0.8;
+}
+
+/* Checkbox Input Wrapper */
+.checkbox-input-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.checkbox-input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 100%;
+  width: 100%;
+  margin: 0;
+  z-index: 2;
+  top: 0;
+  left: 0;
+}
+
+/* Custom Checkbox */
+.checkbox-custom {
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--input_border_color);
+  border-radius: 4px;
+  background-color: var(--color_secondary);
+  transition: all 0.2s ease;
+  pointer-events: none;
+}
+
+/* Checkbox Checkmark */
+.checkbox-checkmark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0);
+  transition: all 0.2s ease;
+  border-radius: 2px;
+}
+
+.checkbox-checkmark::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 6px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  border-radius: 1px;
+}
+
+/* Checkbox Checked State */
+.checkbox-input:checked + .checkbox-custom {
+  border-color: var(--color_primary);
+  background-color: var(--color_primary);
+}
+
+.checkbox-input:checked + .checkbox-custom .checkbox-checkmark {
+  transform: translate(-50%, -70%) scale(1);
+}
+
+.checkbox-input:checked + .checkbox-custom .checkbox-checkmark::after {
+  transform: translate(-50%, -70%) rotate(45deg);
+}
+
+/* Checkbox Label */
+.checkbox-label {
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  line-height: 1.4;
+  user-select: none;
+  cursor: pointer;
+  transition: color 0.2s ease;
+  font-family: var(--font_family);
+}
+
+.required-asterisk {
+  color: #dc3545;
+  margin-left: 2px;
+  font-weight: bold;
+}
+
+/* Checkbox Sizes */
+.checkbox-small .checkbox-custom {
+  width: 16px;
+  height: 16px;
+}
+
+.checkbox-medium .checkbox-custom {
+  width: 20px;
+  height: 20px;
+}
+
+.checkbox-large .checkbox-custom {
+  width: 24px;
+  height: 24px;
+}
+
+/* Checkbox States */
+.disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.disabled .checkbox-wrapper {
+  cursor: not-allowed;
+}
+
+.disabled .checkbox-label {
+  cursor: not-allowed;
+  color: #999;
+}
+
+.disabled .checkbox-custom {
+  background-color: #f5f5f5;
+  border-color: #ccc;
+}
+
+.readonly {
+  cursor: default;
+}
+
+.readonly .checkbox-wrapper {
+  cursor: default;
+}
+
+.readonly .checkbox-label {
+  cursor: default;
+}
+
+/* Checkbox Focus State */
+.checkbox-input:focus + .checkbox-custom {
+  box-shadow: 0 0 0 2px rgba(26, 95, 190, 0.25);
+  outline: none;
+}
+
+/* Checkbox Animation */
+@keyframes checkboxScale {
+  0% {
+    transform: translate(-50%, -50%) scale(0);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.checkbox-input:checked + .checkbox-custom .checkbox-checkmark {
+  animation: checkboxScale 0.2s ease;
+}
+

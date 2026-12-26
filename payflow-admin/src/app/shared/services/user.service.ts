@@ -1,189 +1,168 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
 import { Observable, of } from 'rxjs';
-import { catchError, finalize, map, tap } from 'rxjs/operators';
+import { delay } from 'rxjs/operators';
 
-import {
-  AuthProfile,
-  AuthSession,
-  Permission,
-  RoutePermission,
-  STAFF_ROLES,
-  SessionMerchant,
-  User,
-  UserRole,
-} from '../models/auth.model';
-import { SelectOption } from '../models/common.model';
-import { Merchant } from '../models/merchant.model';
-import { ApiService } from './api.service';
-import { StorageKeys, StorageService } from './storage.service';
+export interface User {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  program: string;
+  role: string;
+  status: 'Invitation Sent' | 'Accepted' | 'Declined';
+  accessPermissions: {
+    dashboard: string;
+    ruleManagement: string;
+    fraudManagement: string;
+    currencyConversion: string;
+  };
+  createdAt: Date;
+  updatedAt: Date;
+}
 
-/**
- * Who is signed in and what they may do.
- *
- * - `user`, `role`, `merchant`, `permissions` come from the auth session.
- * - Merchant context: merchant users always work inside their own merchant.
- *   Staff (Super Admin, Admin) pick a merchant in the top bar (`selectMerchant`); `null` means
- *   "all merchants". AuthInterceptor sends the selection as `X-Merchant-Id`.
- * - Permissions: `canView(parent, child)` / `canWrite(parent, child)` with the labels used in
- *   the route data (`data.permission`). Hide write actions when `canWrite` is false.
- */
-@Injectable({ providedIn: 'root' })
+export interface CreateUserRequest {
+  firstName: string;
+  lastName: string;
+  email: string;
+  program: string;
+  role: string;
+}
+
+interface UserData {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: string;
+  status: 'Invitation Sent' | 'Accepted' | 'Declined';
+  permissions: {
+    dashboard: string;
+    ruleManagement: string;
+    fraudManagement: string;
+    currencyConversion: string;
+  };
+  date: string;
+}
+
+@Injectable({
+  providedIn: 'root'
+})
 export class UserService {
-  private readonly currentUser = signal<User | null>(null);
-  private readonly ownMerchant = signal<SessionMerchant | null>(null);
-  private readonly grantedPermissions = signal<Permission[]>([]);
-  private readonly selectedMerchant = signal<string | null>(null);
-  private readonly merchantList = signal<Merchant[]>([]);
-  private readonly merchantsBusy = signal(false);
+  private readonly DEFAULT_PROGRAM = 'Clubclass Elite';
+  private readonly DEFAULT_DELAY_MS = 500;
+  private readonly SHORT_DELAY_MS = 300;
 
-  readonly user = this.currentUser.asReadonly();
-  readonly permissions = this.grantedPermissions.asReadonly();
-  readonly role = computed<UserRole | null>(() => this.currentUser()?.role ?? null);
-  /** Super Admin or Admin: unscoped, may pick any merchant in the top bar. */
-  readonly isStaff = computed(() => {
-    const role = this.currentUser()?.role;
-    return role !== undefined && STAFF_ROLES.includes(role);
-  });
-  /** Super Staff only (gateway writes, settlements, staff users). */
-  readonly isSuperAdmin = computed(() => this.currentUser()?.role === 'super_admin');
-  readonly isLoggedIn = computed(() => this.currentUser() !== null);
+  private readonly userData: UserData[] = [];
 
-  /** The signed-in user's own merchant (`null` for staff). */
-  readonly merchant = this.ownMerchant.asReadonly();
+  private users: User[];
 
-  /** Staff only: the merchant picked in the top bar, `null` = all merchants. */
-  readonly selectedMerchantId = this.selectedMerchant.asReadonly();
+  private readonly programs = [
+    { id: 'clubclass-elite', itemName: 'Clubclass Elite' },
+    { id: 'clubclass-premium', itemName: 'Clubclass Premium' },
+    { id: 'clubclass-basic', itemName: 'Clubclass Basic' }
+  ];
 
-  /**
-   * The merchant every request is scoped to: the user's own merchant, or the staff
-   * selection. `null` = staff looking at all merchants.
-   */
-  readonly activeMerchantId = computed<string | null>(() =>
-    this.isStaff() ? this.selectedMerchant() : (this.currentUser()?.merchantId ?? null),
-  );
+  private readonly roles = [
+    { id: 1, value: 'admin', itemName: 'Admin' },
+    { id: 2, value: 'manager', itemName: 'Manager' },
+    { id: 3, value: 'editor', itemName: 'Editor' },
+    { id: 4, value: 'viewer', itemName: 'Viewer' }
+  ];
 
-  /** True when staff have not picked a merchant: lists should show a merchant column. */
-  readonly isAllMerchants = computed(() => this.isStaff() && this.selectedMerchant() === null);
+  constructor() {
+    this.users = this.initializeUsers();
+  }
 
-  /** Staff only: merchants for the top bar selector. */
-  readonly merchants = this.merchantList.asReadonly();
-  readonly merchantsLoading = this.merchantsBusy.asReadonly();
-  readonly merchantOptions = computed<SelectOption[]>(() =>
-    this.merchantList().map((merchant) => ({
-      value: merchant.id,
-      label: merchant.status === 'SUSPENDED' ? `${merchant.name} (suspended)` : merchant.name,
-    })),
-  );
+  private initializeUsers(): User[] {
+    return this.userData.map(data => this.createUserFromData(data));
+  }
 
-  /** Display name of the active merchant context. */
-  readonly activeMerchantName = computed(() => {
-    if (!this.isStaff()) {
-      return this.ownMerchant()?.name ?? '';
+  private createUserFromData(data: UserData): User {
+    return {
+      id: data.id,
+      firstName: data.firstName,
+      lastName: data.lastName,
+      email: data.email,
+      program: this.DEFAULT_PROGRAM,
+      role: data.role,
+      status: data.status,
+      accessPermissions: data.permissions,
+      createdAt: new Date(data.date),
+      updatedAt: new Date(data.date)
+    };
+  }
+
+  private delayedResponse<T>(data: T, delayMs: number = this.DEFAULT_DELAY_MS): Observable<T> {
+    return of(data).pipe(delay(delayMs));
+  }
+
+  private getDefaultAccessPermissions() {
+    return {
+      dashboard: 'Full Access',
+      ruleManagement: 'Full Access',
+      fraudManagement: 'Full Access',
+      currencyConversion: 'Full Access'
+    };
+  }
+
+  private findUserIndex(id: string): number {
+    return this.users.findIndex(u => u.id === id);
+  }
+
+  getUsers(): Observable<User[]> {
+    return this.delayedResponse(this.users);
+  }
+
+  getUserById(id: string): Observable<User | undefined> {
+    const user = this.users.find(u => u.id === id);
+    return this.delayedResponse(user, this.SHORT_DELAY_MS);
+  }
+
+  createUser(userData: CreateUserRequest): Observable<User> {
+    const newUser: User = {
+      id: (this.users.length + 1).toString(),
+      ...userData,
+      status: 'Invitation Sent',
+      accessPermissions: this.getDefaultAccessPermissions(),
+      createdAt: new Date(),
+      updatedAt: new Date()
+    };
+
+    this.users.push(newUser);
+    return this.delayedResponse(newUser);
+  }
+
+  updateUser(id: string, userData: Partial<User>): Observable<User | null> {
+    const index = this.findUserIndex(id);
+    if (index !== -1) {
+      this.users[index] = { ...this.users[index], ...userData, updatedAt: new Date() };
+      return this.delayedResponse(this.users[index]);
     }
-    const id = this.selectedMerchant();
-    if (!id) {
-      return 'All merchants';
+    return of(null);
+  }
+
+  deleteUser(id: string): Observable<boolean> {
+    const index = this.findUserIndex(id);
+    if (index !== -1) {
+      this.users.splice(index, 1);
+      return this.delayedResponse(true, this.SHORT_DELAY_MS);
     }
-    return this.merchantList().find((merchant) => merchant.id === id)?.name ?? id;
-  });
-
-  constructor(
-    private readonly storage: StorageService,
-    private readonly api: ApiService,
-  ) {}
-
-  /** Called by AuthService after login, refresh and `GET /auth/me`. */
-  setSession(session: AuthSession | AuthProfile): void {
-    this.currentUser.set(session.user);
-    this.ownMerchant.set(session.merchant);
-    this.grantedPermissions.set(session.permissions ?? []);
-    if (STAFF_ROLES.includes(session.user.role)) {
-      this.selectedMerchant.set(this.storage.get<string>(StorageKeys.SELECTED_MERCHANT));
-    } else {
-      this.selectedMerchant.set(null);
-      this.storage.remove(StorageKeys.SELECTED_MERCHANT);
-    }
+    return of(false);
   }
 
-  /** Called on sign-out. */
-  clear(): void {
-    this.currentUser.set(null);
-    this.ownMerchant.set(null);
-    this.grantedPermissions.set([]);
-    this.selectedMerchant.set(null);
-    this.merchantList.set([]);
+  getPrograms(): Observable<{ id: string, itemName: string }[]> {
+    return of(this.programs);
   }
 
-  /** Staff only: switch the merchant context (`null` = all merchants). */
-  selectMerchant(merchantId: string | null): void {
-    if (!this.isStaff()) {
-      return;
-    }
-    const next = merchantId || null;
-    this.selectedMerchant.set(next);
-    if (next) {
-      this.storage.set(StorageKeys.SELECTED_MERCHANT, next);
-    } else {
-      this.storage.remove(StorageKeys.SELECTED_MERCHANT);
-    }
+  getRoles(): Observable<{ value: string, itemName: string }[]> {
+    return of(this.roles);
   }
 
-  /** Staff only: loads the merchants offered by the top bar selector. */
-  loadMerchants(): Observable<Merchant[]> {
-    if (!this.isStaff()) {
-      return of([]);
-    }
-    this.merchantsBusy.set(true);
-    return this.api
-      .get<Merchant[]>(
-        'merchants',
-        { limit: 100, sort: 'name' },
-        { skipMerchantScope: true, skipErrorToast: true },
-      )
-      .pipe(
-        map((response) => response.data ?? []),
-        tap((merchants) => {
-          this.merchantList.set(merchants);
-          const selected = this.selectedMerchant();
-          if (selected && !merchants.some((merchant) => merchant.id === selected)) {
-            // The remembered merchant no longer exists: fall back to "all merchants".
-            this.selectMerchant(null);
-          }
-        }),
-        catchError(() => of<Merchant[]>([])),
-        finalize(() => this.merchantsBusy.set(false)),
-      );
-  }
-
-  /** May the user open the page identified by these labels? */
-  canView(parentLabel: string, childLabel: string): boolean {
-    return this.find(parentLabel, childLabel)?.canView === true;
-  }
-
-  /** May the user use the page's mutating actions? */
-  canWrite(parentLabel: string, childLabel: string): boolean {
-    return this.find(parentLabel, childLabel)?.canWrite === true;
-  }
-
-  /** canView with a `{ parentLabel, childLabel }` entry (PAGE_PERMISSIONS in app.permissions.ts). */
-  canViewPage(permission: RoutePermission): boolean {
-    return this.canView(permission.parentLabel, permission.childLabel);
-  }
-
-  /** canWrite with a `{ parentLabel, childLabel }` entry (PAGE_PERMISSIONS in app.permissions.ts). */
-  canWritePage(permission: RoutePermission): boolean {
-    return this.canWrite(permission.parentLabel, permission.childLabel);
-  }
-
-  hasRole(...roles: UserRole[]): boolean {
-    const role = this.role();
-    return role !== null && roles.includes(role);
-  }
-
-  private find(parentLabel: string, childLabel: string): Permission | undefined {
-    return this.grantedPermissions().find(
-      (permission) =>
-        permission.parentLabel === parentLabel && permission.childLabel === childLabel,
-    );
+  getStatusOptions(): Observable<{ id: number, value: string, itemName: string }[]> {
+    return of([
+      { id: 1, value: 'invitation-sent', itemName: 'Invitation Sent' },
+      { id: 2, value: 'accepted', itemName: 'Accepted' },
+      { id: 3, value: 'declined', itemName: 'Declined' }
+    ]);
   }
 }

@@ -1,0 +1,16 @@
+{
+  "watch": ["."],
+  "ext": "js,mjs,cjs,json",
+  "ignore": [
+    "node_modules/**",
+    "build/**",
+    "dist/**",
+    "logs/**",
+    "*.log",
+    "public/**",
+    "uploads/**",
+    "tmp/**"
+  ],
+  "delay": 1000,
+  "signal": "SIGTERM"
+}

@@ -1,0 +1,69 @@
+<div class="transactions-container">
+
+  <!-- Header -->
+  <div class="page-header">
+    <h2 class="page-title">Order Transaction Report</h2>
+  </div>
+
+  <!-- Filters -->
+  <div class="filters-section">
+    <vms-filters
+      [filterList]="filterList"
+      (emitFilter)="onVmsFilterChange($event)">
+    </vms-filters>
+
+    <div class="filter-actions-container">
+      <div class="action-buttons">
+        <vms-button
+          label="Reset"
+          size="medium"
+          type="secondary"
+          (onClick)="onReset()"
+          (keydown.enter)="onReset()">
+        </vms-button>
+        <vms-button
+          label="Generate Report"
+          size="medium"
+          type="primary"
+          (onClick)="generateReport()"
+          (keydown.enter)="generateReport()">
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Download History -->
+  <div class="download-history-section">
+
+    <div class="d-flex justify-content-between align-items-center section-title-container">
+      <h3 class="section-title mb-0">Download History</h3>
+      @if (downloadInProgress) {
+        <span class="download-status badge bg-info text-dark">
+          Downloading...
+        </span>
+      }
+    </div>
+
+    <vms-table
+      [columns]="tableColumns"
+      [data]="tableData"
+      [options]="tableOptions"
+      [loading]="isLoading"
+      (actionClicked)="onActionClicked($event)"
+      emptyMessage="No reports yet. Apply filters above and click 'Generate Report'.">
+    </vms-table>
+
+    @if (totalRecords > 0) {
+      <div class="pagination-container">
+        <vms-pagination
+          [currentPage]="currentPage"
+          [total_records]="totalRecords"
+          [pageSize]="paginator.pageSize"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+
+  </div>
+
+</div>

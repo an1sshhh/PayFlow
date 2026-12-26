@@ -1,15 +1,30 @@
-<pf-modal
-  [(open)]="visible"
-  size="small"
-  [centered]="true"
+<vms-modal 
+  [visible]="visible()"
+  [title]="''"
+  [size]="'small'"
   [closable]="false"
-  [closeOnBackdrop]="false"
->
-  <div class="validation-dialog" role="alert">
-    <pf-icon name="alert-triangle" [size]="28" class="validation-dialog__icon"></pf-icon>
-    <p class="validation-dialog__message">{{ message() }}</p>
+  [centered]="true"
+  (close)="onClose()">
+  
+  <!-- Modal Body -->
+  <div class="validation-dialog">
+    <div class="validation-header">
+      <span class="validation-icon-globe">🌐</span>
+      <span class="validation-domain">adminuat.vernostpay.com</span>
+    </div>
+    
+    <div class="validation-message">
+      {{ message() }}
+    </div>
+
+    <div class="validation-actions">
+      <vms-button
+        [label]="'OK'"
+        [type]="'primary'"
+        [size]="'medium'"
+        (onClick)="onClose()"
+          (keydown.enter)="onClose()">
+      </vms-button>
+    </div>
   </div>
-  <div pfModalFooter>
-    <pf-button label="OK" (clicked)="onClose()"></pf-button>
-  </div>
-</pf-modal>
+</vms-modal>

@@ -1,0 +1,100 @@
+<head>
+    <title></title>
+    <!-- <meta charset="utf-8"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+</head>
+<script type="text/javascript">
+    function preventBack() {
+        window.history.forward();
+    }
+    setTimeout("preventBack()", 0);
+    window.onunload = function () {
+        null
+    };
+</script>
+<div style="text-align: center;">
+    <img src="<%=action_url %>" alt="QR Code Image" style="height: 400px;">
+    <br>
+    <h4>Please aprove your payment in your Wallet App </h4>
+    <h5>Do not refresh this page or press back button</h5>
+    <span id="time">Expires In 05:00</span>
+    <span id="process" style="display:none">Processing...</span>
+    <h4>Payment confirmation might take 30 to 60 seconds, your patience is appreciated</h6>
+</div>
+
+</div>
+
+<script type="text/javascript">
+    let timeout = false;
+    let pgCancelUrl = "<%=form_fields.pg_cancel_url%>"; 
+    window.onload = function () {
+        let fiveMinutes = 60 * 5,
+            display = document.querySelector('#time');
+        startTimer(fiveMinutes, display);
+    };
+    // window.onbeforeunload = function (event) {
+    //         event.returnValue = 'Are you sure you want to leave? Changes you made may not be saved.';
+    //             alert("Back button is disabled on this page.");
+
+    // };
+            window.onbeforeunload = function (event) {
+            const message = 'Are you sure you want to leave? Changes you made may not be saved.';
+            event.returnValue = message; // Standard for most browsers
+            alert(message); // For some older browsers
+        };
+
+
+    $(document).ready(function () {
+        let timesRun = 0;
+        let start = Date.now();
+        let interval = setInterval(function () {
+            /*if (Date.now() - start > 300000) {
+                timeout = true
+                return;
+            }*/
+            fetchdata()
+        }, 10000);
+
+
+    });
+
+    function fetchdata() {
+        $.ajax({
+            url: '/core/payment/response/<%=form_fields._id%>?timeout=' + timeout,
+            type: 'GET',
+            success: function (data) {
+                if (data.url) {
+                    // document.getElementById("time").style.display = "none"
+                    // document.getElementById("process").style.display = "block"
+                    window.onbeforeunload = null;
+                    window.location.href = data.url;
+                    return;
+                }
+            }
+        });
+    }
+
+
+    function startTimer(duration, display) {
+    let timer = duration,
+        minutes, seconds;
+    let interval = setInterval(function () {
+        minutes = parseInt(timer / 60, 10);
+        seconds = parseInt(timer % 60, 10);
+
+        minutes = minutes < 10 ? "0" + minutes : minutes;
+        seconds = seconds < 10 ? "0" + seconds : seconds;
+
+        display.textContent = minutes + ":" + seconds + " minutes";
+
+        if (--timer < 0) {
+            timeout = true;
+            window.location.href = pgCancelUrl;
+            clearInterval(interval); // Now interval is defined
+        }
+    }, 1000);
+}
+</script>

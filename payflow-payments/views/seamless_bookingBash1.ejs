@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" id="hp-html">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Payment - Booking Bash</title>
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/checkout_bookingBash1.css" />
+  <link rel="stylesheet" href="/css/loaders/credit-card.css" />
+  <script src="/js/loaders/credit-card.js"></script>
+</head>
+
+<body>
+<%
+  // ── Server-side helpers ──────────────────────────────────────────────────────
+  const safeOrder    = typeof order    !== 'undefined' ? order    : {};
+  const safeMerchant = typeof merchant !== 'undefined' ? merchant : {};
+  const safeAcquirer = typeof acquirer !== 'undefined' ? acquirer : {};
+
+  // ── Payment method visibility flags (empty string or 'false' → disabled) ──
+  const showApplePay   = safeAcquirer.showApplePay   === 'true';
+  const showSamsungPay = safeAcquirer.showSamsungPay  === 'true';
+  const showGooglePay  = safeAcquirer.showGooglePay   === 'true';
+
+  const currCode      = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+  const isOnlyMADA    = currCode === 'SAR';
+  const displayAmount = safeOrder.amount
+    ? parseFloat(safeOrder.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : '0.00';
+  const refNo         = safeOrder.merchant_order_token || safeOrder._id || 'N/A';
+  const merchantName  = safeMerchant.name || 'Merchant';
+  const merchantLogo  = safeMerchant.logo || '';
+
+  // Cardholder name — only prefill from card_token when VAC lookup succeeded
+  // If the card could not be decrypted/fetched, keep the fields editable for manual entry.
+  const isVacMode    = safeOrder.additional_info?.card_token?.flag === true && !!safeOrder.vac_card_details?.card_number;
+  const prefillFName = isVacMode
+    ? (safeOrder.additional_info.card_token.card_fname || '').trim()
+    : '';
+  const prefillLName = isVacMode
+    ? (safeOrder.additional_info.card_token.card_lname || '').trim()
+    : '';
+  const prefillName  = [prefillFName, prefillLName].filter(Boolean).join(' ');
+%>
+
+<!-- ── Loader Overlay ──────────────────────────────────────────────────── -->
+<div class="hp-loader-overlay" id="hp-loader">
+  <%- include('./credit-card/loader'); %>
+</div>
+
+<nav class="nav-bar">
+    <div class="nav-left">
+      <img src="/images/bg-arrow.svg" alt="Arrow" width="24" height="24" style="cursor:pointer;" onclick="showCancelModal()" />
+      <span class="nav-title" data-i18n="nav.title">Payment</span>
+    </div>
+    <div class="nav-right">
+      <div class="session-timer" id="session-timer" aria-live="polite">
+        <span id="timer-display" style="color: #ffffff;" >05:00</span>
+      </div>
+      <div class="hp-lang-bar">
+        <button class="hp-lang-btn active" id="btn-lang-en" onclick="switchLang('en')">EN</button>
+        <button class="hp-lang-btn" id="btn-lang-ar" onclick="switchLang('ar')">عربي</button>
+      </div>
+    </div>
+  </nav>
+
+<!-- ── Body Scroll ──────────────────────────────────────────────────────── -->
+<div class="body-scroll" id="hp-checkout-container">
+  <!-- <nav class="nav-bar">
+    <div class="nav-left">
+      <img src="/images/bg-arrow.svg" alt="Arrow" width="16" height="16" />
+      <span class="nav-title" data-i18n="nav.title">Payment</span>
+    </div>
+    <div class="nav-right">
+      <div class="hp-lang-bar">
+        <button class="hp-lang-btn active" id="btn-lang-en" onclick="switchLang('en')">EN</button>
+        <button class="hp-lang-btn" id="btn-lang-ar" onclick="switchLang('ar')">عربي</button>
+      </div>
+    </div>
+  </nav> -->
+
+  <!-- ── Logo Card ──────────────────────────────────────────────────────── -->
+  <div class="logo-card">
+    <% if (merchant) { %>
+      <div class="bb-logo"><img src="/assets/images/merchant/<%=merchant._id%>/logo.png" alt="<%= merchantName %>" /></div>
+    <% } else { %>
+      <div class="bb-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#BA9252" stroke-width="1.5" width="120" height="60">
+          <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+        </svg>
+      </div>
+    <% } %>
+    <p class="logo-desc" data-i18n="logo.description">
+      You’re almost done! Please enter your card details to securely complete your booking.
+    </p>
+  </div>
+
+  <!-- ── Form Section ──────────────────────────────────────────────────── -->
+  <div class="hp-screen active" id="screen-card">
+    <form id="hp-card-form" novalidate autocomplete="off">
+      <div class="form-section">
+
+        <!-- Cardholder Name — only shown in normal flow (not in VAC mode) -->
+        <% if (!isVacMode) { %>
+        <div class="field-group">
+          <span class="field-label" data-i18n="label.cardholderName">Cardholder Name</span>
+          <div class="input-row">
+            <div class="input-wrapper">
+              <input type="text" id="hp-card-holder-first" class="hp-name-input" maxlength="30"
+                     placeholder="Enter first name" data-i18n-placeholder="placeholder.firstName" autocomplete="given-name" />
+              <div class="hp-field-error" id="hp-card-holder-first-error"></div>
+            </div>
+            <div class="input-wrapper">
+              <input type="text" id="hp-card-holder-last" class="hp-name-input" maxlength="30"
+                     placeholder="Enter last name" data-i18n-placeholder="placeholder.lastName" autocomplete="family-name" />
+              <div class="hp-field-error" id="hp-card-holder-last-error"></div>
+            </div>
+          </div>
+          <!-- Hidden combined field -->
+          <input type="hidden" id="hp-card-holder" autocomplete="cc-name" />
+          <div class="hp-field-error" id="hp-card-holder-error" style="display:none;"></div>
+        </div>
+        <% } else { %>
+        <!-- VAC mode: cardholder name is pre-filled in hidden field only -->
+        <input type="hidden" id="hp-card-holder" autocomplete="cc-name" value="<%= prefillName %>" />
+        <% } %>
+
+        <!-- Card Number — single full-width input with brand logo inside -->
+        <div class="field-group">
+          <span class="field-label dark" data-i18n="label.cardNumber">Card Number</span>
+          <div class="card-number-wrapper" id="hp-card-number-wrapper">
+            <input
+              id="hp-card-number"
+              type="tel"
+              placeholder="•••• •••• •••• ••••"
+              maxlength="19"
+              inputmode="numeric"
+              autocomplete="cc-number"
+              class="card-number-input"
+            />
+						<div class="card-divider"></div>
+            <!-- Card brand logo shown inside the input on the right -->
+            <div class="card-brand-slot" id="hp-card-brand-slot">
+              <img id="hp-card-brand-img" src="" alt="" class="card-brand-img" />
+            </div>
+          </div>
+          <div class="hp-bin-status" id="hp-bin-status"></div>
+          <div class="error-msg" id="card-error"></div>
+          <div class="hp-field-error" id="hp-card-number-error"></div>
+        </div>
+
+        <!-- Expiry Month & Year + CVV Row -->
+        <div class="expiry-cvv-row">
+
+          <!-- Expiry -->
+          <div class="expiry-field">
+            <span class="field-label dark" data-i18n="label.expiryMonthYear">Expiry Month &amp; Year</span>
+            <div class="expiry-inputs">
+              <div class="input-wrapper">
+                <input id="hp-card-expiry-month" type="tel" placeholder="MM" maxlength="2"
+                       inputmode="numeric" autocomplete="cc-exp-month" class="expiry-input" />
+                <div class="hp-field-error" id="hp-card-expiry-month-error"></div>
+              </div>
+              <div class="input-wrapper">
+                <input id="hp-card-expiry-year" type="tel" placeholder="YY" maxlength="2"
+                       inputmode="numeric" autocomplete="cc-exp-year" class="expiry-input" />
+                <div class="hp-field-error" id="hp-card-expiry-year-error"></div>
+              </div>
+            </div>
+            <!-- Hidden combined field for backend compatibility -->
+            <input type="hidden" id="hp-card-expiry" autocomplete="cc-exp" />
+            <div class="hp-field-error" id="hp-card-expiry-error" style="display:none;"></div>
+          </div>
+
+          <!-- CVV -->
+          <div class="cvv-field">
+            <span class="field-label dark" data-i18n="label.cvv">CVV</span>
+            <div class="cvv-box" id="hp-cvv-box">
+              <input id="hp-card-cvv" type="password" placeholder="••••" maxlength="4"
+                     inputmode="numeric" autocomplete="cc-csc" />
+            </div>
+            <div class="hp-field-error" id="hp-card-cvv-error"></div>
+          </div>
+
+        </div><!-- /.expiry-cvv-row -->
+
+      </div><!-- /.form-section -->
+    </form>
+
+    <!-- Alt payment methods: Apple Pay + Samsung Pay -->
+    <!-- IMPORTANT: This MUST be OUTSIDE <form id="hp-card-form"> because
+         <form class="paymentWidgets"> cannot be nested inside another <form>.
+         Nested forms are invalid HTML — browsers silently discard the inner
+         <form> tag, so paymentWidgets.js finds nothing and never initializes. -->
+<% if (showApplePay || showSamsungPay) { %>
+    <div id="alt-pay-methods" style="margin-top:12px;">
+      <div id="hp-or-divider" class="hp-pay-row-divider" style="display:none; align-items:center; gap:8px; margin-bottom:12px; color:#667077; font-size:12px;">
+        <hr style="flex:1; border:none; border-top:1px solid #D8DEE1;" />
+        <span data-i18n="label.or">OR</span>
+        <hr style="flex:1; border:none; border-top:1px solid #D8DEE1;" />
+      </div>
+      <div style="display:flex; gap:12px; align-items:stretch; justify-content:center;">
+        <% if (showApplePay) { %>
+        <!-- Apple Pay – HyperPay Copy & Pay widget renders its button here -->
+        <div id="apple-pay-container" style="flex:1; min-width:0; max-width:400px;">
+          <form id="hyperpay-apple-pay-form"
+                action="/core/payment/response/<%= safeOrder._id || '' %>"
+                class="paymentWidgets"
+                data-brands="APPLEPAY">
+          </form>
+        </div>
+        <% } %>
+        <% if (showSamsungPay) { %>
+        <!-- Samsung Pay (hidden until SDK confirms support) -->
+        <div id="samsung-pay-container" style="flex:1; min-width:0; display:none;">
+          <button
+            id="samsung-pay-btn"
+            type="button"
+            class="samsung-pay-btn"
+            title="Pay with Samsung Pay"
+          >
+            <span>Samsung Pay</span>
+          </button>
+        </div>
+        <% } %>
+      </div>
+    </div>
+<% } %>
+
+  </div><!-- /#screen-card -->
+
+</div><!-- /.body-scroll -->
+
+<!-- ── Footer ────────────────────────────────────────────────────────── -->
+<div class="footer">
+  <div>
+    <div class="total-label" data-i18n="footer.total">Total</div>
+    <div class="total-amount-row">
+      <span class="total-amount"><%= currCode %> <%= displayAmount %></span>
+      <!-- <div class="footer-info" title="Order details">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#667077" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <path d="M12 16v-4M12 8h.01"/>
+        </svg>
+      </div> -->
+    </div>
+  </div>
+  <button type="submit" form="hp-card-form" class="pay-btn active" id="hp-pay-btn">
+    <div class="hp-pay-btn-spinner"></div>
+    <span class="hp-pay-btn-text" id="hp-pay-btn-text" data-i18n="label.payNow">Pay now</span>
+  </button>
+</div>
+
+
+<!-- ── Inline Data Payload ──────────────────────────────────────────────── -->
+<%
+  const sensitiveKeys = [
+    'HYPERPAY_ACCESS_TOKEN', 'apiKey', 'api_key', 'access_token',
+    'SAMSUNG_PAY_SERVICE_KEY', 'SECRET', 'secret_key', 'private_key',
+    'GOOGLE_PAY_PRIVATE_KEY',
+  ];
+  const publicAcquirer = Object.fromEntries(
+    Object.entries(safeAcquirer).filter(([k]) => !sensitiveKeys.includes(k))
+  );
+%>
+<script type="application/json" id="payment-data">
+  <%- JSON.stringify({
+    acquirer:         publicAcquirer,
+    order:            safeOrder,
+    merchant:         safeMerchant,
+    fetch_card:       typeof fetch_card       !== 'undefined' ? fetch_card       : false,
+    vac_card_details: typeof vac_card_details !== 'undefined' ? vac_card_details : null,
+  }) %>
+</script>
+
+<!-- Hidden fields populated by JS before submit -->
+<input type="hidden" id="hp-selected-method" value="" />
+
+<!--
+  Pre-compute all values server-side so the <script> block below contains only
+  plain JS literals – avoids EJS/JS parse conflicts in IDEs and linters.
+-->
+<% if (showApplePay) { %>
+<%
+  const _apMerchantName = (safeMerchant.name || 'Merchant').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const _apAmount       = safeOrder.amount ? parseFloat(safeOrder.amount).toFixed(2) : '0.00';
+  const _apCurrency     = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+  const _apCountry      = (safeOrder.country_code || 'AE').toUpperCase();
+  const _apOrderId      = String(safeOrder._id || '');
+  const _apMerchantId   = safeMerchant.APPLE_PAY_MERCHANT_ID || '';
+%>
+<!--
+  wpwlOptions must be defined BEFORE paymentWidgets.js is injected.
+  The createCheckout callback is called by HyperPay when the user taps Apple Pay.
+-->
+<script>
+  // ── DEBUG: log all server-rendered values ──────────────────────────────
+  console.log('[ApplePay] wpwlOptions init', {
+    merchantName:   '<%= _apMerchantName %>',
+    amount:         '<%= _apAmount %>',
+    currency:       '<%= _apCurrency %>',
+    country:        '<%= _apCountry %>',
+    orderId:        '<%= _apOrderId %>',
+    merchantId:     '<%= _apMerchantId %>',
+  });
+
+  // ── Pre-check: verify Apple Pay device support ────────────────────────
+  if (window.ApplePaySession) {
+    console.log('[ApplePay] ApplePaySession exists — canMakePayments:', ApplePaySession.canMakePayments());
+  } else {
+    console.warn('[ApplePay] ApplePaySession NOT available in this browser');
+  }
+
+  var wpwlOptions = {
+    paymentTarget: '_top',
+    onReady: function() {
+      console.log('[ApplePay] wpwl onReady fired');
+      var container = document.getElementById('apple-pay-container');
+      var hasApplePay = container && container.children.length > 0;
+\      if (hasApplePay) {
+        var orDiv = document.getElementById('hp-or-divider');
+        if (orDiv) orDiv.style.display = 'flex';
+      } else {
+        if (container) container.style.display = 'none';
+        // Hide alt-pay section if Samsung Pay also isn't visible
+        var samsung = document.getElementById('samsung-pay-container');
+        var hasSamsung = samsung && samsung.style.display !== 'none';
+        if (!hasSamsung) {
+          var altPay = document.getElementById('alt-pay-methods');
+          if (altPay) altPay.style.display = 'none';
+        }
+      }
+    },
+    applePay: {
+      // 'applePayCapabilities' — shows the button on ALL Apple devices including Chrome/Firefox on Mac.
+      // Requires merchantIdentifier. Falls back gracefully if Apple servers can't be reached.
+      // Per HyperPay docs: https://hyperpay.docs.oppwa.com/integrations/widget/apple-pay#applePayOptions
+      // checkAvailability: 'canMakePayments',
+
+      checkAvailability: 'applePayCapabilities',
+      merchantIdentifier: '<%= _apMerchantId %>',
+      displayName: '<%= _apMerchantName %>',
+      // buttonSource 'js' is required when using applePayCapabilities to render in non-Safari browsers
+      buttonSource: 'js',
+      total: {
+        label: '<%= _apMerchantName %>',
+        amount: '<%= _apAmount %>',
+        type: 'final',
+      },
+      currencyCode: '<%= _apCurrency %>',
+      countryCode: '<%= _apCountry %>',
+      supportedNetworks: '<%= _apCurrency %>' === 'SAR'
+        ? ['masterCard', 'visa', 'amex', 'mada']
+        : ['masterCard', 'visa', 'amex'],
+      merchantCapabilities: ['supports3DS', 'supportsCredit', 'supportsDebit'],
+      buttonType: 'pay',
+      buttonStyle: 'black',
+      submitOnPaymentAuthorized: ['customer', 'billing'],
+      requiredShippingContactFields: ['email', 'phone', 'name'],
+      requiredBillingContactFields: ['postalAddress'],
+      onCancel: function() {
+        console.log('[ApplePay] sheet cancelled / dismissed');
+      },
+    },
+    createCheckout: function() {
+      var orderId = '<%= _apOrderId %>';
+      console.log('[ApplePay] createCheckout called, orderId:', orderId);
+      return fetch('/core/payment/apple-pay/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId: orderId }),
+      })
+      .then(function(resp) {
+        console.log('[ApplePay] checkout response status:', resp.status);
+        if (!resp.ok) throw new Error('Checkout creation failed: HTTP ' + resp.status);
+        return resp.json();
+      })
+      .then(function(result) {
+        console.log('[ApplePay] checkout result:', JSON.stringify(result));
+        var checkoutId = result && (result.checkoutId || (result.data && result.data.checkoutId));
+        if (!checkoutId) throw new Error('No checkoutId returned from server');
+        console.log('[ApplePay] using checkoutId:', checkoutId);
+        return checkoutId;
+      })
+      .catch(function(err) {
+        console.error('[ApplePay] createCheckout error:', err.message);
+        throw err;
+      });
+    },
+  };
+</script>
+
+<!-- HyperPay Copy & Pay widget — MUST be a static <script> tag (not dynamic injection)
+     loaded AFTER wpwlOptions is defined, per HyperPay docs.
+     The widget finds <form class="paymentWidgets">, checks Apple Pay availability,
+     and renders the button if supported. -->
+<% var _hpUrl = (safeAcquirer.HYPERPAY_URL || '').replace(/\/+$/, ''); %>
+<% if (_hpUrl) { %>
+<script src="<%= _hpUrl %>/v1/paymentWidgets.js"></script>
+<% } %>
+<% } %>
+
+<% if (showSamsungPay) { %>
+<!-- Samsung Pay JS SDK -->
+<script src="https://img.mpay.samsung.com/gsmpi/sdk/samsungpay_web_sdk.js" crossorigin="anonymous"></script>
+<% } %>
+<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+<script src="/js/checkout_bookingBash1.js?v=2"></script>
+
+<!-- Inline UI Logic -->
+<script>
+(function() {
+  'use strict';
+
+  // ── i18n translations ────────────────────────────────────────────────────
+  const I18N = {
+    en: {
+      'nav.title': 'Payment',
+      'logo.description': "You’re almost done! Please enter your card details to securely complete your booking.",
+      'label.cardholderName': 'Cardholder Name',
+      'label.cardNumber': 'Card Number',
+      'label.expiryMonthYear': 'Expiry Month & Year',
+      'label.cvv': 'CVV',
+      'label.or': 'OR',
+      'label.orderDetails': 'Order details',
+      'label.payNow': 'Pay now',
+      'footer.total': 'Total',
+      'placeholder.firstName': 'Enter first name',
+      'placeholder.lastName': 'Enter last name',
+      'err.cardNumber': 'Enter a valid card number',
+      'err.expiryMonth': 'Enter the expiry month',
+      'err.expiryYear': 'Enter the expiry year',
+      'err.cardExpired': 'Card has expired or date is invalid.',
+      'err.cvv': 'Enter a valid security code',
+      'err.cardUnsupported': "This card isn't supported",
+      'err.holderFirst': "Enter the cardholder's first name",
+      'err.holderLast': "Enter the cardholder's last name"
+    },
+    ar: {
+      'nav.title': 'الدفع',
+      'logo.description': 'أنت على وشك الانتهاء! يرجى إدخال اسمك ورقم البطاقة وتاريخ انتهاء الصلاحية ورمز CVV لإكمال حجزك بشكل آمن.',
+      'label.cardholderName': 'اسم حامل البطاقة',
+      'label.cardNumber': 'رقم البطاقة',
+      'label.expiryMonthYear': 'شهر وسنة انتهاء الصلاحية',
+      'label.cvv': 'رمز CVV',
+      'label.or': 'أو',
+      'label.orderDetails': 'تفاصيل الطلب',
+      'label.payNow': 'ادفع الآن',
+      'footer.total': 'المجموع',
+      'placeholder.firstName': 'أدخل الاسم الأول',
+      'placeholder.lastName': 'أدخل اسم العائلة',
+      'err.cardNumber': 'يرجى إدخال رقم بطاقة صحيح.',
+      'err.expiryMonth': 'يرجى إدخال الشهر',
+      'err.expiryYear': 'يرجى إدخال السنة',
+      'err.cardExpired': 'انتهت صلاحية هذه البطاقة أو التاريخ غير صحيح.',
+      'err.cvv': 'يرجى إدخال رمز CVV صحيح.',
+      'err.cardUnsupported': 'هذه البطاقة غير مدعومة.',
+      'err.holderFirst': 'يرجى إدخال الاسم الأول لحامل البطاقة.',
+      'err.holderLast': 'يرجى إدخال اسم العائلة لحامل البطاقة.'
+    }
+  };
+
+  let currentLang = 'en';
+
+  function t(key) {
+    return (I18N[currentLang] || I18N.en)[key] || key;
+  }
+
+  function applyTranslations() {
+    document.querySelectorAll('[data-i18n]').forEach(function(el) {
+      const key = el.getAttribute('data-i18n');
+      el.textContent = t(key);
+    });
+    document.querySelectorAll('[data-i18n-placeholder]').forEach(function(el) {
+      const key = el.getAttribute('data-i18n-placeholder');
+      el.placeholder = t(key);
+    });
+  }
+
+  window.switchLang = function(lang) {
+    currentLang = lang;
+    // Sync the external checkout JS's currentLang so its validators use the new language
+    if (typeof window._bbExternalSetLang === 'function') window._bbExternalSetLang(lang);
+    const htmlEl = document.getElementById('hp-html');
+    htmlEl.setAttribute('lang', lang);
+    htmlEl.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+    document.querySelectorAll('.hp-lang-btn').forEach(function(btn) {
+      btn.classList.remove('active');
+    });
+    document.getElementById('btn-lang-' + lang).classList.add('active');
+    applyTranslations();
+    // Re-translate any already-visible error messages immediately (no user interaction needed)
+    var cardErr   = document.getElementById('hp-card-number-error');
+    var expiryErr = document.getElementById('hp-card-expiry-error');
+    var cvvErr    = document.getElementById('hp-card-cvv-error');
+    var holderErr = document.getElementById('hp-card-holder-error');
+    if (cardErr   && cardErr.classList.contains('visible'))   validateCardNumberField();
+    if (expiryErr && expiryErr.classList.contains('visible')) validateExpiryField();
+    if (cvvErr    && cvvErr.classList.contains('visible'))    validateCvvField();
+    // Holder validation lives in the external checkout JS
+    if (holderErr && holderErr.classList.contains('visible') && typeof window._bbValidateHolder === 'function') window._bbValidateHolder();
+  };
+
+  document.addEventListener('DOMContentLoaded', function() {
+
+    // ── Card number: format as user types, show brand icon ──
+    const cardInput = document.getElementById('hp-card-number');
+    if (cardInput) {
+      cardInput.addEventListener('input', function() {
+        // Allow only digits, format with spaces every 4
+        let digits = this.value.replace(/\D/g, '').substring(0, 16);
+        // Amex: 15 digits, 4-6-5 format
+        if (/^3[47]/.test(digits)) {
+          digits = digits.substring(0, 15);
+          this.value = digits.replace(/^(\d{1,4})(\d{1,6})?(\d{1,5})?$/, function(_, p1, p2, p3) {
+            return [p1, p2, p3].filter(Boolean).join(' ');
+          });
+        } else {
+          this.value = digits.replace(/(.{4})/g, '$1 ').trim();
+        }
+        updateCardBrandIcon(digits);
+      });
+
+    }
+
+    // ── Expiry month auto-advance & sync ──
+    const monthInput = document.getElementById('hp-card-expiry-month');
+    const yearInput  = document.getElementById('hp-card-expiry-year');
+    if (monthInput) {
+      monthInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\D/g, '').substring(0, 2);
+        syncExpiry();
+        clearFieldError('hp-card-expiry-error', null);
+        if (this.value.length === 2) yearInput && yearInput.focus();
+      });
+    }
+    if (yearInput) {
+      yearInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\D/g, '').substring(0, 4);
+        syncExpiry();
+        clearFieldError('hp-card-expiry-error', null);
+      });
+    }
+
+    // ── CVV ──
+    const cvvInput  = document.getElementById('hp-card-cvv');
+    const cvvToggle = document.getElementById('hp-cvv-toggle');
+    if (cvvToggle && cvvInput) {
+      cvvToggle.addEventListener('click', function(e) {
+        e.preventDefault();
+        cvvInput.type = cvvInput.type === 'password' ? 'text' : 'password';
+      });
+    }
+    if (cvvInput) {
+      cvvInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\D/g, '').substring(0, 4);
+        clearFieldError('hp-card-cvv-error', 'hp-cvv-box');
+      });
+    }
+
+    // ── Cardholder name sync ──
+    const firstNameInput = document.getElementById('hp-card-holder-first');
+    const lastNameInput  = document.getElementById('hp-card-holder-last');
+    if (firstNameInput && lastNameInput) {
+      const syncName = function() {
+        const fullName = [firstNameInput.value.trim(), lastNameInput.value.trim()].filter(Boolean).join(' ');
+        const holderField = document.getElementById('hp-card-holder');
+        if (holderField) holderField.value = fullName;
+      };
+      // Prevent spaces in first name
+      firstNameInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\s+/g, '');
+        syncName();
+      });
+      // Prevent spaces in last name
+      lastNameInput.addEventListener('input', function() {
+        this.value = this.value.replace(/\s+/g, '');
+        syncName();
+      });
+      syncName();
+    }
+
+    applyTranslations();
+  });
+
+  // ── Sync card number to hidden field ──
+  function syncCardNumber() {
+    const cardInput = document.getElementById('hp-card-number');
+    if (!cardInput) return;
+    const combined = cardInput.value.replace(/\s+/g, '');
+    const hiddenField = document.getElementById('hp-card-number');
+    // The visible input IS the card number field in this new design
+    // Dispatch to main checkout JS
+    cardInput.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function syncExpiry() {
+    const month = (document.getElementById('hp-card-expiry-month')?.value || '').trim();
+    const year  = (document.getElementById('hp-card-expiry-year')?.value  || '').trim();
+    const hiddenField = document.getElementById('hp-card-expiry');
+    if (hiddenField && month && year) {
+      hiddenField.value = month + ' / ' + year;
+      hiddenField.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+  }
+
+  // ── Card brand icon detection ──
+  function updateCardBrandIcon(digits) {
+    const img  = document.getElementById('hp-card-brand-img');
+    const slot = document.getElementById('hp-card-brand-slot');
+    if (!img || !slot) return;
+
+    const METHOD_LOGOS = {
+      mada:       '/images/png/cards-icons/mada.png',
+      visa:       '/images/png/cards-icons/Visa.png',
+      mastercard: '/images/png/cards-icons/mastercard_PNG7.png',
+      amex:       '/images/png/cards-icons/AmericanExpress.png',
+    };
+
+    let src = '';
+    if (digits.length >= 6) {
+      // MADA check (kept minimal here — full list in main JS)
+      if (digits.startsWith('4')) src = METHOD_LOGOS.visa;
+      if (/^(5[1-5]|2[2-7])/.test(digits)) src = METHOD_LOGOS.mastercard;
+      if (/^3[47]/.test(digits)) src = METHOD_LOGOS.amex;
+      // Override with MADA if main JS has already set currentMethod — communicated via data attr
+      const wrapper = document.getElementById('hp-card-number-wrapper');
+      if (wrapper && wrapper.dataset.brand === 'mada') src = METHOD_LOGOS.mada;
+    }
+
+    if (src) {
+      img.src = src;
+      img.style.display = 'block';
+      img.onerror = function() { this.style.display = 'none'; };
+    } else {
+      img.style.display = 'none';
+      img.src = '';
+    }
+  }
+
+  // ── Field error helpers ──
+  function setFieldError(errorId, wrapperId, msg) {
+    const errEl = document.getElementById(errorId);
+    if (errEl) { errEl.textContent = msg; errEl.classList.add('visible'); }
+    if (wrapperId) {
+      const wrapper = document.getElementById(wrapperId);
+      if (wrapper) wrapper.classList.add('has-error');
+    }
+  }
+
+  function clearFieldError(errorId, wrapperId) {
+    const errEl = document.getElementById(errorId);
+    if (errEl) { errEl.textContent = ''; errEl.classList.remove('visible'); }
+    if (wrapperId) {
+      const wrapper = document.getElementById(wrapperId);
+      if (wrapper) wrapper.classList.remove('has-error');
+    }
+  }
+
+  // ── Luhn check ──
+  function luhnCheck(num) {
+    let sum = 0, alt = false;
+    for (let i = num.length - 1; i >= 0; i--) {
+      let d = parseInt(num[i]);
+      if (alt) { d *= 2; if (d > 9) d -= 9; }
+      sum += d; alt = !alt;
+    }
+    return sum % 10 === 0;
+  }
+
+  const ACCEPTED_BRANDS = new Set(['VISA', 'MASTER', 'AMEX', 'VISAELECTRON', 'MASTERDEBIT', 'VISADEBIT']);
+
+  // ── Per-field validators (called on submit) ──
+  function validateCardNumberField() {
+    const raw = (document.getElementById('hp-card-number')?.value || '').replace(/\s+/g, '');
+    if (!raw || raw.length < 13 || !luhnCheck(raw)) {
+      setFieldError('hp-card-number-error', 'hp-card-number-wrapper', t('err.cardNumber'));
+      return false;
+    }
+    const brand = (typeof detectedCardBrand !== 'undefined' && detectedCardBrand)
+      || (typeof brandFromBinDigits === 'function' ? brandFromBinDigits(raw) : null);
+    if (!ACCEPTED_BRANDS.has(brand)) {
+      setFieldError('hp-card-number-error', 'hp-card-number-wrapper', t('err.cardUnsupported'));
+      return false;
+    }
+    clearFieldError('hp-card-number-error', 'hp-card-number-wrapper');
+    return true;
+  }
+
+  function validateExpiryField() {
+    const month = (document.getElementById('hp-card-expiry-month')?.value || '').trim();
+    const year  = (document.getElementById('hp-card-expiry-year')?.value  || '').trim();
+    let valid = true;
+    if (!month || month.length < 1) {
+      setFieldError('hp-card-expiry-month-error', null, t('err.expiryMonth'));
+      valid = false;
+    } else {
+      clearFieldError('hp-card-expiry-month-error', null);
+    }
+    if (!year || year.length < 2) {
+      setFieldError('hp-card-expiry-year-error', null, t('err.expiryYear'));
+      valid = false;
+    } else {
+      clearFieldError('hp-card-expiry-year-error', null);
+    }
+    if (!valid) return false;
+    const m = parseInt(month, 10);
+    const y = parseInt('20' + year, 10);
+    const now = new Date();
+    if (m < 1 || m > 12 || new Date(y, m, 0) < now) {
+      setFieldError('hp-card-expiry-month-error', null, t('err.cardExpired'));
+      return false;
+    }
+    clearFieldError('hp-card-expiry-month-error', null);
+    clearFieldError('hp-card-expiry-year-error', null);
+    return true;
+  }
+
+  function getExpectedCvvLength() {
+    const brand = (typeof detectedCardBrand !== 'undefined' && detectedCardBrand)
+      || (typeof brandFromBinDigits === 'function'
+          ? brandFromBinDigits((document.getElementById('hp-card-number')?.value || '').replace(/\s+/g, ''))
+          : null);
+    return brand === 'AMEX' ? 4 : 3;
+  }
+
+  function validateCvvField() {
+    const cvv = (document.getElementById('hp-card-cvv')?.value || '').trim();
+    const expectedLen = getExpectedCvvLength();
+    const pattern = expectedLen === 4 ? /^\d{4}$/ : /^\d{3}$/;
+    if (!pattern.test(cvv)) {
+      setFieldError('hp-card-cvv-error', 'hp-cvv-box', t('err.cvv'));
+      return false;
+    }
+    clearFieldError('hp-card-cvv-error', 'hp-cvv-box');
+    return true;
+  }
+
+  // Expose validators globally so main checkout JS can call them on submit
+  window._bbValidateCardNumber = validateCardNumberField;
+  window._bbValidateExpiry     = validateExpiryField;
+  window._bbValidateCvv        = validateCvvField;
+  window._bbSetFieldError      = setFieldError;
+  window._bbClearFieldError    = clearFieldError;
+
+  // Expose language sync so the external switchLang can update this IIFE's currentLang
+  window._bbSetLang = function(lang) { currentLang = lang; };
+
+})();
+</script>
+
+<!-- ── Cancel Payment Modal ───────────────────────────────────────────── -->
+<div class="hp-cancel-modal-overlay" id="hp-cancel-modal" role="dialog" aria-modal="true" aria-labelledby="hp-cancel-modal-title">
+  <div class="hp-cancel-modal-box">
+    <h2 class="hp-cancel-modal-title" id="hp-cancel-modal-title" data-i18n="modal.cancelTitle">Cancel Payment?</h2>
+    <p class="hp-cancel-modal-desc" data-i18n="modal.cancelDesc">Are you sure you want to cancel? Your payment will not be processed.</p>
+    <div class="hp-cancel-modal-actions">
+      <button type="button" class="hp-cancel-modal-btn hp-cancel-modal-btn--yes" id="hp-cancel-modal-yes" onclick="confirmCancelPayment()" data-i18n="modal.yes">Yes, Cancel</button>
+      <button type="button" class="hp-cancel-modal-btn hp-cancel-modal-btn--no" id="hp-cancel-modal-no" onclick="closeCancelModal()" data-i18n="modal.no">No, Continue</button>
+    </div>
+  </div>
+</div>
+</body>
+</html>

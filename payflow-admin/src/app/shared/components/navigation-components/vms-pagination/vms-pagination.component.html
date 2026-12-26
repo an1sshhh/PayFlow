@@ -1,0 +1,62 @@
+@if (totalPages > 0) {
+  <div class="vms-pagination">
+    <div class="pagination-wrapper">
+      <!-- Pagination Info -->
+      <div class="pagination-info">
+        <span class="info-text">
+          Showing {{ ((currentPage - 1) * pageSize) + 1 }}-{{ getNumberOfRecord() }} of {{ total_records() }} entries
+        </span>
+      </div>
+      <!-- Pagination Controls -->
+      @if (totalPages >= 1) {
+        <div class="pagination-controls">
+          <!-- Previous Page Button -->
+          <button class="pagination-btn prev-btn" [disabled]="currentPage === 1" (click)="goToPreviousPage()"
+            title="Previous Page">
+            <span> <img class="previcon" src="/assets/images/prevarrow.svg" alt="err" /> </span>
+          </button>
+          <!-- Page Numbers -->
+          <div class="page-numbers">
+            @for (page of pages; track page) {
+              <!-- Ellipsis -->
+              @if (isEllipsis(page)) {
+                <span class="ellipsis">...</span>
+              }
+              <!-- Page Number Button -->
+              @if (!isEllipsis(page)) {
+                <button class="pagination-btn page-btn" [class.active]="page === currentPage" (click)="goToPage(page)"
+                  [title]="'Page ' + page">
+                  {{ page }}
+                </button>
+              }
+            }
+          </div>
+          <!-- Next Page Button -->
+          <button class="pagination-btn next-btn" [disabled]="currentPage === totalPages" (click)="goToNextPage()"
+            title="Next Page">
+            <span> <img class="nexticon" src="/assets/images/nextarow.svg" alt="err" /> </span>
+          </button>
+        </div>
+      }
+      <!-- Show Entries Dropdown -->
+      <div class="show-entries">
+        <span class="show-entries-label">Show entries</span>
+        <div class="select-wrapper" [class.open]="isEntriesOpen">
+          <select
+            class="show-entries-select"
+            [value]="pageSize"
+            (mousedown)="isEntriesOpen = true"
+            (change)="onPageSizeChange($event); isEntriesOpen = false"
+            (blur)="isEntriesOpen = false"
+            (keydown.escape)="isEntriesOpen = false"
+            >
+            <option value="10">10</option>
+            <option value="25">25</option>
+            <option value="50">50</option>
+            <option value="100">100</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+}

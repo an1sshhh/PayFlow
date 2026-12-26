@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        html, body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+            height: 100vh !important;
+            min-height: 100vh !important;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        * {
+            box-sizing: border-box;
+        }
+        
+        /* Ensure all containers take full width and height */
+        body > *, div, form, iframe, input, button, select, textarea {
+            max-width: 100% !important;
+            width: 100% !important;
+        }
+        
+        /* Force full height for main containers */
+        body > * {
+            height: 100vh !important;
+            min-height: 100vh !important;
+        }
+        
+        /* Force full width for any container elements */
+        .container, .content, .main, .wrapper, .form-container {
+            width: 100% !important;
+            max-width: none !important;
+        }
+        
+        /* Mobile responsive adjustments */
+        @media (max-width: 768px) {
+            body {
+                font-size: 14px;
+            }
+            
+            input, button, select {
+                min-height: 44px;
+                padding: 10px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            body {
+                font-size: 13px;
+            }
+            
+            input, button, select {
+                min-height: 48px;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <%- html %>
+</body>
+</html>

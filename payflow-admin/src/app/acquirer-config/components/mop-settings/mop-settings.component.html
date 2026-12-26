@@ -1,53 +1,68 @@
-<div class="mop-settings">
-  @if (error() && !loading()) {
-    <pf-notification-banner tone="warning" title="Services not loaded" [message]="error()!">
-      <pf-button label="Retry" icon="refresh" size="sm" variant="outline" (clicked)="retry.emit()"></pf-button>
-    </pf-notification-banner>
+<div id="mop-settings-section">
+  @if (customer.services.wallets.selected || customer.services.banks.selected) {
+    <div>
+      <table class="table table-bordered">
+        <tr>
+          <th>Service</th>
+          <th>Acquirer MOP Code</th>
+          <th>Description</th>
+        </tr>
+        @for (wallet of customer.services.wallets.methods | keyvalue; track wallet) {
+          <tr>
+            <td>
+              <div class="form-control" style="background-color: var(--surface-2);">
+                {{getMethod(customer.services.wallets.methods, wallet.key).name}}
+              </div>
+            </td>
+            <td>
+              <vms-input type="text" [required]="true"
+                [(value)]="getMethod(customer.services.wallets.methods, wallet.key).mopcode">
+              </vms-input>
+            </td>
+            <td>
+              <vms-input type="text" [required]="true"
+                [(value)]="getMethod(customer.services.wallets.methods, wallet.key).mopdesc">
+              </vms-input>
+            </td>
+          </tr>
+        }
+        @for (bank of customer.services.banks.methods | keyvalue; track bank) {
+          <tr>
+            <td>
+              <div class="form-control" style="background-color: var(--surface-2);">
+                {{getMethod(customer.services.banks.methods, bank.key).name}}
+              </div>
+            </td>
+            <td>
+              <vms-input type="text" [required]="true"
+                [(value)]="getMethod(customer.services.banks.methods, bank.key).mopcode">
+              </vms-input>
+            </td>
+            <td>
+              <vms-input type="text" [required]="true"
+                [(value)]="getMethod(customer.services.banks.methods, bank.key).mopdesc">
+              </vms-input>
+            </td>
+          </tr>
+        }
+      </table>
+    </div>
   }
-
-  @if (loading()) {
-    <pf-spinner [block]="true" label="Loading MOP settings"></pf-spinner>
-  } @else if (!wallets() && !banks()) {
-    <pf-empty-state
-      [compact]="true"
-      icon="info"
-      title="No services selected"
-      description="Select Wallets or Net banking in Basic information to choose the payment methods of this acquirer."
-    ></pf-empty-state>
-  } @else {
-    <p class="mop-settings__note">
-      The acquirer's own code for each bank and wallet. Leave it blank to use the PayFlow code shown
-      under it.
-    </p>
-    @for (row of rows(); track row.id) {
-      <pf-field-group [columns]="3" class="mop-settings__row">
-        <div class="pf-field fixed-field">
-          <span class="pf-field__label">Service</span>
-          <span class="fixed-field__value">{{ row.label }}</span>
-          <small class="pf-field__hint">PayFlow code: {{ row.group.controls.key.value }}</small>
+  <!-- Fallback UI when no services are selected -->
+  @if (!customer.services.wallets.selected && !customer.services.banks.selected) {
+    <div class="col-12">
+      <div class="card text-center">
+        <div class="card-body" style="padding: 3rem 2rem;">
+          <div class="mb-3">
+            <i class="bi bi-info-circle-fill text-muted" style="font-size: 3rem;"></i>
+          </div>
+          <h5 class="card-title text-muted mb-3">No Services Selected</h5>
+          <p class="card-text text-muted mb-0">
+            Please select at least one service (Wallets or Banks) to configure payment methods for this
+            customer.
+          </p>
         </div>
-        <pf-input
-          [formControl]="row.group.controls.mopCode"
-          label="Acquirer MOP code"
-          [maxLength]="40"
-          [monospace]="true"
-          [placeholder]="row.group.controls.key.value"
-          [errorMessages]="{ pattern: codeMessage }"
-        ></pf-input>
-        <pf-input
-          [formControl]="row.group.controls.mopDesc"
-          label="Description"
-          [maxLength]="200"
-          [errorMessages]="{ pattern: noBracesMessage }"
-        ></pf-input>
-      </pf-field-group>
-    } @empty {
-      <pf-empty-state
-        [compact]="true"
-        icon="inbox"
-        title="No payment methods"
-        description="No wallets or banks are listed for this acquirer yet."
-      ></pf-empty-state>
-    }
+      </div>
+    </div>
   }
 </div>

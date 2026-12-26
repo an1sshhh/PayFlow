@@ -1,0 +1,99 @@
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Whitelabel List</h1>
+
+  </div>
+
+  <div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+    <div class="header-actions">
+
+      <!-- Add two specific search bars -->
+      <div class="search-bars-container">
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by app name..."
+            [(value)]="filters.app_name"
+            (search)="onCodeSearch($event)">
+          </vms-search-bar>
+        </div>
+
+        <div class="search-item">
+          <vms-search-bar
+            placeholder="Search by url..."
+            [(value)]="filters.url"
+            (search)="onDescriptionSearch($event)">
+          </vms-search-bar>
+        </div>
+      </div>
+      <div class="buttons-container">
+        <vms-button size="medium" label="Reset" type="primary" (onClick)="reset()"
+        (keydown.enter)="reset()"></vms-button>
+
+
+        <vms-button size="medium" label="+ Create Whitelabel" type="primary" (onClick)="navigateToCreate()"
+        (keydown.enter)="navigateToCreate()"></vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns" [data]="whitelabels" [options]="tableOptions"
+          [loading]="isLoading" emptyMessage="No Whitelabel List found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading Whitelabel List...</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && whitelabels.length > 0) {
+    <div class="results-info">
+      <vms-pagination [total_records]="totalRecords" [currentPage]="currentPage" [pageSize]="filtermodel.pagesize" (onPageClick)="onPageChange($event)"></vms-pagination>
+    </div>
+  }
+</div>
+
+<!-- Whitelabel Modal -->
+<vms-modal
+  [isOpen]="isModalOpen"
+  [title]="getModalTitle()"
+  size="large"
+  (close)="closeModal()">
+
+  @if (isModalOpen) {
+    <div>
+      <app-edit-whitelabel
+        [mode]="modalMode"
+        [whitelabelId]="selectedWhitelabelId"
+        [rowData]="selectedWhitelabelData"
+        (modalClose)="closeModal($event)">
+      </app-edit-whitelabel>
+    </div>
+  }
+</vms-modal>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

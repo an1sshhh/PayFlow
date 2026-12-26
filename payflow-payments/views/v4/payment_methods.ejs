@@ -1,0 +1,52 @@
+<%- include('partials/doc_top', {
+	title: 'Payment Method Codes',
+	summary: 'Wallet and bank codes to use as payment method (MOP) values when capturing a payment.'
+}) %>
+
+<section id="get-started">
+	<h2>Get Started</h2>
+	<p>Accept a payment with one or multiple payment methods securely, including cards.</p>
+	<p>Use the codes below in <code>payment_method_details</code> when you follow the <a href="/docs/payment_method_wise_integration">Seamless Integration</a> guide.</p>
+</section>
+
+<section id="wallet-codes">
+	<h2>Wallet Codes</h2>
+	<table>
+		<thead>
+			<tr><th>Logo</th><th>MOP</th><th>Name</th></tr>
+		</thead>
+		<tbody>
+			<% if (wallets_data) { %>
+			<% for (let wallets of wallets_data) { %>
+			<tr>
+				<td><img src="/assets/images/preview/wallets/image/<%= wallets.code %>" alt="<%= wallets.name %>" height="30" loading="lazy" /></td>
+				<td><code><%= wallets.code %></code></td>
+				<td><%= wallets.name %></td>
+			</tr>
+			<% } %>
+			<% } %>
+		</tbody>
+	</table>
+</section>
+
+<section id="bank-codes">
+	<h2>Bank Codes</h2>
+	<table>
+		<thead>
+			<tr><th>Logo</th><th>MOP</th><th>Name</th></tr>
+		</thead>
+		<tbody>
+			<% if (bank_data) { %>
+			<% for (let bank of bank_data) { %>
+			<tr>
+				<td><img src="/assets/images/preview/banks/image/<%= bank.code %>" alt="<%= bank.name %>" height="30" loading="lazy" /></td>
+				<td><code><%= bank.code %></code></td>
+				<td><%= bank.name %></td>
+			</tr>
+			<% } %>
+			<% } %>
+		</tbody>
+	</table>
+</section>
+
+<%- include('partials/doc_bottom') %>

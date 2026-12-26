@@ -1,0 +1,81 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS SWITCH COMPONENT STYLES
+   ============================================= */
+
+/* Switch Container */
+.vms-switch-container {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font_family);
+  margin-bottom: 8px;
+}
+
+/* Switch Toggle */
+.vms-switch {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.vms-switch input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+/* Switch Slider */
+.vms-switch-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.3s;
+  border-radius: 24px;
+}
+
+.vms-switch-slider:before {
+  position: absolute;
+  content: "";
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+}
+
+/* Switch Checked State */
+.vms-switch input:checked + .vms-switch-slider {
+  background-color: var(--color_primary);
+}
+
+.vms-switch input:checked + .vms-switch-slider:before {
+  transform: translateX(20px);
+}
+
+/* Switch Label */
+.vms-switch-label {
+  color: var(--font_color_tertiary);
+  font-size: var(--font_size_14);
+  font-weight: var(--font_weight_400);
+  cursor: pointer;
+}
+
+/* Switch Hover State */
+.vms-switch:hover .vms-switch-slider {
+  box-shadow: 0 0 8px rgba(26, 95, 190, 0.3);
+}
+
+/* Switch Disabled State */
+.vms-switch input:disabled + .vms-switch-slider {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

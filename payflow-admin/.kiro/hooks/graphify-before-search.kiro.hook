@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Graphify Before Search",
+  "description": "Before any read tool is used (reading files, searching), reminds the agent to use graphify query first to locate the right files instead of reading broadly. Saves tokens by querying the knowledge graph.",
+  "version": "1",
+  "when": {
+    "type": "preToolUse",
+    "toolTypes": [
+      "read"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "STOP. Before reading files or searching broadly, have you used graphify first?\n\nIf you haven't already queried the knowledge graph for this task, run:\n  graphify query \"what you're looking for\"\n\nThis project has 8475 nodes indexed. Graphify will tell you exactly which files to read in ~700 tokens instead of you reading 10+ files (~50,000 tokens).\n\nOnly proceed with reading/searching if:\n1. You already used graphify query this turn, OR\n2. You already know the exact file path (e.g., user told you), OR\n3. You're reading a file that graphify pointed you to\n\nIf none of these apply, use graphify first. Proceed with the tool call."
+  }
+}

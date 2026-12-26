@@ -1,61 +1,43 @@
-<div class="page-container">
-  <pf-page-header title="KYC configuration" subtitle="Documents a merchant uploads, per business type">
-    <pf-button
-      page-actions
-      icon="refresh"
-      variant="ghost"
-      ariaLabel="Refresh"
-      title="Refresh"
-      [loading]="loading()"
-      (clicked)="loadRules()"
-    ></pf-button>
-    @if (canEdit()) {
-      <pf-button page-actions label="Add rule" icon="plus" (clicked)="addRule()"></pf-button>
-    }
-  </pf-page-header>
+<div class="kyc-configuration-container">
+  <vms-card>
+    <div style="display:flex;justify-content: space-between;">
+      <h2 class="kyc-title">KYC Configuration</h2>
+      @if (editAccess) {
+        <vms-button size="medium" label="Add New" (click)="addKycRule()" (keydown)="addKycRule()"></vms-button>
+      }
+    </div>
+    <div style="margin-top: 10px;">
+      <vms-table [columns]="columns" [data]="data" [loading]="false" [options]="options"
+        (actionClicked)="edit($event)"  emptyMessage="No data available"  >
+      </vms-table>
+    </div>
+    <!-- Updated pagination bindings: use filtermodel.pagesize for pageSize and bind currentPage -->
+    <vms-pagination
+      [total_records]="totalRecords"
+      [pageSize]="filtermodel.pagesize"
+      [currentPage]="currentPage"
+    (onPageClick)="onPageChange($event)"></vms-pagination>
+  </vms-card>
 
-  @if (apiPending()) {
-    <pf-api-pending-banner />
+  <!-- Mount the modal only when open to reset internal form state each time -->
+  @if (isOpen) {
+    <vms-modal [title]="'Add KYC Rule'" [size]="'large'" [isOpen]="isOpen" (close)="closeModal()">
+      <app-add-kyc-config
+        [id]="editId"
+        (modalClose)="closeModal()"
+        (saveResult)="onSaveResult($event)">
+      </app-add-kyc-config>
+    </vms-modal>
   }
-
-  <pf-table
-    caption="KYC rules"
-    rowKey="id"
-    [columns]="columns"
-    [data]="rows()"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="pagination()"
-    [pageSizeOptions]="pageSizeOptions"
-    emptyMessage="No KYC rules yet"
-    [emptyDescription]="canEdit() ? 'Add a rule to choose the documents a business type uploads.' : 'KYC rules appear here once added.'"
-    emptyIcon="file-text"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-  ></pf-table>
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }
 </div>
 
-<pf-modal [(open)]="modalOpen" [title]="modalTitle()" size="large" [busy]="ruleSaving()" (closed)="closeModal()">
-  @if (modalOpen()) {
-    <app-add-kyc-config
-      [ruleId]="editId()"
-      [canEdit]="canEdit()"
-      [businessTypes]="businessTypes()"
-      [businessTypesLoading]="businessTypesLoading()"
-      (saved)="onSaved($event)"
-      (cancelled)="closeModal()"
-    ></app-add-kyc-config>
-  }
-  <div pfModalFooter>
-    <pf-button [label]="canEdit() ? 'Cancel' : 'Close'" variant="ghost" [disabled]="ruleSaving()" (clicked)="closeModal()"></pf-button>
-    @if (canEdit()) {
-      <pf-button
-        label="Save"
-        type="submit"
-        [form]="ruleFormId"
-        [loading]="ruleSaving()"
-        [disabled]="ruleLoading()"
-      ></pf-button>
-    }
-  </div>
-</pf-modal>
+

@@ -1,0 +1,68 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+#mop-settings-section {
+  padding: 10px;
+  max-height: 400px;
+  overflow-y: auto;
+  .table {
+    width: 100%;
+    border-spacing: 0;
+  }
+}
+
+#mop-settings-section > table {
+  width: 100%;
+  border: 1px solid var(--grey-3-color);
+  border-spacing: 0;
+  border-collapse: collapse;
+}
+
+#mop-settings-section td,
+#mop-settings-section tr,
+#mop-settings-section th {
+  border: 1px solid var(--grey-3-color);
+  text-align: start;
+  padding: 10px;
+}
+
+#mop-settings-section .form-control {
+  width: 100%;
+  padding: 5px 5px 5px 10px;
+  font-size: var(--fs-12);
+  height: 36px;
+  border-radius: var(--radius-8);
+  display: flex;
+  align-items: center;
+}
+#mop-settings-section input {
+  border: none;
+  border: 1px solid var(--grey-3-color);
+  outline: none;
+}
+::ng-deep .vms-input-container {
+  width: 100% !important;
+  .vms-input {
+    height: 36px !important;
+  }
+}
+
+.card {
+  border-radius: var(--radius-8);
+  overflow: hidden;
+  border: 1px solid var(--grey-3-color);
+}
+
+.card .card-body {
+  border-radius: 0 0 8px 8px;
+  border-collapse: collapse;
+}
+.card .card-body {
+  border: 1px solid var(--grey-3-color);
+  display: flex;
+  align-items: center;
+  padding: 12px 8px;
+}
+
+.card-header {
+  color: var(--grey-1-color) !important;
+}

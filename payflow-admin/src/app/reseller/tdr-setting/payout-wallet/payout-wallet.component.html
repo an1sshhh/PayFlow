@@ -1,0 +1,22 @@
+<div class="wallet-card-section">
+  <div>
+    @for (wallet of walletList; track wallet) {
+      <div class="wallet-item">
+        <div class="wallet-header">{{wallet}}</div>
+        <div class="wallet-form-container">
+          @for (field of formFields; track field) {
+            <div class="form-field">
+              <span class="field-label">{{field.label}}</span>
+              @if (field.type === 'input') {
+                <vms-input [type]="'number'" [value]="1"></vms-input>
+              }
+              @if (field.type === 'select') {
+                <vms-select [options]="percentageOptions" [multiple]="false" [selected]="percentageOptions[0]" class="select-field"></vms-select>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>

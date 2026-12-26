@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>CodePen - Smart Card Holder</title>
+  <link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,300;0,700;1,400&amp;display=swap'><link rel="stylesheet" href="./style.css">
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+<!-- 
+      Design Inspired from Alexander Plyuto
+      https://dribbble.com/shots/6725201-Smart-Cardholder
+ -->
+<!-- <div class="extra-cards-stack">
+  <div class="card-1"></div>
+  <div class="card-2"></div>
+  <div class="card-3"></div>
+  <div class="card-4"></div>
+  <div class="card-5"></div>
+  <div class="card-6"></div>
+</div> -->
+<div class="container">
+  <div class="card-stack">
+    <!-- <div class="balance">
+      <p>Balance:</p>
+      <span>$ <span id="balance-counter">3021</span></span>
+    </div> -->
+    <div class="swiper-container">
+      <div class="slide slide-1">
+        <div class="bank-name">
+          <p> Credit Card</p>
+          <img src="https://img.icons8.com/bubbles/50/000000/visa.png" />
+        </div>
+        <img src="https://img.icons8.com/bubbles/50/000000/sim-card-chip.png" />
+        <div class="card-number">0000 0000 0000 0000</div>
+        <div class="personal-info">
+        </div>
+      </div>
+      <div class="slide slide-2">
+        <div class="bank-name">
+          <p> Card</p>
+          <img src="https://img.icons8.com/color/48/000000/mastercard.png" />
+        </div>
+        <img src="https://img.icons8.com/nolan/50/sim-card-chip.png" />
+        <div class="card-number">0123 4567 8901 2345</div>
+      </div>
+      <div class="slide slide-3">
+        <div class="bank-name">
+          <p> Debit Card</p>
+          <img src="https://img.icons8.com/bubbles/50/000000/visa.png" />
+        </div>
+        <img src="https://img.icons8.com/bubbles/50/000000/sim-card-chip.png" />
+        <div class="card-number">1234 5678 9012 3456</div>
+      </div>
+    </div>
+  </div>
+  <div>
+    <form action="">
+      <div class="row">
+      <fieldset class="number">
+        <label for="number">Card Number</label>
+        <div class ="cardnum">
+        <input id="number" type="num" maxlength="4"/>
+      
+        <input type="num" maxlength="4"/>
+      
+        <input type="num" maxlength="4"/>
+      
+        <input type="num" maxlength="4"/>
+      </div>
+        </fieldset>
+      </div>
+        <fieldset class="name">
+        <label for="name">Cardholder Name</label>
+        <input id="name" type="text"/>
+        </fieldset>
+        <fieldset class="exp">
+        <label for="exp">Expiration</label>
+        <select id="exp">
+          <option>...</option>
+          <option>Jan</option>
+          <option>Feb</option>
+          <option>Mar</option>
+          <option>Apr</option>
+          <option>May</option>
+          <option>Jun</option>
+          <option>Jul</option>
+          <option>Aug</option>
+          <option>Sep</option>
+          <option>Oct</option>
+          <option>Nov</option>
+          <option>Dec</option>
+        </select>
+        <select>
+          <option>...</option>
+          <option>2016</option>
+          <option>2017</option>
+          <option>2018</option>
+          <option>2019</option>
+          <option>2020</option>
+          <option>2021</option>
+          <option>2022</option>
+          <option>2023</option>
+          <option>2024</option>
+          <option>2025</option>
+        </select>
+        </fieldset>
+        <fieldset class="ccv">
+        <label for="ccv">CCV</label>
+        <input id="ccv" type="num" maxlength="3"/>
+        </fieldset>
+        <button type="button">Pay Now</button>
+    </form>
+
+  </div>
+</div>
+<!-- partial -->
+  <script src='https://cdnjs.cloudflare.com/ajax/libs/gsap/3.4.2/gsap.min.js'></script>
+<script src='https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js'></script><script  src="./script.js"></script>
+
+</body>
+</html>

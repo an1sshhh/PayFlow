@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<title>3DS Authentication</title>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .container{
+            margin-top: 1%;;
+        }
+        .imageview{
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .imageview img{
+            width: 100%;
+        }
+        .messageview{
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Add Journy here -->
+        <img style="width: 1px;" src="/core/track/payment/<%=resp._id%>">
+        <div class="imageview">
+            <img src="/img/spinloader.gif">
+        </div>
+        <div class="messageview">
+            <p>Processing 3D Secure Authentication...</p>
+
+            <p>Please do not click the back button.</p>
+        </div>
+        <% console.log("method calling::::",resp.method) %> 
+
+           <!-- Hidden iframe to send the request to ThreedsMethodURL -->
+    <iframe id="threedsFrame" name="threedsFrame" style="display:none;"></iframe>
+
+    <form id="threedsForm" action="<%=resp.action_url%>" method="POST" target="threedsFrame">
+        <input type="hidden" name="threeDSMethodData" value="<%=resp.form['ThreedsMethodURLData']%>">
+    </form>
+
+       
+    </div>
+    <script>
+        // Submit form to the hidden iframe
+        document.getElementById("threedsForm").submit();
+
+        window.addEventListener("message", function(event) {
+            if (event.data && event.data.type === "event" && event.data.code === 202) {
+                console.log("3DS2 Hidden Frame Completed.");
+                fetch("<%=resp.config_loc %>/core/payment/3dsresponse/<%=resp._id%>", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ responseCode: 202 })
+}).then(response => response.text()).then(html => {
+                    document.open();  // Clears the current document
+                    document.write(html);  // Writes new HTML
+                    document.close();  // Finalizes document replacement
+                }).catch(error => console.error("Error loading new page:", error));
+
+
+            }
+        }, false);
+
+        // Listen for the postMessage from the hidden iframe
+        // window.addEventListener("message", function(event) {
+        //     if (event.data && event.data.type === "event" && event.data.message === "3ds20 hidden frame complete") {
+        //         fetch("https://webhook.site/46da535d-7eba-4c8e-8236-9fee7fe4e9e3", {
+        //             method: "POST",
+        //             headers: { "Content-Type": "application/json" },
+        //             body: JSON.stringify({ message: event.data.message, code: event.data.code })
+        //         })
+        //         .then(response => response.json())
+        //         .then(data => {
+        //             if (data.success) {
+        //                 alert("3DS process completed successfully.");
+        //             } else {
+        //                 alert("Failed to process 3DS.");
+        //             }
+        //         })
+        //         .catch(error => console.error("Error:", error));
+        //     }
+        // }, false);
+    </script>
+
+</body>
+
+</html>
+

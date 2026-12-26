@@ -1,77 +1,82 @@
-import { DOCUMENT } from '@angular/common';
-import { Injectable, NgZone, inject } from '@angular/core';
-
-import { environment } from '../../../environments/environment';
+import { Injectable, NgZone, ApplicationRef } from '@angular/core';
 import { AuthService } from './auth.service';
+import { environment } from '../../../environments/environment';
 
-const ACTIVITY_EVENTS = ['click', 'mousemove', 'keydown', 'scroll', 'touchstart'] as const;
-
-/**
- * Signs the user out after `environment.idleTimeoutMinutes` without input and shows
- * `/auth/login?reason=expired`. AppComponent starts it on every page outside `/auth` and stops
- * it on the auth pages. The listeners run outside the Angular zone, so input does not trigger
- * change detection.
- */
-@Injectable({ providedIn: 'root' })
+@Injectable({
+    providedIn: 'root'
+})
 export class IdleTimeoutService {
-  private readonly zone = inject(NgZone);
-  private readonly auth = inject(AuthService);
-  private readonly document = inject(DOCUMENT);
+    private timeout: any;
+    // Fall back to 15 minutes (PCI DSS 8.2.8) if an environment file omits IdleTimeout.
+    private readonly idleTime = ((environment as { IdleTimeout?: number }).IdleTimeout || 15) * 60 * 1000;
+    private isWatching = false;
 
-  private readonly idleMs = Math.max(1, environment.idleTimeoutMinutes) * 60 * 1000;
-  private timer: ReturnType<typeof setTimeout> | null = null;
-  private watching = false;
-  private readonly onActivity = (): void => this.resetTimer();
+    constructor(
+        private readonly ngZone: NgZone,
+        private readonly authService: AuthService,
+        private readonly appRef: ApplicationRef
+    ) { }
 
-  get isWatching(): boolean {
-    return this.watching;
-  }
-
-  start(): void {
-    if (this.watching) {
-      return;
+    startWatching(): void {
+        if (this.isWatching) return;
+        this.isWatching = true;
+        this.addEventListeners();
+        this.resetTimer();
     }
-    this.watching = true;
-    this.zone.runOutsideAngular(() => {
-      const target = this.document.defaultView;
-      for (const name of ACTIVITY_EVENTS) {
-        target?.addEventListener(name, this.onActivity, { passive: true, capture: true });
-      }
-    });
-    this.resetTimer();
-  }
 
-  stop(): void {
-    if (!this.watching) {
-      return;
+    stopWatching(): void {
+        clearTimeout(this.timeout);
+        this.isWatching = false;
     }
-    this.watching = false;
-    this.clearTimer();
-    const target = this.document.defaultView;
-    for (const name of ACTIVITY_EVENTS) {
-      target?.removeEventListener(name, this.onActivity, { capture: true });
-    }
-  }
 
-  private resetTimer(): void {
-    if (!this.watching) {
-      return;
+    private addEventListeners(): void {
+        const events = ['click', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+        events.forEach(evt => window.addEventListener(evt, this.resetTimer.bind(this)));
     }
-    this.clearTimer();
-    this.zone.runOutsideAngular(() => {
-      this.timer = setTimeout(() => this.zone.run(() => this.expire()), this.idleMs);
-    });
-  }
 
-  private clearTimer(): void {
-    if (this.timer !== null) {
-      clearTimeout(this.timer);
-      this.timer = null;
+    private removeEventListeners(): void {
+        const events = ['click', 'mousemove', 'keypress', 'scroll', 'touchstart'];
+        events.forEach(evt => window.removeEventListener(evt, this.resetTimer.bind(this)));
     }
-  }
 
-  private expire(): void {
-    this.stop();
-    this.auth.logout('expired').subscribe();
-  }
+    private resetTimer(): void {
+        if (!this.isWatching) return;
+        clearTimeout(this.timeout);
+        this.ngZone.runOutsideAngular(() => {
+            this.timeout = setTimeout(() => this.ngZone.run(() => this.logout()), this.idleTime);
+        });
+    }
+
+    private logout(): void {
+        this.stopWatching();
+        this.removeEventListeners();
+        localStorage.setItem('sessionExpired', 'true');
+        this.authService.logout().finally(() => {
+            this.cleanUiAndDestroyRoutes();
+            window.location.href = '/auth/login';
+        });
+    }
+
+    private cleanUiAndDestroyRoutes(): void {
+        try {
+            const selectors = [
+                '.modal-backdrop',
+                '.cdk-overlay-container',
+                '.dropdown-menu.show',
+                '.tooltip',
+                '.popover',
+                '.offcanvas-backdrop'
+            ];
+            selectors.forEach(sel => document.querySelectorAll(sel).forEach(el => el.remove()));
+
+            document.body.classList.remove('modal-open');
+            document.body.style.overflow = '';
+            if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+
+            this.appRef.tick();
+        } catch (err) {
+            console.log('Cleanup failed:', err);
+        }
+    }
+
 }

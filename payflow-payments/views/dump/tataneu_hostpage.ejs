@@ -1,0 +1,2390 @@
+<html>
+
+<head>
+    <script src="https://code.jquery.com/jquery-3.5.1.js"
+        integrity="sha256-QWo7LDvxbWT2tbbQ97B53yJnYU3WhH/C8ycbRAkjPDc=" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.0/dist/umd/popper.min.js"
+        integrity="sha384-Q6E9RHvbIyZFJoft+2mJbHaEWldlvI9IOYy5n3zV9zzTtmI3UksdQRVvoxMfooAo"
+        crossorigin="anonymous"></script>
+
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css"
+        integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous" />
+
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/js/bootstrap.min.js"
+        integrity="sha384-JjSmVgyd0p3pXB1rRibZUAYoIIy6OrQ6VrjIEaFf/nJGzIxFDsf4x0xIM+B07jRM"
+        crossorigin="anonymous"></script>
+
+    <script src="https://kit.fontawesome.com/91abd10b8f.js" crossorigin="anonymous"></script>
+
+    <link rel="stylesheet" href="/stylesheets/style.css" />
+    <link rel="stylesheet" href="/css/mystyle.css" type="text/css">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <!-- Mapbox -->
+    <script src="https://api.mapbox.com/mapbox-gl-js/v1.10.0/mapbox-gl.js"></script>
+    <link href="https://api.mapbox.com/mapbox-gl-js/v1.10.0/mapbox-gl.css" rel="stylesheet" />
+    <link href="/images/favicon.png" rel="icon">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100;0,300;0,400;0,500;1,100;1,300&display=swap');
+
+
+        body {
+            background-color: #ececec;
+            font-family: 'Roboto', sans-serif !important;
+        }
+
+        .box {
+            padding: 1em;
+        }
+
+        .item {
+            margin-bottom: 1em;
+        }
+
+        /* checkbox-rect */
+        .checkbox-rect input[type="checkbox"] {
+            display: none;
+        }
+
+        .checkbox-rect input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 20px;
+            font: 14px/20px "Open Sans", Arial, sans-serif;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .checkbox-rect input[type="checkbox"]:hover+label:hover {
+            color: rgb(23, 86, 228);
+        }
+
+        .checkbox-rect input[type="checkbox"]:hover+label:before {
+            background: #50565a;
+            box-shadow: inset 0px 0px 0px 2px #f7f2f2;
+        }
+
+        .checkbox-rect input[type="checkbox"]+label:last-child {
+            margin-bottom: 0;
+        }
+
+        .checkbox-rect input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.4em;
+            height: 1.4em;
+            border: 1px solid #343a3f;
+            border-radius: 0.2em;
+            position: absolute;
+            left: 0;
+            top: 0;
+            -webkit-transition: all 0.2s, background 0.2s ease-in-out;
+            transition: all 0.2s, background 0.2s ease-in-out;
+            background: #f3f3f3;
+        }
+
+        .checkbox-rect input[type="checkbox"]:checked+label:before {
+            width: 1.3em;
+            height: 1.3em;
+            border-radius: 0.2em;
+            border: 2px solid #fff;
+            -webkit-transform: rotate(90deg);
+            transform: rotate(90deg);
+            background: #50565a;
+            box-shadow: 0 0 0 1px #000;
+        }
+
+        /* checkbox-rect end */
+
+        /* checkbox-rect2 */
+        .checkbox-rect2 input[type="checkbox"] {
+            display: none;
+        }
+
+        .checkbox-rect2 input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 20px;
+            font: 14px/20px "Open Sans", Arial, sans-serif;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .checkbox-rect2 input[type="checkbox"]:hover+label:hover {
+            color: rgb(23, 86, 228);
+        }
+
+        .checkbox-rect2 input[type="checkbox"]:hover+label:before {
+            border: 1px solid #343a3f;
+            box-shadow: 2px 1px 0 #343a3f;
+        }
+
+        .checkbox-rect2 input[type="checkbox"]+label:last-child {
+            margin-bottom: 0;
+        }
+
+        .checkbox-rect2 input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.4em;
+            height: 1.4em;
+            border: 1px solid #343a3f;
+            border-radius: 0.2em;
+            position: absolute;
+            left: 0;
+            top: 0;
+            -webkit-transition: all 0.2s, background 0.2s ease-in-out;
+            transition: all 0.2s, background 0.2s ease-in-out;
+            background: rgba(255, 255, 255, 0.03);
+            box-shadow: -2px -1px 0 #343a3f;
+            background: #f3f3f3;
+        }
+
+        .checkbox-rect2 input[type="checkbox"]:checked+label:before {
+            border: 2px solid #fff;
+            border-radius: 0.3em;
+            background: #50565a;
+            box-shadow: 2px 1px 0 #50565a;
+        }
+
+        /* checkbox-rect2 end */
+
+        /* checkbox-circle */
+        .checkbox-circle input[type="checkbox"] {
+            display: none;
+        }
+
+        .checkbox-circle input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 20px;
+            font: 14px/20px "Open Sans", Arial, sans-serif;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .checkbox-circle input[type="checkbox"]:hover+label:hover {
+            color: rgb(23, 86, 228);
+        }
+
+        .checkbox-circle input[type="checkbox"]:hover+label:before {
+            border: 1px solid #343a3f;
+            width: 1.2em;
+            height: 1.2em;
+            border: 2px solid #fff;
+            background: #50565a;
+            box-shadow: 0 0 0 1px #000;
+        }
+
+        .checkbox-circle input[type="checkbox"]+label:last-child {
+            margin-bottom: 0;
+        }
+
+        .checkbox-circle input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.4em;
+            height: 1.4em;
+            border: 1px solid #343a3f;
+            border-radius: 1em;
+            position: absolute;
+            left: 0;
+            top: 0;
+            -webkit-transition: all 0.2s, transform 0.3s ease-in-out;
+            transition: all 0.2s, transform 0.3s ease-in-out;
+            background: #f3f3f3;
+        }
+
+        .checkbox-circle input[type="checkbox"]:checked+label:before {
+            border-radius: 1em;
+            border: 2px solid #fff;
+            width: 1.2em;
+            height: 1.2em;
+            background: #50565a;
+            box-shadow: 0 0 0 1px #000;
+            -webkit-transform: rotateX(180deg);
+            transform: rotateX(180deg);
+        }
+
+        /* checkbox-circle end */
+
+        /* checkbox-circle2 */
+        .checkbox-circle2 input[type="checkbox"] {
+            display: none;
+        }
+
+        .checkbox-circle2 input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            padding-left: 35px;
+            margin-bottom: 20px;
+            font: 14px/20px "Open Sans", Arial, sans-serif;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .checkbox-circle2 input[type="checkbox"]:hover+label:hover {
+            color: rgb(23, 86, 228);
+        }
+
+        .checkbox-circle2 input[type="checkbox"]:hover+label:before {
+            border: 1px solid #343a3f;
+            box-shadow: 2px 1px 0 #343a3f;
+        }
+
+        .checkbox-circle2 input[type="checkbox"]+label:last-child {
+            margin-bottom: 0;
+        }
+
+        .checkbox-circle2 input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.4em;
+            height: 1.4em;
+            border: 1px solid #343a3f;
+            border-radius: 1em;
+            position: absolute;
+            left: 0;
+            top: 0;
+            -webkit-transition: all 0.2s, background 0.2s ease-in-out;
+            transition: all 0.2s, background 0.2s ease-in-out;
+            background: #f3f3f3;
+            box-shadow: -2px -1px 0 #343a3f;
+        }
+
+        .checkbox-circle2 input[type="checkbox"]:checked+label:before {
+            border-radius: 1em;
+            border: 2px solid #fff;
+            width: 1.15em;
+            height: 1.15em;
+            background: #50565a;
+            box-shadow: 2px 1px 0 #50565a;
+        }
+
+        /* checkbox-circle2 end */
+
+        /* toggle-rect */
+        .toggle-rect input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-rect input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            border-radius: 0.2em;
+            background: #f3f3f3;
+            box-shadow: inset 0px 0px 3px 1px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .toggle-rect input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 0.2em;
+            background: #50565a;
+            box-shadow: 2px 0px 5px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-rect input[type="checkbox"]:checked+label {
+            background: #fff;
+        }
+
+        .toggle-rect input[type="checkbox"]:checked+label:before {
+            box-shadow: -2px 0px 5px rgba(0, 0, 0, 0.2);
+            left: 1.6em;
+        }
+
+        /* toggle-rect end*/
+
+        /* toggle-rect-bw */
+        .toggle-rect-bw input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-rect-bw input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            background: #50565a;
+            border-radius: 0.2em;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .toggle-rect-bw input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 0.2em;
+            background: #f7f2f2;
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-rect-bw input[type="checkbox"]:checked+label {
+            background: #40464a;
+        }
+
+        .toggle-rect-bw input[type="checkbox"]:checked+label:before {
+            left: 1.6em;
+        }
+
+        /* toggle-rect-bw end*/
+
+        /* toggle-rect-color */
+        .toggle-rect-color input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-rect-color input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            background: #e84d4d;
+            border-radius: 0.2em;
+            box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.1);
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .toggle-rect-color input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 0.2em;
+            background: #50565a;
+            box-shadow: 2px 0px 5px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-rect-color input[type="checkbox"]:checked+label {
+            background: #47cf73;
+        }
+
+        .toggle-rect-color input[type="checkbox"]:checked+label:before {
+            box-shadow: -2px 0px 5px rgba(0, 0, 0, 0.2);
+            left: 1.6em;
+        }
+
+        /* toggle-rect-color end*/
+
+        /* toggle-rect-color */
+        .toggle-rect-dark input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-rect-dark input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            background: #303e58;
+            border-radius: 0.2em;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        .toggle-rect-dark input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 0.2em;
+            background: #e84d4d;
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-rect-dark input[type="checkbox"]:checked+label:before {
+            background: #47cf73;
+            left: 1.6em;
+        }
+
+        /* toggle-rect-dark end*/
+
+        /* toggle-pill */
+        .toggle-pill input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-pill input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            border-radius: 1em;
+            background: #f3f3f3;
+            box-shadow: inset 0px 0px 3px 1px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-transition: background 0.1s ease-in-out;
+            transition: background 0.1s ease-in-out;
+        }
+
+        .toggle-pill input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 1em;
+            background: #50565a;
+            box-shadow: 2px 0px 5px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-pill input[type="checkbox"]:checked+label {
+            background: #fff;
+        }
+
+        .toggle-pill input[type="checkbox"]:checked+label:before {
+            box-shadow: -2px 0px 5px rgba(0, 0, 0, 0.2);
+            left: 1.6em;
+        }
+
+        /* toggle-pill end */
+
+        /* toggle-pill-bw */
+        .toggle-pill-bw input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-pill-bw input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            background: #50565a;
+            border-radius: 1em;
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-transition: background 0.1s ease-in-out;
+            transition: background 0.1s ease-in-out;
+        }
+
+        .toggle-pill-bw input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 1em;
+            background: #f7f2f2;
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-pill-bw input[type="checkbox"]:checked+label {
+            background: #40464a;
+        }
+
+        .toggle-pill-bw input[type="checkbox"]:checked+label:before {
+            left: 1.6em;
+            -webkit-transform: rotate(45deg);
+            transform: rotate(45deg);
+        }
+
+        /* toggle-pill-bw end */
+
+        /* toggle-pill-color */
+        .toggle-pill-color input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-pill-color input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            border-radius: 1em;
+            background: #e84d4d;
+            box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-transition: background 0.1s ease-in-out;
+            transition: background 0.1s ease-in-out;
+        }
+
+        .toggle-pill-color input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 1em;
+            background: #fff;
+            box-shadow: 2px 0px 5px rgba(0, 0, 0, 0.2);
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .toggle-pill-color input[type="checkbox"]:checked+label {
+            background: #47cf73;
+        }
+
+        .toggle-pill-color input[type="checkbox"]:checked+label:before {
+            box-shadow: -2px 0px 5px rgba(0, 0, 0, 0.2);
+            left: 1.6em;
+        }
+
+        /* toggle-pill-color end */
+
+        /* toggle-pill-color */
+        .toggle-pill-dark input[type="checkbox"] {
+            display: none;
+        }
+
+        .toggle-pill-dark input[type="checkbox"]+label {
+            display: block;
+            position: relative;
+            width: 3em;
+            height: 1.6em;
+            margin-bottom: 20px;
+            border-radius: 1em;
+            background: #303e58;
+            box-shadow: inset 0px 0px 5px rgba(0, 0, 0, 0.3);
+            cursor: pointer;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            -webkit-transition: background 0.1s ease-in-out;
+            transition: background 0.1s ease-in-out;
+        }
+
+        .toggle-pill-dark input[type="checkbox"]+label:before {
+            content: "";
+            display: block;
+            width: 1.2em;
+            height: 1.2em;
+            border-radius: 1em;
+            background: #e84d4d;
+            position: absolute;
+            left: 0.2em;
+            top: 0.2em;
+            -webkit-transition: all 0.2s ease-in-out;
+            transition: all 0.2s ease-in-out;
+            -webkit-transform: rotate(90deg);
+            transform: rotate(90deg);
+        }
+
+        .toggle-pill-dark input[type="checkbox"]:checked+label:before {
+            background: #47cf73;
+            box-shadow: -2px 0px 5px rgba(0, 0, 0, 0.2);
+            left: 1.6em;
+            -webkit-transform: rotate(295deg);
+            transform: rotate(295deg);
+        }
+
+        .vodiapicker {
+            display: none;
+        }
+
+        #a {
+            padding-left: 0px;
+        }
+
+        #a img,
+        .btn-select img {
+            width: 30px;
+            margin-left: 10px;
+        }
+
+        #a li {
+            list-style: none;
+            padding-top: 5px;
+            padding-bottom: 5px;
+        }
+
+        #a li:hover {
+            background-color: #F4F3F3;
+        }
+
+        #a li img {
+            margin: 5px;
+        }
+
+        #a li span,
+        .btn-select li span {
+            margin-left: 30px;
+        }
+
+        /* item list */
+
+        .b {
+            display: none;
+            width: 100%;
+            max-width: 350px;
+            box-shadow: 0 6px 12px rgba(0, 0, 0, .175);
+            border: 1px solid rgba(0, 0, 0, .15);
+            border-radius: 5px;
+
+        }
+
+        .open {
+            display: show !important;
+        }
+
+        .btn-select {
+            margin-top: 10px;
+            width: 100%;
+            max-width: 350px;
+            height: 34px;
+            border-radius: 5px;
+            background-color: #fff;
+            border: 1px solid #ccc;
+
+        }
+
+        .btn-select li {
+            list-style: none;
+            float: left;
+            padding-bottom: 0px;
+        }
+
+        .btn-select:hover li {
+            margin-left: 0px;
+        }
+
+        .btn-select:hover {
+            background-color: #F4F3F3;
+            border: 1px solid transparent;
+            box-shadow: inset 0 0px 0px 1px #ccc;
+
+
+        }
+
+        .btn-select:focus {
+            outline: none;
+        }
+
+        .lang-select {
+            margin-left: 0px;
+        }
+
+        .advancedSearchTextbox {
+            width: 526px;
+            margin-right: -4px;
+        }
+
+        .carddetailnumberrow {
+            width: 92%;
+            float: left;
+            margin: 20px 0px 0px 0px;
+            position: relative;
+        }
+
+        .carddetailnumberrow>input {
+            width: 100%;
+            height: 45px;
+            padding: 0px 10px 0px 10px;
+            font-family: "Poppins", sans-serif;
+            font-size: 16px;
+            font-weight: 500;
+            font-stretch: normal;
+            font-style: normal;
+            line-height: 1.67;
+            letter-spacing: normal;
+            text-align: left;
+            color: #027eb6;
+            box-sizing: border-box;
+            margin: 0px 0px 0px 0px;
+            border-radius: 4px 4px;
+            border: solid 1px #dcdcdc;
+            background-color: #fff;
+        }
+
+        .carddetailnumberrow input:focus-visible,
+        .cardexpiryrow input:focus-visible,
+        .cardholderrow input:focus-visible,
+        .bankingselectrow select,
+        .innerbankingselectrow input:focus-visible {
+            outline: -webkit-focus-ring-color auto 0px;
+            box-shadow: 0 0 0 0.17rem #e1f5fe;
+        }
+
+        .carddetailnumberrow span {
+            position: absolute;
+            right: 10px;
+            bottom: 0px;
+        }
+
+        .carddetailnumberrow span img {
+            width: 35px;
+            height: auto
+        }
+
+        .carddetailnumberrow {
+            width: 100%;
+            float: left;
+            margin: 15px 0px 15px 0px;
+        }
+
+        .carddetailsrow {
+            /* width: 46%; */
+            float: left;
+            margin: 20px 0px 0px 0px;
+        }
+
+        .carddetailsrow {
+            width: 100%;
+            float: left;
+            margin: 15px 0px 0px 0px;
+        }
+
+        .cardexpiryrow {
+            width: 45%;
+            float: left;
+            margin: 0px 10px 25px 0px;
+        }
+
+        .cardexpiryrow>input {
+            width: 100%;
+            height: 45px;
+            padding: 0px 10px 0px 10px;
+            font-family: "Poppins", sans-serif;
+            font-size: 15px;
+            font-weight: 500;
+            font-stretch: normal;
+            font-style: normal;
+            line-height: 1.67;
+            letter-spacing: normal;
+            text-align: left;
+            color: #027eb6;
+            box-sizing: border-box;
+            margin: 0px 0px 0px 0px;
+            border-radius: 4px 4px;
+            border: solid 1px #dcdcdc;
+            background-color: #fff;
+        }
+
+        .cardexpiryrow input+input {
+            margin: 0px 0px 0px 20px;
+        }
+
+        .cardexpiryrow label {
+            font-family: "Poppins", sans-serif;
+            font-size: 16px;
+            font-weight: normal;
+            font-stretch: normal;
+            font-style: normal;
+            line-height: 1.67;
+            letter-spacing: normal;
+            text-align: left;
+            color: #030319;
+            margin: 0px 0px 10px 0px;
+        }
+
+        .cardexpiryrow label>span {
+            background-color: #027eb6;
+            mask: url(/img/footer-info.svg) no-repeat center / contain;
+            -webkit-mask: url(/img/footer-info.svg) no-repeat center / contain;
+            width: 16px;
+            height: 16px;
+            display: inline-block;
+            vertical-align: middle;
+            margin: -1px 0px 0px 5px;
+        }
+
+        .cardexpiryrow {
+            width: 48%;
+            float: left;
+            margin: 0px 0px 0px 0px;
+        }
+
+        .cardexpiryrow+.cardexpiryrow input {
+            margin-left: 15px;
+        }
+
+        div#loaderview {
+            margin-right: 200px;
+            text-align: center;
+            margin-top: 100px;
+        }
+
+        :root {
+            --dark-blue: #0673bc;
+            --light-blue: #b9d4db;
+            --dark-orange: #e9765b;
+            --light-orange: #f2a490;
+            --dark-pink: #de5b6d;
+            --green: #18a558;
+            --ivory: #f9f7f4;
+            --black: #202020;
+            --dark-gray: #474747;
+        }
+
+        * {
+            margin: 0px;
+            padding: 0px;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 9px "Poppins", sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* NAVBAR STYLE */
+        a,
+        .logo-container a,
+        .right-nav a {
+            color: var(--black);
+            text-decoration: none !important;
+        }
+
+        a:hover,
+        .logo-container a:hover,
+        .right-nav a:hover {
+            color: var(--dark-gray) !important;
+            text-decoration: none;
+        }
+
+        .nav-container {
+            margin: auto;
+            padding: 0.5em 1em;
+            display: flex;
+            justify-content: center;
+            color: var(--black);
+        }
+
+        .search-container {
+            width: 70%;
+        }
+
+        .right-nav {
+            font-size: 16px;
+            display: flex;
+            flex-direction: row;
+            justify-content: flex-end;
+            align-items: center;
+            margin-left: auto !important;
+            padding-left: auto !important;
+        }
+
+        .right-nav ul li {
+            display: inline;
+            padding: 0.3em;
+        }
+
+        .logo-container {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+            transform: translateX(3em);
+        }
+
+        .logo-container a {
+            display: flex;
+            flex-direction: row;
+            justify-content: center;
+        }
+
+        .logo-title {
+            font-weight: 600;
+            margin: 4px 1px;
+        }
+
+        .logo-img {
+            max-height: 3em;
+        }
+
+        /* CATEGORIES NAVBAR */
+
+        .navbar-custom {
+            background-color: var(--dark-blue);
+        }
+
+        .navbar-custom .navbar-brand,
+        .navbar-custom .navbar-text,
+        .navbar-custom .navbar-nav .nav-link {
+            color: var(--ivory);
+        }
+
+        .navbar-custom .nav-item .nav-link:hover,
+        .navbar-custom .nav-item.active .nav-link {
+            color: var(--light-blue) !important;
+        }
+
+        /* SEARCH BOX */
+
+        .search-title {
+            font-size: 22px;
+            font-weight: 900;
+            text-align: center;
+            color: #ff8b88;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 24px;
+            background-color: transparent;
+            transition: transform 250ms ease-in-out;
+            font-size: 14px;
+            line-height: 18px;
+            color: #575756;
+            background-color: transparent;
+            /*         background-image: url(http://mihaeltomic.com/codepen/input-search/ic_search_black_24px.svg); */
+
+            background-image: url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'/%3E%3Cpath d='M0 0h24v24H0z' fill='none'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-size: 18px 18px;
+            background-position: 95% center;
+            border-radius: 50px;
+            border: 1px solid #575756;
+            transition: all 250ms ease-in-out;
+            backface-visibility: hidden;
+            transform-style: preserve-3d;
+        }
+
+        .search-input {
+            color: color(#575756 a(0.8));
+            letter-spacing: 1.5px;
+        }
+
+        .search-input:hover,
+        .search-input:focus {
+            padding: 12px 0;
+            outline: 0;
+            border: 1px solid transparent;
+            border-bottom: 1px solid #575756;
+            border-radius: 0;
+            background-position: 100% center;
+        }
+
+        /* HOME PAGE */
+
+        .circle-img {
+            object-fit: cover;
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s linear;
+            -webkit-transition: all 0.2s linear;
+        }
+
+        .circle-img:hover {
+            transform: scale(1.1);
+            -ms-transform: scale(1.1);
+            -webkit-transform: scale(1.1);
+            box-shadow: 5px 5px 5px var(--dark-gray);
+        }
+
+        .fa-chevron-circle-right {
+            font-size: 50px;
+            color: var(--dark-blue);
+            margin-top: 1.5em;
+            border-radius: 55%;
+            box-shadow: 5px 5px 5px var(--dark-gray);
+            transition: all 0.2s linear;
+        }
+
+        .fa-chevron-circle-right:hover {
+            transform: scale(1.4);
+        }
+
+        hr.gradient-style {
+            border: 0;
+            height: 1px;
+            background-image: linear-gradient(to right,
+                    rgba(0, 0, 0, 0),
+                    rgba(0, 0, 0, 0.75),
+                    rgba(0, 0, 0, 0));
+            margin: 1em auto;
+        }
+
+        /* PRODUCTS INDEX PAGE */
+
+        .title-link {
+            color: var(--black);
+            text-decoration: none;
+        }
+
+        .title-link:hover {
+            color: var(--dark-gray);
+            text-decoration: none;
+        }
+
+        .button-style {
+            background-color: var(--dark-blue);
+            color: var(--ivory) !important;
+        }
+
+        .button-style:hover {
+            background-color: var(--light-blue);
+            color: var(--black) !important;
+        }
+
+        .button-style-danger {
+            background-color: var(--dark-orange);
+            color: var(--ivory) !important;
+        }
+
+        .button-style-danger:hover {
+            background-color: var(--light-orange);
+            color: var(--black) !important;
+        }
+
+        .price {
+            color: var(--dark-pink);
+            font-weight: bold;
+            font-size: 20px;
+            margin: 1px 0px 6px 0px;
+        }
+
+        .product-index-box {
+            padding: 0.5em;
+            margin-bottom: 1em;
+            text-align: center;
+        }
+
+        .product-index-box .btn {
+            width: 90%;
+            margin: 0.3em auto;
+        }
+
+        .product-index-box img {
+            width: 90%;
+            height: 20em;
+            object-fit: cover;
+            border: 1px solid #c2c2c2;
+            border-radius: 5px;
+        }
+
+        /* BANNER IMAGE */
+        .hero-container {
+            display: grid;
+            overflow: hidden;
+        }
+
+        .hero-image,
+        .hero-text {
+            grid-column: 1;
+            grid-row: 1;
+        }
+
+        .hero-text {
+            color: white;
+            text-align: center;
+            padding-top: 10%;
+            background-image: linear-gradient(rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.5));
+        }
+
+        /* SINGLE PRODUCT PAGE */
+
+        .product-img {
+            border: 1px solid var(--dark-gray);
+            border-radius: 7px;
+        }
+
+        .is-not-available {
+            background-color: var(--dark-orange);
+            width: 8em;
+            color: var(--ivory);
+            font-weight: bold;
+            font-size: 12px;
+            padding: 0.3em;
+            text-transform: uppercase;
+        }
+
+        .is-available {
+            background-color: var(--green);
+            width: 8em;
+            color: var(--ivory);
+            font-weight: bold;
+            font-size: 12px;
+            padding: 0.3em;
+            text-transform: uppercase;
+        }
+
+        /* PAGINATION STYLE */
+        .pagination .active .page-link {
+            color: var(--ivory);
+            background-color: var(--dark-blue);
+        }
+
+        .pagination .page-link {
+            color: var(--dark-blue);
+        }
+
+        /* BREADCRUMBS STYLE */
+        .breadcrumb-item a:hover {
+            color: var(--dark-blue) !important;
+        }
+
+        /* SHOPPING CART STYLES */
+        .container.cart {
+            margin: 1em auto;
+        }
+
+        .img-small {
+            height: 150px;
+            margin: 2px;
+        }
+
+        .qty-display {
+            padding: 3px;
+            border: 1px solid rgb(54, 54, 54);
+            border-radius: 5px;
+        }
+
+        .fa-plus-square {
+            color: var(--green);
+            font-size: 25px;
+            margin: 2px;
+        }
+
+        .fa-minus-square {
+            color: var(--dark-orange);
+            font-size: 25px;
+            margin: 2px;
+        }
+
+        .fa-shopping-cart {
+            font-size: 22px;
+            padding-top: 0.3em;
+        }
+
+        /* FOOTER */
+
+        ul {
+            list-style: none;
+        }
+
+        .white-links {
+            margin-left: 2.5em;
+        }
+
+        .white-links a {
+            font-size: 14px;
+            color: var(--ivory);
+            margin-right: 1em;
+        }
+
+        .white-links a:hover {
+            color: var(--light-blue) !important;
+        }
+
+        .footer-title {
+            font-weight: 300;
+            color: whitesmoke;
+            text-transform: uppercase;
+            margin-bottom: 0.3em;
+        }
+
+        #contact {
+            text-align: left;
+            vertical-align: middle;
+            align-items: center;
+            color: var(--ivory);
+            background-color: var(--black);
+            padding: 1em 1em 0.2em 1em;
+            border-bottom: 5px var(--dark-blue) solid;
+        }
+
+        .bottom-footer {
+            font-size: 14px;
+            padding: 1em 1.5em;
+            color: var(--ivory);
+            background-color: #1a1a1a;
+        }
+
+        #page-container {
+            position: relative;
+            min-height: 100vh;
+        }
+
+        #content-wrap {
+            padding-bottom: 2.5rem;
+        }
+
+        footer {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            height: 2.5rem;
+        }
+
+        /* STRIPE ELEMENTS FOR CARD PAYMENT */
+        .StripeElement {
+            box-sizing: border-box;
+            width: 100%;
+            height: 40px;
+            margin-bottom: 6px;
+            padding: 10px 12px;
+
+            border: 1px solid rgb(207, 207, 207);
+            border-radius: 4px;
+            background-color: white;
+
+            box-shadow: 0 1px 3px 0 #e6ebf1;
+            -webkit-transition: box-shadow 150ms ease;
+            transition: box-shadow 150ms ease;
+        }
+
+        .StripeElement--focus {
+            box-shadow: 0 1px 3px 0 #cfd7df;
+        }
+
+        .StripeElement--invalid {
+            border-color: #fa755a;
+        }
+
+        .StripeElement--webkit-autofill {
+            background-color: #fefde5 !important;
+        }
+
+
+
+        /* MEDIA QUERY */
+        /* XS SCREENS */
+        @media only screen and (max-width: 576px) {
+            .card img {
+                height: 17em;
+            }
+
+            .controls-top h3 {
+                font-size: 20px;
+            }
+
+            .controls-top .fa {
+                font-size: 12px;
+            }
+
+            .hero-text h1 {
+                font-size: 25px;
+            }
+        }
+
+        /* SM SCREENS */
+        @media only screen and (max-width: 768px) {
+            .right-nav {
+                justify-content: center;
+            }
+
+            .search-container {
+                width: 80%;
+                margin: auto;
+            }
+
+            .logo-container {
+                transform: translateX(0em);
+                margin: 0.5em auto;
+            }
+
+            .white-links {
+                margin-left: 0px;
+            }
+
+            .hero-text {
+                padding-top: 8%;
+            }
+        }
+
+        /* MD SCREENS */
+        @media only screen and (min-width: 768px) and (max-width: 992px) {
+            .col-md-3 {
+                margin: 10px;
+            }
+
+            .circle-img {
+                width: 150px;
+                height: 150px;
+            }
+        }
+
+        .badge-info {
+            color: #fff;
+            background-color: #0673bc;
+        }
+
+        .text-lable {
+            display: inline-block;
+            vertical-align: top;
+            color: #4a4a4a;
+            font-family: roboto;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .accordion {
+            background-color: white;
+            color: #444;
+            cursor: pointer;
+            padding: 5px 10px 5px 10px;
+            width: 100%;
+            border: none;
+            text-align: left;
+            outline: none;
+            font-size: 15px;
+            transition: 0.4s;
+        }
+
+        .active,
+        .accordion:hover {
+            background-color: #ccc;
+        }
+
+        .accordion img {
+            width: 30px;
+            margin-right: 10px;
+        }
+
+        .panel {
+            padding: 0 18px;
+            display: none;
+            background-color: white;
+            overflow: hidden;
+        }
+    </style>
+</head>
+
+<div class="container mt-4 mb-5">
+    <!-- Flash messages -->
+    <div class="row mt-3 mb-3">
+        <div class="col-md-8 m-auto">
+            <% if (errorMsg) { %>
+                <div id="error" class="alert alert-danger">
+                    <%= errorMsg %>
+                </div>
+                <% } else { %>
+                    <div id="error" class="alert alert-danger d-none"></div>
+                    <% } %>
+        </div>
+    </div>
+
+    <div id="loaderview" class="row" style="background-color: white;padding: 100px; display: none;">
+        <img src="/images/tata_neu/pay/loader_new.gif">
+        <br><br>
+        <h4>Please wait . . . . . . .</h4>
+    </div>
+
+    <div class="row" id="non_loaderview">
+        <div class="col-8">
+            <div class="tataneu_usecoin">
+                <form action="/api_new/payment/checkout" method="POST" id="checkout-form_savedcard">
+                    <!-- <table> -->
+                    <!-- <tr> -->
+                    <!-- <td> -->
+                    <div>
+                        <div class="box">
+                            <div class="item">
+
+                                <% if (used_points && used_points !=0) { %>
+                                    <div class="toggle-rect">
+                                        <input type="checkbox" id="rect1" name="check" type="submit" disabled
+                                            onchange="neucoinsselection(this,'<%=total%>','<%=points%>','<%=converstionratio%>'); this.form.submit()">
+                                        <label for="rect1"></label>
+                                    </div>
+                                    <% } else {%>
+                                        <div class="toggle-rect">
+                                            <input type="checkbox" id="rect1" name="check" type="submit"
+                                                onchange="neucoinsselection(this,'<%=total%>','<%=points%>','<%=converstionratio%>'); this.form.submit()">
+                                            <label for="rect1"></label>
+                                        </div>
+                                        <%}%>
+
+                                            <div class="item1">
+                                                <div class="usenewcoins">Use my NeuCoins <img src="/images/nlogo.png" /> <img src="/images/info.png" /></div>
+                                                <div class="usenewcoins_digit">You have <%=points%> NeuCoins</div>
+                                                        <div class="slidecontainer">
+                                                            <input type="range" value="" min="1" max="100" step="1" class="tataneuprogress" onchange="setNeuCoinsVal('<%=total%>','<%=points%>','<%=converstionratio%>')" id="slide_range">          
+                                                          </div>
+                                                                                                                                                       <!-- <div class="usenewcoins_slider_dis">Use your slider to apply NeuCoins Discount </div> -->
+                                                <!-- <div class="usenewcoins_slider"></div> -->
+                                                <div class="usenewcoins_redeem" id="redeem_neucoins"></div>
+                                            </div>
+
+                                            <div class="item_success">
+                                                <% if (used_points && used_points !=0) { %>
+                                                    <img class="right-tick" src="/images/tata_neu/pay/right-check.png"
+                                                        style="height: 20px;
+                      width: 25px;">
+
+                                                    Congratulations!! You have redeemed <b>
+                                                        <%=used_points%>
+                                                    </b> NeuCoins successfully!
+
+                                                    <% } %>
+                                            </div>
+
+                            </div>
+                        </div>
+
+                    </div>
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="neu_points1" id="neu_points1" />
+                    <input type="hidden" name="total_amount1" id="total_amount1" />
+                    <input type="hidden" name="is_apply_neupoints1" id="is_apply_neupoints1">
+                    <input type="hidden" name="PAYMENT_TYPE" value="POINTS" />
+                    <input type="hidden" name="coupon_offers" id="coupon_offers" />
+                    <input type="hidden" name="order_id" value="<%=order_id%>">
+
+                    <% if (prev_orderid && prev_orderid !="" ) { %>
+                        <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                        <% } %>
+                </form>
+            </div>
+            <!-- Offers Div -->
+
+            <%if (offers_list && offers_list.length> 0){%>
+            <div class="tataneu_offersection">
+                <div class="tataneu_offersection_header">
+                    <div class="tataneu_offersection_mainheader">Bank Offers</div>
+                    <div class="tataneu_offersection_alloffers">View All Offers</div>
+                </div>
+
+                <% for(let offer=0; offer <offers_list.length; offer++){ %>
+                <div class="tataneu_offer_apply">
+                    <div class="tataneu_offer_apply_details">
+                        <div class="tataneu_offer_apply_disc">
+                            <%-offers_list[offer].offer_desc%> (<%- offers_list[offer].code %>)
+                        </div>
+                        <!-- <div class="tataneu_offer_apply_save">
+                           You Save rs 300
+                        </div> -->
+
+                        <div class="tataneu_offer_apply_minpurc">
+                           Min. Purchase: Rs. <%-offers_list[offer].amount_threshold%>
+                         </div>
+                         <div class="tataneu_offer_apply_valid">
+                            Valid Till: <b><%-offers_list[offer].endon%></b>
+                          </div>
+
+                    </div>
+
+
+                    <div class="tataneu_offer_apply_onclick">
+                     <div><button class="apply" id="offer<%=offer%>" value="<%= offers_list[offer].code%>" 
+                        onclick="applyOffers('apply','<%=total_payable && total_payable != 0 ? total_payable.toFixed(2) : total.toFixed(2)%>','<%=offers_list[offer].outcome[0].value%>','<%= offers_list[offer].outcome[0].type%>','<%= offers_list[offer].code%>','offer<%=offer%>')">Apply</button></div>
+                     <div><button class="applied" style="display: none;" id="ofr_applied"><img src="/images/check-mark.png"/>Applied</button></div>
+                     <div><button class="remove" style="display: none;" id="offer<%=offer%>" value="<%= offers_list[offer].code%>"
+                        onclick="applyOffers('remove','<%=total_payable && total_payable != 0 ? total_payable.toFixed(2) : total.toFixed(2)%>','<%=offers_list[offer].outcome[0].value%>','<%= offers_list[offer].outcome[0].type%>','<%= offers_list[offer].code%>','offer<%=offer%>')"> <span>x</span> Remove</button></div>
+                     <!-- <div class="max-disc">Max Discount :<b> Rs 1000</b></div> -->
+                    </div>
+                </div>
+                <hr/>
+                <% } %>
+               
+            </div>
+            <% } %>
+
+
+            <!-- <%if (offers_list && offers_list.length> 0){%>
+                <div style="background-color: white;padding: 15px;margin-top: 20px;">
+                    <h5>Offers</h5>
+                    <br>
+                    <% for(let offer=0; offer <offers_list.length; offer++){ %>
+                        <div>
+                            <input type="checkbox" id="offer<%=offer%>" value="<%= offers_list[offer].code%>"
+                                style="width: 50px"
+                                onchange="applyOffers(this,'<%=total_payable && total_payable != 0 ? total_payable.toFixed(2) : total.toFixed(2)%>','<%=offers_list[offer].outcome[0].value%>','<%= offers_list[offer].outcome[0].type%>','<%= offers_list[offer].code%>')">
+
+                            <label for="offer">
+                                <%-offers_list[offer].offer_desc%> (<%- offers_list[offer].code %>)
+                            </label>
+                        </div>
+                        <% } %>
+                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                            <% if (prev_orderid) { %>
+                                <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                <% } %>
+                </div>
+                <% } %> -->
+
+                    <div style="background-color: white;padding: 15px;margin-top: 20px;">
+                        <h5>Payment Method</h5>
+
+                        <br>
+                        <% if (saved_card_list && saved_card_list.length>0) { %>
+                            <button class="accordion"><img src="/images/tata_neu/pay/credit-card.svg"> SAVED CARD
+                                <img style="width: 20px;position: absolute;right: 30px;"
+                                    src="/images/tata_neu/pay/down-arrow-grey.svg">
+                            </button>
+                            <div class="panel">
+                                <form action="/api_new/payment/checkout" method="POST" id="checkout-form_savedcard">
+                                    <br>
+                                    <ul class="savedcardlist">
+                                        <% for(let icard=0; icard < saved_card_list.length; icard++){ %>
+                                            <li>
+                                                <br>
+                                                <div class="cvvonlydetail ">
+                                                    <input type="radio" id="test3<%= icard %>"
+                                                        name="payment_token_radio"
+                                                        value='<%= saved_card_list[icard].card_payment_token %>'>
+
+                                                    <label for="test3<%= icard %>">
+                                                        <!-- <div for="test1" class="bankname">CITI Debit Cards</div> -->
+                                                        <span class="cardnumber">**** **** **** <%-
+                                                                saved_card_list[icard].card_no %></span>
+                                                    </label>
+
+                                                    <input type="password" id="test4<%= icard %>"
+                                                        name="savedcvv<%= saved_card_list[icard].card_payment_token %>"
+                                                        placeholder="CVV" maxlength="3" cass="advancedSearchTextbox">
+                                                    <div class="cvvicon"></div>
+                                                </div>
+
+                                            </li>
+                                            <% } %>
+                                    </ul>
+                                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                    <input type="hidden" name="PAYMENT_TYPE" value="SAVED_CARD">
+                                    <input type="hidden" name="coupon_offers" id="coupon_offers" />
+                                    <input type="hidden" name="order_id" value="<%=order_id%>">
+
+                                    <% if (prev_orderid && prev_orderid !="" ) { %>
+                                        <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                        <% } %>
+
+                                            <button id="submit-btn" type="submit" class="btn btn-dark button-style">
+                                                Pay Now
+                                            </button>
+
+                                </form>
+                            </div>
+                            <hr>
+                            <% }%>
+                                <button class="accordion"><img src="/images/tata_neu/pay/credit-card.svg"> CREDIT CARD
+                                    <img style="width: 20px;position: absolute;right: 30px;"
+                                        src="/images/tata_neu/pay/down-arrow-grey.svg">
+                                </button>
+                                <div class="panel">
+                                    <br>
+                                    <form action="/api_new/payment/checkout" method="POST" id="checkout-form">
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="card-name">Card Holder Name</label>
+                                                    <input type="text" id="card-name" class="form-control"
+                                                        name="card_holder_name" required />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="carddetailnumberrow">
+                                                    <label for="card-element">Card Information</label>
+                                                    <!-- A Stripe Element will be inserted here. -->
+                                                    <!-- <input id="card-name" type="number" class="form-control" name="card_number" > -->
+
+                                                    <!-- PG card design -->
+                                                    <input type="text" required="" placeholder="XXXX XXXX XXXX XXXX"
+                                                        id="card_number" autocomplete="off"
+                                                        onkeypress="validateCardNumber(event)" onkeyup="checkCardType()"
+                                                        onfocusout="checkCardNumber(event)" name="card_number"
+                                                        class="ccFormatMonitor" maxlength="19"
+                                                        title="Please enter a card number">
+                                                    <span><img id="cardiconcc" class="cardiconcc" alt=""></span>
+                                                    <span id="errorrow" class="errorrow" style="color: red;"></span>
+                                                    <div id="card-errors" role="alert" class="text-danger mb-3"></div>
+
+                                                    <div class="card-type-icons">
+
+                                                    </div>
+                                                </div>
+
+                                                <div class="carddetailsrow">
+                                                    <div>
+                                                        <div class="cardexpiryrow">
+                                                            <label data-translatable>Expiry Date</label>
+                                                            <input type="text" placeholder="MM / YY" id="exp_date"
+                                                                onkeypress="if(this.value.length==5) return false; validateExpDate(event)"
+                                                                data-pattern-validate autocomplete="off" name="exp_date"
+                                                                maxlength="5">
+                                                            <span id="error_expdate" class="error-message"
+                                                                style="display: none;">Enter valid
+                                                                month &
+                                                                year</span>
+                                                        </div>
+                                                        <div class="cardexpiryrow">
+                                                            <label data-translatable>CVV <span></span></label>
+                                                            <input type="password" placeholder="CVV" id="card_cvv"
+                                                                name="card_cvv" class="cvv"
+                                                                onkeypress="validateCardNumber(event)" maxlength="4">
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
+                                                <!-- Used to display form errors. -->
+                                            </div>
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                            <input type="hidden" name="neu_points" id="neu_points" />
+                                            <input type="hidden" name="total_amount" id="total_amount" />
+                                            <input type="hidden" name="is_apply_neupoints" id="is_apply_neupoints">
+                                            <input type="hidden" name="PAYMENT_TYPE" value="CREDIT_CARD" />
+                                            <input type="hidden" name="total_amount2" id="total_amount2" />
+                                            <input type="hidden" name="coupon_offers2" id="coupon_offers2" />
+                                            <input type="hidden" name="coupon_code" id="coupon_code">
+                                            <input type="hidden" name="order_id" value="<%=order_id%>">
+
+                                            <% if (prev_orderid && prev_orderid !="" ) { %>
+                                                <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                                <% } %>
+
+                                        </div>
+                                        <br>
+                                        <div class="savemycard"><br>
+                                            <button id="submit-btn" type="submit" class="btn btn-dark button-style">
+                                                Pay Now
+                                            </button>
+
+                                            <input type="checkbox" name="savedcard_cc" id="savedcard_cc"> save my
+                                            card<br>
+                                        </div>
+                                    </form>
+                                </div>
+
+                                <!-- Hide Debit card as there is no any acquirer which can handle debit card -->
+                                <!-- <hr>
+                    <button class="accordion"><img src="/images/pay/debit-card.svg"> DEBIT CARD
+                      <img style="width: 20px;position: absolute;right: 30px;" src="/images/pay/down-arrow-grey.svg">
+                    </button> -->
+                                <!-- <div class="panel">
+                                    <br>
+                                    <form action="/checkout" method="POST" id="checkout-form">
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="card-name">Card Holder Name</label>
+                                                    <input type="text" id="card-name" class="form-control"
+                                                        name="card_holder_name" required />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="carddetailnumberrow">
+                                                    <label for="card-element">Card Information</label>
+                                        
+                                                    <input type="text" required="" placeholder="XXXX XXXX XXXX XXXX"
+                                                        id="card_number" autocomplete="off"
+                                                        onkeypress="validateCardNumber(event)" onkeyup="checkCardType()"
+                                                        onfocusout="checkCardNumber(event)" name="card_number"
+                                                        class="ccFormatMonitor" maxlength="19"
+                                                        title="Please enter a card number">
+                                                    <span><img id="cardiconcc" class="cardiconcc" alt=""></span>
+                                                    <span id="errorrow" class="errorrow" style="color: red;"></span>
+                                                    <div id="card-errors" role="alert" class="text-danger mb-3"></div>
+
+                                                    <div class="card-type-icons">
+
+                                                    </div>
+                                                </div>
+
+                                                <div class="carddetailsrow">
+                                                    <div>
+                                                        <div class="cardexpiryrow">
+                                                            <label data-translatable>Expiry Date</label>
+                                                            <input type="text" placeholder="MM / YY" id="exp_date"
+                                                                onkeypress="if(this.value.length==5) return false; validateExpDate(event)"
+                                                                data-pattern-validate autocomplete="off" name="exp_date"
+                                                                maxlength="5">
+                                                            <span id="error_expdate" class="error-message"
+                                                                style="display: none;">Enter valid
+                                                                month &
+                                                                year</span>
+                                                        </div>
+                                                        <div class="cardexpiryrow">
+                                                            <label data-translatable>CVV <span></span></label>
+                                                            <input type="password" placeholder="CVV" id="card_cvv"
+                                                                name="card_cvv" class="cvv"
+                                                                onkeypress="validateCardNumber(event)" maxlength="4">
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
+                                                
+                                            </div>
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                            <input type="hidden" name="neu_points" id="neu_points" />
+                                            <input type="hidden" name="total_amount" id="total_amount" />
+                                            <input type="hidden" name="is_apply_neupoints" id="is_apply_neupoints">
+                                            <input type="hidden" name="PAYMENT_TYPE" value="DEBIT_CARD" />
+                                            <input type="hidden" name="total_amount1" id="total_amount1" />
+                                            <input type="hidden" name="coupon_offers2" id="coupon_offers2" />
+                                            <input type="hidden" name="coupon_code" id="coupon_code">
+
+                                            <% if (prev_orderid && prev_orderid !="" ) { %>
+                                                <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                                <% } %>
+
+                                        </div>
+                                        <br>
+                                        <div class="savemycard"><br>
+                                            <button id="submit-btn" type="submit" class="btn btn-dark button-style">
+                                                Pay Now
+                                            </button>
+
+                                        </div>
+                                    </form>
+                                </div> -->
+
+
+                                <hr>
+                                <button class="accordion"><img src="/images/tata_neu/pay/upi-checkout-img.svg"> UPI ID
+                                    <img style="width: 20px;position: absolute;right: 30px;"
+                                        src="/images/tata_neu/pay/down-arrow-grey.svg">
+                                </button>
+                                <div class="panel">
+                                    <br>
+                                    <form action="/api_new/payment/checkout" method="POST" id="checkout-form">
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="card-name">UPI ID</label>
+                                                    <input type="text" id="card-name" class="form-control" name="vpa"
+                                                        required />
+                                                </div>
+                                            </div>
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                            <input type="hidden" name="neu_points" id="neu_points" />
+                                            <input type="hidden" name="total_amount" id="total_amount" />
+                                            <input type="hidden" name="is_apply_neupoints" id="is_apply_neupoints">
+                                            <input type="hidden" name="PAYMENT_TYPE" value="UPI" />
+                                            <input type="hidden" name="total_amount1" id="total_amount1" />
+                                            <input type="hidden" name="coupon_offers2" id="coupon_offers2" />
+                                            <input type="hidden" name="coupon_code" id="coupon_code">
+                                            <input type="hidden" name="order_id" value="<%=order_id%>">
+
+                                            <% if (prev_orderid && prev_orderid !="" ) { %>
+                                                <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                                <% } %>
+
+                                        </div>
+                                        <button id="submit-btn" type="submit" class="btn btn-dark button-style">
+                                            Pay Now
+                                        </button>
+                                    </form>
+                                </div>
+                                <hr>
+                                <button class="accordion"><img src="/images/tata_neu/pay/netBanking.svg"> NET BANKING
+                                    <img style="width: 20px;position: absolute;right: 30px;"
+                                        src="/images/tata_neu/pay/down-arrow-grey.svg">
+                                </button>
+                                <div class="panel">
+                                    <br>
+                                    <form action="/api_new/payment/checkout" method="POST" id="checkout-form">
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="card-name">BANK</label>
+                                                    <select class="vodiapicker" name="BANK_CODE">
+                                                        <option value="1001" class="test"
+                                                            data-thumbnail="/images/tata_neu/pay/yesbank.png">
+                                                            Yes Bank</option>
+                                                        <option value="1030"
+                                                            data-thumbnail="/images/tata_neu/pay/sbibank.png">
+                                                            SBI Bank</option>
+                                                        <option value="1096"
+                                                            data-thumbnail="/images/tata_neu/pay/pnb.png">
+                                                            Punjab National Bank
+                                                        </option>
+                                                        <option value="1012"
+                                                            data-thumbnail="/images/tata_neu/pay/kotak.png">
+                                                            Kotak Mahindra Bank</option>
+                                                        <option value="1032"
+                                                            data-thumbnail="/images/tata_neu/pay/karnataka.png">
+                                                            Karnataka Bank</option>
+                                                        <option value="1013"
+                                                            data-thumbnail="/images/tata_neu/pay/icici.png">
+                                                            ICICI Bank</option>
+                                                        <option value="1004"
+                                                            data-thumbnail="/images/tata_neu/pay/hdfc.png">
+                                                            HDFC Bank</option>
+                                                        <option value="1009"
+                                                            data-thumbnail="/images/tata_neu/pay/bankofindia.png">
+                                                            Bank of India</option>
+                                                    </select>
+
+                                                    <div class="lang-select">
+                                                        <button class="btn-select" value=""></button>
+                                                        <div class="b">
+                                                            <ul id="a"></ul>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                            <input type="hidden" name="PAYMENT_TYPE" value="NB" />
+                                            <input type="hidden" name="is_apply_neupoints" id="is_apply_neupoints">
+                                            <input type="hidden" name="neu_points" id="neu_points" />
+                                            <input type="hidden" name="total_amount" id="total_amount" />
+                                            <input type="hidden" name="total_amount1" id="total_amount1" />
+                                            <input type="hidden" name="coupon_offers2" id="coupon_offers2" />
+                                            <input type="hidden" name="coupon_code" id="coupon_code">
+                                            <input type="hidden" name="order_id" value="<%=order_id%>">
+
+                                            <% if (prev_orderid && prev_orderid !="" ) { %>
+                                                <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                                <% } %>
+
+                                        </div>
+                                        <button id="submit-btn" type="submit" class="btn btn-dark button-style">
+                                            Pay Now
+                                        </button>
+                                    </form>
+                                </div>
+                                <hr>
+                                <button class="accordion"><img src="/images/tata_neu/pay/hotel1.png"> PAY AT HOTEL
+                                    <img style="width: 20px;position: absolute;right: 30px;"
+                                        src="/images/tata_neu/pay/down-arrow-grey.svg">
+                                </button>
+                                <div class="panel">
+                                    <br>
+                                    <form action="/api_new/payment/checkout" method="POST" id="checkout-form">
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-group">
+                                                    <label for="card-name">Card Holder Name</label>
+                                                    <input type="text" id="card-name" class="form-control"
+                                                        name="card_holder_name" required />
+                                                </div>
+                                            </div>
+                                            <div class="col-md-12">
+                                                <div class="carddetailnumberrow">
+                                                    <label for="card-element">Card Information</label>
+                                                    <!-- A Stripe Element will be inserted here. -->
+                                                    <!-- <input id="card-name" type="number" class="form-control" name="card_number" > -->
+
+                                                    <!-- PG card design -->
+                                                    <input type="text" required="" placeholder="XXXX XXXX XXXX XXXX"
+                                                        id="card_number" autocomplete="off"
+                                                        onkeypress="validateCardNumber(event)" onkeyup="checkCardType()"
+                                                        onfocusout="checkCardNumber(event)" name="card_number"
+                                                        class="ccFormatMonitor" maxlength="19"
+                                                        title="Please enter a card number">
+                                                    <span><img id="cardiconcc" class="cardiconcc" alt=""></span>
+                                                    <span id="errorrow" class="errorrow" style="color: red;"></span>
+                                                    <div id="card-errors" role="alert" class="text-danger mb-3"></div>
+
+                                                    <div class="card-type-icons">
+
+                                                    </div>
+                                                </div>
+
+                                                <div class="carddetailsrow">
+                                                    <div>
+                                                        <div class="cardexpiryrow">
+                                                            <label data-translatable>Expiry Date</label>
+                                                            <input type="text" placeholder="MM / YY" id="exp_date"
+                                                                onkeypress="if(this.value.length==5) return false; validateExpDate(event)"
+                                                                data-pattern-validate autocomplete="off" name="exp_date"
+                                                                maxlength="5">
+                                                            <span id="error_expdate" class="error-message"
+                                                                style="display: none;">Enter valid
+                                                                month &
+                                                                year</span>
+                                                        </div>
+                                                        <div class="cardexpiryrow">
+                                                            <label data-translatable>CVV <span></span></label>
+                                                            <input type="password" placeholder="CVV" id="card_cvv"
+                                                                name="card_cvv" class="cvv"
+                                                                onkeypress="validateCardNumber(event)" maxlength="4">
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
+                                                <!-- Used to display form errors. -->
+                                            </div>
+                                            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                                            <input type="hidden" name="neu_points" id="neu_points" />
+                                            <input type="hidden" name="total_amount" id="total_amount" />
+                                            <input type="hidden" name="is_apply_neupoints" id="is_apply_neupoints">
+                                            <input type="hidden" name="PAYMENT_TYPE" value="PAY_AT_HOTEL" />
+                                            <input type="hidden" name="total_amount1" id="total_amount1" />
+                                            <input type="hidden" name="coupon_offers2" id="coupon_offers2" />
+                                            <input type="hidden" name="coupon_code" id="coupon_code">
+                                            <input type="hidden" name="order_id" value="<%=order_id%>">
+
+                                            <% if (prev_orderid && prev_orderid !="" ) { %>
+                                                <input type="hidden" name="prev_orderid" value="<%=prev_orderid%>" />
+                                                <% } %>
+
+                                        </div>
+                                        <br>
+                                        <div class="savemycard"><br>
+                                            <button id="submit-btn" type="submit" class="btn btn-dark button-style">
+                                                Pay Now
+                                            </button>
+                                        </div>
+                                    </form>
+                                </div>
+                    </div>
+        </div>
+        <div class="col-4">
+            <div class="tataneu_total_payment">
+                <table style="width: 100%;">
+                    <tr>
+                        <td><span class="text-lable">Total</span></td>
+                        <td style="text-align: right;"><span class="text-lable">₹ <%=total.toFixed(2)%></span></td>
+                    </tr>
+                    <tr>
+                        <td><span class="text-lable">Shipping Charge</span></td>
+                        <td style="text-align: right;"><span class="text-lable" style="color: green; font-weight: 500;">FREE</span></td>
+                    </tr>
+                    <tr>
+                        <td><span class="text-lable">Subtotal</span></td>
+                        <td style="text-align: right;"><span class="text-lable">₹ <%=total.toFixed(2)%></span></td>
+                    </tr>
+                    <tr>
+                        <td><span class="text-lable">NeuCoins</span></td>
+                        <td style="text-align: right;"><span class="text-lable">-₹ <span id="neucoins">
+                                    <%= neu_coins && neu_coins !=0 ? neu_coins.toFixed(2) : 0 %>
+                                </span></span></td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                            <span style="font-size: 10px;color: #06782a;margin-bottom: 5px;display: inline-block;">You can utilize 80% amount by NeuCoins</span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><span class="text-lable" id="coupon_code">Coupon discount</span></td>
+                        <td style="text-align: right;"><span class="text-lable">-₹ <span
+                                    id="coupon_offers1">0</span></span>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td colspan="2">
+                            <hr>
+                        </td>
+                    </tr>
+                    <tr>
+                        <td style="font-weight: 500;">Total Payable</td>
+                        <td style="text-align: right;font-weight: 500;">₹ <span id="totalvalue"
+                                value="<%= total_payable && total_payable != 0 ? total_payable.toFixed(2) : total.toFixed(2)%>">
+                                <%= total_payable && total_payable !=0 ? total_payable.toFixed(2) : total.toFixed(2)%>
+                            </span></td>
+                    </tr>
+                </table>
+            </div>
+
+
+            <div class="tataneu_safe">
+                <img src="/images/safe.png"/>
+                <span>Safe and Secure payment Easy return 100% Authentic products.</span>
+            </div>
+
+            <div class="tataneu_whatspp">
+                <label>
+                    <input type="checkbox" checked="checked">
+                    <span class="checkmark"></span>
+                    Get order update on Whatsapp
+                  </label>
+
+                <img src="/images/whatsapp.png"/>
+            </div>
+
+
+        </div>
+    </div>
+    <div class="col-md-8 m-auto">
+        <!-- Checkout form -->
+    </div>
+</div>
+<script>
+    let acc = document.getElementsByClassName("accordion");
+    let i;
+
+    for (i = 0; i < acc.length; i++) {
+        acc[i].addEventListener("click", function () {
+            this.classList.toggle("active");
+            let panel = this.nextElementSibling;
+            if (panel.style.display === "block") {
+                panel.style.display = "none";
+            } else {
+                panel.style.display = "block";
+            }
+        });
+    }
+
+    //test for getting url value from attr
+    // let img1 = $('.test').attr("data-thumbnail");
+    // console.log(img1);
+
+    //test for iterating over child elements
+    let langArray = [];
+    $('.vodiapicker option').each(function () {
+        let img = $(this).attr("data-thumbnail");
+        let text = this.innerText;
+        let value = $(this).val();
+        let item = '<li><img src="' + img + '" alt="" value="' + value + '"/><span>' + text + '</span></li>';
+        langArray.push(item);
+    })
+
+    $('#a').html(langArray);
+
+    //Set the button value to the first el of the array
+    $('.btn-select').html(langArray[0]);
+    $('.btn-select').attr('value', 'en');
+
+    //change button stuff on click
+    $('#a li').click(function () {
+        let img = $(this).find('img').attr("src");
+        let value = $(this).find('img').attr('value');
+        let text = this.innerText;
+        let item = '<li><img src="' + img + '" alt="" /><span>' + text + '</span></li>';
+        $('.btn-select').html(item);
+        $('.btn-select').attr('value', value);
+        $(".b").toggle();
+        //console.log(value);
+    });
+
+    $(".btn-select").click(function () {
+        $(".b").toggle();
+    });
+
+    //check local storage for the lang
+    let sessionLang = localStorage.getItem('lang');
+    if (sessionLang) {
+        //find an item with value of sessionLang
+        let langIndex = langArray.indexOf(sessionLang);
+        $('.btn-select').html(langArray[langIndex]);
+        $('.btn-select').attr('value', sessionLang);
+    } else {
+        let langIndex = langArray.indexOf('ch');
+        console.log(langIndex);
+        $('.btn-select').html(langArray[langIndex]);
+        //$('.btn-select').attr('value', 'en');
+    }
+
+    function neucoinsselection(event, total, points, rate) {
+        console.log(total, points, rate);
+        let offerVal = document.getElementById("coupon_offers").value;
+        console.log("offerVal: ", offerVal);
+        console.log("event.checked: ", event.checked)
+        let spinnerElement = document.getElementById("loaderview");
+        let spinnerElement1 = document.getElementById("non_loaderview");
+        if (event.checked) {
+            let val = points;
+            let val80 = total * 80 / 100
+
+            document.getElementById("neucoins").innerText = val80.toFixed(2);
+            document.getElementById("totalvalue").innerText = (total - val80).toFixed(2);
+            document.getElementById("neu_points").value = val80.toFixed(2);
+            document.getElementById("total_amount").value = (total - val80).toFixed(2);
+            document.getElementById("is_apply_neupoints").value = true;
+            spinnerElement.style.display = 'block';
+            spinnerElement1.style.display = 'none';
+
+        } else {
+            document.getElementById("neucoins").innerText = 0
+            document.getElementById("totalvalue").innerText = (total - 0).toFixed(2);
+            document.getElementById("neu_points").value = 0;
+            document.getElementById("total_amount").value = (total - 0).toFixed(2);
+            document.getElementById("is_apply_neupoints").value = false;
+            spinnerElement.style.display = 'none';
+            spinnerElement1.style.display = 'block';
+
+        }
+    }
+
+    function applyOffers(event, total, ofr_val1, ofr_type, ofr_code,ofr_id) {
+        console.log("event.checked: ", event.checked, "ofr_val1: ", ofr_val1, "ofr_type: ", ofr_type,"ofr_id: ",ofr_id);
+        console.log("ofr_id_1:",document.getElementById(ofr_id));
+
+        let ofr_val;
+        if (event == 'apply') {
+            if (ofr_type != "" && ofr_type == "percnt") {
+                ofr_val = (total * ofr_val1 / 100)
+            } else {
+                ofr_val = 0;
+            }
+
+            console.log("ofr_val: ", ofr_val);
+
+            document.getElementById("coupon_offers1").innerText = ofr_val.toFixed(2);
+            document.getElementById("coupon_offers2").value = ofr_val.toFixed(2);
+            document.getElementById("totalvalue").innerText = (total - ofr_val).toFixed(2);
+            document.getElementById("total_amount1").value = (total - ofr_val).toFixed(2);
+            document.getElementById("coupon_code").value = ofr_code;
+            document.getElementById(ofr_id).style = "display: block";
+            // $("#"+ofr_id).show();
+            document.getElementById('ofr_applied').style = "display: block";
+            document.getElementById(ofr_id).style = "display: none";
+        } else {
+            document.getElementById("coupon_offers1").innerText = 0;
+            document.getElementById("coupon_offers2").value = 0;
+            document.getElementById("totalvalue").innerText = (total - 0).toFixed(2);
+            document.getElementById("total_amount1").value = (total - ofr_val).toFixed(2);
+            document.getElementById("coupon_code").value = ofr_code;
+            document.getElementById(ofr_id).style = "display: none";
+            // $("#"+ofr_id).show();
+            document.getElementById('ofr_applied').style = "display: none";
+            document.getElementById(ofr_id).style = "display: block";
+
+        }
+        console.log("total_amount: value", document.getElementById("total_amount").value);
+        // alert("coupon_offers_value: ", document.getElementById("coupon_offers").value)
+    }
+
+
+    function validateCardNumber(e) {
+        console.log("validateCardNumber");
+        let regex = new RegExp("^[0-9_ ]*$");
+        let str = String.fromCharCode(!e.charCode ? e.which : e.charCode);
+        if (regex.test(str)) {
+            return true;
+        }
+
+        e.preventDefault();
+        return false;
+    }
+
+    function checkCardType() {
+        console.log("checkCardType is clicked !!");
+        // let ccNum = document.getElementById("card_number").value.split(' ').join('');
+        let ccNum = document.getElementById("card_number").value;
+        let re = new RegExp("^4")
+        let amax = new RegExp("^3[47]");
+        if (ccNum.match(re) != null) {
+            $('#cardiconcc').attr("src", "/img/visa.png");
+            document.getElementById("card_number").maxLength = "19";
+        } else if (/^(5[1-5][0-9]{14}|2(22[1-9][0-9]{12}|2[3-9][0-9]{13}|[3-6][0-9]{14}|7[0-1][0-9]{13}|720[0-9]{12}))$/
+            .test(ccNum)) {
+            $('#cardiconcc').attr("src", "/img/mastercard.png");
+            document.getElementById("card_number").maxLength = "19";
+        } else if (ccNum.match(amax) != null) {
+            $('#cardiconcc').attr("src", "/img/american-express.png");
+            document.getElementById("card_number").maxLength = "24";
+        } else {
+            $('#cardiconcc').attr("src", "");
+        }
+        return true
+    }
+
+    function checkCardNumber() {
+
+        let ccNum = document.getElementById("card_number").value.split(' ').join('');
+        let visaRegEx = /^(?:4[0-9]{12}(?:[0-9]{3})?)$/;
+        let mastercardRegEx = /^(?:5[1-5][0-9]{14})$/;
+        let amexpRegEx = /^(?:3[47][0-9]{13})$/;
+        let discovRegEx = /^(?:6(?:011|5[0-9][0-9])[0-9]{12})$/;
+        let isValid = false;
+
+        if (visaRegEx.test(ccNum)) {
+            isValid = true;
+            $('#cardiconcc').attr("src", "/img/visa.png");
+            $('#card_number').rules("add", {
+                pattern: "\d{4} \d{4} \d{4} \d{4}"
+            })
+        } else if (mastercardRegEx.test(ccNum)) {
+            isValid = true;
+            $('#cardiconcc').attr("src", "/img/mastercard.png");
+            $('#card_number').rules("add", {
+                pattern: "\d{4} \d{4} \d{4} \d{4}"
+            })
+        } else if (amexpRegEx.test(ccNum)) {
+            isValid = true;
+            $('#cardiconcc').attr("src", "/img/american-express.png");
+        } else if (discovRegEx.test(ccNum)) {
+            isValid = true;
+        }
+
+        if (isValid) {
+            document.getElementById('card_number').style.color = "#000";
+            // document.getElementById('error').innerHTML = "";
+        } else {
+            if (ccNum == "") {
+                document.getElementById('card_number').style.color = "#000"; // = "invalid expiry date";
+                $("#submit").attr('disabled', false);
+                // document.getElementById('error').innerHTML = "";
+            } else {
+                document.getElementById('card_number').style.color = "#ff0000"; // = "invalid expiry date";
+                $("#submit").attr('disabled', false);
+                // document.getElementById('error').innerHTML = "invalid card details";
+                return false
+            }
+        }
+
+    }
+
+    function validateExpDate(e) {
+        let regex = new RegExp("^[/]?[0-9]+$");
+        let str = String.fromCharCode(!e.charCode ? e.which : e.charCode);
+        if (regex.test(str)) {
+            return true;
+        }
+        let month = document.getElementById('exp_date');
+        console.log("month: ", month);
+
+        e.preventDefault();
+        return false;
+    }
+
+    // Expiry date validation
+    $(document).ready(function () {
+        let date = new Date();
+        console.log("date: ", date);
+        console.log("Year: ", date.getFullYear());
+
+        let selected_month;
+        selected_month = hasOneDigit(date.getMonth());
+
+        console.log("selected_month: ", selected_month);
+
+        let exp_month = (selected_month ? '0' + date.getMonth() : date.getMonth());
+        console.log("exp_month: ", exp_month);
+
+        $("#exp_date").keyup(function (e) {
+            if (e.keyCode != 8) {
+                if ($(this).val().length == 2) {
+                    if ($(this).val() >= 1 && $(this).val() <= 12) {
+                        console.log('if');
+                        $(this).val($(this).val() + "/");
+                    } else {
+                        $(this).val("");
+                    }
+                }
+            }
+
+        });
+
+        $('#card_number').on('keypress change', function () {
+            $(this).val(function (index, value) {
+                return value.replace(/\W/gi, '').replace(/(.{4})/g, '$1 ');
+            });
+        });
+
+        function hasOneDigit(val) {
+            return String(Math.abs(val)).charAt(0) == val;
+        }
+
+        $("#exp_date").focusout(function () {
+            console.log("focusout is called: ");
+            console.log("exp value: ", $(this).val().split('/'));
+            console.log("exp1: ", $(this).val().split('/')[0]);
+            console.log("exp2: ", $(this).val().split('/')[1]);
+
+            let input_date = $(this).val().split('/')[0] + "/" + "20" + $(this).val().split('/')[1];
+            console.log("input_date: ", input_date);
+
+            if (isDateGreaterThanToday(input_date) == true) {
+                let x = document.getElementById("error_expdate");
+                x.style.display = "block";
+                x.style.color = "#e71a1a";
+                $(this).val('');
+            } else {
+                let x = document.getElementById("error_expdate");
+                x.style.display = "none";
+            }
+            //if($(this).val().split('/')[0])
+        });
+
+        function isDateGreaterThanToday(b) {
+                let dS = b.split("/");
+                let d1 = new Date(dS[1], (+dS[0] - 1));
+                let today = new Date();
+                console.log("d1 is: ", d1);
+                if (d1 > today || d1 == today) {
+                    return false;
+                } else {
+                    return true;
+                }
+            }
+    });
+
+    function setNeuCoinsVal(total,points,conv_ratio){
+        console.log("setNeuCoinsVal_called: ");
+        let val = points;
+        let val80 = total * 80 / 100
+
+        let redeem_val = document.getElementById('slide_range').value
+        document.getElementById('redeem_neucoins').innerHTML = "Redeem " +redeem_val + " NeuCoins" 
+        document.getElementById("neucoins").innerText = Number(redeem_val).toFixed(2);
+        // document.getElementById("total_amount").value = (total - val80).toFixed(2);
+        document.getElementById("is_apply_neupoints").value = true;
+        document.getElementById("total_amount").value = (total - val80).toFixed(2);
+        document.getElementById("is_apply_neupoints").value = true;
+        document.getElementById("neu_points").value = val80.toFixed(2);
+        }
+
+</script>
+<script>
+
+        $(document).ready(function(){
+            console.log("document is loaded:",'<%=points%>')
+            document.getElementById('slide_range').max = '<%=points%>'
+            console.log("sliderrrrr",document.getElementById('slide_range').max)
+        })
+
+    </script>
+
+<script>
+
+const progress = document.querySelector('.tataneuprogress');
+  
+  progress.addEventListener('input', function() {
+    const value = this.value;
+    this.style.background = `linear-gradient(to right, #666 0%, #666 ${value}%, #ccc ${value}%, #ccc 100%)`
+  })
+</script>
+<script type="text/javascript" src="https://js.stripe.com/v3/"></script>
+<script type="text/javascript" src="javascripts/checkout.js"></script>

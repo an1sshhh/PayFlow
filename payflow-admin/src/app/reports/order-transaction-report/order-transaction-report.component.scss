@@ -1,0 +1,156 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.transactions-container {
+  max-width: 1200px;
+  margin: 0 auto;
+
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 170px !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar {
+      min-width: 270px !important;
+      left: 0 !important;
+    }
+  }
+
+  ::ng-deep tr {
+    th:first-child { width: 160px !important; }
+  }
+  ::ng-deep th {
+    padding: 10px !important;
+    font-size: var(--fs-12) !important;
+  }
+  ::ng-deep td {
+    padding: 7px !important;
+    font-size: var(--fs-12) !important;
+  }
+
+  ::ng-deep {
+    .lms_filter_type {
+      display: flex;
+      align-items: flex-end;
+      gap: var(--gap-12);
+      flex-wrap: wrap;
+
+      .filter-button {
+        height: 36px !important;
+        min-height: 36px !important;
+        display: flex;
+        align-items: center;
+      }
+
+      .form-group {
+        min-width: 120px;
+        flex: 1;
+
+        .filter-dropdown {
+          height: 36px !important;
+          .label-div {
+            height: 36px;
+            justify-content: space-between;
+            .small-num { width: 16px !important; }
+          }
+          .popover {
+            left: 0px !important;
+            .option-container .option {
+              align-items: center;
+              .checks input {
+                height: 12px !important;
+                width: 12px !important;
+                &::before { height: 6px !important; width: 6px !important; }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+// ── Page header ──────────────────────────────────────────────────────────────
+.page-header {
+  margin-bottom: 10px;
+
+  .page-title {
+    font-size: var(--fs-16);
+    font-weight: 600;
+    color: #1a1a1a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+  }
+}
+
+// ── Filters card ─────────────────────────────────────────────────────────────
+.filters-section {
+  background: var(--surface-1);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  margin-bottom: 16px;
+
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    margin-bottom: 0 !important;
+  }
+
+  .filter-actions-container {
+    display: flex;
+    align-items: center;
+
+    .action-buttons {
+      display: flex;
+      gap: 8px;
+
+      ::ng-deep vms-button .btn {
+        font-size: var(--fs-12);
+        padding: 7px 18px;
+        min-width: 110px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+    }
+  }
+}
+
+// ── Download history ─────────────────────────────────────────────────────────
+.download-history-section {
+//   background: var(--surface-1);
+//   border-radius: 12px;
+//   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+//   padding: 16px;
+//   overflow: hidden;
+
+  .section-title-container {
+    margin-bottom: 12px;
+
+    .section-title {
+      font-size: var(--fs-14);
+      font-weight: 600;
+      color: #1a1a1a;
+    }
+  }
+
+  .download-status {
+    font-size: var(--fs-12);
+    border-radius: 6px;
+  }
+}
+

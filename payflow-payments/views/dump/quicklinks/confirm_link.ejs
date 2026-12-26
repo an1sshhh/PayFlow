@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title></title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style type="text/css">
+        body,
+        table,
+        td,
+        a {
+            -webkit-text-size-adjust: 100%;
+            -ms-text-size-adjust: 100%;
+        }
+
+        table,
+        td {
+            mso-table-lspace: 0pt;
+            mso-table-rspace: 0pt;
+        }
+
+        img {
+            -ms-interpolation-mode: bicubic;
+        }
+
+        img {
+            border: 0;
+            height: auto;
+            line-height: 100%;
+            outline: none;
+            text-decoration: none;
+        }
+
+        table {
+            border-collapse: collapse !important;
+        }
+
+        body {
+            height: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100% !important;
+        }
+
+        a[x-apple-data-detectors] {
+            color: inherit !important;
+            text-decoration: none !important;
+            font-size: inherit !important;
+            font-family: inherit !important;
+            font-weight: inherit !important;
+            line-height: inherit !important;
+        }
+        .margin-table{
+                margin-top: 40px;
+            }
+
+        .heading {
+            font-size: 30px;
+            font-weight: 00;
+            color: #059704
+        }
+        .pendingtrans{
+            color: #bc9e05;
+        }
+
+        .failtrans{
+            color: hsl(357, 95%, 38%);
+        }
+
+        @media screen and (max-width: 480px) {
+            .mobile-hide {
+                display: none !important;
+            }
+            .margin-table{
+                margin-top: 0px;
+            }
+            .mobile-center {
+                text-align: center !important;
+            }
+        }
+
+        div[style*="margin: 16px 0;"] {
+            margin: 0 !important;
+        }
+    </style>
+    <link href="css/bootstrap.css" rel="stylesheet">
+    <link href="css/font-awesome.min.css" rel="stylesheet">
+    <script src="/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/jquery.min.js"></script>
+    <script src="/js/html2canvas.min.js" type="text/javascript"></script>
+</head>
+
+<body style="margin: 0 !important; padding: 0 !important; background-color: #eeeeee;" bgcolor="#eeeeee">
+    <table id="html-content-holder" border="0" cellpadding="0" cellspacing="0" width="100%">
+        <tr>
+            <td align="center" style="background-color: #eeeeee;" bgcolor="#eeeeee">
+                <table class="margin-table" align="center" border="0" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;">
+                    <tr>
+                        <td align="center" style="padding: 35px 35px 20px 35px; background-color: #ffffff;"
+                            bgcolor="#ffffff">
+                            <table align="center" border="0" cellpadding="0" cellspacing="0" width="100%"
+                                style="max-width:600px;">
+                                <tr>
+                                    <td align="center"
+                                        style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 400; line-height: 24px;">
+                                        <!-- <img src="https://img.icons8.com/carbon-copy/100/000000/checked-checkbox.png"
+                                            width="125" height="120" style="display: block; border: 0px;" /> -->
+                                        <br>
+                                        <!-- <h2
+                                            style="font-size: 30px; font-weight: 800; line-height: 36px; color: #333333; margin: 0;">
+                                            Thank You For Your Order! </h2><br> -->
+                                        <% if(data.status=='CAPTURED'){%>
+                                            <img src="/images/check.png" style="width: 100px;">
+                                            <h4 class="heading">Payment Successful!</h4>
+                                            
+                                        <%} else if(data.status=='PENDING'){%>
+                                            <img src="/images/hourglass.png" style="width: 100px;">
+                                            <h4 class="heading pendingtrans" >Payment in progress!</h4>
+
+                                        <%} else if(data.status=='INITIATED'){%>
+                                            <img src="/images/hourglass.png" style="width: 100px;">
+                                            <h4 class="heading pendingtrans" >Payment in progress!</h4>
+
+                                        <%} else if(data.status=='FAILED'){%>
+                                            <img src="/images/failed.png" style="width: 100px;">
+                                            <h4 class="heading failtrans" >Payment Failed!</h4>
+
+                                        <%} else if(data.status=='FAIL'){%>
+                                            <img src="/images/failed.png" style="width: 100px;">
+                                            <h4 class="heading failtrans" >Payment Failed!</h4>
+                                        
+                                        <%} else if(data.status=='SUCCESS'){%>
+                                            <img src="/images/check.png" style="width: 100px;">
+                                            <h4 class="heading">Payment Successful!</h4>
+
+                                        <%}else{%>
+                                            <img src="/images/hourglass.png" style="width: 100px;"> 
+                                            <h4 class="heading pendingtrans">Payment in progress!</h4>
+                                        <%}%>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td align="left"
+                                        style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 400; line-height: 24px; padding-top: 10px;">
+                                        <p
+                                            style="font-size: 16px; font-weight: 400; line-height: 24px; color: #777777;">
+                                            <%=data.desc%> </p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td align="left" style="padding-top: 20px;">
+                                        <table cellspacing="0" cellpadding="0" border="0" width="100%">
+                                            <tr>
+                                                <td width="75%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    Order Confirmation # </td>
+                                                <td width="25%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    <%=data.trans_id%> </td>
+                                            </tr>
+                                            <% if(link_data && link_data.first_name){%>
+                                            <tr>
+                                                <td width="75%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    Name </td>
+                                                <td width="25%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    <%=link_data.first_name%> <%=link_data.last_name%> </td>
+                                            </tr>
+                                            <%}%>
+                                            <% if(link_data && link_data.email){%>
+                                            <tr>
+                                                <td width="75%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    Email Id </td>
+                                                <td width="25%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    <%=link_data.email%> </td>
+                                            </tr>
+                                            <%}%>
+                                            <% if(link_data && link_data.mobile){%>
+                                            <tr>
+                                                <td width="75%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    Phone Number </td>
+                                                <td width="25%" align="left" bgcolor="#eeeeee"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                    <%=link_data.mobile%> </td>
+                                            </tr>
+                                            <%}%>
+                                            <tr>
+                                                <td width="75%" align="left"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 400; line-height: 24px; padding: 15px 10px 5px 10px;">
+                                                    Date </td>
+                                                <td width="25%" align="left"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 400; line-height: 24px; padding: 15px 10px 5px 10px;">
+                                                    <%=data.createdAt%> </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td align="left" style="padding-top: 20px;">
+                                        <table cellspacing="0" cellpadding="0" border="0" width="100%">
+                                            <tr>
+                                                <td width="75%" align="left"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px; border-top: 3px solid #eeeeee; border-bottom: 3px solid #eeeeee;">
+                                                    TOTAL </td>
+                                                <td width="25%" align="left"
+                                                    style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 25px; font-weight: 800; line-height: 24px; padding: 10px; border-top: 3px solid #eeeeee; border-bottom: 3px solid #eeeeee;text-align: right;">
+                                                    <%= data.curr_code %> <%=data.amount/100%> </td>
+                                            </tr>
+                                            <% if(link_data && link_data.note){%>
+                                                <tr>
+                                                    <td width="75%" align="left" 
+                                                        style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                        Note </td>
+                                                    <td width="25%" align="left" 
+                                                        style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                        <%=link_data.note%> </td>
+                                                </tr>
+                                                <%}%>
+                                               
+                                                <tr>
+                                                        <td width="75%" align="left" 
+                                                            style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                            Gateway Response </td>
+                                                        <td width="25%" align="left" 
+                                                            style="font-family: Open Sans, Helvetica, Arial, sans-serif; font-size: 16px; font-weight: 800; line-height: 24px; padding: 10px;">
+                                                            <%=data.supplier_message ? data.supplier_message : 'NA' %> </td>
+                                                </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+            </td>
+        </tr>
+    </table>
+    <div id="previewImg" style="display: none;">
+    </div>
+    <script type="text/javascript">
+        html2canvas(document.getElementById("html-content-holder")).then(function (canvas) {
+            let anchorTag = document.createElement("a");
+            document.body.appendChild(anchorTag);
+            document.getElementById("previewImg").appendChild(canvas);
+            anchorTag.download = "filename.jpg";
+            anchorTag.href = canvas.toDataURL();
+            anchorTag.target = '_blank';
+            anchorTag.click();
+        });
+
+   
+    </script>
+</body>
+
+</html>

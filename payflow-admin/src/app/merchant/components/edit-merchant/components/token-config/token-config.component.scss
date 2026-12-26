@@ -1,0 +1,85 @@
+.token-config-container {
+  padding: 10px;
+
+  .master-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eef0f3;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--fs-12);
+    color: #6b7280;
+  }
+
+  .dependent-group {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-top: 16px;
+  }
+
+  .direct-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  // Step Direct sits under Direct and only applies while Direct is on.
+  .sub-option {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-left: 22px;
+    padding-left: 14px;
+    border-left: 2px solid #e5e7eb;
+    transition: opacity 0.15s ease;
+
+    &.is-disabled {
+      opacity: 0.5;
+    }
+  }
+
+  .sub-hint {
+    font-size: var(--fs-12);
+    color: #6b7280;
+  }
+
+  .limit-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .limit-hint.is-warning {
+    color: #b45309;
+  }
+
+  .skeleton-list {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .skeleton {
+    display: block;
+    width: 260px;
+    height: 20px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, #eef0f3 25%, #f7f8fa 50%, #eef0f3 75%);
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.2s ease-in-out infinite;
+  }
+
+  @keyframes skeleton-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}

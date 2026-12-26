@@ -1,0 +1,292 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* ===========================================================================
+   VMS ACCORDION COMPONENT STYLES
+   
+   Collapsible content panels for organizing information hierarchically.
+   Features expandable sections with smooth animations and accessible controls.
+   
+   Components:
+   - .vms-accordion: Main accordion container
+   - .accordion-header: Clickable header section
+   - .accordion-content: Collapsible content area
+   - .accordion-arrow: Expansion indicator
+   
+   States: collapsed, expanded, disabled
+   =========================================================================== */
+
+/* Base Accordion Component */
+.vms-accordion {
+  border: 1px solid var(--color_border);
+  border-radius: 8px;
+  background: var(--surface-1);
+  margin-bottom: 1rem;
+  overflow: hidden;
+  transition: box-shadow 0.2s ease;
+
+  &:hover {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  }
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+}
+
+/* Accordion Header */
+.accordion-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  background: var(--surface-2);
+  border: none;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  font-family: var(--font_family);
+  font-size: 1rem;
+  font-weight: 600;
+  color: #2d3748;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: var(--surface-2);
+    color: var(--color_primary);
+  }
+
+  &:focus {
+    outline: 2px solid var(--color_primary);
+    outline-offset: -2px;
+  }
+
+  &.expanded {
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--color_border);
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+    background: var(--surface-2);
+
+    &:hover {
+      background: var(--surface-2);
+      color: #2d3748;
+    }
+  }
+}
+
+/* Accordion Arrow/Chevron */
+.accordion-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  transition: transform 0.2s ease;
+  color: #718096;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+
+  &.expanded {
+    transform: rotate(180deg);
+  }
+
+  &::before {
+    content: '▼';
+    font-size: 0.8rem;
+  }
+}
+
+/* Accordion Content */
+.accordion-content {
+  padding: 1.5rem;
+  background: var(--surface-1);
+  border-top: 1px solid var(--color_border);
+  
+  p {
+    margin: 0 0 1rem 0;
+    line-height: 1.6;
+    color: #4a5568;
+    font-family: var(--font_family);
+    
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+  
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    @media (max-width: 768px) {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+/* Accordion Animation States */
+.accordion-content.collapsed {
+  max-height: 0;
+  overflow: hidden;
+  padding-top: 0;
+  padding-bottom: 0;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+}
+
+.accordion-content.expanded {
+  max-height: 1000px;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+}
+
+/* Multiple Accordions Container */
+.accordion-group {
+  .vms-accordion {
+    border-radius: 0;
+    border-bottom: none;
+    
+    &:first-child {
+      border-top-left-radius: 8px;
+      border-top-right-radius: 8px;
+    }
+    
+    &:last-child {
+      border-bottom: 1px solid var(--color_border);
+      border-bottom-left-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+  }
+}
+
+/* Accordion Variants */
+.vms-accordion.variant-minimal {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  
+  .accordion-header {
+    background: transparent;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #e2e8f0;
+    
+    &:hover {
+      background: transparent;
+    }
+    
+    &.expanded {
+      background: transparent;
+      border-bottom-color: var(--color_primary);
+    }
+  }
+  
+  .accordion-content {
+    border: none;
+    padding: 1rem 0;
+  }
+}
+
+.vms-accordion.variant-bordered {
+  border: 2px solid var(--color_border);
+  
+  &:hover {
+    border-color: var(--color_primary);
+  }
+}
+
+/* Accordion Sizes */
+.vms-accordion.size-small {
+  .accordion-header {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+  }
+  
+  .accordion-content {
+    padding: 1rem;
+  }
+  
+  .accordion-arrow {
+    width: 20px;
+    height: 20px;
+    font-size: 1rem;
+  }
+}
+
+.vms-accordion.size-large {
+  .accordion-header {
+    padding: 1.25rem 2rem;
+    font-size: 1.125rem;
+  }
+  
+  .accordion-content {
+    padding: 2rem;
+  }
+  
+  .accordion-arrow {
+    width: 28px;
+    height: 28px;
+    font-size: 1.4rem;
+  }
+}
+
+/* Nested Accordions */
+.vms-accordion .vms-accordion {
+  margin: 1rem 0;
+  border-left: 3px solid #e2e8f0;
+  
+  .accordion-header {
+    background: var(--surface-2);
+    font-size: 0.9rem;
+    
+    &.expanded {
+      background: var(--surface-2);
+    }
+  }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .vms-accordion {
+    .accordion-header {
+      padding: 0.875rem 1rem;
+      font-size: 0.9rem;
+    }
+    
+    .accordion-content {
+      padding: 1rem;
+    }
+  }
+}
+
+/* Accessibility Enhancements */
+.vms-accordion {
+  .accordion-header[aria-expanded="true"] .accordion-arrow {
+    transform: rotate(180deg);
+  }
+  
+  .accordion-header[aria-disabled="true"] {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+  .vms-accordion {
+    border-width: 2px;
+    
+    .accordion-header {
+      border-bottom-width: 2px;
+    }
+  }
+}
+
+/* Reduced Motion Support */
+@media (prefers-reduced-motion: reduce) {
+  .accordion-arrow,
+  .accordion-content {
+    transition: none;
+  }
+}

@@ -1,293 +1,299 @@
-import { Component, DestroyRef, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs/operators';
+import { FormsModule } from '@angular/forms';
+import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
+import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsSelectComponent } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
+import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
+import { VmsTableComponent, TableColumn } from '../../../../../shared/components/data-components/vms-table/vms-table.component';
+import { VmsPaginationComponent } from '../../../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { ApiService } from '../../../../../shared/services/api.service';
+import { environment } from '../../../../../../environments/environment';
 
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfCardComponent,
-  PfInputComponent,
-  PfModalComponent,
-  PfSelectComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableColumn,
-  PfTableComponent,
-  PfTextAreaComponent,
-  PfValidationMessageComponent,
-} from '../../../../../shared/components';
-import { Merchant, PageChangeEvent, Pagination } from '../../../../../shared/models';
-import { ToasterService } from '../../../../../shared/services';
-import { revealErrors } from '../../../../../shared/utils';
-import { MerchantConfigService } from '../../../../merchant-config.service';
-import {
-  asArray,
-  asRecord,
-  normalizeUrl,
-  plannedError,
-  readBool,
-  readString,
-  validateImageFile,
-} from '../../../../merchant.utils';
-import {
-  TERMINAL_LOGO_MAX_BYTES,
-  TERMINAL_LOGO_TYPES,
-  TERMINAL_NAME_MAX,
-  TERMINAL_NAME_PATTERN,
-  TERMINAL_PAGE_SIZE,
-  TERMINAL_STATUS_OPTIONS,
-  Terminal,
-  TerminalRow,
-} from './terminals.models';
+/** Row as returned by GET /merchant/terminals/byid/:merchantId (logo bytes are never sent). */
+interface Terminal {
+  _id: string;
+  name: string;
+  api_key: string;
+  website: string;
+  color?: string;
+  narration?: string;
+  description?: string;
+  status: string;
+  has_logo: boolean;
+}
 
-const WEBSITE_HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i;
+interface TerminalForm {
+  _id: string;
+  name: string;
+  api_key: string;
+  website: string;
+  color: string;
+  status: string;
+  narration: string;
+  description: string;
+}
 
-/** TERMINALS tab: the merchant's terminals (TIDs), each with its own API key, site and logo. */
+type ToastType = 'success' | 'error' | 'warning' | 'info';
+
+// Stored status codes (shared with the merchant panel) → labels shown here.
+const STATUS_LABELS: Record<string, string> = { A: 'Approved', R: 'Suspended', S: 'Suspended' };
+
+const DEFAULT_LOGO = '/assets/images/default-terminal-logo.svg';
+const LOGO_TYPES = ['image/jpeg', 'image/png', 'image/gif'];
+const LOGO_MAX_BYTES = 2 * 1024 * 1024;
+
+/** Image type from the file's leading bytes, or null when unrecognised. */
+function detectImageFormat(b: Uint8Array): string | null {
+  const ascii = (start: number, end: number) => String.fromCharCode(...b.slice(start, end));
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+  if (ascii(0, 4) === 'GIF8') return 'image/gif';
+  if (ascii(0, 4) === 'RIFF' && ascii(8, 12) === 'WEBP') return 'image/webp';
+  return null;
+}
+
+const emptyForm = (): TerminalForm => ({
+  _id: '', name: '', api_key: '', website: '', color: '#0D1B2A', status: 'A', narration: '', description: ''
+});
+
 @Component({
   selector: 'app-terminals',
-  standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfCardComponent,
-    PfInputComponent,
-    PfModalComponent,
-    PfSelectComponent,
-    PfTableComponent,
-    PfTextAreaComponent,
-    PfValidationMessageComponent,
-  ],
+  imports: [FormsModule, VmsCardComponent, VmsButtonComponent, VmsInputComponent, VmsSelectComponent, VmsModalComponent, VmsTableComponent, VmsPaginationComponent, VmsToastComponent],
   templateUrl: './terminals.component.html',
-  styleUrls: ['./terminals.component.scss'],
+  styleUrl: './terminals.component.scss'
 })
 export class TerminalsComponent implements OnInit {
-  private readonly config = inject(MerchantConfigService);
-  private readonly toaster = inject(ToasterService);
+  @Input() merchantId = '';
+
+  private readonly apiService = inject(ApiService);
   private readonly destroyRef = inject(DestroyRef);
 
-  readonly merchant = input.required<Merchant>();
-  readonly readOnly = input<boolean>(false);
+  /** Must match the caps in server/controllers/merchant_controller.js saveMerchantTerminal. */
+  readonly NAME_MAX = 50;
+  readonly NARRATION_MAX = 100;
+  readonly DESCRIPTION_MAX = 500;
+  readonly DEFAULT_LOGO = DEFAULT_LOGO;
 
-  protected readonly statusOptions = TERMINAL_STATUS_OPTIONS;
-  protected readonly nameMax = TERMINAL_NAME_MAX;
-  protected readonly loading = signal(false);
-  protected readonly saving = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly rows = signal<TerminalRow[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  private page = 1;
-  private limit = TERMINAL_PAGE_SIZE;
-
-  protected readonly columns: PfTableColumn<TerminalRow>[] = [
-    { key: 'name', label: 'Terminal name' },
-    { key: 'api_key', label: 'API key', type: 'code', copyable: true },
-    { key: 'website', label: 'Website', hideOn: 'mobile' },
-    { key: 'narration', label: 'Narration', hideOn: 'tablet' },
-    { key: 'description', label: 'Description', hideOn: 'tablet' },
-    { key: 'logoLabel', label: 'Logo', hideOn: 'mobile' },
-    { key: 'statusLabel', label: 'Status' },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
+  readonly columns: TableColumn[] = [
+    { key: 'name', label: 'Terminal Name' },
+    { key: 'api_key', label: 'API Key' },
+    { key: 'website', label: 'Website' },
+    { key: 'narration', label: 'Narration' },
+    { key: 'description', label: 'Description' },
+    { key: 'logo', label: 'Logo', type: 'img' },
+    {
+      key: 'status_label',
+      label: 'Status',
+      type: 'badge',
+      badgeMapping: { colors: { Approved: 'green', Suspended: 'red' } }
+    },
   ];
-  protected readonly actions = computed<PfTableAction<TerminalRow>[]>(() =>
-    this.readOnly() ? [] : [{ id: 'edit', label: 'Edit', icon: 'edit' }],
-  );
+  readonly statusOptions = [
+    { id: 'A', itemName: 'Approved' },
+    { id: 'R', itemName: 'Suspended' }
+  ];
 
-  protected readonly modalOpen = signal(false);
-  protected readonly editingId = signal<string | null>(null);
-  protected readonly currentApiKey = signal('');
-  protected readonly logoFile = signal<File | null>(null);
-  protected readonly logoError = signal('');
-  protected readonly hadLogo = signal(false);
+  readonly items = signal<any[]>([]);
+  readonly isLoading = signal(false);
+  readonly isSaving = signal(false);
+  readonly toast = signal<{ message: string; type: ToastType } | null>(null);
 
-  protected readonly form = new FormGroup({
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.maxLength(TERMINAL_NAME_MAX),
-        Validators.pattern(TERMINAL_NAME_PATTERN),
-      ],
-    }),
-    website: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    color: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.pattern(/^#[0-9a-fA-F]{6}$/)],
-    }),
-    status: new FormControl('A', { nonNullable: true }),
-    narration: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(100)] }),
-    description: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(500)] }),
-  });
+  totalRecords = 0;
+  currentPage = 1;
+  pageSize = 10;
+
+  isModalOpen = false;
+  form: TerminalForm = emptyForm();
+  currentLogo = '';
+  logoFile?: File;
+  logoPreview = '';
+  logoError = '';
 
   ngOnInit(): void {
     this.load();
   }
 
-  protected load(): void {
-    this.loading.set(true);
-    this.config
-      .getRaw<unknown>(MerchantConfigService.byId('merchant/terminals/byid', this.merchant().id), {
-        page: this.page,
-        pagesize: this.limit,
-      })
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+  load(): void {
+    if (!this.merchantId) return;
+    this.isLoading.set(true);
+    this.apiService.get(`${environment.apiUrl}/merchant/terminals/byid/${this.merchantId}?page=${this.currentPage}&pagesize=${this.pageSize}`)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (response) => {
-          this.apiPending.set(false);
-          const rows = asArray(response.data).map((item) => this.toRow(asRecord(item)));
-          this.rows.set(rows);
-          this.pagination.set(
-            response.pagination ?? {
-              currentPage: this.page,
-              limit: this.limit,
-              totalPages: 1,
-              totalItems: rows.length,
-            },
-          );
+        next: (res: any) => {
+          const cacheBust = Date.now();
+          const rows: Terminal[] = Array.isArray(res?.data) ? res.data : [];
+          this.items.set(rows.map(t => ({
+            ...t,
+            status_label: STATUS_LABELS[t.status] ?? t.status ?? '-',
+            logo: t.has_logo
+              ? `${environment.apiUrl}/merchant/assets/image/terminal/${t._id}?t=${cacheBust}`
+              : DEFAULT_LOGO
+          })));
+          this.totalRecords = res?.pagination?.totalItems ?? rows.length;
+          this.isLoading.set(false);
         },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.pagination.set(null);
-          plannedError(error, this.apiPending, this.toaster, 'Failed to load terminals');
-        },
+        error: (err: any) => {
+          this.isLoading.set(false);
+          this.showToast(err?.message || 'Failed to load terminals', 'error');
+        }
       });
   }
 
-  protected onPage(event: PageChangeEvent): void {
-    this.page = event.page;
-    this.limit = event.limit;
+  onPageChange(event: { page: number; pageSize: number }): void {
+    this.currentPage = event.page;
+    this.pageSize = event.pageSize;
     this.load();
   }
 
-  protected openCreate(): void {
-    this.open(null);
+  openCreate(): void {
+    this.form = emptyForm();
+    this.currentLogo = '';
+    this.resetLogo();
+    this.isModalOpen = true;
   }
 
-  protected onAction(event: PfTableActionEvent<TerminalRow>): void {
-    if (event.action === 'edit') {
-      this.open(event.row);
+  onTableAction(event: { option: any; row: any }): void {
+    if (event?.option?.label !== 'Edit' || !event.row) return;
+    const t = event.row;
+    this.form = {
+      _id: t._id,
+      name: t.name ?? '',
+      api_key: t.api_key ?? '',
+      website: t.website ?? '',
+      color: t.color || '#0D1B2A',
+      status: t.status || 'A',
+      narration: t.narration ?? '',
+      description: t.description ?? ''
+    };
+    this.currentLogo = t.has_logo ? t.logo : '';
+    this.resetLogo();
+    this.isModalOpen = true;
+  }
+
+  closeModal(): void {
+    this.isModalOpen = false;
+  }
+
+  /** vms-select emits the whole option; only the code is stored. */
+  onStatusChange(value: string | { id: string } | null): void {
+    this.form.status = (value && typeof value === 'object' ? value.id : value) || 'A';
+  }
+
+  onLogoInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    // Reset so choosing the same file again (e.g. after an error) still fires change.
+    input.value = '';
+    this.resetLogo();
+    if (!file) return;
+
+    if (file.size > LOGO_MAX_BYTES) {
+      this.logoError = 'File size exceeds 2MB limit. Please upload a smaller file.';
+      return;
+    }
+    // Check the real format from the file's bytes — the extension can lie
+    // (e.g. a WebP saved as .png). The server runs the same check.
+    file.slice(0, 12).arrayBuffer().then(buffer => {
+      const format = detectImageFormat(new Uint8Array(buffer));
+      if (!format || !LOGO_TYPES.includes(format)) {
+        this.logoError = format === 'image/webp'
+          ? 'This file is a WebP image. Only JPEG, PNG and GIF are allowed.'
+          : 'This file is not a JPEG, PNG or GIF image.';
+        return;
+      }
+      this.logoFile = file;
+      const reader = new FileReader();
+      reader.onload = () => this.logoPreview = reader.result as string;
+      reader.readAsDataURL(file);
+    }).catch(() => this.logoError = 'Could not read the selected file.');
+  }
+
+  onLogoError(event: Event): void {
+    const img = event.target as HTMLImageElement;
+    if (!img.src.endsWith(DEFAULT_LOGO)) img.src = DEFAULT_LOGO;
+  }
+
+  get nameError(): string {
+    const name = this.form.name.trim();
+    if (!name) return 'Terminal name is required';
+    if (name.length > this.NAME_MAX) return `Terminal name must not exceed ${this.NAME_MAX} characters`;
+    if (!/^[a-zA-Z0-9\s\-_]+$/.test(name)) return 'Terminal name can only contain letters, numbers, spaces, hyphens, and underscores';
+    return '';
+  }
+
+  /** A bare domain ("example.com") is saved as "https://example.com". */
+  private get normalizedWebsite(): string {
+    const website = this.form.website.trim();
+    return !website || /^[a-z][a-z0-9+.-]*:\/\//i.test(website) ? website : `https://${website}`;
+  }
+
+  get websiteError(): string {
+    try {
+      const url = new URL(this.normalizedWebsite);
+      const validHost = url.hostname === 'localhost' || /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(url.hostname);
+      return (url.protocol === 'http:' || url.protocol === 'https:') && validHost ? '' : 'Please enter a valid website URL';
+    } catch {
+      return 'Please enter a valid website URL';
     }
   }
 
-  protected async onLogo(event: Event): Promise<void> {
-    const target = event.target as HTMLInputElement;
-    const file = target.files?.[0] ?? null;
-    target.value = '';
-    this.logoFile.set(null);
-    this.logoError.set('');
-    if (!file) {
-      return;
-    }
-    const error = await validateImageFile(file, TERMINAL_LOGO_MAX_BYTES, TERMINAL_LOGO_TYPES);
-    if (error) {
-      this.logoError.set(error);
-      return;
-    }
-    this.logoFile.set(file);
+  get isFormValid(): boolean {
+    return !this.nameError && !this.websiteError && !this.logoError;
   }
 
-  protected websiteError(): string {
-    const control = this.form.controls.website;
-    if (!control.touched || !control.value.trim()) {
-      return '';
+  save(): void {
+    if (!this.merchantId || this.isSaving()) return;
+    if (!this.isFormValid) {
+      this.showToast(this.nameError || this.websiteError || this.logoError, 'error');
+      return;
     }
-    return this.validWebsite(control.value) ? '' : 'Please enter a valid website URL';
-  }
 
-  protected save(): void {
-    if (this.saving()) {
-      return;
-    }
-    if (this.form.invalid || !this.validWebsite(this.form.controls.website.value) || this.logoError()) {
-      revealErrors(this.form);
-      this.toaster.error(this.logoError() || 'Please fill in all required fields correctly.');
-      return;
-    }
-    const value = this.form.getRawValue();
-    const body = new FormData();
-    const id = this.editingId();
-    if (id) {
-      body.append('_id', id);
-    }
-    body.append('name', value.name.trim());
-    body.append('website', normalizeUrl(value.website));
-    body.append('color', value.color);
-    body.append('status', value.status);
-    body.append('narration', value.narration.trim());
-    body.append('description', value.description.trim());
-    const logo = this.logoFile();
-    if (logo) {
-      body.append('terminal_logo', logo, logo.name);
-    }
-    this.saving.set(true);
-    this.config
-      .post<unknown>(MerchantConfigService.byId('merchant/terminals/byid', this.merchant().id), body)
-      .pipe(finalize(() => this.saving.set(false)))
+    const formData = new FormData();
+    if (this.form._id) formData.append('_id', this.form._id);
+    formData.append('name', this.form.name.trim());
+    formData.append('website', this.normalizedWebsite);
+    formData.append('color', this.form.color);
+    formData.append('status', this.form.status);
+    formData.append('narration', this.form.narration.trim());
+    formData.append('description', this.form.description.trim());
+    if (this.logoFile) formData.append('terminal_logo', this.logoFile, this.logoFile.name);
+
+    const isEdit = !!this.form._id;
+    this.isSaving.set(true);
+    this.apiService.postFormData(`/merchant/terminals/byid/${this.merchantId}`, formData)
+      .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: () => {
-          this.toaster.success(id ? 'Terminal updated successfully.' : 'Terminal created successfully.');
-          this.modalOpen.set(false);
+        next: (res: any) => {
+          this.isSaving.set(false);
+          if (res?.status === false) {
+            this.showToast(res?.message || 'Failed to save terminal', 'error');
+            return;
+          }
+          this.showToast(isEdit ? 'Terminal updated successfully!' : 'Terminal created successfully!', 'success');
+          this.isModalOpen = false;
           this.load();
         },
-        error: (error: unknown) => {
-          this.modalOpen.set(false);
-          plannedError(error, this.apiPending, this.toaster, 'Failed to save terminal');
-        },
+        error: (err: any) => {
+          this.isSaving.set(false);
+          this.showToast(err?.error?.message || err?.message || 'Failed to save terminal', 'error');
+        }
       });
   }
 
-  private open(row: TerminalRow | null): void {
-    this.editingId.set(row?._id ?? null);
-    this.currentApiKey.set(row?.api_key ?? '');
-    this.hadLogo.set(row?.has_logo ?? false);
-    this.logoFile.set(null);
-    this.logoError.set('');
-    this.form.reset({
-      name: row?.name ?? '',
-      website: row?.website ?? '',
-      color: row?.color ?? '',
-      status: row?.status || 'A',
-      narration: row?.narration ?? '',
-      description: row?.description ?? '',
-    });
-    this.modalOpen.set(true);
+  onToastClosed(): void {
+    this.toast.set(null);
   }
 
-  private validWebsite(value: string): boolean {
-    try {
-      const url = new URL(normalizeUrl(value));
-      return (
-        (url.protocol === 'http:' || url.protocol === 'https:') &&
-        (url.hostname === 'localhost' || WEBSITE_HOST.test(url.hostname))
-      );
-    } catch {
-      return false;
-    }
+  private resetLogo(): void {
+    this.logoFile = undefined;
+    this.logoPreview = '';
+    this.logoError = '';
   }
 
-  private toRow(item: Record<string, unknown>): TerminalRow {
-    const terminal: Terminal = {
-      _id: readString(item, '_id'),
-      name: readString(item, 'name'),
-      api_key: readString(item, 'api_key'),
-      website: readString(item, 'website'),
-      color: readString(item, 'color'),
-      narration: readString(item, 'narration'),
-      description: readString(item, 'description'),
-      status: readString(item, 'status', 'A'),
-      has_logo: readBool(item, 'has_logo'),
-    };
-    return {
-      ...terminal,
-      id: terminal._id,
-      statusLabel:
-        TERMINAL_STATUS_OPTIONS.find((option) => option.value === terminal.status)?.label ??
-        (terminal.status || '-'),
-      logoLabel: terminal.has_logo ? 'Uploaded' : '-',
-    };
+  private showToast(message: string, type: ToastType): void {
+    this.toast.set({ message, type });
   }
 }

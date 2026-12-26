@@ -1,0 +1,78 @@
+<div class="contact-container">
+  <!-- Loading Overlay -->
+  @if (isLoading) {
+    <div class="overlay">
+      <div class="spinner"></div>
+    </div>
+  }
+
+  <!-- Header with Contact Count -->
+  <div class="contact-header">
+    <h4>Contacts ({{count}})</h4>
+    @if (editAccess) {
+      <vms-button label="Add New" [type]="'primary'" (click)="addNewContact()"
+        (keydown.enter)="addNewContact()">
+      </vms-button>
+    }
+  </div>
+
+  <!-- Contact Table -->
+  <div class="contact-table-container">
+    <div class="contact-table">
+      <!-- Table Header -->
+      <div class="table-header">
+        <div class="header-cell">Name</div>
+        <div class="header-cell">Mobile</div>
+        <div class="header-cell">Email</div>
+        <div class="header-cell">Actions</div>
+      </div>
+
+      <!-- Table Rows -->
+      <div class="table-body">
+        @for (contact of contacts; track contact; let i = $index) {
+          <div class="table-row">
+            <div class="table-cell">
+              <vms-input type="text" placeholder="Enter name" [(ngModel)]="contact.name">
+              </vms-input>
+            </div>
+            <div class="table-cell">
+              <vms-input type="text" placeholder="Enter mobile number" [(ngModel)]="contact.contact">
+              </vms-input>
+            </div>
+            <div class="table-cell">
+              <vms-text-area placeholder="Enter email address" [(ngModel)]="contact.emailId" [rows]="1">
+              </vms-text-area>
+            </div>
+            <div class="table-cell">
+              @if (editAccess) {
+                <vms-button label="Remove" (click)="removeContact(i)"
+                  (keydown.enter)="removeContact(i)">
+                </vms-button>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    @if (contacts.length === 0) {
+      <div class="empty-state">
+        <p>No contacts added yet. Click "Add New" to add a contact.</p>
+      </div>
+    }
+  </div>
+
+  <!-- Footer Actions -->
+  <div class="contact-footer">
+    <vms-button label="Cancel" [type]="'secondary'" (click)="cancel()"
+      (keydown.enter)="cancel()">
+    </vms-button>
+
+    @if (editAccess) {
+      <vms-button label="Save" [type]="'primary'" [disabled]="isLoading" (click)="save()"
+        (keydown.enter)="save()">
+      </vms-button>
+    }
+  </div>
+</div>

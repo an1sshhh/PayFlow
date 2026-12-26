@@ -1,327 +1,411 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+import { Component, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { Subject, takeUntil } from 'rxjs';
 
-import { MENU_PERMISSIONS } from '../app.permissions';
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfInputComponent,
-  PfModalComponent,
-  PfNotificationBannerComponent,
-  PfPageHeaderComponent,
-  PfSearchBarComponent,
-  PfSelectComponent,
-  PfSpinnerComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableColumn,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent } from '../shared/models';
-import { DialogService } from '../shared/services/dialog.service';
-import { SimpleAccessService } from '../shared/services/simple-access.service';
-import { ToasterService } from '../shared/services/toaster.service';
-import { apiErrorMessage, isApiPending, paginateRows, revealErrors } from '../shared/utils';
-import {
-  CardSchemaRow,
-  CardSchemaSaveRequest,
-  CardSchemaStatus,
-  CardSchemaStatusFilter,
-} from './card-schema-registry.models';
-import {
-  CARD_SCHEMA_ACTIONS_COLUMN,
-  CARD_SCHEMA_COLUMNS,
-  CARD_SCHEMA_NAME_MAX,
-  CARD_SCHEMA_PAGE_SIZE,
-  CARD_SCHEMA_STATUS_FILTER_OPTIONS,
-  CARD_SCHEMA_STATUS_OPTIONS,
-  CardSchemaRegistryService,
-  filterCardSchemas,
-  validRegexValidator,
-} from './card-schema-registry.service';
+import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
+import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
+import { VmsCardComponent } from '../shared/components/layout-components/vms-card/vms-card.component';
+import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
+import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { ApiService } from '../shared/services/api.service';
+import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
-/**
- * Masters > Card Schema Registry: card number patterns per scheme, with search (name or regex),
- * status filter, Add New, Edit and Deactivate (soft delete).
- */
+export interface CardSchemaRegex {
+  _id: string;
+  name: string;
+  regex: string;
+  status: string;
+  description: string;
+  created_by: string;
+  created_by_name: string;
+  updated_by: string;
+  updated_by_name: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
 @Component({
   selector: 'app-card-schema-registry',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfInputComponent,
-    PfModalComponent,
-    PfNotificationBannerComponent,
-    PfPageHeaderComponent,
-    PfSearchBarComponent,
-    PfSelectComponent,
-    PfSpinnerComponent,
-    PfTableComponent,
+    CommonModule,
+    FormsModule,
+    VmsCardComponent,
+    VmsTableComponent,
+    VmsModalComponent,
+    VmsInputComponent,
+    VmsSelectComponent,
+    VmsButtonComponent,
+    VmsToastComponent,
   ],
   templateUrl: './card-schema-registry.component.html',
   styleUrls: ['./card-schema-registry.component.scss'],
 })
-export class CardSchemaRegistryComponent implements OnInit {
-  private readonly service = inject(CardSchemaRegistryService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly toaster = inject(ToasterService);
-  private readonly dialog = inject(DialogService);
-  private readonly destroyRef = inject(DestroyRef);
+export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
+  title = 'Card Schema Registry';
 
-  protected readonly canEdit = computed(() => this.simpleAccess.can(MENU_PERMISSIONS.cardSchemaRegistry, 'Edit'));
-  /**
-   * Deactivate needs 'Delete'. The menu entry offers View / Edit, and both rights come from the
-   * same API write right, so Edit also allows deactivation.
-   */
-  protected readonly canDelete = computed(
-    () =>
-      this.simpleAccess.can(MENU_PERMISSIONS.cardSchemaRegistry, 'Delete') ||
-      this.simpleAccess.can(MENU_PERMISSIONS.cardSchemaRegistry, 'Edit'),
-  );
+  // ---- table data ----
+  allItems: TableRow[] = [];
+  isLoading = false;
 
-  protected readonly statusOptions = CARD_SCHEMA_STATUS_OPTIONS;
-  protected readonly statusFilterOptions = CARD_SCHEMA_STATUS_FILTER_OPTIONS;
-  protected readonly nameMax = CARD_SCHEMA_NAME_MAX;
+  /** Live search term bound to the input */
+  searchTerm = '';
 
-  protected readonly actions = computed<PfTableAction<CardSchemaRow>[]>(() => {
-    const actions: PfTableAction<CardSchemaRow>[] = [];
-    if (this.canEdit()) {
-      actions.push({ id: 'edit', label: 'Edit', icon: 'edit' });
+  /** Status filter */
+  statusFilter: VmsSelectOption | null = null;
+
+  /** Filtered view of allItems — what the table actually renders */
+  get filteredItems(): TableRow[] {
+    let items = this.allItems;
+
+    const term = this.searchTerm.trim().toLowerCase();
+    if (term) {
+      items = items.filter(
+        (row) =>
+          String(row['name'] ?? '').toLowerCase().includes(term) ||
+          String(row['regex'] ?? '').toLowerCase().includes(term)
+      );
     }
-    if (this.canDelete()) {
-      actions.push({
-        id: 'delete',
-        label: 'Deactivate',
-        icon: 'trash',
-        tone: 'warning',
-        hidden: (row) => row.statusRaw === 'inactive',
-      });
+
+    const statusId = this.readOptionId(this.statusFilter);
+    if (statusId && statusId !== 'all') {
+      items = items.filter((row) => row['status_raw'] === statusId);
     }
+
+    return items;
+  }
+
+  // ---- add/edit modal ----
+  isEditModalOpen = false;
+  selectedId: string | null = null;
+  form: {
+    name: string;
+    regex: string;
+    description: string;
+    status: VmsSelectOption | null;
+  } = this.getEmptyForm();
+  formErrors: { name: string; regex: string; description: string } = {
+    name: '',
+    regex: '',
+    description: '',
+  };
+
+  // ---- delete confirm modal ----
+  isDeleteModalOpen = false;
+  deleteTarget: CardSchemaRegex | null = null;
+
+  // ---- toast ----
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
+
+  // ---- access ----
+  editAccess = false;
+  deleteAccess = false;
+
+  // ---- static options ----
+  readonly statusOptions: VmsSelectOption[] = [
+    { id: 'active', itemName: 'Active' },
+    { id: 'inactive', itemName: 'Inactive' },
+  ];
+
+  readonly statusFilterOptions: VmsSelectOption[] = [
+    { id: 'all', itemName: 'All' },
+    { id: 'active', itemName: 'Active' },
+    { id: 'inactive', itemName: 'Inactive' },
+  ];
+
+  get tableActions(): { label: string; icon: string }[] {
+    const actions: { label: string; icon: string }[] = [];
+    if (this.editAccess) actions.push({ label: 'Edit', icon: 'edit' });
+    if (this.deleteAccess) actions.push({ label: 'Delete', icon: 'delete' });
     return actions;
-  });
-  protected readonly columns = computed<PfTableColumn<CardSchemaRow>[]>(() =>
-    this.actions().length ? [...CARD_SCHEMA_COLUMNS, CARD_SCHEMA_ACTIONS_COLUMN] : CARD_SCHEMA_COLUMNS,
-  );
+  }
 
-  protected readonly loading = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly allRows = signal<CardSchemaRow[]>([]);
-  protected readonly searchTerm = signal('');
-  protected readonly statusFilter = signal<CardSchemaStatusFilter | null>(null);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(CARD_SCHEMA_PAGE_SIZE);
-  protected readonly deactivatingId = signal<string | null>(null);
+  private readonly apiService = inject(ApiService);
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  private readonly destroy$ = new Subject<void>();
 
-  protected readonly filters = new FormGroup({
-    search: new FormControl('', { nonNullable: true }),
-    status: new FormControl<CardSchemaStatusFilter | null>(null),
-  });
+  constructor(private readonly cd: ChangeDetectorRef) {}
 
-  /** Filtered rows (search + status), then the current page of them. */
-  private readonly filteredRows = computed(() =>
-    filterCardSchemas(this.allRows(), this.searchTerm(), this.statusFilter()),
-  );
-  private readonly pageData = computed(() => paginateRows(this.filteredRows(), this.page(), this.limit()));
-  protected readonly rows = computed(() => this.pageData().rows);
-  protected readonly pagination = computed(() => (this.filteredRows().length ? this.pageData().pagination : null));
-  protected readonly filtersActive = computed(() => !!this.searchTerm().trim() || !!this.statusFilter());
-
-  // ── Add / Edit modal ────────────────────────────────────────────────────
-
-  protected readonly modalOpen = signal(false);
-  protected readonly selectedId = signal<string | null>(null);
-  protected readonly saving = signal(false);
-  protected readonly formError = signal('');
-  protected readonly formPending = signal(false);
-
-  protected readonly form = new FormGroup({
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(CARD_SCHEMA_NAME_MAX)],
-    }),
-    regex: new FormControl('', { nonNullable: true, validators: [Validators.required, validRegexValidator] }),
-    description: new FormControl('', { nonNullable: true }),
-    status: new FormControl<CardSchemaStatus>('active', { nonNullable: true }),
-  });
-
-  private listSubscription: Subscription | null = null;
+  // --------------------------------------------------------
+  // Lifecycle
+  // --------------------------------------------------------
 
   ngOnInit(): void {
-    this.load();
+    this.isLoading = true;
+    this.initAccessControl();
+    this.fetchData();
   }
 
-  // ── List and filters ────────────────────────────────────────────────────
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 
-  protected load(): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .list()
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (rows) => {
-          this.apiPending.set(false);
-          this.allRows.set(rows);
-        },
-        error: (error: unknown) => {
-          this.allRows.set([]);
-          this.handleError(error, 'Failed to load card schema entries');
-        },
+  // --------------------------------------------------------
+  // Access control
+  // --------------------------------------------------------
+
+  initAccessControl(): void {
+    this.simpleAccessService
+      .getData('Masters', 'Card Schema Registry')
+      .pipe(takeUntil(this.destroy$))
+      .subscribe((data) => {
+        if (data?.access) {
+          this.editAccess = data.access.includes('Edit');
+          this.deleteAccess = data.access.includes('Delete');
+        }
+        this.cd.detectChanges();
       });
   }
 
-  protected onSearch(term: string): void {
-    this.searchTerm.set(term);
-    this.page.set(1);
-  }
+  // --------------------------------------------------------
+  // Data fetch
+  // --------------------------------------------------------
 
-  protected onStatusFilter(value: unknown): void {
-    this.statusFilter.set(value === 'all' || value === 'active' || value === 'inactive' ? value : null);
-    this.page.set(1);
-  }
-
-  protected resetFilters(): void {
-    this.filters.reset({ search: '', status: null });
-    this.searchTerm.set('');
-    this.statusFilter.set(null);
-    this.page.set(1);
-  }
-
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-  }
-
-  protected onAction(event: PfTableActionEvent<CardSchemaRow>): void {
-    if (event.action === 'edit') {
-      this.openEdit(event.row);
-    } else if (event.action === 'delete') {
-      void this.deactivate(event.row);
-    }
-  }
-
-  // ── Add / Edit ──────────────────────────────────────────────────────────
-
-  protected addNew(): void {
-    if (!this.canEdit()) {
-      return;
-    }
-    this.selectedId.set(null);
-    this.form.reset({ name: '', regex: '', description: '', status: 'active' });
-    this.openModal();
-  }
-
-  private openEdit(row: CardSchemaRow): void {
-    if (!this.canEdit()) {
-      return;
-    }
-    this.selectedId.set(row.id);
-    this.form.reset({
-      name: row.name,
-      regex: row.regex,
-      description: row.description,
-      status: row.statusRaw === 'inactive' ? 'inactive' : 'active',
-    });
-    this.openModal();
-  }
-
-  private openModal(): void {
-    this.formError.set('');
-    this.formPending.set(false);
-    this.modalOpen.set(true);
-  }
-
-  protected save(): void {
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      return;
-    }
-    const value = this.form.getRawValue();
-    const body: CardSchemaSaveRequest = {
-      name: value.name.trim(),
-      regex: value.regex.trim(),
-      description: value.description.trim(),
-      status: value.status || 'active',
+  fetchData(): void {
+    this.isLoading = true;
+    const payload = {
+      page: 1,
+      pagesize: 1000,
+      sortby: 'name',
+      sortdirection: 1,
+      filters: {},
     };
-    const id = this.selectedId();
-    const request = id ? this.service.update(id, body) : this.service.create(body);
-    this.saving.set(true);
-    this.formError.set('');
-    this.formPending.set(false);
-    request
-      .pipe(
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) => {
-          this.modalOpen.set(false);
-          this.selectedId.set(null);
-          this.toaster.success(
-            response.message || (id ? 'Card schema updated successfully' : 'Card schema created successfully'),
-          );
-          this.load();
-        },
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.formPending.set(true);
-            return;
-          }
-          this.formError.set(apiErrorMessage(error, id ? 'Failed to update card schema' : 'Failed to create card schema'));
-        },
-      });
-  }
 
-  protected onModalClosed(): void {
-    this.selectedId.set(null);
-    this.formError.set('');
-    this.formPending.set(false);
-  }
-
-  // ── Deactivate ──────────────────────────────────────────────────────────
-
-  private async deactivate(row: CardSchemaRow): Promise<void> {
-    if (!this.canDelete() || this.deactivatingId()) {
-      return;
-    }
-    const confirmed = await this.dialog.confirm({
-      title: 'Deactivate card schema',
-      message: `Are you sure you want to deactivate ${row.name}? This will hide it from merchant configurations.`,
-      confirmLabel: 'Deactivate',
-      tone: 'warning',
+    this.apiService.post('/api/card-schema-regex/list', payload).subscribe({
+      next: (response: any) => {
+        const rawItems: CardSchemaRegex[] = response.data || [];
+        this.allItems = rawItems.map((item) => ({
+          ...item,
+          id: item._id,
+          status_raw: item.status,
+          status: item.status === 'active' ? 'Active' : 'Inactive',
+        }));
+        this.isLoading = false;
+        this.cd.detectChanges();
+      },
+      error: () => {
+        this.isLoading = false;
+        this.showToastMessage('Failed to load card schema entries', 'error');
+        this.cd.detectChanges();
+      },
     });
-    if (!confirmed) {
-      return;
-    }
-    this.deactivatingId.set(row.id);
-    this.service
-      .deactivate(row.id)
-      .pipe(
-        finalize(() => this.deactivatingId.set(null)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (response) => {
-          this.toaster.success(response.message || 'Card schema deactivated successfully');
-          this.load();
-        },
-        error: (error: unknown) => this.handleError(error, 'Failed to deactivate card schema'),
-      });
   }
 
-  private handleError(error: unknown, fallback: string): void {
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
-      return;
+  // --------------------------------------------------------
+  // Add / Edit modal
+  // --------------------------------------------------------
+
+  addNew(): void {
+    if (!this.editAccess) return;
+    this.selectedId = null;
+    this.form = this.getEmptyForm();
+    this.formErrors = { name: '', regex: '', description: '' };
+    this.isEditModalOpen = true;
+  }
+
+  onActionClicked(event: any): void {
+    const label: string = event?.option?.label ?? '';
+    const row: TableRow = event?.row;
+    if (label === 'Edit') {
+      this.openEditModal(row);
+    } else if (label === 'Delete') {
+      this.openDeleteModal(row);
     }
-    this.toaster.error(apiErrorMessage(error, fallback));
+  }
+
+  private openEditModal(row: TableRow): void {
+    this.selectedId = (row['_id'] as string) || (row['id'] as string);
+    this.formErrors = { name: '', regex: '', description: '' };
+
+    const statusRaw = row['status_raw'] as string;
+
+    this.form = {
+      name: (row['name'] as string) ?? '',
+      regex: (row['regex'] as string) ?? '',
+      description: (row['description'] as string) ?? '',
+      status: statusRaw === 'inactive'
+        ? { id: 'inactive', itemName: 'Inactive' }
+        : { id: 'active', itemName: 'Active' },
+    };
+    this.isEditModalOpen = true;
+    this.cd.detectChanges();
+  }
+
+  onEditModalClose(): void {
+    this.isEditModalOpen = false;
+    this.selectedId = null;
+  }
+
+  // --------------------------------------------------------
+  // Save (POST or PUT)
+  // --------------------------------------------------------
+
+  onSave(): void {
+    const name = this.form.name?.trim() ?? '';
+    const regex = this.form.regex?.trim() ?? '';
+    const description = this.form.description?.trim() ?? '';
+    let hasError = false;
+
+    this.formErrors = { name: '', regex: '', description: '' };
+
+    if (!name) {
+      this.formErrors.name = 'Name is required';
+      hasError = true;
+    } else if (name.length > 100) {
+      this.formErrors.name = 'Name must not exceed 100 characters';
+      hasError = true;
+    }
+
+    if (!regex) {
+      this.formErrors.regex = 'Regex pattern is required';
+      hasError = true;
+    } else {
+      // Validate regex
+      try {
+        new RegExp(regex);
+      } catch {
+        this.formErrors.regex = 'Invalid regex pattern';
+        hasError = true;
+      }
+    }
+
+    if (hasError) return;
+
+    const statusId = this.readOptionId(this.form.status);
+    const payload = {
+      name,
+      regex,
+      description,
+      status: statusId || 'active',
+    };
+
+    if (this.selectedId) {
+      this.apiService.put(`/api/card-schema-regex/${this.selectedId}`, payload).subscribe({
+        next: () => {
+          this.isEditModalOpen = false;
+          this.selectedId = null;
+          this.fetchData();
+          this.showToastMessage('Card schema updated successfully', 'success');
+        },
+        error: (err: any) => {
+          const msg = err?.message ?? 'Failed to update card schema';
+          this.showToastMessage(msg, 'error');
+        },
+      });
+    } else {
+      this.apiService.post('/api/card-schema-regex/create', payload).subscribe({
+        next: () => {
+          this.isEditModalOpen = false;
+          this.fetchData();
+          this.showToastMessage('Card schema created successfully', 'success');
+        },
+        error: (err: any) => {
+          const msg = err?.message ?? 'Failed to create card schema';
+          this.showToastMessage(msg, 'error');
+        },
+      });
+    }
+  }
+
+  // --------------------------------------------------------
+  // Delete (soft delete)
+  // --------------------------------------------------------
+
+  private openDeleteModal(row: TableRow): void {
+    if (!this.deleteAccess) return;
+    this.deleteTarget = {
+      _id: (row['_id'] as string) || (row['id'] as string),
+      name: row['name'] as string,
+      regex: row['regex'] as string,
+      status: row['status_raw'] as string,
+      description: row['description'] as string,
+      created_by: row['created_by'] as string,
+      created_by_name: row['created_by_name'] as string,
+      updated_by: row['updated_by'] as string,
+      updated_by_name: row['updated_by_name'] as string,
+      createdAt: row['createdAt'] as string,
+      updatedAt: row['updatedAt'] as string,
+    };
+    this.isDeleteModalOpen = true;
+    this.cd.detectChanges();
+  }
+
+  confirmDelete(): void {
+    if (!this.deleteTarget) return;
+    const id = this.deleteTarget._id;
+
+    this.apiService.delete(`/api/card-schema-regex/${id}`).subscribe({
+      next: () => {
+        this.isDeleteModalOpen = false;
+        this.deleteTarget = null;
+        this.fetchData();
+        this.showToastMessage('Card schema deactivated successfully', 'success');
+      },
+      error: (err: any) => {
+        const msg = err?.message ?? 'Failed to deactivate card schema';
+        this.isDeleteModalOpen = false;
+        this.deleteTarget = null;
+        this.showToastMessage(msg, 'error');
+      },
+    });
+  }
+
+  onDeleteModalClose(): void {
+    this.isDeleteModalOpen = false;
+    this.deleteTarget = null;
+  }
+
+  // --------------------------------------------------------
+  // Toast
+  // --------------------------------------------------------
+
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cd.detectChanges();
+  }
+
+  private showToastMessage(message: string, type: 'success' | 'error' | 'warning' | 'info'): void {
+    this.showToast = false;
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = type;
+      this.showToast = true;
+      this.cd.detectChanges();
+    }, 10);
+  }
+
+  // --------------------------------------------------------
+  // Helpers
+  // --------------------------------------------------------
+
+  private getEmptyForm(): {
+    name: string;
+    regex: string;
+    description: string;
+    status: VmsSelectOption | null;
+  } {
+    return {
+      name: '',
+      regex: '',
+      description: '',
+      status: { id: 'active', itemName: 'Active' },
+    };
+  }
+
+  resetFilters(): void {
+    this.searchTerm = '';
+    this.statusFilter = null;
+    this.cd.detectChanges();
+  }
+
+  private readOptionId(option: VmsSelectOption | null | undefined): string {
+    if (!option) return '';
+    return typeof option === 'object' && 'id' in option ? String(option.id) : '';
   }
 }

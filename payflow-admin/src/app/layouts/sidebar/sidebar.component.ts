@@ -1,270 +1,427 @@
+
 import {
-  ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ElementRef,
   OnInit,
-  afterRenderEffect,
-  computed,
-  effect,
+  ElementRef,
+  HostListener,
+  Inject,
+  PLATFORM_ID,
   inject,
-  input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
-import { filter } from 'rxjs/operators';
-
-import { PfIconComponent } from '../../shared/components/ui-components/pf-icon/pf-icon.component';
-import { ComponentAccessChild, ComponentAccessParent } from '../../shared/models/access.model';
-import { SimpleAccessService } from '../../shared/services/simple-access.service';
-import { menuDisplayLabel } from './side-access.config';
-
-interface Flyout {
+  ChangeDetectorRef,
+  output
+} from "@angular/core";
+import {
+  trigger,
+  state,
+  style,
+  transition,
+  animate,
+} from "@angular/animations";
+import { SimpleAccessService } from "../../shared/services/simpleaccess.service";
+import { NavigationEnd, Router, RouterModule } from "@angular/router";
+import { CommonModule } from "@angular/common";
+import { environment } from "../../../environments/environment";
+import * as  data from   "../../../version.json"
+interface MenuItem {
   label: string;
-  direction: 'up' | 'down';
-  left: number;
-  /** Distance from the top of the viewport (opening downward). */
-  top: number | null;
-  /** Distance from the bottom of the viewport (opening upward). */
-  bottom: number | null;
+  icon?: string;
+  expanded: boolean;
+  route?: string;
+  hideLine?: boolean;
+  hideArrow?: boolean;
+  children?: MenuItem[];
+  type?: string;
 }
 
-const FLYOUT_MAX_HEIGHT = 400;
-const FLYOUT_HEADER_HEIGHT = 44;
-const FLYOUT_ITEM_HEIGHT = 40;
-
-/** The highlighted link of the current page: a submenu link or a direct link. */
-const ACTIVE_LINK = '.sidebar__link--active, .sidebar__parent--link.sidebar__parent--active';
-
-/**
- * Two-level side menu built from SIDE_MENU and the signed-in user's permissions
- * (SimpleAccessService). Labels are permission keys; the text shown comes from
- * menuDisplayLabel (sentence case).
- *
- * - Expanded: accordion of parents (icon, label, chevron); children are links. A connector line
- *   runs from the parent down to the active child.
- * - A parent with a `route` (Dashboard) is a direct link in both states: no chevron, submenu or
- *   flyout.
- * - Collapsed (desktop icon rail): parent icons only; a click opens a flyout with the parent's
- *   children, upward or downward depending on the room below.
- * - Below 992px the layout shows it as an off-canvas panel; a link tap emits `navigated`.
- */
 @Component({
-  selector: 'app-sidebar',
+  selector: "app-sidebar",
+  templateUrl: "./sidebar.component.html",
+  styleUrls: ["./sidebar.component.css"],
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, PfIconComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './sidebar.component.html',
-  styleUrls: ['./sidebar.component.scss'],
-  host: {
-    '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'closeFlyout()',
-  },
+  imports: [CommonModule, RouterModule],
+  animations: [
+    trigger("submenu", [
+      state(
+        "collapsed",
+        style({ height: "0", overflow: "hidden", opacity: 0 })
+      ),
+      state("expanded", style({ height: "*", overflow: "hidden", opacity: 1 })),
+      transition("collapsed <=> expanded", [
+        animate("200ms cubic-bezier(0.4,0.0,0.2,1)"),
+      ]),
+    ]),
+    trigger("sidebarCollapse", [
+      state("collapsed", style({ width: "110px" })),
+      state("expanded", style({ width: "300px" })),
+      transition("collapsed <=> expanded", [
+        animate("300ms cubic-bezier(0.4,0.0,0.2,1)"),
+      ]),
+    ]),
+    trigger("dropdownFade", [
+      state(
+        "hidden",
+        style({
+          opacity: 0,
+          transform: "translateY(-10px)",
+          visibility: "hidden",
+        })
+      ),
+      state(
+        "visible",
+        style({
+          opacity: 1,
+          transform: "translateY(0)",
+          visibility: "visible",
+        })
+      ),
+      transition("hidden <=> visible", [animate("200ms ease-out")]),
+    ]),
+  ],
 })
 export class SidebarComponent implements OnInit {
-  readonly collapsed = input<boolean>(false);
-  /** Emits when a link is followed (the mobile panel closes). */
-  readonly navigated = output<void>();
-  readonly collapseToggled = output<void>();
-  /** Emits once, when the first menu tree has been built. */
-  readonly menuLoaded = output<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
 
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly router = inject(Router);
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly destroyRef = inject(DestroyRef);
+  isCollapsed = false;
+  activeDropdown: MenuItem | null = null; // Track which menu item has dropdown open
+  activeNestedDropdown: MenuItem | null = null; // Track which nested menu item has dropdown open
+  dropdownPosition: "down" | "up" = "down"; // Track dropdown position
+  API_URL = environment.apiUrl;
+  version = (data as any).default ?? data;
 
-  protected readonly parents = computed<ComponentAccessParent[]>(
-    () => this.simpleAccess.access()?.componentAccess ?? [],
-  );
-  private readonly flyout = signal<Flyout | null>(null);
-  protected readonly flyoutParent = computed(() => {
-    const flyout = this.flyout();
-    if (!flyout || !this.collapsed()) {
-      return null;
-    }
-    const parent = this.parents().find((item) => item.label === flyout.label);
-    return parent ? { parent, flyout } : null;
-  });
-  private loadedEmitted = false;
-  /** Active item last scrolled into view ('' while collapsed), so it is revealed once per change. */
-  private revealedKey = '';
-  private revealTimer: ReturnType<typeof setTimeout> | undefined;
+  menu: MenuItem[] = [];
+  readonly sidebarToggle = output<boolean>();
 
-  /** Menu text for a label; the labels themselves stay the permission keys. */
-  protected readonly displayLabel = menuDisplayLabel;
 
-  constructor() {
-    effect(() => {
-      const collapsed = this.collapsed();
-      untracked(() => {
-        this.flyout.set(null);
-        if (collapsed) {
-          this.simpleAccess.collapseAll();
-        } else {
-          this.simpleAccess.updateMenuVisibilityByRoute(this.router.url);
-        }
-      });
+  private readonly elementRef: ElementRef = inject(ElementRef)
+  private readonly router: Router = inject(Router);
+  isLoader = true;
+  constructor(
+    @Inject(PLATFORM_ID) private readonly platformId: Object, private readonly cd: ChangeDetectorRef
+  ) { }
+
+  ngOnInit() {
+    this.simpleAccessService.loadUserAccess().subscribe((res: any) => {
+      const componentAccess = res?.componentAccess || [];
+
+      this.menu = this.mapComponentAccessToMenuItem(componentAccess);
+      if (this.menu.length > 0) {
+        this.isLoader = false;
+        this.sidebarToggle.emit(false);
+      } else {
+        this.sidebarToggle.emit(true);
+        this.isLoader = true;
+      }
+      this.cd.detectChanges(); // Ensure view updates after menu change
     });
 
-    // A page opened directly (or reached from elsewhere) can sit below the fold of the menu's
-    // scroll area; bring its active item into view once its submenu has finished opening.
-    afterRenderEffect(() => {
-      const active = this.simpleAccess.active();
-      this.parents();
-      if (this.collapsed() || !active) {
-        this.revealedKey = '';
-        return;
+    // Call on initial load
+    this.updateMenuVisibilityByRoute(this.router.url);
+    // Listen for route changes
+    this.router.events.subscribe((event) => {
+      if (event instanceof NavigationEnd) {
+        this.updateMenuVisibilityByRoute(event.urlAfterRedirects);
       }
-      const key = `${active.parentLabel} > ${active.childLabel ?? ''}`;
-      const link = this.host.nativeElement.querySelector<HTMLElement>(ACTIVE_LINK);
-      if (key === this.revealedKey || !link) {
-        return;
-      }
-      this.revealedKey = key;
-      const submenu = link.closest<HTMLElement>('.sidebar__submenu');
-      clearTimeout(this.revealTimer);
-      this.revealTimer = setTimeout(
-        () => this.revealActiveLink(),
-        submenu ? transitionMs(submenu) : 0,
-      );
     });
-    this.destroyRef.onDestroy(() => clearTimeout(this.revealTimer));
   }
 
-  ngOnInit(): void {
-    this.simpleAccess
-      .loadUserAccess()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((tree) => {
-        if (tree && !this.loadedEmitted) {
-          this.loadedEmitted = true;
-          this.menuLoaded.emit();
+   onLogoError(event: any) {
+  event.target.src = '/assets/images/vepaylogo.svg';
+}
+
+  toggle(item: MenuItem, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+
+    // Toggle menu item functionality
+
+    if (this.isCollapsed && item?.children) {
+      // In collapsed state, show dropdown
+      if (this.activeDropdown === item) {
+        this.activeDropdown = null; // Close if same item clicked
+        this.activeNestedDropdown = null; // Close nested dropdown too
+      } else {
+        this.activeDropdown = item; // Open dropdown for this item
+        this.activeNestedDropdown = null; // Close any open nested dropdown
+
+        // Calculate dropdown position based on available space (only for mouse events)
+        if (event && event instanceof MouseEvent) {
+          this.calculateDropdownPosition(event);
+        }
+      }
+    } else if (!this.isCollapsed && item?.children) {
+      // In expanded state, toggle submenu normally
+      item.expanded = !item.expanded;
+    } else if (this.isCollapsed && !item?.children) {
+      // In collapsed state, if clicked item has no children, navigate to route
+      // The route navigation will be handled by routerLink in template
+    }
+  }
+
+  // Toggle nested dropdown for items with children in the dropdown
+  toggleNestedDropdown(item: MenuItem, event?: Event) {
+    if (event) {
+      event.stopPropagation();
+      event.preventDefault();
+    }
+
+    // Toggle nested dropdown functionality
+
+    if (item?.children) {
+      if (this.activeNestedDropdown === item) {
+        this.activeNestedDropdown = null; // Close if same item clicked
+      } else {
+        this.activeNestedDropdown = item; // Open nested dropdown for this item
+      }
+
+      // Recalculate dropdown position after nested dropdown change (only for mouse events)
+      // We need to wait for the DOM to update before recalculating
+      setTimeout(() => {
+        if (event && event instanceof MouseEvent) {
+          this.calculateDropdownPosition(event);
+        }
+      }, 0);
+    } else {
+      // If no children, close dropdown and navigate
+      this.closeDropdown();
+    }
+  }
+
+  toggleSidebar() {
+    this.isCollapsed = !this.isCollapsed;
+    // Close any open dropdown when toggling sidebar
+    this.activeDropdown = null;
+    this.activeNestedDropdown = null;
+    // Collapse all expanded items when sidebar is collapsed
+    if (this.isCollapsed) {
+      this.collapseAllMenuItems();
+    }
+  }
+
+  private collapseAllMenuItems() {
+    const collapseRecursive = (items: MenuItem[]) => {
+      items.forEach((item) => {
+        if (item.expanded) {
+          item.expanded = false;
+        }
+        if (item.children) {
+          collapseRecursive(item.children);
         }
       });
-
-    this.router.events
-      .pipe(
-        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe((event) => {
-        this.flyout.set(null);
-        this.simpleAccess.updateMenuVisibilityByRoute(event.urlAfterRedirects);
-      });
-  }
-
-  protected isActiveParent(parent: ComponentAccessParent): boolean {
-    return this.simpleAccess.active()?.parentLabel === parent.label;
-  }
-
-  protected isActiveChild(parent: ComponentAccessParent, child: ComponentAccessChild): boolean {
-    const active = this.simpleAccess.active();
-    return active?.parentLabel === parent.label && active.childLabel === child.label;
-  }
-
-  protected isFlyoutOpen(parent: ComponentAccessParent): boolean {
-    return this.flyout()?.label === parent.label;
-  }
-
-  protected submenuId(parent: ComponentAccessParent): string {
-    return `sidebar-submenu-${parent.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
-  }
-
-  protected onParentClick(parent: ComponentAccessParent, event: MouseEvent): void {
-    if (!this.collapsed()) {
-      this.simpleAccess.toggleParent(parent.label);
-      return;
-    }
-    event.stopPropagation();
-    if (this.isFlyoutOpen(parent)) {
-      this.flyout.set(null);
-      return;
-    }
-    this.flyout.set(this.positionFlyout(parent, event.currentTarget as HTMLElement | null));
-  }
-
-  protected onLinkClick(): void {
-    this.flyout.set(null);
-    this.navigated.emit();
-  }
-
-  protected toggleCollapse(): void {
-    this.flyout.set(null);
-    this.collapseToggled.emit();
-  }
-
-  closeFlyout(): void {
-    if (this.flyout()) {
-      this.flyout.set(null);
-    }
-  }
-
-  onDocumentClick(event: MouseEvent): void {
-    if (!this.flyout()) {
-      return;
-    }
-    const target = event.target as Node | null;
-    if (!target || !this.host.nativeElement.contains(target)) {
-      this.flyout.set(null);
-    }
-  }
-
-  /** Scroll only the menu's own scroll area, and only as far as needed. */
-  private revealActiveLink(): void {
-    const root = this.host.nativeElement;
-    const scroller = root.querySelector<HTMLElement>('.sidebar__scroll');
-    const link = root.querySelector<HTMLElement>(ACTIVE_LINK);
-    if (!scroller || !link) {
-      return;
-    }
-    const view = scroller.getBoundingClientRect();
-    const item = link.getBoundingClientRect();
-    const margin = 8;
-    if (item.top < view.top) {
-      scroller.scrollTop -= view.top - item.top + margin;
-    } else if (item.bottom > view.bottom) {
-      scroller.scrollTop += item.bottom - view.bottom + margin;
-    }
-  }
-
-  private positionFlyout(parent: ComponentAccessParent, trigger: HTMLElement | null): Flyout {
-    const rect = trigger?.getBoundingClientRect();
-    // Open 8px clear of the rail's edge, not of the (narrower, centred) icon button.
-    const railRight = this.host.nativeElement.getBoundingClientRect().right;
-    const viewportHeight = window.innerHeight;
-    const height = Math.min(
-      FLYOUT_MAX_HEIGHT,
-      FLYOUT_HEADER_HEIGHT + parent.children.length * FLYOUT_ITEM_HEIGHT + 8,
-    );
-    if (!rect) {
-      return { label: parent.label, direction: 'down', left: 0, top: 0, bottom: null };
-    }
-    const spaceBelow = viewportHeight - rect.top;
-    const openUp = spaceBelow < height && rect.bottom > spaceBelow;
-    return {
-      label: parent.label,
-      direction: openUp ? 'up' : 'down',
-      left: Math.max(rect.right, railRight) + 8,
-      top: openUp ? null : rect.top,
-      bottom: openUp ? viewportHeight - rect.bottom : null,
     };
+    collapseRecursive(this.menu);
+  }
+
+  /**
+   * Updates hideLine and hideArrow for all menu items based on the given route.
+   * - Items above the matched item: hideArrow: true, hideLine: false
+   * - Matched item: hideArrow: false, hideLine: true
+   * - Parent(s) below the matched item: hideArrow: true, hideLine: true
+   */
+  updateMenuVisibilityByRoute(route: string | undefined): void {
+    // Early return if route is undefined or empty
+    if (!route) {
+      return;
+    }
+    // Flatten menu with parent/child info
+    const flat: Array<{
+      item: MenuItem;
+      parent: MenuItem | null;
+      idx: number;
+      level: number;
+    }> = [];
+    const flatten = (
+      items: MenuItem[],
+      parent: MenuItem | null = null,
+      level: number = 0
+    ) => {
+      for (const item of items) {
+        flat.push({ item, parent, idx: flat.length, level });
+        if (item.children) flatten(item.children, item, level + 1);
+      }
+    };
+    flatten(this.menu);
+
+    // Find the index and level of the matched item
+    const matchIdx = flat.findIndex((f) => f.item.route === route);
+    if (matchIdx === -1) return;
+    const match = flat[matchIdx];
+
+    // Set expanded = false for all items first
+    flat.forEach((f) => {
+      if ("expanded" in f.item) f.item.expanded = false;
+    });
+
+    // Helper to walk up the ancestor chain and set lines/arrows for all levels
+    function setLinesForAncestors(item: MenuItem, parent: MenuItem | null) {
+      if (!parent?.children) return;
+      const siblings = parent.children;
+      const idx = siblings.findIndex((s: MenuItem) => s === item);
+      for (let i = 0; i < siblings.length; i++) {
+        const sib = siblings[i];
+        if ("hideLine" in sib && "hideArrow" in sib) {
+          if (sib === item) {
+            sib.hideLine = true;
+            sib.hideArrow = false;
+          } else if (i < idx) {
+            sib.hideLine = false;
+            sib.hideArrow = true;
+          } else {
+            sib.hideLine = true;
+            sib.hideArrow = true;
+          }
+        }
+      }
+      // Set parent arrow/line
+      if ("hideArrow" in parent) parent.hideArrow = false;
+      if ("hideLine" in parent) parent.hideLine = true;
+      // Set expanded true for parent
+      if ("expanded" in parent) parent.expanded = true;
+      // Recurse up
+      const parentFlat = flat.find((x) => x.item === parent);
+      if (parentFlat) setLinesForAncestors(parent, parentFlat.parent);
+    }
+
+    // 1. Set lines/arrows for all ancestors and siblings above selected item
+    setLinesForAncestors(match.item, match.parent);
+
+    // 2. Set expanded true for the matched item (if it has expanded)
+    if ("expanded" in match.item) match.item.expanded = true;
+
+    // 3. For all other items (not in ancestor chain), set hideLine: true, hideArrow: true
+    // Build a set of all items in the ancestor chain and their siblings
+    const ancestorItems = new Set<MenuItem>();
+    let current: {
+      item: MenuItem;
+      parent: MenuItem | null;
+      idx: number;
+      level: number;
+    } | null = match;
+    while (current) {
+      ancestorItems.add(current.item);
+      if (current.parent?.children) {
+        for (const sib of current.parent.children) ancestorItems.add(sib);
+      }
+      const parentFlat = flat.find((x) => x.item === current!.parent);
+      current = parentFlat || null;
+    }
+    flat.forEach((f) => {
+      if (
+        !ancestorItems.has(f.item) &&
+        "hideLine" in f.item &&
+        "hideArrow" in f.item
+      ) {
+        f.item.hideLine = true;
+        f.item.hideArrow = true;
+      }
+    });
+
+    // Close dropdown if sidebar is collapsed
+    if (this.isCollapsed) {
+      this.closeDropdown();
+    }
+  }
+
+  // Close dropdown when clicking outside
+  closeDropdown() {
+    this.activeDropdown = null;
+    this.activeNestedDropdown = null;
+  }
+
+  // Calculate dropdown position based on available space
+  private calculateDropdownPosition(event: MouseEvent) {
+    const targetElement = event.target as HTMLElement;
+    const menuItem = targetElement.closest(".submenu-toggle");
+
+    if (menuItem) {
+      const rect = menuItem.getBoundingClientRect();
+      const viewportHeight = window.innerHeight;
+
+      // Calculate dropdown height based on number of items
+      const dropdownHeight = this.calculateDropdownHeight();
+      const spaceBelow = viewportHeight - rect.bottom;
+      const spaceAbove = rect.top;
+
+      // If there's not enough space below and there's more space above, position upward
+      if (spaceBelow < dropdownHeight && spaceAbove > spaceBelow) {
+        this.dropdownPosition = "up";
+      } else {
+        this.dropdownPosition = "down";
+      }
+    } else {
+      this.dropdownPosition = "down"; // default
+    }
+  }
+
+  // Calculate dynamic dropdown height based on number of items
+  private mapComponentAccessToMenuItem(componentAccess: any[]): MenuItem[] {
+    return componentAccess.map(item => ({
+      label: item.label || item.name || '',
+      icon: item.icon,
+      expanded: item.expanded || false,
+      children: item.children ? this.mapComponentAccessToMenuItemChildren(item.children) : undefined,
+    }));
+  }
+
+  // Calculate dynamic dropdown height based on number of items
+  private mapComponentAccessToMenuItemChildren(componentAccess: any[]): MenuItem[] {
+    return componentAccess.map(item => ({
+      label: item.label || item.name || '',
+      hideLine: item.hideLine,
+      hideArrow: item.hideArrow,
+      route: item.route,
+      expanded: item.expanded || false,
+      children: undefined,
+      access: item.access
+    }));
+  }
+
+
+  private calculateDropdownHeight(): number {
+    if (!this.activeDropdown?.children) {
+      return 100; // minimum height
+    }
+
+    const headerHeight = 32; // dropdown header height
+    const itemHeight = 40; // approximate height per menu item
+    const padding = 10; // top and bottom padding
+    const maxHeight = 400; // maximum allowed height from CSS
+
+    let totalItems = 0;
+
+    // Count all items including nested ones
+    const countItems = (items: any[]): number => {
+      let count = 0;
+      for (const item of items) {
+        count++; // Count the item itself
+        if (item.children?.length && this.activeNestedDropdown === item) {
+          count += item.children.length; // Count nested items if expanded
+        }
+      }
+      return count;
+    };
+
+    totalItems = countItems(this.activeDropdown.children);
+
+    const calculatedHeight = headerHeight + totalItems * itemHeight + padding;
+
+    // Return the smaller of calculated height or max height
+    return Math.min(calculatedHeight, maxHeight);
+  }
+
+  // Listen for clicks outside the sidebar component
+  @HostListener("document:click", ["$event"])
+  onDocumentClick(event: MouseEvent) {
+    // Check if the click is outside the sidebar component
+    if (!this.elementRef.nativeElement.contains(event.target as Node)) {
+      // Close dropdowns when clicking outside
+      if (this.activeDropdown || this.activeNestedDropdown) {
+        this.closeDropdown();
+      }
+    }
   }
 }
 
-/** Longest transition (duration + delay) on an element, in ms; 0 with reduced motion. */
-function transitionMs(element: HTMLElement): number {
-  const style = getComputedStyle(element);
-  const toMs = (value: string) =>
-    value.split(',').map((part) => {
-      const text = part.trim();
-      const amount = parseFloat(text) || 0;
-      return text.endsWith('ms') ? amount : amount * 1000;
-    });
-  const durations = toMs(style.transitionDuration);
-  const delays = toMs(style.transitionDelay);
-  return Math.max(0, ...durations.map((duration, i) => duration + (delays[i] ?? 0)));
-}
+
+

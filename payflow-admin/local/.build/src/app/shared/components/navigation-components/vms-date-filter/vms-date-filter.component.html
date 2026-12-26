@@ -1,0 +1,72 @@
+<div class="lms_date_picker">
+  @if (isSideViewVisible()) {
+    <div class="vms_sideview">
+      <p class="lms_quickfiltertext">Quick Filters</p>
+      <div class="lms_sideview_days">
+        <p class="lms_datepicker_option" [ngClass]="{'option-selected': sideViewSelectedOption === 'today'}"
+          (click)="sideViewOptionSelected('today')" (keydown.enter)="sideViewOptionSelected('today')">
+          Today
+        </p>
+        <p class="lms_datepicker_option" [ngClass]="{'option-selected': sideViewSelectedOption === 'yesterday'}"
+          (click)="sideViewOptionSelected('yesterday')" (keydown.enter)="sideViewOptionSelected('yesterday')">
+          Yesterday
+        </p>
+        <p class="lms_datepicker_option" [ngClass]="{'option-selected': sideViewSelectedOption === 'last_7_days'}"
+          (click)="sideViewOptionSelected('last_7_days')" (keydown.enter)="sideViewOptionSelected('last_7_days')">
+          Last 7 days
+        </p>
+        <p class="lms_datepicker_option" [ngClass]="{'option-selected': sideViewSelectedOption === 'last_30_days'}"
+          (click)="sideViewOptionSelected('last_30_days')" (keydown.enter)="sideViewOptionSelected('last_30_days')">
+          Last 30 days
+        </p>
+        <p class="lms_datepicker_option" [ngClass]="{'option-selected': sideViewSelectedOption === 'custom'}"
+          (click)="sideViewOptionSelected('custom')" (keydown.enter)="sideViewOptionSelected('custom')">
+          Custom dates
+        </p>
+      </div>
+    </div>
+  }
+
+  @if (sideViewSelectedOption === 'custom' || !isSideViewVisible()) {
+    <div class="lms_date_field">
+      <div class="lms_date_field_inner">
+        <label for="startDate">Start Date</label>
+        <input class="datepickr_lms_filter" class="input-box" placeholder="Select" value="{{ getStartDate() }}"
+          readonly />
+        <img class="lms_date_img" src="assets/vms_images/calendaricon.svg" alt="err" />
+      </div>
+      <div class="lms_date_field_inner">
+        <label for="startDate">End Date</label>
+        <input class="datepickr_lms_filter" class="input-box" placeholder="Select" value="{{ getEndDate() }}" readonly />
+        <img class="lms_date_img" src="assets/vms_images/calendaricon.svg" alt="err" />
+      </div>
+    </div>
+  }
+  @if (sideViewSelectedOption === 'custom' || !isSideViewVisible()) {
+    <div class="calender-container">
+      @if (type() == 'date' || type() == 'date-time') {
+        @if (!range) {
+          <mat-calendar [selected]="selectedDate" [minDate]="minDate()" [maxDate]="maxDate()"
+          (selectedChange)="dateUpdated($event)"></mat-calendar>
+        }
+        @if (range) {
+          <mat-calendar [selected]="selectedDateRange" [minDate]="minDate()" [maxDate]="maxDate()"
+          (selectedChange)="dateRangeUpdated($event)" ></mat-calendar>
+        }
+        @if (type() == 'date-time' && range) {
+          <div class="time-select">
+            <ngx-mat-timepicker [(ngModel)]="selectedStartTime"></ngx-mat-timepicker>
+            <ngx-mat-timepicker [(ngModel)]="selectedEndTime"></ngx-mat-timepicker>
+          </div>
+        }
+        @if (type() == 'date-time' && !range) {
+          <div class="time-select">
+            <ngx-mat-timepicker [(ngModel)]="selectedStartTime"></ngx-mat-timepicker>
+          </div>
+        }
+      }
+      @if (type() == 'month') {
+      }
+    </div>
+  }
+</div>

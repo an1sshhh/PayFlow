@@ -1,279 +1,389 @@
-import {
-  Component,
-  DestroyRef,
-  OnInit,
-  computed,
-  effect,
-  inject,
-  input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Subscription } from 'rxjs';
-import { finalize } from 'rxjs/operators';
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import { Component, inject, OnInit, ChangeDetectorRef, input } from '@angular/core';
+import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
+import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
 
-import {
-  PfBadgeComponent,
-  PfButtonComponent,
-  PfCardComponent,
-  PfModalComponent,
-  PfNotificationBannerComponent,
-  PfSearchBarComponent,
-  PfSelectComponent,
-  PfSelectValue,
-  PfSwitchComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableCellDirective,
-  PfTableColumn,
-  PfTableComponent,
-} from '../../../../../shared/components';
-import {
-  Merchant,
-  MerchantAcquirer,
-  MerchantRoutingSettings,
-  RoutingRule,
-  SelectOption,
-} from '../../../../../shared/models';
-import { DialogService, ToasterService } from '../../../../../shared/services';
-import { MerchantService } from '../../../../merchant.service';
-import { EditSmartRoutingRuleComponent } from './components/edit-smart-routing-rule/edit-smart-routing-rule.component';
+import { VmsTableComponent, TableColumn, TableRow, ActionOption } from '../../../../../shared/components/data-components/vms-table/vms-table.component';
+import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
+import { EditSmartRoutingRuleComponent, isRuleStatusActive } from './components/edit-smart-routing-rule/edit-smart-routing-rule.component';
+import { ApiService } from '../../../../../shared/services/api.service';
+import { SimpleAccessService } from '../../../../../shared/services/simpleaccess.service';
+import { Subject, takeUntil } from 'rxjs';
 
-/**
- * SMART ROUTING RULE tab: the merchant's routing rules (the rule engine) and the default priority
- * used when no rule matches. Routing is manual: the order is the matching rule's acquirer, then the
- * merchant's acquirer priority (edited on the ACQUIRERS tab).
- */
+import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
+
+interface Acquirer {
+  id: string;
+  itemName: string;
+}
+
 @Component({
   selector: 'app-smart-routing-rule',
-  standalone: true,
   imports: [
-    ReactiveFormsModule,
+    VmsCardComponent,
+    VmsButtonComponent,
+    VmsTableComponent,
+    VmsModalComponent,
     EditSmartRoutingRuleComponent,
-    PfBadgeComponent,
-    PfButtonComponent,
-    PfCardComponent,
-    PfModalComponent,
-    PfNotificationBannerComponent,
-    PfSearchBarComponent,
-    PfSelectComponent,
-    PfSwitchComponent,
-    PfTableCellDirective,
-    PfTableComponent,
-  ],
+    VmsInputComponent,
+    VmsToastComponent,
+    VmsSwitchComponent
+],
   templateUrl: './smart-routing-rule.component.html',
-  styleUrls: ['./smart-routing-rule.component.scss'],
+  styleUrl: './smart-routing-rule.component.scss'
 })
 export class SmartRoutingRuleComponent implements OnInit {
-  private readonly service = inject(MerchantService);
-  private readonly dialog = inject(DialogService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
-  private rulesRequest: Subscription | null = null;
-  private priorityRequest: Subscription | null = null;
+  readonly merchantId = input('');
+  id: string | null = null;
+  private readonly ApiService = inject(ApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  isEditModalOpen = false;
+  selectedRuleId: any | null = null; // NOSONAR
+  isLoading = false;
+  tableColumns: TableColumn[] = [
+    { key: 'name', label: 'RULE NAME' },
+    { key: 'createdon', label: 'CREATED ON' },
+    { key: 'status', label: 'STATUS', type: 'badge' }
+  ];
 
-  readonly merchant = input.required<Merchant>();
-  readonly readOnly = input<boolean>(false);
-  /** The merchant with refreshed settings after the fallback changed. */
-  readonly changed = output<Merchant>();
+  showToast = false;
+  toastMessage = '';
+  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
-  // ── Routing Rules List ────────────────────────────────────────────────────
-  protected readonly rules = signal<RoutingRule[]>([]);
-  protected readonly rulesLoading = signal(false);
-  protected readonly rulesError = signal(false);
-  protected readonly search = signal('');
-  protected readonly visibleRules = computed(() => {
-    const text = this.search().trim().toLowerCase();
-    return text
-      ? this.rules().filter((rule) => rule.name.toLowerCase().includes(text))
-      : this.rules();
-  });
-  protected readonly columns: PfTableColumn<RoutingRule>[] = [
-    { key: 'name', label: 'Rule name' },
-    { key: 'priority', label: 'Priority', type: 'number' },
+
+  tableData: TableRow[] = [];
+  searchTerm: string = '';
+
+
+  tableOptions: ActionOption[] = [
     {
-      key: 'forcedGateways',
-      label: 'Acquirer',
-      format: (rule) => this.service.targetGatewayOf(rule) ?? 'Any',
-      hideOn: 'mobile',
+      label: "Edit",
+      binding: ["id"],
+      icon: "edit",
     },
-    { key: 'createdAt', label: 'Created on', type: 'date', dateFormat: 'date', hideOn: 'tablet' },
-    { key: 'enabled', label: 'Status' },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
-  ];
-  protected readonly actions = computed<PfTableAction<RoutingRule>[]>(() =>
-    this.readOnly()
-      ? [{ id: 'view', label: 'View', icon: 'eye' }]
-      : [
-          { id: 'edit', label: 'Edit', icon: 'edit' },
-          { id: 'delete', label: 'Delete', icon: 'trash', tone: 'warning' },
-        ],
-  );
-
-  protected readonly ruleOpen = signal(false);
-  /** The rule editor's save is on its way: the dialog cannot be closed meanwhile. */
-  protected readonly ruleBusy = signal(false);
-  protected readonly editingRuleId = signal<string | null>(null);
-  protected readonly ruleTitle = computed(() => {
-    if (!this.editingRuleId()) {
-      return 'New routing rule';
-    }
-    return this.readOnly() ? 'View routing rule' : 'Edit routing rule';
-  });
-
-  // ── Default priority (no rule matched) ────────────────────────────────────
-  protected readonly priorityOrder = signal<MerchantAcquirer[]>([]);
-  protected readonly priorityLoading = signal(false);
-  protected readonly priorityError = signal(false);
-  // Fixed priority width: with no rows the table falls back to auto widths and the headers drift.
-  protected readonly priorityColumns: PfTableColumn<MerchantAcquirer>[] = [
-    { key: 'priority', label: 'Priority', type: 'number', width: '96px' },
-    { key: 'title', label: 'Acquirer', subKey: 'gatewayName' },
-  ];
-  protected readonly routingBusy = signal(false);
-  protected readonly fallbackControl = new FormControl(true, { nonNullable: true });
-  protected readonly attemptsControl = new FormControl<number>(3, { nonNullable: true });
-  protected readonly attemptOptions: SelectOption<number>[] = [
-    { value: 1, label: '1 attempt' },
-    { value: 2, label: '2 attempts' },
-    { value: 3, label: '3 attempts' },
+    {
+      label: "Delete",
+      binding: ["id"],
+      icon: "trash",
+    },
   ];
 
-  constructor() {
-    effect(() => {
-      const routing = this.merchant().settings?.routing;
-      const readOnly = this.readOnly();
-      untracked(() => this.resetRouting(routing, readOnly));
-    });
-  }
+  acquirerList: Acquirer[] = [];
+  selectedMrtId: any | null = null; // NOSONAR
+  pageTitle: any = '';
+  optionLabel = '';
+  originalResponse: any = null;
+  private readonly destroy$ = new Subject<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess: boolean = false;
+  postPay: boolean = false;
 
   ngOnInit(): void {
-    this.loadRules();
-    this.loadPriority();
-  }
-
-  protected loadRules(): void {
-    // A reload (Retry, or after a save or delete) replaces a list request still on its way.
-    this.rulesRequest?.unsubscribe();
-    this.rulesLoading.set(true);
-    this.rulesError.set(false);
-    this.rulesRequest = this.service
-      .listRules(this.merchant().id)
-      .pipe(
-        finalize(() => this.rulesLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (rules) => this.rules.set(rules),
-        error: () => {
-          this.rules.set([]);
-          this.rulesError.set(true);
-        },
-      });
-  }
-
-  protected loadPriority(): void {
-    this.priorityRequest?.unsubscribe();
-    this.priorityLoading.set(true);
-    this.priorityError.set(false);
-    this.priorityRequest = this.service
-      .acquirers(this.merchant().id)
-      .pipe(
-        finalize(() => this.priorityLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (data) => this.priorityOrder.set(this.service.defaultPriorityOrder(data)),
-        error: () => {
-          this.priorityOrder.set([]);
-          this.priorityError.set(true);
-        },
-      });
-  }
-
-  protected addRule(): void {
-    this.editingRuleId.set(null);
-    this.ruleBusy.set(false);
-    this.ruleOpen.set(true);
-  }
-
-  protected onAction(event: PfTableActionEvent<RoutingRule>): void {
-    if (event.action === 'delete') {
-      void this.deleteRule(event.row);
-      return;
-    }
-    this.editingRuleId.set(event.row.id);
-    this.ruleBusy.set(false);
-    this.ruleOpen.set(true);
-  }
-
-  protected onRuleSaved(): void {
-    this.ruleBusy.set(false);
-    this.ruleOpen.set(false);
-    this.loadRules();
-  }
-
-  protected onFallback(enabled: boolean): void {
-    this.saveRouting({ fallbackEnabled: enabled });
-  }
-
-  protected onAttempts(attempts: PfSelectValue): void {
-    if (typeof attempts === 'number') {
-      this.saveRouting({ maxAttempts: attempts });
-    }
-  }
-
-  private saveRouting(routing: Partial<MerchantRoutingSettings>): void {
-    const merchant = this.merchant();
-    this.routingBusy.set(true);
-    this.service
-      .updateSettings(merchant.id, { routing })
-      .pipe(finalize(() => this.routingBusy.set(false)))
-      .subscribe({
-        next: (settings) => {
-          this.toaster.success('Fallback settings updated successfully.');
-          this.changed.emit({ ...merchant, settings });
-        },
-        error: () => {
-          this.toaster.error('Failed to update the fallback settings. Please try again.');
-          this.resetRouting(merchant.settings?.routing, this.readOnly());
-        },
-      });
-  }
-
-  private async deleteRule(rule: RoutingRule): Promise<void> {
-    const confirmed = await this.dialog.confirm({
-      title: 'Delete rule',
-      message: `Are you sure you want to delete the rule "${rule.name}"? This action cannot be undone.`,
-      confirmLabel: 'Delete',
-      cancelLabel: 'Cancel',
-      tone: 'warning',
-    });
-    if (!confirmed) {
-      return;
-    }
-    this.service.deleteRule(this.merchant().id, rule.id).subscribe({
-      next: () => {
-        this.toaster.success('Rule deleted successfully.');
-        this.loadRules();
-      },
-      error: () => this.toaster.error('Failed to delete rule.'),
-    });
-  }
-
-  private resetRouting(routing: MerchantRoutingSettings | undefined, readOnly: boolean): void {
-    this.fallbackControl.setValue(routing?.fallbackEnabled ?? true, { emitEvent: false });
-    this.attemptsControl.setValue(routing?.maxAttempts ?? 3, { emitEvent: false });
-    const controls = [this.fallbackControl, this.attemptsControl];
-    for (const control of controls) {
-      if (readOnly) {
-        control.disable({ emitEvent: false });
-      } else {
-        control.enable({ emitEvent: false });
+    this.fetchTableDataWithFilter();
+    this.getAcquirers();
+    this.simpleAccessService.getData("Merchant Management", "Merchant List").pipe(takeUntil(this.destroy$)).subscribe(data => {
+      if (data?.access?.includes("Edit")) {
+        this.editAccess = true;
       }
-    }
+    });
   }
+
+
+  fetchTableData(): void {
+    this.isLoading = true;
+    const apiUrl = '/merchant/routingrules/byid/';
+    this.ApiService.get(apiUrl + this.merchantId()).subscribe({
+      next: (res: any) => {
+        this.tableData = res.data.rules.map((rule: any, index: any) => ({
+          id: res.data._id,
+          name: rule.name,
+          createdon: new Date(rule.createdon).toLocaleString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            year: 'numeric'
+          }),
+          status: isRuleStatusActive(rule.status) ? 'Active' : 'Suspended',
+          rules: rule,
+          index: index,
+          response: res.data
+        }));
+        this.originalResponse = res.data;
+        if (!this.editAccess) {
+          this.tableOptions = [
+            {
+              label: "View",
+              binding: ["id"],
+              icon: "edit",
+            }
+          ];
+        }
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Error fetching routing rules:', err);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  fetchTableDataWithFilter(): void {
+    this.isLoading = true;
+
+    // Get merchant data using the backend API
+    const payload = {
+      model: "merchant",
+      pagesize: 100,
+      page: 1,
+      filters: {
+        _id: this.merchantId()
+      }
+    };
+
+    this.ApiService.post('/base/filter', payload).subscribe({
+      next: (res: any) => {
+        if (res.status && (res.data?.items.length > 0) || res.items.length > 0) {
+          const merchantData = res.data ? res.data.items[0] : res.items[0];
+          this.originalResponse = merchantData;
+          this.postPay = merchantData.postPay ?? false;
+
+          if (merchantData.rules && merchantData.rules.length > 0) {
+            // Filter rules on frontend based on search term
+            let filteredRules = merchantData.rules;
+
+            if (this.searchTerm.trim()) {
+              const searchTermLower = this.searchTerm.trim().toLowerCase();
+              filteredRules = merchantData.rules.filter((rule: any) =>
+                rule.name && rule.name.toLowerCase().includes(searchTermLower) // NOSONAR
+              );
+            }
+
+            this.tableData = filteredRules.map((rule: any, index: any) => {
+              // Find the original index in the full rules array for delete operations
+              const originalIndex = merchantData.rules.findIndex((r: any) => r === rule);
+
+              return {
+                id: merchantData._id,
+                name: rule.name,
+                createdon: new Date(rule.createdon).toLocaleString('en-US', {
+                  month: 'short',
+                  day: 'numeric',
+                  year: 'numeric'
+                }),
+                status: isRuleStatusActive(rule.status) ? 'Active' : 'Suspended',
+                rules: rule,
+                index: originalIndex, // Use original index for proper delete operations
+                response: merchantData
+              };
+            });
+          } else {
+            this.tableData = [];
+          }
+        } else {
+          this.tableData = [];
+          this.originalResponse = null;
+        }
+
+        if (!this.editAccess) {
+          this.tableOptions = [
+            {
+              label: "View",
+              binding: ["id"],
+              icon: "edit",
+            }
+          ];
+        }
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err: any) => {
+        console.error('Error fetching routing rules with filter:', err);
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  onSearchChange(): void {
+    // Debounce search to avoid too many API calls
+    setTimeout(() => {
+      this.fetchTableDataWithFilter();
+    }, 300);
+  }
+
+  onEditRule(event: { row: TableRow; action: string, option: any }): void {
+
+    this.selectedRuleId = null;
+    if (event.option.label === 'Delete') {
+
+      this.deleteRule(event.row);
+    }
+    if (event.option.label === 'Edit' || event.option.label === 'View') {
+      this.selectedRuleId = event.row;
+      this.isEditModalOpen = true;
+      this.pageTitle = 'Edit Smart Routing Rule'
+      this.optionLabel = this.editAccess ? 'Edit' : 'View';
+      this.originalResponse = this.originalResponse || { rules: [] };
+    }
+
+  }
+
+
+  deleteRule(row: TableRow): void {
+    this.isLoading = true;
+    const editRuleIndex = row['index'] || 0;
+    // Remove the rule from a copy: the loaded list is only replaced once the
+    // delete succeeds and the list is refetched.
+    const savedRules = row['response']?.rules;
+    const rules = Array.isArray(savedRules) ? [...savedRules] : [];
+    if (rules.length > editRuleIndex) {
+      rules.splice(editRuleIndex, 1);
+    }
+
+    const requestPayload = {
+      "_id": this.merchantId(),
+      "value": "routing",
+      "rules": rules,
+      "change_acquirer": [{ "name": "", "priority": 0 }]
+    };
+    this.callRuleApi(requestPayload, 'delete');
+  }
+
+  addRule(): void {
+    this.selectedMrtId = this.merchantId();
+    this.selectedRuleId = null;
+    this.isEditModalOpen = true;
+    this.pageTitle = 'Add New Smart Routing Rule';
+    this.optionLabel = 'Add';
+    this.originalResponse = this.originalResponse || { rules: [] };
+    this.cdr.detectChanges();
+  }
+
+  onSaveModal(event: any): void {
+    this.isLoading = true;
+    this.callRuleApi(event, 'save');
+    this.isEditModalOpen = false;
+    this.selectedRuleId = null;
+  }
+
+  private callRuleApi(payload: any, action: 'save' | 'delete' = 'save') {
+    const API_URL = "/base/create";
+    const requestBody: any = {
+      "model": "merchant",
+      "data": payload
+    };
+    // Signal the backend that this is a delete so the activity log records
+    // the activity type as "Delete" instead of the default "Update".
+    if (action === 'delete') {
+      requestBody.action = 'Delete';
+    }
+    this.ApiService.post(API_URL, requestBody).subscribe({
+      next: (res: any) => {
+        this.fetchTableDataWithFilter(); // Use the filtering method to refresh data
+        this.isLoading = false;
+        this.cdr.detectChanges();
+        if (action === 'delete') {
+          this.showSuccessToast('Rule deleted successfully.');
+        } else {
+          this.showSuccessToast('Rule saved successfully.');
+        }
+      },
+      error: (err) => {
+        console.error('Error saving rule:', err);
+        this.isLoading = false;
+        this.cdr.detectChanges();
+        if (action === 'delete') {
+          this.showErrorToast('Failed to delete rule.');
+        } else {
+          this.showErrorToast('Failed to save rule.');
+        }
+      }
+    });
+  }
+
+  onPostPayChange(value: boolean): void {
+    this.postPay = value;
+  }
+
+  save(): void {
+    this.isLoading = true;
+
+    const API_URL = '/base/create';
+    this.ApiService.post(API_URL, {
+      model: 'merchant',
+      data: {
+        _id: this.merchantId(),
+        postPay: this.postPay
+      }
+    }).subscribe({
+      next: () => {
+        if (this.originalResponse) {
+          this.originalResponse.postPay = this.postPay;
+        }
+        this.isLoading = false;
+        this.showSuccessToast('Post Pay Rule saved successfully.');
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Error saving Post Pay Rule:', err);
+        this.isLoading = false;
+        this.showErrorToast('Failed to save Post Pay Rule.');
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  onCloseModal(): void {
+    this.isEditModalOpen = false;
+    this.selectedRuleId = null;
+  }
+
+  getAcquirers() {
+    this.isLoading = true;
+    const API_URL = '/base/list';
+    this.ApiService.post(API_URL, {
+      "model": "acquirer",
+      "fields": ["code", "name", "credential", "type", "pay_type"]
+    }).subscribe({
+      next: (res: any) => {
+
+        if (res.status && res.data) {
+          const acquirerOptions: { id: string; itemName: string }[] = [];
+          for (const acquirer of res.data.items) {
+            acquirerOptions.push({ id: acquirer._id, itemName: acquirer.name });
+          }
+          this.acquirerList = acquirerOptions;
+
+        } else {
+          console.error('Failed to fetch acquirers:', res.message);
+
+        }
+        this.isLoading = false;
+      },
+      error: (err) => {
+        console.error('Error fetching acquirers:', err);
+        this.isLoading = false;
+      }
+    });
+  }
+
+  private showSuccessToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'success';
+    this.showToast = true;
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+  }
+
+  private showErrorToast(message: string): void {
+    this.toastMessage = message;
+    this.toastType = 'error';
+    this.showToast = true;
+  }
+
+
 }

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<title><%=merchant.name%> | Payment request</title>
+
+		<script type="application/json" id="payment-data">
+			<%- JSON.stringify({
+			    acquirer: typeof acquirer !== 'undefined' ? acquirer : {},
+			    order: typeof order !== 'undefined' ? order : {},
+			    merchant: typeof merchant !== 'undefined' ? merchant : {},
+			}) %>
+		</script>
+
+		<script src="https://use.typekit.net/hoy3lrg.js"></script>
+		<script>
+			try {
+				Typekit.load({ async: true });
+			} catch (e) {}
+		</script>
+		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css" />
+		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" />
+		<!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
+		<link
+			href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+			rel="stylesheet" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<link rel="stylesheet" href="/css/card_token_payment.css" type="text/css" />
+
+		<link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png" />
+		<script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+		<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+		<script src="/js/secureCardTokenPayment.js?v=2" type="text/javascript"></script>
+		<script src="/js/jquery.mask.min.js"></script>
+		<script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+		<script src="https://unpkg.com/imask"></script>
+		<script src="/js/jquery.mask.min.js"></script>
+		<script src="https://use.fontawesome.com/2d1c7583b1.js"></script>
+		<script type="text/javascript">
+			function preventBack() {
+				window.history.forward();
+			}
+			setTimeout('preventBack()', 0);
+			window.onunload = function () {
+				null;
+			};
+		</script>
+
+		<style>
+			.btransfertd {
+				padding: 5px;
+				border: rgb(121, 120, 120) 1px solid;
+				border-radius: 5px;
+				background-color: #ede7e7;
+			}
+		</style>
+		<style>
+			.error-header {
+				background-color: #f8d7da;
+				color: #721c24;
+				padding: 20px;
+				text-align: center;
+				border: 1px solid #f5c6cb;
+				border-radius: 5px;
+				font-family: Arial, sans-serif;
+				margin: 20px;
+			}
+			.inner-div{
+				width: 100%;
+				max-width: 880px;
+				min-height: 580px;
+				background-color: #fff;
+				border-radius: 16px;
+				box-shadow: 0 25px 50px rgba(30, 64, 175, 0.15);
+				overflow: hidden;
+				animation: fadeIn 0.3s ease-out;
+				height: 560px;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				overflow: hidden;
+				transform: translate(-50%, -50%);
+				position: absolute;
+				top: 50%;
+				left: 50%;
+			}
+			#left-col{
+				position: relative;
+				width: 40%;
+				background: var(--gradient-primary);
+				padding: 20px;
+				display: flex;
+				flex-direction: column;
+				color: white;
+			}
+			#left-col-cont{
+				display: flex;
+				flex-direction: column;
+				justify-content: space-between;
+				height: 100%;
+			}
+			#right-col{
+				width: 60%;
+		    padding: 40px;
+			}
+			.merchant-info{
+				display: flex;
+				margin-bottom: 24px;
+				flex-direction: column;
+			}
+			.imgcolum{
+				height: 80px;
+				width: 80px;
+				border-radius: 8px;
+			}
+			.imgcolum .boxrow{
+				width: 100%;
+				height: 100%;
+				object-fit: cover;
+			}
+			.insidecolum .merchant-name {
+					font-weight: 600;
+					font-size: 1.1rem;
+					color: white;
+					margin-bottom: 5px;
+			}
+
+			.insidecolum .order-id {
+				font-size: 0.9rem;
+				color: rgba(255, 255, 255, 0.8);
+				margin: 0;
+			}
+
+			#tag1{
+				position: absolute;
+				right: 20px;
+				width: 150px;
+				height: 40px;
+				/* top: 10px; */
+				background: transparent;
+				border-radius: 7px;
+				border: 1px solid rgba(255, 255, 255, 1);
+				color: white;
+				font-weight: 700;
+				font-size: 16px;
+			}
+			#tag1 option {
+				background-color: #87CEEB; /* Light blue background for options */
+				color: #333; /* Dark text for better readability */
+				padding: 5px;
+			}
+			#tag1 option:checked {
+				background-color: #027bdf; /* Primary blue for selected option */
+				color: white;
+			}
+			.totalcolum{
+				margin-bottom: 24px;
+			}
+			.Couponinput{
+				margin-bottom: 10px;
+			}
+			.Couponinput label{
+				font-weight: 600;
+				font-size: 1.1rem;
+				margin: 0;
+				color: white;
+			}
+			.totaldataorderrow{
+				display: flex;
+				justify-content: space-between;
+				border-top: 1px solid rgba(255, 255, 255, 1);
+				padding-top: 10px;
+			}
+			.termcondrow{
+				font-size: 14px;
+				font-weight: 500;
+			}
+			.powerdbyrow{
+				display: flex;
+				justify-content: center;
+				align-items: center;
+			}
+			.powerdbyrow img{
+				height: 20px;
+			}
+			#loaderview {
+					display: none; 
+					position: fixed;
+					z-index: 9999;
+					top: 0; left: 0; right: 0; bottom: 0;
+					background: rgba(255,255,255,0.8);
+					justify-content: center;
+					align-items: center;
+					flex-direction: column;
+					height: 100vh;
+					width: 100vw;
+  		}
+			#loaderview #payment-loader {
+				height: 100vh;
+				width: 100vw;
+			}
+		</style>
+		<link rel="stylesheet" href="/css/loaders/credit-card.css" />
+	</head>
+	<script type="text/javascript"></script>
+	<body>
+		<!-- <div
+			id="loaderview"
+			class="loaderview"
+			style="display: none; flex-direction: column; align-items: center; justify-content: center">
+			<img src="/img/proceed.gif" alt="Processing..." />
+			<div style="margin-top: 16px; color: #027bdf; font-weight: 600; font-size: 18px" data-translatable>
+				Processing your request, please wait...
+			</div>
+		</div> -->
+		<%# Scenario 1: hide the card form and show the loader in the rendered HTML itself, so the form
+		    is never painted — hiding it from JS on DOMContentLoaded let it flash for a moment first. %>
+		<% const autoSubmit = typeof auto_submit !== 'undefined' && auto_submit; %>
+		<div id="loaderview" class="loaderview" style="<%= autoSubmit ? 'display:flex;' : '' %>">
+			<%- include('./credit-card/loader'); %>
+		</div>
+		<div id="wrapper" style="<%= autoSubmit ? 'display:none;' : '' %>">
+			<div id="container" style="height: 100vh">
+				<div class="inner-div" style="height: 560px">
+					<div id="left-col" style="background-color: #027bdf; height: 100%">
+						<div id="left-col-cont">
+							<div class="merchant-info">
+							<div class="imgcolum">
+								<div class="boxrow">
+									<% if (merchant && merchant.logo) { %>
+										<img src="<%= merchant.logo %>" alt="<%= merchant.name %> Logo" style="width: 100%; height: 100%; object-fit: cover;" />
+									<% } else { %>
+										<div class="merchant-logo-fallback" style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.1); border-radius: 8px;">
+											<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="width: 40px; height: 40px; color: rgba(255,255,255,0.6);">
+												<path d="M4 20h16v2H4v-2zM4 2h16v2H4V2zm9 4h-2v10h2V6zM1 6h2v10H1V6zm19 0h2v10h-2V6z" />
+											</svg>
+										</div>
+									<% } %>
+								</div>
+							</div>
+							<div class="insidecolum">
+								<div class="totalcolum">
+									<h1 class="merchant-name"><%=merchant.name%></h1>
+									<p class="order-id" data-translatable>Order Number: <%=order.trans_id%> // رقم الطلب: <%=order.trans_id%></p>
+								</div>
+							</div>
+							<div class="Couponinput">
+								<label data-translatable>Order Details // تفاصيل الطلب</label>
+							</div>
+
+							<div class="totaldataorderrow">
+								<span data-translatable>Total Amount // المبلغ الإجمالي</span>
+								<span>
+									<strong><%=order.curr_code%></strong>
+									<b><%=new Intl.NumberFormat().format(order.amount)%></b>
+								</span>
+							</div>
+							</div>
+
+							<div class="termcondrow">
+								<p>
+									<span data-translatable>
+										By placing your order, you agree to the // من خلال تقديم طلبك، فإنك توافق على
+									</span>
+									<a href="/terms-of-use" target="_blank" style="color: white" data-translatable>
+										terms and conditions // الشروط والأحكام
+									</a>
+									<span data-translatable>and acknowledge the // والاعتراف ب</span>
+									<a href="/privacy-policy" target="_blank" style="color: white" data-translatable>
+										privacy policy // سياسة الخصوصية
+									</a>
+								</p>
+								<div class="powerdbyrow">
+									<span data-translatable>Powered by // مشغل بواسطة</span>
+									<img src="/assets/images/logo.png" alt="logo" />
+								</div>
+							</div>
+						</div>
+
+						<select
+							placeholder="Choose a Language..."
+							style="color: rgb(255, 251, 251);"
+							id="tag1"
+							onclick="selectOnclick(tag1.value)">
+							<option value="en">English</option>
+							<option value="ar">Arabic</option>
+						</select>
+					</div>
+					<div id="right-col">
+						<div class="payment_method">
+							<ul id="pay_method">
+								<li
+									id="tabcards"
+									data-interest="CARDS"
+									onclick="swichPanel('pnlcards','<%=order.trans_id%>')"
+									class="tabcards active"
+									data-translatable>
+									CARDS INFORMATION // البطاقات
+								</li>
+							</ul>
+						</div>
+
+						<div class="innerinforow_card"><%- include('./card_token_payments.ejs') %></div>
+
+						<button
+							class="btn btn-primary btn-generate"
+							id="submit"
+							style="background-color: #027bdf"
+							data-translatable>
+							Submit // إرسال
+						</button>
+						<div class="encDec" style="padding-top: 35px">
+							<p class="footer-text" style="display: inline-block; text-align: center" data-translatable>
+								Your card details are encrypted using AES-256 and RSA algorithms. 🔒 PCI-DSS Level 1 Compliant // بيانات
+								بطاقتك مشفرة باستخدام خوارزميات AES-256 وRSA. 🔒 متوافق مع PCI-DSS المستوى 1
+							</p>
+						</div>
+					</div>
+				</div>
+			</div>
+		</div>
+		<script src="/js/loaders/credit-card.js"></script>
+		<script src="/js/dom-i18n.min.js"></script>
+		<script>
+			let i18n = window.domI18n({
+				selector: '[data-translatable]',
+				separator: ' // ',
+				languages: ['en', 'ar'],
+				defaultLanguage: 'en',
+			});
+
+			// Function to update placeholders based on language
+			function updatePlaceholders(language) {
+				const elementsWithPlaceholder = document.querySelectorAll('[data-translatable-placeholder]');
+				elementsWithPlaceholder.forEach(element => {
+					const placeholderText = element.getAttribute('data-translatable-placeholder');
+					const [englishText, arabicText] = placeholderText.split(' // ');
+					element.placeholder = language === 'ar' ? arabicText : englishText;
+				});
+			}
+
+			function selectOnclick(value) {
+				i18n.changeLanguage(value);
+				updatePlaceholders(value);
+				
+				// Update error messages if any are currently displayed
+				const errorElem = document.getElementById('errorrowcvv');
+				if (errorElem && errorElem.style.display !== 'none' && errorElem.textContent) {
+					const cvvInput = document.getElementById('cvv');
+					if (cvvInput) {
+						validateCVV(cvvInput);
+					}
+				}
+			}
+
+			// Initialize placeholders on page load
+			document.addEventListener('DOMContentLoaded', function() {
+				updatePlaceholders(i18n.getLanguage());
+			});
+		</script>
+		<% if (autoSubmit) { %>
+			<%# Scenario 1: no confirmation step — the form is already hidden and the loader shown (see
+			    #wrapper / #loaderview above), so just charge the saved token. Registered last so the
+			    submit handler in secureCardTokenPayment.js is already bound when this listener runs. %>
+			<script>
+				document.addEventListener('DOMContentLoaded', function () {
+					const submitBtn = document.getElementById('submit');
+					if (submitBtn) {
+						submitBtn.click();
+					}
+				});
+			</script>
+		<% } %>
+	</body>
+</html>

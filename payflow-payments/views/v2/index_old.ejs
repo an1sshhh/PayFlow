@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%=site.desc%></title>
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <link rel="stylesheet" href="./style.css">
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css"> -->
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"> -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;0,900;1,400;1,700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+
+    <header>
+        <div class="container flex-row space-between align-center">
+            <div class="leftside logo">
+                <img src="/assets/images/logo.png" alt="">
+            </div>
+            <div class="nav centerside">
+                <nav>
+                    <ul>
+                        <li><a href="/" class="menu_text">Home</a></li>
+                        <li><a href="/about" class="menu_text">About</a></li>
+                        <li><a href="/services" class="menu_text">Services</a></li>
+                        <li><a href="/features" class="menu_text">Features</a></li>
+                        <li><a href="/contact" class="menu_text">Contact</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <div class="right-side flex-row">
+                <div class="search-icon">
+                    <img src="" alt="">
+                </div>
+                <button class="btn btn-white"><a target="_blank" href="<%=config.login_page%>">Login</a></button>
+            </div>
+        </div>
+    </header>
+
+
+    <section class="hero-section">
+        <div class="web-background-overlay"></div>
+        <div class="container">
+            <div class="flex-row">
+                <div class="hero-leftContent">
+                    <h3 class="hero-title">
+                        <%=site.name%> <span>Easy</span> Payment <br />
+                        Gateway Solution
+                    </h3>
+                    <div class="hero-description">
+                        Immediate payments, secure payments, Easy Integration, Quick On-boarding, Accept, process, and manage payments easily
+                    </div>
+                    <div class="flex-row align-center space-between getStarted">
+                        <button class="btn btn-white"><a target="_blank" href="<%=config.registration_page%>">Get Started now</a></button>
+                        <div class="btn-widarrow"> <a target="_blank" href="/docs">Documentation ></a></div>
+                    </div>
+                    <div class="hero-description last">
+                        Sign Up and Come Onboard with us for an effortless and easy experience.
+                    </div>
+                </div>
+                <div class="hero-rightImg">
+                    <img src="./images/heroImg.png" alt="">
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- <section class="multipleLogo-section container">
+        <div class="flex-row merchant-joiner align-center">
+            <div class="left-number">
+                <p>1859 <sup>k</sup></p>
+                <p class="merchantjoin">Merchant Join</p>
+            </div>
+            <div class="right-description">
+                Lorem ipsum dolor sit amet consectetur, adipisicing elit. Quia, porro voluptatibus! Voluptatibus totam
+                aliquam molestias recusandae? Illo quam corporis ipsum quos facilis possimus ratione unde veniam minus,
+                rerum asperiores doloribus.
+            </div>
+        </div>
+        <div class="flex-row wrap space-between">
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+            <div class="img-bghover">
+                <img src="https://templatekit.jegtheme.com/everpay/wp-content/uploads/sites/228/2022/01/asset-2JWMP5-e1643027730693.png"
+                    alt="">
+            </div>
+        </div>
+    </section> -->
+
+    <section class="whatweOffer container">
+        <div class="text-data">
+            <p>What We Offer</p>
+            <h3>Smart Payment Gateway Solution</h3>
+            <span>Accept payments and move money globally with powerful APIs and software solutions designed to help you capture more revenue.</span>
+        </div>
+        <div class="flex-row">
+            <div class="paymentsolutionCard">
+                <div class="paymentTitle flex-row">
+                    <div class="left">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M160 0C177.7 0 192 14.33 192 32V67.68C193.6 67.89 195.1 68.12 196.7 68.35C207.3 69.93 238.9 75.02 251.9 78.31C268.1 82.65 279.4 100.1 275 117.2C270.7 134.3 253.3 144.7 236.1 140.4C226.8 137.1 198.5 133.3 187.3 131.7C155.2 126.9 127.7 129.3 108.8 136.5C90.52 143.5 82.93 153.4 80.92 164.5C78.98 175.2 80.45 181.3 82.21 185.1C84.1 189.1 87.79 193.6 95.14 198.5C111.4 209.2 136.2 216.4 168.4 225.1L171.2 225.9C199.6 233.6 234.4 243.1 260.2 260.2C274.3 269.6 287.6 282.3 295.8 299.9C304.1 317.7 305.9 337.7 302.1 358.1C295.1 397 268.1 422.4 236.4 435.6C222.8 441.2 207.8 444.8 192 446.6V480C192 497.7 177.7 512 160 512C142.3 512 128 497.7 128 480V445.1C127.6 445.1 127.1 444.1 126.7 444.9L126.5 444.9C102.2 441.1 62.07 430.6 35 418.6C18.85 411.4 11.58 392.5 18.76 376.3C25.94 360.2 44.85 352.9 60.1 360.1C81.9 369.4 116.3 378.5 136.2 381.6C168.2 386.4 194.5 383.6 212.3 376.4C229.2 369.5 236.9 359.5 239.1 347.5C241 336.8 239.6 330.7 237.8 326.9C235.9 322.9 232.2 318.4 224.9 313.5C208.6 302.8 183.8 295.6 151.6 286.9L148.8 286.1C120.4 278.4 85.58 268.9 59.76 251.8C45.65 242.4 32.43 229.7 24.22 212.1C15.89 194.3 14.08 174.3 17.95 153C25.03 114.1 53.05 89.29 85.96 76.73C98.98 71.76 113.1 68.49 128 66.73V32C128 14.33 142.3 0 160 0V0z"/></svg>
+                    </div>
+                    <div class="right">
+                        <p>Online Payment</p>
+                        <span>Accept more payment methods globally and locally across different payment channels.</span>
+                    </div>
+                </div>
+                <div class="logoss flex-row">
+                    <i class="fa-brands fa-cc-visa"></i>
+                    <i class="fa-brands fa-cc-mastercard"></i>
+                    <i class="fa-brands fa-cc-paypal"></i>
+                </div>
+            </div>
+            <div class="paymentsolutionCard">
+                <div class="paymentTitle flex-row">
+                    <div class="left">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M320 0H64C37.5 0 16 21.5 16 48v416C16 490.5 37.5 512 64 512h256c26.5 0 48-21.5 48-48v-416C368 21.5 346.5 0 320 0zM240 447.1C240 456.8 232.8 464 224 464H159.1C151.2 464 144 456.8 144 448S151.2 432 160 432h64C232.8 432 240 439.2 240 447.1zM304 384h-224V64h224V384z"/></svg>
+                    </div>
+                    <div class="right">
+                        <p>Platform Support</p>
+                        <span>Tools that let platforms and marketplaces easily support multiparty payments</span>
+                    </div>
+                </div>
+                <div class="logoss flex-row">
+                    <i class="fa-brands fa-cc-visa"></i>
+                    <i class="fa-brands fa-cc-mastercard"></i>
+                    <i class="fa-brands fa-cc-paypal"></i>
+                </div>
+            </div>
+            <div class="paymentsolutionCard">
+                <div class="paymentTitle flex-row">
+                    <div class="left">
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M256-.0078C260.7-.0081 265.2 1.008 269.4 2.913L457.7 82.79C479.7 92.12 496.2 113.8 496 139.1C495.5 239.2 454.7 420.7 282.4 503.2C265.7 511.1 246.3 511.1 229.6 503.2C57.25 420.7 16.49 239.2 15.1 139.1C15.87 113.8 32.32 92.12 54.3 82.79L242.7 2.913C246.8 1.008 251.4-.0081 256-.0078V-.0078zM256 444.8C393.1 378 431.1 230.1 432 141.4L256 66.77L256 444.8z"/></svg>
+                    </div>
+                    <div class="right">
+                        <p>Secure Transaction</p>
+                        <span>Optimize your conversions without compromising protection with our inhouse fraud experts and advanced fraud management technologies.</span>
+                    </div>
+                </div>
+                <div class="logoss flex-row">
+                    <i class="fa-brands fa-cc-visa"></i>
+                    <i class="fa-brands fa-cc-mastercard"></i>
+                    <i class="fa-brands fa-cc-paypal"></i>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <section class="about-company container">
+        <div class="flex-row">
+
+            <div class="about-img">
+                <img src="https://images.unsplash.com/photo-1568992687947-868a62a9f521?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=1332&q=80"
+                    alt="">
+            </div>
+            <div class="about-content">
+                <h4>About Company</h4>
+                <h2>Help Every Phase Of Your Business Growth</h2>
+                <p>Regardless of how big your business is, our smart launch services will help you build a custom payment solution that works for you.</p>
+                <ul>
+                    <li>Startups & Early</li>
+                    <li>Growing Businesses</li>
+                    <li>Press Release</li>
+                    <li>Legal Notice</li>
+                    <li>Startups & Early</li>
+                    <li>Growing Businesses</li>
+                    <li>Press Release</li>
+                    <li>Legal Notice</li>
+                </ul>
+                <button class="btn btn-blue">Read More</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="whatweOffer container">
+        <div class="text-data">
+            <p>Our Services</p>
+            <h3>We Provide Best Payment Services</h3>
+            <span>Our system is popular for seamless and non-seamless transactions. It comes with a range of customizable solutions that provide valuable insights and adapt to specific markets.
+            </span>
+        </div>
+        <div class="flex-row wrap">
+            <div class="services-box">
+                <div class="sevices-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M112 112C112 50.14 162.1 0 224 0C285.9 0 336 50.14 336 112V160H400C426.5 160 448 181.5 448 208V416C448 469 405 512 352 512H96C42.98 512 0 469 0 416V208C0 181.5 21.49 160 48 160H112V112zM160 160H288V112C288 76.65 259.3 48 224 48C188.7 48 160 76.65 160 112V160zM136 256C149.3 256 160 245.3 160 232C160 218.7 149.3 208 136 208C122.7 208 112 218.7 112 232C112 245.3 122.7 256 136 256zM312 208C298.7 208 288 218.7 288 232C288 245.3 298.7 256 312 256C325.3 256 336 245.3 336 232C336 218.7 325.3 208 312 208z"/></svg>
+                </div>
+                <div class="sevices-content">
+                    <h5>Ecommerce Integrations</h5>
+                    <p>We Allows Any Business to Connect to Any Payment Gateway and Works On Any Platform. We Offers Fast On-demand Connectivity to Any Payment Gateway Worldwide. Start Free. 175 Countries Processing. Over 350 PSPs. Cross-border Commerce.
+
+                    </p>
+                    <button class="btn plan-blue">Read More</button>
+                </div>
+            </div>
+            <div class="services-box">
+                <div class="sevices-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M512 32C547.3 32 576 60.65 576 96V128H0V96C0 60.65 28.65 32 64 32H512zM576 416C576 451.3 547.3 480 512 480H64C28.65 480 0 451.3 0 416V224H576V416zM112 352C103.2 352 96 359.2 96 368C96 376.8 103.2 384 112 384H176C184.8 384 192 376.8 192 368C192 359.2 184.8 352 176 352H112zM240 384H368C376.8 384 384 376.8 384 368C384 359.2 376.8 352 368 352H240C231.2 352 224 359.2 224 368C224 376.8 231.2 384 240 384z"/></svg>
+                </div>
+                <div class="sevices-content">
+                    <h5>Easy Integration Kits</h5>
+                    <p>Our ready to use integration kits will allow your multiple Businesses websites to integrate instantly. The white label documentation will complement your service.
+                    </p>
+                    <button class="btn plan-blue">Read More</button>
+                </div>
+            </div>
+            <div class="services-box">
+                <div class="sevices-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M208 239.1H294.7C307 211.7 335.2 191.1 368 191.1C412.2 191.1 448 227.8 448 271.1C448 316.2 412.2 352 368 352C335.2 352 307 332.3 294.7 303.1H208C171.1 303.1 138.7 292.1 112 272V358.7C140.3 371 160 399.2 160 432C160 476.2 124.2 512 80 512C35.82 512 0 476.2 0 432C0 399.2 19.75 371 48 358.7V153.3C19.75 140.1 0 112.8 0 80C0 35.82 35.82 0 80 0C124.2 0 160 35.82 160 80C160 112.6 140.5 140.7 112.4 153.2C117 201.9 158.1 240 208 240V239.1zM80 103.1C93.25 103.1 104 93.25 104 79.1C104 66.74 93.25 55.1 80 55.1C66.75 55.1 56 66.74 56 79.1C56 93.25 66.75 103.1 80 103.1zM80 456C93.25 456 104 445.3 104 432C104 418.7 93.25 408 80 408C66.75 408 56 418.7 56 432C56 445.3 66.75 456 80 456zM368 247.1C354.7 247.1 344 258.7 344 271.1C344 285.3 354.7 295.1 368 295.1C381.3 295.1 392 285.3 392 271.1C392 258.7 381.3 247.1 368 247.1z"/></svg>
+                </div>
+                <div class="sevices-content">
+                    <h5>Multiple integration Options with Sample Code</h5>
+                    <p>Standard Integration<br>
+                        REST API Integration<br>
+                        Mobile SDK for both Android and iOS<br>
+                        Supports multiple Technologies<br>
+                        JAVA, JSP, PHP, Curl, Python, Ruby, and Many More<br>
+                        Multiple integration Options with Sample Code<br>
+                        Form based, XML based, JSON based APIs
+                    </ul>
+
+                    </p>
+                    <button class="btn plan-blue">Read More</button>
+                </div>
+            </div>
+            <div class="services-box">
+                <div class="sevices-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M112 112C112 50.14 162.1 0 224 0C285.9 0 336 50.14 336 112V160H400C426.5 160 448 181.5 448 208V416C448 469 405 512 352 512H96C42.98 512 0 469 0 416V208C0 181.5 21.49 160 48 160H112V112zM160 160H288V112C288 76.65 259.3 48 224 48C188.7 48 160 76.65 160 112V160zM136 256C149.3 256 160 245.3 160 232C160 218.7 149.3 208 136 208C122.7 208 112 218.7 112 232C112 245.3 122.7 256 136 256zM312 208C298.7 208 288 218.7 288 232C288 245.3 298.7 256 312 256C325.3 256 336 245.3 336 232C336 218.7 325.3 208 312 208z"/></svg>
+                </div>
+                <div class="sevices-content">
+                    <h5>Multiple Payment Instruments</h5>
+                    <p>Our platform provides various payment instruments to cater to the need of different businesses and merchants. A Single platform integrating all payment instruments lets you start your PSP process immediately.
+                    </p>
+                    <button class="btn plan-blue">Read More</button>
+                </div>
+            </div>
+            <div class="services-box">
+                <div class="sevices-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M512 32C547.3 32 576 60.65 576 96V128H0V96C0 60.65 28.65 32 64 32H512zM576 416C576 451.3 547.3 480 512 480H64C28.65 480 0 451.3 0 416V224H576V416zM112 352C103.2 352 96 359.2 96 368C96 376.8 103.2 384 112 384H176C184.8 384 192 376.8 192 368C192 359.2 184.8 352 176 352H112zM240 384H368C376.8 384 384 376.8 384 368C384 359.2 376.8 352 368 352H240C231.2 352 224 359.2 224 368C224 376.8 231.2 384 240 384z"/></svg>
+                </div>
+                <div class="sevices-content">
+                    <h5>Payment Links</h5>
+                    <p>Connects buyers and sellers, it is for everyone who makes transactions digitally,
+                        pays or gets paid.<br>
+                        Sell, manage, and grow your online business now with our online payments solution.                        
+                    </p>
+                    <button class="btn plan-blue">Read More</button>
+                </div>
+            </div>
+            <div class="services-box">
+                <div class="sevices-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M208 239.1H294.7C307 211.7 335.2 191.1 368 191.1C412.2 191.1 448 227.8 448 271.1C448 316.2 412.2 352 368 352C335.2 352 307 332.3 294.7 303.1H208C171.1 303.1 138.7 292.1 112 272V358.7C140.3 371 160 399.2 160 432C160 476.2 124.2 512 80 512C35.82 512 0 476.2 0 432C0 399.2 19.75 371 48 358.7V153.3C19.75 140.1 0 112.8 0 80C0 35.82 35.82 0 80 0C124.2 0 160 35.82 160 80C160 112.6 140.5 140.7 112.4 153.2C117 201.9 158.1 240 208 240V239.1zM80 103.1C93.25 103.1 104 93.25 104 79.1C104 66.74 93.25 55.1 80 55.1C66.75 55.1 56 66.74 56 79.1C56 93.25 66.75 103.1 80 103.1zM80 456C93.25 456 104 445.3 104 432C104 418.7 93.25 408 80 408C66.75 408 56 418.7 56 432C56 445.3 66.75 456 80 456zM368 247.1C354.7 247.1 344 258.7 344 271.1C344 285.3 354.7 295.1 368 295.1C381.3 295.1 392 285.3 392 271.1C392 258.7 381.3 247.1 368 247.1z"/></svg>
+                </div>
+                <div class="sevices-content">
+                    <h5>It has been never easier to collect payments online</h5>
+                    <p>Generate your payment link from the dashboard.
+                        Share that link over SMS, Email, Whatsapp etc.
+                         Customer will click on it and make payment.
+                    </p>
+                    <button class="btn plan-blue">Read More</button>
+                </div>
+            </div>
+          
+        </div>
+
+    </section>
+
+    <section class="feedback full-container">
+        <div class="flex-row">
+            <div class="feedback-left">
+                <div class="left-padding">
+                    <div class="left-text">
+                        <h3>What Partner Says</h3>
+                        <p>Best Feedback From Partners</p>
+                        <span>What happens when we put our customer at the core of our business</span>
+                       
+                    </div>
+                    <div class="feedback-slider flex-row">
+                        <div class="feedback-box">
+                            <div class="rating"></div>
+                            <div class="members-feedback">
+                                <div class="flex-row">
+                                    <div class="members-profile">
+                                        <img src="" alt="">
+                                    </div>
+                                    <div class="members-name">
+                                        Jo** *oe
+                                    </div>
+                                </div>
+                                <p>In my opinion, <%=site.name%> strengths are: the technology, the sales team, and the company’s 24/7 support.</p>
+                            </div>
+                        </div>
+                        <div class="feedback-box">
+                            <div class="rating"></div>
+                            <div class="members-feedback">
+                                <div class="flex-row">
+                                    <div class="members-profile">
+                                        <img src="" alt="">
+                                    </div>
+                                    <div class="members-name">
+                                        Sam*** **shi 
+                                    </div>
+                                </div>
+                                <p>We would like to thank the organization and the support team for their unconditional efforts, and we appreciate the support.</p>
+                            </div>
+                        </div>
+                        
+                    </div>
+                </div>
+           
+            </div>
+            <div class="feedback-right">
+                <img src="https://images.unsplash.com/photo-1568992687947-868a62a9f521?ixlib=rb-1.2.1&ixid=MnwxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8&auto=format&fit=crop&w=1332&q=80"
+                alt="">
+            </div>
+        </div>
+    </section>
+
+
+    <footer>
+        <div class="container">
+            <div class="footer-contactdetails flex-row space-between">
+                <!-- <div class="mobile-no flex-row">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><path d="M511.2 387l-23.25 100.8c-3.266 14.25-15.79 24.22-30.46 24.22C205.2 512 0 306.8 0 54.5c0-14.66 9.969-27.2 24.22-30.45l100.8-23.25C139.7-2.602 154.7 5.018 160.8 18.92l46.52 108.5c5.438 12.78 1.77 27.67-8.98 36.45L144.5 207.1c33.98 69.22 90.26 125.5 159.5 159.5l44.08-53.8c8.688-10.78 23.69-14.51 36.47-8.975l108.5 46.51C506.1 357.2 514.6 372.4 511.2 387z"/></svg>
+                    </div>
+                    <div class="text">
+                        <h5>Give Us A Call</h5>
+                        <p><%=config.contact%></p>
+                    </div>
+                </div> -->
+                <div class="email-id flex-row">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M464 64C490.5 64 512 85.49 512 112C512 127.1 504.9 141.3 492.8 150.4L275.2 313.6C263.8 322.1 248.2 322.1 236.8 313.6L19.2 150.4C7.113 141.3 0 127.1 0 112C0 85.49 21.49 64 48 64H464zM217.6 339.2C240.4 356.3 271.6 356.3 294.4 339.2L512 176V384C512 419.3 483.3 448 448 448H64C28.65 448 0 419.3 0 384V176L217.6 339.2z"/></svg>
+                    </div>
+                    <div class="text">
+                        <h5>Email Address</h5>
+                        <p><%=config.support_email%></p>
+                    </div>
+                </div>
+                <div class="address flex-row">
+                    <div>
+                        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 384 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M168.3 499.2C116.1 435 0 279.4 0 192C0 85.96 85.96 0 192 0C298 0 384 85.96 384 192C384 279.4 267 435 215.7 499.2C203.4 514.5 180.6 514.5 168.3 499.2H168.3zM192 256C227.3 256 256 227.3 256 192C256 156.7 227.3 128 192 128C156.7 128 128 156.7 128 192C128 227.3 156.7 256 192 256z"/></svg>
+                    </div>
+                    <div class="text">
+                        <h5>Office Location</h5>
+                        <p><%=config.location%></p>
+                    </div>
+                </div>
+            </div>  
+            <div class="footer-links flex-row space-between">
+                <div class="footer-logo">
+                    <div class="footer-logo-new-design">
+                        <img class="et-ft-logo" src="/assets/images/logo.png"
+                            alt="">
+                    </div>
+                    <div class="comp-name-1">
+                        <span class="comp">Achieve higher acceptance rates, block fraud and deliver frictionless customer experiences with a strategic partner for enterprise businesses.</span>
+                    </div>
+                    <div class="social_media ft-social-media">
+            
+                        <span class="social_media-logo">
+                            <a href="" target="_blank">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M504 256C504 119 393 8 256 8S8 119 8 256c0 123.78 90.69 226.38 209.25 245V327.69h-63V256h63v-54.64c0-62.15 37-96.48 93.67-96.48 27.14 0 55.52 4.84 55.52 4.84v61h-31.28c-30.8 0-40.41 19.12-40.41 38.73V256h68.78l-11 71.69h-57.78V501C413.31 482.38 504 379.78 504 256z"/></svg>
+                                </a>
+                                <a href="">
+                                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M400 32H48C21.5 32 0 53.5 0 80v352c0 26.5 21.5 48 48 48h352c26.5 0 48-21.5 48-48V80c0-26.5-21.5-48-48-48zm-48.9 158.8c.2 2.8.2 5.7.2 8.5 0 86.7-66 186.6-186.6 186.6-37.2 0-71.7-10.8-100.7-29.4 5.3.6 10.4.8 15.8.8 30.7 0 58.9-10.4 81.4-28-28.8-.6-53-19.5-61.3-45.5 10.1 1.5 19.2 1.5 29.6-1.2-30-6.1-52.5-32.5-52.5-64.4v-.8c8.7 4.9 18.9 7.9 29.6 8.3a65.447 65.447 0 0 1-29.2-54.6c0-12.2 3.2-23.4 8.9-33.1 32.3 39.8 80.8 65.8 135.2 68.6-9.3-44.5 24-80.6 64-80.6 18.9 0 35.9 7.9 47.9 20.7 14.8-2.8 29-8.3 41.6-15.8-4.9 15.2-15.2 28-28.8 36.1 13.2-1.4 26-5.1 37.8-10.2-8.9 13.1-20.1 24.7-32.9 34z"/></svg>
+                                </a>
+                            <a href="" target="_blank">
+                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Pro 6.1.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license (Commercial License) Copyright 2022 Fonticons, Inc. --><path d="M186.8 202.1l95.2 54.1-95.2 54.1V202.1zM448 80v352c0 26.5-21.5 48-48 48H48c-26.5 0-48-21.5-48-48V80c0-26.5 21.5-48 48-48h352c26.5 0 48 21.5 48 48zm-42 176.3s0-59.6-7.6-88.2c-4.2-15.8-16.5-28.2-32.2-32.4C337.9 128 224 128 224 128s-113.9 0-142.2 7.7c-15.7 4.2-28 16.6-32.2 32.4-7.6 28.5-7.6 88.2-7.6 88.2s0 59.6 7.6 88.2c4.2 15.8 16.5 27.7 32.2 31.9C110.1 384 224 384 224 384s113.9 0 142.2-7.7c15.7-4.2 28-16.1 32.2-31.9 7.6-28.5 7.6-88.1 7.6-88.1z"/></svg>
+                            </a>
+
+                        </span>
+                    </div>
+            
+                </div>
+                <div class="footer-info footer-2" id="footerSection2">
+                    <div class="footer-headingtxt">Quick Links</div>
+                    <ul class="footer-ul">
+                        <li><a href="https://www.vefintech.com/about-us.php" target="_blank">About Us</a></li>
+                        <li><a href="/">Services</a></li>
+                    </ul>
+                </div>
+            
+                <div class="footer-info footer-2" id="footerSection2">
+                    <div class="footer-headingtxt">Useful Links</div>
+                    <ul class="footer-ul"> 
+                        <li><a href="https://www.vefintech.com/privacy-policy.php" target="_blank">Privacy Policy</a></li>
+                        <li><a href="https://www.vefintech.com/terms-of-use.php" target="_blank">Terms & Conditions</a></li>
+                    </ul>
+                </div>
+                <div class="footer-info footer-3 elevate-footer-contact" id="footerSection3">
+                    <div class="signup-newletter">
+                        <div class="signup-newletter-main">
+                            <div class="footer-headingtxt">Modern money movement and the global network that makes it possible.</div>
+            
+                            <p>We empower modern money movement through a global network of regulatory licenses and partners, compliance services and world-class APIs designed to make the complexities of global commerce invisible.</p>
+            
+                            <div class="signup-newletter-search">
+                                <div class="search-container">
+                                    <form action="">
+                                        <input type="text" placeholder="Email address" name="search" class="footer-search"
+                                            autocomplete="off">
+                                        <button type="submit" class="btn btn-blue">Subscribe</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+            
+            
+            
+            
+            
+            
+                </div>
+            </div>
+            <div class="company-name-mobile">
+                    <div class="comp-name-1">
+        
+                        <span class="comp"><%=config.copy_rights%></span>
+        
+                    </div>
+                </div>
+           
+        </div>
+    </footer>
+
+
+
+
+</body>
+
+</html>

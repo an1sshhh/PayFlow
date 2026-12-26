@@ -1,0 +1,145 @@
+/**
+ * Creates the local .env files of the admin server, email service and scheduler, plus the panel's key file.
+ * Uses the database and the shared keys of ../payflow-payments/.env, so run that project's setup first.
+ * It never overwrites an existing file: AES_SECRET and MERCHANT_AES_KEY encrypt stored data.
+ *
+ *   node local/setup-env.js
+ */
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.join(__dirname, '..');
+const paymentsEnvPath = path.join(root, '..', 'payflow-payments', '.env');
+const dotenv = require('../server/node_modules/dotenv');
+
+const { assertAllowedDb } = require('../../payflow-payments/local/allowed-db.js');
+
+const PANEL_URL = 'http://localhost:3001';
+const EMAIL_URL = 'http://localhost:4002';
+
+const hex = (bytes) => crypto.randomBytes(bytes).toString('hex');
+const pem = (value) => `"${value.trim().replace(/\r?\n/g, '\\n')}"`;
+
+const targets = {
+	server: path.join(root, 'server', '.env'),
+	email: path.join(root, 'email_service', '.env'),
+	scheduler: path.join(root, 'scheduler', '.env'),
+	client: path.join(__dirname, 'client', 'view_service.local.ts'),
+};
+
+const run = () => {
+	if (!fs.existsSync(paymentsEnvPath)) {
+		throw new Error('payflow-payments/.env is missing. Run "node local/setup-env.js" in payflow-payments first.');
+	}
+	const existing = Object.values(targets).filter((file) => fs.existsSync(file));
+	if (existing.length) {
+		throw new Error(`Nothing was changed, these files already exist:\n  ${existing.join('\n  ')}`);
+	}
+
+	const payments = dotenv.parse(fs.readFileSync(paymentsEnvPath));
+	if (!/^[0-9a-f]{64}$/i.test(payments.AES_SECRET || '')) {
+		throw new Error('AES_SECRET in payflow-payments/.env must be 64 hex characters');
+	}
+
+	// One database for both projects, as in the original: the panel writes the merchants, acquirers and
+	// status codes that the payment server reads, and reads the orders it writes.
+	const user = `${encodeURIComponent(payments.SIT_DB_USER ?? '')}:${encodeURIComponent(payments.SIT_DB_USER_PWD ?? '')}`;
+	const mongoUri =
+		payments.DB_URL || `mongodb://${user}@${payments.SIT_DB_HOST}:${payments.SIT_DB_PORT}/${payments.SIT_DB_NAME}`;
+	assertAllowedDb(mongoUri);
+
+	// server/services/keystore.js decrypts ENCRYPT_PASSWORD with SECRET_KEY / IV, so it must be ciphertext.
+	// The email service uses the same string to hash one-time codes, so both must hold the same value.
+	const secretKey = hex(16);
+	const iv = hex(8);
+	const cipher = crypto.createCipheriv('aes-256-cbc', secretKey, iv);
+	const encryptPassword = cipher.update(hex(16), 'utf8', 'base64') + cipher.final('base64');
+	const internalToken = hex(32);
+	const rsa = crypto.generateKeyPairSync('rsa', {
+		modulusLength: 2048,
+		publicKeyEncoding: { type: 'spki', format: 'pem' },
+		privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+	});
+
+	const server = {
+		PORT: '3001',
+		ENV: 'SIT',
+		NODE_ENV: 'SIT',
+		MONGODB_URI: `"${mongoUri}"`,
+		DIRPATH: path.join(root, 'server'),
+		LOCATION: PANEL_URL,
+		MERCHANT_LOCATION: PANEL_URL,
+		WHITELIST_URLS: `${PANEL_URL},http://localhost:4200`,
+		HOSTED_PAGE_URL: payments.APP_URL,
+		EMAIL_LOCATION: EMAIL_URL,
+		INTERNAL_API_TOKEN: internalToken,
+		ENCRYPTION_STATUS: 'true',
+		AES_SECRET: payments.AES_SECRET,
+		MERCHANT_AES_KEY: payments.MERCHANT_AES_KEY,
+		RSA_PRIVATE_KEY: pem(rsa.privateKey),
+		RSA_PUBLIC_KEY: pem(rsa.publicKey),
+		SECRET_KEY: secretKey,
+		IV: iv,
+		ENCRYPT_PASSWORD: encryptPassword,
+		JWT_KEY: hex(32),
+		SESSION_SECRET: hex(32),
+		CURRENCY_CODE: payments.CURRENCY_CODE,
+		CURRENCY_NAME: payments.CURRENCY_NAME,
+		CURRENCY_SYMBOL: payments.CURRENCY_SYMBOL,
+		PLATFORM_COUNTRY: 'IN',
+	};
+	const email = {
+		PORT: '4002',
+		MONGODB_URI: `"${mongoUri}"`,
+		HOSTED_PAGE_URL: payments.APP_URL,
+		ENCRYPT_PASSWORD: encryptPassword,
+		INTERNAL_API_TOKEN: internalToken,
+	};
+	// No SFTP_*, ENBD_*, EOD_* or EMAIL_NOTIFICATION_* values: the report and file-transfer scripts stay off.
+	const scheduler = {
+		NODE_ENV: 'SIT',
+		TZ: payments.TZ || 'UTC',
+		MONGODB: `"${mongoUri}"`,
+		HOSTED_PAGE_URL: payments.APP_URL,
+		MERCHANT_AES_KEY: payments.MERCHANT_AES_KEY,
+		STATUSES: 'PENDING,INPROGRESS',
+	};
+
+	// The panel has its AES key and RSA public key compiled in (src/app/shared/view_service.ts). The local
+	// build replaces that file with this copy, which holds our keys.
+	const source = fs.readFileSync(path.join(root, 'src/app/shared/view_service.ts'), 'utf8');
+	const client = source
+		.replace(/(export const CASE2 =\s*')[^']+(')/, `$1${payments.AES_SECRET}$2`)
+		.replace(/(export const CASE3 = `)[^`]+(`)/, `$1${rsa.publicKey.trim()}$2`);
+	if (!client.includes(payments.AES_SECRET) || !client.includes(rsa.publicKey.trim())) {
+		throw new Error('src/app/shared/view_service.ts no longer has the expected CASE2 and CASE3 constants');
+	}
+
+	const toEnv = (values) =>
+		`# Local development only. Generated by local/setup-env.js. Never commit or reuse in another environment.\n${Object.entries(
+			values
+		)
+			.map(([key, value]) => `${key}=${value}`)
+			.join('\n')}\n`;
+	const write = (file, content) => {
+		fs.writeFileSync(file, content, { flag: 'wx', mode: 0o600 });
+		process.stdout.write(`Created ${path.relative(root, file)}\n`);
+	};
+	write(targets.server, toEnv(server));
+	write(targets.email, toEnv(email));
+	write(targets.scheduler, toEnv(scheduler));
+	write(targets.client, client);
+
+	// The server expects these upload folders next to and inside server/.
+	for (const dir of ['uploads', 'subReports', 'server/uploads']) {
+		fs.mkdirSync(path.join(root, dir), { recursive: true });
+	}
+};
+
+try {
+	run();
+} catch (error) {
+	process.stderr.write(`${error.message}\n`);
+	process.exitCode = 1;
+}

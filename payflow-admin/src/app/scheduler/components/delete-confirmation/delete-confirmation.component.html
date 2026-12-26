@@ -1,12 +1,7 @@
-<pf-confirmation-dialog
-  [open]="isOpen()"
-  title="Delete job"
-  [message]="message()"
-  confirmLabel="Delete"
-  cancelLabel="Cancel"
-  tone="warning"
-  icon="trash"
-  [busy]="isDeleting()"
-  (confirmed)="confirm.emit()"
-  (cancelled)="cancel.emit()"
-></pf-confirmation-dialog>
+<div class="confirmation-body">
+  <h3>Are you sure?</h3>
+  <p>
+    You are about to permanently delete the job <strong>{{ jobName }}</strong>.
+    This action cannot be undone.
+  </p>
+</div>

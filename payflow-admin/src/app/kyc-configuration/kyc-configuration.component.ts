@@ -1,186 +1,258 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Subscription, finalize } from 'rxjs';
-
-import { MENU_PERMISSIONS } from '../app.permissions';
+import { ChangeDetectorRef, Component, inject, OnInit } from "@angular/core";
+import { VmsCardComponent } from "../shared/components/layout-components/vms-card/vms-card.component";
+import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfModalComponent,
-  PfPageHeaderComponent,
-  PfTableActionEvent,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent, Pagination } from '../shared/models';
-import { SimpleAccessService } from '../shared/services/simple-access.service';
-import { ToasterService } from '../shared/services/toaster.service';
-import { apiErrorMessage, isApiPending } from '../shared/utils';
-import { AddKycConfigComponent, KYC_RULE_FORM_ID } from './add-kyc-config/add-kyc-config.component';
-import { BusinessType, KycRuleRecord, KycRuleRow } from './kyc-configuration.models';
-import {
-  KYC_COLUMNS,
-  KYC_PAGE_SIZE,
-  KYC_PAGE_SIZE_OPTIONS,
-  KycConfigurationService,
-  kycActions,
-  toKycRow,
-} from './kyc-configuration.service';
+  ActionOption,
+  TableColumn,
+  VmsTableComponent,
+} from "../shared/components/data-components/vms-table/vms-table.component";
+import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
+import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
+import { ApiService } from "../shared/services/api.service";
+import { AddKycConfigComponent } from "./add-kyc-config/add-kyc-config.component";
+import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 
-/**
- * Configurations > KYC Configuration: per business type, the documents a merchant uploads
- * (document type, name, description, mandatory). Add and edit open in a modal.
- */
+import { SimpleAccessService } from "../shared/services/simpleaccess.service";
+import { Subject, takeUntil } from "rxjs";
+
+interface KycRule {
+  id: string;
+  businessType: string;
+  totaldocuments: number;
+}
+
+// Added: explicit types for API response and items to remove any
+interface ApiItem {
+  _id: string;
+  business_type: string;
+  document_data?: unknown[];
+}
+
+interface KycFilterResponse {
+  data: { items: ApiItem[] };
+  pagination: { totalItems: number; totalPages: number; currentPage: number };
+}
+
 @Component({
-  selector: 'app-kyc-configuration',
-  standalone: true,
+  selector: "app-kyc-configuration",
   imports: [
+    VmsCardComponent,
+    VmsButtonComponent,
+    VmsTableComponent,
+    VmsPaginationComponent,
+    VmsModalComponent,
     AddKycConfigComponent,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfModalComponent,
-    PfPageHeaderComponent,
-    PfTableComponent,
-  ],
-  templateUrl: './kyc-configuration.component.html',
-  styleUrls: ['./kyc-configuration.component.scss'],
+    VmsToastComponent
+],
+  templateUrl: "./kyc-configuration.component.html",
+  styleUrl: "./kyc-configuration.component.scss",
 })
 export class KycConfigurationComponent implements OnInit {
-  private readonly service = inject(KycConfigurationService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly apiService = inject(ApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  id = "";
+  editId: string | undefined = undefined;
+  currentPage = 1;
+  totalRecords = 0;
+  totalPages = 10;
+  isOpen = false;
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.kycConfig, 'Edit'),
-  );
-  protected readonly actions = computed(() => kycActions(this.canEdit()));
+  // Toast properties
+  showToast = false;
+  toastMessage = "";
+  toastType: "success" | "error" | "warning" | "info" = "success";
 
-  protected readonly columns = KYC_COLUMNS;
-  protected readonly pageSizeOptions = KYC_PAGE_SIZE_OPTIONS;
-
-  protected readonly loading = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly businessTypes = signal<BusinessType[]>([]);
-  protected readonly businessTypesLoading = signal(false);
-  private readonly businessTypeNames = computed(
-    () => new Map(this.businessTypes().map((type) => [type._id, type.name])),
-  );
-  /** The last page as loaded, mapped again once the business type names arrive. */
-  private lastRecords: KycRuleRecord[] = [];
-  protected readonly rows = signal<KycRuleRow[]>([]);
-  protected readonly total = signal(0);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(KYC_PAGE_SIZE);
-  protected readonly pagination = computed<Pagination | null>(() =>
-    this.rows().length
-      ? {
-          currentPage: this.page(),
-          limit: this.limit(),
-          totalItems: this.total(),
-          totalPages: Math.max(1, Math.ceil(this.total() / this.limit())),
-        }
-      : null,
-  );
-
-  protected readonly modalOpen = signal(false);
-  /** Id of the rule in the modal; null = a new rule. */
-  protected readonly editId = signal<string | null>(null);
-  /** The form in the modal; its footer buttons submit it and follow its loading / saving state. */
-  private readonly ruleForm = viewChild(AddKycConfigComponent);
-  protected readonly ruleFormId = KYC_RULE_FORM_ID;
-  protected readonly ruleSaving = computed(() => this.ruleForm()?.saving() ?? false);
-  protected readonly ruleLoading = computed(() => this.ruleForm()?.loading() ?? false);
-  protected readonly modalTitle = computed(() => {
-    if (!this.editId()) {
-      return 'Add KYC rule';
-    }
-    return this.canEdit() ? 'Edit KYC rule' : 'View KYC rule';
-  });
-
-  private listSubscription: Subscription | null = null;
+  filtermodel: {
+    model: string;
+    filters: "";
+    sortby: string;
+    page: number;
+    pagesize: number;
+    sortdirection: number;
+    fields: string[];
+    populate?: string[];
+  } = {
+      model: "document",
+      filters: "",
+      sortby: "updatedAt",
+      page: 1,
+      pagesize: 10,
+      sortdirection: -1,
+      fields: ["business_type", "document_data"],
+      populate: ["business_type"]  // Request to populate business_type
+    };
+  private readonly destroy$ = new Subject<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess = false;
+  
+  // Store business types for mapping
+  private readonly businessTypesMap = new Map<string, string>();
 
   ngOnInit(): void {
+    this.filtermodel = {
+      model: "document",
+      filters: "",
+      sortby: "updatedAt",
+      page: 0,
+      pagesize: 10,
+      sortdirection: -1,
+      fields: ["business_type", "document_data"],
+      populate: ["business_type"]  // Request to populate business_type
+    };
     this.loadBusinessTypes();
-    this.loadRules();
+    this.loadKycRules();
+    this.simpleAccessService.getData("Configurations", "KYC Configuration").pipe(takeUntil(this.destroy$)).subscribe(data => {
+
+      if (data?.access?.includes("Edit")) {
+        this.editAccess = true;
+      }
+      this.cdr.detectChanges();
+    });
   }
 
-  /** A newer load (refresh, paging) cancels the one in flight, so only the latest answer shows. */
-  protected loadRules(): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .listRules(this.page(), this.limit())
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (page) => {
-          this.apiPending.set(false);
-          const names = this.businessTypeNames();
-          this.rows.set(page.items.map((record) => toKycRow(record, names)));
-          this.lastRecords = page.items;
-          this.total.set(page.total);
-        },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.total.set(0);
-          this.handleError(error);
-        },
-      });
+  columns: TableColumn[] = [
+    { key: "id", label: "ID" },
+    { key: "businessType", label: "Business Type" },
+    { key: "totaldocuments", label: "NO of Documents" },
+  ];
+
+  data: KycRule[] = [];
+  options: ActionOption[] = [
+    {
+      label: "Edit",
+      binding: ["id"],
+      icon: "edit",
+    },
+  ];
+
+  edit(event: { row: { id: string } }) {
+    this.editId = event.row.id;
+    this.isOpen = true;
   }
 
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.loadRules();
+  addKycRule() {
+    this.editId = undefined; // Set to undefined for add mode
+    this.isOpen = true;
+    this.cdr.detectChanges(); // Force change detection
   }
 
-  protected addRule(): void {
-    this.editId.set(null);
-    this.modalOpen.set(true);
+  loadBusinessTypes() {
+    const businessTypeFilter = {
+      model: "businesstypes",
+      filters: {},
+      sortby: "name",
+      page: 0,
+      pagesize: 1000, // Get all business types
+      sortdirection: 1,
+      fields: ["_id", "name", "code"]
+    };
+    
+    this.apiService.post("/base/filter", businessTypeFilter).subscribe({
+      next: (res: any) => {
+        if (res?.data?.items) {
+          // Create a map of _id -> name for quick lookup
+          res.data.items.forEach((item: any) => {
+            this.businessTypesMap.set(item._id, item.name);
+          });
+          // Reload KYC rules with updated map
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        console.error("Error loading business types:", err);
+      }
+    });
   }
 
-  protected onAction(event: PfTableActionEvent<KycRuleRow>): void {
-    this.editId.set(event.row.id);
-    this.modalOpen.set(true);
+  loadKycRules() {
+    this.apiService.post("/base/filter", this.filtermodel).subscribe({
+      next: (res: any) => {
+        if (res) {
+          const transformedData = res.data.items.map((item: any) => {
+            let businessTypeName = item.business_type;
+            
+            // Check if business_type is populated (object) with name
+            if (typeof item.business_type === 'object' && item.business_type?.name) {
+              businessTypeName = item.business_type.name;
+            }
+            // Otherwise, try to get name from our map
+            else if (typeof item.business_type === 'string' && this.businessTypesMap.has(item.business_type)) {
+              businessTypeName = this.businessTypesMap.get(item.business_type) || item.business_type;
+            }
+            
+            return {
+              id: item._id,
+              businessType: businessTypeName,
+              totaldocuments: item.document_data ? item.document_data.length : 0,
+            };
+          });
+          this.data = transformedData;
+          this.totalRecords = res.pagination.totalItems;
+          this.totalPages = res.pagination.totalPages;
+          // Backend uses 1-based indexing, UI also uses 1-based
+          this.currentPage = this.filtermodel.page || 1;
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        console.error("Error fetching KYC Rules data:", err);
+      },
+    });
   }
 
-  protected onSaved(message: string): void {
-    this.toaster.success(message);
-    this.closeModal();
-    this.loadRules();
+  onPageChange(event: { page: number; pageSize: number }) {
+    // Both UI and backend use 1-based indexing
+    this.currentPage = event.page;
+    this.filtermodel.page = event.page;
+    this.filtermodel.pagesize = event.pageSize;
+    this.loadKycRules();
+  }
+  closeModal() {
+    this.isOpen = false;
+    this.showToast = false; // Hide toast when modal closes
+    this.editId = undefined; // Clear editId when closing
+    this.cdr.detectChanges();
+    this.loadKycRules();
   }
 
-  protected closeModal(): void {
-    this.modalOpen.set(false);
-    this.editId.set(null);
-  }
-
-  private loadBusinessTypes(): void {
-    this.businessTypesLoading.set(true);
-    this.service
-      .listBusinessTypes()
-      .pipe(
-        finalize(() => this.businessTypesLoading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (types) => {
-          this.businessTypes.set(types);
-          // Names may arrive after the rules: map the rows again.
-          const names = this.businessTypeNames();
-          this.rows.set(this.lastRecords.map((record) => toKycRow(record, names)));
-        },
-        error: (error: unknown) => this.handleError(error),
-      });
-  }
-
-  private handleError(error: unknown): void {
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
-      return;
+  onSaveResult(event: { status: boolean; message: string }) {
+    if (event.status) {
+      this.showSuccessToast(event.message);
+    } else {
+      this.showErrorToast(event.message);
     }
-    this.toaster.error(apiErrorMessage(error));
+  }
+
+  // Local toast methods
+  private showSuccessToast(message: string): void {
+    this.showToast = false; // Reset first
+
+    // Use setTimeout to ensure proper rendering
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = "success";
+      this.showToast = true;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    }, 10);
+  }
+
+  private showErrorToast(message: string): void {
+    this.showToast = false; // Reset first
+
+    setTimeout(() => {
+      this.toastMessage = message;
+      this.toastType = "error";
+      this.showToast = true;
+      this.cdr.markForCheck();
+      this.cdr.detectChanges();
+    }, 10);
+  }
+
+  onToastClosed(): void {
+    this.showToast = false;
+    this.cdr.detectChanges();
   }
 }
+
+

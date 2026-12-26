@@ -1,0 +1,94 @@
+<!-- VMS Input Component - Right Text Feature Usage Examples -->
+
+<!-- Basic Right Text Usage -->
+<vms-input 
+    type="text" 
+    label="Amount" 
+    placeholder="Enter amount" 
+    rightText="USD">
+</vms-input>
+
+<vms-input 
+    type="text" 
+    label="Percentage" 
+    placeholder="Enter percentage" 
+    rightText="%">
+</vms-input>
+
+<!-- Right Text with Custom Styling -->
+<vms-input 
+    type="number" 
+    label="Price" 
+    placeholder="0.00" 
+    rightText="$"
+    [rightTextStyles]="{ 'color': '#27ae60', 'font-weight': 'bold' }">
+</vms-input>
+
+<!-- Right Text with CSS Classes -->
+<vms-input 
+    type="text" 
+    label="Temperature" 
+    placeholder="Enter temperature" 
+    rightText="°C"
+    rightTextClass="unit">
+</vms-input>
+
+<!-- Available CSS Classes for Right Text -->
+<!-- 
+    - currency: Green color, bold weight
+    - unit: Purple color, medium weight  
+    - percentage: Orange color, bold weight
+    - code: Gray color, small size
+-->
+
+<!-- Right Text with Combined Features -->
+<vms-input 
+    type="text" 
+    label="Discount Amount" 
+    placeholder="Enter amount" 
+    rightText="USD"
+    rightTextClass="currency"
+    [digitOnly]="true"
+    [debounceTime]="500"
+    [required]="true"
+    (valueChange)="onValueChange($event)"
+    (debouncedValueChange)="onDebouncedValueChange($event)">
+</vms-input>
+
+<!-- Right Text in Different States -->
+<vms-input 
+    type="text" 
+    label="Disabled Field" 
+    placeholder="Cannot edit" 
+    rightText="DISABLED"
+    [disabled]="true"
+    [value]="'Sample Value'">
+</vms-input>
+
+<vms-input 
+    type="text" 
+    label="Error Field" 
+    placeholder="Invalid input" 
+    rightText="ERROR"
+    [errorMessage]="'This field has an error'"
+    [value]="'Invalid Value'">
+</vms-input>
+
+<vms-input 
+    type="text" 
+    label="Short Text" 
+    rightText="$">
+</vms-input>
+
+<vms-input 
+    type="text" 
+    label="Medium Text" 
+    rightText="USD">
+</vms-input>
+
+<vms-input 
+    type="text" 
+    label="Long Text" 
+    rightText="kilometers">
+</vms-input>
+

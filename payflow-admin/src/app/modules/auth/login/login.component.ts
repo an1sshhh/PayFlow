@@ -1,172 +1,181 @@
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { Router, ActivatedRoute } from '@angular/router';
 
-import { environment } from '../../../../environments/environment';
-import { PfButtonComponent } from '../../../shared/components/forms-components/pf-button/pf-button.component';
-import { PfInputComponent } from '../../../shared/components/forms-components/pf-input/pf-input.component';
-import {
-  PfBannerTone,
-  PfNotificationBannerComponent,
-} from '../../../shared/components/notification-components/pf-notification-banner/pf-notification-banner.component';
-import { ApiService } from '../../../shared/services/api.service';
 import { AuthService } from '../../../shared/services/auth.service';
-import { revealErrors } from '../../../shared/utils/form.util';
-import { PfIconComponent } from '../../../shared/components/ui-components/pf-icon/pf-icon.component';
-import { AuthLayoutComponent } from '../auth-layout/auth-layout.component';
-import { OtpNavigationState } from '../auth.models';
-import {
-  AuthFlowService,
-  otpRequiredDetails,
-  remainingAttemptsNote,
-} from '../services/auth-flow.service';
-import {
-  ACCESS_DENIED_MESSAGE,
-  ACCESS_DISABLED_MESSAGE,
-  PASSWORD_CHANGED_MESSAGE,
-  SESSION_EXPIRED_MESSAGE,
-  SESSION_EXPIRED_VISIBLE_MS,
-  loginErrorMessage,
-} from './login.messages';
+import { environment } from '../../../../environments/environment';
+import { TempDataService } from '../../../shared/services/temp-data.service';
+import { AuthShowcaseComponent } from '../shared/auth-showcase.component';
+import * as  data from "../../../../version.json";
 
-interface Notice {
-  tone: PfBannerTone;
-  message: string;
-}
-
-/** Notices for `?reason=` other than `expired` (which shows its own short-lived line). */
-const REASON_NOTICES: Record<string, Notice> = {
-  'session-unavailable': {
-    tone: 'warning',
-    message: 'PayFlow could not verify your session. Try logging in again in a moment.',
-  },
-  unauthorized: { tone: 'warning', message: ACCESS_DENIED_MESSAGE },
-  'password-changed': { tone: 'success', message: PASSWORD_CHANGED_MESSAGE },
-  disabled: { tone: 'warning', message: ACCESS_DISABLED_MESSAGE },
-};
-
-/** /auth/login: email and password sign-in to the panel. */
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    AuthLayoutComponent,
-    PfIconComponent,
-    PfButtonComponent,
-    PfInputComponent,
-    PfNotificationBannerComponent,
-  ],
+    AuthShowcaseComponent
+],
   templateUrl: './login.component.html',
-  styleUrls: ['../shared/auth-form.scss', './login.component.scss'],
+  styleUrls: ['../shared/auth-shell.scss']
 })
-export class LoginComponent implements OnInit {
-  private readonly auth = inject(AuthService);
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly fb = inject(FormBuilder);
-  private readonly destroyRef = inject(DestroyRef);
-  private readonly authFlow = inject(AuthFlowService);
-
-  protected readonly appVersion = environment.appVersion;
-  protected readonly submitting = signal(false);
-  protected readonly serverError = signal('');
-  protected readonly notice = signal<Notice | null>(null);
-  protected readonly sessionExpired = signal(false);
-  protected readonly sessionExpiredMessage = SESSION_EXPIRED_MESSAGE;
-
-  protected readonly emailMessages = {
-    required: 'Email is required',
-    email: 'Please enter a valid email address',
-    maxlength: 'Please enter a valid email address',
-  };
-  protected readonly passwordMessages = { required: 'Password is required' };
-
-  protected readonly form = this.fb.nonNullable.group({
-    email: ['', [Validators.required, Validators.email, Validators.maxLength(254)]],
-    password: ['', [Validators.required, Validators.maxLength(72)]],
-  });
-
+export class LoginComponent implements OnInit, OnDestroy {
+  loginForm: FormGroup;
+  isLoading = false;
+  errorMessage = '';
+  remainingAttempts?: number;
+  sessionExpired = false;
+  accessDenied = false;
+  showPassword = false;
+  API_URL = environment.apiUrl;
+  version = (data as any).default ?? data;
+  private sessionTimeoutId?: number;
+  constructor(
+    private readonly fb: FormBuilder,
+    private readonly authService: AuthService,
+    private readonly router: Router,
+    private readonly route: ActivatedRoute,
+    private readonly cd: ChangeDetectorRef,
+    private readonly tempDataService: TempDataService
+  ) {
+    this.loginForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email, LoginComponent.allowedDomainValidator]],
+      password: ['', [Validators.required, Validators.minLength(12)]]
+    });
+  }
   ngOnInit(): void {
-    const reason = this.route.snapshot.queryParamMap.get('reason');
-    if (reason === 'expired') {
-      this.sessionExpired.set(true);
-      const timer = setTimeout(() => this.sessionExpired.set(false), SESSION_EXPIRED_VISIBLE_MS);
-      this.destroyRef.onDestroy(() => clearTimeout(timer));
-    } else if (reason && REASON_NOTICES[reason]) {
-      this.notice.set(REASON_NOTICES[reason]);
+    // Check for session expired flag
+    if (localStorage.getItem('sessionExpired')) {
+      this.sessionExpired = true;
+      this.sessionTimeoutId = setTimeout(() => {
+        localStorage.removeItem('sessionExpired');
+        this.sessionExpired = false;
+      }, 3000) as unknown as number;
     }
 
-    // Typing in either field clears the last sign-in error.
-    this.form.valueChanges
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.serverError.set(''));
+    // Check for access-denied redirect from adminPermissionGuard
+    this.route.queryParams.subscribe(params => {
+      if (params['reason'] === 'unauthorized') {
+        this.accessDenied = true;
+        this.cd.detectChanges();
+      }
+    });
   }
 
-  protected submit(): void {
-    if (this.submitting()) {
-      return;
+  ngOnDestroy(): void {
+    if (this.sessionTimeoutId) {
+      clearTimeout(this.sessionTimeoutId);
     }
-    if (this.form.invalid) {
-      revealErrors(this.form);
-      return;
-    }
-    this.submitting.set(true);
-    this.serverError.set('');
-    const { email, password } = this.form.getRawValue();
-    this.auth.login({ email: email.trim(), password }).subscribe({
-      next: () => {
-        this.submitting.set(false);
-        void this.router.navigateByUrl(this.returnUrl());
-      },
-      error: (error: unknown) => {
-        this.submitting.set(false);
-        // The API asks for the emailed one-time code before it opens a session.
-        const otp = otpRequiredDetails(error);
-        if (otp) {
-          this.openOtpStep(email.trim(), password, otp);
-          return;
+  }
+
+  get email() {
+    return this.loginForm.get('email');
+  }
+
+  get password() {
+    return this.loginForm.get('password');
+  }
+
+  onLogoError(event: any) {
+    event.target.src = '/assets/images/vepaylogo.svg';
+  }
+
+  onLogin(): void {
+    if (this.loginForm.valid) {
+      this.isLoading = true;
+      this.errorMessage = '';
+      this.authService.login(this.loginForm.value).subscribe({
+        next: (response: any) => {
+          this.isLoading = false;
+          this.cd.detectChanges();
+
+          if (response.success && response.data?.requiresOtp) {
+            // Store password temporarily
+            const tempKey = `login_${this.loginForm.value.email}_${Date.now()}`;
+            this.tempDataService.setData(tempKey, {
+              password: this.loginForm.value.password,
+              email: this.loginForm.value.email
+            });
+
+            // Navigate to OTP verification using state instead of query params
+            this.router.navigate(['/auth/otp-verification'], {
+              state: {
+                email: this.loginForm.value.email,
+                type: 'login',
+                tempKey: tempKey,
+                otpExpiryMinutes: response.data?.otpExpiryMinutes,
+                otpDelayed: response.data?.otpDelayed === true
+              }
+            });
+            localStorage.removeItem('sessionExpired');
+          } else {
+            // Direct login success (if no OTP required)
+            this.router.navigate(['/dashboard']);
+            localStorage.removeItem('sessionExpired');
+          }
+        },
+        error: (error) => {
+          this.isLoading = false;
+          this.errorMessage = error.message || 'Login failed. Please try again.';
+          this.remainingAttempts = error.remainingAttempts;
+
+          // Force immediate change detection
+          this.cd.markForCheck();
+          this.cd.detectChanges();
         }
-        this.notice.set(null);
-        const note = remainingAttemptsNote(error);
-        const message = loginErrorMessage(ApiService.toApiError(error));
-        this.serverError.set(note ? `${message} ${note}` : message);
-      },
+      });
+    } else {
+      this.markFormGroupTouched();
+    }
+  }
+
+  onForgotPassword(): void {
+    this.router.navigate(['/auth/forgot-password']);
+  }
+
+  togglePassword(): void {
+    this.showPassword = !this.showPassword;
+  }
+
+  private markFormGroupTouched(): void {
+    Object.keys(this.loginForm.controls).forEach(key => {
+      this.loginForm.get(key)?.markAsTouched();
     });
   }
 
-  protected forgotPassword(): void {
-    void this.router.navigate(['/auth/forgot-password']);
+  getEmailErrorMessage(): string {
+    if (this.email?.hasError('required') && this.email?.touched) {
+      return 'Email is required';
+    }
+    if (this.email?.hasError('email') && this.email?.touched) {
+      return 'Please enter a valid email address';
+    }
+    if (this.email?.hasError('domain') && this.email?.touched) {
+      return `Only ${LoginComponent.allowedDomains().map(d => '@' + d).join(' or ')} email addresses can sign in`;
+    }
+    return '';
   }
 
-  /** Hands the credentials to the OTP page in memory (never in the URL or history). */
-  private openOtpStep(
-    email: string,
-    password: string,
-    otp: { otpExpiryMinutes?: number; otpDelayed?: boolean },
-  ): void {
-    const state: OtpNavigationState = {
-      email,
-      type: 'login',
-      tempKey: this.authFlow.holdCredentials({ email, password }),
-      otpExpiryMinutes: otp.otpExpiryMinutes,
-      otpDelayed: otp.otpDelayed,
-    };
-    void this.router.navigate(['/auth/otp-verification'], {
-      state: { ...state },
-      queryParams: { returnUrl: this.route.snapshot.queryParamMap.get('returnUrl') ?? undefined },
-    });
+  /** Allowed sign-in domains (environment.allowedLoginDomains); the server enforces the same. */
+  private static allowedDomains(): string[] {
+    const list = (environment as any).allowedLoginDomains;
+    return Array.isArray(list) && list.length ? list.map((d: string) => String(d).toLowerCase()) : ['vernost.com', 'vernost.in'];
   }
 
-  private returnUrl(): string {
-    const target = this.route.snapshot.queryParamMap.get('returnUrl');
-    // Only same-app paths: never navigate to an absolute URL taken from the query string.
-    return target &&
-      target.startsWith('/') &&
-      !target.startsWith('//') &&
-      !target.startsWith('/auth')
-      ? target
-      : '/dashboard';
+  /** Rejects emails whose domain (after the last "@") is not in the allowed list. */
+  static allowedDomainValidator(control: AbstractControl): ValidationErrors | null {
+    const value = String(control.value || '').trim().toLowerCase();
+    if (!value || !value.includes('@')) return null; // required/email validators report these
+    const domain = value.slice(value.lastIndexOf('@') + 1);
+    return LoginComponent.allowedDomains().includes(domain) ? null : { domain: true };
+  }
+
+  getPasswordErrorMessage(): string {
+    if (this.password?.hasError('required') && this.password?.touched) {
+      return 'Password is required';
+    }
+    if (this.password?.hasError('minlength') && this.password?.touched) {
+      return 'Password must be at least 12 characters long';
+    }
+    return '';
   }
 }

@@ -1,65 +1,15 @@
-@use 'mixins' as *;
-
-:host {
-  display: block;
-}
-
-.add-user {
+/* stylelint-disable */
+/* sonar-exclude-start */
+.loading-container {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-}
-
-.add-user__loading {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   justify-content: center;
-  gap: var(--spacing-sm);
+  align-items: center;
+  padding: 2rem;
   min-height: 200px;
 
   p {
+    font-size: 1.1rem;
+    color: #666;
     margin: 0;
   }
-}
-
-.add-user__password {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spacing-sm);
-
-  > pf-input,
-  > pf-password-checklist,
-  > .add-user__generated {
-    align-self: stretch;
-  }
-}
-
-.add-user__password-tools {
-  display: flex;
-}
-
-/* The generated password: mono, wraps anywhere, copy button on the right. */
-.add-user__generated {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-height: var(--control_height);
-  padding: var(--spacing-xs) var(--spacing-xs) var(--spacing-xs) var(--spacing-12);
-  border: 1px solid var(--card_border_color);
-  border-radius: var(--radius_sm);
-  background: var(--neutral_25);
-
-  code {
-    @include mono-id;
-    flex: 1;
-    min-width: 0;
-    color: var(--font_color_title);
-  }
-}
-
-/* The extras group's controls sit in the parent form grid. */
-.add-user__extras {
-  display: contents;
 }

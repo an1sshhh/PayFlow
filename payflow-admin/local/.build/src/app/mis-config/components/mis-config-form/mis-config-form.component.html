@@ -1,0 +1,181 @@
+<div class="mis-form-container">
+  <div class="page-header">
+    <div class="page-header-left">
+      <button type="button" class="back-btn" (click)="cancel()" aria-label="Go back">
+        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="15 18 9 12 15 6"></polyline>
+        </svg>
+      </button>
+      <h2 class="page-title">{{ getPageTitle() }}</h2>
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="loading-state">
+      <vms-spinner></vms-spinner>
+      <p>Loading...</p>
+    </div>
+  } @else {
+    <form [formGroup]="form" class="mis-form">
+      <!-- Top-level fields: 4 in row 1 (Title, File Type, Field Separation, Status), 2 in row 2 (File Name Pattern, Merchant) -->
+      <div class="mis-fields-grid">
+        <div class="mis-field">
+          <vms-input
+            label="Title"
+            type="text"
+            placeholder="e.g., 2405je"
+            formControlName="title"
+            [required]="true"
+            [errorMessage]="titleError">
+          </vms-input>
+        </div>
+
+        <div class="mis-field">
+          <vms-select
+            label="File Type"
+            [options]="fileTypeOptions"
+            placeholder="Select File Type"
+            [required]="true"
+            [width]="'100%'"
+            formControlName="fileType"
+            [errorMessage]="fileTypeError">
+          </vms-select>
+        </div>
+
+        <div class="mis-field">
+          <vms-input
+            label="Field Separation"
+            type="text"
+            placeholder="e.g., ZZZ or ,"
+            formControlName="fieldSeparation">
+          </vms-input>
+        </div>
+
+        <div class="mis-field">
+          <vms-select
+            label="Status"
+            [options]="statusOptions"
+            placeholder="Select Status"
+            [width]="'100%'"
+            formControlName="status">
+          </vms-select>
+        </div>
+
+        <div class="mis-field">
+          <vms-input
+            label="File Name Pattern"
+            type="text"
+            placeholder="e.g., MISPayout"
+            formControlName="fileNamePattern">
+          </vms-input>
+        </div>
+
+        <div class="mis-field">
+          <vms-select
+            label="Merchant"
+            [options]="merchantOptions"
+            [multiple]="true"
+            [showSearch]="true"
+            [selectAllText]="true"
+            [maxVisibleChips]="3"
+            [cutChipsWhenOverflow]="true"
+            [width]="'100%'"
+            placeholder="Select Merchants"
+            tooltip="Select 'All Merchants' to apply this config to every merchant"
+            [selected]="selectedMerchants ? [...selectedMerchants] : []"
+            (selectionChange)="onMerchantSelectionChange($event)">
+          </vms-select>
+          @if (isAllMerchantsSelected()) {
+            <p class="mis-merchant-hint">All {{ merchantList.length }} merchants selected</p>
+          } @else if (selectedMerchants?.length) {
+            <p class="mis-merchant-hint">{{ selectedMerchants.length }} merchant(s) selected</p>
+          }
+        </div>
+      </div>
+
+      <!-- Column configurations (required) -->
+      <div class="mis-section">
+        <div class="mis-section-header">
+          <h3 class="mis-section-title">Column Configurations <span class="mis-required">*</span></h3>
+          <vms-button size="small" label="+ Add Column" type="secondary" (onClick)="addColumn()"></vms-button>
+        </div>
+        @if (columns.length === 0) {
+          <p class="mis-section-hint">Add at least one column mapping.</p>
+        }
+        @if (columns.length > 0) {
+          <div class="mis-mapping-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mapping Field</th>
+                  <th>Field Name *</th>
+                  <th>Type</th>
+                  <th>Fixed Value</th>
+                  <th>Alignment</th>
+                  <th>Padding</th>
+                  <th>PREFIX</th>
+                  <th>SUFFIX</th>
+                  <th class="mis-action-col"></th>
+                </tr>
+              </thead>
+              <tbody formArrayName="columns">
+                @for (row of columns.controls; track row) {
+                  <tr [formGroupName]="$index">
+                    <td>
+                      <vms-select [options]="getMappingOptions()" [showSearch]="true" placeholder="Select" [width]="'100%'" [title]="getMappingFieldTitle(row)" formControlName="mappingFieldName" (selectionChange)="onMappingFieldChange($index, $event)"></vms-select>
+                    </td>
+                    <td>
+                      <vms-input type="text" formControlName="fieldName" [errorMessage]="getFieldError(row, 'fieldName')"></vms-input>
+                    </td>
+                    <td>
+                      <div class="mis-type-display">
+                        {{ row.get('type')?.value || '&mdash;' }}
+                      </div>
+                    </td>
+                    <td>
+                      <vms-input type="text" formControlName="fixedValue"></vms-input>
+                    </td>
+                    <td>
+                      <vms-select [options]="alignmentOptions" placeholder="Select" [width]="'100%'" formControlName="alignment"></vms-select>
+                    </td>
+                    <td>
+                      <vms-input type="number" formControlName="padding"></vms-input>
+                    </td>
+                    <td>
+                      <vms-input type="text" formControlName="startValue"></vms-input>
+                    </td>
+                    <td>
+                      <vms-input type="text" formControlName="endValue"></vms-input>
+                    </td>
+                    <td class="mis-action-col">
+                      <div class="mis-row-actions">
+                        <button type="button" class="mis-add-row-btn" (click)="addColumnAt($index)" aria-label="Add column below">+</button>
+                        <button type="button" class="mis-remove-btn" (click)="removeColumn($index)" [disabled]="columns.length <= 1" aria-label="Remove column">✕</button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      </div>
+
+      <!-- Actions -->
+      <div class="mis-form-actions">
+        <vms-button size="medium" label="Cancel" type="secondary" [disabled]="isSaving" (onClick)="cancel()"></vms-button>
+        <vms-button size="medium" [label]="getSubmitLabel()" type="primary" [disabled]="isSaving || form.invalid" [loading]="isSaving" (onClick)="onSubmit()"></vms-button>
+      </div>
+    </form>
+  }
+
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }
+</div>

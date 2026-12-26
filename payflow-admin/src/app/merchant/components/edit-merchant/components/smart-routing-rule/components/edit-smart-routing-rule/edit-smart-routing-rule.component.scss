@@ -1,113 +1,234 @@
-@use 'mixins' as *;
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* Edit Smart Routing Rule Component Styles */
 
-:host {
-  display: block;
-}
+.rule-basic-info {
+  margin-bottom: 2rem;
 
-// Embedded in the modal: own spacing. As a page, .page-container sets the gaps.
-.rule-editor:not(.page-container) {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-
-.rule-editor {
-  &__loading {
+  .form-row {
     display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-20);
+  }
+}
+
+::ng-deep .vms-modal{
+  width: 800px !important;
+  .vms-modal__header{
+    padding: 10px 10px 0 10px;
+  }
+  .vms-card__body{
+    padding: 0 10px;
+  }
+  .action-buttons[_ngcontent-ng-c4208770679]{
+    padding-top: 0;
+    border-top: none;
+    margin-top: 0;
+  }
+}
+.query-builder-section {
+  ::ng-deep .vms-card{
+    margin-bottom: var(--gap-20) !important;
+  }
+
+  .condition-type {
+    margin-bottom: 1.5rem;
+  }
+
+  .rules-container {
+    .rules-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.5rem;
+      border-bottom: 2px solid #e5e7eb;
+
+      h5 {
+        margin: 0;
+        color: #374151;
+        font-weight: 600;
+      }
+    }
+
+    .rules-list {
+      display: flex;
+      flex-direction: column;
+      gap: var(--gap-20);
+
+      .rule-item {
+        padding: var(--gap-20);
+        background: var(--surface-2);
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        position: relative;
+
+        .rule-row {
+          display: flex;
+          gap: var(--gap-20);
+          flex-wrap: wrap;
+          
+          .rule-field,
+          .rule-operator,
+          .rule-value {
+            min-width: 0; // Prevent overflow
+          }
+
+          .rule-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-top: 1.5rem; // Align with the button position
+          }
+        }
+
+        .logic-connector {
+          display: flex;
+          justify-content: center;
+          margin: 1rem 0;
+          position: relative;
+
+          .logic-text {
+            background: var(--color_primary);
+            color: white;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+          }
+
+          &::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: #d1d5db;
+            z-index: 0;
+          }
+
+          .logic-text {
+            position: relative;
+            z-index: 1;
+          }
+        }
+
+        &:hover {
+          border-color: #c7d2fe;
+          box-shadow: 0 2px 4px rgba(26, 95, 190, 0.1);
+        }
+      }
+    }
+  }
+}
+
+.acquirer-section {
+  margin-bottom: 2rem;
+}
+
+.action-buttons {
+  display: flex;
+  gap: 1rem;
+  justify-content: flex-end;
+  padding-top: 2rem;
+  border-top: 1px solid #e5e7eb;
+  margin-top: 2rem;
+  flex-wrap: wrap;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .rule-basic-info {
+    .form-row {
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+  }
+
+  .query-builder-section {
+    .rules-container {
+      .rules-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+      }
+
+      .rules-list {
+        .rule-item {
+          .rule-row {
+            grid-template-columns: 1fr;
+            gap: 1rem;
+
+            .rule-actions {
+              justify-content: flex-start;
+              padding-top: 0;
+            }
+          }
+        }
+      }
+    }
+  }
+
+  .action-buttons {
     justify-content: center;
-    padding: var(--spacing-xl) var(--spacing-md);
-  }
-
-  &__form {
-    display: flex;
     flex-direction: column;
-    gap: var(--spacing-lg);
-  }
-
-  // Conditions and target: sub-sections divided by a rule instead of nested cards.
-  &__section {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-md);
-    padding-top: var(--spacing-lg);
-    border-top: 1px solid var(--divider_color);
-  }
-
-  &__section-head {
-    display: flex;
-    flex-direction: column;
-    gap: var(--spacing-xs);
-
-    .section-title {
-      margin: 0;
-    }
-  }
-
-  &__section-text {
-    margin: 0;
-    color: var(--font_color_muted);
-    font-size: var(--font_size_13);
-  }
-
-  &__gateway {
-    max-width: 480px;
+    align-items: center;
   }
 }
 
-.conditions {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-
-  &__empty {
-    margin: 0;
-    color: var(--font_color_muted);
-    font-size: var(--font_size_13);
+@media (max-width: 480px) {
+  .query-builder-section {
+    .rules-container {
+      .rules-list {
+        .rule-item {
+          padding: 1rem;
+        }
+      }
+    }
   }
+}
 
-  &__error {
-    margin: 0;
-    color: var(--color_warning_dark);
-    font-size: var(--font_size_13);
+/* VMS component overrides */
+vms-field-group {
+  width: 350px;
+}
+
+/* Add some visual polish */
+.rule-item {
+  transition: all 0.2s ease-in-out;
+}
+
+.logic-connector {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
   }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
 
-  &__add {
+.edit-smart-routing-rule-container {
+  max-width: 1200px;
+  margin: auto;
+
+  .form-row {
     display: flex;
+    gap: var(--gap-20);
+    flex-wrap: wrap;
   }
 }
-
-// Field | values | remove. The remove button is a full-height (36px) icon button that drops one
-// label line plus the label gap; button and controls share --control_height, so no fudge offset.
-.condition {
-  display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(200px, 2fr) auto;
-  align-items: start;
-  gap: var(--spacing-md);
-
-  &__remove {
-    margin-top: calc(var(--font_size_12) * var(--line_height_snug) + var(--spacing-6));
-  }
-}
-
-@include mobile {
-  .rule-editor__gateway {
-    max-width: none;
-  }
-
-  .condition {
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--spacing-sm);
-    padding-bottom: var(--spacing-md);
-    border-bottom: 1px solid var(--divider_color);
-
-    &__field,
-    &__value {
-      grid-column: 1 / 2;
-    }
-
-    &__remove {
-      grid-column: 2 / 3;
-      grid-row: 1 / 2;
-    }
-  }
+.rule-validation-error {
+  color: var(--error-color, #dc3545);
+  font-size: 12px;
+  line-height: 1.4;
+  margin-top: 4px;
 }

@@ -1,0 +1,23 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.form-field {
+  min-width: 120px;
+}
+
+.form-label {
+  font-weight: 600;
+  margin-bottom: 8px;
+  display: block;
+}
+
+.select-field {
+  width: 100px;
+}

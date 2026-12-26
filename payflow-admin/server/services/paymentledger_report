@@ -1,0 +1,149 @@
+const createCsvWriter = require('csv-writer').createObjectCsvWriter
+const path = require("path")
+const fs = require("fs")
+const mongoose = require('mongoose');
+const moment = require("moment-timezone");
+const payment_ledger = require("../models/payment_ledger");
+let config = require("../config.js");
+module.exports.paymentLedgerReports = async function (args) {
+    const timezone = "Asia/Kolkata"
+    console.log("args::::::::::::", args)
+    try {
+        console.log(args)
+        const todayDate = moment().tz(timezone).format("YYYYMMDD");
+        const uploadDir = path.join(
+            config.dirpath,
+            '../uploads'
+        );
+        const fileName = `${todayDate}${Date.now()}`;
+        // ---- if upload directory doesn't exist then create new directory  ----
+        if (!fs.existsSync(uploadDir)) {
+            fs.mkdirSync(uploadDir, { recursive: true });
+        }
+        // export to csv location and columns headings
+        const csvWriter = createCsvWriter({
+            path: `${uploadDir}/${fileName}.csv`,
+            header: [
+                { id: "merchant", title: "Merchant Name" },
+                { id: "payment_type", title: "Payment Type" },//remve
+                { id: "amount", title: "Amount" },
+                { id: "ballance", title: "Balance" },
+                { id: "transaction_id", title: "Transaction Id" },
+                { id: "status", title: "Status" },
+                { id: "message", title: "Message" },
+                { id: "createdAt", title: "Created At" },
+
+            ],
+        });
+
+
+        let filters = {}
+
+        if (args) {
+            Object.keys(args).forEach((key) => {
+                if (args) {
+                    if (
+                        typeof args[key] == "string" &&
+                        args[key].substring(0, 1) == "/"
+                    ) {
+                        filters[key] = new RegExp(
+                            args[key].substring(
+                                1,
+                                args[key].length - 1
+                            )
+                        );
+                    } else {
+                        if (key == "createdAt") {
+                            filters[key] = {};
+                            if (args[key]["$gte"]) {
+                                filters[key] = {
+                                    ...filters[key],
+                                    $gte: new Date(
+                                        moment(args[key]["$gte"]).tz(timezone)
+                                            .startOf("day")
+                                            .toISOString()
+                                    ),
+                                };
+                            }
+                            if (args[key]["$lte"]) {
+                                filters[key] = {
+                                    ...filters[key],
+                                    $lte: new Date(
+                                        moment(args[key]["$lte"]).tz(timezone)
+                                            .endOf("day")
+                                            .toISOString()
+                                    ),
+                                };
+                            }
+                        } else {
+                            if (key == "$or") {
+                                filters[key] = replaceData(
+                                    args[key]
+                                );
+                            } else {
+                                filters[key] = args[key];
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        console.log("After filter in report", filters)
+
+        let pipelineQuery = [{
+            $match: filters
+        }];
+
+
+        const orders_data = await payment_ledger.aggregate([
+            ...pipelineQuery,
+            {
+                $addFields: {
+                    amount: {
+                        $divide: [
+                            "$amount",
+                            100,
+                        ],
+                    }
+                }
+            },
+            { $sort: { "createdAt": -1 } },
+            {
+                $project: {
+                    "createdAt": 1,
+                    "merchant": 1,
+                    "merchant_id": 1,
+                    "payment_type": 1,
+                    "amount": 1,
+                    "ballance": 1,
+                    "transaction_id": 1,
+                    "status": 1,
+                    "message": 1
+
+
+                }
+            }
+
+        ]).allowDiskUse(true)
+
+        console.log("orders_data::::: inledger report", orders_data)
+
+
+
+        await csvWriter.writeRecords(JSON.parse(JSON.stringify(orders_data)));
+
+        const filePath = path.resolve(`${uploadDir}/${fileName}.csv`);
+
+        return {
+            status: true,
+            filePath: filePath,
+            fileName: `${fileName}.csv`
+
+        };
+        //   killing child process
+    }
+    catch (error) {
+        console.log(error);
+    }
+};

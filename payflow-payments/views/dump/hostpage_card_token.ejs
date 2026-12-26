@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>
+        <%=merchant_info.name%> | Payment request
+    </title>
+
+
+
+    <script src="https://use.typekit.net/hoy3lrg.js"></script>
+    <script>try { Typekit.load({ async: true }); } catch (e) { }</script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+    <link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css'>
+    <!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/css/style.css" type="text/css">
+
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-validate/1.19.5/jquery.validate.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+    <script src="/js/vepay-checkout-crypto.js?v=1"></script>
+    <script src="/js/tabCardTokenPayment.js?v=2" type="text/javascript"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+    <script src="https://unpkg.com/imask"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script src="https://use.fontawesome.com/2d1c7583b1.js"></script>
+    <script type="text/javascript">
+        function preventBack() {
+            window.history.forward();
+        }
+        setTimeout("preventBack()", 0);
+        window.onunload = function () {
+            null
+        };
+    </script>
+
+    <style>
+        .btransfertd{
+            padding: 5px;
+            border: rgb(121, 120, 120) 1px solid;
+            border-radius: 5px;
+            background-color: #ede7e7;
+        }
+
+    </style>
+      <style>
+        .error-header {
+            background-color: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            text-align: center;
+            border: 1px solid #f5c6cb;
+            border-radius: 5px;
+            font-family: Arial, sans-serif;
+            margin: 20px;
+        }
+    </style>
+</head>
+<script type="text/javascript">
+  
+</script>
+<body>
+ 
+    <div id="loaderview" class="loaderview" style="display:none; flex-direction:column; align-items:center; justify-content:center;">
+        <img src="/img/proceed.gif" alt="Processing...">
+        <div style="margin-top:16px; color:#027bdf; font-weight:600; font-size:18px;" data-translatable>
+            Processing your request, please wait...
+        </div>
+    </div>
+    <div id="wrapper">
+        <div id="container" style="height: 560px;">
+            <div class="inner-div" style="height: 560px;">
+                <div id="left-col" style="background-color: #027bdf; height: 560px;">
+                    <div id="left-col-cont">
+                        <div class="imgcolum">
+                            <div class="boxrow">
+                                <!-- <img src="/assets/image/<%=merchant_info.merchant_logo%>" alt="logo" /> -->
+                                <img src="/assets/images/merchant/<%=merchant_info._id%>/logo.png" alt="img" />
+                            </div>
+                        </div>
+                        <div class="insidecolum">
+                            <div class="totalcolum">
+                                <h1>
+                                    <%=merchant_info.name%>
+                                </h1>
+                                <p data-translatable>Order Number: <%=order.trans_id%> // رقم الطلب: <%=order.trans_id%>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="Couponinput">
+                            <label data-translatable>Order Details // تفاصيل الطلب</label>
+                        </div>
+
+
+
+                        <div class="totaldataorderrow">
+                            <span data-translatable>Total Amount // المبلغ الإجمالي</span>
+                            <span><strong>
+                                    <%=order.curr_code%>
+                                </strong> <b>
+                                    <%=new Intl.NumberFormat().format(order.amount)%>
+                                </b></span>
+
+                        </div>
+
+                        <div class="termcondrow">
+                            <p> <span data-translatable>By placing your order, you agree to the // من خلال تقديم طلبك، فإنك توافق على</span>
+                                <a href="/terms-of-use" target="_blank" style="color: #721c24;" data-translatable>terms and
+                                    conditions // الشروط والأحكام </a> <span data-translatable>and
+                                acknowledge the // والاعتراف ب </span><a href="/privacy-policy" target="_blank" style="color: #721c24;" data-translatable> privacy policy // سياسة الخصوصية</a></p>
+                            <div class="powerdbyrow">
+                                <span data-translatable>Powered by // مشغل بواسطة</span>
+                                <img src="/assets/images/logo.png" alt="logo">
+                            </div>
+                        </div>
+
+
+                    </div>
+
+                    <select placeholder="Choose a Language..." style="color: rgb(255, 251, 251);margin-left: 168px;"
+                        id="tag1" onclick="selectOnclick(tag1.value)">
+                        <option value="en">English</option>
+                        <option value="ar">Arabic</option>
+                    </select>
+
+
+                </div>
+                <div id="right-col">
+                    <div class="payment_method">
+                        <ul id="pay_method">
+
+                                <li id="tabcards" data-interest="CARDS" onclick="swichPanel('pnlcards','<%=order.trans_id%>')"
+                                    class="tabcards active" data-translatable>CARDS INFORMATION // البطاقات</li>
+
+                        </ul>
+                    </div>
+
+                    <div class="innerinforow_card">
+                        <%- include('./card_token_payment.ejs',{dec_key:dec_key}) %>
+                    </div>
+
+                <button class="btn btn-primary btn-generate" id="submit" style="background-color: #027bdf;"
+										onclick="saveCard({
+												resp: JSON.parse(decodeURIComponent('<%= encodeURIComponent(JSON.stringify(resp)) %>')),
+												order: JSON.parse(decodeURIComponent('<%= encodeURIComponent(JSON.stringify(order)) %>')),
+												merchant_info: JSON.parse(decodeURIComponent('<%= encodeURIComponent(JSON.stringify(merchant_info)) %>')),
+												cardName: '<%= card_name %>',
+												cardNumber: '<%= card_number %>',
+												expDate: '<%= exp_date %>',
+												dec_key: '<%= dec_key %>'
+										})" data-translatable>
+										Submit // إرسال
+								</button>
+                <div class="encDec" style="padding-top: 35px;">
+                    <p class="footer-text"  style="display: inline-block; text-align: center;" data-translatable>
+                        Your card details are encrypted using AES-256 and RSA algorithms. 
+                        🔒 PCI-DSS Level 1 Compliant // بيانات بطاقتك مشفرة باستخدام خوارزميات AES-256 وRSA. 🔒 متوافق مع PCI-DSS المستوى 1
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+    </div>
+    
+    <script src="/js/dom-i18n.min.js"></script>
+    <script>
+        let i18n = window.domI18n({
+            selector: '[data-translatable]',
+            separator: ' // ',
+            languages: ['en', 'ar'],
+            defaultLanguage: 'en'
+        });
+
+
+
+        function selectOnclick(value) {
+            i18n.changeLanguage(value);
+        }
+
+    </script>
+    </body>
+
+</html>

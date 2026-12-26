@@ -1,0 +1,32 @@
+.terminal-refund-block {
+  padding: 16px;
+
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 24px;
+  }
+
+  .hint {
+    margin: 0 0 12px;
+    font-size: 13px;
+    color: var(--font_color_secondary, #666);
+  }
+
+  .form-field {
+    width: 100%;
+  }
+
+  .pagination-container {
+    margin-top: 16px;
+  }
+
+  .action-row {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--card_border_color, #E3E3E3);
+  }
+}

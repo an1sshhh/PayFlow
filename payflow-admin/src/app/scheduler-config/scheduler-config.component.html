@@ -1,0 +1,56 @@
+<div class="scheduler-config-container">
+  <h2 class="scheduler-config-title">Scheduler Configuration</h2>
+  <vms-card >
+    <!-- Header with filters -->
+
+    <!-- Table -->
+    <vms-table
+      [columns]="columns"
+      [data]="data"
+      [loading]="isLoading"
+      [emptyMessage]="'No schedulers found.'"
+      style="margin-top: 20px;">
+
+      <!-- Status column template -->
+      <ng-template #statusTemplate let-item="item">
+        <span [class]="getStatusClass(item.status)">
+          {{ item.status | titlecase }}
+        </span>
+      </ng-template>
+
+      <!-- Finished In column template -->
+      <ng-template #finishedInTemplate let-item="item">
+        {{ formatFinishedTime(item.finishedIn) }}
+      </ng-template>
+
+      <!-- Actions column template -->
+      <ng-template #actionsTemplate let-item="item">
+        <div class="action-buttons">
+          @for (button of getActionButtons(item); track button) {
+            @if (editAccess) {
+              <button
+                [class]="'btn btn-sm ' + button.class"
+                (click)="onAction(button.action, item)"
+                >
+                {{ button.label }}
+              </button>
+            }
+          }
+        </div>
+      </ng-template>
+    </vms-table>
+
+    <!-- VMS Pagination -->
+    <vms-pagination
+      [pageSize]="paginator.pageSize"
+      [total_records]="paginator.total"
+      (onPageClick)="onPageClick($event)"
+      style="margin-top: 20px;">
+    </vms-pagination>
+
+
+  </vms-card>
+</div>
+
+
+

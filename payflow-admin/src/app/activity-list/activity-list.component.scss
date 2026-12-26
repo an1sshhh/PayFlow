@@ -1,37 +1,303 @@
-@use 'mixins' as *;
+/* stylelint-disable */
+/* sonar-exclude-start */
 
+// Natural page flow (same pattern as Merchant User Management): no fixed
+// height / internal scroll container. The table renders all rows at their
+// natural height and the outer page scrolls if content exceeds the viewport,
+// so all 10 rows are visible without a vertical scrollbar clipping the table.
 :host {
   display: block;
 }
 
-.activity-resource {
-  display: flex;
-  min-width: 0;
-}
+.activity-list-container {
+  max-width: 1200px;
+  margin: 0 auto;
 
-.activity-actor {
-  display: block;
-  overflow-wrap: anywhere;
-}
+  .card-header h4 {
+    font-size: var(--fs-16) !important;
+    font-weight: var(--fw-600) !important;
+    color: var(--header-primary-color) !important;
+    display: flex !important;
+    align-items: center !important;
+    margin-bottom: 10px !important;
+  }
 
-.activity-type {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--spacing-xs);
+  // Heavy JSON columns are hidden now, so let the remaining columns stretch to
+  // fill the container instead of hugging their text. Scoped to this page only.
+  ::ng-deep .vms-table {
+    width: 100%;
+  }
 
-  small {
-    font-size: var(--font_size_13);
+  ::ng-deep .show-entries-select {
+    height: 36px;
+  }
+
+  .pagination-container {
+    padding: 10px;
+    background: var(--surface-2);
+    border-top: 1px solid #e5e7eb;
+    
+    ::ng-deep .show-entries-select {
+      height: 36px !important;
+    }
+  }
+
+  // Single wrapping row: all filter fields + Search/Reset flow together so the
+  // action buttons sit inline with the last filter instead of forcing their
+  // own dedicated row (that extra row was stealing vertical space from the
+  // table, which is why only 3-4 rows were visible before scrolling).
+  .filters-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-12, 12px);
+    align-items: flex-end;
+    margin-bottom: 20px;
+    padding: 12px;
+    background-color: #f5f5f5;
+    border-radius: 4px;
+
+    ::ng-deep .lms_filter_type {
+      .form-group {
+        .filter-dropdown {
+          height: 36px !important;
+          .label-div {
+            height: 36px;
+          }
+        }
+      }
+    }
+  }
+
+  .filter-item {
+    flex: 0 0 auto;
+  }
+
+  // Keeps the three search inputs (Module, Role, Creator) together as one
+  // unbreakable group so they always stay on the same line instead of each
+  // wrapping independently within the filters row.
+  .search-inputs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--gap-12, 12px);
+    flex: 1 1 auto;
+    min-width: 300px;
+
+    @media (max-width: 768px) {
+      flex-wrap: wrap;
+      min-width: 100%;
+    }
+  }
+
+  .filter-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 0 0 auto;
+    margin-left: auto;
+
+    ::ng-deep vms-button {
+      min-width: 100px;
+      
+      button {
+        height: 36px !important;
+        padding: 0 16px !important;
+        font-size: var(--fs-12) !important;
+      }
+    }
+  }
+
+  ::ng-deep .pagination-wrapper {
+    font-family: var(--font-primary);
+    padding: 0px;
+    gap: var(--gap-20);
+    border-top: none;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    label,
+    .vms-select-label {
+      color: var(--black-color) !important;
+      font-size: var(--fs-12) !important;
+      font-style: normal !important;
+      font-weight: 400 !important;
+      line-height: normal !important;
+      margin-bottom: 8.5px !important;
+    }
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      padding: 5px;
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+
+  ::ng-deep .vms-input-container {
+    width: 170px !important;
+  }
+
+  // Both select dropdowns (Status, Activity Type) get the same fixed, narrower
+  // width instead of stretching to their own content — keeps them compact and
+  // lines up cleanly with the rest of the filter row.
+  ::ng-deep .vms-select-container {
+    width: 140px !important;
+  }
+  ::ng-deep .table-wrapper {
+    th {
+      padding: 10px 5px !important;
+    }
+    td {
+      padding: 5px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
+
+  ::ng-deep .dropdown-menu-calendar {
+    left: 0 !important;
+    min-width: 350px !important;
   }
 }
 
-// Sits right above the table it qualifies.
-.activity-role-note {
-  margin: 0 0 calc(var(--spacing-sm) - var(--spacing-lg));
-  color: var(--font_color_muted);
-  font-size: var(--font_size_13);
+/* ===================== Change Details Modal ===================== */
+// Shift only the "View Details" header title left so it lines up with the
+// meta items (User / Role / Module...) below it. Scoped to vms-modal
+// instances rendered from THIS component only (activity-list-container is
+// the ancestor), so the shared VmsModalComponent itself is untouched and no
+// other modal on the app is affected.
+.activity-list-container ::ng-deep .vms-modal__title {
+  margin-left: -14px;
+}
 
-  @include mobile {
-    margin-bottom: calc(var(--spacing-sm) - var(--spacing-md));
+.change-modal {
+  font-family: var(--font-primary);
+  box-sizing: border-box;
+  max-width: 100%;
+  overflow-x: hidden;
+  // No left/right padding: vms-modal__body already applies 24px horizontal
+  // padding, so any extra horizontal padding here pushes this content out of
+  // alignment with the "View Details" title in the modal header.
+  padding: 10px;
+
+  &__meta {
+    display: grid;
+    // Fluid columns instead of a rigid 3-up grid: long values (e.g. a user
+    // name + email combo) get their own full-width row instead of being
+    // squeezed into a narrow fixed column, which is what caused the
+    // previous misalignment.
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px 24px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #e5e7eb;
+    align-items: start;
+    justify-items: start; // ADDED: force left-alignment of every grid cell
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .meta-label {
+      font-size: var(--fs-12);
+      color: var(--grey-3-color);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .meta-value {
+      font-size: var(--fs-12);
+      color: var(--black-color);
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+      line-height: 1.4;
+    }
+  }
+
+  &__desc {
+    font-size: var(--fs-12);
+    color: var(--grey-5-color);
+    margin: 0 0 16px;
+  }
+
+  &__table-wrap {
+    overflow-x: auto;
+    max-height: 55vh;
+    overflow-y: auto;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+  }
+}
+
+.change-table {
+  width: 100%;
+  table-layout: fixed;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: var(--fs-12);
+
+  th, td {
+    text-align: left;
+    padding: 10px 12px;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--primary-color);
+    color: #ffffff;
+    font-weight: 600;
+    z-index: 1;
+    white-space: nowrap; // prevent "Previous Value" wrapping to 3 lines
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  tbody tr {
+    border-top: 1px solid #e5e7eb;
+    &:nth-child(even) { background-color: #f9fafb; }
+  }
+
+  // Field column: narrower so the two value columns share more space
+  &__field-col { width: 25%; }
+
+  // Previous Value and Updated Value get equal shares of the remaining 75%
+  th:nth-child(2), td:nth-child(2) { width: 37.5%; }
+  th:nth-child(3), td:nth-child(3) { width: 37.5%; }
+
+  &__field {
+    font-weight: 600;
+    color: var(--black-color);
+    overflow-wrap: anywhere;
+  }
+
+  // Only the parameters that actually changed are emphasised: accent the field
+  // name in Vernost blue. Unchanged rows stay neutral (no old/new highlight).
+  &__row--changed &__field {
+    color: var(--primary-color);
+  }
+
+  // Previous value: amber, struck-through to read as "removed / replaced".
+  &__old {
+    color: #856404;
+    background-color: #fff3cd;
+    border-left: 3px solid #ffc107;
+    text-decoration: line-through;
+    text-decoration-color: rgba(133, 100, 4, 0.5);
+  }
+
+  // Updated value: green, emphasised to read as the current / applied value.
+  &__new {
+    color: #2f7d55;
+    background-color: #d4edda;
+    border-left: 3px solid #3CB371;
+    font-weight: 600;
   }
 }

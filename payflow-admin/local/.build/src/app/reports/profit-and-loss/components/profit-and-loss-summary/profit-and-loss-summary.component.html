@@ -1,0 +1,165 @@
+<div class="profit-and-loss-summary-container">
+  <!-- Proration Modal using VMS Components -->
+  <vms-modal
+    [visible]="isVisible"
+    (visibleChange)="onVisibilityChange($event)"
+    title="Set Proration"
+    size="large"
+    [closable]="true"
+    (close)="cancel()">
+
+    <!-- Modal Content -->
+    <div class="proration-content">
+      <!-- Add New Button -->
+      <div class="proration-header">
+        <vms-button
+          label="Add New"
+          type="primary"
+          size="medium"
+          (onClick)="add_new()"
+          (keydown.enter)="add_new()">
+          <span slot="left"></span>
+        </vms-button>
+      </div>
+
+      <!-- Main Proration Table -->
+      <vms-card class="proration-table-card">
+        <div class="table-container">
+          <table class="proration-table">
+            <thead>
+              <tr>
+                <th>Share Name</th>
+                <th>Profit (%)</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (pro of set_proration; track pro; let i = $index) {
+                <tr class="proration-row">
+                  <td class="share-name-cell">
+                    <!-- Share Name Input -->
+                    <vms-input
+                      [(ngModel)]="pro.share_name"
+                      placeholder="Enter share name"
+                      type="text">
+                    </vms-input>
+                    <!-- Sub Proration Table -->
+                    @if (pro.sub_set_proration && pro.sub_set_proration.length > 0) {
+                      <vms-card class="sub-proration-card">
+                        <div class="sub-table-header">
+                          <h6>{{ pro.share_name || 'Share' }} Sub-allocation</h6>
+                        </div>
+                        <table class="sub-proration-table">
+                          <thead>
+                            <tr>
+                              <th>{{ pro.share_name || 'Share' }} Name</th>
+                              <th>Sub Profit (%)</th>
+                              <th>Actions</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (subpro of pro.sub_set_proration; track subpro; let j = $index) {
+                              <tr>
+                                <td>
+                                  <vms-input
+                                    [(ngModel)]="subpro.sub_share_name"
+                                    placeholder="Enter sub share name"
+                                    type="text">
+                                  </vms-input>
+                                </td>
+                                <td>
+                                  <vms-input
+                                    [(ngModel)]="subpro.sub_profit"
+                                    placeholder="Enter percentage"
+                                    type="number">
+                                  </vms-input>
+                                </td>
+                                <td>
+                                  <vms-button
+                                    label="Delete"
+                                    type="secondary"
+                                    size="small"
+                                    (onClick)="removeSubRow(i, j)"
+                                    (keydown.enter)="removeSubRow(i, j)">
+                                  </vms-button>
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </vms-card>
+                    }
+                  </td>
+                  <td class="profit-cell">
+                    <vms-input
+                      [(ngModel)]="pro.profit"
+                      placeholder="Enter percentage"
+                      type="number">
+                    </vms-input>
+                    <!-- Action Buttons -->
+                    <div class="action-buttons">
+                      <vms-button
+                        label="Delete"
+                        type="secondary"
+                        size="small"
+                        (onClick)="removeRow(i)"
+                        (keydown.enter)="removeRow(i)">
+                      </vms-button>
+                      <vms-button
+                        label="Add Sub"
+                        type="flat"
+                        size="small"
+                        (onClick)="sub_add_new(i)"
+                        (keydown.enter)="sub_add_new(i)">
+                        <span slot="left">➕</span>
+                      </vms-button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </vms-card>
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-container">
+          <p>Loading proration data...</p>
+        </div>
+      }
+
+      <!-- No Data State -->
+      @if (!isLoading && (!set_proration || set_proration.length === 0)) {
+        <vms-card class="no-data-card">
+          <div class="no-data-content">
+            <div class="no-data-icon">📊</div>
+            <h4>No Proration Data</h4>
+            <p>Click "Add New" to create proration entries.</p>
+          </div>
+        </vms-card>
+      }
+    </div>
+
+    <!-- Modal Footer -->
+    <div slot="footer" class="modal-footer">
+      <vms-button
+        label="Cancel"
+        type="secondary"
+        size="medium"
+        (onClick)="cancel()"
+        (keydown.enter)="cancel()">
+      </vms-button>
+
+      <vms-button
+        label="Save"
+        type="primary"
+        size="medium"
+        [loading]="isLoading"
+        [disabled]="isLoading"
+        (onClick)="save()"
+        (keydown.enter)="save()">
+      </vms-button>
+    </div>
+  </vms-modal>
+
+</div>

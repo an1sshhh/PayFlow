@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Sign in · <%= site.name %> Docs</title>
+		<link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png" />
+		<link rel="stylesheet" href="/v4/docs.css" />
+	</head>
+	<body class="login-page">
+		<main class="login-card">
+			<span class="docs-brand">
+				<img src="/assets/images/logo.png" alt="" />
+				<span><%= site.name %></span>
+				<span class="docs-brand__tag">Docs</span>
+			</span>
+			<% if (!configured) { %>
+			<h1>Documentation unavailable</h1>
+			<p>Access to the developer documentation has not been configured on this environment.</p>
+			<% } else if (step === 'code') { %>
+			<h1>Check your email</h1>
+			<p>We sent a 6-digit code to <strong><%= email %></strong>. It expires in 10 minutes.</p>
+			<% if (notice) { %><div class="login-notice" role="status"><%= notice %></div><% } %>
+			<% if (error) { %><div class="login-error" role="alert"><%= error %></div><% } %>
+			<form method="post" action="/docs/login/verify" autocomplete="off">
+				<input type="hidden" name="next" value="<%= next %>" />
+				<input type="hidden" name="email" value="<%= email %>" />
+				<label for="code">Sign-in code</label>
+				<input id="code" name="code" class="otp-input" type="text" inputmode="numeric" pattern="[0-9 ]{6,7}" maxlength="7" required autocomplete="one-time-code" placeholder="123456" autofocus />
+				<button type="submit" class="btn btn--primary">Sign in</button>
+			</form>
+			<form method="post" action="/docs/login/send" class="login-alt">
+				<input type="hidden" name="next" value="<%= next %>" />
+				<input type="hidden" name="email" value="<%= email %>" />
+				<button type="submit" class="link-btn">Send a new code</button>
+				<span aria-hidden="true">·</span>
+				<a href="/docs/login?next=<%= encodeURIComponent(next) %>">Use a different email</a>
+			</form>
+			<% } else { %>
+			<h1>Developer documentation</h1>
+			<p>Enter your @<%= domain %> email and we'll send you a sign-in code.</p>
+			<% if (error) { %><div class="login-error" role="alert"><%= error %></div><% } %>
+			<form method="post" action="/docs/login/send">
+				<input type="hidden" name="next" value="<%= next %>" />
+				<label for="email">Work email</label>
+				<input id="email" name="email" type="email" required autocomplete="email" placeholder="name@<%= domain %>" value="<%= email %>" autofocus />
+				<button type="submit" class="btn btn--primary">Email me a code</button>
+			</form>
+			<% } %>
+			<p class="login-foot">Strictly Confidential</p>
+		</main>
+	</body>
+</html>

@@ -1,369 +1,450 @@
 import {
   Component,
-  DestroyRef,
-  computed,
-  effect,
   inject,
+  OnInit,
+  OnChanges,
+  SimpleChanges,
+  ChangeDetectorRef,
   input,
-  output,
-  signal,
-  untracked,
-} from '@angular/core';
-import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import {
-  AbstractControl,
-  FormControl,
-  FormGroup,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
-import { Observable, Subscription, of } from 'rxjs';
-import { catchError, finalize, map, startWith, switchMap } from 'rxjs/operators';
+  output
+} from "@angular/core";
 
-import {
-  PfButtonComponent,
-  PfCopyButtonComponent,
-  PfInputComponent,
-  PfPasswordChecklistComponent,
-  PfSelectComponent,
-  PfSpinnerComponent,
-  PfSwitchComponent,
-} from '../../../shared/components';
-import { User, UserStatus } from '../../../shared/models';
-import { ApiService } from '../../../shared/services';
-import {
-  PASSWORD_MAX_LENGTH,
-  STAFF_PASSWORD_RULES,
-  applyServerIssues,
-  apiErrorMessage,
-  isApiPending,
-  checkPassword,
-  passwordRulesValidator,
-  revealErrors,
-  UserSavedEvent,
-} from '../../../shared/utils';
-import { UserManagementService } from '../../user-management.service';
-import {
-  STAFF_PHONE_ERRORS,
-  STAFF_PHONE_PATTERN,
-  UserExtras,
-  readUserExtras,
-} from '../../user-management.models';
+import { VmsCardComponent } from "../../../shared/components/layout-components/vms-card/vms-card.component";
+import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
+import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
+import { VmsSelectComponent } from "../../../shared/components/forms-components/vms-select/vms-select.component";
+import { VmsSwitchComponent } from "../../../shared/components/forms-components/vms-switch/vms-switch.component";
+import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from "@angular/forms";
+import { ApiService } from "../../../shared/services/api.service";
+import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-
-/** Rejects { } [ ] in a name. */
-function noBrackets(control: AbstractControl): ValidationErrors | null {
-  const value = typeof control.value === 'string' ? control.value : '';
-  return /[{}[\]]/.test(value) ? { brackets: 'Name cannot contain { } [ ]' } : null;
-}
-
-/**
- * Add / edit an Admin, rendered inside the page's "Add User" /
- * "Edit User" modal. Edit mode loads the user by id and hides the password.
- */
 @Component({
-  selector: 'app-add-user',
-  standalone: true,
+  selector: "app-add-user",
   imports: [
+    VmsCardComponent,
+    VmsInputComponent,
+    VmsButtonComponent,
+    VmsSelectComponent,
+    VmsSwitchComponent,
     ReactiveFormsModule,
-    PfPasswordChecklistComponent,
-    PfButtonComponent,
-    PfCopyButtonComponent,
-    PfInputComponent,
-    PfSelectComponent,
-    PfSpinnerComponent,
-    PfSwitchComponent,
-  ],
-  templateUrl: './add-user.component.html',
-  styleUrls: ['./add-user.component.scss'],
+    VmsSpinnerComponent
+],
+  templateUrl: "./add-user.component.html",
+  styleUrl: "./add-user.component.scss",
 })
-export class AddUserComponent {
-  private readonly service = inject(UserManagementService);
-  private readonly destroyRef = inject(DestroyRef);
-
-  readonly editMode = input<boolean>(false);
+export class AddUserComponent implements OnInit, OnChanges {
+  readonly editMode = input(false);
+  readonly userData = input<any>(null);
   readonly userId = input<string | null>(null);
-  readonly userAdded = output<UserSavedEvent>();
-  /** True while a save is in flight (the modal blocks closing). */
-  readonly savingChange = output<boolean>();
+  readonly userAdded = output<any>(); //NOSONAR
+  readonly cancel = output<void>(); //NOSONAR
 
-  protected readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
-  protected readonly roleOptions = this.service.staffRoleOptions();
-  protected readonly statusOptions = this.service.statusOptions();
-  /** The form's id: the parent's modal footer submits it with `form="<id>"`. */
-  readonly formId = input<string>('add-user-form');
-  // Read by the parent's modal footer (submit button state).
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  readonly loadFailed = signal(false);
-  /** The form is shown (not loading the user, not failed). */
-  readonly ready = computed(() => !this.loading() && !this.loadFailed());
-  protected readonly generated = signal<string | null>(null);
+  statusOptions = [
+    { id: 1, itemName: "Active" },
+    { id: 2, itemName: "Suspended" },
+  ];
+  rolesOptions: any[] = [];
+  isLoading = false;
+  isLocked = false;
+  private readonly apiService = inject(ApiService);
+  private readonly fb = inject(FormBuilder);
+  private readonly cdr = inject(ChangeDetectorRef);
 
-  protected readonly form = new FormGroup({
-    name: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(120), noBrackets],
-    }),
-    email: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.email, Validators.pattern(EMAIL_PATTERN)],
-    }),
-    role: new FormControl<'admin' | null>(null, { validators: [Validators.required] }),
-    status: new FormControl<UserStatus | null>(null, { validators: [Validators.required] }),
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.maxLength(PASSWORD_MAX_LENGTH),
-        passwordRulesValidator(STAFF_PASSWORD_RULES),
+  addUserForm: FormGroup = this.fb.group({
+    name: ["", Validators.required],
+    email: ["", [Validators.required, Validators.email]],
+    phone_no: [
+      "",
+      [
+        Validators.minLength(10),
+        Validators.maxLength(10),
+        Validators.pattern(/^[0-9]+$/), // NOSONAR
       ],
-    }),
+    ],
+    role: [null, Validators.required],
+    status: [null, Validators.required],
+    password: [
+      "",
+      [
+        Validators.required,
+        Validators.minLength(12), // NOSONAR - Changed to 12
+        Validators.pattern( //NOSONAR
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/  // NOSONAR
+        ),
+      ],
+    ],
   });
 
-  /**
-   * Phone number and account lock: kept out of `form` (the API user has neither). Saved after the
-   * user through a planned endpoint, only when changed.
-   */
-  protected readonly extras = new FormGroup({
-    phoneNo: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.pattern(STAFF_PHONE_PATTERN)],
-    }),
-    locked: new FormControl(false, { nonNullable: true }),
-  });
-  protected readonly phoneErrors = STAFF_PHONE_ERRORS;
-  /** The loaded user is locked: the switch can only unlock it. */
-  protected readonly wasLocked = signal(false);
+  ngOnInit(): void {
+    this.isLoading = true;
+    if (!this.editMode() && !this.userId()) {
+      this.resetFormForCreateMode();
+      this.isLoading = false; // No loading needed for create mode initially
+    }
+    this.loadRoles();
+  }
 
-  protected readonly nameErrors = {
-    required: 'Name is required',
-    maxlength: 'Name must be at most 120 characters',
-  };
-  protected readonly emailErrors = {
-    required: 'Email is required',
-    email: 'Please enter a valid email address',
-    pattern: 'Please enter a valid email address',
-  };
-  protected readonly roleErrors = { required: 'Please select a role' };
-  protected readonly statusErrors = { required: 'Please select a status' };
-  protected readonly passwordErrors = {
-    required: 'Password is required',
-    maxlength: `Password must be at most ${PASSWORD_MAX_LENGTH} characters`,
-  };
+  ngOnChanges(changes: SimpleChanges): void {
+    const userId = this.userId();
+    if (changes["userId"]) {
+      const userId = this.userId();
+      if (userId) {
+        this.isLoading = true;
+        this.loadUserById(userId);
+      } else {
+        this.resetFormForCreateMode();
+        this.isLoading = false;
+      }
+    }
+    const editMode = this.editMode();
+    if (changes["editMode"]) {
+      if (editMode) {
+        // In edit mode, remove password validation and make role optional
+        this.addUserForm.get("password")?.clearValidators(); // NOSONAR
+        this.addUserForm.get("password")?.updateValueAndValidity();
+        this.addUserForm.get("role")?.clearValidators();
+        this.addUserForm.get("role")?.updateValueAndValidity();
+      } else {
+        // In create mode, reset form and add password validation and make role required
+        this.resetFormForCreateMode();
+        this.isLoading = false; // No loading needed for create mode
+      }
+    }
 
-  private readonly password = toSignal(
-    this.form.controls.password.valueChanges.pipe(startWith(this.form.controls.password.value)),
-    { initialValue: '' },
-  );
-  protected readonly passwordChecks = computed(() =>
-    checkPassword(this.password(), STAFF_PASSWORD_RULES),
-  );
-  protected readonly showChecklist = computed(() => this.password().length > 0);
-  readonly invalid = toSignal(
-    this.form.statusChanges.pipe(
-      startWith(this.form.status),
-      map((status) => status !== 'VALID'),
-    ),
-    { initialValue: true },
-  );
+    if (editMode && userId) {
+      this.isLoading = true;
+      this.loadUserById(userId);
+    }
+  }
 
-  private loadSubscription: Subscription | null = null;
+  loadRoles() {
+    this.apiService
+      .post("/base/list", {
+        model: "role",
+        fields: ["name", "_id"],
+      })
+      .subscribe({
+        next: (res: any) => {
+          this.rolesOptions = res.data.items.map((role: any) => ({
+            id: role._id,
+            itemName: role.name,
+          }));
+          // Only set loading to false if not in edit mode (roles loading should not block edit mode loading)
+          if (!this.editMode()) {
+            this.isLoading = false;
+          }
+        },
+        error: (error) => {
+          console.error("Error fetching roles:", error);
+          if (!this.editMode()) {
+            this.isLoading = false;
+          }
+        },
+      });
+  }
 
-  constructor() {
-    effect(() => {
-      const edit = this.editMode();
-      const id = this.userId();
-      untracked(() => this.prepare(edit, id));
+  onSave(event: Event) {
+    event.preventDefault();
+
+    // Mark all fields as touched to show validation errors
+    this.markFormGroupTouched();
+
+    if (this.addUserForm.valid) {
+      const formValue = { ...this.addUserForm.value };
+
+      // Handle edit mode - exclude password if not provided
+      const userId = this.userId();
+      if (this.editMode() && userId) {
+        formValue._id = userId;
+        // Remove password from payload if in edit mode (password should not be updated)
+        delete formValue.password;
+
+        // Add locked status - inverted from isLocked (if isLocked is true, locked should be false after unlock)
+        formValue.isLocked = this.isLocked;
+      } else {
+        // For new users, ensure password is provided
+        if (!formValue.password || formValue.password.trim() === "") { // NOSONAR
+          console.warn("Password is required for new users");
+          this.userAdded.emit({
+            status: false,
+            message: "Password is required",
+          });
+          return; // NOSONAR
+        }
+      }
+
+      // Convert status to boolean
+      formValue.status = formValue.status?.id === 1;
+
+      // Handle role - extract ID if it's an object
+      formValue.role = formValue.role?.id || formValue.role;
+
+      const payload = {
+        model: "user_management",
+        data: formValue,
+      };
+
+      const endpoint = "/user_management/create";
+
+      this.apiService.post(endpoint, payload).subscribe({
+        next: (res: any) => {
+          // Check if the response indicates a failure
+          if (res.status === false) {
+            console.error("User save failed:", res);
+            this.userAdded.emit({
+              status: false,
+              message: res.message || `Failed to ${this.editMode() ? "update" : "create"} user`,
+            });
+            return;
+          }
+
+          const editMode = this.editMode();
+          this.userAdded.emit({
+            status: true,
+            message: `User ${editMode ? "updated" : "created"} successfully`,
+          });
+          if (!editMode) {
+            this.addUserForm.reset();
+          }
+        },
+        error: (error) => {
+          console.error("Error saving user:", error);
+          const errorMessage =
+            error?.error?.message ||
+            `Failed to ${this.editMode() ? "update" : "create"} user`;
+          this.userAdded.emit({
+            status: false,
+            message: errorMessage,
+          });
+        },
+      });
+    } else {
+      console.warn("Form is invalid");
+      // Get specific validation errors
+      const errors = this.getFormValidationErrors();
+      const errorMessage =
+        errors.length > 0
+          ? errors[0]
+          : "Please fill in all required fields correctly";
+      this.userAdded.emit({
+        status: false,
+        message: errorMessage,
+      });
+    }
+  }
+
+  // Helper method to mark all fields as touched
+  private markFormGroupTouched(): void {
+    Object.keys(this.addUserForm.controls).forEach((key) => {
+      const control = this.addUserForm.get(key);
+      control?.markAsTouched();
     });
   }
 
-  protected generatePassword(): void {
-    const password = this.service.generatePassword();
-    const control = this.form.controls.password;
-    control.setValue(password);
-    control.markAsDirty();
-    control.markAsTouched();
-    this.generated.set(password);
+  // Helper method to get specific validation errors
+  private getFormValidationErrors(): string[] {
+    return Object.keys(this.addUserForm.controls)
+      .map((key) => this.collectErrorsForControl(key))
+      .reduce((acc, cur) => acc.concat(cur), []);
   }
 
-  protected retryLoad(): void {
-    this.prepare(this.editMode(), this.userId());
-  }
+  private collectErrorsForControl(key: string): string[] {
+    const control = this.addUserForm.get(key);
+    if (!control || !control.invalid || !control.touched) return [];
 
-  protected save(): void {
-    if (this.saving() || this.loading()) {
-      return;
-    }
-    if (this.form.invalid || this.extras.invalid) {
-      revealErrors(this.form);
-      revealErrors(this.extras);
-      return;
-    }
-    const value = this.form.getRawValue();
-    const id = this.userId();
-    if (!value.role || !value.status) {
-      return;
-    }
-    const edit = this.editMode() && !!id;
-    const request: Observable<UserSavedEvent> = edit
-      ? this.service
-          .update(id, { name: value.name.trim(), role: value.role, status: value.status })
-          .pipe(map(() => ({ status: true, message: 'User updated successfully' })))
-      : this.createUser(
-          value.name.trim(),
-          value.email.trim(),
-          value.role,
-          value.status,
-          value.password,
-        );
+    const errors = control.errors || {};
 
-    this.setSaving(true);
-    request
-      .pipe(
-        switchMap((event) => this.saveExtras(event, edit ? id : this.createdId)),
-        finalize(() => this.setSaving(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (event) => this.userAdded.emit(event),
-        error: (error: unknown) => this.userAdded.emit(this.failure(error, edit)),
-      });
-  }
-
-  /** Id of the user created by the last save (the extras are saved for it). */
-  private createdId: string | null = null;
-
-  /**
-   * Saves the phone number / lock when the user changed them. The user itself is saved already, so
-   * a failure here is reported as a warning.
-   */
-  private saveExtras(event: UserSavedEvent, id: string | null): Observable<UserSavedEvent> {
-    if (!id || !this.extras.dirty) {
-      return of(event);
-    }
-    const value: UserExtras = this.extras.getRawValue();
-    return this.service.saveExtras(id, value).pipe(
-      map(() => event),
-      catchError((error: unknown) =>
-        of({
-          status: true,
-          warning: true,
-          message: isApiPending(error)
-            ? `${event.message}. Phone number and account lock are not saved yet: the PayFlow API does not serve them.`
-            : `${event.message}, but the phone number / account lock could not be saved: ${apiErrorMessage(error)}`,
-        }),
-      ),
-    );
-  }
-
-  /** POST, then PATCH the status when "Suspended" was picked (the API creates users active). */
-  private createUser(
-    name: string,
-    email: string,
-    role: 'admin',
-    status: UserStatus,
-    password: string,
-  ): Observable<UserSavedEvent> {
-    this.createdId = null;
-    return this.service.create({ name, email, role, password }).pipe(
-      switchMap((response): Observable<UserSavedEvent> => {
-        this.createdId = response.data.id;
-        if (status !== 'DISABLED') {
-          return of({ status: true, message: 'User created successfully' });
-        }
-        return this.service.update(response.data.id, { status }).pipe(
-          map(() => ({ status: true, message: 'User created successfully' })),
-          catchError((error: unknown) =>
-            of({
-              status: true,
-              warning: true,
-              message: `User created successfully, but it could not be suspended: ${ApiService.toApiError(error).message}`,
-            }),
-          ),
-        );
-      }),
-    );
-  }
-
-  private failure(error: unknown, edit: boolean): UserSavedEvent {
-    const apiError = ApiService.toApiError(error);
-    if (apiError.code === 'EMAIL_ALREADY_EXISTS') {
-      const message = 'A user with this email already exists';
-      this.form.controls.email.setErrors({ server: message });
-      this.form.controls.email.markAsTouched();
-      return { status: false, message };
-    }
-    if (apiError.isValidation) {
-      applyServerIssues(
-        this.form,
-        apiError.issues.map((issue) => ({
-          ...issue,
-          path: issue.path === 'newPassword' ? 'password' : issue.path,
-        })),
-      );
-    }
-    return {
-      status: false,
-      message: apiError.message || (edit ? 'Failed to update user' : 'Failed to create user'),
+    const handlers: Record<string, (e: any) => string[]> = {
+      name: (e) => (e.required ? ["Name is required"] : []),
+      email: (e) => {
+        const msgs: string[] = [];
+        if (e.required) msgs.push("Email is required");
+        if (e.email) msgs.push("Please enter a valid email address");
+        return msgs;
+      },
+      phone_no: (e) => {
+        const msgs: string[] = [];
+        if (e.minlength || e.maxlength)
+          msgs.push("Phone number must be exactly 10 digits");
+        if (e.pattern) msgs.push("Phone number must contain only digits");
+        return msgs;
+      },
+      role: (e) => (e.required ? ["Please select a role"] : []),
+      status: (e) => (e.required ? ["Please select a status"] : []),
+      password: (e) => {
+        const msgs: string[] = [];
+        if (e.required) msgs.push("Password is required");
+        if (e.minlength)
+          msgs.push("Password must be at least 12 characters long");
+        if (e.pattern)
+          msgs.push(
+            "Password must contain uppercase, lowercase, number and special character"
+          );
+        return msgs;
+      },
     };
+
+    return handlers[key] ? handlers[key](errors) : [];
   }
 
-  private prepare(edit: boolean, id: string | null): void {
-    this.loadSubscription?.unsubscribe();
-    this.generated.set(null);
-    this.loadFailed.set(false);
-    this.form.reset({ name: '', email: '', role: null, status: null, password: '' });
-    this.extras.reset({ phoneNo: '', locked: false });
-    this.wasLocked.set(false);
-    this.extras.controls.locked.disable({ emitEvent: false });
-    const password = this.form.controls.password;
-    if (edit) {
-      password.disable({ emitEvent: false });
-    } else {
-      password.enable({ emitEvent: false });
+  // Password validation helper methods
+  isPasswordLengthValid(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    return password.length >= 12;
+  }
+
+  hasUppercase(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    return /[A-Z]/.test(password);
+  }
+
+  hasLowercase(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    return /[a-z]/.test(password);
+  }
+
+  hasNumber(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    return /\d/.test(password);
+  }
+
+  hasSpecialCharacter(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    return /[@$!%*?&]/.test(password);
+  }
+
+  hasNoDisallowedPatterns(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    const disallowedPatterns = [
+      'admin', 'password', 'qwerty', 'letmein', 'welcome', 'monkey',
+      'abc123', '123456', '123456789', '12345678', 'qwerty123',
+      'admin123', 'admin@123', 'qwerty@123'
+    ];
+    return !disallowedPatterns.some(pattern =>
+      password.toLowerCase().includes(pattern)
+    );
+  }
+
+  hasNoSequentialCharacters(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    const sequentialRegex = /(0123456|123456|234567|345678|456789|567890|abcdef|qwerty|asdfgh)/i;
+    return !sequentialRegex.test(password);
+  }
+
+  hasNoKeyboardPatterns(): boolean {
+    const password = this.addUserForm.get("password")?.value || "";
+    const keyboardPattern = /(qwerty|asdfgh|zxcvbn)[0-9]{0,6}/i;
+    return !keyboardPattern.test(password);
+  }
+
+  getPasswordValue(): string {
+    return this.addUserForm.get("password")?.value || "";
+  }
+
+  onLockSwitchChange(isLocked: boolean): void {
+    // Only allow switching off (unlocking), not switching on (locking)
+    if (!isLocked) {
+      this.isLocked = false;
+      // Here you can add API call to unlock the account if needed
     }
-    this.form.updateValueAndValidity();
-    if (!edit || !id) {
-      this.loading.set(false);
-      return;
-    }
-    this.loading.set(true);
-    this.loadSubscription = this.service
-      .get(id)
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+  }
+
+  loadUserById(id: string) {
+    this.apiService
+      .get("/user_management/user_management/byid/" + id)
       .subscribe({
-        next: (user: User) => {
-          if (user.role !== 'admin') {
-            this.loadFailed.set(true);
-            return;
-          }
-          this.form.patchValue({
+        next: (res: any) => {
+          this.isLoading = false;
+          const user = res;
+
+          // Capture isLocked status from API response
+          this.isLocked = user.isLocked || false;
+
+          this.addUserForm.patchValue({
             name: user.name,
             email: user.email,
-            role: user.role,
-            status: user.status,
+            phone_no: user.phone_no || "",
+            role: user.role || null,
+            status:
+              user.status === true || user.status === "Active" // NOSONAR
+                ? { id: 1, itemName: "Active" }
+                : { id: 2, itemName: "Suspended" },
+            // Don't set password value in edit mode
+            password: "",
           });
-          const extras = readUserExtras(user);
-          this.extras.reset(extras);
-          this.wasLocked.set(extras.locked);
-          if (extras.locked) {
-            this.extras.controls.locked.enable({ emitEvent: false });
-          } else {
-            this.extras.controls.locked.disable({ emitEvent: false });
+
+          // Clear password validators and disable password field for edit mode
+          const passwordControl = this.addUserForm.get("password");
+          if (passwordControl) {
+            passwordControl.clearValidators();
+            passwordControl.updateValueAndValidity();
+            passwordControl.setValue(""); // Clear any existing value
           }
+
+          this.cdr.detectChanges();
         },
-        error: () => this.loadFailed.set(true),
+        error: (err) => {
+          console.error("Failed to load user data", err);
+          this.isLoading = false;
+        },
       });
   }
 
-  private setSaving(saving: boolean): void {
-    this.saving.set(saving);
-    this.savingChange.emit(saving);
+  resetForm(): void {
+    this.resetFormForCreateMode();
+  }
+
+  resetFormForCreateMode(): void {
+    this.addUserForm.reset();
+    this.isLoading = false;
+    this.isLocked = false;
+
+    // Reset form to initial state with default values
+    this.addUserForm.patchValue({
+      name: "",
+      email: "",
+      phone_no: "",
+      role: null,
+      status: null,
+      password: "",
+    });
+
+    // Re-apply password validation for create mode
+    const passwordControl = this.addUserForm.get("password");
+    if (passwordControl) {
+      passwordControl.setValidators([
+        Validators.required,
+        Validators.minLength(12),
+        Validators.pattern(
+          /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]/
+        ),
+      ]);
+    }
+
+    // Re-apply role validation
+    const roleControl = this.addUserForm.get("role");
+    if (roleControl) {
+      roleControl.setValidators([Validators.required]);
+    }
+
+    // Mark all fields as untouched and pristine to prevent initial error display
+    Object.keys(this.addUserForm.controls).forEach((key) => {
+      const control = this.addUserForm.get(key);
+      control?.markAsUntouched();
+      control?.markAsPristine();
+      control?.setErrors(null); // Clear any existing errors
+    });
+
+    // Reset the entire form state
+    this.addUserForm.markAsUntouched();
+    this.addUserForm.markAsPristine();
+
+    // Update validity WITHOUT triggering error display
+    Object.keys(this.addUserForm.controls).forEach((key) => {
+      const control = this.addUserForm.get(key);
+      control?.updateValueAndValidity({ emitEvent: false });
+    });
+
+    this.cdr.detectChanges();
   }
 }

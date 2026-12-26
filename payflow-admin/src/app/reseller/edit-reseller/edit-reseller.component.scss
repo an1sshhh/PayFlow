@@ -1,0 +1,152 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+::ng-deep .vertical-tabs .tab-list {
+  display: flex;
+  flex-direction: column !important;
+  width: 220px;
+}
+.credit-card-inputs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container {
+    width: 200px !important;
+  }
+}
+
+.debit-card-inputs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container {
+    width: 200px !important;
+  }
+}
+.upi-card-inputs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+  }
+}
+.wallet-card-inputs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+  }
+}
+.payout-upi-inputs {
+  // display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+  }
+  .bank-cards {
+    display: block;
+  }
+}
+.payout-wallet-inputs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+  }
+}
+.payout-nb-inputs {
+  display: flex;
+  gap: 20px;
+  flex-wrap: wrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  padding: 10px;
+  border-radius: var(--radius-8);
+  border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+  }
+  .bank-form > div {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+}
+.bank-cards {
+  display: flex;
+  // gap: 20px;
+  flex-wrap: wrap;
+  // box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  // padding: 10px;
+  border-radius: var(--radius-8);
+  // border: 1px solid var(--card_border_color);
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    width: 200px !important;
+  }
+
+  ::ng-deep .vms-card {
+    border: none;
+    box-shadow: none;
+    .vms-card__content {
+      padding: 0;
+    }
+  }
+}
+.button-group {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.save-section {
+  padding: 10px 20px;
+}
+
+::ng-deep .vms-tabs .tab-content {
+  min-height: auto !important;
+}
+
+.loading-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
+  min-height: 200px;
+
+  p {
+    font-size: 1.1rem;
+    color: #666;
+    margin: 0;
+  }
+}

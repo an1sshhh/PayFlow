@@ -1,0 +1,269 @@
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Error Occurred</title>
+	<style>
+		@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+		:root {
+			--bg-color: #f8f9fa;
+			--card-bg-color: #ffffff;
+			--text-color-primary: #212529;
+			--text-color-secondary: #6c757d;
+			--error-accent-color: #dc3545;
+			--glow-color: rgba(220, 53, 69, 0.6);
+			--card-shadow-color: rgba(0, 0, 0, 0.1);
+			--card-border-color: #dee2e6;
+		}
+
+		body {
+			margin: 0;
+			padding: 20px;
+			font-family: 'Roboto', sans-serif;
+			background-color: var(--bg-color);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-height: 100vh;
+			color: var(--text-color-primary);
+			box-sizing: border-box;
+			overflow-x: hidden;
+		}
+
+		.container {
+			text-align: center;
+			width: 100%;
+			max-width: 550px;
+		}
+
+		.error-card {
+			background: var(--card-bg-color);
+			padding: 35px 45px;
+			border-radius: 8px;
+			box-shadow: 0 4px 15px var(--card-shadow-color);
+			animation: fadeInCard 0.6s 0.1s ease-out forwards;
+			border: 1px solid var(--card-border-color);
+			opacity: 0;
+		}
+
+		@keyframes fadeInCard {
+			from {
+				opacity: 0;
+				transform: translateY(15px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.error-icon-container {
+			margin-bottom: 20px;
+		}
+
+		.error-icon {
+			width: 80px;
+			height: 80px;
+		}
+
+		.error-icon .icon-circle {
+			stroke-dasharray: 283;
+			/* Circumference for r=45: 2 * PI * 45 */
+			stroke-dashoffset: 283;
+			transform-origin: center center;
+			/* For rotation and scaling */
+			opacity: 0;
+			animation: drawAndRotateCircle 0.8s cubic-bezier(0.34, 1.56, 0.64, 1) 0.3s forwards;
+			/* Creative ease, faster */
+		}
+
+		.error-icon .icon-line {
+			stroke-dasharray: 30;
+			/* Length of the line (y2-y1 = 60-30) */
+			stroke-dashoffset: 30;
+			opacity: 0;
+			/* Start hidden */
+			animation: drawLine 0.5s ease-out 0.7s forwards;
+			/* Delay after circle starts, faster */
+		}
+
+		.error-icon .icon-dot {
+			opacity: 0;
+			/* Start hidden */
+			transform-origin: center center;
+			/* For scaling */
+			animation: fadeInDot 0.4s ease-out 1.0s forwards;
+			/* Delay after line, faster */
+		}
+
+		@keyframes drawAndRotateCircle {
+			0% {
+				stroke-dashoffset: 283;
+				transform: rotate(-135deg) scale(0.4);
+				opacity: 0;
+			}
+
+			30% {
+				opacity: 1;
+				/* Become visible early in animation */
+			}
+
+			100% {
+				stroke-dashoffset: 0;
+				transform: rotate(0deg) scale(1);
+				opacity: 1;
+			}
+		}
+
+		@keyframes drawLine {
+			from {
+				stroke-dashoffset: 30;
+				opacity: 0;
+			}
+
+			to {
+				stroke-dashoffset: 0;
+				opacity: 1;
+			}
+		}
+
+		@keyframes fadeInDot {
+			0% {
+				opacity: 0;
+				transform: scale(0.2);
+			}
+
+			100% {
+				opacity: 1;
+				transform: scale(1);
+			}
+		}
+
+		.error-title {
+			font-size: 1.8em;
+			font-weight: 500;
+			margin-top: 0;
+			margin-bottom: 15px;
+			color: var(--text-color-primary);
+			animation: slideInTextUp 0.6s 0.9s ease-out forwards;
+			/* Adjusted delay */
+			opacity: 0;
+		}
+
+		.error-message {
+			font-size: 1em;
+			line-height: 1.7;
+			margin-bottom: 30px;
+			color: var(--text-color-secondary);
+			animation: slideInTextUp 0.6s 1.1s ease-out forwards;
+			/* Adjusted delay */
+			opacity: 0;
+		}
+
+		@keyframes slideInTextUp {
+			from {
+				opacity: 0;
+				transform: translateY(10px);
+			}
+
+			to {
+				opacity: 1;
+				transform: translateY(0);
+			}
+		}
+
+		.error-footer {
+			font-size: 0.9em;
+			color: var(--text-color-secondary);
+			margin-top: 25px;
+			border-top: 1px solid var(--card-border-color);
+			padding-top: 20px;
+			animation: fadeInElement 0.6s 1.3s ease-out forwards;
+			/* Adjusted delay */
+			opacity: 0;
+		}
+
+		/* Re-add generic fadeInElement if needed elsewhere, or use specific ones like fadeInDot */
+		@keyframes fadeInElement {
+
+			/* General purpose fade in, used by footer */
+			to {
+				opacity: 1;
+			}
+		}
+
+
+		.error-footer p {
+			margin-bottom: 15px;
+		}
+
+		.home-link {
+			display: inline-block;
+			padding: 10px 20px;
+			background-color: var(--error-accent-color);
+			color: #ffffff;
+			text-decoration: none;
+			border-radius: 5px;
+			font-weight: 500;
+			transition: background-color 0.3s ease, transform 0.2s ease;
+		}
+
+		.home-link:hover,
+		.home-link:focus {
+			background-color: #c82333;
+			transform: translateY(-2px);
+		}
+
+		@media (max-width: 600px) {
+			body {
+				padding: 15px;
+			}
+
+			.error-card {
+				padding: 25px 20px;
+			}
+
+			.error-title {
+				font-size: 1.6em;
+			}
+
+			.error-message {
+				font-size: 0.95em;
+			}
+
+			.error-icon {
+				width: 60px;
+				height: 60px;
+			}
+		}
+	</style>
+</head>
+
+<body>
+	<div class="container">
+		<div class="error-card">
+			<div class="error-icon-container">
+				<svg class="error-icon" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+					<circle class="icon-circle" cx="50" cy="50" r="45" stroke-width="5" stroke="var(--error-accent-color)"
+						fill="none" />
+					<line class="icon-line" x1="50" y1="30" x2="50" y2="60" stroke-width="7" stroke="var(--error-accent-color)"
+						stroke-linecap="round" />
+					<circle class="icon-dot" cx="50" cy="75" r="5" fill="var(--error-accent-color)" />
+				</svg>
+			</div>
+			<h1 class="error-title">Oops! Something Went Wrong</h1>
+			<p class="error-message">
+				<%= typeof errormsg !=='undefined' && errormsg ? errormsg
+					: 'An unexpected error occurred on our end. We are working to resolve it.' %>
+			</p>
+			<div class="error-footer">
+				<p>
+					If the problem persists, please contact our support team.
+				</p>
+			</div>
+		</div>
+	</div>
+</body>
+
+</html>

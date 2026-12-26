@@ -1,0 +1,203 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.modal-footer {
+  padding: 20px;
+  display: flex;
+  gap: var(--gap-20);
+  justify-content: flex-end;
+}
+
+.card-body {
+  margin-top: 20px;
+}
+
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--gap-20);
+}
+
+@media (max-width: 1200px) {
+  .form-row {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 700px) {
+  .form-row {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .modal-footer {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container,
+  ::ng-deep .vms-textarea-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 900px) {
+  .modal-header .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .form-row {
+    flex-direction: column;
+    gap: 16px;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container,
+  ::ng-deep .vms-textarea-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .modal-header .header-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .form-row {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .modal-footer {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container,
+  ::ng-deep .vms-textarea-container {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+}
+
+.notes-row {
+  margin-top: 20px;
+}
+::ng-deep .vms-modal {
+  max-width: 1100px !important;
+  .vms-modal__header {
+    padding: 10px 10px 0px 10px;
+    margin-bottom: 0px;
+  }
+  .vms-modal__body {
+    padding: 10px !important;
+    label,
+    .vms-select-label {
+      color: var(--black-color) !important;
+      font-size: var(--fs-12) !important;
+      font-style: normal !important;
+      font-weight: 400 !important;
+      line-height: normal !important;
+      margin-bottom: 8.5px !important;
+    }
+  }
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container {
+    // overflow: hidden !important;
+    width: 250px !important;
+    .vms-select-input {
+      padding: 5px;
+      font-size: var(--fs-12) !important;
+      min-height: 36px !important;
+      height: 36px !important;
+    }
+    .vms-input {
+      height: 36px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .dropdown-menu-calendar {
+      min-width: 300px !important;
+      left: 0 !important;
+    }
+    .vms-select-options .vms-select-option {
+      height: auto !important;
+    }
+  }
+  ::ng-deep .vms-select-options .vms-select-option {
+    height: auto !important;
+  }
+
+  ::ng-deep .vms-textarea-container{
+    width: 250px !important;
+  }
+}
+
+.modal-header {
+  .header-content {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    
+    .modal-title {
+      margin: 0;
+      color: var(--text-primary);
+    }
+    
+    .balance-section {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 8px 16px;
+      background-color: var(--surface-2);
+      border-radius: 6px;
+      border-left: 4px solid var(--color_primary);
+      
+      .balance-label {
+        font-size: 0.8rem;
+        color: #6c757d;
+        margin-bottom: 2px;
+      }
+      
+      .balance-amount {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--color_primary);
+      }
+      
+      .balance-loading {
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #6c757d;
+        font-style: italic;
+      }
+    }
+  }
+}
+
+.amount-field {
+  position: relative;
+  
+  .amount-validation {
+    margin-top: 4px;
+    
+    .validation-text {
+      font-size: 0.8rem;
+      font-weight: 500;
+      
+      &.valid {
+        color: #3CB371;
+      }
+      
+      &.invalid {
+        color: #E22727;
+      }
+    }
+  }
+}

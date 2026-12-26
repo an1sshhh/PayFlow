@@ -1,40 +1,68 @@
-<div class="edit-status-codes">
-  @if (loading()) {
-    <pf-spinner [block]="true" label="Loading status code"></pf-spinner>
+<div class="edit-status-codes-container">
+  <!-- Loading state -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
   } @else {
-    <form [id]="formId" class="edit-status-codes__fields" [formGroup]="form" (ngSubmit)="submit()">
-      <pf-input
-        formControlName="code"
-        label="Code"
-        [maxLength]="maxLengths.code"
-        [monospace]="true"
-        hint="Saved in upper case"
-        [errorMessages]="codeMessages"
-      ></pf-input>
-      <pf-input
-        formControlName="description"
-        label="Description"
-        [maxLength]="maxLengths.description"
-        [errorMessages]="textMessages"
-      ></pf-input>
-      <pf-input
-        formControlName="abbreviation"
-        label="Abbreviation"
-        [maxLength]="maxLengths.abbreviation"
-        [errorMessages]="textMessages"
-      ></pf-input>
-      <pf-input
-        formControlName="message"
-        label="Message"
-        [maxLength]="maxLengths.message"
-        [errorMessages]="textMessages"
-      ></pf-input>
-      <pf-select
-        formControlName="active"
-        label="Status"
-        placeholder="Select status"
-        [options]="statusOptions"
-      ></pf-select>
-    </form>
+    <vms-input
+      label="Code"
+      type="text"
+      [required]="true"
+      [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [(value)]="code"
+      [disabled]="isViewMode">
+    </vms-input>
+    <vms-input
+      label="Description"
+      type="text"
+      [required]="true"
+      [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [(value)]="desc"
+      [disabled]="isViewMode">
+    </vms-input>
+    <vms-input
+      label="Abbrevation"
+      type="text"
+      [required]="true"
+      [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [(value)]="abbreviation"
+      [disabled]="isViewMode">
+    </vms-input>
+    <vms-input
+      label="Message"
+      type="text"
+      [required]="true"
+      [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [(value)]="message"
+      [disabled]="isViewMode">
+    </vms-input>
+    <vms-select
+      label="Status"
+      [options]="statusOptions"
+      [required]="true"
+      [(ngModel)]="selectedStatus"
+      [disabled]="isViewMode"
+      (selectionChange)="onStatusChange($event)"
+      placeholder="Select status">
+    </vms-select>
+    <div class="form-actions">
+      @if (mode() !== 'view' && editAccess) {
+        <vms-button
+          size="medium"
+          [label]="getButtonLabel()"
+          type="primary"
+          [disabled]="isLoading || !isFormValid()"
+          [loading]="isLoading"
+          (onClick)="onSubmit()"
+          (keydown.enter)="onSubmit()">
+        </vms-button>
+      }
+    </div>
   }
+
 </div>

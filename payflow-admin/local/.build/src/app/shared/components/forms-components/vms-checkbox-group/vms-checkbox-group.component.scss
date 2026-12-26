@@ -1,0 +1,251 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.vms-checkbox-group-container {
+  display: block;
+  width: 100%;
+  font-family: Arial, sans-serif;
+}
+
+/* Group Header */
+.group-header {
+  margin-bottom: 12px;
+}
+
+.group-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-bottom: 4px;
+  cursor: default;
+}
+
+.group-label.required {
+  font-weight: 700;
+}
+
+.required-asterisk {
+  color: #9a6418;
+  margin-left: 4px;
+  font-weight: bold;
+}
+
+.group-hint {
+  font-size: 12px;
+  color: #666;
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+/* Action Buttons */
+.group-actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.action-button {
+  padding: 4px 12px;
+  font-size: 12px;
+  border: none;
+  background-color: transparent;
+  color: #1A5FBE;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-weight: 500;
+}
+
+.action-button:hover:not(:disabled) {
+  background-color: #1A5FBE;
+  color: white;
+}
+
+.action-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.select-all-btn {
+  color: #3CB371;
+}
+
+.select-all-btn:hover:not(:disabled) {
+  background-color: #3CB371;
+  color: white;
+}
+
+.clear-all-btn {
+  color: #9a6418;
+}
+
+.clear-all-btn:hover:not(:disabled) {
+  background-color: #9a6418;
+  color: white;
+}
+
+/* Checkbox Options Container */
+.checkbox-options-container {
+  display: flex;
+  gap: 12px;
+}
+
+.checkbox-options-container.layout-vertical {
+  flex-direction: column;
+}
+
+.checkbox-options-container.layout-horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.checkbox-option-wrapper {
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+}
+
+/* Layout Variations */
+.layout-horizontal .checkbox-option-wrapper {
+  margin-right: 16px;
+}
+
+/* Error Message styles */
+.error-message {
+  color: #9a6418;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  line-height: 1.4;
+  animation: fadeInError 0.3s ease;
+  margin-top: 2px;
+}
+
+.error-message::before {
+  content: '⚠';
+  margin-right: 4px;
+  font-size: 14px;
+}
+
+@keyframes fadeInError {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Selection Summary */
+.selection-summary {
+  margin-top: 8px;
+  padding: 6px 8px;
+  background-color: var(--surface-2);
+  border-radius: 4px;
+}
+
+.summary-text {
+  font-size: 12px;
+  color: #495057;
+  font-weight: 500;
+}
+
+/* Disabled State */
+.disabled {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.disabled .group-label {
+  color: #999;
+}
+
+.disabled .action-button {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Readonly State */
+.readonly .group-actions {
+  display: none;
+}
+
+.readonly .checkbox-option-wrapper {
+  pointer-events: none;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .layout-horizontal .checkbox-options-container {
+    flex-direction: column;
+  }
+  
+  .layout-horizontal .checkbox-option-wrapper {
+    margin-right: 0;
+  }
+  
+  .group-actions {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  
+  .action-button {
+    width: auto;
+    min-width: 100px;
+  }
+}
+
+@media (max-width: 480px) {
+  .group-actions {
+    gap: 6px;
+  }
+  
+  .action-button {
+    padding: 6px 10px;
+    font-size: 11px;
+  }
+  
+  .checkbox-options-container {
+    gap: 8px;
+  }
+}
+
+/* Focus Management */
+.checkbox-options-container:focus-within {
+  outline: none;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* High Contrast Mode Support */
+@media (prefers-contrast: high) {
+  .group-label {
+    color: #000;
+  }
+  
+  .group-hint {
+    color: #333;
+  }
+  
+  .action-button {
+    border: none;
+  }
+  
+  .selection-summary {
+    border-left: none;
+  }
+}
+
+/* Print Styles */
+@media print {
+  .group-actions {
+    display: none;
+  }
+  
+  .checkbox-options-container {
+    break-inside: avoid;
+  }
+}

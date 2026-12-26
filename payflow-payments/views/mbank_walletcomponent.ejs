@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>UPI</title>
+
+
+</head>
+
+<body>
+    <!-- partial:index.partial.html -->
+		
+    <div class="walletinforow" id="walletcards">
+        <label data-translatable>Select Wallet </label>
+        <ul id="wallet_method">
+            <%Object.keys(merchant_info.services.wallets.methods).forEach(element=> { %>
+                <%if(merchant_info.services.wallets.methods[element].selected){%>
+                    <li data-interest="<%=element%>" class="wallet_options"
+                        id="wallet_<%=merchant_info.services.wallets.methods[element].name%>"
+                        onclick="selectWallet('<%=merchant_info.services.wallets.methods[element].name%>','<%=merchant_info.services.wallets.methods[element].mopcode%>'); selectcard('<%=merchant_info.services.wallets.methods[element].name%>')">
+                        <!-- onclick="selectWallet('< %=merchant_info.services.wallets.methods[element].name% >')" -->
+                        <img class="walletsimageview" src="/assets/images/preview/wallets/image/<%=element%>"
+                            alt="logo" /><span>
+                            <%#merchant_info.services.wallets.methods[element].name%>
+                        </span>
+                    </li>
+                    <%}%>
+                        <%})%>
+        </ul>
+    </div>
+    <div class="cardholderrow" id="mobinput" style="display: none;">
+        <label>Enter Registered Mobile No</label>
+        <input 
+            placeholder="996 xxxx xxxxx" 
+            onkeypress="return /[0-9]/i.test(event.key)" 
+            onkeyup="validateMobileNumber()" 
+            id="mob_no" 
+            maxlength="12" 
+            autocomplete="off">
+        <span id="error_mob_no" class="error-message" style="display: none;color: red;" data-translatable>Please enter
+            valid Mobile No.</span>
+    </div>
+
+
+</body>
+<script>
+    function selectcard(name) {
+        console.log("name---------->", name);
+        if (name == 'M Bank') {
+            console.log("inside m bank if ")
+            document.getElementById('mobinput').style.display = 'block';
+            document.getElementById('walletcards').style.display = 'none';
+            document.getElementById("submit").style.display = "block";
+        } else {
+            proceedToPayment('<%=order._id%>', '<%=dec_key%>', '',   window.order,
+  merchant_info,
+  allAcquirers,
+  window.cardAcquirers
+				)
+        }
+    }
+    function validateMobileNumber() {
+        const mob_no = document.getElementById('mob_no');
+        const errorMessage = document.getElementById('error_mob_no');
+        const value = mob_no.value;
+        const isValid = value.length === 12 && value.startsWith('996');
+
+        if (!/^\d*$/.test(value)) {
+            errorMessage.style.display = 'block';
+            return false
+        }
+
+        if (isValid) {
+            errorMessage.style.display = 'none';
+            return true
+        } else {
+            errorMessage.style.display = 'block';
+            return false
+        }
+    }
+
+    function onchangemobno() {
+        // Additional logic for handling changes in the mobile number field if needed
+        validateMobileNo();
+    }
+
+</script>
+   <script>
+  //  let order = <%- JSON.stringify(order) %>;
+   var merchant_info = <%- JSON.stringify(merchant_info) %>;
+	 var allAcquirers = <%- JSON.stringify(allAcquirer) %>;
+	 console.log("allAcquirers (client-side):", allAcquirers);
+	// let cardAcquirers = <%- JSON.stringify(cardAcquirer) %>;
+
+</script>
+
+<script>
+  const merchantServiceObject = <%- JSON.stringify(merchant_info) %>;
+  console.log("merchant_service_object (client-side):", merchantServiceObject);
+</script>
+
+
+</html>

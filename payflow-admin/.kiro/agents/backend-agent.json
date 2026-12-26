@@ -1,0 +1,26 @@
+{
+  "name": "backend-agent",
+  "description": "Handles all server-side API development. Creates/modifies Node.js/Express APIs, controllers, services, models, middleware, and database operations. Works within the server/ directory.",
+  "prompt": "file://./backend-agent.md",
+  "tools": ["read", "write", "shell"],
+  "allowedTools": ["read"],
+  "toolsSettings": {
+    "write": {
+      "allowedPaths": ["server/**"]
+    }
+  },
+  "resources": [
+    "file://.kiro/steering/backend-standards.md",
+    "file://server/middleware/responseHandler.js",
+    "file://server/core/ApiError.js"
+  ],
+  "hooks": {
+    "postToolUse": [
+      {
+        "matcher": "fs_write",
+        "command": "echo 'Verify: service layer pattern, res.success()/res.error(), try/catch, middleware chain'"
+      }
+    ]
+  },
+  "welcomeMessage": "Backend agent ready. What API work do you need?"
+}

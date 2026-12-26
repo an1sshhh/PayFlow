@@ -1,0 +1,146 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* Field Group Container */
+.vms-field-group-container {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Field Group Label */
+.vms-field-group-label {
+  color: var(--black-color) !important;
+  font-size: var(--fs-14);
+  font-style: normal;
+  font-weight: 400;
+  line-height: normal;
+  margin-bottom: 8.5px;
+}
+
+/* Field Group Wrapper - Creates the unified border */
+.vms-field-group-wrapper {
+  display: flex;
+  border: 1px solid var(--grey-4-color);
+  border-radius: 8px;
+  background-color: var(--surface-1);
+  overflow: hidden;
+  transition: border-color 0.3s ease;
+  min-height: 50px;
+}
+
+.vms-field-group-wrapper:hover {
+  border-color: #bbb;
+}
+
+.vms-field-group-wrapper:focus-within {
+  border-color: var(--primary-color);
+}
+
+/* Error state for wrapper */
+.vms-field-group-wrapper.has-error {
+  border-color: var(--error-color) !important;
+}
+
+.vms-field-group-wrapper.has-error:focus-within {
+  border-color: var(--error-color) !important;
+}
+
+/* Field Group Content - Contains the projected components */
+.vms-field-group-content {
+  display: flex;
+  width: 100%;
+  align-items: stretch;
+}
+
+/* Style the projected components */
+.vms-field-group-content ::ng-deep > *:first-child {
+  flex: 0 0 auto;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+  position: relative;
+}
+
+.vms-field-group-content ::ng-deep > *:last-child {
+  flex: 1 1 auto;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  margin: 0 !important;
+}
+
+/* Add vertical divider between components */
+.vms-field-group-content ::ng-deep > *:first-child::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 100%;
+  background-color: var(--grey-4-color);
+  margin: 10 12px;
+}
+/* Remove borders and styling from nested components */
+.vms-field-group-content ::ng-deep .vms-input-container,
+.vms-field-group-content ::ng-deep .vms-select-container {
+  margin-bottom: 0 !important;
+}
+
+.vms-field-group-content ::ng-deep .vms-input,
+.vms-field-group-content ::ng-deep .vms-select-input {
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: 0 !important;
+  background: transparent !important;
+}
+
+.vms-field-group-content ::ng-deep .vms-input:focus,
+.vms-field-group-content ::ng-deep .vms-select-input:focus,
+.vms-field-group-content ::ng-deep .vms-select-input.dropdown-open {
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.vms-field-group-content ::ng-deep .vms-input:hover,
+.vms-field-group-content ::ng-deep .vms-select-input:hover {
+  border: none !important;
+}
+
+/* Hide error messages from nested components */
+.vms-field-group-content ::ng-deep .vms-error-container,
+.vms-field-group-content ::ng-deep .vms-error-message,
+.vms-field-group-content ::ng-deep .vms-select-error-message {
+  display: none !important;
+}
+
+/* Error Container */
+.vms-error-container {
+  display: flex;
+  align-items: flex-start;
+}
+
+.vms-error-message {
+  font-size: 12px;
+  color: var(--error-color);
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .vms-field-group-content {
+    flex-direction: column;
+  }
+  
+  .vms-field-group-content ::ng-deep > *:first-child::after {
+    display: none;
+  }
+  
+  .vms-field-group-content ::ng-deep > *:first-child {
+    border-bottom: 1px solid var(--grey-4-color) !important;
+  }
+}

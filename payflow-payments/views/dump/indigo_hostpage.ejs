@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="/style_indigo.css">
+    <script src="/js/tab_indigo.js" type="text/javascript"></script>
+    <script src="/adobe/indigo_pg.adobe.js" type="text/javascript"></script>
+
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script language="JavaScript" type="text/javascript" src="/js/jquery-ui-personalized-1.5.2.packed.js"></script>
+    <script src="https://unpkg.com/imask"></script>
+    <script src="/js/jquery.mask.min.js"></script>
+    <script src="https://use.fontawesome.com/2d1c7583b1.js"></script>
+    <title>Document</title>
+    <script type="text/javascript" src="https://code.jquery.com/jquery-1.7.1.min.js"></script>
+    <script type="text/javascript" src="https://api.juspay.in/pay-v3.js"></script>
+    <style>
+
+        /* Style for overlay popup */
+    #popupOverlay {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.5); /* Semi-transparent black background */
+        z-index: 9999; /* Ensure popup is on top */
+    }
+
+    #popupContent {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        background-color: white;
+        padding: 20px;
+        border-radius: 5px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+        text-align: center;
+    }
+
+
+    .invalid {
+        border-color: red !important;
+    }
+        
+    </style>
+
+</head>
+
+<body>
+    <header>
+        <div class="container">
+            <nav class="navigation">
+                <div class="brand">
+                    <img src="/indigo_img/logo.svg" alt="indigo">
+                </div>
+
+                <div class="main">
+                    <ul>
+                        <li>
+                            <img src="/indigo_img/shield-check.png" alt="shield-check">
+                            <span>Safe and Secure</span>
+                        </li>
+                        <li>
+                            <img src="/indigo_img/clock.png" alt="shield-check">
+                           <span id="countdown"></span>
+                        </li>
+                    </ul>
+                </div>
+                <!-- Hidden popup modal -->
+                <div id="popupOverlay">
+                    <div id="popupContent">
+                        <h2>Session Timeout</h2>
+                        <p>Your session has expired.</p>
+                        
+                    </div>
+                </div>
+            </nav>
+<script>
+ // Clear expirationTime from localStorage
+ localStorage.removeItem('expirationTime');
+    // Function to start the countdown
+    function startCountdown() {
+    // Set the expiration time (15 minutes from now)
+    const createtime="<%- order.createdAt %>"
+    console.log("createtime startCountdown:::",createtime)
+
+    const expirationTime = new Date(createtime).getTime() + 15 * 60 * 1000; // 15 minutes in milliseconds
+
+    // Store the expiration time in localStorage
+    localStorage.setItem('expirationTime', expirationTime);
+
+    // Start the countdown
+    updateCountdown(expirationTime);
+}
+
+// Function to update the countdown
+function updateCountdown(expirationTime) {
+    // Calculate remaining time
+    const now = new Date().getTime();
+    const timeRemaining = expirationTime - now;
+
+    // Check if time has expired
+    if (timeRemaining <= 0) {
+       
+       // Show popup for session timeout
+        showSessionTimeoutPopup();
+        return;
+    }
+
+    // Calculate remaining minutes and seconds
+    const minutes = Math.floor((timeRemaining % (1000 * 60 * 60)) / (1000 * 60));
+    const seconds = Math.floor((timeRemaining % (1000 * 60)) / 1000);
+
+    // Display the countdown
+    document.getElementById('countdown').innerHTML = `Session expires in ${minutes} minutes and ${seconds} seconds`;
+
+    // Update the countdown every second
+    setTimeout(() => updateCountdown(expirationTime), 1000);
+}
+
+// Function to show popup for session timeout
+function showSessionTimeoutPopup() {
+    
+         // Redirect to timeout page
+
+    $.ajax({
+        url: '/core/sessiontimeout/<%=order._id %>',
+        type: "GET",
+        success: function (data) {
+            console.log("data....:", data)
+
+        },
+        error: function (error) {
+        }
+
+
+    });
+
+    document.getElementById('popupOverlay').style.display = 'block';
+
+}
+
+// Check if there's an existing expiration time in localStorage
+const existingExpirationTime = localStorage.getItem('expirationTime');
+if (existingExpirationTime) {
+    // If there's an existing expiration time, start the countdown from there
+    updateCountdown(parseInt(existingExpirationTime));
+} else {
+    // If there's no existing expiration time, start a new countdown
+    startCountdown();
+}
+
+    </script>
+
+            <!-- mobile header start-->
+            <nav class="mobile-pg-navigation">
+                <div class="brand">
+                    <img src="/indigo_img/logo.svg" alt="indigo">
+                </div>
+                <div>
+                    <span class="steps">Step 4 of 4</span>
+                    <p class="payment-text">Payment</p>
+                </div>
+            </nav>
+            <!-- mobile header End-->
+        </div>
+    </header>
+
+    <%if(retryvalue){ %>
+
+    <section class="try_again_section_container">
+        <div class="container">
+            <p>Oops your payment have been declimed by your bank. For details contact your bank or choose another form of payment and try again. Any amount if debited will get refunded within 3-4 days. You can you also reach out to our call centre +91 124 4973838 or +91 124 6173838</p>
+        </div>
+    </section>
+    <% } %>
+
+    <section id="pay-section">
+        <div class="container">
+            <div class="wrapper">
+
+                <div class="pay-content">
+                  
+                    <!-- <div class="offer">
+                        <div class="alert success-alert">
+                            <p>Offers</p>
+                            <ul>
+                                <li>Exciting cashback with HSBC/IndusInd/Mobikwik.</li>
+                            </ul>
+                        </div>
+                    </div> -->
+
+                    <div class="pg-tabs-container">
+                        <div class="tab" id="pay_method">
+                            <!-- <%if(CARDPaymentMethods.length > 0 ) {%>
+                                <button class="tablinks defaultOpen" onclick="openTab(event, 'cards')" id="cards">Credit/Debit
+                                    Card</button>
+                                    <% } %>
+    
+                                    <%if(UPIPaymentMethods.length > 0 ) {%>
+                                <button id="tabupiwallet" data-interest="UPI" class="tablinks"
+                                    onclick="openTab(event, 'upi')">UPI</button>
+                                    <% } %>
+    
+                                    <%if(NBPaymentMethods.length > 0 ) {%>
+                                <button id="tabbank" data-interest="NETBANKING" class="tablinks"
+                                    onclick="openTab(event, 'pnlbank')">Net Banking</button>
+                                    <% } %>
+    
+                                    <%if(WALLETPaymentMethods.length > 0 ) {%>
+                                <button class="tablinks" data-interest="WALLETS"
+                                    onclick="openTab(event, 'pnlupiwallet')">Wallets</button>
+                                    <% } %> -->
+
+                                <button class="tablinks" onclick="openTab(event, 'cards')" id="defaultOpen">Credit /Debit Card</button>
+                                <button id="tabupiwallet" data-interest="UPI" class="tablinks" onclick="openTab(event, 'upi')">UPI</button>
+                                <button id="tabbank" data-interest="NETBANKING" class="tablinks" onclick="openTab(event, 'pnlbank')">Net Banking</button>
+                                <button class="tablinks" data-interest="WALLETS" onclick="openTab(event, 'pnlupiwallet')">Wallets</button>
+                        </div>
+
+                        <!-- cards tab content -->
+                        <div id="cards" class="tabcontent">
+
+                            <!-- <div class="save-card-container">
+                                <div class="save-card">
+                                    <div class="top-row">
+                                        <div class="card-info">
+                                            <div class="row">
+                                                <div class="bank-image">
+                                                    <img src="/indigo_img/hdfc.svg" alt="">
+                                                </div>
+                                                <span class="account-number">
+                                                    ***8057
+                                                </span>
+                                            </div>
+                                            <span class="card-type">Debit card</span>
+                                        </div>
+                                        <div class="cvv-info">
+                                            <span class="cvv-no">
+                                                CVV
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-offer">
+                                        <span class="icon">
+                                            <img src="/indigo_img/square.svg" alt="offer">
+                                        </span>
+                                        <span class="offer-text">
+                                            Save ₹665 on this card
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="save-card">
+                                    <div class="top-row">
+                                        <div class="card-info">
+                                            <div class="row">
+                                                <div class="bank-image">
+                                                    <img src="/indigo_img/axis.svg" alt="">
+                                                </div>
+                                                <span class="account-number">
+                                                    ***8057
+                                                </span>
+                                            </div>  
+                                            <span class="card-type">Credit card</span>
+                                        </div>
+                                        <div class="cvv-info">
+                                            <span class="cvv-no">
+                                                CVV
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-offer">
+                                        <span class="icon">
+                                            <img src="/indigo_img/square.svg" alt="offer">
+                                        </span>
+                                        <span class="offer-text">
+                                            Save ₹665 on this card
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="save-card">
+                                    <div class="top-row">
+                                        <div class="card-info">
+                                            <div class="row">
+                                                <div class="bank-image">
+                                                    <img src="/indigo_img/icici.svg" alt="">
+                                                </div>
+                                                <span class="account-number">
+                                                    ***8057
+                                                </span>
+                                            </div>
+                                            <span class="card-type">Debit card</span>
+                                        </div>
+                                        <div class="cvv-info">
+                                            <span class="cvv-no">
+                                                CVV
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="card-offer">
+                                        <span class="icon">
+                                            <img src="/indigo_img/square.svg" alt="offer">
+                                        </span>
+                                        <span class="offer-text">
+                                            Save ₹665 on this card
+                                        </span>
+                                    </div>
+                                </div>
+
+                            </div> -->
+
+                            <form class="juspay_inline_form" id="payment_form">
+                                <div class="form-group cardNumber">
+                                    <input type="text" placeholder="Card Number">
+                                    <span class="error-msg">
+                                        error message
+                                        <!-- use this span for showing error message -->
+                                    </span>
+                                </div>
+                                <div class="form-group cardName">
+                                    <input type="text" placeholder="Name on card (Optional)">
+                                    <span class="error-msg">
+                                        
+                                        <!-- use this span for showing error message -->
+                                    </span>
+                                </div>
+                                <div class="cardExpire">
+                                    <!-- <div class="row">
+                                        <div class="col-xs-3">
+                                            <input type="text" class="card-month">
+                                        </div>
+                                        <div class="col-xs-3">
+                                            <input type="text" class="card-year">
+                                        </div>
+                                    </div>   -->
+
+                                    <div class="row">
+                                        <div class="form-group expire_date_month">
+                                            <input type="text" placeholder="Valid Thru">
+                                            <img src="/indigo_img/calendar.svg" alt="">
+                                            <span class="error-msg">
+                                               
+                                                <!-- use this span for showing error message -->
+                                            </span>
+                                        </div>
+                                        <div class="form-group security_code_div">
+                                            <input type="password" placeholder="CVV" maxlength="3">
+                                            <img src="/indigo_img/lock.svg" alt="">
+                                            <span class="error-msg">
+                                                
+                                                <!-- use this span for showing error message -->
+                                            </span>
+                                        </div>
+                                    </div>  
+                                </div>
+                               
+
+                                <label for="save_card" class="save-card-label">
+                                    <input type="checkbox" name="save_card"  class="juspay_locker_save"> 
+                                    <span>Save card information</span>
+                                </label>
+
+
+                                <div class="tab-content-footer">
+                                    <div class="amount">
+                                        <p class="old-price">
+                                            ₹24,526
+                                        </p>
+                                        <p class="price">₹ 2000</p>
+                                    </div>
+                                    <div class="pay-button">
+                                        <button type="submit" id="paymentCommitButton" class="btn btn-primary disable">
+                                            pay now
+                                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                            
+                        </div>
+                        <!-- upi tab content -->
+                        <div id="upi" class="tabcontent">
+                            <div class="card">
+                                <div class="row">
+                                    <div class="col qr">
+                                        <p class="title">
+                                            Scan & Pay
+                                        </p>
+
+                                        <div class="qrcode">
+                                            <div id="showQRcode" style="display: none;">
+                                                <img id="qrimage" src="" alt="QR Code Image">
+                                            </div>
+                                            
+                                            <div id="genQRcode">
+                                                <img src="/indigo_img/qr-code.svg" alt="qrcode">
+
+                                                <a id="qrGenButton" href="#" class="btn btn-secondary">Generate</a>
+                                            </div>
+
+                                           
+                                        </div>
+
+                                        <p class="paytext">Scan and pay using any UPI App</p>
+                                    </div>
+                                    <script>
+                                        document.getElementById("qrGenButton").addEventListener("click", function() {
+                                          // Make an API request to your server to generate the Juspay QR code
+                                          $("#qrGenButton").text("Please wait...");
+                                         $.ajax({
+                                            url: '/core/capture/<%=order._id %>?qr_code=true',
+                                            type: "GET",                                           
+                                            success: function (data) {
+                                                console.log("data....:", data)
+
+                                                if(data.status==false){
+                                                 $("#qrGenButton").text("Duplicate Request");
+
+                                                }
+                                                else{
+                                                document.getElementById("genQRcode").style.display="none"
+                                                document.getElementById("showQRcode").style.display="block"
+                                                $('#qrimage').attr('src', data.qr_src);
+
+                                                }
+                                                
+
+                                                //code to check status of qr code transaction
+
+                                                let timesRun = 0;
+                                                let interval = setInterval(function () {
+                                                    timesRun += 1;
+                                                    if (timesRun === 30) {
+                                                        clearInterval(interval);
+                                                        window.location.href = '/core/payment/response/<%=order._id%>';
+                                                    }
+                                                    fetchdata()
+                                                }, 10000);
+                                       
+                                                function fetchdata() {
+                                                    let YourData = {
+                                                        identifier: '<%=order._id%>'
+                                                    }
+                                                    $.ajax({
+                                                        url: '/api/transaction/status',
+                                                        dataType: 'text',
+                                                        type: 'post',
+                                                        contentType: 'application/json',
+                                                        data: JSON.stringify(YourData),
+                                                        success: function (data) {
+                                                            console.log("data of status",data)
+                                                            let response = JSON.parse(data)
+                                                            if (response.status) {
+                                                                if (response.flag) {
+                                                                    window.location.href = response.url;
+                                                                    return;
+                                                                }
+                                                            }
+                                                        }
+                                                    });
+                                                }
+                                            },
+                                            error: function (error) {
+
+                                                const errData = JSON.parse(error.responseText)
+                                                //console.log("Error:", errData)
+                                                if (errData.redirection_url) {
+                                                    window.location.replace(errData.redirection_url);
+                                                } else if (errData.failed_url) {
+                                                    window.location.replace(errData.failed_url);
+                                                }
+                                            }
+                                        });
+                                      
+                                        });
+                                      </script>
+
+                                    <div class="divider">
+                                        <div class="line"></div>
+                                    </div>
+
+                                    <div class="col by-upi">
+                                        <p class="title">
+                                            Enter UPI ID
+                                        </p>
+
+                                        <div class="input-group">
+                                            <div class="input_wrap">
+                                                <input id="upi_id" type="text" onkeyup="checkUPIValue()" name="validtill" placeholder="UPI ID">
+                                                <label for="validtill"></label><br>
+                                                <img id='tickimg' src="/img/check.png"
+                                                    style="display: none;height: 15px;width: 15px;">
+                                                <span id="error_upi" class="error-message"
+                                                    style="display: none;color: red;">Please enter valid
+                                                    UPI ID. </span>
+                                            </div>
+                                        </div>
+
+
+                                        <button id="verifyvpa" onclick="verifyVAP('<%=order._id%>','<%= dec_key %>')"
+                                            class="btn btn-primary">Verify & Pay</button>
+
+                                        <p class="paytext">A payment Request will be sent to this UPI ID</p>
+                                    </div>
+                                </div>
+
+                                <div class="paymode">
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/gpay.svg" alt="gpay">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/phonepay_short.svg" alt="phonepay">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/bhim.svg" alt="bhim">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/hdfc.svg" alt="hdfc">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/sbi.svg" alt="sbi">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <img src="/indigo_img/axis.svg" alt="axis">
+                                    </div>
+
+                                    <div class="img-wrapper">
+                                        <a href="#">
+                                            <img src="/indigo_img/paytm.svg" alt="paytm">
+                                        </a>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <div class="price-row">
+                                <!-- <span class="fadetext">due</span>
+                                <del class="fadetext">₹11,317</del>
+                                <span class="price">₹10,317</span> -->
+                                <span class="price">₹<%=new Intl.NumberFormat().format(order.amount)%></span>
+
+                            </div>
+                        </div>
+                        <!-- pnlbanking tab content -->
+                        <div id="pnlbank" class="tabcontent">
+                            <div class="form-group">
+                                <div class="input_wrap">
+                                    <input id="searchInput" type="text" name="search" placeholder="Search Bank" oninput="performSearch()">
+                                    <img src="/indigo_img/search.svg" alt="search">
+                                </div>
+                            </div>
+
+                            <div class="popular-banks">
+                                <h3 class="title">Popular Banks</h3>
+
+                                <div class="popular-banks-names-container">
+                                    <%if(NBPaymentMethods.length >0){%>
+                                    <%console.log('totalbanks::',NBPaymentMethods.length)%>
+                                    <%
+                                        let totalbanks=NBPaymentMethods.length;
+                                        let banks_running_number=0;
+                                        %>
+                                    <input type="hidden" id="totalbanks" value="<%=totalbanks%>">
+                                    <%NBPaymentMethods.forEach(element=> { %>
+                                    <%if(element.payment_method){%>
+                                        <% 
+                                        let bank_name=element.payment_method.split('_')[1];
+                                
+                                        %>
+                                    <label class="bank" id="banktiles<%=banks_running_number%>">
+                                        <span class="left">
+                                            <input id="netbanking_ul" name="banks" class="radio" type="radio"
+                                                onclick="selectNetBank('<%=element.description%>','<%=bank_name%>','/assets/images/preview/banks/image/<%=bank_name%>')">
+                                            <input id="netbanking_code" type="hidden">
+
+                                            <img src="/assets/images/preview/banks/image/<%=bank_name%>" alt="img">
+                                            <span
+                                                class="bank-name"><%=element.description%></span>
+                                        </span>
+                                    </label>
+                                    <%
+                                            banks_running_number++;
+                                        }%>
+                                    <%})%>
+
+
+
+                                    <%}%>
+                                    <script>
+                                        let totalbanks=document.getElementById("totalbanks").value;
+                                        if(totalbanks){
+                                            for(let i=4; i<totalbanks; i++){
+                                                document.getElementById("banktiles"+i).style.display="none"
+                                            }
+                                        }
+                                        function viewAllbanks(){
+                                            for(let i=4; i<totalbanks; i++){
+                                                document.getElementById("banktiles"+i).style.display="block"
+                                            }
+
+                                        }
+                                    </script>
+                                </div>
+                            </div>
+
+                            <a href="#" class="allbank" onclick="viewAllbanks()">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                    <mask id="mask0_283_810" style="mask-type:alpha" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+                                    <rect width="24" height="24" fill="#D9D9D9"/>
+                                    </mask>
+                                    <g mask="url(#mask0_283_810)">
+                                        <path
+                                            d="M5 17V10H7V17H5ZM11 17V10H13V17H11ZM2 21V19H22V21H2ZM17 17V10H19V17H17ZM2 8V6L12 1L22 6V8H2ZM6.45 6H17.55L12 3.25L6.45 6Z"
+                                            fill="#0066FF" />
+                                    </g>
+                                </svg>
+                                + View All Banks (<%=totalbanks-4%>)
+                            </a>
+
+                                <div class="tab-content-footer">
+                                    <div class="amount">
+                                        <!-- <p class="old-price">
+                                            ₹24,526
+                                        </p> -->
+                                        <p class="price">₹
+                                            <%=new Intl.NumberFormat().format(order.amount)%></p>
+                                    </div>
+
+                                    <button id="submit" class="pay-button"
+                                        onclick="proceedToPayment('<%=order._id%>','<%= dec_key %>')">
+                                        <a href="javascript:void(0)" id="submit_nb_btn_a" class="btn btn-primary disable">
+                                            pay now
+                                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                        </a>
+                                    </button>
+                                </div>
+                            </div>
+                            <!-- wallet tab content -->
+                            <div id="pnlupiwallet" class="tabcontent">
+                                <div class="popular-banks">
+                                    <!-- <h3 class="title">Popular Banks</h3> -->
+                                    <% if(WALLETPaymentMethods) { %>
+                                        <% WALLETPaymentMethods.forEach(element=> { %>
+                                                                          
+                                    <label class="bank">
+                                        <span class="left">
+                                            <input id="wallet_<%=element.description%>"
+                                                data-interest="<%=element.payment_method%>" name="banks" class="radio" type="radio"
+                                                onclick="selectWallet('<%=element.description%>','<%=element.payment_method%>')">
+
+                                            <input id="wallet_code" type="hidden">
+
+                                            <span class="offers">
+                                                <span class="img-wrap">
+                                                    <img src="/assets/images/preview/wallets/image/<%=element.payment_method%>"
+                                                        alt="<%=element.description%>">
+                                                </span>
+                                                <!-- <span> <%=element.description%></span> -->
+                                                <% if(additional_info.offerSummary.status) { %>
+                                                <span class="offer_text"></span>
+                                                <%}%>
+                                            </span>
+                                        </span>
+                                    </label>
+                                    
+                                <%})%>
+                                <%}%>
+                                </div>
+
+                                <div class="tab-content-footer">
+                                    <div class="amount">
+                                        <!-- <p class="old-price">
+                                            ₹24,526
+                                        </p> -->
+                                        <p class="price">₹
+                                            <%=new Intl.NumberFormat().format(order.amount)%></p>
+                                    </div>
+
+                                    <button id="submit" class="pay-button"
+                                        onclick="proceedToPayment('<%=order._id%>','<%=dec_key%>')">
+                                        <a href="javascript:void(0)" id="submit_wallet_btn_a"  class="btn btn-primary disable">
+                                            pay now
+                                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                                        </a>
+                                    </button>
+                                </div>
+                        </div>
+                    </div>
+                    <!-- mobile tabs start-->
+                    <div class="pg-mobile-tabs-container">
+                        <h3 class="pg-mobile-tabs-container-heading">
+                            Payment Method
+                        </h3>
+
+                        <div class="pg-mobile-tabs-wrapper">
+                    
+
+                           
+                            <div id="card" onclick="hidePay()" class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">Credit/Debit Card</div>
+                                <!-- <div>
+                                    <div class="collapsible-content">
+                                        <form action="">
+                                            <div class="input-group">
+                                                <div class="input_wrap">
+                                                    <input type="text" name="card_no" placeholder="Card Number" />
+                                                    <label for="card_no">Enter Card Number</label>
+                                                    <div class="card_number_div form-control input-border" id="card-number"></div>
+                                                    <span id="Invalid_card_Number" style="color:blue;display:none" ;>Enter valid
+                                                        card number</span>
+                                                </div>
+                                                <span class="error-msg">Error statement</span>
+                                            </div>
+
+                                            <div class="input-group">
+                                                <div class="input_wrap">
+                                                    <input type="text" name="name"
+                                                        placeholder="Name on card (Optional)" />
+                                                    <label for="name">Name on card (Optional)</label>
+                                                </div>
+                                                <span class="error-msg">Error statement</span>
+                                            </div>
+
+                                            <div class="input-row">
+                                                <div class="input-group medium">
+                                                    <div class="input_wrap">
+                                                        <input type="text" name="validtill" placeholder="Valid Thru">
+                                                        <label for="validtill">Valid Thru</label>
+
+                                                        <img src="/indigo_img/calendar.svg" alt="calendar">
+                                                    </div>
+                                                    <span class="error-msg">Error statement</span>
+                                                </div>
+
+                                                <div class="input-group small">
+                                                    <div class="input_wrap">
+                                                        <input type="text" name="cvv" minlength="3" maxlength="3"
+                                                            placeholder="cvv">
+                                                        <label for="cvv">CVV</label>
+
+                                                        <img src="/indigo_img/lock.svg" alt="lock">
+                                                    </div>
+                                                    <span class="error-msg">Error statement</span>
+                                                </div>
+                                            </div>
+                                        </form>
+
+                                        <div class="pg-mobile-tabs-issue-container">
+                                            <h4 class="pg-mobile-tabs-issue-heading">
+                                                For Cards issued outside India:
+                                                <a href="#">Know more</a>
+                                            </h4>
+
+                                            <ul class="pg-mobile-tabs-issue-list">
+                                                <li>Please ensure your international card has 3D Secure pin enabled to
+                                                    make this booking.</li>
+                                                <li>In case of payment failure, please use the IndiGo app.</li>
+                                                <li>In case of cards issued by Indian banks, please make flight
+                                                    selection in INR currency. Alternatively, you can book on our app to
+                                                    avoid payment failures.</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div> -->
+                                <%if(device_type==false) {%>
+                                    <div id="pnlcards" class="tabcontent">
+                                        <div class="innerinforow">
+                                            <div class="topinfoheadingrow">
+                                                <h1>Card information</h1>
+                                                <p>Your personal details are safe.</p>
+                                            </div>
+                                            <div class="topcheckboxrow">
+                                                <% if(merchant_info.services.creditcards.selected){%>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="rdcardtype" id="rdcardtype1"
+                                                    value="option1" checked>
+                                                <label class="form-check-label" for="rdcardtype1">
+                                                    Credit Card
+                                                </label>
+                                            </div>
+                                            <%}%>
+                                                        <% if(merchant_info.services.debitcards.selected){%>
+                                            <div class="form-check">
+                                                <input class="form-check-input" type="radio" name="rdcardtype" id="rdcardtype1"
+                                                    value="option2">
+                                                <label class="form-check-label" for="rdcardtype2">
+                                                    Debit Card
+                                                </label>
+                                            </div>
+                                            <%}%>
+                                            </div>
+                                            <div class="cardselectrow">
+                                                <div id="selectCreditCard" class="maincardinnertoprow">
+                                                    <div class="carddetailnumberrow">
+                                                        <label>Card Number</label>
+                                                        <input type="text" required="" placeholder="XXXX XXXX XXXX XXXX"
+                                                            id="card_number" autocomplete="off" onkeypress="validateCardNumber(event)"
+                                                            onkeyup="checkCardType('<%-dec_key%>')" onfocusout="checkCardNumber(event)"
+                                                            name="card_number" class="ccFormatMonitor" maxlength="19"
+                                                            title="Please enter a card number">
+                                                            <span><img id="cardiconcc" class="cardiconcc" alt=""></span>
+                                                        <span id="errorrow" class="errorrow"></span>
+                                                        <div class="card-type-icons">
+                                                            
+                                                        </div>
+                                                    </div>
+                                                    <div id="cardinfo" class="schema_flex carddetailnumberrow" style="display:flex;justify-content: space-between;margin: 0;display: none;">
+                
+                                                        <div class="scheme"><h5>TYPE:</h5><p id="type"></p></div>
+                                                        <div  class="scheme"><p id="brand"></p></div>
+                                    
+                                                        <div class="scheme"><p id="bank" ></p></div>
+                                    
+                                            </div>
+                                            <div id="cardinfo" class="schema_flex carddetailnumberrow" style="display:flex;justify-content: space-between;margin: 0;display: none;">
+                
+                                                <div class="scheme"><h5>TYPE:</h5><p id="type"></p></div>
+                                                <div  class="scheme"><p id="brand"></p></div>
+                            
+                                                <div class="scheme"><p id="bank" ></p></div>
+                            
+                                    </div>
+                                                    <div class="carddetailsrow">
+                                                        <div>
+                                                            <div class="cardexpiryrow">
+                                                                <label>Expiry Date</label>
+                                                                <input type="text" placeholder="MM / YY" id="exp_date"
+                                                                    data-pattern-validate autocomplete="off" name="exp_date"
+                                                                    onkeypress="if(this.value.length==5) return false; validateExpDate(event)" maxlength="5">
+                                                                    <span id="error_expdate" class="error-message" style="display: none;">Enter valid month & year</span>
+                                                            </div>
+                                                            <div class="cardexpiryrow">
+                                                                <label>CVV <span></span></label>
+                                                                <input type="password" placeholder="CVV" id="card_cvv" class="cvv"
+                                                                    maxlength="4" onkeypress="validateCardNumber(event)">
+                                                            </div>
+                                                        </div>
+                
+                                                    </div>
+                                                    <div class="cardholderrow">
+                                                        <label>Name on card</label>
+                                                        <input type="text" placeholder="Enter the Name on Card" id="card_holder_name"
+                                                            name="card_holder_name" autocomplete="off" onkeypress="validateName(event)">
+                                                        <span id="error_nameoncard" class="error-message"></span>
+                                                    </div>
+                                                   
+                                                    
+                                                </div>
+                
+                                                <div style="display: none;" class="savecard">
+                                                    <input type="checkbox" id="saved_card">Save Card
+                                                    </div>
+                                                <div id="selectDebitCard" class="maincardinnertoprow" style="display:none;">
+                
+                                                    <div class="innerbankingselectrow">
+                                                        <!-- <div id="backgroundOverlaydebit"></div> -->
+                                                        <label>Credit Card Type</label>
+                                                        <div>
+                                                            <input type="text" readonly placeholder="Select Your Card"
+                                                                onclick="toggledebit()" id="debitcardtype">
+                                                            <span><img src="/img/arrow-down.svg" alt="img" /></span>
+                                                        </div>
+                                                    </div>
+                                                    <div class="carddetailsrow">
+                                                        <div>
+                                                            <div class="cardexpiryrow">
+                                                                <label>Expiry Date</label>
+                                                                <input placeholder="01/22" id="exp_date1">
+                                                            </div>
+                                                            <div class="cardexpiryrow">
+                                                                <label>CVV <span></span></label>
+                                                                <input placeholder="377" id="card_cvv">
+                                                            </div>
+                                                        </div>
+                
+                                                    </div>
+                                                    <div class="carddetailnumberrow">
+                                                        <label>Card Number</label>
+                                                        <input placeholder="3000 0000 0000 0000" id="card_number1">
+                                                    </div>
+                                                    <div class="cardholderrow">
+                                                        <label>Name on Card</label>
+                                                        <input placeholder="Enter the Name on Card" id="card_holder_name">
+                                                    </div>
+                                                </div>
+                                            </div>
+                
+                                        </div>
+                                    </div>
+                                <%}%>
+                            </div>
+                                
+                            
+                            <%if(UPIPaymentMethods.length > 0 ) {%>
+
+                            <div id="upi" onclick="shownetUPIPay()" class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">UPI</div>
+                                <div>
+                                    <div class="collapsible-content">
+                                        <img class="upi-icon" src="/indigo_img/upi.svg" alt="upi">
+                                        <p class="upi-description">
+                                            Pay instantly from your bank account using Unified Payment Interface (UPI).
+                                            To do so, you must have a registered Virtual Payment Address (VPA).
+                                        </p>
+
+                                        <p class="vpa-heading">Enter Virtual Payment Address (VPA)</p>
+                                        <a href="#" class="vpa-how-it-works">How it works?</a>
+
+                                        <form action="">
+                                            <div class="input-group">
+                                                <div class="input_wrap">
+                                                    <input type="text" id="upi_mob_id" name="upi_id"  type="text" onkeyup="checkUPIValue()" placeholder="Enter your UPI ID" />
+                                                    <!-- <label for="upi_id">UPI ID</label> -->
+                                                    <img id='tickimg_mob' src="/img/check.png"
+                                                    style="display: none;height: 15px;width: 15px;">
+                                                    <span id="error_upi_mob" class="error-message"
+                                                    style="display: none;color: red;">Please enter valid
+                                                    UPI ID. </span>
+                                                </div>
+                                            </div>
+
+                                            <button id="verifyvpa_mob" onclick="verifyVAP_MOB('<%=order._id%>','<%= dec_key %>')"
+                                                class="btn btn-primary">Verify</button>
+                                        </form>
+
+                                    </div>
+                                </div>
+                            </div>
+                            <%}%>
+
+                            <%if(NBPaymentMethods.length > 0 ) {%>
+
+                            <div id="netbank" onclick="shownetBankPay()"  class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">Net Banking</div>
+                                <div>
+                                    <div class="collapsible-content">
+                                        <h3 class="netbanking-heading">Welcome to net banking!</h3>
+
+                                        <div class="bank_type_name">
+                                            <div class="row">
+                                              
+                                                   <% NBPaymentMethods.forEach(element=>{%>
+                                                       <% 
+                                                       let bank_name=element.payment_method.split('_')[1];
+                                               
+                                                       %>
+                                                       <label class="bank">
+                                                           <input name="banks" class="radio" type="radio">
+                                                           <div class="bank-image">
+                                                               <img src="/assets/images/preview/banks/image/<%=bank_name%>" alt="img">
+                                                           </div>
+                                                       </label>
+                                                   <%})%>
+   
+                                               <!-- <label class="bank">
+                                                   <input name="banks" class="radio" type="radio">
+   
+                                                   <div class="bank-image">
+                                                       <img src="/indigo_img/axis_full.svg" alt="axis bank">
+                                                   </div>
+                                               </label>
+   
+                                               <label class="bank">
+                                                   <input name="banks" class="radio" type="radio">
+   
+                                                   <div class="bank-image">
+                                                       <img src="/indigo_img/icici_full.svg" alt="icici bank">
+                                                   </div>
+                                               </label>
+   
+                                               <label class="bank">
+                                                   <input name="banks" class="radio" type="radio">
+   
+                                                   <div class="bank-image">
+                                                       <img src="/indigo_img/sbi_full.svg" alt="sbi bank">
+                                                   </div>
+                                               </label> -->
+                                           </div>
+                                        </div>
+
+                                        <script>
+                                            // Get all radio buttons
+                                            const radioButtons = document.querySelectorAll('input[name="banks"]');
+                                          
+                                            // Add event listener to each radio button
+                                            radioButtons.forEach(radioButton => {
+                                              radioButton.addEventListener('change', function() {
+                                                // Remove "active" class from all labels
+                                                document.querySelectorAll('.bank').forEach(label => {
+                                                  label.classList.remove('active');
+                                                });
+                                          
+                                                // Add "active" class to the selected label
+                                                this.closest('label').classList.add('active');
+                                              });
+                                            });
+                                          </script>
+
+                                        <div class="all-banks-container">
+                                            <h3 class="all-bank-heading">
+                                                All Banks
+                                            </h3>
+                                            
+
+                                            <select name="allbank" id="selectOption" onchange="handleOptionChange(this)">
+                                                <option value="defauult">Select Bank</option>
+                                               <% for(i=0;i<NBPaymentMethods.length;i++) {%>
+
+                                                        <% 
+                                                        let bank_name_mob=NBPaymentMethods[i].payment_method.split('_')[1];
+                                                        console.log("bank_name_mob",bank_name_mob)
+                                                
+                                                        %>                                                      
+                                                <option value="<%=bank_name_mob%>"><%=NBPaymentMethods[i].description%></option>
+                                                <%}%>
+                                            </select>
+
+                                            <span id="error_net_mob" class="error-message"
+                                            style="display: none;color: red;">Please Select valid
+                                            Bank. </span>
+                                            <input id="netbanking_code_mob" type="hidden">
+
+                                            <span class="instructions">
+                                                Few net banking options have been disabled due to a delay in response(s)
+                                                from the bank(s).
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <%}%>
+
+                            <div id="wallet" onclick="shownetWalletPay()" class="pg-mobile-tabs-item">
+                                <div class="collapsible-header">Wallet</div>
+                                <div>
+                                    <div class="collapsible-content">
+                                        <h3 class="wallet-heading">Wallet</h3>
+
+                                        <span class="wallet-instructions">
+                                            Please click on the <strong>Pay Now</strong> button and then select the
+                                            wallet of your choice on the following page
+                                        </span>
+
+                                        <h4 class="wallet-list-heading">
+                                            List of Wallets accepted:
+                                        </h4>
+
+                                       
+                                        <div class="wallet-list">
+                                            
+                                                                                  
+                                            <img src="/indigo_img/MobiKwik.svg" alt="mobikwik">
+                                            <img src="/indigo_img/paytm.svg" alt="paytm">
+                                            <img src="/indigo_img/amazon-pay.svg" alt="amozon">
+                                            <img src="/indigo_img/bhim.svg" alt="bhim">
+                                          
+                                        </div>
+
+                                        <div class="all-banks-container">
+                                            <h3 class="all-bank-heading">
+                                                All Wallets:
+                                            </h3>
+                                                                                                                                                              
+
+                                                <select name="allbank" id="selectWalletOption" onchange="handleWalletOptionChange(this)">
+                                                    <option value="defauult">Select Wallet</option>
+                                                
+                                                    <% for(i=0;i<WALLETPaymentMethods.length;i++) {%>                                                   
+                                                    <option value="<%=WALLETPaymentMethods[i].payment_method%>"><%=WALLETPaymentMethods[i].payment_method%></option>
+
+                                                    <%}%>
+                                                </select>
+                                                <input id="wallet_code_mob" type="hidden">
+                                               
+                                                <input type="hidden" id="firstName" value="<%- order.customer_first_name %>" />
+                                                <input type="hidden" id="lastName" value="<%- order.customer_last_name %>" />
+                                                <input type="hidden" id="email" value="<%- order.customer_email %>" />
+                                                <input type="hidden" id="phone" value="<%- order.customer_mobile %>" />
+                                                <span id="error_wallet_mob" class="error-message"
+                                            style="display: none;color: red;">Please Select valid
+                                            Bank. </span>
+                                            <input id="netbanking_code_mob" type="hidden">
+
+                                              
+                                                  
+                                          
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                    <!-- mobile tabs end -->
+
+                    <!-- pay content footer -->
+                    <div class="pay-content-footer">
+
+                        <div class="policy">
+                            <img src="/indigo_img/circle-info.svg" alt="">
+
+                            <p>By continuing to pay, i understand i agree with
+                                <a href="#">Privacy Policy</a>, the
+                                <a href="#">User Agreement</a> and
+                                <a href="#">Terms of Service</a> of indigo airlines!
+                            </p>
+                        </div>
+
+                        <div class="payment-type">
+                            <div class="image">
+                                <img src="/indigo_img/visa.svg" alt="visa">
+                            </div>
+
+                            <div class="image">
+                                <img src="/indigo_img/mastercard.svg" alt="mastercard">
+                            </div>
+
+                            <div class="image">
+                                <img src="/indigo_img/safekey.svg" alt="safe key">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- book summary -->
+                <%if(additional_info) { %>
+                <div class="book_summary" >
+                    <div class="header">
+                        <h2>Booking Summary</h2>
+                    </div>
+
+                    <div class="reference">
+                        <h3 class="title">REFERENCE ID</h3>
+                        <p class="id">
+                            <%=additional_info && additional_info.pgOrderId ? additional_info.pgOrderId : ''%></p>
+                    </div>
+
+                    <div class="destination">
+                        <h3><%=additional_info && additional_info.bookingDetails.hotel_name ? additional_info.bookingDetails.hotel_name : ''%>
+                        </h3>
+                        <p><%=additional_info && additional_info.bookingDetails.address ? additional_info.bookingDetails.address : ''%>
+                        </p>
+                    </div>
+
+                    <% 
+  
+                    let checkin_date = additional_info && additional_info.bookingDetails.checkin_date;
+                  
+                    // Convert the string to a JavaScript Date object
+                    let checkin_datedateObj = new Date(checkin_date);
+                  
+                    // Define an array of month names
+                    let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+                  
+                    // Extract the day, month, and year
+                    let day = checkin_datedateObj.getDate();
+                    let monthIndex = checkin_datedateObj.getMonth();
+                    let year = checkin_datedateObj.getFullYear()%100;
+                  
+                    // Format the date as "DD Mon, YY"
+                    let checkinformattedDate = day + " " + monthNames[monthIndex] + ", " + year;
+                  
+                    %>
+
+                    <div class="book-date-time">
+                        <div class="datentime">
+                            <p class="date">
+                                <%= checkinformattedDate %>
+                            </p>
+                            <p class="time">
+                                <%=additional_info && additional_info.bookingDetails.checkin_time ? additional_info.bookingDetails.checkin_time : ''%>
+                            </p>
+                        </div>
+
+                        <div class="arrow">
+                            <img src="/indigo_img/arrow-right.svg" alt="right arrow">
+                        </div>
+
+                        <% 
+  
+  let dateStr = additional_info && additional_info.bookingDetails.checkout_date;
+
+  // Convert the string to a JavaScript Date object
+  let dateObj = new Date(dateStr);
+
+  // Define an array of month names
+  let monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  // Extract the day, month, and year
+  let day = dateObj.getDate();
+  let monthIndex = dateObj.getMonth();
+  let year = dateObj.getFullYear()%100;
+
+  // Format the date as "DD Mon, YY"
+  let checkoutformattedDate = day + " " + monthNames[monthIndex] + ", " + year;
+
+  %>
+
+                        <div class="datentime">
+                            <p class="date">
+                                <%= checkoutformattedDate %>
+                            </p>
+                            <p class="time">
+                                <%=additional_info && additional_info.bookingDetails.checkout_time ? additional_info.bookingDetails.checkout_time : ''%>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="room-details">
+                        <h3 class="title">
+                            Room Details
+                        </h3>
+                        <p class='room-type'>
+                            <%=additional_info && additional_info.bookingDetails.no_of_room ? additional_info.bookingDetails.no_of_room : ''%>
+                            x
+                            <%=additional_info && additional_info.bookingDetails.room_name ? additional_info.bookingDetails.room_name : ''%>
+                        </p>
+                        <p class="persons">
+                            <%=additional_info && additional_info.bookingDetails.guests.adult ? additional_info.bookingDetails.guests.adult +" Adults": ''%>
+                            <%=additional_info && additional_info.bookingDetails.guests.children ? "+ "+additional_info.bookingDetails.guests.children +" Child": ''%>
+                            <%=additional_info && additional_info.bookingDetails.guests.infant ? "+ "+additional_info.bookingDetails.guests.infant +" Infant": ''%>
+                        </p>
+                    </div>
+
+                    <div class="guest-details">
+                        <h3 class="title">
+                            Guest Details
+                        </h3>
+
+                        <ol class="guest">
+                            <% for (let i =0; i< additional_info.guest_details.length;i++ ) { %>
+                            <li>
+                                <span>
+                                    <%= i + 1%>)
+                                </span>
+                                <span class="guest-details-full-name">
+                                    <%= additional_info.guest_details[i].salutation %>
+                                    <%= additional_info.guest_details[i].first_name %>
+                                    <%= additional_info.guest_details[i].last_name %>
+                                </span>
+                            </li>
+                            <%}%>
+                            </ol>
+                        </div>
+
+                        <div class="payment-summary">
+                            <h3 class="title">Payment Summary</h3>
+
+                            <% for (let i =0; i< additional_info.paymentSummary.length;i++ ) { %>
+                            <div class="charges">
+                                <span class="charge"><%= additional_info.paymentSummary[i].key %></span>
+                                <span
+                                    class="amount"><%=additional_info.paymentSummary[i].currency %> <%=additional_info.paymentSummary[i].value %>
+                                </span>
+
+                            </div>
+                            <%}%>
+                            <%if(additional_info.discountSummary.length > 0) {%>
+                            <% for (let i =0; i< additional_info.discountSummary.length;i++ ) { %>
+                            <div class="discount">
+                                <span class="charge">
+                                    <%= additional_info.discountSummary[i].key %>
+                                    <br/>
+                                    <span class="code"><%= additional_info.discountSummary[i].sub_key %></span>
+                                </span>
+                                <span
+                                    class="amount">- <%=additional_info.discountSummary[i].currency %> <%=additional_info.discountSummary[i].value %></span>
+                            </div>
+                            <%}%>
+                            <%}%>
+                        </div>
+
+                        <div class="total">
+                            <span><%= additional_info.totalSummary[0].key %></span>
+                            <span><%= additional_info.totalSummary[0].currency +" "+ additional_info.totalSummary[0].value %></span>
+                    </div>
+                    <%if(additional_info.additionalChargesSummary.length > 0) {%>
+                    <div class="additional-pay">
+                        <h3 class="title">ADDITIONAL PAYMENT</h3>
+                        <% for (let i =0; i< additional_info.additionalChargesSummary.length;i++ ) { %>
+                        <ul>
+                            <li>
+                                <span class="charge">
+                                    <%= additional_info.additionalChargesSummary[i].key %>
+                                </span>
+                                <span
+                                    class="amount"><%=additional_info.additionalChargesSummary[i].currency %> <%=additional_info.additionalChargesSummary[i].value %></span>
+                            </li>
+                        </ul>
+                        <%}%>
+                        </div>
+                        <%}%>
+                    </div>
+                    <%}%>
+                </div>
+            </div>
+
+        <!-- mobile footer start-->
+        <div class="pg-mobile-footer">
+            <div class="pg-mobile-terms-container">
+                <div>
+                    <input id="chk_tnc_mob" type="checkbox">
+                </div>
+
+                <span class="terms-text">
+                    I Have read and understood all of the fare restrictions. I agree to the 
+                    <a href="#">Terms and Conditions</a>.
+                </span>
+                <span id="error_tnc" style="display: none;color: red;">please select check box</span>
+            </div>
+            
+
+            <div class="pg-mobile-pay-container">
+                <!-- <div class="amount-container">
+                    <span class="amount-label">Total Amount Due</span>
+                    <p class="amount">11,639.00 INR</p>
+                </div> -->
+                
+                <div class="pay-button-container">
+                    <input id="paytype_mob" type="hidden" class="payment_channel"/>
+                        <button type="submit" id="mobilepay" class="btn btn-primary" onclick="proceedToPayment_formob('<%=order._id%>','<%=dec_key%>')">
+                            Pay Now
+                            <img src="/indigo_img/angle-right.svg" alt="right arrow">
+                        </button>
+                   
+                </div>
+            </div>
+
+            <div class="pg-mobile-logo-container">
+                <img src="/indigo_img/visa.svg" alt="visa">
+                <img src="/indigo_img/mastercard.svg" alt="mastercard">
+                <img src="/indigo_img/safekey.svg" alt="safekey">
+            </div>
+
+            <div class="pg-session-time-container">
+                <span class="session-time-text">Session Expires in <span id="time_mob">15:00</span>mins</span>
+
+            </div>
+        </div>
+        <!-- mobile footer End-->
+    </section>
+
+    <script>
+        function openTab(evt, tabname) {
+            let i, tabcontent, tablinks;
+            tabcontent = document.getElementsByClassName("tabcontent");
+            for (i = 0; i < tabcontent.length; i++) {
+                tabcontent[i].style.display = "none";
+            }
+            tablinks = document.getElementsByClassName("tablinks");
+            for (i = 0; i < tablinks.length; i++) {
+                tablinks[i].className = tablinks[i].className.replace(" active", "");
+            }
+            document.getElementById(tabname).style.display = "block";
+            evt.currentTarget.className += " active";
+        }
+        document.getElementById("submit").disabled = true
+
+        document.getElementById("defaultOpen").click();
+
+        // mobile collapse tabs start
+        const tabHeaders = document.querySelectorAll('.collapsible-header');
+
+        tabHeaders.forEach((header, index) => {
+            if (index === 0) {
+                header.nextElementSibling.style.display = 'block';
+            } else {
+                header.nextElementSibling.style.display = 'none';
+            }
+
+            header.addEventListener('click', () => {
+                console.log("header",header)
+                const content = header.nextElementSibling;
+                content.style.display = content.style.display === 'none' ? 'block' : 'none';
+
+                // Close other open tabs
+                tabHeaders.forEach(otherHeader => {
+                    if (otherHeader !== header) {
+                        otherHeader.nextElementSibling.style.display = 'none';
+                    }
+                });
+            });
+        });
+        // mobile collapse tabs end
+
+        // iframe
+    $(".name_on_card_iframe").contents().find("input").addClass("bg-red")
+    </script>
+</body>
+
+</html>
+<script type="text/javascript">
+      window.onload = function () {
+        
+        hidePay()
+        let display=document.querySelector('#time');
+        if("<%-device_type=='false' %>"){
+            display = document.querySelector('#time_mob');
+        }
+        let fiveMinutes = 60 * 15
+        startTimer(fiveMinutes, display);
+    };
+    $(document).ready(function () {
+        let timesRun = 0;
+        let start = Date.now();
+        timeout = false
+   document.getElementById("mobilepay").style.display="block"
+
+    })
+
+                              
+
+    function handleButtonClick() {
+    
+      // Get the form element
+      let formElement = document.getElementById('payment_form');
+      
+      // Trigger the form submission
+      formElement.onsubmit(new Event("submit"))
+          //adobe pay
+         // let customerid = document.getElementById('customer_id').value;
+    let firstName = document.getElementById('firstName').value;
+    let lastName = document.getElementById('lastName').value;
+    let email = document.getElementById('email').value;
+    let phone = document.getElementById('phone').value;
+    let customerinfo = { firstName, lastName, email, phone }
+
+     //Adobe paynow button Click
+     paynowAdobeCall(customerinfo,"<%-dec_key%>");
+     
+    }
+
+    function MobhandleButtonClick() {
+    // Get the form element
+    let formElement = document.getElementById('payment_form_mob');
+    
+    // Trigger the form submission
+    formElement.onsubmit(new Event("submit"))
+
+    //adobe pay
+   // let customerid = document.getElementById('customer_id').value;
+    let firstName = document.getElementById('firstName').value;
+    let lastName = document.getElementById('lastName').value;
+    let email = document.getElementById('email').value;
+    let phone = document.getElementById('phone').value;
+    let customerinfo = { firstName, lastName, email, phone }
+
+    //Adobe paynow button Click
+    paynowAdobeCall(customerinfo,"<%-dec_key%>");
+    }
+    
+
+
+function startTimer(duration, display) {
+        let timer = duration,
+            minutes, seconds;
+        setInterval(function () {
+            minutes = parseInt(timer / 60, 10);
+            seconds = parseInt(timer % 60, 10);
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            display.textContent = minutes + ":" + seconds;
+
+            if (--timer < 0) {
+                timer = duration;
+            }
+        }, 1000);
+    }
+
+
+    function paynowAdobeCall(customertinfo, key){
+        console.log("customertinfo",customertinfo)
+        console.log("key",key)
+
+
+encrypted_data = CryptoJS.AES.encrypt(JSON.stringify(customertinfo), key);
+console.log("encrypted_data paynowAdobeCall",encrypted_data)
+
+$.ajax({
+    url: '/api/adobe/payNowAdobe',
+    type: "POST",
+    data: {
+        encrypted_data: '' + encrypted_data + ''
+    },
+
+    success: function (data) {
+      console.log("data in adobe::::",data)
+       // Initialize window.adobeDataLayer if not defined
+       window.adobeDataLayer = window.adobeDataLayer || [];
+       window.adobeDataLayer.push(data);
+    },
+    error: function (error) {
+
+        const errData = JSON.parse(error.responseText)
+        if (errData.redirection_url) {
+            window.location.replace(errData.redirection_url);
+        } else if (errData.failed_url) {
+            window.location.replace(errData.failed_url);
+        }
+    }
+});
+}
+    
+  
+    
+</script>

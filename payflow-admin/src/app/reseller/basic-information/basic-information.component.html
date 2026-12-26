@@ -1,0 +1,52 @@
+<div class="form-section basic-info-section-container">
+	<vms-input
+		[label]="'RID *'"
+		[(ngModel)]="reseller.rid"
+		     [enableValidation]="true"
+                   [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+		(valueChange)="onFieldChange()"
+	></vms-input>
+	<vms-input
+		[label]="'Name *'"
+		[(ngModel)]="reseller.name"
+		     [enableValidation]="true"
+                   [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+		(valueChange)="onFieldChange()"
+	></vms-input>
+	<vms-input
+		[label]="'Email *'"
+		[(ngModel)]="reseller.email"
+		     [enableValidation]="true"
+                   [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+		(valueChange)="onFieldChange()"
+	></vms-input>
+	<vms-input
+		[label]="'Phone *'"
+		[(ngModel)]="reseller.contact"
+		     [enableValidation]="true"
+                   [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+		(valueChange)="onFieldChange()"
+	></vms-input>
+	<vms-input
+		[label]="'Website *'"
+		[(ngModel)]="reseller.website"
+		     [enableValidation]="true"
+                   [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+		(valueChange)="onFieldChange()"
+	></vms-input>
+	<vms-input
+		[label]="'Address *'"
+		[(ngModel)]="reseller.address"
+		     [enableValidation]="true"
+                   [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+		(valueChange)="onFieldChange()"
+	></vms-input>
+	<vms-select
+		[options]="statusOptions()"
+		[multiple]="false"
+		[placeholder]="'Select Status'"
+		[(ngModel)]="reseller.status"
+		[label]="'Status'"
+		(selectionChange)="statusChange.emit($event)"
+	></vms-select>
+</div>

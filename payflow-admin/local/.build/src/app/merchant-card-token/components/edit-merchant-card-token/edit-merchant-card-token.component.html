@@ -1,0 +1,196 @@
+<div class="edit-card-token-container">
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading card token data...</p>
+    </div>
+  }
+
+  <!-- Edit Form -->
+  @if (!isLoading) {
+    <div class="edit-form">
+      <!-- General Error Message -->
+      @if (errors['general']) {
+        <div class="error-message general-error">
+          {{ errors["general"] }}
+        </div>
+      }
+      <!-- Form Fields -->
+      <div class="form-grid">
+        <!-- PayFlow ID -->
+        <div class="form-field">
+          <vms-input
+            label="PayFlow ID"
+            placeholder="Enter PayFlow ID"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [(ngModel)]="cardTokenData.vepay_id"
+            [disabled]="isEditMode"
+            [required]="true"
+            >
+          </vms-input>
+          @if (errors['vepay_id']) {
+            <div class="error-message">
+              {{ errors["vepay_id"] }}
+            </div>
+          }
+        </div>
+        <!-- Customer ID -->
+        <div class="form-field">
+          <vms-input
+            label="Customer ID"
+            placeholder="Enter Customer ID"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [(ngModel)]="cardTokenData.customer_id"
+            [required]="true"
+            (ngModelChange)="onFieldChange('customer_id', $event)"
+            >
+          </vms-input>
+          @if (errors['customer_id']) {
+            <div class="error-message">
+              {{ errors["customer_id"] }}
+            </div>
+          }
+        </div>
+        <!-- Reference ID -->
+        <div class="form-field">
+          <vms-input
+            label="Reference ID"
+            placeholder="Enter Reference ID"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [(ngModel)]="cardTokenData.reference_id"
+            [required]="true"
+            (ngModelChange)="onFieldChange('reference_id', $event)"
+            >
+          </vms-input>
+          @if (errors['reference_id']) {
+            <div class="error-message">
+              {{ errors["reference_id"] }}
+            </div>
+          }
+        </div>
+        <!-- MID -->
+        <div class="form-field">
+          <vms-input
+            label="Merchant ID (MID)"
+            placeholder="Enter Merchant ID"
+            [(ngModel)]="cardTokenData.MID"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [required]="true"
+            (ngModelChange)="onFieldChange('MID', $event)"
+            >
+          </vms-input>
+          @if (errors['MID']) {
+            <div class="error-message">
+              {{ errors["MID"] }}
+            </div>
+          }
+        </div>
+        <!-- Card Token -->
+        <div class="form-field">
+          <vms-input
+            label="Card Token"
+            placeholder="Enter Card Token"
+            [(ngModel)]="cardTokenData.card_token"
+            [required]="true"
+            (ngModelChange)="onFieldChange('card_token', $event)"
+            >
+          </vms-input>
+          @if (errors['card_token']) {
+            <div class="error-message">
+              {{ errors["card_token"] }}
+            </div>
+          }
+        </div>
+        <!-- Masked Card Details -->
+        <div class="form-field">
+          <vms-input
+            label="Card Details (Masked)"
+            placeholder="Masked card details"
+            [(ngModel)]="cardTokenData.mask_card_details"
+            [disabled]="true"
+            (ngModelChange)="onFieldChange('mask_card_details', $event)"
+            >
+          </vms-input>
+          @if (errors['mask_card_details']) {
+            <div class="error-message">
+              {{ errors["mask_card_details"] }}
+            </div>
+          }
+        </div>
+        <!-- Card Token Expiry -->
+        <div class="form-field">
+          <vms-input
+            label="Token Expiry Date"
+            placeholder="YYYY-MM-DDTHH:MM (e.g., 2024-12-31T23:59)"
+            [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+            [(ngModel)]="cardTokenData.card_token_exp"
+            (ngModelChange)="onFieldChange('card_token_exp', $event)"
+            >
+          </vms-input>
+          @if (errors['card_token_exp']) {
+            <div class="error-message">
+              {{ errors["card_token_exp"] }}
+            </div>
+          }
+          <small class="help-text"
+            >Format: YYYY-MM-DDTHH:MM (e.g., 2024-12-31T23:59)</small
+            >
+          </div>
+          <!-- Status -->
+          <div class="form-field">
+            <vms-select
+              label="Status"
+              placeholder="Select status"
+              [ngModel]="getSelectedStatus()"
+              [options]="statusOptions"
+              [required]="true"
+              (ngModelChange)="onStatusChange($event)"
+              >
+            </vms-select>
+            @if (errors['is_blocked']) {
+              <div class="error-message">
+                {{ errors["is_blocked"] }}
+              </div>
+            }
+          </div>
+        </div>
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <vms-button
+            size="medium"
+            label="Cancel"
+            type="secondary"
+            (click)="cancel()"
+            (keydown.enter)="cancel()"
+            [disabled]="isSaving"
+            >
+          </vms-button>
+          <vms-button
+            size="medium"
+            [label]="getButtonLabel()"
+            type="primary"
+            [disabled]="getButtonDisabled()"
+            (click)="save($event)"
+            (keydown.enter)="save($event)"
+            >
+          </vms-button>
+        </div>
+      </div>
+    }
+  </div>
+
+  <!-- Toast Component -->
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      (closed)="onToastClosed()"
+      >
+    </vms-toast>
+  }

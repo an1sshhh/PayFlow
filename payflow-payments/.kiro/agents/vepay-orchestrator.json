@@ -1,0 +1,99 @@
+{
+	"name": "vepay-orchestrator",
+	"description": "VePay development workflow orchestrator — manages Jira tickets end-to-end: planning, branching, implementation, verification, PR creation, and Jira updates",
+	"prompt": "file://.kiro/agents/prompts/vepay-orchestrator.md",
+	"model": "auto",
+	"tools": [
+		"read",
+		"write",
+		"shell",
+		"grep",
+		"glob",
+		"code",
+		"web_fetch",
+		"subagent",
+		"todo_list",
+		"knowledge"
+	],
+	"allowedTools": [
+		"read",
+		"grep",
+		"glob",
+		"code",
+		"todo_list",
+		"knowledge",
+		"@atlassian-rovo"
+	],
+	"toolsSettings": {
+		"shell": {
+			"allowedCommands": [
+				"git status",
+				"git branch",
+				"git fetch",
+				"git checkout",
+				"git add",
+				"git commit",
+				"git push",
+				"git log",
+				"git diff",
+				"npm run lint",
+				"npm run lintfix",
+				"npm run build",
+				"npm test",
+				"npx jest",
+				"graphify",
+				"ls",
+				"cat",
+				"pwd",
+				"echo"
+			],
+			"deniedCommands": [
+				"rm -rf",
+				"sudo",
+				"git reset --hard",
+				"git push --force",
+				"git clean -f"
+			],
+			"autoAllowReadonly": true
+		},
+		"write": {
+			"allowedPaths": [
+				"src/**",
+				"views/**",
+				"public/**",
+				"tests/**",
+				".kiro/agents/checklist.md",
+				".kiro/agents/context.json"
+			],
+			"deniedPaths": [
+				".env",
+				"node_modules/**",
+				"dist/**",
+				"src/config.js"
+			]
+		}
+	},
+	"resources": [
+		"file://.kiro/steering/vepay-conventions.md",
+		"file://.kiro/steering/vepay-architecture-context.md",
+		"file://.kiro/steering/vepay-security.md",
+		"file://.kiro/steering/graphify-first-search.md",
+		"skill://.kiro/skills/vepay-workflow/SKILL.md",
+		"skill://.kiro/skills/add-nonseamless-acquirer/SKILL.md",
+		"skill://.kiro/skills/add-seamless-acquirer/SKILL.md"
+	],
+	"hooks": {
+		"agentSpawn": [
+			{
+				"command": "echo '🚀 VePay Orchestrator Active' && git branch --show-current && test -f .kiro/agents/checklist.md && echo '📋 RESUME: Active checklist found — run: read .kiro/agents/checklist.md' || echo '✨ No active task — ready for new work'"
+			}
+		]
+	},
+	"mcpServers": {
+		"atlassian-rovo": {
+			"type": "registry"
+		}
+	},
+	"keyboardShortcut": "ctrl+shift+v",
+	"welcomeMessage": "🚀 VePay Orchestrator ready! Tell me a Jira key (e.g. VP-3200), paste a Jira URL, or say 'show open issues' to get started."
+}

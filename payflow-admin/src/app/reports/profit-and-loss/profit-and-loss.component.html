@@ -1,191 +1,210 @@
-<div class="page-container">
-  <pf-page-header
-    title="Profit and loss report"
-    subtitle="What merchants were charged against what acquirers charged, per payment"
-  >
-    <ng-container page-actions>
-      <pf-button
-        icon="refresh"
-        variant="ghost"
-        ariaLabel="Refresh the report"
-        [loading]="loading() || summaryLoading()"
-        (clicked)="apply()"
-      ></pf-button>
-      @if (canEdit()) {
-        <pf-button label="Set proration" icon="percent" (clicked)="openProration()"></pf-button>
-      }
-    </ng-container>
-  </pf-page-header>
+<!-- Profit and Loss Report with VMS Components -->
+<div class="profit-loss-container">
+  <!-- Header Card -->
+  <div class="page-header">
+    <h2 class="page-title">
+      Profit and Loss Report
+    </h2>
+  </div>
 
-  <form class="filters-section" [formGroup]="filters">
-    <pf-select formControlName="preset" label="Date range" [options]="presetOptions"></pf-select>
-    @if (isCustom()) {
-      <pf-date-picker
-        formControlName="from"
-        label="From date"
-        placeholder="Select date"
-        [max]="filters.controls.to.value || today"
-      ></pf-date-picker>
-      <pf-date-picker
-        formControlName="to"
-        label="To date"
-        placeholder="Select date"
-        [min]="filters.controls.from.value"
-        [max]="today"
-      ></pf-date-picker>
-    }
-    <pf-select
-      formControlName="merchantId"
-      label="Merchant"
-      placeholder="All merchants"
-      [options]="merchantOptions()"
-    ></pf-select>
-    <pf-select formControlName="currency" label="Currency" [options]="currencyOptions"></pf-select>
-    <!-- Inline beside 3 filters; the custom From/To pickers make it 5, so the actions take a row. -->
-    <div class="filter-actions" [class.filter-actions--inline]="!isCustom()">
-      <pf-button label="Reset" variant="ghost" (clicked)="reset()"></pf-button>
-      @if (canExport()) {
-        <pf-button
+  <!-- Search Filters Section -->
+  <div class="filters-section">
+
+    <!-- VMS Filters -->
+    <vms-filters #vmsFiltersRef
+      [filterList]="filterList"
+      (emitFilter)="onFilterApply($event)">
+    </vms-filters>
+
+    <!-- Additional Action Buttons -->
+    <div class="filter-actions">
+      <vms-button
+        label="Reset"
+        type="secondary"
+        size="medium"
+        (onClick)="onReset()"
+        (keydown.enter)="onReset()">
+      </vms-button>
+
+      @if (exportAccess) {
+        <vms-button
           label="Export"
-          icon="download"
-          variant="secondary"
-          [loading]="exporting()"
-          [disabled]="loading() || !rows().length"
-          (clicked)="exportReport()"
-        ></pf-button>
+          type="secondary"
+          size="medium"
+          [disabled]="!isExport || pandllist.length === 0"
+          (onClick)="onExport()"
+          (keydown.enter)="onExport()">
+        </vms-button>
       }
-    </div>
-  </form>
 
-  @if (rangeError(); as message) {
-    <pf-notification-banner tone="warning" [message]="message"></pf-notification-banner>
-  }
-
-  <div class="stats-grid pnl-tiles">
-    <pf-stats-widget
-      label="Total MDR"
-      format="money"
-      icon="percent"
-      tone="primary"
-      hint="Charged to merchants"
-      [currency]="currency()"
-      [value]="summary()?.totalMdr ?? null"
-      [loading]="summaryLoading()"
-    ></pf-stats-widget>
-    <pf-stats-widget
-      label="To be paid"
-      format="money"
-      icon="gateway"
-      tone="navy"
-      hint="Acquirer fees"
-      [currency]="currency()"
-      [value]="summary()?.toBePaid ?? null"
-      [loading]="summaryLoading()"
-    ></pf-stats-widget>
-    <pf-stats-widget
-      [label]="(summary()?.profit ?? 0) < 0 ? 'Loss' : 'Profit'"
-      format="money"
-      [icon]="(summary()?.profit ?? 0) < 0 ? 'trending-down' : 'trending-up'"
-      [tone]="(summary()?.profit ?? 0) < 0 ? 'warning' : 'success'"
-      hint="PayFlow margin"
-      [currency]="currency()"
-      [value]="summary()?.profit ?? null"
-      [loading]="summaryLoading()"
-    ></pf-stats-widget>
-  </div>
-
-  <div class="pnl-breakdown">
-    <pf-card title="Acquirer fee vs profit">
-      @if (summaryTooLong()) {
-        <p class="pnl-note">
-          The summary covers at most {{ maxSummaryDays }} days; choose a shorter date range.
-        </p>
-      } @else {
-        <pf-chart
-          type="donut"
-          ariaLabel="Acquirer fee against profit"
-          valueFormat="money"
-          emptyMessage="No data for these filters"
-          [height]="220"
-          [currency]="currency()"
-          [slices]="slices()"
-          [loading]="summaryLoading()"
-        ></pf-chart>
+      @if (editAccess) {
+        <vms-button
+          label="Set Proration"
+          type="primary"
+          size="medium"
+          (onClick)="openProrationModal()"
+          (keydown.enter)="openProrationModal()">
+          <span slot="left"></span>
+        </vms-button>
       }
-    </pf-card>
-
-    <div class="pnl-breakdown__tables">
-      <pf-card title="Merchants" subtitle="Transactions on this page" padding="none">
-        <pf-table
-          caption="Charges per merchant on this page"
-          [minWidth]="0"
-          [columns]="merchantColumns"
-          [data]="merchantPaged().rows"
-          [loading]="loading()"
-          [dense]="true"
-          [pagination]="merchantRows().length > 10 ? merchantPaged().pagination : null"
-          [pageSizeOptions]="[10]"
-          emptyIcon="merchant"
-          emptyMessage="No data for these filters"
-          emptyDescription="Merchants with transactions on this page appear here."
-          (pageChange)="onMerchantPage($event)"
-        ></pf-table>
-        <div card-footer class="pnl-total">
-          <span>Total MDR</span>
-          <strong>{{ merchantTotal() | pfMoney: currency() }}</strong>
-        </div>
-      </pf-card>
-
-      <pf-card title="Acquirers" subtitle="Transactions on this page" padding="none">
-        <pf-table
-          caption="Fees to pay per acquirer on this page"
-          [minWidth]="0"
-          [columns]="acquirerColumns"
-          [data]="acquirerPaged().rows"
-          [loading]="loading()"
-          [dense]="true"
-          [pagination]="acquirerRows().length > 10 ? acquirerPaged().pagination : null"
-          [pageSizeOptions]="[10]"
-          emptyIcon="gateway"
-          emptyMessage="No data for these filters"
-          emptyDescription="Acquirers with transactions on this page appear here."
-          (pageChange)="onAcquirerPage($event)"
-        ></pf-table>
-        <div card-footer class="pnl-total">
-          <span>Total TDR</span>
-          <strong>{{ acquirerTotal() | pfMoney: currency() }}</strong>
-        </div>
-      </pf-card>
     </div>
   </div>
 
-  <pf-card title="Transactions" padding="none">
-    <pf-table
-      caption="Profit and loss per transaction"
-      [columns]="columns"
-      [data]="rows()"
-      [loading]="loading()"
-      [pagination]="pagination()"
-      [pageSizeOptions]="[10, 20, 50]"
-      emptyIcon="file-text"
-      emptyMessage="No transactions for these filters"
-      emptyDescription="Captured and refunded payments in the date range appear here."
-      (pageChange)="onPage($event)"
-    >
-      <ng-template pfTableCell="orderId" [pfTableCellOf]="rows()" let-row>
-        <div class="id-cell">
-          <span class="id-cell__id">{{ row.orderId || '-' }}</span>
-          <span class="id-cell__sub">{{ row.orderSource }}</span>
+  <div class="charts-container">
+    <!-- Loading Spinner -->
+    @if (isLoading) {
+      <div class="loader-container">
+        <vms-spinner></vms-spinner>
+      </div>
+    }
+
+    <!-- Charts Section -->
+    @if (chartOptions) {
+      <div class="charts-row">
+      </div>
+    }
+
+    <!-- Main Content Row -->
+    @if (!isLoading) {
+      <div class="content-row">
+        <!-- Transactions List -->
+        @if (pandllist) {
+          <div class="col-7 overflow-mobo">
+            <div>
+              @for (pandl of pandllist; track pandl; let last = $last) {
+                <div class="row" [class.last-row]="last">
+                  <div class="col">
+                    <span>Transaction Id</span>
+                    <h6 class="col-value">{{pandl.trans_id}}</h6>
+                    <span>Order Id</span>
+                    <h6 class="col-value">{{pandl.merchant_order_token}}</h6>
+                    <span>Payment Id</span><br>
+                    <strong class="col-value">{{pandl.acquirer_id}}</strong>
+                  </div>
+                  <div class="col">
+                    <span>Merchant</span>
+                    <h6 class="col-value">{{pandl.merchant.name}}</h6>
+                    <span>Acquirer</span>
+                    <p class="col-value">{{pandl.acquirer_name}}</p>
+                  </div>
+                  <div class="col">
+                    <span>Amount</span>
+                    <h2 class="col-value">{{pandl.curr_code}} {{(pandl.amount/100).toFixed(2)}}</h2>
+                    <p>Merchant Fee {{pandl.curr_code}} {{(pandl.fees_details?.total_tdr || 0).toFixed(2)}}</p>
+                    <p>Acquirer Fee {{pandl.curr_code}} {{(pandl.acq_fees_details?.total_tdr || 0).toFixed(2)}}</p>
+                    @if ((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0) < 0) {
+                      <p style="font-weight: bold;color: #E22727;">
+                        Loss {{pandl.curr_code}} {{Math.abs((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0)).toFixed(2)}}
+                      </p>
+                    }
+                    @if ((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0) > 0) {
+                      <p style="font-weight: bold;color: #3CB371;">
+                        Profit {{pandl.curr_code}} {{((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0)).toFixed(2)}}
+                      </p>
+                    }
+                    @if ((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0) === 0) {
+                      <p style="font-weight: bold;color: #ffa800;">
+                        Break-even {{pandl.curr_code}} {{((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0)).toFixed(2)}}
+                      </p>
+                    }
+                  </div>
+                </div>
+              }
+              @if (pandllist && pandllist.length === 0) {
+                <div class="nodata">
+                  <div class="no-data-icon">📊</div>
+                  <h5>No Data Available</h5>
+                  <p>There is no data to show you right now.</p>
+                </div>
+              }
+            </div>
+            <!-- Pagination outside scroll container -->
+            <vms-pagination
+              [currentPage]="paginator.page"
+              [pageSize]="paginator.pageSize"
+              [total_records]="paginator.total"
+              (onPageClick)="onPaginate($event)"
+            ></vms-pagination>
+          </div>
+        }
+        <!-- Summary Tables Sidebar -->
+        <div class="col-5 overflow-mobo">
+          <ng-container>
+            <div>
+              <h6 class="col-title">Merchant</h6>
+              <table class="table table-bordered">
+                <tr>
+                  <th>Name</th>
+                  <th>Transaction</th>
+                  <th>Charges</th>
+                </tr>
+                @if (merchant_data) {
+                  <tbody>
+                    @for (item of merchant_data; track item) {
+                      <tr>
+                        <td>{{item.merchant_name}}</td>
+                        <td>{{(item.total_amount/100).toFixed(2)}}</td>
+                        <td>{{item.total_tdr.toFixed(2)}}</td>
+                      </tr>
+                    }
+                  </tbody>
+                }
+                <tfoot>
+                  <tr>
+                    <td colspan="2" style="text-align: right;">Total MDR</td>
+                    <td style="font-weight: bold;">{{mer_total_tdr.toFixed(2)}}</td>
+                  </tr>
+                </tfoot>
+              </table>
+              @if (merchant_data.length !== 0 && merchantPaginator && merchantPaginator.total && merchantPaginator.total > 10) {
+                <vms-pagination
+                  [currentPage]="merchantPaginator.page"
+                  [pageSize]="merchantPaginator.pageSize"
+                  [total_records]="merchantPaginator.total"
+                  (onPageClick)="onMerchantPaginate($event)"
+                ></vms-pagination>
+              }
+              <hr class="divider">
+            </div>
+            <div>
+              <h6 class="col-title">Acquirer Details</h6>
+              <table class="table table-bordered">
+                <tr>
+                  <th>Name</th>
+                  <th>Transaction</th>
+                  <th>To be paid</th>
+                </tr>
+                <tbody>
+                  @for (item of acq_data; track item) {
+                    <tr>
+                      <td>{{item.acq_name}}</td>
+                      <td>{{(item.total_amount/100).toFixed(2)}}</td>
+                      <td>{{item.total_tdr.toFixed(2)}}</td>
+                    </tr>
+                  }
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="2" style="text-align: right;">Total TDR</td>
+                    <td style="font-weight: bold">{{acq_total_tdr.toFixed(2)}}</td>
+                  </tr>
+                </tfoot>
+              </table>
+              @if (acq_data.length !== 0 && acquirerPaginator && acquirerPaginator.total && acquirerPaginator.total > 10) {
+                <vms-pagination
+                  [currentPage]="acquirerPaginator.page"
+                  [pageSize]="acquirerPaginator.pageSize"
+                  [total_records]="acquirerPaginator.total"
+                  (onPageClick)="onAcquirerPaginate($event)"
+                ></vms-pagination>
+              }
+            </div>
+          </ng-container>
         </div>
-      </ng-template>
-      <ng-template pfTableCell="pnl" [pfTableCellOf]="rows()" let-row>
-        <pf-badge size="sm" [label]="row.pnlLabel" [tone]="outcomeTone(row.outcome)"></pf-badge>
-      </ng-template>
-    </pf-table>
-  </pf-card>
+      </div>
+    }
+  </div>
 </div>
 
-<app-profit-and-loss-summary
-  [(open)]="prorationOpen"
-  [canEdit]="canEdit()"
-></app-profit-and-loss-summary>
+<!-- Proration Modal Component -->
+<app-profit-and-loss-summary #prorationModal></app-profit-and-loss-summary>

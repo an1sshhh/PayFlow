@@ -1,0 +1,241 @@
+<head>
+    <title>Payment</title>
+    <!-- <meta charset="utf-8"> -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/css/bootstrap.min.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.4.1/jquery.min.js"></script>
+    <script src="https://maxcdn.bootstrapcdn.com/bootstrap/3.4.1/js/bootstrap.min.js"></script>
+
+    <style>
+        .loader {
+            border: 16px solid #f3f3f3;
+            border-radius: 50%;
+            border-top: 16px solid #3498db;
+            width: 120px;
+            height: 120px;
+            -webkit-animation: spin 2s linear infinite;
+            /* Safari */
+            animation: spin 2s linear infinite;
+        }
+
+        /* Safari */
+        @-webkit-keyframes spin {
+            0% {
+                -webkit-transform: rotate(0deg);
+            }
+
+            100% {
+                -webkit-transform: rotate(360deg);
+            }
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .loading-section {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-top: 73px;
+        }
+
+        .wait {
+            width: 60%;
+            margin: 50px auto;
+            text-align: center;
+            /* border-bottom:1px solid lightgreen; */
+            position: relative;
+            color: #beb;
+            animation: glowtext .8s linear infinite alternate;
+            padding: 2px;
+        }
+
+        @keyframes glowtext {
+            0% {
+                color: #393;
+                /* text-shadow:10px 0px 3px rgba(0,0,0,.8); */
+            }
+
+            50% {
+                color: #6f6;
+                /* text-shadow:0 0px 0px rgba(0,0,0,1); */
+            }
+
+            100% {
+                color: #393;
+                /* text-shadow:-10px 0px 3px rgba(0,0,0,.8); */
+            }
+        }
+
+        .wait:before {
+            content: "";
+            display: block;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 1px;
+
+            background-color: #0B0B0B;
+            animation: glow .4s linear infinite alternate;
+
+        }
+
+
+        @keyframes glow {
+            0% {
+                border-color: #393;
+                box-shadow: 0 0 5px rgba(0, 255, 0, .2), inset 0 0 5px rgba(0, 255, 0, .1), 0 2px 0 #000;
+            }
+
+            100% {
+                border-color: #6f6;
+                box-shadow: 0 0 15px rgba(0, 255, 0, .6), inset 0 0 10px rgba(0, 255, 0, .4), 0 2px 0 #000;
+            }
+        }
+
+
+
+        .wait:after {
+            content: "";
+            display: block;
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 10%;
+            height: 3px;
+            background-color: #6f6;
+
+            animation: progress linear .8s infinite
+                /* alternate */
+            ;
+        }
+
+        @keyframes progress {
+            0% {
+                left: 0;
+                width: 0;
+                right: 100%
+            }
+
+            50% {
+                left: 0;
+                width: 100%;
+                right: 0
+            }
+
+            100% {
+                left: 100%;
+                width: 0;
+                right: 0
+            }
+        }
+
+        ;
+    </style>
+</head>
+
+<body>
+    <div>
+        <div class="loading-section">
+            <!-- <div class="loader"></div> -->
+            <h2><b>Complete your payment</b></h4>
+                <br>
+                <img id='tickimg' src="/img/upi_loader_1.png">
+                <!-- <span id="time">05:00</span> -->
+                <!-- <span id="process" style="display:none">Processing...</span> -->
+                <div>
+                    <div>
+                        <img id='tickimg' src="/img/upi_loader_2.png" style="height: 40px;
+            width: 40px;"> &nbsp; <span> <b>Go</b> to UPI ID linked mobile app or
+                            <b>Click</b>
+                            on the
+                            notitication from your UPI ID linked mobile app</span>
+                    </div>
+                    <div>
+                        <img id='tickimg' src="/img/upi_loader_3.png" style="height: 40px;
+                width: 40px;"> &nbsp; <span> <b>Check</b> pending transactions</span>
+                    </div>
+                    <div>
+                        <img id='tickimg' src="/img/upi_loader_4.png" style="height: 40px;
+                width: 40px;"> &nbsp; <span> <b>Complete</b> the payment by selecting the bank and entering UPI
+                            PIN</span>
+                    </div>
+                    <br><br>
+                    <span>&#9432; If you have entered the UPI ID of friends or family, they will need to authorize the
+                        payment from there UPI App</span>
+                </div>
+                <div class="wait">This page will be automatically expire in <span id="time">05:00</span></div>
+                <br>
+                <span>Please don't hit back button untill the transaction is completed</span>
+
+        </div>
+
+    </div>
+</body>
+
+<script type="text/javascript">
+    window.onload = function () {
+        let fiveMinutes = 60 * 5,
+            display = document.querySelector('#time');
+        startTimer(fiveMinutes, display);
+    };
+
+
+    $(document).ready(function () {
+        let timesRun = 0;
+        let start = Date.now();
+        timeout = false
+        let interval = setInterval(function () {
+            if (Date.now() - start > 300000) {
+                timeout = true
+                return;
+            }
+            fetchdata()
+        }, 10000);
+
+
+    });
+
+    function fetchdata() {
+        $.ajax({
+            url: '/core/payment/upi_response/<%=_id%>?timeout=' + timeout,
+            type: 'GET',
+            success: function (data) {
+                console.log("-----data :", data)
+                if (data.url) {
+                    // document.getElementById("time").style.display = "none"
+                    // document.getElementById("process").style.display = "block"
+                    window.location.href = data.url;
+                    return;
+                }
+            }
+        });
+    }
+
+    function startTimer(duration, display) {
+        let timer = duration,
+            minutes, seconds;
+        setInterval(function () {
+            minutes = parseInt(timer / 60, 10);
+            seconds = parseInt(timer % 60, 10);
+
+            minutes = minutes < 10 ? "0" + minutes : minutes;
+            seconds = seconds < 10 ? "0" + seconds : seconds;
+
+            display.textContent = minutes + ":" + seconds + " minutes";
+
+            if (--timer < 0) {
+                timer = duration;
+            }
+        }, 1000);
+    }
+</script>

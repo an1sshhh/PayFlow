@@ -1,0 +1,62 @@
+<!-- VMS Input Component - Loading Feature Usage Examples -->
+
+<!-- Basic Loading Usage -->
+<vms-input 
+    type="text" 
+    label="Processing Data" 
+    placeholder="Please wait..." 
+    [isLoading]="true">
+</vms-input>
+
+<!-- Dynamic Loading with Value Changes -->
+<vms-input 
+    type="email" 
+    label="Email Validation" 
+    placeholder="Enter email address" 
+    [isLoading]="isValidatingEmail"
+    [value]="emailValue"
+    (valueChange)="onEmailChange($event)">
+</vms-input>
+
+<!-- Loading with Debounce (Search Example) -->
+<vms-input 
+    type="text" 
+    label="Search Items" 
+    placeholder="Search for products..." 
+    [isLoading]="isSearching"
+    [debounceTime]="800"
+    (debouncedValueChange)="onSearchChange($event)">
+</vms-input>
+
+<!-- Loading with Disabled State -->
+<vms-input 
+    type="text" 
+    label="Saving Data" 
+    placeholder="Cannot edit while saving" 
+    [isLoading]="true"
+    [disabled]="true"
+    [value]="'Saving changes...'">
+</vms-input>
+
+<!-- Loading with Error State -->
+<vms-input 
+    type="text" 
+    label="Processing Failed" 
+    placeholder="Retrying operation" 
+    [isLoading]="true"
+    [value]="'Failed operation'"
+    [errorMessage]="'Processing failed, retrying...'">
+</vms-input>
+
+<!-- Loading with Combined Features -->
+<vms-input 
+    type="text" 
+    label="Amount Verification" 
+    placeholder="Enter amount to verify" 
+    [isLoading]="isVerifying"
+    [digitOnly]="true"
+    [debounceTime]="1000"
+    [required]="true"
+    (debouncedValueChange)="onAmountVerification($event)">
+</vms-input>
+

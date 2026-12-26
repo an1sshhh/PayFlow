@@ -1,0 +1,53 @@
+<div class="ip-whitelist-form-container">
+  <form [formGroup]="ipWhitelistForm" (ngSubmit)="onSubmit()" class="ip-whitelist-form">
+    <div class="form-content">
+      <div class="ip-fields-grid">
+        <vms-input
+          label="IP Address"
+          type="text"
+          placeholder="e.g., 192.168.1.1"
+          formControlName="ip_address"
+          [required]="true"
+          [errorMessage]="getFieldError('ip_address')"
+          (valueChange)="sanitizeIpInput()"
+          (inputKeydown)="onIpKeypress($event)"
+          (inputPaste)="onIpPaste($event)">
+        </vms-input>
+        <vms-select
+          label="Status"
+          [options]="statusOptions"
+          [selected]="selectedStatus"
+          placeholder="Select Status"
+          [required]="true"
+          formControlName="status"
+          [errorMessage]="getFieldError('status')"
+          (selectionChange)="onStatusChange($event)">
+        </vms-select>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="modal-footer">
+      <vms-button
+        size="medium"
+        label="Cancel"
+        type="secondary"
+        [disabled]="isLoading"
+        (onClick)="onCancelClick()"
+        (keydown.enter)="onCancelClick()">
+      </vms-button>
+
+      @if (editAccess) {
+        <vms-button
+          size="medium"
+          [label]="isLoading ? 'Saving...' : 'Save'"
+          type="primary"
+          [disabled]="isLoading || ipWhitelistForm.invalid"
+          [loading]="isLoading"
+          (onClick)="onSubmit()"
+          (keydown.enter)="onSubmit()">
+        </vms-button>
+      }
+    </div>
+  </form>
+</div>

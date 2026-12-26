@@ -1,96 +1,98 @@
-<div class="page-container">
-  <pf-page-header title="Acquirer configuration" subtitle="Acquirers, their services, TDR, limits and live performance">
-    <pf-button page-actions icon="refresh" variant="ghost" ariaLabel="Refresh" [loading]="loading()" (clicked)="load()"></pf-button>
-    @if (canEdit()) {
-      <pf-button page-actions label="Create acquirer" icon="plus" (clicked)="openCreate()"></pf-button>
-    }
-  </pf-page-header>
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">Acquirer Management</h1>
 
-  <pf-notification-banner
-    tone="info"
-    icon="info"
-    [message]="onboardingNote"
-  ></pf-notification-banner>
+  </div>
+  <div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
+    <div class="header-actions">
+      <!-- Search by CODE -->
+      <vms-search-bar
+        placeholder="Search by CODE"
+        [(value)]="filters.code"
+        (search)="onCodeSearch($event)"
+        size="md">
+      </vms-search-bar>
 
-  @if (loadError()) {
-    <pf-notification-banner tone="warning" title="Acquirers could not be loaded" [message]="loadError()!">
-      <pf-button label="Retry" size="sm" variant="outline" (clicked)="load()"></pf-button>
-    </pf-notification-banner>
-  }
+      <!-- Search by Name -->
+      <vms-search-bar
+        placeholder="Search by Name"
+        [(value)]="filters.name"
+        (search)="onNameSearch($event)"
+        size="md">
+      </vms-search-bar>
 
-  @if (typesPending()) {
-    <pf-api-pending-banner message="The API supplies the acquirer status through its enabled flag." />
-  }
+      <!-- Reset Button -->
+      <vms-button
+        size="medium"
+        label="Reset"
+        type="secondary"
+        (onClick)="resetSearchFilters()"
+        (keydown.enter)="resetSearchFilters()">
+      </vms-button>
 
-  <form class="filters-section" [formGroup]="filters">
-    <pf-search-bar formControlName="code" label="Code" placeholder="Search by code" ariaLabel="Search by code"></pf-search-bar>
-    <pf-search-bar formControlName="name" label="Name" placeholder="Search by name" ariaLabel="Search by name"></pf-search-bar>
-    <pf-select formControlName="status" label="Status" placeholder="All statuses" [options]="statusOptions"></pf-select>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
+      @if (editAccess) {
+        <vms-button size="medium" label="Create Acquirer" type="primary" (onClick)="navigateToCreate()"
+        (keydown.enter)="navigateToCreate()"></vms-button>
+      }
     </div>
-  </form>
+  </div>
 
-  @if (loading() && !gateways().length) {
-    <pf-spinner [block]="true" label="Loading acquirers"></pf-spinner>
-  } @else {
-    <pf-table
-      caption="Acquirers"
-      [columns]="columns()"
-      [data]="rows()"
-      [actions]="actions()"
-      [loading]="loading()"
-      [pagination]="pagination()"
-      [pageSizeOptions]="[10]"
-      [rowClickable]="true"
-      emptyMessage="No acquirers found"
-      [emptyDescription]="emptyHint()"
-      emptyIcon="gateway"
-      (rowSelected)="open($event)"
-      (actionClicked)="onAction($event)"
-      (pageChange)="onPage($event)"
-    >
-      <ng-template pfTableCell="name" [pfTableCellOf]="rows()" let-row>
-        <span class="name-cell">
-          <span>{{ row.name }}</span>
-          @if (row.credentialsOnly) {
-            <pf-badge label="Credentials only" tone="neutral" size="sm" [showIcon]="false"></pf-badge>
-          }
-        </span>
-      </ng-template>
-      <ng-template pfTableCell="fields" [pfTableCellOf]="rows()" let-row>
-        <pf-button label="Credential fields" variant="outline" size="sm" icon="key"
-          (click)="$event.stopPropagation()" (clicked)="fieldEditor.set(row)"></pf-button>
-      </ng-template>
-    </pf-table>
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table [columns]="columns" [data]="acquirers" [options]="tableOptions"
+          [loading]="isLoading" emptyMessage="No acquirers found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading acquirers</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && acquirers.length > 0) {
+    <div class="results-info">
+      <vms-pagination [total_records]="totalRecords" [pageSize]="totalPages" (onPageClick)="onPageChange($event)"       [pageSize]="filtermodel.pagesize"
+      [currentPage]="currentPage"></vms-pagination>
+    </div>
+  }
+</div>
+<div class="app-edit-acquirer-modal">
+  @if (isModalOpen) {
+    <vms-modal
+      [isOpen]="isModalOpen"
+      [title]="modalTitle"
+      [size]="'large'"
+      (onClose)="closeModal()">
+      <app-edit-acquirer
+        [acquirerId]="selectedAcquirerId"
+        [acquirerData]="selectedAcquirerData"
+        [mode]="modalMode"
+        [isModal]="true"
+        (onSave)="onModalSave($event)"
+        (onCancel)="onModalCancel($event)">
+      </app-edit-acquirer>
+    </vms-modal>
   }
 </div>
 
-<pf-modal
-  [(open)]="modalOpen"
-  [title]="modalTitle()"
-  size="large"
-  [busy]="modalBusy()"
-  (closed)="onModalClosed()"
->
-  @if (modalOpen() && selected(); as gateway) {
-    <app-edit-acquirer
-      [gateway]="gateway"
-      [mode]="modalMode()"
-      [canWrite]="canEdit()"
-      [canViewPerformance]="canViewPerformance()"
-      (saved)="onSaved($event)"
-      (created)="onCreated()"
-      (changed)="onChanged($event)"
-      (busy)="modalBusy.set($event)"
-    ></app-edit-acquirer>
-  }
-</pf-modal>
-
-@if (creating()) {
-  <app-create-acquirer (closed)="creating.set(false)" (created)="onAcquirerCreated($event)"></app-create-acquirer>
-}
-
-@if (fieldEditor(); as row) {
-  <app-credential-fields [code]="row.code" [name]="row.name" (closed)="fieldEditor.set(null)" (saved)="load()"></app-credential-fields>
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
 }

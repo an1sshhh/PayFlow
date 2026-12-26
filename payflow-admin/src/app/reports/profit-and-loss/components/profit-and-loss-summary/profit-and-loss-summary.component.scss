@@ -1,86 +1,247 @@
-@use 'mixins' as *;
+/* stylelint-disable */
+/* sonar-exclude-start */
+.proration-content {
+  padding: 0;
+  margin-top: 0px;
+}
+.profit-and-loss-summary-container ::ng-deep .vms-modal {
+  max-width: 1000px !important;
 
-.proration {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
+  .vms-card--small {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+  .vms-card__content {
+    padding: 0px !important;
+  }
+  .vms-modal__body {
+    padding: 0 20px;
+  }
+  .vms-input {
+    padding: 5px;
+    height: 40px;
+  }
+
+  .sub-proration-table {
+    .vms-input-container {
+      width: 200px !important;
+    }
+
+    .profit-cell {
+      .vms-input-container {
+        width: 200px !important;
+      }
+    }
+  }
+}
+.proration-row {
+  &:nth-child(even) {
+    background-color: transparent !important;
+  }
+}
+.profit-and-loss-summary-container ::ng-deep .proration-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+
+  th,
+  td {
+    padding: 0.75rem;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  th {
+    background-color: var(--surface-2);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .share-name-cell {
+    width: 50% !important;
+    min-width: 300px;
+  }
+
+  .profit-cell {
+    width: 10% !important;
+    min-width: 200px;
+  }
+
+  .actions-cell {
+    width: 10% !important;
+    min-width: 150px;
+  }
 }
 
-.proration__head {
+.proration-header {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 1rem;
+}
+
+.proration-table-card {
+  margin-bottom: 1rem;
+}
+
+.table-container {
+  overflow-x: auto;
+}
+
+.proration-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 1rem;
+
+  th,
+  td {
+    padding: 0.75rem;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  th {
+    background-color: var(--surface-2);
+    font-weight: 600;
+    text-align: left;
+  }
+
+  .share-name-cell {
+    width: 50%;
+    min-width: 300px;
+  }
+
+  .profit-cell {
+    width: 25%;
+    min-width: 200px;
+  }
+
+  .actions-cell {
+    width: 25%;
+    min-width: 150px;
+  }
+}
+
+.proration-row {
+  &:nth-child(even) {
+    background-color: var(--surface-2);
+  }
+}
+
+.sub-proration-card {
+  margin-top: 1rem;
+  background-color: var(--surface-2);
+}
+
+.sub-table-header {
+  padding: 0.5rem;
+  border-bottom: 1px solid #e2e8f0;
+
+  h6 {
+    margin: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #374151;
+  }
+}
+
+.sub-proration-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem;
+    border: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+
+  th {
+    background-color: var(--surface-2);
+    font-weight: 500;
+    font-size: 0.875rem;
+  }
+
+  td {
+    font-size: 0.875rem;
+  }
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
   flex-wrap: wrap;
-  gap: var(--spacing-sm);
 }
 
-.proration__total {
-  color: var(--font_color_muted);
-  font-size: var(--font_size_14);
+.loading-container {
+  text-align: center;
+  padding: 2rem;
+  color: #6b7280;
+}
 
-  strong {
-    @include tabular;
-    margin-left: var(--spacing-xs);
-    color: var(--font_color_title);
-    font-weight: var(--font_weight_600);
+.no-data-card {
+  text-align: center;
+  padding: 2rem;
+}
+
+.no-data-content {
+  .no-data-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  h4 {
+    margin-bottom: 0.5rem;
+    color: #374151;
+  }
+
+  p {
+    color: #6b7280;
+    margin: 0;
   }
 }
 
-.proration__list {
+.modal-footer {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-12);
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid #e2e8f0;
 }
 
-// One share: a resting surface holding its fields and its sub-shares.
-.proration__share {
-  @include surface;
-  padding: var(--spacing-md);
-}
+// Responsive design
+@media (max-width: 768px) {
+  .proration-table {
+    font-size: 0.875rem;
 
-// Name, percentage and the row actions; the actions line up with the controls, not the labels,
-// and stay put when a field shows a validation message.
-.proration__row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
-  gap: var(--spacing-12);
-  align-items: start;
-}
-
-.proration__actions {
-  display: flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  min-height: var(--control_height_sm);
-  margin-top: calc(var(--font_size_12) * 1.4 + var(--spacing-6));
-}
-
-.proration__subs {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-12);
-  margin-top: var(--spacing-md);
-  padding-left: var(--spacing-md);
-  border-left: 2px solid var(--divider_color);
-}
-
-.proration__subs-title {
-  margin: 0;
-  color: var(--font_color_title);
-  font-size: var(--font_size_13);
-  font-weight: var(--font_weight_600);
-}
-
-@include mobile {
-  .proration__row {
-    grid-template-columns: minmax(0, 1fr);
+    th,
+    td {
+      padding: 0.5rem;
+    }
   }
 
-  .proration__actions {
-    margin-top: 0;
+  .action-buttons {
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
-  .proration__subs {
-    padding-left: var(--spacing-sm);
+  .modal-footer {
+    flex-direction: column-reverse;
+    gap: 0.5rem;
+  }
+}
+
+@media (max-width: 576px) {
+  .proration-content {
+    padding: 0.5rem 0;
+  }
+
+  .proration-header {
+    margin-bottom: 0.5rem;
+  }
+
+  .table-container {
+    font-size: 0.8125rem;
   }
 }

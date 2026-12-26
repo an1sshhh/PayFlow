@@ -1,0 +1,163 @@
+<%- include('partials/doc_top', {
+	title: 'Custom Refund Report',
+	summary: 'Pull a refund report for a date range, optionally filtered by acquirer, transaction or reference ID.'
+}) %>
+
+<section id="overview">
+	<h2>Overview</h2>
+	<p>
+		This API returns a refund report for a given date range, with optional filtering by Acquirer ID,
+		Transaction ID and Reference ID. When no date range is supplied, the report defaults to the previous day (T-1).
+	</p>
+	<div class="endpoint"><span class="method method--post">POST</span><code>/api/custom_refund_report</code></div>
+	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/custom_refund_report' \
+  --header 'mid: YOUR_MID' \
+  --header 'password: YOUR_PASSWORD' \
+  --header 'Content-Type: application/json' \
+  --data-raw '{
+    "fromdate": "2026-05-02 00:00:00",
+    "todate": "2026-05-02 23:59:59",
+    "acq_id": ["ACQ123", "ACQ456"],
+    "txn_id": ["TXN123", "TXN456"],
+    "ref_id": ["REF123", "REF456"]
+  }'</code></pre>
+	<p>For transaction-level reporting, see <a href="/docs/custom_report">Custom Report</a>.</p>
+</section>
+
+<section id="header-authentication">
+	<h2>Header Authentication</h2>
+	<p>Enter valid MID and Password.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th><th>Required</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>mid</code></td><td>Enter valid MID available in the Developer’s section.</td><td><span class="badge badge--required">Required</span></td></tr>
+			<tr><td><code>password</code></td><td>Enter valid password available in developer section.</td><td><span class="badge badge--required">Required</span></td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="request-parameters">
+	<h2>Request Parameters</h2>
+	<p>All parameters are optional. Array filters accept either a single value or multiple values.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th><th>Required</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>fromdate</code></td><td>Start date in 24-hour IST format <code>YYYY-MM-DD HH:MM:SS</code>.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>todate</code></td><td>End date in 24-hour IST format <code>YYYY-MM-DD HH:MM:SS</code>.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>acq_id</code></td><td>Single or multiple Acquirer IDs.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>txn_id</code></td><td>Single or multiple Transaction IDs.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+			<tr><td><code>ref_id</code></td><td>Single or multiple Reference IDs.</td><td><span class="badge badge--optional">Optional</span></td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="validation-rules">
+	<h2>Validation Rules</h2>
+	<p>Date and range validation applied to every request.</p>
+	<table>
+		<thead>
+			<tr><th>Rule</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td>Date format</td><td>Must be <code>YYYY-MM-DD HH:MM:SS</code>.</td></tr>
+			<tr><td>Both dates omitted</td><td>Default report period is T-1 (the previous day).</td></tr>
+			<tr><td>Only one date supplied</td><td>Returns a validation error — both dates must be sent together.</td></tr>
+			<tr><td>Maximum interval</td><td>The date range cannot exceed 31 days.</td></tr>
+			<tr><td>Date order</td><td><code>fromdate</code> must be less than or equal to <code>todate</code>.</td></tr>
+		</tbody>
+	</table>
+</section>
+
+<section id="response">
+	<h2>Response</h2>
+	<p>API response details.</p>
+	<pre><code class="language-json">{
+  "status": true,
+  "message": "Refund report generated successfully",
+  "data": [
+    {
+      "txn_id": "VP0000000000000001",
+      "ref_id": "REF0000000001",
+      "acq_id": "650000000000000000000002",
+      "payment_type": "Points + CARD",
+      "amount": 10.50,
+      "status": "REFUNDED",
+      "redemption_details": {
+        "points": 1000,
+        "used": 8,
+        "ratio": 0.75,
+        "IsRedeem": true,
+        "IsRedeemProcessing": false,
+        "IsCancel": true,
+        "refId": "RID0000000001",
+        "entityid": "1",
+        "numberofpointsredeemed": 8,
+        "pointValue": 6,
+        "conversionType": "POINT_TO_CASH",
+        "isPointConversion": true,
+        "cancel_points": 0,
+        "remaining_cancel_points": 8
+      },
+      "refund_items": [
+        {
+          "_id": "650000000000000000000001",
+          "trans_id": "VP0000000000000001",
+          "mid": "MID0000000000000001",
+          "amount": 450,
+          "total_amount": 450,
+          "remaining_amnt": 0,
+          "status": "PARTIAL_REFUNDED",
+          "currency": "AED",
+          "acq_refund_id": "00000000-0000-4000-8000-000000000001",
+          "mrt_refund_id": "",
+          "cancel_points": 0,
+          "requestID": "REQ0000000001",
+          "remaining_cancel_points": 8,
+          "createdAt": "2026-01-15T10:00:00.000Z",
+          "updatedAt": "2026-01-15T10:00:00.000Z",
+          "__v": 0
+        }
+      ]
+    }
+  ]
+}</code></pre>
+</section>
+
+<section id="response-parameters">
+	<h2>Response Parameters</h2>
+	<p>Response parameter details.</p>
+	<table>
+		<thead>
+			<tr><th>Parameter</th><th>Details</th></tr>
+		</thead>
+		<tbody>
+			<tr><td><code>txn_id</code></td><td>Original Transaction ID. Results are grouped by transaction.</td></tr>
+			<tr><td><code>ref_id</code></td><td>Reference ID (merchant order token).</td></tr>
+			<tr><td><code>acq_id</code></td><td>Acquirer ID.</td></tr>
+			<tr><td><code>payment_type</code></td><td>Payment type of the original order (e.g. <code>CARD</code>, <code>Points</code>, <code>Points + CARD</code>).</td></tr>
+			<tr><td><code>amount</code></td><td>Order amount.</td></tr>
+			<tr><td><code>status</code></td><td>Status of the original order (from the orders table).</td></tr>
+			<tr>
+				<td><code>redemption_details</code></td>
+				<td>
+					Points redemption details for the original order, or <code>null</code> when none. Includes points, used,
+					ratio, refId, numberofpointsredeemed, pointValue, conversionType and cancellation point balances.
+				</td>
+			</tr>
+			<tr>
+				<td><code>refund_items</code></td>
+				<td>
+					Array of refund records for the transaction within the report period. Each item includes amount,
+					total_amount, remaining_amnt, status, currency, acq_refund_id, mrt_refund_id, cancel_points,
+					remaining_cancel_points, requestID and timestamps.
+				</td>
+			</tr>
+		</tbody>
+	</table>
+</section>
+
+<%- include('partials/doc_bottom') %>

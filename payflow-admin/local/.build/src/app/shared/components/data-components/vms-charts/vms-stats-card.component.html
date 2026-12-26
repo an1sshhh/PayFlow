@@ -1,0 +1,97 @@
+<div class="stats-card">
+  <!-- Card Header -->
+  <div class="card-header">
+    <h3 class="card-title">{{ title() }}</h3>
+    <button class="action-btn">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="23,4 23,10 17,10"></polyline>
+        <path d="M20.49,15a9,9,0,1,1-2.12-9.36L23,10"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Main Content -->
+  <div class="card-content">
+    <!-- Chart Section (if enabled) -->
+    @if (showChart()) {
+      <div class="chart-section">
+        <div class="chart-container">
+          <!-- Donut Chart -->
+          @if (chartType() === 'donut') {
+            <div class="donut-chart">
+              <svg viewBox="0 0 120 120" class="donut-svg">
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="40"
+                  fill="none"
+                  stroke="#f0f0f0"
+                  stroke-width="12">
+                </circle>
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="40"
+                  fill="none"
+                  [attr.stroke]="chartColor()"
+                  stroke-width="12"
+                  stroke-linecap="round"
+                  [attr.stroke-dasharray]="251.2"
+                  [attr.stroke-dashoffset]="251.2 - (chartValue() / chartMax()) * 251.2"
+                  transform="rotate(-90 60 60)">
+                </circle>
+              </svg>
+              <div class="chart-center">
+                <div class="main-value">{{ mainValue() }}</div>
+                <div class="main-label">{{ mainLabel() }}</div>
+              </div>
+            </div>
+          }
+          <!-- Progress Chart -->
+          @if (chartType() === 'progress') {
+            <div class="progress-chart">
+              <div class="main-value">{{ mainValue() }}</div>
+              <div class="main-label">{{ mainLabel() }}</div>
+              <div class="progress-bar">
+                <div
+                  class="progress-fill"
+                  [style.width.%]="(chartValue() / chartMax()) * 100"
+                  [style.background-color]="chartColor()">
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Statistics List -->
+    @if (statistics().length > 0) {
+      <div class="statistics-list">
+        @for (stat of statistics(); track stat) {
+          <div
+            class="stat-item">
+            @if (stat.color) {
+              <div class="stat-indicator" [style.background-color]="stat.color"></div>
+            }
+            @if (stat.icon) {
+              <div class="stat-icon">{{ stat.icon }}</div>
+            }
+            <div class="stat-content">
+              <span class="stat-label">{{ stat.label }}</span>
+              <span class="stat-value">{{ stat.value }}</span>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Simple Value Display (when no chart) -->
+    @if (!showChart() && mainValue()) {
+      <div class="simple-value">
+        <div class="main-value">{{ mainValue() }}</div>
+        <div class="main-label">{{ mainLabel() }}</div>
+      </div>
+    }
+  </div>
+</div>

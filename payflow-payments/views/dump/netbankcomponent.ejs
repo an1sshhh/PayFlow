@@ -1,0 +1,61 @@
+
+<!DOCTYPE html>
+
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>NETBANK</title>
+ 
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+
+<div id="pnlbank" class="tabcontent">
+    <%if(merchant_info.services.banks.selected){%>
+        <div class="innerinforow">
+            <div class="bankingselectrow">
+                <label data-translatable>Please Select Your Bank Account // يرجى تحديد حسابك المصرفي</label>
+                <!-- <select>
+            <%Object.keys(merchant_info.services.banks.methods).forEach(element => {  %>
+                <%if(merchant_info.services.banks.methods[element].selected){%>
+                <option><%=merchant_info.services.banks.methods[element].name%></option>
+                <%}%>
+            <%})%>
+        </select> -->
+                <div class="innerbankingselectrow">
+                    <!-- <div id="backgroundOverlaybank"></div> -->
+                    <!-- < %=JSON.stringify(acquirer)% > -->
+                    <div id="searchBank">
+                        <input id="netbanking_ul" type="text" placeholder="Select your Bank Account"
+                            onclick="toggleText()" onkeyup="filterFunction()">
+                        <input id="netbanking_code" type="hidden">
+                        <span id="test">
+                            <!-- <img src="/img/search_bank1.png" alt="img" id="bankImg"/> -->
+                        </span>
+                    </div>
+                    <div class="optiondropdownrow" id="optiondropdown">
+                        <ul id="parent-list">
+                            <%Object.keys(merchant_info.services.banks.methods).forEach(element=> { %>
+                            <%if(merchant_info.services.banks.methods[element].selected){%>
+                            <li
+                                onclick="selectNetBank('<%=merchant_info.services.banks.methods[element].name%>','<%=element%>','/assets/images/preview/banks/image/<%=element%>')">
+                                <%=merchant_info.services.banks.methods[element].name%>
+                                <span><img src="/assets/images/preview/banks/image/<%=element%>"
+                                        alt="img" /></span>
+                            </li>
+                            <%}%>
+                                        <%})%>
+                        </ul>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+        <%}%>
+</div>
+
+
+</body>
+</html>

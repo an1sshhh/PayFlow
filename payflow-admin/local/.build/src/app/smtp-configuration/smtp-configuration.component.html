@@ -1,0 +1,89 @@
+<div class="smtp-configuration-container">
+  <vms-card>
+    <div
+      style="display: flex; justify-content: space-between; align-items: center"
+      >
+      <h2 class="smtp-title">SMTP Configuration</h2>
+      @if (editAccess) {
+        <vms-button
+          size="medium"
+          label="Save"
+          (click)="save()"
+          (keydown.enter)="save()"
+          [disabled]="formdata.invalid"
+        ></vms-button>
+      }
+    </div>
+
+    <form [formGroup]="formdata" class="form-group">
+      <vms-input
+        label="SMTP Server"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        placeholder="Enter SMTP server"
+        formControlName="Server"
+        >
+      </vms-input>
+
+      <vms-input
+        label="Port"
+        type="number"
+        placeholder="Enter port"
+        formControlName="PORT"
+        >
+      </vms-input>
+
+      <vms-input
+        label="Username"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        placeholder="Enter username"
+        formControlName="User"
+        >
+      </vms-input>
+
+      <vms-input
+        label="Password"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        placeholder="Enter password"
+        formControlName="Password"
+        >
+      </vms-input>
+
+      <vms-input
+        label="From Email"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        placeholder="Enter from email"
+        formControlName="from_email"
+        >
+      </vms-input>
+
+      <vms-input
+        label="BCC"
+        type="text"
+        [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+        placeholder="Enter BCC email"
+        formControlName="Bcc"
+        >
+      </vms-input>
+    </form>
+  </vms-card>
+
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()"
+      >
+    </vms-toast>
+  }
+</div>

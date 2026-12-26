@@ -1,0 +1,110 @@
+<%- include('partials/doc_top', {
+	title: 'Developer Documentation',
+	summary: 'Integrate ' + site.name + ' into your app or website so your customers can pay by credit/debit card, UPI, Netbanking or wallet.'
+}) %>
+
+<section id="overview">
+	<h2>Overview</h2>
+	<p>
+		Welcome to our world of a simple and easy payment gateway integration. You can now use our ‘Payment Gateway
+		Solution’ in your App or your Website to simplify payment for your customers. With this your customers can also
+		choose to pay from any credit/debit card, UPI, Netbanking or Wallet options.
+	</p>
+	<video class="docs-video" controls muted playsinline preload="metadata"><source src="/flow.mp4" type="video/mp4" /></video>
+</section>
+
+<section id="before-you-begin">
+	<h2>Before you begin</h2>
+	<ol class="steps">
+		<li>
+			Complete the <a href="/docs/intent">Payment Intent</a> integration first. It is the first mandatory requirement
+			for the success of this integration.
+		</li>
+		<li>Get your credentials (<code>mid</code>, <code>password</code> and API key) from your account manager.</li>
+		<li>Send all requests over HTTPS.</li>
+	</ol>
+</section>
+
+<section id="accept-payments">
+	<h2>Accept payments</h2>
+	<div class="card-grid">
+		<a class="card" href="/docs/intent">
+			<span class="card__title">Payment Intent</span>
+			<span class="card__text">The first mandatory step of every integration: create the payment intent before anything else.</span>
+		</a>
+		<a class="card" href="/docs/payment_method_wise_integration">
+			<span class="card__title">Payment Method Wise (Seamless) Integration</span>
+			<span class="card__text">Use our Payment Intents API together with the Setup Intents and Payment Methods APIs to handle dynamic payment cases.</span>
+		</a>
+		<a class="card" href="/docs/direct_intent">
+			<span class="card__title">Direct Seamless Intent</span>
+			<span class="card__text">Create an order and charge a card server-to-server in a single call, using an RSA-encrypted saved card token, and pay a saved card with ENBD Plus Points.</span>
+		</a>
+		<a class="card" href="/docs/tokenization">
+			<span class="card__title">Card Tokenization</span>
+			<span class="card__text">Save a card once and charge it again later. Covers the hosted and direct save-card flows, token lookup, blocking, and the RSA/AES encryption contract.</span>
+		</a>
+		<a class="card" href="/docs/capture">
+			<span class="card__title">Capture</span>
+			<span class="card__text">Capture payments manually.</span>
+		</a>
+	</div>
+</section>
+
+<section id="after-payment">
+	<h2>After payment</h2>
+	<div class="card-grid">
+		<a class="card" href="/docs/status_check">
+			<span class="card__title">Payment Status Check</span>
+			<span class="card__text">Determine the status of the payment intent, so you can take business actions or respond to states that require further intervention.</span>
+		</a>
+		<a class="card" href="/docs/refund">
+			<span class="card__title">Refund</span>
+			<span class="card__text">Refund a full or partial captured transaction.</span>
+		</a>
+		<a class="card" href="/docs/webhook">
+			<span class="card__title">Webhook Configuration</span>
+			<span class="card__text">Use webhooks to get notified about events related to the payment flow.</span>
+		</a>
+	</div>
+</section>
+
+<section id="payouts">
+	<h2>Payouts</h2>
+	<div class="card-grid">
+		<a class="card" href="/docs/payout">
+			<span class="card__title">Payout</span>
+			<span class="card__text">Make payouts and wallet transfers, manage your payouts efficiently, and keep a record of each transaction.</span>
+		</a>
+	</div>
+</section>
+
+<section id="reports">
+	<h2>Reports</h2>
+	<div class="card-grid">
+		<a class="card" href="/docs/custom_report">
+			<span class="card__title">Custom Report</span>
+			<span class="card__text">Fetch a transaction report for a date range, filterable by acquirer, transaction and reference IDs.</span>
+		</a>
+		<a class="card" href="/docs/custom_refund_report">
+			<span class="card__title">Custom Refund Report</span>
+			<span class="card__text">Fetch a refund report for a date range, filterable by acquirer, transaction and reference IDs.</span>
+		</a>
+	</div>
+</section>
+
+<section id="reference">
+	<h2>Reference</h2>
+	<div class="card-grid">
+		<a class="card" href="/docs/response_codes">
+			<span class="card__title">Response Codes &amp; Messages</span>
+			<span class="card__text">Status details to find out the details of any transaction made on the payment gateway.</span>
+		</a>
+		<a class="card" href="/docs/payment_methods">
+			<span class="card__title">Payment Methods</span>
+			<span class="card__text">Accept a payment with one or multiple payment methods securely, including cards.</span>
+		</a>
+	</div>
+</section>
+
+<%- include('partials/doc_bottom') %>

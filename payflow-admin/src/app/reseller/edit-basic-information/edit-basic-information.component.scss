@@ -1,0 +1,20 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+// ::ng-deep .vms-input-wrapper,
+// ::ng-deep .vms-select-container,
+// ::ng-deep .vms-input-container {
+//   width: 280px !important;
+// }
+.form-section {
+  padding: 20px;
+  flex-wrap: wrap;
+  gap: var(--gap-20);
+  display: flex;
+}
+.edit-basic-form-section{
+    align-items: flex-end;
+}
+
+.save-section{
+  padding: 10px 20px;
+}

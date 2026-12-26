@@ -1,18 +1,306 @@
-@use 'mixins' as *;
-
-:host {
-  display: block;
+/* stylelint-disable */
+/* sonar-exclude-start */
+.webhook-container {
+  ::ng-deep .vms-card {
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible;
+    .vms-card__content { padding: 10px; }
+    .vms-card__title   { font-size: var(--fs-14) !important; }
+  }
+  ::ng-deep .vms-card__body .vms-card {
+    border-radius: 0 !important;
+    .vms-card__title { font-size: var(--fs-14) !important; }
+    .vms-card__content { padding: 0 !important; }
+  }
+  ::ng-deep th { padding: 7px 5px !important; }
+  ::ng-deep td { padding: 5px !important; font-size: var(--fs-12) !important; }
 }
 
-.webhook-form {
+.webhook-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+  padding: 10px 12px 0; /* match vms-card content padding for consistent vertical alignment */
+}
+
+.send-custom-webhook-inline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px; /* small top offset to align with card body items */
+}
+
+/* Ensure checkbox visuals match Other Settings template checkbox */
+.send-custom-webhook-inline ::ng-deep .vms-checkbox-container {
+  margin-bottom: 8px; /* same as global checkbox spacing */
+}
+.send-custom-webhook-inline ::ng-deep .checkbox-custom {
+  height: 24px !important;
+  width: 24px !important;
+  border-radius: 6px !important;
+}
+.send-custom-webhook-inline ::ng-deep .checkbox-wrapper {
+  gap: 8px !important;
+}
+
+.webhooks-table-card { margin-bottom: 1.5rem; }
+
+/* ── modal form ────────────────────────────────────────────── */
+
+/* Force the modal card to not add extra shadow/border */
+::ng-deep vms-modal {
+  .vms-card {
+    box-shadow: none !important;
+    border: none !important;
+    .vms-card__content { padding: 0 !important; }
+  }
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 12px;
+  margin-bottom: 14px;
+
+  &.full {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* make selects & inputs full width of their cell */
+  ::ng-deep vms-field-group,
+  ::ng-deep vms-input,
+  ::ng-deep vms-select {
+    width: 100%;
+    display: block;
+    min-width: 0;
+  }
+
+  ::ng-deep .vms-field-group-container {
+    width: 100%;
+    min-width: 0;
+  }
+
+  ::ng-deep .vms-select-container {
+    width: 100%;
+    min-width: 0;
+    .vms-select-input {
+      width: 100%;
+      min-width: 0;
+      min-height: 38px;
+      height: 38px;
+      font-size: var(--fs-13, 0.8125rem);
+    }
+  }
+
+  ::ng-deep .vms-input-container {
+    width: 100%;
+    min-width: 0;
+    input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      min-height: 38px;
+      height: 38px;
+      font-size: var(--fs-13, 0.8125rem);
+    }
+  }
+}
+
+.json-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: var(--fs-12, 0.75rem);
+  font-family: 'Courier New', Courier, monospace;
+  resize: vertical;
+  min-height: 100px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  background: var(--surface-2);
+
+  &:focus {
+    outline: none;
+    border-color: var(--color_primary);
+    box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.12);
+    background: var(--surface-1);
+  }
+  &::placeholder { color: #9ca3af; }
+}
+
+/* ── custom terminal (TID) dropdown ───────────────────────────────── */
+.tid-field-group {
+  width: 100%;
+}
+
+.tid-label {
+  display: block;
+  font-size: var(--fs-12, 0.75rem);
+  font-weight: 500;
+  color: #374151;
+  margin-bottom: 4px;
+}
+
+.tid-dropdown {
+  position: relative;
+  width: 100%;
+}
+
+.tid-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 4px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: var(--surface-1);
+  cursor: pointer;
+  text-align: left;
+  gap: 8px;
+  transition: border-color 0.2s, box-shadow 0.2s;
+
+  &:focus, .tid-dropdown.open & {
+    outline: none;
+    border-color: var(--color_primary);
+    box-shadow: 0 0 0 3px rgba(26, 95, 190, 0.12);
+  }
+}
+
+.tid-trigger__text {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
 }
 
-.webhook-actions {
+.tid-trigger__name {
+  font-size: var(--fs-13, 0.8125rem);
+  color: #111827;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tid-trigger__apikey {
+  font-size: var(--fs-11, 0.6875rem);
+  font-style: italic;
+  color: #6b7280;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tid-trigger__placeholder {
+  font-size: var(--fs-13, 0.8125rem);
+  color: #9ca3af;
+}
+
+.tid-trigger__chevron {
+  font-size: 1.1rem;
+  color: #6b7280;
+  transition: transform 0.2s;
+  line-height: 1;
+  flex-shrink: 0;
+
+  .tid-dropdown.open & {
+    transform: rotate(180deg);
+  }
+}
+
+.tid-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: var(--surface-1);
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+  overflow: hidden;
+}
+
+.tid-search {
+  padding: 8px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.tid-search__input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: var(--fs-12, 0.75rem);
+  outline: none;
+
+  &:focus {
+    border-color: var(--color_primary);
+  }
+}
+
+.tid-list {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.tid-option {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm);
+  flex-direction: column;
+  gap: 1px;
+  padding: 7px 12px;
+  cursor: pointer;
+  transition: background 0.15s;
+
+  &:hover {
+    background: var(--color_light_background);
+  }
+
+  &.selected {
+    background: #D6E4F7;
+  }
+
+  &--empty {
+    cursor: default;
+    color: #9ca3af;
+    font-size: var(--fs-12, 0.75rem);
+    font-style: italic;
+    &:hover { background: none; }
+  }
+}
+
+.tid-option__name {
+  font-size: var(--fs-13, 0.8125rem);
+  color: #111827;
+}
+
+.tid-option__apikey {
+  font-size: var(--fs-11, 0.6875rem);
+  font-style: italic;
+  color: #6b7280;
+}
+
+/* red trash icon for delete action */
+::ng-deep vms-table {
+  button.action-icon-button[title='Delete'] img.action-icon {
+    /* converts any SVG color to red (#E22727) */
+    filter: invert(27%) sepia(99%) saturate(2141%) hue-rotate(337deg) brightness(101%) contrast(97%);
+  }
+}
+
+.action-buttons {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: flex-end;
+  padding-top: 1rem;
+  border-top: 1px solid #e5e7eb;
+  margin-top: 6px;
 }

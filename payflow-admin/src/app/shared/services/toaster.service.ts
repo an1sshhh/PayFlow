@@ -1,118 +1,97 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable } from '@angular/core';
+import { BehaviorSubject, Observable } from 'rxjs';
 
-export type ToastType = 'success' | 'info' | 'warning' | 'error';
-
-export interface Toast {
-  id: number;
-  type: ToastType;
+export interface ToastMessage {
+  id: string;
   message: string;
-  title?: string;
-  /** Extra line under the message, e.g. the request id of a failed call. */
-  detail?: string;
-  /** Milliseconds; 0 keeps the toast until it is dismissed. */
-  duration: number;
-}
-
-export interface ToastOptions {
-  title?: string;
-  detail?: string;
+  type: 'success' | 'error' | 'warning' | 'info';
   duration?: number;
+  autoClose?: boolean;
 }
 
-const DEFAULT_DURATIONS: Record<ToastType, number> = {
-  success: 4000,
-  info: 4000,
-  warning: 6000,
-  error: 7000,
-};
-const MAX_VISIBLE = 4;
-
-/**
- * Toast notifications, rendered by the single <pf-snackbar> in the root component.
- * Usage: `this.toaster.success('Refund created')`.
- */
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class ToasterService {
-  private readonly items = signal<Toast[]>([]);
-  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
-  private nextId = 1;
+  private readonly toasts$ = new BehaviorSubject<ToastMessage[]>([]);
+  private toastIdCounter = 0;
 
-  /** The toasts currently on screen, oldest first. */
-  readonly toasts = this.items.asReadonly();
+  constructor() {}
 
-  success(message: string, options: ToastOptions = {}): number {
-    return this.show('success', message, options);
+  /**
+   * Get all active toasts
+   */
+  getToasts(): Observable<ToastMessage[]> {
+    return this.toasts$.asObservable();
   }
 
-  info(message: string, options: ToastOptions = {}): number {
-    return this.show('info', message, options);
+  /**
+   * Show a success toast
+   */
+  showSuccess(message: string, duration: number = 3000): void {
+    this.addToast(message, 'success', duration);
   }
 
-  warning(message: string, options: ToastOptions = {}): number {
-    return this.show('warning', message, options);
+  /**
+   * Show an error toast
+   */
+  showError(message: string, duration: number = 5000): void {
+    this.addToast(message, 'error', duration);
   }
 
-  /** Failures are shown in the amber "attention" style: the panel never uses red. */
-  error(message: string, options: ToastOptions = {}): number {
-    return this.show('error', message, options);
+  /**
+   * Show a warning toast
+   */
+  showWarning(message: string, duration: number = 4000): void {
+    this.addToast(message, 'warning', duration);
   }
 
-  show(type: ToastType, message: string, options: ToastOptions = {}): number {
-    const duplicate = this.items().find(
-      (toast) => toast.type === type && toast.message === message,
-    );
-    if (duplicate) {
-      // The same message is already visible (several calls failing at once): restart its timer.
-      this.schedule(duplicate.id, duplicate.duration);
-      return duplicate.id;
-    }
+  /**
+   * Show an info toast
+   */
+  showInfo(message: string, duration: number = 3000): void {
+    this.addToast(message, 'info', duration);
+  }
 
-    const toast: Toast = {
-      id: this.nextId++,
-      type,
+  /**
+   * Add a custom toast
+   */
+  addToast(message: string, type: ToastMessage['type'], duration: number = 3000, autoClose: boolean = true): string {
+    const id = `toast-${++this.toastIdCounter}`;
+    const toast: ToastMessage = {
+      id,
       message,
-      title: options.title,
-      detail: options.detail,
-      duration: options.duration ?? DEFAULT_DURATIONS[type],
+      type,
+      duration,
+      autoClose
     };
-    const next = [...this.items(), toast];
-    while (next.length > MAX_VISIBLE) {
-      const removed = next.shift();
-      if (removed) {
-        this.clearTimer(removed.id);
-      }
+
+    const currentToasts = this.toasts$.value;
+    this.toasts$.next([...currentToasts, toast]);
+
+    // Auto-remove toast after duration
+    if (autoClose) {
+      setTimeout(() => {
+        this.removeToast(id);
+      }, duration);
     }
-    this.items.set(next);
-    this.schedule(toast.id, toast.duration);
-    return toast.id;
+
+    return id;
   }
 
-  dismiss(id: number): void {
-    this.clearTimer(id);
-    this.items.update((toasts) => toasts.filter((toast) => toast.id !== id));
+  /**
+   * Remove a specific toast
+   */
+  removeToast(id: string): void {
+    const currentToasts = this.toasts$.value;
+    const updatedToasts = currentToasts.filter(toast => toast.id !== id);
+    this.toasts$.next(updatedToasts);
   }
 
-  clear(): void {
-    this.timers.forEach((timer) => clearTimeout(timer));
-    this.timers.clear();
-    this.items.set([]);
-  }
-
-  private schedule(id: number, duration: number): void {
-    this.clearTimer(id);
-    if (duration > 0) {
-      this.timers.set(
-        id,
-        setTimeout(() => this.dismiss(id), duration),
-      );
-    }
-  }
-
-  private clearTimer(id: number): void {
-    const timer = this.timers.get(id);
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      this.timers.delete(id);
-    }
+  /**
+   * Clear all toasts
+   */
+  clearAll(): void {
+    this.toasts$.next([]);
   }
 }

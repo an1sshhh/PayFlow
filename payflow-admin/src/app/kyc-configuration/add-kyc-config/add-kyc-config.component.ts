@@ -1,191 +1,291 @@
-import { Component, DestroyRef, OnInit, computed, effect, inject, input, output, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { finalize } from 'rxjs';
-
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfCheckboxComponent,
-  PfEmptyStateComponent,
-  PfInputComponent,
-  PfSelectComponent,
-  PfSpinnerComponent,
-  PfTextAreaComponent,
-} from '../../shared/components';
-import { ToasterService } from '../../shared/services/toaster.service';
-import { apiErrorMessage, isApiPending, revealErrors } from '../../shared/utils';
-import { BusinessType, KycDocument } from '../kyc-configuration.models';
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnInit,
+  OnChanges,
+  SimpleChanges,
+  input,
+  output
+} from "@angular/core";
+import { SimpleAccessService } from "../../shared/services/simpleaccess.service";
 import {
-  KYC_DOCUMENT_TYPE_OPTIONS,
-  KYC_MESSAGES,
-  KycConfigurationService,
-  KycDocumentForm,
-  NO_BRACES_MESSAGE,
-  buildSaveBody,
-  businessTypeOptions,
-  createDocumentForm,
-  kycFormProblem,
-} from '../kyc-configuration.service';
+  VmsSelectComponent,
+  VmsSelectOption,
+} from "../../shared/components/forms-components/vms-select/vms-select.component";
+import { VmsButtonComponent } from "../../shared/components/forms-components/vms-button/vms-button.component";
 
-/** Id of the rule form, so the modal footer's Save button can submit it. */
-export const KYC_RULE_FORM_ID = 'kyc-rule-form';
+import { ApiService } from "../../shared/services/api.service";
+import { FormsModule } from "@angular/forms";
+import { VmsInputComponent } from "../../shared/components/forms-components/vms-input/vms-input.component";
+import { VmsTextAreaComponent } from "../../shared/components/forms-components/vms-text-area/vms-text-area.component";
+import { VmsCheckboxComponent } from "../../shared/components/forms-components/vms-checkbox/vms-checkbox.component";
+import { Subject, takeUntil } from "rxjs";
 
-/**
- * Add / edit one KYC rule: a business type and its documents. "Add New" appends a document
- * row (type, name, description, mandatory). Read-only without the Edit access. The Cancel / Save
- * buttons live in the parent modal's footer; it reads `loading` and `saving` from here.
- */
+import { VmsSpinnerComponent } from "../../shared/components/ui-components/vms-spinner/vms-spinner.component";
+
 @Component({
-  selector: 'app-add-kyc-config',
-  standalone: true,
+  selector: "app-add-kyc-config",
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfCheckboxComponent,
-    PfEmptyStateComponent,
-    PfInputComponent,
-    PfSelectComponent,
-    PfSpinnerComponent,
-    PfTextAreaComponent,
-  ],
-  templateUrl: './add-kyc-config.component.html',
-  styleUrls: ['./add-kyc-config.component.scss'],
+    VmsSelectComponent,
+    VmsButtonComponent,
+    VmsTextAreaComponent,
+    FormsModule,
+    VmsInputComponent,
+    VmsCheckboxComponent,
+    VmsSpinnerComponent
+],
+  templateUrl: "./add-kyc-config.component.html",
+  styleUrl: "./add-kyc-config.component.scss",
 })
-export class AddKycConfigComponent implements OnInit {
-  private readonly service = inject(KycConfigurationService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+export class AddKycConfigComponent implements OnInit, OnChanges {
+  readonly id = input<string>();
+  readonly modalClose = output<void>();
+  readonly saveResult = output<any>();
+  businessType: { id: string; itemName: string } = { id: "", itemName: "" };
 
-  /** The rule to edit; null adds a new one. */
-  readonly ruleId = input<string | null>(null);
-  readonly canEdit = input<boolean>(false);
-  readonly businessTypes = input<BusinessType[]>([]);
-  readonly businessTypesLoading = input<boolean>(false);
-
-  /** Emits the success message once the rule is saved. */
-  readonly saved = output<string>();
-  readonly cancelled = output<void>();
-
-  protected readonly documentTypeOptions = KYC_DOCUMENT_TYPE_OPTIONS;
-  protected readonly nameErrors = { pattern: NO_BRACES_MESSAGE };
-
-  protected readonly formId = KYC_RULE_FORM_ID;
-  readonly loading = signal(false);
-  readonly saving = signal(false);
-  protected readonly apiPending = signal(false);
-  private readonly loadedBusinessType = signal('');
-
-  protected readonly typeOptions = computed(() =>
-    businessTypeOptions(this.businessTypes(), this.loadedBusinessType()),
-  );
-
-  protected readonly form = new FormGroup({
-    businessType: new FormControl<string | null>(null, Validators.required),
-    documents: new FormArray<KycDocumentForm>([]),
-  });
-
-  protected get documents(): FormArray<KycDocumentForm> {
-    return this.form.controls.documents;
+  BusinessTypeData: {
+    _id: string;
+    code: string;
+    name: string;
+    image?: string;
+    status?: string;
+  }[] = [];
+  document_type = [
+    { code: "personal_identity", name: "Personal Identification" },
+    { code: "business_identity_proof", name: "Business Identity Proof" },
+    { code: "business_address", name: "Business Adress Of Operatig Office" },
+    { code: "finance_proof", name: "Financial Proof" },
+    { code: "others", name: "Others" },
+    
+  ];
+  get documentTypeOptions(): VmsSelectOption[] {
+    return this.document_type.map((doc) => ({
+      id: doc.code,
+      itemName: doc.name,
+    }));
   }
+  items: any[] = [];
 
-  constructor() {
-    effect(() => {
-      const locked = !this.canEdit() || this.loading() || this.saving();
-      if (locked) {
-        this.form.disable({ emitEvent: false });
-      } else {
-        this.form.enable({ emitEvent: false });
+  filtermodel: {
+    model: string;
+    filters: Record<string, string | boolean | unknown>; // NOSONAR
+    sortby: string;
+    page: number;
+    pagesize: number;
+    sortdirection: number;
+    fields: string[];
+  } = {
+      model: "businesstypes",
+      filters: {},
+      sortby: "code",
+      page: 0,
+      pagesize: 10,
+      sortdirection: -1,
+      fields: ["code", "name", "image", "status"],
+    };
+  options: VmsSelectOption[] = [];
+  value: { id: string; itemName: string } = { id: "", itemName: "" };
+  private readonly apiService = inject(ApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly destroy$ = new Subject<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess = false;
+
+  isLoading = false;
+  ngOnInit(): void {
+    this.filterData();
+    this.loadCustomer();
+    this.simpleAccessService.getData("Configurations", "KYC Configuration").pipe(takeUntil(this.destroy$)).subscribe((data: any) => {
+
+      if (data?.access?.includes("Edit")) {
+        this.editAccess = true;
       }
+      this.cdr.detectChanges();
     });
   }
 
-  ngOnInit(): void {
-    const id = this.ruleId();
-    if (id) {
-      this.load(id);
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes["id"]) {
+      const curr = changes["id"].currentValue;
+      if (curr) {
+        this.loadCustomer();
+      } else {
+        // Reset state when switching to add mode (no id)
+        this.businessType = { id: "", itemName: "" };
+        this.value = { id: "", itemName: "" };
+        this.items = [];
+        this.cdr.detectChanges();
+      }
     }
   }
 
-  protected addDocument(): void {
-    const row = createDocumentForm();
-    if (!this.canEdit()) {
-      row.disable({ emitEvent: false });
-    }
-    this.documents.push(row);
+  filterData() {
+    this.isLoading = true;
+    this.apiService.post("/base/filter", this.filtermodel).subscribe({
+      next: (res: any) => {
+        this.BusinessTypeData = res.data.items;
+        const transformedOptions = res.data.items.map((item: any) => ({
+          id: item._id,  // Use _id for the value to send to backend
+          itemName: item.name,  // Display name in dropdown
+        }));
+        this.options = transformedOptions;
+
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error(err);
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 
-  protected removeDocument(index: number): void {
-    this.documents.removeAt(index);
+  onBusinessTypeChange(event: any) {
+    this.businessType = { id: event.id, itemName: event.itemName };
+    this.value = { id: event.id, itemName: event.itemName };
+    this.cdr.detectChanges();
   }
 
-  protected save(): void {
-    if (!this.canEdit() || this.saving()) {
+  add() {
+    this.items.push({
+      documenttype: "",
+      selection_type: "",
+      documentname: "",
+      description: "",
+      mandatory: false,
+    });
+  }
+
+  onDocumentTypeChange(event: any, index: number): void {
+    this.items[index].documenttype = event.id;
+    this.cdr.detectChanges();
+  }
+
+  getSelectedDocumentType(documentTypeId: string): { id: string; itemName: string } {
+    const docType = this.document_type.find(doc => doc.code === documentTypeId);
+    return docType ? { id: docType.code, itemName: docType.name } : { id: "", itemName: "" };
+  }
+
+  save() {
+    if (!this.businessType?.id) {
+      alert("Please select business type");
       return;
     }
-    const value = this.form.getRawValue();
-    const documents: KycDocument[] = value.documents.map((doc) => ({
-      documenttype: doc.documenttype ?? '',
-      selection_type: doc.selection_type,
-      documentname: doc.documentname,
-      description: doc.description,
-      mandatory: doc.mandatory,
-    }));
-    const problem = kycFormProblem(value.businessType, documents);
-    if (problem) {
-      revealErrors(this.form);
-      this.toaster.error(problem);
+
+    // Validate that items have required fields
+    if (this.items.length === 0) {
+      alert("Please add at least one document");
       return;
     }
-    if (this.form.invalid) {
-      revealErrors(this.form);
+
+    // Validate each item has required fields
+    for (let i = 0; i < this.items.length; i++) {
+      const item = this.items[i];
+      if (!item.documenttype || !item.documentname) {
+        alert(`Please fill all required fields for document ${i + 1}`);
+        return;
+      }
+    }
+
+    const currentId = this.id();
+    const docjson: any = {
+      business_type: this.businessType.id,
+      document_data: this.items
+    };
+
+    // Include _id when updating an existing config so the activity log correctly records it as Update
+    if (currentId) {
+      docjson._id = currentId;
+    }
+
+    this.apiService.post("/base/createDocument/document", docjson).subscribe({
+      next: (res: any) => {
+        if (res.status === true) {
+          // Check if it was an update or create based on the response data
+          const isUpdate = res.data && res.data.updatedAt && res.data.createdAt && 
+                          new Date(res.data.updatedAt).getTime() > new Date(res.data.createdAt).getTime();
+          
+          const message = isUpdate 
+            ? "KYC Configuration updated successfully" 
+            : "KYC Configuration created successfully";
+          
+          this.saveResult.emit({ 
+            status: true, 
+            message: message, 
+            data: res.data 
+          });
+          // TODO: The 'emit' function requires a mandatory void argument
+          this.modalClose.emit();
+          this.cdr.detectChanges();
+        } else {
+          const message = res.message || "Failed to save KYC Configuration";
+          this.saveResult.emit({ status: false, message: message });
+        }
+      },
+      error: (err) => {
+        console.error('Error saving document:', err);
+        const errorMessage = err.error?.message || err.message || "Failed to save KYC Configuration";
+        this.saveResult.emit({ status: false, message: errorMessage });
+      },
+    });
+  }
+
+  cancel() {
+    // TODO: The 'emit' function requires a mandatory void argument
+    this.modalClose.emit();
+    this.cdr.detectChanges();
+  }
+
+  loadCustomer() {
+    this.isLoading = true;
+    const id = this.id();
+    if (!id) {
+      // Ensure loading state is cleared when creating a new config
+      this.isLoading = false;
       return;
     }
-    const id = this.ruleId();
-    this.saving.set(true);
-    this.service
-      .save(buildSaveBody(id, value.businessType ?? '', documents))
-      .pipe(
-        finalize(() => this.saving.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.apiService
+      .post("/base/find/data/byId", {
+        model: "document",
+        id: id,
+        fields: ["business_type", "document_data"],
+      })
       .subscribe({
-        next: () => this.saved.emit(id ? KYC_MESSAGES.updated : KYC_MESSAGES.created),
-        error: (error: unknown) => this.handleError(error, KYC_MESSAGES.saveFailed),
-      });
-  }
+        next: (res: any) => {
+          if (res) {
+            // Ensure documenttype is stored as string, not object
+            this.items = res.document_data?.map((item: any) => ({
+              ...item,
+              documenttype: typeof item.documenttype === 'object' ? item.documenttype.id : item.documenttype
+            })) || [];
 
-  private load(id: string): void {
-    this.loading.set(true);
-    this.service
-      .getRule(id)
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (detail) => {
-          this.apiPending.set(false);
-          this.loadedBusinessType.set(detail.businessTypeId);
-          this.documents.clear({ emitEvent: false });
-          for (const document of detail.documents) {
-            this.documents.push(createDocumentForm(document), { emitEvent: false });
-          }
-          this.form.controls.businessType.setValue(detail.businessTypeId || null);
-          if (!this.canEdit()) {
-            this.form.disable({ emitEvent: false });
+            // Find the business type in BusinessTypeData to get the name
+            const businessTypeData = this.BusinessTypeData.find(
+              (item: any) => item._id === res.business_type
+            );
+            
+            if (businessTypeData) {
+              this.value = { id: businessTypeData._id, itemName: businessTypeData.name };
+              this.businessType = { id: businessTypeData._id, itemName: businessTypeData.name };
+            } else {
+              this.businessType = { id: res.business_type, itemName: "" };
+              this.value = { id: res.business_type, itemName: "" };
+            }
+            
+            this.isLoading = false;
+            this.cdr.detectChanges();
           }
         },
-        error: (error: unknown) => this.handleError(error),
+        error: (err) => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+          console.error(err);
+        },
       });
   }
-
-  private handleError(error: unknown, fallback?: string): void {
-    if (isApiPending(error)) {
-      this.apiPending.set(true);
-      return;
-    }
-    this.toaster.error(apiErrorMessage(error, fallback));
-  }
 }
+
+

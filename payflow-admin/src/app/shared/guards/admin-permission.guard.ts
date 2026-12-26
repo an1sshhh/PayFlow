@@ -1,61 +1,80 @@
 import { inject } from '@angular/core';
-import { ActivatedRouteSnapshot, CanActivateFn, Router } from '@angular/router';
-import { map } from 'rxjs/operators';
-
-import { RoutePermission, UserRole } from '../models/auth.model';
-import { AuthService } from '../services/auth.service';
-import { SimpleAccessService } from '../services/simple-access.service';
-import { UserService } from '../services/user.service';
+import { CanActivateFn, ActivatedRouteSnapshot, Router } from '@angular/router';
+import { firstValueFrom, timeout, catchError, of } from 'rxjs';
+import { SimpleAccessService } from '../services/simpleaccess.service';
 
 /**
- * Route-level access guard for the panel pages.
+ * Route-level RBAC guard for admin panel screens.
  *
- * - A route without `data.permission` and `data.roles` is open to every signed-in user.
- * - `data.permission` is normally a MENU_PERMISSIONS pair (sidebar labels): the user needs
- *   'View' on that menu child (SimpleAccessService).
- * - A pair that is not in the menu is checked against the API permissions instead
- *   (`userService.canView`), so sub-routes may carry a PAGE_PERMISSIONS entry, e.g.
- *   `PAGE_PERMISSIONS.testPayment` or `PAGE_PERMISSIONS.webhookDeliveries`.
- * - `data.roles = ['super_admin']` additionally restricts roles.
+ * Checks if the user has access to the requested route by:
+ * 1. If route has data.permission → checks parentLabel/childLabel in user's componentAccess
+ * 2. If no data.permission → checks if the URL exists in user's accessible routes from sidebar
  *
- * A refused user is sent to `/auth/login?reason=unauthorized` (guestGuard lets that through
- * while the session is still alive); without a session the user goes to `/auth/login`.
+ * Denies access and redirects to login if user doesn't have permission.
  */
-export const adminPermissionGuard: CanActivateFn = (route: ActivatedRouteSnapshot) => {
-  const auth = inject(AuthService);
-  const userService = inject(UserService);
-  const simpleAccess = inject(SimpleAccessService);
+export const adminPermissionGuard: CanActivateFn = async (route: ActivatedRouteSnapshot) => {
+  const simpleAccessService = inject(SimpleAccessService);
   const router = inject(Router);
 
-  const permission = route.data?.['permission'] as RoutePermission | undefined;
-  const roles = route.data?.['roles'] as UserRole[] | undefined;
+  const permission = route.data?.['permission'] as { parentLabel: string; childLabel: string } | undefined;
 
-  if (!permission && !roles) {
+  // No permission metadata — allow access (utility/container routes like dashboard, profile, settings)
+  if (!permission) {
     return true;
   }
 
-  return auth.ensureSession().pipe(
-    map((ready) => {
-      if (!ready) {
-        return router.createUrlTree(['/auth/login']);
-      }
-      const roleAllowed = !roles || roles.length === 0 || userService.hasRole(...roles);
-      const viewAllowed = !permission || mayView(permission, simpleAccess, userService);
-      if (roleAllowed && viewAllowed) {
-        return true;
-      }
-      return router.createUrlTree(['/auth/login'], { queryParams: { reason: 'unauthorized' } });
-    }),
-  );
-};
+  const deny = () => {
+    router.navigate(['/auth/login'], { queryParams: { reason: 'unauthorized' } });
+    return false;
+  };
 
-function mayView(
-  permission: RoutePermission,
-  simpleAccess: SimpleAccessService,
-  userService: UserService,
-): boolean {
-  if (simpleAccess.isMenuEntry(permission)) {
-    return simpleAccess.can(permission, 'View');
+  // ── Fast path: cached data already available ──────────────────────────
+  const currentAccess = simpleAccessService.getCurrentUserAccess();
+
+  if (currentAccess !== null) {
+    // If componentAccess is empty, deny access
+    if (!currentAccess.componentAccess || currentAccess.componentAccess.length === 0) {
+      return deny();
+    }
+
+    // Check parentLabel/childLabel access
+    const parentAccess = currentAccess.componentAccess?.find(a => a.label === permission.parentLabel);
+    const childAccess = parentAccess?.children?.find(c => c.label === permission.childLabel);
+    
+    // Check if View access is explicitly granted (access array contains object with name='View' and access=true)
+    const hasView = Array.isArray(childAccess?.access) && childAccess.access.some(
+      (a: any) => (a === 'View') || (typeof a === 'object' && a.name === 'View' && a.access === true)
+    );
+    return hasView ? true : deny();
   }
-  return userService.canView(permission.parentLabel, permission.childLabel);
-}
+
+  // ── Slow path: wait for API response (hard refresh / first load) ──────
+  try {
+    // Trigger a fresh load and wait for the actual response
+    const loadResult = await firstValueFrom(
+      simpleAccessService.loadUserAccess().pipe(
+        timeout(3_000),
+        catchError(() => of(null))
+      )
+    );
+
+    const fullAccess = loadResult || simpleAccessService.getCurrentUserAccess();
+
+   if (!fullAccess?.componentAccess?.length) {
+      return deny(); // Deny if no access data available
+    }
+
+    // Check parentLabel/childLabel access
+    const parentAccess = fullAccess.componentAccess?.find((a: any) => a.label === permission.parentLabel);
+    const childAccess = parentAccess?.children?.find((c: any) => c.label === permission.childLabel);
+    
+    const hasView = Array.isArray(childAccess?.access) && childAccess.access.some(
+      (a: any) => (a === 'View') || (typeof a === 'object' && a.name === 'View' && a.access === true)
+    );
+    return hasView ? true : deny();
+
+  } catch {
+    // On timeout/error, deny access — user must re-login
+    return deny();
+  }
+};

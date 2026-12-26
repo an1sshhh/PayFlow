@@ -1,0 +1,448 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+::ng-deep .vms-modal{
+  max-width: 1000px !important;
+  .vms-modal__body{
+    overflow-y: auto !important;
+  }
+}
+.settlement-view-container {
+  display: flex;
+  gap: var(--gap-12);
+  flex-direction: column;
+  max-width: 100%;
+  padding: 10px;
+
+  ::ng-deep .vms-card {
+    &:last-child {
+      margin-bottom: 0;
+    }
+    .vms-card__body{
+      margin-bottom: 0px !important;
+    }
+  }
+  
+  // Header Section
+  .settlement-header {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    
+    .status-badge {
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 600;
+      font-size: 0.875rem;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      
+      &.status-unsettled {
+        background-color: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+      }
+      
+      &.status-settled {
+        background-color: #d1ecf1;
+        color: #0c5460;
+        border: 1px solid #bee5eb;
+      }
+      
+      &.status-inprogress {
+        background-color: #f8d7da;
+        color: #E22727;
+        border: 1px solid #f5c6cb;
+      }
+    }
+    
+    .header-info {
+      display: flex;
+      flex-direction: row;
+      gap: var(--gap-20);
+      
+      .merchant-info,
+      .date-range {
+        font-size: 0.9rem;
+        
+        strong {
+          color: #495057;
+          margin-right: 8px;
+        }
+      }
+      
+      .date-range {
+        display: flex;
+        gap: 16px;
+      }
+    }
+  }
+  
+  // Card styling
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    
+    .card-title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #2c3e50;
+    }
+    
+    .print-btn {
+      margin-left: auto;
+    }
+  }
+  
+  .card-content {
+    ::ng-deep th{
+      padding: 7px !important;
+      font-size: var(--fs-12) !important;
+    }
+    ::ng-deep td {
+      padding: 5px !important;
+      font-size: var(--fs-12) !important;
+    }
+    .transactions-section,
+    .refunds-section {
+      
+      .section-title {
+        margin-bottom: 16px;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: #2c3e50;
+        border-bottom: 2px solid var(--color_primary);
+        padding-bottom: 8px;
+      }
+    }
+    
+    .pagination-section {
+      display: flex;
+      justify-content: flex-start;
+      .pagination-wrapper{
+        font-family: var(--font-primary);
+        border-top: 0px !important;
+      }
+    }
+  }
+  
+  // Settlement Summary Styles
+  .settlement-summary {
+    .summary-title {
+      font-size: 16px;
+      font-weight: 600;
+      color: #2c3e50;
+      border-bottom: 2px solid #3CB371;
+      padding-bottom: 8px;
+    }
+    
+    .summary-table {
+      font-size: var(--fs-12);
+      .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 12px 16px;
+        border-bottom: 1px solid #e9ecef;
+        
+        &.header-row {
+          background-color: var(--surface-2);
+          font-weight: 600;
+          color: #495057;
+          
+          &.highlight {
+            background-color: #e8f5e8;
+            color: #3CB371;
+          }
+        }
+        
+        &.highlight {
+          background-color: #f0f8f0;
+          border-color: #3CB371;
+        }
+        
+        .summary-label {
+          font-weight: 500;
+        }
+        
+        .summary-value {
+          font-weight: 600;
+          
+          &.net-amount {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            
+            .amount {
+              font-size: 1.25rem;
+              color: #3CB371;
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // Settlement Actions Styles
+  .settlement-actions {
+    padding: 16px;
+    .actions-form{
+      display: flex !important;
+      gap: var(--gap-20);
+    }
+    .form-actions{
+      display: flex !important;
+      gap: var(--gap-20);
+    }
+    .actions-title {
+      margin-bottom: 20px;
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #2c3e50;
+      border-bottom: 2px solid #e67e22;
+      padding-bottom: 8px;
+    }
+    
+    .actions-form {
+      .form-group {
+        margin-bottom: 20px;
+        
+        .form-label {
+          display: block;
+          margin-bottom: 8px;
+          font-weight: 500;
+          color: #495057;
+          font-size: 0.9rem;
+        }
+      }
+      
+      .form-actions {
+        display: flex;
+        gap: 12px;
+        margin-top: 24px;
+        
+        .approve-btn {
+          background-color: #3CB371;
+          border-color: #3CB371;
+          
+          &:hover {
+            background-color: #219a52;
+            border-color: #1e8449;
+          }
+          
+          &:disabled {
+            background-color: #95a5a6;
+            border-color: #95a5a6;
+            cursor: not-allowed;
+          }
+        }
+        
+        .cancel-btn {
+          background-color: #6c757d;
+          border-color: #6c757d;
+          
+          &:hover {
+            background-color: #5a6268;
+            border-color: #545b62;
+          }
+        }
+      }
+    }
+  }
+  
+  // Loading State
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+    
+    .loading-spinner {
+      text-align: center;
+      
+      i {
+        font-size: 2rem;
+        color: var(--color_primary);
+        margin-bottom: 12px;
+      }
+      
+      p {
+        margin: 0;
+        color: #6c757d;
+        font-size: 0.9rem;
+      }
+    }
+  }
+
+  // No Data State
+  .no-data-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 300px;
+    
+    .no-data-message {
+      text-align: center;
+      
+      i {
+        font-size: 3rem;
+        color: #f39c12;
+        margin-bottom: 16px;
+      }
+      
+      h4 {
+        color: #2c3e50;
+        margin-bottom: 8px;
+      }
+      
+      p {
+        color: #6c757d;
+        margin-bottom: 20px;
+      }
+    }
+  }
+
+  // Debug Info (remove in production)
+  .debug-info {
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    font-family: monospace;
+    
+    strong {
+      color: #E22727;
+    }
+  }
+  
+  // Responsive Design
+  @media (max-width: 768px) {
+    padding: 12px;
+    
+    .settlement-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      
+      .header-info .date-range {
+        flex-direction: column;
+        gap: 8px;
+      }
+    }
+    
+    .card-header {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      
+      .print-btn {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+    
+    .summary-table .summary-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 8px;
+      
+      .summary-value.net-amount {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 4px;
+      }
+    }
+    
+    .settlement-actions .actions-form .form-actions {
+      flex-direction: column;
+      
+      .approve-btn,
+      .cancel-btn {
+        width: 100%;
+      }
+    }
+  }
+}
+
+// Modal specific adjustments
+:host ::ng-deep {
+  .vms-modal .modal-content {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  .vms-modal .modal-dialog {
+    max-width: 95vw;
+    
+    &.modal-xl {
+      max-width: 1200px;
+    }
+  }
+  
+  // Global table styling for this component
+  .settlement-view-container {
+    .vms-table {
+      .table {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+        
+        th {
+          background-color: var(--surface-2);
+          font-weight: 600;
+          color: #495057;
+          border-bottom: 2px solid #dee2e6;
+        }
+        
+        td {
+          vertical-align: middle;
+          padding: 12px 8px;
+        }
+        
+        tbody tr {
+          &:hover {
+            background-color: var(--surface-2);
+          }
+          
+          &:nth-child(even) {
+            background-color: #fdfdfe;
+          }
+        }
+      }
+    }
+  }
+}
+
+// Global table styling for this component
+::ng-deep {
+  .settlement-view-container {
+    .vms-table {
+      .table {
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        overflow: hidden;
+        
+        th {
+          background-color: var(--surface-2);
+          font-weight: 600;
+          color: #495057;
+          border-bottom: 2px solid #dee2e6;
+        }
+        
+        td {
+          vertical-align: middle;
+          padding: 12px 8px;
+        }
+        
+        tbody tr {
+          &:hover {
+            background-color: var(--surface-2);
+          }
+          
+          &:nth-child(even) {
+            background-color: #fdfdfe;
+          }
+        }
+      }
+    }
+  }
+}

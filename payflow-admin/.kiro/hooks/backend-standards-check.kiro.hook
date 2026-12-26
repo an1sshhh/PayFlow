@@ -1,0 +1,16 @@
+{
+  "enabled": true,
+  "name": "Backend Standards Check",
+  "description": "When a new backend file is created in server/, reminds the agent to follow SOLID principles, use the service layer pattern, response handler, proper error handling, and encryption middleware chain.",
+  "version": "1",
+  "when": {
+    "type": "fileCreated",
+    "patterns": [
+      "server/**/*.js"
+    ]
+  },
+  "then": {
+    "type": "askAgent",
+    "prompt": "A new backend file was just created. Verify it follows these project standards:\n1. ARCHITECTURE: Route → Controller → Service → Model (SRP — each layer has one job)\n2. RESPONSES: Uses res.success(), res.created(), res.badRequest(), res.internalError() — NEVER raw res.json()/res.send()\n3. ERROR HANDLING: Every async function wrapped in try/catch with descriptive error context\n4. MIDDLEWARE CHAIN: Routes use verifyToken, resEncrypt, reqDecrypt in that order\n5. DB QUERIES: Use .lean() for reads, Promise.all() for parallel, always paginate\n6. VALIDATION: Validate inputs early (fail fast), check ObjectId validity\n7. SECURITY: No hardcoded secrets, no logging sensitive data, soft deletes preferred\n8. NAMING: snake_case files, camelCase variables, PascalCase models\n9. SERVICE PATTERN: DB logic in service class (exported as singleton), not in controllers\n10. DESIGN PATTERNS: ApiError factory for errors, service singleton, middleware chain\nIf any of these are violated, fix them now."
+  }
+}

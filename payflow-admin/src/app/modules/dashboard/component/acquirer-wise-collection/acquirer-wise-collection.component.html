@@ -1,0 +1,17 @@
+@if (acquirer_collection?.length > 0) {
+  <div class="collection-panel panel">
+    <div class="collection-panel__header">
+      <h3 class="collection-panel__title">Acquirer-wise Collection</h3>
+    </div>
+    <div class="collection-grid">
+      @for (acquirer_data of acquirer_collection; track acquirer_data; let i = $index) {
+        <div class="collection-card">
+          <span class="collection-card__name">{{ toTitleCase(acquirer_data?.name) || 'N/A' }}</span>
+          <span class="collection-card__amount">
+            {{ currency_code }} {{ acquirer_data.amount / 100 | number: '1.2-2' }}
+          </span>
+        </div>
+      }
+    </div>
+  </div>
+}

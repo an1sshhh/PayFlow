@@ -1,0 +1,108 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+
+// Every rule here is taken from an existing merchant tab: Token Config (container, master switch, hint),
+// SFTP Details (loading, form grid) and Bank Services (scope grid, plain field group).
+
+.mcp-access-container {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+
+  // ── Token Config ─────────────────────────────────────────────────────────
+  .master-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #eef0f3;
+  }
+
+  .hint {
+    margin: 0;
+    font-size: var(--fs-12);
+    color: #6b7280;
+  }
+
+  .footnote {
+    margin-top: 14px;
+  }
+
+  vms-alert {
+    display: block;
+    margin-bottom: 12px;
+  }
+
+  // ── SFTP Details ─────────────────────────────────────────────────────────
+  .loading-container {
+    display: flex;
+    justify-content: center;
+    padding: 40px;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+    margin: 10px 0 16px;
+
+    @media (max-width: 560px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .rule-note {
+    margin: 0 0 10px;
+  }
+
+  .rule-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+
+  .retry-row {
+    margin-top: 12px;
+  }
+
+  .rule-actions + .hint {
+    margin-top: 10px;
+  }
+
+  // ── Bank Services: a grid of choices inside a field group without its border ─
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--gap-20);
+    margin-bottom: 1.5rem;
+    font-size: var(--fs-14);
+  }
+
+  .scope-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  ::ng-deep .plain-group {
+    .vms-field-group-wrapper {
+      border: none !important;
+    }
+    .vms-field-group-label {
+      font-weight: var(--fw-600);
+    }
+    .vms-field-group-container {
+      width: 100% !important;
+      margin-bottom: 1rem;
+    }
+  }
+
+  // Fields fill their grid cell instead of a fixed overflowing width
+  ::ng-deep .form-grid .vms-input-container {
+    width: 100% !important;
+  }
+}

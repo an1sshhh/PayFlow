@@ -1,35 +1,86 @@
-<pf-modal [(open)]="open" title="Test booking: payment intent" size="large" [busy]="submitting()" [closeOnBackdrop]="false">
-  @if (apiPending()) {
-    <pf-api-pending-banner />
-  }
-  @if (submitting()) {
-    <pf-spinner label="Creating payment intent..."></pf-spinner>
-  } @else if (loadingPayload()) {
-    <pf-spinner label="Loading the default request body..."></pf-spinner>
-  } @else {
-    <div class="test-booking">
-      <p class="test-booking__intro">Edit the JSON request body below. Keep every required field.</p>
-      <pf-text-area
-        [formControl]="body"
-        label="Request body (JSON)"
-        placeholder="Enter JSON request body"
-        [rows]="18"
-        [monospace]="true"
-        [showCount]="false"
-        [error]="jsonError()"
-        (valueChange)="onBodyChange()"
-      ></pf-text-area>
-    </div>
-  }
-  <!-- Request-body helpers on the left; the dialog's own Cancel / primary pair on the right. -->
-  <div pfModalFooter class="test-booking__footer">
-    <div class="test-booking__footer-group">
-      <pf-button label="Open create payment" icon="external-link" variant="ghost" [disabled]="submitting()" (clicked)="openCreatePayment()"></pf-button>
-      <pf-button label="Reset to default" icon="refresh" variant="ghost" [disabled]="submitting() || loadingPayload()" (clicked)="resetToDefault()"></pf-button>
-    </div>
-    <div class="test-booking__footer-group test-booking__footer-group--main">
-      <pf-button label="Cancel" variant="ghost" [disabled]="submitting()" (clicked)="open.set(false)"></pf-button>
-      <pf-button label="Create payment link" icon="send" [loading]="submitting()" [disabled]="loadingPayload() || submitting()" (clicked)="submit()"></pf-button>
-    </div>
+<vms-modal
+  [isOpen]="isModalOpen"
+  (onClose)="closeModal()"
+  (close)="closeModal()"
+  title="Test Booking - Payment Intent"
+  size="large">
+
+  <div class="modal-body">
+    <!-- Loading Spinner -->
+    @if (isLoading) {
+      <div class="loading-container">
+        <vms-spinner size="large"></vms-spinner>
+        <p>Creating payment intent...</p>
+      </div>
+    }
+
+    <!-- Form Content -->
+    @if (!isLoading) {
+      <div class="test-booking-form">
+        <div class="info-section">
+          <h5>Edit Request Body</h5>
+          <p class="info-text">
+            You can modify the JSON request body below. Ensure all required fields are present.
+          </p>
+        </div>
+        <!-- Request Body Editor -->
+        <div class="form-group">
+          <label class="form-label">Request Body (JSON) <span class="required">*</span></label>
+          <textarea
+            class="json-editor"
+            [value]="requestBodyText"
+            (input)="onRequestBodyChange($any($event.target).value)"
+            rows="20"
+          placeholder="Enter JSON request body"></textarea>
+          @if (jsonError) {
+            <div class="error-message">
+              <i class="fas fa-exclamation-circle"></i>
+              {{ jsonError }}
+            </div>
+          }
+        </div>
+      </div>
+    }
   </div>
-</pf-modal>
+
+  <!-- Modal Footer -->
+  <div class="modal-footer">
+    <vms-button
+      variant="secondary"
+      size="medium"
+      label="Reset to Default"
+      (click)="resetToDefault()"
+      (keydown.enter)="resetToDefault()"
+      [disabled]="isLoading">
+    </vms-button>
+
+    <vms-button
+      variant="secondary"
+      size="medium"
+      label="Cancel"
+      (click)="closeModal()"
+      (keydown.enter)="closeModal()"
+      [disabled]="isLoading">
+    </vms-button>
+
+    <vms-button
+      variant="primary"
+      size="medium"
+      label="Submit & Generate Payment Link"
+      (click)="validateAndSubmit()"
+      (keydown.enter)="validateAndSubmit()"
+      [disabled]="isLoading">
+    </vms-button>
+  </div>
+</vms-modal>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="5000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

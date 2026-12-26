@@ -1,0 +1,155 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* =============================================
+   VMS ALERT COMPONENT STYLES
+   ============================================= */
+
+.vms-alert {
+  display: flex;
+  padding: 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+  border: 1px solid transparent;
+  font-family: var(--font_family);
+  
+  &__content {
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    gap: 12px;
+  }
+  
+  &__icon {
+    flex-shrink: 0;
+    font-size: 20px;
+    line-height: 1;
+  }
+  
+  &__text {
+    flex: 1;
+    min-width: 0;
+  }
+  
+  &__title {
+    font-weight: var(--font_weight_600);
+    font-size: var(--font_size_16);
+    margin-bottom: 4px;
+  }
+  
+  &__message {
+    font-size: var(--font_size_14);
+    line-height: 1.5;
+  }
+  
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  
+  &__action-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    font-weight: var(--font_weight_500);
+    cursor: pointer;
+    padding: 4px 8px;
+    border-radius: 4px;
+    transition: background-color 0.2s ease;
+    
+    &:hover {
+      background-color: rgba(255, 255, 255, 0.1);
+    }
+  }
+  
+  &__close-btn {
+    background: none;
+    border: none;
+    color: inherit;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.7;
+    transition: opacity 0.2s ease;
+    
+    &:hover {
+      opacity: 1;
+    }
+  }
+  
+  // Success variant
+  &--success {
+    background-color: #f0f9ff;
+    border-color: #22c55e;
+    color: #3CB371;
+    
+    &.vms-alert--filled {
+      background-color: #22c55e;
+      color: white;
+    }
+    
+    &.vms-alert--outlined {
+      background-color: transparent;
+      border-color: #22c55e;
+      color: #3CB371;
+    }
+  }
+  
+  // Error variant
+  &--error {
+    background-color: #fcf4e3;
+    border-color: #9a6418;
+    color: #9a6418;
+    
+    &.vms-alert--filled {
+      background-color: #9a6418;
+      color: white;
+    }
+    
+    &.vms-alert--outlined {
+      background-color: transparent;
+      border-color: #9a6418;
+      color: #9a6418;
+    }
+  }
+  
+  // Warning variant
+  &--warning {
+    background-color: #fffbeb;
+    border-color: #f59e0b;
+    color: #92400e;
+    
+    &.vms-alert--filled {
+      background-color: #f59e0b;
+      color: white;
+    }
+    
+    &.vms-alert--outlined {
+      background-color: transparent;
+      border-color: #f59e0b;
+      color: #92400e;
+    }
+  }
+  
+  // Info variant
+  &--info {
+    background-color: var(--color_light_background);
+    border-color: var(--color_primary);
+    color: var(--font_color_primary);
+    
+    &.vms-alert--filled {
+      background-color: var(--color_primary);
+      color: white;
+    }
+    
+    &.vms-alert--outlined {
+      background-color: transparent;
+      border-color: var(--color_primary);
+      color: var(--font_color_primary);
+    }
+  }
+}

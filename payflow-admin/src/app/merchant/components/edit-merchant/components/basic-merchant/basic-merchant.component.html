@@ -1,99 +1,184 @@
-<pf-card title="Basic details" icon="merchant">
-  <form class="basic-merchant" [formGroup]="form" novalidate>
-    <pf-field-group legend="Merchant information" [columns]="2">
-      <pf-input
-        formControlName="name"
-        label="Name"
-        placeholder="Enter merchant name"
-        [maxLength]="120"
-        [errorMessages]="{ required: 'Merchant name is required and cannot be empty.' }"
-      ></pf-input>
-      <pf-input
-        formControlName="contactEmail"
-        label="Email"
-        type="email"
-        autocomplete="off"
-      ></pf-input>
-      <pf-input formControlName="legalName" label="Company name" [maxLength]="200"></pf-input>
-      <pf-input
-        formControlName="website"
-        label="Website"
-        type="url"
-        placeholder="https://example.com"
-        [maxLength]="300"
-        [errorMessages]="{ pattern: 'Enter a valid URL starting with http:// or https://.' }"
-      ></pf-input>
-      <pf-input formControlName="businessType" label="Business type" [maxLength]="80"></pf-input>
-    </pf-field-group>
-
-    <dl class="key-details">
-      <div class="key-details__row">
-        <dt>MID</dt>
-        <dd>
-          <code class="mono">{{ merchant().id }}</code>
-        </dd>
+<div class="basic-merchant-container">
+  <vms-card title="Basic Details">
+    <!-- Loading state -->
+    @if (isLoading) {
+      <div class="loading-container">
+        <vms-spinner size="medium"></vms-spinner>
       </div>
-      <div class="key-details__row">
-        <dt>Secret</dt>
-        <dd>
-          @if (credentials(); as creds) {
-            @if (creds.secretAvailable) {
-              <span class="key-details__secret">
-                @if (secret(); as value) {
-                  <code class="mono">{{ value }}</code>
+    } @else {
+      @if (customer) {
+        <div class="merchant-content">
+          <!-- Merchant Image and Basic Info Section -->
+          <div class="merchant-info-section">
+            <div class="merchant-image">
+              <div class="merchant-logo-wrapper">
+                <img
+                  [src]="logoPreviewUrl || logoSrc"
+                  alt="Merchant Logo"
+                  (error)="onImageError($event)">
+                @if (isLogoUploading) {
+                  <div class="logo-upload-overlay">
+                    <vms-spinner size="small"></vms-spinner>
+                  </div>
                 } @else {
-                  <code class="mono" aria-hidden="true">{{ secretMask }}</code>
-                  <span class="visually-hidden">Hidden</span>
+                  <button
+                    type="button"
+                    class="logo-edit-btn"
+                    (click)="openLogoPicker()"
+                    (keydown.enter)="openLogoPicker()"
+                    (keydown.space)="openLogoPicker()"
+                    title="Edit logo"
+                    aria-label="Edit merchant logo">
+                    <i class="fas fa-pen"></i>
+                  </button>
                 }
-                <pf-button
-                  [icon]="secret() ? 'eye-off' : 'eye'"
-                  size="sm"
-                  variant="ghost"
-                  [ariaLabel]="secret() ? 'Hide secret' : 'Show secret'"
-                  [pressed]="!!secret()"
-                  [loading]="revealing()"
-                  (clicked)="toggleSecret()"
-                ></pf-button>
-              </span>
-            } @else if (!creds.createdAt) {
-              <span class="text-muted">No active secret</span>
-            } @else {
-              <span class="text-muted"
-                >Not available yet. It can be shown after this merchant next calls the API with
-                it.</span
-              >
-            }
-            <span class="key-details__meta"
-              >Last used {{ creds.lastUsedAt ? (creds.lastUsedAt | pfDate) : 'never' }}</span
-            >
-          } @else if (credentialsLoading()) {
-            <span class="text-muted">Loading…</span>
-          } @else {
-            <span class="text-muted">Not available</span>
-          }
-        </dd>
-      </div>
-    </dl>
-
-    <pf-field-group legend="Configuration" [columns]="2">
-      <pf-select
-        formControlName="defaultCurrency"
-        label="Base currency"
-        [options]="currencyOptions"
-      ></pf-select>
-      <pf-select formControlName="status" label="Status" [options]="statusOptions"></pf-select>
-      @if (suspending()) {
-        <pf-text-area
-          class="form-grid-full"
-          formControlName="reason"
-          label="Reason"
-          hint="Optional. Stored in the activity log."
-          [rows]="2"
-          [maxLength]="300"
-        ></pf-text-area>
+                <input
+                  #logoFileInput
+                  type="file"
+                  accept="image/jpeg,image/png,image/gif,image/webp"
+                  (change)="onLogoFileChange($event)"
+                  aria-hidden="true"
+                  tabindex="-1">
+              </div>
+            </div>
+            <div class="merchant-details">
+              <vms-field-group label="Merchant Information">
+                <div class="info-grid">
+                  <div class="info-item">
+                    <label for="merchant-name">Name:</label>
+                    <vms-input
+                      id="merchant-name"
+                      [(ngModel)]="customer.name"
+                      [required]="true"
+                      placeholder="Enter merchant name">
+                    </vms-input>
+                  </div>
+                  <div class="info-item">
+                    <label for="merchant-email">Email:</label>
+                    <span id="merchant-email">{{ customer.email }}</span>
+                  </div>
+                  <div class="info-item">
+                    <label for="merchant-contact">Contact:</label>
+                    <span id="merchant-contact">{{ customer.contact }}</span>
+                  </div>
+                  <div class="info-item">
+                    <label for="merchant-website">Website:</label>
+                    <span id="merchant-website">{{ customer.website }}</span>
+                  </div>
+                  <div class="info-item">
+                    <label for="merchant-address">Address:</label>
+                    <span id="merchant-address">{{ customer.address }}</span>
+                  </div>
+                  <div class="info-item">
+                    <label for="merchant-mid">MID:</label>
+                    <app-masked-key id="merchant-mid" [key]="customer.mid"></app-masked-key>
+                  </div>
+                  <div class="info-item">
+                    <label for="merchant-key">Key:</label>
+                    <app-masked-key id="merchant-key" [key]="customer.password"></app-masked-key>
+                  </div>
+                </div>
+              </vms-field-group>
+            </div>
+          </div>
+          <div class="payment-configuration-section">
+            <!-- Pay Services Section -->
+            <vms-field-group label="Payment Services">
+              <div class="services-grid">
+                <div class="service-item">
+                  <vms-switch
+                    label="PAY-IN"
+                    [(ngModel)]="customer.allow_payin">
+                  </vms-switch>
+                </div>
+                <div class="service-item">
+                  <vms-switch
+                    label="PAY-OUT"
+                    [(ngModel)]="customer.allow_payout">
+                  </vms-switch>
+                </div>
+              </div>
+              @if (pay_message) {
+                <div class="error-message">
+                  Please select at least one pay-type.
+                </div>
+              }
+            </vms-field-group>
+            <!-- Configuration Section -->
+            <vms-field-group label="Configuration">
+              <div class="config-grid">
+                <div class="config-row">
+                  <vms-select
+                    label="Base Currency"
+                    [(ngModel)]="customer.basecurrency"
+                    [options]="currencyOptions"
+                    [showSearch]="true">
+                  </vms-select>
+                  <vms-select
+                    label="Settlement Currency"
+                    [(ngModel)]="customer.settelement_currency"
+                    [options]="currencyOptions"
+                    [showSearch]="true">
+                  </vms-select>
+                </div>
+                <div class="config-row">
+                  <vms-select
+                    label="Status"
+                    [(ngModel)]="customer.status"
+                    [options]="statusOptions"
+                    >
+                  </vms-select>
+                  <vms-select
+                    label="Reseller"
+                    [(ngModel)]="customer.reseller_id"
+                    [options]="resellerOptions"
+                    placeholder="Select reseller">
+                  </vms-select>
+                </div>
+                <div class="config-row">
+                  <vms-select
+                    label="Whitelabel"
+                    [(ngModel)]="customer.whitelabel_id"
+                    [options]="whitelabelOptions"
+                    placeholder="Select whitelabel">
+                  </vms-select>
+                  <vms-select
+                    label="Timezone"
+                    [(ngModel)]="customer.timezone"
+                    [options]="timezoneOptions"
+                    [showSearch]="true"
+                    placeholder="Select Timezone">
+                  </vms-select>
+                </div>
+              </div>
+            </vms-field-group>
+            <!-- Domain Name Section -->
+            <vms-field-group label="Domain Details">
+              <div class="domain-name-field">
+                <vms-input
+                  id="merchant-domain-name"
+                  label="Domain Name"
+                  [(ngModel)]="customer.domain_name"
+                  placeholder="e.g. pay.example.com">
+                </vms-input>
+              </div>
+            </vms-field-group>
+          </div>
+        </div>
       }
-    </pf-field-group>
-  </form>
-</pf-card>
+    }
 
-<app-basic-profile [merchant]="merchant()" [readOnly]="readOnly()"></app-basic-profile>
+  </vms-card>
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

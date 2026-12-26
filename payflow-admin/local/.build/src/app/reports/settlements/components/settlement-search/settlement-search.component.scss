@@ -1,0 +1,253 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* Settlement Search Component - Matching newsettlement styles */
+.new-settlement-container {
+  max-height: 80vh;
+  overflow-y: visible;
+  background: var(--surface-1);
+  
+  ::ng-deep .dropdown-menu-calendar {
+    min-width: 350px !important;
+    left: 0 !important;
+    height: 350px !important;
+  }
+  
+  ::ng-deep .vms-select-option{
+    height: auto !important;
+  }
+
+  // Reduce width of VMS components and ensure proper alignment
+  ::ng-deep .vms-input-container,
+  ::ng-deep .vms-select-container,
+  ::ng-deep .vms-date-picker-container {
+    width: 100% !important;
+  }
+  
+  // Additional VMS component width constraints
+  ::ng-deep vms-date-picker,
+  ::ng-deep vms-select {
+    width: 100% !important;
+    // max-width: 200px !important;
+    // display: block !important;
+    // margin: 0 auto !important;
+  }
+
+  // Ensure proper input field sizing and centering
+  ::ng-deep .vms-input,
+  ::ng-deep .vms-select-input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    // text-align: center !important;
+    padding-left: 10px;
+  }
+
+  // Center the VMS component content
+  ::ng-deep .vms-label {
+    text-align: center !important;
+    width: 100% !important;
+  }
+
+  // Search Form Section
+  .search-form {
+    background: var(--surface-1);
+    border-radius: 8px;
+    padding: 10px;
+    margin: 10px;
+    // margin-bottom: 20px;
+    border: 1px solid #e9ecef;
+
+    .form-row {
+      display: grid;
+      gap: 20px;
+      grid-template-columns: repeat(4, 1fr);
+      justify-items: end;
+    }
+
+    // Direct styling for VMS components to ensure consistent width
+    ::ng-deep .vms-input, ::ng-deep .vms-select-input {
+      width: 100% !important;
+      height: 36px !important;
+      min-height: 36px !important;
+    }
+    ::ng-deep .vms-select-input {
+      height: 36px !important;
+      flex-wrap: nowrap !important;
+
+      span:first-child{
+        width: 160px;
+        overflow: hidden;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+    }
+
+  }
+
+  // Results Container
+  .results-container {
+    background: var(--surface-1);
+    border-radius: 8px;
+    margin: 10px;
+    overflow: hidden;
+    // min-height: 40vh !important;
+  }
+
+  // Transactions Section
+  .transactions-section {
+    .transactions-table {
+      margin-bottom: 2rem;
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+
+      // VMS table wrapper styling
+      ::ng-deep .vms-table-container {
+        background: var(--surface-1);
+        border-radius: 8px;
+
+        .vms-table {
+          border-radius: 8px;
+
+          thead th {
+            background-color: var(--surface-2);
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+          }
+
+          tbody tr {
+            &:hover {
+              background-color: var(--surface-2);
+            }
+
+            &.selected {
+              background-color: #eff6ff;
+              border-left: 4px solid var(--color_primary);
+            }
+          }
+        }
+      }
+    }
+
+    // Settlement Summary
+    .settlement-summary {
+      padding: 2rem;
+      background: var(--surface-2);
+      border-top: 1px solid #e5e7eb;
+
+      .summary-tables {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+
+        .summary-table {
+          background: var(--surface-1);
+          border-radius: 8px;
+          padding: 1.5rem;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+          border: 1px solid #e5e7eb;
+
+          &.highlight {
+            background: #ecfdf5;
+            border-color: #3CB371;
+
+            h6 {
+              color: #3CB371;
+            }
+          }
+
+          h6 {
+            margin: 0 0 1rem 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #374151;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+          }
+
+          .amounts {
+            .amount-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 0.75rem 1rem;
+              margin-bottom: 0.5rem;
+              background: var(--surface-2);
+              border-radius: 6px;
+              font-family: 'Monaco', 'Menlo', 'Ubuntu Mono', monospace;
+              font-size: 14px;
+
+              &.large {
+                background: #f0f9ff;
+                border: 1px solid #0ea5e9;
+                font-weight: 600;
+
+                .large-amount {
+                  font-size: 16px;
+                  font-weight: 700;
+                  color: #0c4a6e;
+                }
+              }
+
+              &:last-child {
+                margin-bottom: 0;
+              }
+
+              strong {
+                color: #374151;
+              }
+            }
+          }
+        }
+      }
+
+      // Settlement Form
+      .settlement-form {
+        .form-row {
+          display: grid;
+          grid-template-columns: 1fr;
+          gap: 1rem;
+          margin-bottom: 1.5rem;
+
+          .form-group {
+            display: flex;
+            flex-direction: column;
+
+            label {
+              font-size: 14px;
+              font-weight: 500;
+              color: #495057;
+              margin-bottom: 5px;
+            }
+          }
+        }
+      }
+
+      // Action Buttons
+      .action-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: flex-end;
+        margin-top: 2rem;
+        padding-top: 1.5rem;
+        border-top: 1px solid #e5e7eb;
+
+        @media (max-width: 768px) {
+          flex-direction: column-reverse;
+          gap: 0.75rem;
+        }
+      }
+    }
+  }
+}
+::ng-deep .vms-modal{
+  max-width: 1000px !important;
+  .vms-modal__header{
+    padding: 10px 0 10px 10px !important;
+    margin-bottom: 0px !important;
+  }
+  .vms-modal__body{
+    overflow-y: unset !important;
+  }
+}

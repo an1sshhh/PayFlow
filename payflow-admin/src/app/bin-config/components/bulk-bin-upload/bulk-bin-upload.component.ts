@@ -1,196 +1,425 @@
-import { Component, DestroyRef, ElementRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
-import { outputFromObservable, takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { skip, timer } from 'rxjs';
-
 import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfNotificationBannerComponent,
-  PfProgressBarComponent,
-  PfSelectComponent,
-  PfTableColumn,
-  PfTableComponent,
-} from '../../../shared/components';
-import { SelectOption } from '../../../shared/models';
-import { apiErrorMessage, downloadFile, isApiPending } from '../../../shared/utils';
-import { BulkBinRow, BulkUploadComplete, BulkUploadStatus } from '../../bin-config.models';
-import {
-  BULK_ERROR_PREVIEW,
-  BULK_FORMAT_REFERENCE,
-  BULK_MAX_FILE_BYTES,
-  BinConfigService,
-  BulkUploadError,
-  bulkResultsCsv,
-  bulkResultsFileName,
-  bulkTemplateCsv,
-  parseBinCsv,
-} from '../../bin-config.service';
+  Component,
+  EventEmitter,
+  inject,
+  Input,
+  Output,
+  OnInit,
+  ViewChild,
+  ElementRef,
+} from "@angular/core";
+import { CommonModule } from "@angular/common";
+import { FormsModule } from "@angular/forms";
+import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
+import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
+import { VmsSelectComponent, VmsSelectOption } from "../../../shared/components/forms-components/vms-select/vms-select.component";
+import { ApiService } from "../../../shared/services/api.service";
+import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
 
-type FormatRow = (typeof BULK_FORMAT_REFERENCE)[number];
-
-/** How long the success message stays before the parent is told (ms). */
-const COMPLETE_DELAY_MS = 1500;
-
-/**
- * Bulk BIN upload: pick a merchant, download the CSV template, upload the filled CSV. Rows are
- * validated in the browser; the results file (Inserted / Remark per row) downloads afterwards.
- */
 @Component({
-  selector: 'app-bulk-bin-upload',
+  selector: "app-bulk-bin-upload-component",
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfNotificationBannerComponent,
-    PfProgressBarComponent,
-    PfSelectComponent,
-    PfTableComponent,
-  ],
-  templateUrl: './bulk-bin-upload.component.html',
-  styleUrls: ['./bulk-bin-upload.component.scss'],
+  imports: [CommonModule, FormsModule, VmsButtonComponent, VmsInputComponent, VmsSelectComponent, VmsSpinnerComponent],
+  templateUrl: "./bulk-bin-upload.component.html",
+  styleUrl: "./bulk-bin-upload.component.scss",
 })
-export class BulkBinUploadComponent {
-  private readonly service = inject(BinConfigService);
-  private readonly destroyRef = inject(DestroyRef);
+export class BulkBinUploadComponent implements OnInit {
+  @Input() merchantId: string | null = null;
+  @Input() merchantOptions: VmsSelectOption[] = [];
+  @Output() onComplete = new EventEmitter<any>();
 
-  readonly merchantOptions = input<SelectOption[]>([]);
-  readonly completed = output<BulkUploadComplete>();
+  private readonly apiService = inject(ApiService);
 
-  private readonly fileInput = viewChild<ElementRef<HTMLInputElement>>('fileInput');
+  @ViewChild("fileInput") fileInput!: ElementRef<HTMLInputElement>;
 
-  protected readonly accept = '.csv';
-  protected readonly merchant = new FormControl<string | null>(null);
-  protected readonly file = signal<File | null>(null);
-  protected readonly status = signal<BulkUploadStatus>('idle');
-  protected readonly progress = signal(0);
-  protected readonly message = signal('');
-  protected readonly errorDetails = signal<string[]>([]);
-  protected readonly apiPending = signal(false);
-  protected readonly uploading = computed(() => this.status() === 'uploading');
-  /** True while a CSV is parsed and uploaded (the host modal stays open meanwhile). */
-  readonly busyChange = outputFromObservable(toObservable(this.uploading).pipe(skip(1)));
-  protected readonly previewErrors = computed(() => this.errorDetails().slice(0, BULK_ERROR_PREVIEW));
-  protected readonly moreErrors = computed(() => Math.max(0, this.errorDetails().length - BULK_ERROR_PREVIEW));
-  protected readonly showStatus = computed(() => this.status() !== 'idle' || !!this.file());
+  selectedMerchantId = '';
+  selectedMerchantOption: VmsSelectOption | null = null;
+  selectedFile: File | null = null;
+  fileName = "";
+  isUploading = false;
+  uploadProgress = 0;
+  uploadStatus: "idle" | "uploading" | "success" | "error" = "idle";
+  uploadMessage = "";
+  uploadErrorDetails: any[] = [];
 
-  protected readonly formatRows = BULK_FORMAT_REFERENCE.map((row) => ({ ...row, id: row.header }));
-  protected readonly formatColumns: PfTableColumn<FormatRow & { id: string }>[] = [
-    { key: 'header', label: 'Column', format: (row) => (row.required ? `${row.header} *` : row.header) },
-    { key: 'format', label: 'Format' },
-    { key: 'example', label: 'Example', mono: true },
-  ];
+  csvTemplate = {
+    headers: [
+      "From Card",
+      "To Card",
+      "Status",
+      "Card Type",
+      "Scheme",
+      "Type",
+      "Description",
+    ],
+    sampleData: [
+      [
+        "123456",
+        "123500",
+        "Allow",
+        "POINT",
+        "Visa",
+        "Credit",
+        "Sample BIN range",
+      ],
+    ],
+  };
 
-  protected downloadTemplate(): void {
-    downloadFile('bulk-bin-template.csv', bulkTemplateCsv());
+  ngOnInit(): void {
+    // Initialize component
   }
 
-  protected chooseFile(): void {
-    this.fileInput()?.nativeElement.click();
+  downloadTemplate(): void {
+    let csvContent = this.csvTemplate.headers.map((h) => `"${h}"`).join(",");
+    csvContent += "\n";
+
+    this.csvTemplate.sampleData.forEach((row) => {
+      const escapedRow = row.map((cell) => `"${String(cell || "")}"`).join(",");
+      csvContent += escapedRow + "\n";
+    });
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+
+    link.setAttribute("href", url);
+    link.setAttribute("download", "bulk-bin-template.csv");
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   }
 
-  protected onFileInput(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    const picked = target.files?.[0] ?? null;
-    target.value = '';
-    if (!picked) return;
-    if (!picked.name.toLowerCase().endsWith('.csv')) {
-      this.fail('Please select a valid CSV file (.csv only)');
-      this.file.set(null);
-      return;
+  onFileSelected(event: any): void {
+    const files: FileList = event.target.files;
+    if (files && files.length > 0) {
+      const file = files[0];
+
+      if (!file.name.toLowerCase().endsWith(".csv")) {
+        this.uploadStatus = "error";
+        this.uploadMessage = "Please select a valid CSV file (.csv only)";
+        this.selectedFile = null;
+        this.fileName = "";
+        return;
+      }
+
+      if (file.size > 5242880) {
+        this.uploadStatus = "error";
+        const fileSizeMB = (file.size / 1024 / 1024).toFixed(2);
+        this.uploadMessage = `File size exceeds 5MB limit. File size: ${fileSizeMB}MB`;
+        this.selectedFile = null;
+        this.fileName = "";
+        return;
+      }
+
+      this.selectedFile = file;
+      this.fileName = file.name;
+      this.uploadStatus = "idle";
+      this.uploadMessage = "";
+      this.uploadErrorDetails = [];
     }
-    if (picked.size > BULK_MAX_FILE_BYTES) {
-      this.fail(`File size exceeds 5MB limit. File size: ${(picked.size / 1024 / 1024).toFixed(2)}MB`);
-      this.file.set(null);
-      return;
-    }
-    this.file.set(picked);
-    this.status.set('idle');
-    this.message.set('');
-    this.errorDetails.set([]);
   }
 
-  protected async upload(): Promise<void> {
-    const file = this.file();
-    const merchantId = this.merchant.value;
-    if (!file) {
-      this.fail('Please select a file');
-      return;
-    }
-    if (!merchantId) {
-      this.fail('Please select a merchant');
-      return;
-    }
-    this.apiPending.set(false);
-    this.status.set('uploading');
-    this.message.set('Processing CSV file');
-    this.progress.set(0);
-    this.errorDetails.set([]);
+  private async parseCSV(file: File): Promise<any[]> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = (e: any) => {
+        try {
+          const csv = e.target.result;
+          const lines = csv.split("\n").filter((line: string) => line.trim());
 
-    let bins: BulkBinRow[];
-    try {
-      const parsed = parseBinCsv(await file.text());
-      bins = parsed.bins;
-      this.errorDetails.set(parsed.errors);
-    } catch (error: unknown) {
-      this.fail(error instanceof Error ? error.message : 'CSV parsing failed');
-      return;
-    }
-    this.progress.set(60);
-    this.message.set('Uploading BINs');
-
-    this.service
-      .bulkCreate(merchantId, bins)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: (result) => {
-          const inserted = result.insertedCount ?? 0;
-          const skipped = result.skippedCount ?? 0;
-          this.status.set('success');
-          this.progress.set(100);
-          this.message.set(
-            `Successfully uploaded ${inserted} BIN(s)${skipped > 0 ? ` (${skipped} skipped)` : ''}. Downloading results file...`,
-          );
-          downloadFile(bulkResultsFileName(), bulkResultsCsv(bins, result));
-          timer(COMPLETE_DELAY_MS)
-            .pipe(takeUntilDestroyed(this.destroyRef))
-            .subscribe(() =>
-              this.completed.emit({
-                insertedCount: inserted,
-                message: `${inserted} BIN(s) inserted successfully. Check the downloaded results file for details.`,
-              }),
-            );
-        },
-        error: (error: unknown) => {
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            this.status.set('idle');
-            this.message.set('');
-            this.progress.set(0);
+          if (lines.length < 2) {
+            reject("CSV file must contain header and at least one data row");
             return;
           }
-          if (error instanceof BulkUploadError) {
-            // The issues the API listed replace the rows rejected in the browser.
-            this.errorDetails.set(error.details);
+
+          const headerLine = lines[0];
+          const headers = this.parseCSVLine(headerLine);
+
+          const requiredHeaders = ["From Card", "To Card", "Status"];
+          const missingHeaders = requiredHeaders.filter(
+            (h) => !headers.includes(h)
+          );
+          if (missingHeaders.length > 0) {
+            reject(`Missing required headers: ${missingHeaders.join(", ")}`);
+            return;
           }
-          this.fail(apiErrorMessage(error, 'Failed to upload BINs'));
+
+          const data = [];
+          const errors: string[] = [];
+
+          for (let i = 1; i < lines.length; i++) {
+            if (!lines[i].trim()) continue;
+
+            const values = this.parseCSVLine(lines[i]);
+            const row: any = {};
+
+            headers.forEach((header, index) => {
+              row[header] = values[index] || "";
+            });
+
+            const validation = this.validateBINRow(row, i);
+            if (validation.valid) {
+              data.push(this.transformBINRow(row));
+            } else {
+              errors.push(`Row ${i + 1}: ${validation.error}`);
+            }
+          }
+
+          if (data.length === 0) {
+            reject(`No valid rows found in CSV. Errors: ${errors.join("; ")}`);
+            return;
+          }
+
+          if (errors.length > 0) {
+            this.uploadErrorDetails = errors;
+          }
+
+          resolve(data);
+        } catch (error: any) {
+          reject(`CSV parsing error: ${error.message}`);
+        }
+      };
+      reader.onerror = () => reject("File read error");
+      reader.readAsText(file);
+    });
+  }
+
+  private parseCSVLine(line: string): string[] {
+    const result = [];
+    let current = "";
+    let insideQuotes = false;
+
+    for (let i = 0; i < line.length; i++) {
+      const char = line[i];
+      const nextChar = line[i + 1];
+
+      if (char === '"') {
+        if (insideQuotes && nextChar === '"') {
+          current += '"';
+          i++;
+        } else {
+          insideQuotes = !insideQuotes;
+        }
+      } else if (char === "," && !insideQuotes) {
+        result.push(current.trim());
+        current = "";
+      } else {
+        current += char;
+      }
+    }
+
+    result.push(current.trim());
+    return result;
+  }
+
+  private validateBINRow(
+    row: any,
+    rowNumber: number
+  ): { valid: boolean; error?: string } {
+    const from = String(row["From Card"] || "").trim();
+    const to = String(row["To Card"] || "").trim();
+    const status = String(row["Status"] || "").trim().toLowerCase();
+
+    if (!from) {
+      return { valid: false, error: "From Card is required" };
+    }
+    if (!to) {
+      return { valid: false, error: "To Card is required" };
+    }
+    if (!status) {
+      return { valid: false, error: "Status is required" };
+    }
+
+    const validStatuses = ["allow", "block", "inactive"];
+    if (!validStatuses.includes(status)) {
+      return {
+        valid: false,
+        error: `Status must be one of: ${validStatuses.join(", ")}`,
+      };
+    }
+
+    if (!/^\d+$/.test(from)) {
+      return { valid: false, error: "From Card must contain only numbers" };
+    }
+    if (!/^\d+$/.test(to)) {
+      return { valid: false, error: "To Card must contain only numbers" };
+    }
+
+    if (from.startsWith("0") || to.startsWith("0")) {
+      return { valid: false, error: "From and To Card cannot start with 0" };
+    }
+
+    if (from.length < 6 || from.length > 12 || from.length !== to.length) {
+      return {
+        valid: false,
+        error: "From and To Card must be 6 to 12 digits each",
+      };
+    }
+
+    if (Number(from) > Number(to)) {
+      return {
+        valid: false,
+        error: "From Card must be less than or equal to To Card",
+      };
+    }
+
+    return { valid: true };
+  }
+
+  private transformBINRow(row: any): any {
+    const status = String(row["Status"] || "").trim().toLowerCase();
+    const statusValue = status === "inactive" ? "inactive" : (status === "allow");
+
+    return {
+      from: String(row["From Card"] || "").trim(),
+      to: String(row["To Card"] || "").trim(),
+      status: statusValue,
+      cardType: String(row["Card Type"] || "").trim() || null,
+      scheme: String(row["Scheme"] || "").trim() || null,
+      type: String(row["Type"] || "").trim() || null,
+      description: String(row["Description"] || "").trim() || "",
+    };
+  }
+
+  async uploadBulkBINs(): Promise<void> {
+    if (!this.selectedFile) {
+      this.uploadStatus = "error";
+      this.uploadMessage = "Please select a file";
+      return;
+    }
+
+    if (!this.selectedMerchantId) {
+      this.uploadStatus = "error";
+      this.uploadMessage = "Please select a merchant";
+      return;
+    }
+
+    this.isUploading = true;
+    this.uploadStatus = "uploading";
+    this.uploadMessage = "Processing CSV file...";
+    this.uploadProgress = 0;
+
+    try {
+      const parsedData = await this.parseCSV(this.selectedFile);
+      this.uploadProgress = 40;
+
+      const payload = {
+        merchant_id: this.selectedMerchantId,
+        bins: parsedData,
+      };
+
+      this.uploadProgress = 60;
+
+      this.apiService.post("/bin-config/bulk-create", payload).subscribe({
+        next: (response: any) => {
+          this.isUploading = false;
+
+          if (response.status === true) {
+            this.uploadStatus = "success";
+            this.uploadProgress = 100;
+            const successCount = response.data?.insertedCount || 0;
+            const skippedCount = response.data?.skippedCount || 0;
+            this.uploadMessage = `Successfully uploaded ${successCount} BIN(s)${skippedCount > 0 ? ` (${skippedCount} skipped)` : ""}\n\n📥 Downloading results file...`;
+            
+            this.generateResultsCSV(parsedData, response.data);
+
+            setTimeout(() => {
+              this.onComplete.emit({
+                status: true,
+                message: `${successCount} BIN(s) inserted successfully. Check the downloaded results file for details.`,
+                data: response.data,
+              });
+            }, 1500);
+          } else {
+            this.uploadStatus = "error";
+            this.uploadMessage = response.message || "Failed to upload BINs";
+            this.uploadErrorDetails = response.data?.errors || [];
+          }
+        },
+        error: (error: any) => {
+          this.isUploading = false;
+          this.uploadStatus = "error";
+          const errorMsg = error?.error?.message || error?.message || "Failed to upload BINs";
+          this.uploadMessage = errorMsg;
+          this.uploadErrorDetails = error?.error?.data?.errors || [];
         },
       });
+    } catch (error: any) {
+      this.isUploading = false;
+      this.uploadStatus = "error";
+      this.uploadMessage = error || "CSV parsing failed";
+    }
   }
 
-  protected reset(): void {
-    this.merchant.reset(null);
-    this.file.set(null);
-    this.status.set('idle');
-    this.message.set('');
-    this.progress.set(0);
-    this.errorDetails.set([]);
-    this.apiPending.set(false);
+  resetUpload(): void {
+    // Clear merchant selection
+    this.selectedMerchantId = '';
+    this.selectedMerchantOption = null;
+    
+    // Clear file upload state
+    this.selectedFile = null;
+    this.fileName = "";
+    
+    // Clear upload status
+    this.uploadStatus = "idle";
+    this.uploadMessage = "";
+    this.uploadProgress = 0;
+    this.uploadErrorDetails = [];
   }
 
-  private fail(message: string): void {
-    this.status.set('error');
-    this.message.set(message);
+  private generateResultsCSV(parsedData: any[], uploadResults: any): void {
+    try {
+      const resultsWithStatus = parsedData.map((bin, index) => ({
+        ...bin,
+        inserted: uploadResults.resultDetails?.[index]?.inserted !== false ? "Successful" : "Unsuccessful",
+        remark: uploadResults.resultDetails?.[index]?.error || ""
+      }));
+
+      let csvContent = '"From Card","To Card","Status","Card Type","Scheme","Type","Description","Inserted","Remark"\n';
+      resultsWithStatus.forEach((row) => {
+        const cells = [
+          this.escapeCSV(String(row.from || "")),
+          this.escapeCSV(String(row.to || "")),
+          this.escapeCSV(this.formatStatus(row.status)),
+          this.escapeCSV(String(row.cardType || "")),
+          this.escapeCSV(String(row.scheme || "")),
+          this.escapeCSV(String(row.type || "")),
+          this.escapeCSV(String(row.description || "")),
+          this.escapeCSV(row.inserted),
+          row.inserted === "Unsuccessful" ? this.escapeCSV(row.remark) : ""
+        ];
+        csvContent += cells.join(",") + "\n";
+      });
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, -5);
+      const fileName = `bulk-bin-upload-results-${timestamp}.csv`;
+
+      link.setAttribute("href", url);
+      link.setAttribute("download", fileName);
+      link.style.visibility = "hidden";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    } catch (error) {
+      console.error("Error generating results CSV:", error);
+    }
+  }
+
+  private formatStatus(status: any): string {
+    if (status === true) return "Allow";
+    if (status === false) return "Block";
+    if (status === "inactive") return "Inactive";
+    return String(status);
+  }
+
+  private escapeCSV(value: string): string {
+    if (!value) return '""';
+    const escaped = value.replace(/"/g, '""');
+    return `"${escaped}"`;
   }
 }

@@ -1,46 +1,59 @@
-import { Injectable } from '@angular/core';
-import {
-  ActivatedRouteSnapshot,
-  CanActivate,
-  Router,
-  RouterStateSnapshot,
-  UrlTree,
-} from '@angular/router';
-import { Observable } from 'rxjs';
-import { map } from 'rxjs/operators';
+import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
+import { CanActivate, CanActivateChild, Router, ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { Observable, map, take } from 'rxjs';
+import { AuthService } from '../../shared/services/auth.service';
+import { StorageService } from '../services/storage.service';
 
-import { AuthService } from '../services/auth.service';
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthGuard implements CanActivate, CanActivateChild {
 
-/**
- * Allows a route only for a signed-in user. After a page reload it restores the session
- * (`GET /auth/me`) before the route activates, so pages can rely on UserService.
- * Everybody else is sent to the login page, which returns them to the requested URL.
- */
-@Injectable({ providedIn: 'root' })
-export class AuthGuard implements CanActivate {
   constructor(
-    private readonly auth: AuthService,
+    private readonly authService: AuthService,
     private readonly router: Router,
-  ) {}
+    private readonly storageService: StorageService,
+    @Inject(PLATFORM_ID) private readonly platformId: Object
+  ) { }
 
   canActivate(
-    _route: ActivatedRouteSnapshot,
-    state: RouterStateSnapshot,
-  ): Observable<boolean | UrlTree> {
-    return this.auth
-      .ensureSession()
-      .pipe(map((ready) => (ready ? true : this.loginUrl(state.url))));
+    route: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): Observable<boolean> | boolean {
+    return this.checkAuth(state.url);
   }
 
-  private loginUrl(returnUrl: string): UrlTree {
-    const queryParams: Record<string, string> = {};
-    // A saved token can outlive API availability. Let login render without bouncing back.
-    if (this.auth.isAuthenticated()) {
-      queryParams['reason'] = 'session-unavailable';
-    }
-    if (returnUrl && returnUrl !== '/' && !returnUrl.startsWith('/auth')) {
-      queryParams['returnUrl'] = returnUrl;
-    }
-    return this.router.createUrlTree(['/auth/login'], { queryParams });
+  canActivateChild(
+    childRoute: ActivatedRouteSnapshot,
+    state: RouterStateSnapshot
+  ): Observable<boolean> | boolean {
+    return this.checkAuth(state.url);
+  }
+
+  private checkAuth(redirectUrl: string): Observable<boolean> {
+    return this.authService.authState$.pipe(
+      take(1),
+      map(authState => {
+        if (authState.isAuthenticated || localStorage.getItem('isAuthenticated') === 'true') {
+          return true;
+        } else {
+          localStorage.removeItem('isAuthenticated');
+          localStorage.removeItem('token');
+          localStorage.removeItem('refreshToken');
+          localStorage.removeItem('user');
+          localStorage.removeItem('permissions');
+          localStorage.removeItem('roles');
+          // Store the attempted URL for redirecting after login (only in browser)
+          // if (isPlatformBrowser(this.platformId)) {
+          //   this.storageService.setSessionItem('redirectUrl', redirectUrl);
+          // }
+          this.router.navigate(['/auth/login']);
+          return false;
+        }
+      })
+    );
   }
 }
+
+
+

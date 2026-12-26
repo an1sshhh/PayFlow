@@ -1,0 +1,185 @@
+body {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 100vh;
+	margin: 0;
+	background-color: #f0f2f5; /* Light gray background */
+	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+	color: #000000;
+	overflow: hidden; /* Prevent scrollbars if confetti is near edges */
+}
+
+#payment-loader {
+	padding: 30px 40px;
+	background-color: #ffffff;
+	border-radius: 12px;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	position: relative;
+	z-index: 1;
+}
+
+.loader-content {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	width: 180px; /* Added to stabilize width */
+}
+
+/* Card Styles */
+#loader-card {
+	width: 120px;
+	height: 75px;
+	background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); /* Light indigo gradient */
+	border-radius: 8px;
+	position: relative;
+	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+	overflow: hidden;
+	/* Initial state for animation */
+	transform: translateY(60px) translateX(-40px) rotate(-15deg);
+	opacity: 0;
+}
+
+#loader-card::after {
+	content: '';
+	position: absolute;
+	top: 0;
+	left: -150%; /* Start further left */
+	width: 70%; /* Narrower shine */
+	height: 100%;
+	background: linear-gradient(
+		90deg,
+		transparent,
+		rgba(255, 255, 255, 0.35),
+		/* Slightly more visible shine */ transparent
+	);
+	transform: skewX(-25deg); /* Angle the shine */
+	animation: shine 3s infinite linear; /* Slower, smoother shine */
+	animation-delay: 1.5s; /* Start shine after card is somewhat visible */
+}
+
+.card-chip {
+	width: 20px;
+	height: 15px;
+	background-color: #a0aec0; /* Muted gray, could be light gold like #d4af37 or #c0c0c0 */
+	border-radius: 3px;
+	position: absolute;
+	top: 15px;
+	left: 15px;
+}
+
+.card-line {
+	height: 7px;
+	background-color: rgba(255, 255, 255, 0.6);
+	border-radius: 3px;
+	position: absolute;
+	right: 15px;
+}
+
+.card-line.line1 {
+	width: 40px;
+	top: 20px;
+}
+
+.card-line.line2 {
+	width: 50px;
+	top: 34px;
+}
+
+/* Processing Animation Styles */
+#processing-animation {
+	margin-top: 25px;
+	height: 40px;
+	width: 100px;
+	position: relative; /* For absolute positioning of children */
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+
+.processing-bar-container {
+	display: flex;
+	align-items: flex-end; /* Bars grow upwards */
+	height: 25px;
+	opacity: 0; /* Initially hidden */
+	position: absolute; /* To allow fade-in/out over checkmark */
+}
+
+.bar {
+	width: 8px;
+	height: 5px; /* Initial height */
+	background-color: #a0aec0; /* Medium gray */
+	border-radius: 4px;
+	margin: 0 3px;
+}
+
+/* Status Text Styles */
+#status-text {
+	margin-top: 20px;
+	font-size: 14px;
+	color: #4a5568; /* Dark gray */
+	min-height: 20px; /* Prevents layout jank */
+	text-align: center;
+	font-weight: 500;
+}
+
+/* Keyframe Animations */
+@keyframes cardEnter {
+	to {
+		transform: translateY(0) translateX(0) rotate(0deg);
+		opacity: 1;
+	}
+}
+
+@keyframes barPulse {
+	0%,
+	100% {
+		height: 5px;
+		background-color: #a0aec0; /* Medium gray */
+	}
+	50% {
+		height: 20px;
+		background-color: #667eea; /* Indigo pulse color */
+	}
+}
+
+@keyframes textFadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+@keyframes textFadeOut {
+	from {
+		opacity: 1;
+		transform: translateY(0);
+	}
+	to {
+		opacity: 0;
+		transform: translateY(-8px);
+	}
+}
+
+@keyframes fadeOut {
+	to {
+		opacity: 0;
+		visibility: hidden;
+	}
+}
+
+@keyframes shine {
+	0% {
+		left: -150%;
+	}
+	100% {
+		left: 150%; /* Move across the entire card and beyond */
+	}
+}

@@ -1,0 +1,32 @@
+{
+  "name": "vepay-scheduler",
+  "version": "1.0.0",
+  "description": "VePay order status polling scheduler",
+  "private": true,
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "enbd": "node app_enbd.js",
+    "pgp-decrypt": "node app_3.js",
+    "eod-report": "node app_eod_report.js",
+    "dev": "nodemon app.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "archiver-zip-encrypted": "^2.0.0",
+    "axios": "^0.30.0",
+    "dotenv": "^17.2.3",
+    "extract-zip": "^2.0.1",
+    "mongoose": "^5.13.23",
+    "nodemailer": "^7.0.12",
+    "openpgp": "^5.11.0",
+    "puppeteer-core": "^21.11.0",
+    "ssh2-sftp-client": "^9.1.0",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
+  }
+}

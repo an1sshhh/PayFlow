@@ -1,0 +1,203 @@
+<div class="webhook-container">
+  <vms-card title="Webhooks">
+
+    <!-- Controls -->
+    <div class="webhook-controls">
+      @if (editAccess) {
+        <div class="send-custom-webhook-inline">
+          <vms-checkbox
+            label=""
+            [checked]="sendCustomWebhook"
+            (onValueChange)="sendCustomWebhook = $event">
+          </vms-checkbox>
+          <span>Send Custom Webhook</span>
+        </div>
+      }
+      @if (editAccess) {
+        <vms-button type="primary" size="medium" label="Add New"
+          (onClick)="openAddModal()" (keydown.enter)="openAddModal()"
+          >
+        </vms-button>
+      }
+    </div>
+
+    <!-- Webhooks Table -->
+    <vms-card title="Webhook List" class="webhooks-table-card">
+      <vms-table
+        [columns]="tableColumns"
+        [data]="displayedTableData"
+        [loading]="isLoading"
+        [options]="tableOptions"
+        (actionClicked)="onTableAction($event)"
+        emptyMessage="No webhooks configured">
+      </vms-table>
+
+      @if (totalRecords > pageSize) {
+        <div class="table-pagination">
+          <vms-pagination
+            [pageSize]="pageSize"
+            [total_records]="totalRecords"
+            [currentPage]="currentPage"
+            (onPageClick)="onPageChange($event)">
+          </vms-pagination>
+        </div>
+      }
+    </vms-card>
+
+    <!-- Add / Edit Modal -->
+    <vms-modal
+      [isOpen]="isModalOpen"
+      [title]="modalTitle"
+      size="medium"
+      [closable]="true"
+      [backdrop]="true"
+      (close)="onCloseModal()"
+      (backdropClick)="onCloseModal()">
+
+      <vms-card>
+
+        <!-- Row 1: URL -->
+        <div class="form-row full">
+          <vms-field-group label="URL" [required]="true" [width]="'100%'">
+            <vms-input
+              placeholder="https://example.com/webhook"
+              [width]="'100%'"
+              [(value)]="form.url">
+            </vms-input>
+          </vms-field-group>
+        </div>
+
+        <!-- Row 2: Terminal (custom two-line dropdown) — disabled for payin entry -->
+        <div class="form-row full">
+          <div class="tid-field-group">
+            <span class="tid-label">Terminal (TID)</span>
+            <div class="tid-dropdown" [class.open]="showTerminalDrop && !form.isOtherSettingWebhook">
+
+              <!-- Trigger -->
+              <button type="button" class="tid-trigger"
+                [disabled]="form.isOtherSettingWebhook"
+                [style.opacity]="form.isOtherSettingWebhook ? '0.5' : '1'"
+                [style.cursor]="form.isOtherSettingWebhook ? 'not-allowed' : 'pointer'"
+                (click)="!form.isOtherSettingWebhook && toggleTerminalDrop()">
+                <span class="tid-trigger__text">
+                  @if (selectedTerminalLabel && !form.isOtherSettingWebhook) {
+                    <span class="tid-trigger__name">{{ selectedTerminalLabel.name }}</span>
+                    @if (selectedTerminalLabel.api_key) {
+                      <span class="tid-trigger__apikey">
+                        api_key: {{ selectedTerminalLabel.api_key }}
+                      </span>
+                    }
+                  } @else {
+                    <span class="tid-trigger__placeholder">-</span>
+                  }
+                </span>
+                @if (!form.isOtherSettingWebhook) {
+                  <span class="tid-trigger__chevron">&#8964;</span>
+                }
+              </button>
+
+              <!-- Panel -->
+              @if (showTerminalDrop && !form.isOtherSettingWebhook) {
+                <div class="tid-panel">
+                  <div class="tid-search">
+                    <input
+                      type="text"
+                      class="tid-search__input"
+                      placeholder="Search..."
+                      [(ngModel)]="terminalSearch"
+                      (click)="$event.stopPropagation()" />
+                  </div>
+                  <ul class="tid-list">
+                    @for (opt of filteredTerminalOptions; track opt) {
+                      <li
+                        class="tid-option"
+                        [class.selected]="opt.id === form.tid"
+                        tabindex="0"
+                        (click)="selectTerminal(opt)"
+                        (keyup.enter)="selectTerminal(opt)">
+                        <span class="tid-option__name">{{ opt.name }}</span>
+                        @if (opt.api_key) {
+                          <span class="tid-option__apikey">
+                            api_key: {{ opt.api_key }}
+                          </span>
+                        }
+                      </li>
+                    }
+                    @if (filteredTerminalOptions.length === 0) {
+                      <li class="tid-option tid-option--empty">
+                        No terminals found
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+
+            </div>
+          </div>
+        </div>
+
+        <!-- Row 3: Webhook Header (payin) OR Headers JSON (normal) -->
+        <div class="form-row full">
+          @if (form.isOtherSettingWebhook) {
+            <vms-field-group label="Webhook Header" [width]="'100%'">
+              <textarea
+                class="json-textarea"
+                rows="5"
+                placeholder="Enter webhook header"
+                [(ngModel)]="form.webhookHeader">
+              </textarea>
+            </vms-field-group>
+          } @else {
+            <vms-field-group label="Headers (JSON)" [width]="'100%'">
+              <textarea
+                class="json-textarea"
+                rows="5"
+                placeholder='{"Authorization": "Bearer token", "Content-Type": "application/json"}'
+                [(ngModel)]="form.headers">
+              </textarea>
+            </vms-field-group>
+          }
+        </div>
+
+        <!-- Actions -->
+        <div class="action-buttons">
+          @if (editAccess) {
+            <vms-button type="primary" size="medium" label="Save"
+              [disabled]="isLoading"
+              (onClick)="saveWebhook()" (keydown.enter)="saveWebhook()"
+              >
+            </vms-button>
+          }
+          <vms-button type="secondary" size="medium" label="Cancel"
+            (onClick)="onCloseModal()" (keydown.enter)="onCloseModal()">
+          </vms-button>
+        </div>
+      </vms-card>
+
+    </vms-modal>
+  </vms-card>
+</div>
+
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+
+<vms-confirmation-dialog
+  [(visible)]="showConfirmDialog"
+  [config]="{
+    title: 'Delete Webhook',
+    message: 'Are you sure you want to delete this webhook? This action cannot be undone.',
+    confirmText: 'Delete',
+    cancelText: 'Cancel',
+    type: 'error'
+  }"
+  [loading]="isLoading"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()">
+</vms-confirmation-dialog>

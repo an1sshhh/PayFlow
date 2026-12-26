@@ -1,0 +1,82 @@
+<div class="token-config-container">
+  <vms-card title="Token Config">
+    @if (isLoading()) {
+      <div class="skeleton-list" aria-busy="true" aria-label="Loading token config">
+        @for (row of [1, 2, 3, 4]; track row) {
+          <span class="skeleton"></span>
+        }
+      </div>
+    } @else {
+      <form [formGroup]="form">
+        <div class="master-row">
+          <vms-switch
+            label="Save Card Token"
+            formControlName="use_token_config"
+            size="medium"
+            labelPosition="right"
+          ></vms-switch>
+          <p class="hint">Changes are only saved when you click Save.</p>
+        </div>
+
+        <div class="dependent-group">
+          <vms-switch
+            label="Redirect"
+            formControlName="scenario_1"
+            size="medium"
+            labelPosition="right"
+          ></vms-switch>
+
+          <div class="direct-group">
+            <vms-switch
+              label="Direct"
+              formControlName="scenario_2"
+              size="medium"
+              labelPosition="right"
+            ></vms-switch>
+
+            <div class="sub-option" [class.is-disabled]="!stepDirectEnabled">
+              <vms-switch
+                label="Step Direct"
+                formControlName="is_step_direct"
+                size="medium"
+                labelPosition="right"
+              ></vms-switch>
+              <span class="sub-hint">Available when Direct is on.</span>
+            </div>
+          </div>
+
+          <div class="limit-field">
+          <vms-input
+            type="number"
+            label="Max Token Amount Limit"
+            placeholder="Enter max token limit"
+            formControlName="max_token_limit"
+            [errorMessage]="limitError"
+            (focusin)="rememberLimit($event)"
+            (input)="capLimit($event)"
+          ></vms-input>
+          @if (!limitError) {
+            <span class="sub-hint limit-hint" [class.is-warning]="limitCapped()" role="status">
+              @if (limitCapped()) {
+                Maximum allowed limit is 1,00,00,000 (1 crore). Higher values can't be entered.
+              } @else {
+                Maximum limit: 1,00,00,000 (1 crore).
+              }
+            </span>
+          }
+          </div>
+        </div>
+      </form>
+    }
+  </vms-card>
+
+  @if (toast(); as t) {
+    <vms-toast
+      [message]="t.message"
+      [type]="t.type"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()"
+    ></vms-toast>
+  }
+</div>

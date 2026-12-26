@@ -1,137 +1,108 @@
 @if (loading()) {
-  <div class="trend-skeleton pf-skeleton" aria-hidden="true"></div>
-} @else if (!totals().total) {
-  <pf-empty-state
-    [compact]="true"
-    icon="trending-up"
-    title="No data for these filters"
-    [description]="emptyHint"
-  ></pf-empty-state>
+  <div class="tr-skeleton"></div>
+} @else if (!points().length) {
+  <div class="tr-empty">
+    <i class="fas fa-chart-column"></i>
+    <span>No data available for the selected filters.</span>
+  </div>
 } @else {
-  <div class="trend-toolbar">
-    <div class="trend-summary">
-      <span
-        ><strong>{{ count(totals().total) }}</strong> transactions</span
-      >
-      <span
-        ><strong>{{ totals().success }}</strong> success</span
-      >
+  <div class="tr-toolbar">
+    <div class="tr-summary">
+      <span><strong>{{ totals().count | number }}</strong> transactions</span>
+      <span><strong>{{ pct(totals().successPct) }}</strong> success</span>
       @if (totals().peak; as peak) {
-        <span
-          >Peak <strong>{{ peak.fullLabel }}</strong> · {{ count(peak.count) }}</span
-        >
+        <span>Peak <strong>{{ fullBucket(peak.bucket) }}</strong> · {{ peak.count | number }}</span>
       }
     </div>
-    <ul class="trend-legend" aria-label="Legend">
-      @for (item of series; track item.key) {
-        <li><span class="trend-swatch" [style.background]="item.color"></span>{{ item.label }}</li>
+    <div class="tr-legend">
+      @for (s of series(); track s.key) {
+        <span class="tr-legend__item"><span class="tr-swatch" [style.background]="s.color"></span>{{ s.label }}</span>
       }
-    </ul>
-    <pf-button
-      size="sm"
-      variant="secondary"
-      [icon]="showTable() ? 'activity' : 'file-text'"
-      [label]="showTable() ? 'Chart' : 'Table'"
-      [pressed]="showTable()"
-      (clicked)="toggleTable()"
-    ></pf-button>
+    </div>
+    <button type="button" class="tr-toggle" (click)="toggleTable()" [attr.aria-pressed]="showTable()">
+      <i class="fas" [class.fa-table]="!showTable()" [class.fa-chart-column]="showTable()"></i>
+      {{ showTable() ? 'Chart' : 'Table' }}
+    </button>
   </div>
 
   @if (!showTable()) {
-    <div class="trend-chart" (mouseleave)="hoverIndex.set(null)">
-      <svg
-        [attr.viewBox]="'0 0 ' + width() + ' ' + height"
-        [attr.height]="height"
-        role="group"
-        [attr.aria-label]="'Transactions per ' + granularity() + ' by status'"
-      >
-        @for (tick of yTicks(); track tick) {
-          <line
-            class="trend-grid"
-            [attr.x1]="pad.left"
-            [attr.x2]="width() - pad.right"
-            [attr.y1]="yFor(tick)"
-            [attr.y2]="yFor(tick)"
-          ></line>
+    <div class="tr-chart" (mouseleave)="hoverIndex.set(null)">
+      <svg [attr.viewBox]="'0 0 ' + width() + ' ' + height" [attr.height]="height" role="img"
+           [attr.aria-label]="'Transactions per ' + granularity() + ' by status'">
+        <!-- gridlines + y ticks -->
+        @for (t of yTicks(); track t) {
+          <line class="tr-grid" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="yFor(t)" [attr.y2]="yFor(t)"></line>
         }
-        @for (column of columns(); track column.point.key) {
-          <g [class.trend-col--dim]="hoverIndex() !== null && hoverIndex() !== column.index">
-            @for (segment of column.segments; track segment.key) {
-              @if (segment.top) {
-                <path [attr.d]="topPath(column, segment)" [style.fill]="segment.color"></path>
+
+        @for (col of columns(); track col.point.bucket; let i = $index) {
+          <g [class.tr-col--dim]="hoverIndex() !== null && hoverIndex() !== i">
+            @for (s of col.segments; track s.key; let last = $last) {
+              @if (last) {
+                <path [attr.d]="topPath(col, s)" [attr.fill]="s.color"></path>
               } @else {
-                <rect
-                  [attr.x]="column.x"
-                  [attr.y]="segment.y"
-                  [attr.width]="barWidth()"
-                  [attr.height]="segment.h"
-                  [style.fill]="segment.color"
-                ></rect>
+                <rect [attr.x]="col.x" [attr.y]="s.y" [attr.width]="barWidth()" [attr.height]="s.h" [attr.fill]="s.color"></rect>
               }
             }
           </g>
-          <rect
-            class="trend-hit"
-            [attr.x]="column.slotX"
-            [attr.y]="pad.top"
-            [attr.width]="slotWidth()"
-            [attr.height]="plotH"
-            tabindex="0"
-            [attr.aria-label]="column.point.fullLabel + ': ' + column.point.count + ' transactions'"
-            (mouseenter)="hoverIndex.set(column.index)"
-            (focus)="hoverIndex.set(column.index)"
-            (blur)="hoverIndex.set(null)"
-          ></rect>
+          <!-- hit target: the whole slot, bigger than the bar -->
+          <rect class="tr-hit" [attr.x]="col.slotX" [attr.y]="pad.top" [attr.width]="slotWidth()" [attr.height]="plotH"
+                tabindex="0" [attr.aria-label]="fullBucket(col.point.bucket) + ': ' + col.point.count + ' transactions'"
+                (mouseenter)="hoverIndex.set(i)" (focus)="hoverIndex.set(i)" (blur)="hoverIndex.set(null)"></rect>
         }
-        <line
-          class="trend-axis"
-          [attr.x1]="pad.left"
-          [attr.x2]="width() - pad.right"
-          [attr.y1]="yFor(0)"
-          [attr.y2]="yFor(0)"
-        ></line>
+
+        <line class="tr-axis" [attr.x1]="pad.left" [attr.x2]="width() - pad.right" [attr.y1]="yFor(0)" [attr.y2]="yFor(0)"></line>
       </svg>
 
-      <div class="trend-yaxis" aria-hidden="true">
-        @for (tick of yTicks(); track tick) {
-          <span [style.top.%]="(yFor(tick) / height) * 100">{{ compact(tick) }}</span>
+      <!-- Axis text lives in HTML so it doesn't stretch with the SVG. -->
+      <div class="tr-yaxis">
+        @for (t of yTicks(); track t) {
+          <span [style.top.%]="(yFor(t) / height) * 100">{{ compact(t) }}</span>
         }
       </div>
-      <div class="trend-xaxis" aria-hidden="true">
-        @for (column of columns(); track column.point.key) {
-          @if (column.index % labelEvery() === 0) {
-            <span [style.left.%]="leftPct(column)">{{ column.point.label }}</span>
+      <div class="tr-xaxis">
+        @for (col of columns(); track col.point.bucket; let i = $index) {
+          @if (i % labelEvery() === 0) {
+            <span [style.left.%]="tooltipLeftPct(col)">{{ col.label }}</span>
           }
         }
       </div>
 
-      @if (hovered(); as hover) {
-        <div
-          class="trend-tip"
-          role="status"
-          [style.left.%]="leftPct(hover)"
-          [class.trend-tip--flip]="leftPct(hover) > 70"
-        >
-          <div class="trend-tip__title">{{ hover.point.fullLabel }}</div>
-          <div class="trend-tip__row">
-            <strong>{{ count(hover.point.count) }}</strong> total · {{ hover.successPct }} success
-          </div>
-          @for (status of hover.statuses; track status.label) {
-            <div class="trend-tip__row">
-              <span class="trend-swatch" [style.background]="status.color"></span>
-              <strong>{{ count(status.count) }}</strong> {{ status.label }}
-            </div>
+      @if (hovered(); as h) {
+        <div class="tr-tip" [style.left.%]="tooltipLeftPct(h)" [class.tr-tip--flip]="tooltipLeftPct(h) > 70">
+          <div class="tr-tip__title">{{ fullBucket(h.point.bucket) }}</div>
+          <div class="tr-tip__row"><strong>{{ h.point.count | number }}</strong> total · {{ pct(h.successPct) }} success</div>
+          @for (st of h.statuses; track st.status) {
+            <div class="tr-tip__row"><span class="tr-key" [style.background]="st.color"></span><strong>{{ st.count | number }}</strong> {{ st.status }}</div>
           }
         </div>
       }
     </div>
   } @else {
-    <pf-table
-      [columns]="tableColumns()"
-      [data]="points()"
-      rowKey="key"
-      [dense]="true"
-      [caption]="'Transactions per ' + granularity()"
-    ></pf-table>
+    <div class="tr-table-scroll">
+      <table class="tr-table" [attr.aria-label]="'Transactions per ' + granularity()">
+        <thead>
+          <tr>
+            <th>{{ granularity() === 'hour' ? 'Hour' : 'Date' }}</th>
+            <th class="tr-right">Total</th>
+            @for (s of series(); track s.key) {
+              <th class="tr-right">{{ s.label }}</th>
+            }
+            <th class="tr-right">Success</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (col of columns(); track col.point.bucket) {
+            <tr>
+              <td>{{ fullBucket(col.point.bucket) }}</td>
+              <td class="tr-right">{{ col.point.count | number }}</td>
+              @for (s of series(); track s.key) {
+                <td class="tr-right">{{ col.counts[s.key] || 0 | number }}</td>
+              }
+              <td class="tr-right">{{ pct(col.successPct) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
   }
 }

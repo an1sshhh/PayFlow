@@ -1,0 +1,93 @@
+<div class="list-user-container">
+  <div class="page-header">
+    <h1 class="page-title">New Registration Requests</h1>
+  </div>
+
+  <div class="vms_filter_search_container">
+    <div style="display: flex; gap: var(--gap-12); align-items: center;">
+      <vms-select
+        [options]="basicOptions"
+        [placeholder]="'Select Status'"
+        [(ngModel)]="selectedStatus"
+        (selectionChange)="onSelectChange($event)"
+        [width]="'300px'"
+        >
+      </vms-select>
+      <vms-search-bar
+        placeholder="Search by Email"
+        [value]="filters.email"
+        (search)="onEmailSearch($event)">
+      </vms-search-bar>
+      <vms-search-bar
+        placeholder="Search in company name fields"
+        [value]="filters.company_name"
+        (search)="onCompanySearch($event)">
+      </vms-search-bar>
+    </div>
+    <vms-button size="medium" label="Reset" type="primary" [disabled]="!hasActiveFilters" (onClick)="resetFilters()"
+    (keydown.enter)="resetFilters()"></vms-button>
+
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-section">
+    <div class="table-wrapper">
+      <!-- VMS Table Component -->
+      @if (!isLoading) {
+        <vms-table
+          [columns]="columns"
+          [data]="registrations"
+          [options]="tableOptions"
+          [loading]="isLoading"
+          emptyMessage="No registration requests found"
+          [expandable]="false"
+          (actionClicked)="onTableAction($event)">
+        </vms-table>
+      }
+
+      <!-- Loading State -->
+      @if (isLoading) {
+        <div class="loading-state">
+          <div class="loading-spinner"></div>
+          <p>Loading registration requests...</p>
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Results Info & Pagination -->
+  @if (!isLoading && registrations.length > 0) {
+    <div class="results-info">
+      <vms-pagination [currentPage]="currentPage" [total_records]="totalRecords" [pageSize]="filtermodel.pagesize" (onPageClick)="onPageChange($event)"></vms-pagination>
+    </div>
+  }
+
+  <div class="modal-section">
+    <vms-modal
+      [(isOpen)]="isEditModalOpen"
+      title="View Registration Request"
+      size="large"
+      (isOpenChange)="onModalStateChange($event)"
+      (onClose)="closeEditModal()"
+      (close)="closeEditModal()">
+      @if (selectedRegistration && isEditModalOpen) {
+        <app-edit-reg-newreq
+          [registrationData]="selectedRegistration"
+          (onCancel)="closeEditModal()">
+        </app-edit-reg-newreq>
+      }
+    </vms-modal>
+  </div>
+</div>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}
+

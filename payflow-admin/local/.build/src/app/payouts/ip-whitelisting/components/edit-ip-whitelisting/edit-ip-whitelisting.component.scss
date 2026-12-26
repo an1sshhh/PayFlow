@@ -1,0 +1,32 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.ip-whitelist-form-container {
+  .form-content {
+    margin-top: 8px;
+  }
+
+  .ip-fields-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+
+    @media (max-width: 560px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .modal-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--card_border_color);
+  }
+}
+
+/* Fields fill their grid cell */
+::ng-deep .vms-input-container,
+::ng-deep .vms-select-container {
+  width: 100% !important;
+}

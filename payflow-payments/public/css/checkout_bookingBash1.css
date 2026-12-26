@@ -1,0 +1,993 @@
+/* ============================================================
+   Booking Bash Mobile-First Payment Page
+   Mobile-first responsive design with RTL support
+   ============================================================ */
+
+/* ---------- CSS Variables ---------- */
+:root {
+	--color-primary: #ba9252;
+	--color-secondary: #163049;
+	--color-white: #ffffff;
+	--color-black: #2f3438;
+	--color-neutral: #667077;
+	--color-bg: #f5f7f8;
+	--color-border: #d8dee1;
+	--color-border-card: #e4e2dd;
+	--color-error: #f95757;
+	--color-success: #38a169;
+	--font-xs: 12px;
+	--font-sm: 14px;
+	--font-md: 18px;
+	--lh-xs: 18px;
+	--lh-sm: 20px;
+	--lh-md: 22px;
+	--hp-transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+	--font-en: 'Open Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--font-ar: 'Open Sans', Tahoma, Arial, sans-serif;
+}
+
+/* ---------- Reset / Base ---------- */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+
+html {
+	height: 100%;
+	font-size: 15px;
+}
+body {
+	min-height: 100%;
+	background: var(--color-bg);
+	font-family: var(--font-en);
+	color: var(--color-black);
+	line-height: 1.5;
+	margin: 0;
+	padding: 0;
+	overflow-x: hidden;
+	width: 100%;
+	padding: 63px 0 0; /* space for fixed nav */
+}
+[dir='rtl'] {
+	font-family: var(--font-ar);
+}
+
+/* ============================================================
+   NAV BAR
+   ============================================================ */
+.nav-bar {
+	top: 0;
+	z-index: 20;
+	width: 100%;
+	box-sizing: border-box;
+	overflow: hidden;
+
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	background: var(--color-secondary);
+	/* border-top: 1px solid var(--color-border); */
+	/* box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.07); */
+	height: 63px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 16px;
+	z-index: 10;
+	box-sizing: border-box;
+	width: 100%;
+	overflow: hidden;
+}
+[dir='rtl'] .nav-bar {
+	flex-direction: row-reverse;
+}
+
+.nav-left {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+}
+[dir='rtl'] .nav-left {
+	flex-direction: row-reverse;
+}
+
+.nav-right {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.icon-circle {
+	width: 28px;
+	height: 28px;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.15);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	color: var(--color-white);
+	cursor: pointer;
+	transition: var(--hp-transition);
+}
+.icon-circle:hover {
+	background: rgba(255, 255, 255, 0.25);
+}
+.icon-circle img {
+	object-fit: contain;
+	display: block;
+	width: 16px;
+	height: 16px;
+}
+
+.nav-title {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-white);
+}
+
+/* Lang switcher */
+.hp-lang-bar {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+.hp-lang-btn {
+	background: transparent;
+	border: 1.5px solid rgba(255, 255, 255, 0.3);
+	border-radius: 20px;
+	padding: 4px 12px;
+	font-size: 12px;
+	font-weight: 600;
+	cursor: pointer;
+	color: rgba(255, 255, 255, 0.7);
+	transition: var(--hp-transition);
+	font-family: inherit;
+}
+.hp-lang-btn.active {
+	background: var(--color-primary);
+	border-color: var(--color-primary);
+	color: #fff;
+}
+.hp-lang-btn:hover:not(.active) {
+	border-color: rgba(255, 255, 255, 0.6);
+	color: #fff;
+}
+
+/* ============================================================
+   BODY SCROLL
+   ============================================================ */
+.body-scroll {
+	padding: 20px 16px 90px;
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	min-height: calc(100vh - 56px);
+	width: 100%;
+	box-sizing: border-box;
+	overflow-x: hidden;
+}
+
+/* ============================================================
+   LOGO CARD
+   ============================================================ */
+.logo-card {
+	background: var(--color-white);
+	border-radius: 8px;
+	padding: 24px 16px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 20px;
+	width: 100%;
+	box-sizing: border-box;
+}
+.bb-logo {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+.bb-logo img {
+	width: 120px;
+	max-width: 100%;
+	height: auto;
+	display: block;
+	max-height: 60px;
+	object-fit: contain;
+}
+.logo-desc {
+	font-size: var(--font-xs);
+	font-weight: 600;
+	line-height: var(--lh-xs);
+	color: var(--color-neutral);
+	text-align: center;
+	width: 100%;
+	word-break: break-word;
+}
+
+/* ============================================================
+   FORM SECTION
+   ============================================================ */
+.form-section {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	width: 100%;
+	box-sizing: border-box;
+}
+.hp-screen {
+	display: none;
+}
+.hp-screen.active {
+	display: block;
+	width: 100%;
+}
+
+/* ============================================================
+   FIELD GROUPS & LABELS
+   ============================================================ */
+.field-group {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+.field-label {
+	font-size: var(--font-xs);
+	font-weight: 600;
+	line-height: var(--lh-xs);
+	color: var(--color-neutral);
+}
+.field-label.dark {
+	color: var(--color-black);
+}
+
+/* ============================================================
+   BASE INPUT STYLES
+   ============================================================ */
+input {
+	font-family: 'Open Sans', sans-serif;
+	font-size: var(--font-sm);
+	font-weight: 600;
+	color: var(--color-black);
+	background: var(--color-white);
+	border: 1px solid var(--color-border);
+	border-radius: 4px;
+	height: 48px;
+	outline: none;
+	-webkit-appearance: none;
+	appearance: none;
+	transition: var(--hp-transition);
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	padding: 0 12px;
+}
+input::placeholder {
+	color: #2f3438;
+	font-weight: 400;
+}
+.card-number-input::placeholder {
+	color: #667077;
+}
+input:focus {
+	border-color: var(--color-secondary);
+	box-shadow: 0 0 0 3px rgba(22, 48, 73, 0.1);
+}
+input:disabled {
+	background: #f3f5fb;
+	color: var(--color-neutral);
+	cursor: not-allowed;
+}
+[dir='rtl'] input {
+	text-align: right;
+}
+[dir='rtl'] input.hp-name-input {
+	direction: rtl;
+}
+
+/* ── input wrapper — used for name fields ── */
+.input-wrapper {
+	flex: 1;
+	min-width: 0;
+}
+.input-wrapper input {
+	width: 100%;
+}
+
+/* ── Name row — two inputs side by side ── */
+.input-row {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+}
+
+/* ============================================================
+   CARD NUMBER — single input with brand logo inside
+   ============================================================ */
+.card-number-wrapper {
+	position: relative;
+	width: 100%;
+	display: flex;
+	align-items: center;
+}
+
+.card-number-wrapper .card-number-input {
+	width: 100%;
+	padding-right: 68px; /* space for the brand logo on the right */
+	letter-spacing: 1.5px;
+	font-size: 15px;
+	font-weight: 600;
+}
+[dir='rtl'] .card-number-wrapper .card-number-input {
+	padding-right: 12px;
+	padding-left: 68px;
+}
+
+.card-number-wrapper .card-divider {
+	position: absolute;
+	right: 70px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 1px;
+	height: 100%;
+	background: var(--color-border-card);
+}
+
+/* Error state for the card number wrapper */
+.card-number-wrapper.has-error .card-number-input {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 3px rgba(249, 87, 87, 0.12);
+}
+
+/* Brand logo slot — absolutely positioned inside the input */
+.card-brand-slot {
+	position: absolute;
+	right: 2px;
+	top: 50%;
+	transform: translateY(-50%);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: 38px;
+	width: 68px;
+	pointer-events: none;
+}
+[dir='rtl'] .card-brand-slot {
+	right: auto;
+	left: 12px;
+}
+
+.card-brand-img {
+	display: none; /* hidden until a recognised BIN is entered */
+	max-width: 48px;
+	max-height: 28px;
+	width: auto;
+	height: auto;
+	object-fit: contain;
+}
+
+/* ============================================================
+   EXPIRY + CVV ROW
+   ============================================================ */
+.expiry-cvv-row {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+	align-items: flex-start; /* so error messages don't push siblings up */
+}
+
+.expiry-field,
+.cvv-field {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+}
+
+/* Expiry — two equal inputs (Month | Year) */
+.expiry-inputs {
+	display: flex;
+	gap: 8px;
+	width: 100%;
+}
+.expiry-inputs .input-wrapper {
+	flex: 1;
+	min-width: 0;
+}
+.expiry-inputs .expiry-input {
+	text-align: center;
+	padding: 0 6px;
+	width: 100%;
+}
+
+/* Error state for expiry inputs */
+.expiry-inputs.has-error .expiry-input {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 3px rgba(249, 87, 87, 0.12);
+}
+
+/* ── CVV box with toggle icon ── */
+.cvv-box {
+	background: var(--color-white);
+	border: 1px solid var(--color-border-card);
+	border-radius: 4px;
+	height: 48px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 10px 0 12px;
+	transition: var(--hp-transition);
+	width: 100%;
+	box-sizing: border-box;
+	gap: 6px;
+}
+.cvv-box:focus-within {
+	border-color: var(--color-secondary);
+	box-shadow: 0 0 0 3px rgba(22, 48, 73, 0.1);
+}
+/* Error state for CVV box */
+.cvv-box.has-error {
+	border-color: var(--color-error);
+	box-shadow: 0 0 0 3px rgba(249, 87, 87, 0.12);
+}
+.cvv-box input {
+	flex: 1;
+	min-width: 0;
+	border: none;
+	height: 100%;
+	background: transparent;
+	padding: 0;
+	box-shadow: none !important;
+	letter-spacing: 2px;
+}
+.cvv-box input:focus {
+	border-color: transparent;
+	box-shadow: none;
+}
+
+/* CVV toggle button */
+.info-icon {
+	width: 28px;
+	height: 28px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex-shrink: 0;
+	cursor: pointer;
+	opacity: 0.55;
+	transition: var(--hp-transition);
+	color: var(--color-neutral);
+	background: none;
+	border: none;
+	padding: 0;
+	border-radius: 50%;
+}
+.info-icon:hover {
+	opacity: 1;
+}
+.info-icon img {
+	display: block;
+	width: 18px;
+	height: 18px;
+}
+
+/* ============================================================
+   ERROR MESSAGES
+   ============================================================ */
+/* Inline error below field */
+.hp-field-error {
+	display: none;
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--color-error);
+	margin-top: 3px;
+	line-height: 16px;
+	text-align: center;
+	white-space: pre-line;
+	/* Slide-in animation */
+	animation: errorSlideIn 0.18s ease forwards;
+}
+.hp-field-error.visible {
+	display: block;
+}
+/* dot removed — error text only, matching Figma design */
+.hp-field-error.visible::before {
+	content: none;
+}
+
+@keyframes errorSlideIn {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* Legacy error message (BIN status inline) */
+.error-msg {
+	font-size: var(--font-xs);
+	font-weight: 600;
+	color: var(--color-error);
+	text-align: center;
+	display: none;
+	margin-top: 4px;
+}
+.error-msg.visible {
+	display: block;
+}
+
+/* BIN status line */
+.hp-bin-status {
+	font-size: 12px;
+	margin-top: 5px;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-weight: 500;
+	min-height: 0;
+}
+.hp-bin-status:empty {
+	display: none;
+}
+.hp-bin-status.valid {
+	color: var(--color-success);
+}
+.hp-bin-status.invalid {
+	color: var(--color-error);
+}
+.hp-bin-status.pending {
+	color: var(--color-primary);
+}
+
+/* ============================================================
+   LOADER
+   ============================================================ */
+.hp-loader-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(26, 34, 54, 0.52);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 2000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.3s;
+}
+.hp-loader-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+.hp-loader-box {
+	background: var(--color-white);
+	border-radius: 8px;
+	padding: 36px 40px;
+	text-align: center;
+	box-shadow: 0 8px 40px rgba(0, 0, 0, 0.2);
+	max-width: 300px;
+	width: 90%;
+}
+.hp-loader-spinner {
+	width: 48px;
+	height: 48px;
+	border: 4px solid var(--color-border);
+	border-top-color: var(--color-primary);
+	border-radius: 50%;
+	animation: hp-spin 0.85s linear infinite;
+	margin: 0 auto 16px;
+}
+.hp-loader-title {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--color-black);
+	margin-bottom: 4px;
+}
+.hp-loader-sub {
+	font-size: 13px;
+	color: var(--color-neutral);
+}
+@keyframes hp-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ============================================================
+   FOOTER
+   ============================================================ */
+.footer {
+	position: fixed;
+	bottom: 0;
+	left: 0;
+	right: 0;
+	background: var(--color-white);
+	border-top: 1px solid var(--color-border);
+	box-shadow: 0 -3px 8px rgba(0, 0, 0, 0.07);
+	height: 80px;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 0 16px;
+	z-index: 10;
+	box-sizing: border-box;
+	width: 100%;
+	overflow: hidden;
+}
+[dir='rtl'] .footer {
+	flex-direction: row-reverse;
+}
+
+.total-label {
+	font-size: var(--font-sm);
+	font-weight: 700;
+	color: var(--color-neutral);
+}
+.total-amount-row {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	margin-top: 2px;
+}
+[dir='rtl'] .total-amount-row {
+	flex-direction: row-reverse;
+}
+
+.total-amount {
+	font-size: var(--font-md);
+	font-weight: 700;
+	color: var(--color-secondary);
+}
+.footer-info {
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	flex-shrink: 0;
+	opacity: 0.6;
+	transition: var(--hp-transition);
+}
+.footer-info:hover {
+	opacity: 1;
+}
+
+/* Pay button */
+.pay-btn {
+	height: 44px;
+	min-width: 0;
+	width: clamp(100px, 37vw, 160px);
+	background: var(--color-primary);
+	border: none;
+	border-radius: 4px;
+	font-family: 'Open Sans', sans-serif;
+	font-size: var(--font-xs);
+	font-weight: 700;
+	color: var(--color-white);
+	cursor: pointer;
+	flex-shrink: 1;
+	transition: var(--hp-transition);
+	padding: 0 12px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	box-sizing: border-box;
+}
+.pay-btn:disabled,
+.pay-btn.disabled {
+	pointer-events: none;
+	background: #d8dee1;
+	color: #999;
+	cursor: not-allowed;
+	opacity: 1;
+}
+.pay-btn.active {
+	background: var(--color-primary);
+	cursor: pointer;
+}
+.pay-btn.active:hover {
+	background: #a67e3f;
+	box-shadow: 0 2px 8px rgba(186, 146, 82, 0.3);
+}
+
+/* Spinner inside pay button */
+.hp-pay-btn-spinner {
+	width: 16px;
+	height: 16px;
+	border: 2.5px solid rgba(255, 255, 255, 0.4);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: hp-spin 0.75s linear infinite;
+	display: none;
+	flex-shrink: 0;
+}
+.pay-btn.loading .hp-pay-btn-spinner {
+	display: block;
+}
+.pay-btn.loading .hp-pay-btn-text {
+	opacity: 0.75;
+}
+
+/* ============================================================
+   APPLE PAY
+   ============================================================ */
+#apple-pay-container {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+}
+#apple-pay-container .paymentWidgets,
+#apple-pay-container form {
+	display: flex;
+	justify-content: center;
+	width: 100%;
+}
+/* Center the Apple Pay button rendered by HyperPay widget */
+#apple-pay-container .wpwl-apple-pay-button,
+#apple-pay-container apple-pay-button,
+#apple-pay-container button[data-brands],
+#apple-pay-container .wpwl-form-APPLEPAY {
+	margin: 0 auto;
+	display: block;
+	width: 100%;
+	max-width: 400px;
+}
+
+/* ============================================================
+   SAMSUNG PAY
+   ============================================================ */
+.samsung-pay-btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	width: 100%;
+	height: 48px;
+	background: #1428a0;
+	color: #fff;
+	border: none;
+	border-radius: 4px;
+	font-size: 14px;
+	font-weight: 600;
+	letter-spacing: 0.3px;
+	cursor: pointer;
+	transition: var(--hp-transition);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-family: inherit;
+}
+.samsung-pay-btn:hover:not(:disabled) {
+	background: #0f1e85;
+	box-shadow: 0 4px 14px rgba(20, 40, 160, 0.35);
+}
+.samsung-pay-btn:active:not(:disabled) {
+	transform: scale(0.98);
+}
+.samsung-pay-btn--disabled,
+.samsung-pay-btn:disabled {
+	background: #444;
+	color: #aaa;
+	cursor: not-allowed;
+	opacity: 0.5;
+	box-shadow: none;
+}
+.samsung-pay-error {
+	font-size: 12px;
+	color: var(--color-error);
+	margin-top: 4px;
+}
+
+/* ============================================================
+   UTILITY
+   ============================================================ */
+.hidden {
+	display: none !important;
+}
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   ============================================================ */
+
+/* ── Below 360px: stack name inputs and expiry/CVV vertically ── */
+@media (max-width: 359px) {
+	.body-scroll {
+		padding: 14px 10px 80px;
+		gap: 14px;
+	}
+	.logo-card {
+		padding: 16px 10px;
+		gap: 12px;
+	}
+	.logo-desc {
+		font-size: 11px;
+	}
+
+	/* Stack name inputs vertically */
+	.input-row {
+		flex-direction: column;
+		gap: 8px;
+	}
+
+	/* Card number: reduce padding */
+	.card-number-wrapper .card-number-input {
+		font-size: 13px;
+		letter-spacing: 1px;
+	}
+
+	/* Stack expiry + CVV vertically */
+	.expiry-cvv-row {
+		flex-direction: column;
+		gap: 14px;
+	}
+
+	/* Inputs slightly shorter */
+	input {
+		height: 44px;
+	}
+	.cvv-box {
+		height: 44px;
+	}
+
+	.footer {
+		padding: 0 10px;
+	}
+	.total-amount {
+		font-size: 14px;
+	}
+}
+
+/* ── 360px–374px: minor tightening only ── */
+@media (min-width: 360px) and (max-width: 374px) {
+	.body-scroll {
+		padding: 16px 12px 84px;
+		gap: 16px;
+	}
+	.logo-card {
+		padding: 18px 12px;
+		gap: 14px;
+	}
+	.footer {
+		padding: 0 12px;
+	}
+}
+
+/* ── RTL: reverse all horizontal rows ── */
+[dir='rtl'] .input-row {
+	flex-direction: row-reverse;
+}
+[dir='rtl'] .expiry-inputs {
+	flex-direction: row-reverse;
+}
+[dir='rtl'] .expiry-cvv-row {
+	flex-direction: row-reverse;
+}
+[dir='rtl'] .total-amount-row {
+	flex-direction: row-reverse;
+}
+
+/* RTL at very small screens */
+@media (max-width: 359px) {
+	[dir='rtl'] .input-row {
+		flex-direction: column;
+	}
+	[dir='rtl'] .expiry-cvv-row {
+		flex-direction: column;
+	}
+}
+
+/* ============================================================
+   CANCEL PAYMENT MODAL
+   ============================================================ */
+.hp-cancel-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(26, 34, 54, 0.55);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 3000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+	padding: 16px;
+	box-sizing: border-box;
+}
+.hp-cancel-modal-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+.hp-cancel-modal-box {
+	background: var(--color-white);
+	border-radius: 12px;
+	padding: 28px 24px 24px;
+	width: 100%;
+	max-width: 320px;
+	box-shadow: 0 12px 48px rgba(0, 0, 0, 0.22);
+	transform: translateY(12px) scale(0.97);
+	transition:
+		transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.25s;
+	opacity: 0;
+	text-align: center;
+}
+.hp-cancel-modal-overlay.active .hp-cancel-modal-box {
+	transform: translateY(0) scale(1);
+	opacity: 1;
+}
+
+.hp-cancel-modal-title {
+	font-size: 17px;
+	font-weight: 700;
+	color: var(--color-secondary);
+	margin-bottom: 10px;
+	line-height: 1.3;
+}
+
+.hp-cancel-modal-desc {
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--color-neutral);
+	line-height: 1.55;
+	margin-bottom: 24px;
+}
+
+.hp-cancel-modal-actions {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.hp-cancel-modal-btn {
+	width: 100%;
+	height: 46px;
+	border-radius: 6px;
+	border: none;
+	font-family: 'Open Sans', sans-serif;
+	font-size: 14px;
+	font-weight: 700;
+	cursor: pointer;
+	transition: var(--hp-transition);
+	box-sizing: border-box;
+}
+
+/* "No, Continue" — primary/default (focused visually) */
+.hp-cancel-modal-btn--no {
+	background: var(--color-secondary);
+	color: var(--color-white);
+	order: -1; /* renders first = default option */
+}
+.hp-cancel-modal-btn--no:hover {
+	background: #1e3f60;
+	box-shadow: 0 2px 8px rgba(22, 48, 73, 0.25);
+}
+
+/* "Yes, Cancel" — destructive/secondary */
+.hp-cancel-modal-btn--yes {
+	background: transparent;
+	color: var(--color-error);
+	border: 1.5px solid var(--color-error);
+}
+.hp-cancel-modal-btn--yes:hover {
+	background: rgba(249, 87, 87, 0.06);
+}
+
+/* RTL support */
+[dir='rtl'] .hp-cancel-modal-actions {
+	direction: rtl;
+}

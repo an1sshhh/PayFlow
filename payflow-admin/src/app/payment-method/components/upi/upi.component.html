@@ -1,86 +1,83 @@
-<div class="method-tab">
-  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
-    <pf-search-bar
-      class="filter-grow"
-      formControlName="search"
-      label="Search"
-      placeholder="UPI code or name"
-      ariaLabel="Search by UPI code or name"
-      (search)="search()"
-    ></pf-search-bar>
-    <pf-select
-      formControlName="status"
-      label="Status"
-      placeholder="All statuses"
-      [options]="statusOptions"
-      (valueChange)="search()"
-    ></pf-select>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
-    </div>
-  </form>
 
-  @if (canAdd() || countText()) {
-    <div class="table-toolbar">
-      <p class="table-toolbar__text">{{ countText() }}</p>
-      @if (canAdd()) {
-        <div class="table-toolbar__actions">
-          <pf-button
-            icon="plus"
-            label="Add UPI provider"
-            ariaLabel="Add new UPI provider"
-            (clicked)="addNew()"
-          ></pf-button>
+<div class="credit-card-container">
+
+  <!-- Filters Section -->
+  <div class="credit-card-filters">
+    <div class="filter-row filter-group-container">
+      <div class="filter-row">
+        <!-- Status Filter -->
+        <div class="filter-group">
+          <vms-select placeholder="Filter by Status" [(ngModel)]="filters.status" [options]="[{ id: '', itemName: 'All' }, { id: 'false', itemName: 'Suspended' }, { id: 'true', itemName: 'Active' }]" (ngModelChange)="filterdata()"></vms-select>
+        </div>
+        <!-- Code Filter -->
+        <div class="filter-group">
+          <vms-input placeholder="Search by code" [(ngModel)]="filters.code" (ngModelChange)="filterdata()"></vms-input>
+        </div>
+        <!-- Name Filter -->
+        <div class="filter-group">
+          <vms-input placeholder="Search by name" [(ngModel)]="filters.name" (ngModelChange)="filterdata()"></vms-input>
+        </div>
+      </div>
+      <!-- Action Buttons -->
+      <div class="filter-actions">
+        <vms-button
+          size="medium"
+          label="Reset"
+          type="secondary"
+          (click)="reset_filters()"
+          aria-label="Reset all filters">
+        </vms-button>
+        <vms-button
+          size="medium"
+          label="Add UPI Provider"
+          type="primary"
+          (click)="add_new()"
+          aria-label="Add new UPI provider">
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading UPI providers data...</p>
+    </div>
+  }
+
+  <!-- UPI Table -->
+  @if (!isLoading) {
+    <div class="credit-card-table-container">
+      <vms-table [data]="items" [columns]="columns1" [loading]="isLoading" [options]="[{ label: 'Edit', icon: 'edit' }]" (actionClicked)="onActionClicked($event)"></vms-table>
+      <!-- Pagination -->
+      @if (totalRecords > 0) {
+        <div class="pagination-container">
+          <vms-pagination [currentPage]="currentPage" [total_records]="totalRecords" [pageSize]="paginator.pageSize" (onPageClick)="onPageChange($event)"></vms-pagination>
         </div>
       }
     </div>
   }
-
-  <pf-table
-    caption="UPI providers"
-    [columns]="columns"
-    [data]="rows()"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="rows().length ? pagination() : null"
-    [sort]="sort()"
-    [emptyMessage]="emptyTitle()"
-    [emptyDescription]="emptyHint()"
-    emptyIcon="zap"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-    (sortChange)="onSort($event)"
-  >
-    <ng-template pfTableCell="logo" [pfTableCellOf]="rows()" let-row>
-      @if (logoUrl(row.id); as src) {
-        <img class="method-logo" [src]="src" [alt]="row.name + ' logo'" />
-      } @else {
-        <pf-icon
-          class="method-logo-fallback"
-          name="zap"
-          [size]="20"
-          [label]="row.hasLogo ? 'Loading logo' : 'No logo'"
-        ></pf-icon>
-      }
-    </ng-template>
-  </pf-table>
 </div>
 
-<pf-modal
-  size="large"
-  [(open)]="editOpen"
-  [title]="editTitle()"
-  [busy]="editBusy()"
-  (closed)="onEditClosed()"
->
-  @if (editOpen()) {
+<!-- Edit UPI Modal -->
+<vms-modal [visible]="isEditModalOpen" [title]="selectedUpiId ? 'Edit UPI Provider' : 'Add UPI Provider'" size="large" (close)="onEditModalClose()">
+  <div class="modal-content">
     <app-common-edit
-      [config]="editConfig()"
-      [entity]="editEntity()"
-      [readOnly]="editReadOnly()"
-      (busyChange)="editBusy.set($event)"
-      (saved)="onSaved($event)"
-      (cancelled)="closeEdit()"
-    ></app-common-edit>
-  }
-</pf-modal>
+      #commonEdit
+      [entityId]="selectedUpiId"
+      [entityData]="selectedUpiData"
+      [entityType]="'upi'"
+      [isEdit]="isEdit ? 'true' : 'false'"
+      [config]="editConfig"
+      (onSave)="onUpiUpdated($event)"
+      (onCancel)="onEditModalClose()">
+    </app-common-edit>
+  </div>
+</vms-modal>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000" (closed)="onToastClosed()"></vms-toast>
+}
+

@@ -1,0 +1,30 @@
+<div class="vms-input-container">
+  @if (label()) {
+    <label [ngClass]="getLabelClasses()" [ngStyle]="labelStyles()" [attr.for]="inputId">
+      {{label()}}
+      @if (required()) {
+        <span class="vms-required-star">*</span>
+      }
+    </label>
+  }
+  <div class="input-logo-wrapper">
+    <input type="text" [ngClass]="getInputClasses()" [id]="inputId" [value]="value" readonly
+      (click)="onFocus($event)" [placeholder]="placeholder()" />
+    <img src="assets/vms_images/calendaricon.svg" alt="Logo" class="input-logo" />
+    @if (dropdownVisible) {
+      <div class="calender-container dropdown-menu-calendar">
+        <ng-container>
+          @if (!range()) {
+            <mat-calendar [selected]="selectedDate" [minDate]="minDate()" [maxDate]="maxDate()"
+            (selectedChange)="dateUpdated($event)"></mat-calendar>
+          }
+        </ng-container>
+      </div>
+    }
+  </div>
+  @if (shouldShowError()) {
+    <div class="vms-error-container">
+      <span class="vms-error-message">{{ errorMessage() }}</span>
+    </div>
+  }
+</div>

@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+
+
+<html lang="en">
+
+
+<head>
+	<meta charset="UTF-8">
+	<title>
+		<%=merchant_info.name%> | Payment request
+	</title>
+
+
+
+
+
+
+	<script src="https://use.typekit.net/hoy3lrg.js"></script>
+	<script>try { Typekit.load({ async: true }); } catch (e) { }</script>
+	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css">
+	<link rel='stylesheet' href='https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css'>
+	<link rel='stylesheet' href='/css/font-awesome.min.css'>
+	<!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
+	<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
+		rel="stylesheet">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link rel="stylesheet" href="/css/tez_style.css" type="text/css">
+
+
+	<link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
+	<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+	<script src="/js/tez_tab.js?v=2" type="text/javascript"></script>
+	<script src="https://unpkg.com/imask"></script>
+	<link rel="stylesheet" href="/css/loaders/credit-card.css" />
+	<script src="/js/loaders/credit-card.js"></script>
+
+	<!-- <script src="https://use.fontawesome.com/2d1c7583b1.js"></script> -->
+	<script type="text/javascript">
+		function preventBack() {
+			window.history.forward();
+		}
+		setTimeout("preventBack()", 0);
+		window.onunload = function () {
+			null
+		};
+	</script>
+	<!-- <script src="/js/telrsdk.js" type="text/javascript"></script>
+   <script src="https://secure.telr.com/jssdk/v2/telr_sdk.js"></script> -->
+
+
+	<style>
+		.btransfertd {
+			padding: 5px;
+			border: grey 1px solid;
+			border-radius: 5px;
+			background-color: #ede7e7;
+		}
+	</style>
+	<style>
+		.error-header {
+			background-color: #f8d7da;
+			color: #721c24;
+			padding: 20px;
+			text-align: center;
+			border: 1px solid #f5c6cb;
+			border-radius: 5px;
+			font-family: Arial, sans-serif;
+			margin: 20px;
+		}
+		#errorrowcvv{
+			margin-left:17px;
+		}
+	</style>
+</head>
+
+<body>
+	<!-- partial:index.partial.html -->
+
+	<img style="width: 1px;" src="/core/track/<%=order._id%>">
+	<div id="loaderview" class="loaderview">
+		<%- include('./credit-card/loader'); %>
+
+	</div>
+	<div id="wrapper">
+		<div id="container">
+			<div class="inner-div">
+				<div id="left-col" style=" background-color: rgb(0,114,54); ">
+					<div id="left-col-cont">
+						<div class="imgcolum">
+							<div class="boxrow">
+								<!-- <img src="/assets/image/<%=merchant_info.merchant_logo%>" alt="logo" /> -->
+								<!-- <img src="/assets/images/merchant/<%=merchant_info._id%>/logo.png" alt="img" /> -->
+								<img src="/assets/img/TezJetlogo1.jpg" alt="img" />
+
+
+							</div>
+						</div>
+						<div class="insidecolum">
+							<div class="totalcolum">
+								<h1>
+									<%=merchant_info.name%>
+								</h1>
+								<p data-translatable>Order Number: <%=order.trans_id%>
+								</p>
+							</div>
+						</div>
+
+
+						<div class="Couponinput">
+							<label data-translatable>Order Details</label>
+							<!-- <input text="type" placeholder="Coupon Code" />
+                   <button type="button">Apply</button> -->
+						</div>
+
+
+
+
+
+
+						<div class="totaldataorderrow">
+<%
+function clampDigitsOnlySafe(amount, maxChars = 12) {
+  const s = typeof amount === 'string' ? amount
+        : (typeof amount === 'bigint' ? amount.toString()
+        : String(amount));
+  // keep digits, decimal point, and minus; drop everything else
+  const cleaned = s.replace(/[^\d.-]/g, '');
+  return cleaned.length > maxChars ? cleaned.slice(0, maxChars) + '...' : cleaned;
+}
+%>
+							<span data-translatable>Total Amount </span>
+							<span><strong>
+									<%=order.currency%>
+								</strong>
+ <b><%= clampDigitsOnlySafe(order.amount, 12) %></b>	
+					</span>
+
+
+						</div>
+
+
+
+
+					</div>
+
+
+					<!-- <select placeholder="Choose a Language..." style="color: rgb(255, 251, 251);margin-left: 168px;"
+                       id="tag1" onclick="selectOnclick(tag1.value)">
+                       <option value="en">English</option>
+                       <option value="ar">Arabic</option>
+                   </select> -->
+
+
+
+
+				</div>
+				<div id="right-col">
+					<div class="payment_method">
+						<ul id="pay_method">
+
+
+
+
+							<% if(merchant_info.services.creditcards.selected || merchant_info.services.debitcards.selected){%>
+								<li id="tabcards" data-interest="CARDS" onclick="swichPanel('pnlcards','<%=order.trans_id%>')"
+									class="tabcards active" data-translatable>CARDS</li>
+								<%}%>
+									<% if(merchant_info.services.wallets.selected){%>
+										<li id="tabupiwallet" data-interest="WALLETS" class="tabupiwallet"
+											onclick="swichPanel('pnlupiwallet','<%=order.trans_id%>')" data-translatable>WALLETS</li>
+										<%}%>
+
+						</ul>
+					</div>
+					<%if(card_block_active){%>
+						<%if(merchant_info.services.creditcards.selected || merchant_info.services.debitcards.selected){%>
+							<div class="innerinforow_card" style="display: block;">
+								<%- include('./tez_cardcomponent.ejs',{dec_key:dec_key}) %>
+							</div>
+							<%}%>
+								<%}else{%>
+									<input type="hidden" value="NO_CARD_BLOCK" id="NO_CARD_BLOCK">
+									<%}%>
+										<div id="pnlupiwallet" class="tabcontent wallet-section" style="display: none;">
+											<%if(merchant_info.services.wallets.selected){%>
+												<%- include('./mbank_walletcomponent.ejs',{dec_key:dec_key},{merchant_info :
+													merchant_info.services.wallets})%>
+													<%}%>
+										</div>
+										<input type="hidden" id="inhouse_flag" value="">
+										<input type="hidden" id="generate_qr_flag" value="">
+										<input type="hidden" id="bank_transfer_flag" value="">
+
+
+										<div class="cardholderrow" id="utr_confirm" style="display:none;">
+											<label data-translatable>UTR Number</label>
+											<input type="number" placeholder="Enter UTR Number" id="utr_number" name="utr_number"
+												autocomplete="off">
+											<span id="utr_result" class="error-message"></span>
+											<p style="color: red; font-size: 12px;text-align: center;">More than one payment will not be
+												accepted. Initiate a new transaction for multiple payments. Points will credited in your account
+												after UTR submission.</p>
+											<!-- <p style="color: red; font-size: 12px;text-align: center;">एक से अधिक भुगतान स्वीकार नहीं किए जाएंगे। एकाधिक भुगतानों के लिए एक नया लेनदेन आरंभ करें। यूटीआर जमा करने के बाद आपके खाते में points जमा हो जाएंगे।</p> -->
+										</div>
+
+
+										<div class="important-notice">
+											<div class="notice-header"
+												style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+												<span style="font-weight: bold; color: #eb6308; flex-shrink: 0; font-size: 15px;">⚠ Important
+													Notice:</span>
+												<div class="lang-toggle" style="display: flex;gap: 2px;">
+													<button onclick="setLanguage('en')" class="lang-btn active" id="btn-en"
+														style="background: #EDEDED; border: none; color: black; cursor: pointer; font-size: 12px; padding: 4px 8px; transition: font-weight 0.2s ease-in-out;">English</button>
+													<button onclick="setLanguage('ru')" class="lang-btn" id="btn-ru"
+														style="background: #EDEDED; border: none; color: black; cursor: pointer; font-size: 12px; padding: 4px 8px; transition: font-weight 0.2s ease-in-out;">
+														Русский</button>
+												</div>
+											</div>
+
+											<div>
+												<p id="notice-text" style="font-size: 12px;">
+													TezJet charges the exact amount shown at checkout, with no additional exchange rate applied by
+													TezJet.
+													However, your bank may apply its own fees. We recommend checking with your bank about their
+													currency exchange
+													and transaction fees. By clicking 'Pay', you confirm that you understand this, and TezJet is
+													not responsible
+													for any extra charges.
+												</p>
+											</div>
+										</div>
+
+
+										<button class="paybutton" type="submit" style="margin-top: 150px;display:none;" id="query_submit"
+											onclick="proceedToQuery('<%=order._id%>','<%= dec_key %>','<%=order.trans_id%>')"
+											data-translatable>SUBMIT UTR</button>
+<% if (
+  (merchant_info?.services?.creditcards?.selected || merchant_info?.services?.debitcards?.selected) 
+	||
+  (merchant_info?.services?.wallets?.selected &&
+   Array.isArray(allAcquirer) &&
+   allAcquirer.some(a => a?.type === 'mbank.seamless'))
+) { %>	
+							<!-- <button class="paynowbutton" id="submit" style=" background-color: rgb(0,114,54); margin-top: 0px; " onclick="proceedToPayment('<%=order._id%>','<%= dec_key %>','','<%=order.trans_id%>')" data-translatable>PAY NOW</button> -->
+											<button class="paynowbutton" id="submit" style="background-color: rgb(0,114,54); margin-top: 0px;"
+												onclick="if (!areAllFieldsFilled()) {
+    return;
+}
+proceedToPayment(
+       '<%=order._id%>',
+       '<%= dec_key %>',
+       '',
+       window.order,
+       window.merchant_info,
+			 window.allAcquirers,
+			 window.cardAcquirers
+
+   )" data-translatable>PAY NOW</button>
+
+
+											<%}%>
+												<div class="termcondrow">
+													<!-- <P>By placing your order, you agree to the <a href="/terms-of-use" target="_blank">terms and
+                           conditions</a> and
+                       acknowledge the <a href="/privacy-policy" target="_blank">privacy policy</a></P> -->
+													<div class="powerdbyrow powerdbyvepay">
+														<span data-translatable>Powered by</span>
+														<img src="/images/png/vernost-logo/vepaylogo.svg" alt="logo">
+													</div>
+
+
+													<!-- <div class="bottominforow">
+                       <div class="bothinfocolum">
+                           <span class="pci-info" data-translatable>This website is secure. Your personal details are safe.</span>
+                           <p class="tac"><a target="_blank" href="https://flytezjet.com/terms-and-conditions.html" >Terms and Conditions</a></p>
+                           <p class="tac"><a target="_blank"  href="https://flytezjet.com/privacy-policy.html"\>Privacy Policy</a></p>   
+                       </div>
+                       <div class="infoimgcolum">
+                           <img src="/img/pci@3x.png" alt="img" />
+                       </div>
+                   </div> -->
+													<!-- <div
+														style="display: flex; justify-content: space-between; align-items: center; gap: 20px; float: left;">
+														<div  style="max-width: 278px;">
+															<p class="bottominfotext">This website is secure. Your personal details are safe.</span>
+															<p class="tac">
+																<a target="_blank" href="https://flytezjet.com/terms-and-conditions.html">Terms and
+																	Conditions</a>
+															</p>
+															<p class="tac">
+																<a target="_blank" href="https://flytezjet.com/privacy-policy.html">Privacy Policy</a>
+															</p>
+														</div>
+														<div style="display: flex; gap: 10px; ">
+															<img style="width: 100%; height: 40px;" src="/images/png/cards-icons/master_card.jpg"
+																alt="img" />
+															<img style="width: 100%; height: 40px;" src="/images/png/cards-icons/Visa.png"
+																alt="img" />
+															<img style="width: 100%; height: 40px;" src="/images/png/vernost-logo/pci@3x.png"
+																alt="img" />
+														</div>
+													</div> -->
+													<div class="bottominforow">
+														<div class="bothinfocolum">
+															<span class="pci-info" data-translatable>This website is secure. Your personal details are
+																safe.</span>
+															<p class="tac"><a target="_blank"
+																	href="https://flytezjet.com/terms-and-conditions.html">Terms and Conditions</a></p>
+															<p class="tac"><a target="_blank" href="https://flytezjet.com/privacy-policy.html"
+																	\>Privacy Policy</a></p>
+														</div>
+															<div class="infoimgcolum">
+																<img src="/images/png/cards-icons/master_card.jpg" alt="img" />
+															</div>
+															<div class="infoimgcolum">
+																<img src="/images/png/cards-icons/Visa.png" alt="img" />
+															</div>
+															<div class="infoimgcolum">
+																<img src="/images/png/vernost-logo/pci@3x.png" alt="img" />
+															</div>
+													</div>
+												</div>
+
+
+				</div>
+			</div>
+		</div>
+	</div>
+	<h1 id="dailyui"></h1>
+<script>
+  window.addEventListener('load', function () {
+    selectOnclick('en');
+
+    const eventData = {
+      order_id: '<%=order.trans_id%>',
+      event: 'Page Load',
+      event_data: {},
+      event_req: {},
+      event_response: {}
+    };
+
+    clickevent_call(eventData);
+
+    // generate_qr
+
+    // bank_transfer
+
+    const firstLi = document.querySelector('ul#pay_method li');
+    const pay_type = firstLi ? (firstLi.dataset.interest ?? firstLi.getAttribute('data-interest')) : null;
+
+
+    let pay_list;
+    if (pay_type === 'CARDS') {
+      pay_list = 'pnlcards';
+    } else if (pay_type === 'WALLETS') {
+      pay_list = 'pnlupiwallet';
+    }
+
+    if (pay_list) {
+      swichPanel(pay_list, '<%=order.trans_id%>');
+    }
+  });
+</script>
+
+	<script src="/js/dom-i18n.min.js"></script>
+	<script>
+		let i18n = window.domI18n({
+			selector: '[data-translatable]',
+			separator: ' // ',
+			languages: ['en', 'ar'],
+			defaultLanguage: 'en'
+		});
+
+function areAllFieldsFilled() {
+    let allValid = true;
+    
+    // Clear all previous error messages
+    const errorElements = ['errorrowcard', 'errorrowexpiry', 'errorrowcvv', 'errorrowholdername'];
+    errorElements.forEach(id => {
+        const element = document.getElementById(id);
+        if (element) element.innerHTML = '';
+    });
+    
+    // Get the currently active tab
+    const activePayLi = document.querySelector('ul#pay_method li.active');
+    const payType = activePayLi ? activePayLi.dataset.interest : null;
+    
+    // Get the active wallet method if wallets tab is active
+    const activeWalletLi = document.querySelector('ul#wallet_method li.active_wallet');
+    const walletMethod = activeWalletLi ? activeWalletLi.dataset.interest : null;
+    
+    if (payType === 'WALLETS') {
+        // Validate wallet-specific fields
+        if (walletMethod === 'M_BANK' || walletMethod === 'M Bank' || walletMethod === 'M_Bank') {
+            // Validate mobile number for M Bank
+            const mobileValid = validateMobileNumber();
+            if (!mobileValid) {
+                allValid = false;
+            }
+        }
+        // Add other wallet validations here if needed
+        
+    } else if (payType === 'CARDS') {
+        // Validate card fields only when CARDS tab is active
+        const cardNumber = document.getElementById('card_number');
+        if (cardNumber && cardNumber.style.display !== 'none' && !cardNumber.value.trim()) {
+            const errorElement = document.getElementById('errorrowcard');
+            if (errorElement) errorElement.innerHTML = 'This field is required';
+            allValid = false;
+        }
+        
+        const expiryDate = document.getElementById('exp_date');
+        if (expiryDate && expiryDate.style.display !== 'none' && !expiryDate.value.trim()) {
+            const errorElement = document.getElementById('errorrowexpiry');
+            if (errorElement) errorElement.innerHTML = 'This field is required';
+            allValid = false;
+        }
+        
+        const cvv = document.getElementById('card_cvv');
+        if (cvv && cvv.style.display !== 'none' && !cvv.value.trim()) {
+            const errorElement = document.getElementById('errorrowcvv');
+            if (errorElement) errorElement.innerHTML = 'This field is required';
+            allValid = false;
+        }
+        
+        const cardName = document.getElementById('card_holder_name');
+        if (cardName && cardName.style.display !== 'none' && !cardName.value.trim()) {
+            const errorElement = document.getElementById('errorrowholdername');
+            if (errorElement) errorElement.innerHTML = 'This field is required';
+            allValid = false;
+        }
+    }
+    
+    return allValid;
+}
+
+		function selectOnclick(value) {
+
+
+			i18n.changeLanguage(value);
+		}
+
+
+		function setLanguage(lang) {
+			const noticeText = document.getElementById("notice-text");
+			if (lang === 'ru') {
+				noticeText.innerHTML = "TezJet взимает точную сумму, указанную при оформлении билета, при этом TezJet не применяет дополнительный обменный курс. Однако ваш банк может применять свои собственные комиссии. Мы рекомендуем уточнить в вашем банке информацию о комиссиях за обмен валюты и транзакции. Нажимая кнопку «Оплатить», вы подтверждаете, что были проинформированы об этом, и TezJet не несет ответственности за любые дополнительные сборы.";
+			} else {
+				noticeText.innerHTML = "TezJet charges the exact amount shown at checkout, with no additional exchange rate applied by TezJet. However, your bank may apply its own fees. We recommend checking with your bank about their currency exchange and transaction fees. By clicking 'Pay', you confirm that you understand this, and TezJet is not responsible for any extra charges.";
+			}
+		}
+
+
+	</script>
+<!-- <script>
+  let order = <%- JSON.stringify(order) %>;
+  let merchant_info = <%- JSON.stringify(merchant_info) %>;
+  let allAcquirers = <%- JSON.stringify(allAcquirer) %>;   
+  let cardAcquirers = <%- JSON.stringify(cardAcquirer) %>; // same here
+  window.order = order;
+  window.merchant_info = merchant_info;
+  window.allAcquirers = allAcquirers;
+  window.cardAcquirers = cardAcquirers;
+
+
+</script> -->
+
+<script>
+  window.order = <%- JSON.stringify(order) %>;
+  window.merchant_info = <%- JSON.stringify(merchant_info) %>;
+  window.allAcquirers = <%- JSON.stringify(allAcquirer) %>;
+  window.cardAcquirers = <%- JSON.stringify(cardAcquirer) %>;
+</script>
+
+
+
+	<!-- partial -->
+
+
+</body>
+
+
+</html>

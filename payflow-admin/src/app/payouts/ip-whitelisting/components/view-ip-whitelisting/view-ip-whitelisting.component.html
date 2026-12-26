@@ -1,0 +1,47 @@
+<div class="view-ip-whitelisting-container">
+  <vms-card
+    [title]="'IP Whitelisting Details'"
+    [subtitle]="'View complete information'"
+    [variant]="'default'"
+    [elevation]="'medium'"
+    [clickable]="false">
+
+    <div class="ip-details-content">
+      <div class="detail-item">
+        <span class="detail-label">Merchant:</span>
+        <span class="detail-value">{{ entryData?.merchant || 'N/A' }}</span>
+      </div>
+
+      <div class="detail-item">
+        <span class="detail-label">Type:</span>
+        <span class="detail-value">{{ getTypeDisplay(entryData?.type) }}</span>
+      </div>
+
+      @if (entryData?.type === 'single') {
+        <div class="detail-item">
+          <span class="detail-label">Single IP:</span>
+          <span class="detail-value">{{ entryData?.value || 'N/A' }}</span>
+        </div>
+      }
+
+      @if (entryData?.type === 'range') {
+        <div class="detail-item">
+          <span class="detail-label">IP Range 1:</span>
+          <span class="detail-value">{{ entryData?.from || 'N/A' }}</span>
+        </div>
+      }
+
+      @if (entryData?.type === 'range') {
+        <div class="detail-item">
+          <span class="detail-label">IP Range 2:</span>
+          <span class="detail-value">{{ entryData?.to || 'N/A' }}</span>
+        </div>
+      }
+
+      <div class="detail-item">
+        <span class="detail-label">Creation Date:</span>
+        <span class="detail-value">{{ entryData?.createdAt || entryData?.created_at || 'N/A' }}</span>
+      </div>
+    </div>
+  </vms-card>
+</div>

@@ -1,0 +1,48 @@
+<%- include('partials/doc_top', {
+	title: 'Webhooks',
+	summary: 'Use webhooks to get notified about events related to the payment flow.'
+}) %>
+
+<section id="get-started">
+	<h2>Get Started</h2>
+	<p>Use webhooks to get notified about events related to the payment flow.</p>
+	<p>
+		Configure your webhook URL from the merchant panel. Configure the POST method, and your API should respond
+		back with a true status.
+	</p>
+	<ol class="steps">
+		<li>In the merchant panel, open <b>Settings &rarr; Webhook Endpoint</b>.</li>
+		<li>Select the <code>POST</code> method and enter your webhook endpoint URL.</li>
+		<li>Click <b>Save</b>.</li>
+	</ol>
+	<p>Your endpoint must acknowledge each webhook with:</p>
+	<pre><code class="language-json">{
+  "status": true
+}</code></pre>
+</section>
+
+<section id="webhook-response">
+	<h2>Webhook Response</h2>
+	<p>You will receive response as mentioned below.</p>
+	<pre><code class="language-json">{
+  "amount": 5000,
+  "currency": "INR",
+  "transactionId": "VP0000000000000001",
+  "customer_details": {
+    "email": "c******r@example.com",
+    "mobile": "********99"
+  },
+  "orderId": "order_0000000000001",
+  "payment_details": {
+    "type": "UPI",
+    "upi": {
+      "vpa": "cus****er@upi"
+    }
+  },
+  "status": "CANCEL",
+  "message": "Transaction Cancelled by user"
+}</code></pre>
+	<p>See <a href="/docs/response_codes">Response Codes</a> for the full list of <code>status</code> values.</p>
+</section>
+
+<%- include('partials/doc_bottom') %>

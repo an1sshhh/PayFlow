@@ -1,0 +1,94 @@
+.ga4-masters-container {
+  max-width: 1200px;
+  margin: 0 auto;
+
+  ::ng-deep .vms-card {
+    border-radius: 0px !important;
+    border: none !important;
+    box-shadow: none !important;
+    background-color: transparent !important;
+
+    .vms-card__content {
+      padding: 0px !important;
+
+      .vms-card__title {
+        font-size: var(--fs-16) !important;
+        font-weight: var(--fw-600) !important;
+        color: var(--header-primary-color) !important;
+        display: flex !important;
+        align-items: center !important;
+      }
+    }
+  }
+
+  ::ng-deep th {
+    padding: 10px 5px !important;
+  }
+
+  ::ng-deep td {
+    padding: 5px !important;
+    font-size: var(--fs-12) !important;
+  }
+
+  ::ng-deep .pagination-wrapper {
+    padding: 0px !important;
+    gap: 12px !important;
+    border-top: none !important;
+    margin-top: 10px;
+    font-family: var(--font-primary);
+  }
+
+  .filter-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    margin-bottom: 16px;
+
+    vms-input {
+      flex: 0 0 260px;
+    }
+
+    .button-group {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    vms-button:first-of-type {
+      margin-left: 0;
+    }
+  }
+
+  .table-section {
+    background: var(--surface-1);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .results-info {
+    justify-content: space-between;
+    align-items: center;
+
+    p {
+      color: #6b7280;
+      font-size: 14px;
+      margin: 0;
+    }
+  }
+
+  .form-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-bottom: 8px;
+  }
+
+  .modal-button-group {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 20px;
+  }
+}

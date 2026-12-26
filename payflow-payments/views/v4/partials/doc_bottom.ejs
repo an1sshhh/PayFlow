@@ -1,0 +1,32 @@
+<%
+	var pages = [];
+	(nav || []).forEach(function (g) { g.items.forEach(function (item) { pages.push(item); }); });
+	var at = pages.findIndex(function (p) { return p.href === currentPath; });
+	var prev = at > 0 ? pages[at - 1] : null;
+	var next = at >= 0 && at < pages.length - 1 ? pages[at + 1] : null;
+%>
+					<% if (prev || next) { %>
+					<nav class="docs-pager" aria-label="Pagination">
+						<% if (prev) { %><a href="<%= prev.href %>"><small>Previous</small><%= prev.label %></a><% } else { %><span></span><% } %>
+						<% if (next) { %><a class="docs-pager__next" href="<%= next.href %>"><small>Next</small><%= next.label %></a><% } %>
+					</nav>
+					<% } %>
+					<footer class="docs-footer">
+						<% if (typeof docsWhitelabel !== 'undefined' && docsWhitelabel) { %>
+						Strictly Confidential — for authorised integration partners only.
+						<% } else { %>
+						Strictly Confidential — Vernost Tech Ventures Pvt. Ltd.
+						<% } %>
+						Sample values on these pages are illustrative; use the credentials issued to you for your environment.
+					</footer>
+				</article>
+			</main>
+			<aside class="docs-toc" aria-label="On this page">
+				<p class="docs-toc__title">On this page</p>
+				<ul></ul>
+			</aside>
+		</div>
+		<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+		<script src="/v4/docs.js"></script>
+	</body>
+</html>

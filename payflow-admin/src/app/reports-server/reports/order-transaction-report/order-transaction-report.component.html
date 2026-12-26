@@ -1,0 +1,36 @@
+<div class="order-transaction-report">
+  <div class="download-history-section">
+    <div class="d-flex justify-content-between align-items-center mb-3 section-title-container">
+      <h3 class="section-title mb-0">Download History</h3>
+
+      @if (downloadInProgress) {
+        <div class="download-status alert alert-info py-2 px-3 mb-0">
+          <i class="fas fa-download me-2"></i>
+          <small>Download in progress...</small>
+        </div>
+      }
+    </div>
+
+    <div class="reports-table-container">
+      <vms-table
+        [columns]="tableColumns"
+        [data]="tableData"
+        [options]="tableOptions"
+        [loading]="isLoading"
+        (actionClicked)="onActionClicked($event)"
+        emptyMessage="No reports yet. Apply filters above and click Generate Report.">
+      </vms-table>
+
+      @if (totalRecords > 0) {
+        <div class="pagination-container">
+          <vms-pagination
+            [currentPage]="currentPage"
+            [total_records]="totalRecords"
+            [pageSize]="paginator.pageSize"
+            (onPageClick)="onPageChange($event)">
+          </vms-pagination>
+        </div>
+      }
+    </div>
+  </div>
+</div>

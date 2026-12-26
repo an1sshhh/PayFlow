@@ -1,0 +1,229 @@
+<div class="tickets-container">
+  @if (!showDetails) {
+    <div class="ticket-wrapper">
+      <div class="card menu">
+        <input type="text" class="form-control form-control-lg search-input" placeholder="Search Ticket"
+          autocomplete="off" name="_id" [(ngModel)]="filters._id" (change)="filterdata('','')" />
+        <hr>
+          <ul>
+            <li (click)="filterdata('all','')"
+              [ngStyle]="{'background-color': selectedType == 'all' ? 'rgb(77 89 149 / 13%)' : 'white' }" (keypress)="filterdata('all','')">
+              <i class="fas fa-list" style="margin-right: 8px; color: #6c757d;"></i>All tickets
+            </li>
+            <li (click)="filterdata('assigneedtome','')"
+              [ngStyle]="{'background-color': selectedType == 'assigneedtome' ? 'rgb(77 89 149 / 13%)' : 'white' }" (keypress)="filterdata('assigneedtome','')">
+              <i class="fas fa-user-check" style="margin-right: 8px; color: #28a745;"></i>Assigned to me</li>
+              <li (click)="filterdata('unassignee','')"
+                [ngStyle]="{'background-color': selectedType == 'unassignee' ? 'rgb(77 89 149 / 13%)' : 'white' }" (keypress)="filterdata('unassignee','')">
+                <i class="fas fa-user-slash" style="margin-right: 8px; color: #9a6418;"></i>Unassigned</li>
+                <li (click)="filterdata('priority','')"
+                  [ngStyle]="{'background-color': selectedType == 'priority' ? 'rgb(77 89 149 / 13%)' : 'white' }" (keypress)="filterdata('priority','')">
+                  <i class="fas fa-exclamation-triangle" style="margin-right: 8px; color: #ffc107;"></i>No severity</li>
+                </ul>
+                <hr>
+                  <ul>
+                    @for (s of status; track s) {
+                      <li [value]="s.id" (click)="filterdata('status',s.id)"
+                        [ngStyle]="{'background-color': selectedStatus == s.id ? 'rgb(77 89 149 / 13%)' : 'white' }" (keypress)="filterdata('status',s.id)">
+                        <i class="fas"
+                       [ngClass]="{
+                         'fa-clock text-warning': s.id === 'P',
+                         'fa-plus-circle text-info': s.id === 'N', 
+                         'fa-folder-open text-primary': s.id === 'O',
+                         'fa-spinner text-warning': s.id === 'I',
+                         'fa-check-circle text-success': s.id === 'C',
+                         'fa-pause-circle text-secondary': s.id === 'OH',
+                         'fa-redo text-info': s.id === 'RO',
+                         'fa-check-double text-success': s.id === 'R'
+                       }" 
+                        style="margin-right: 8px; font-size: 14px;"></i>
+                      {{s.itemName}}</li>
+                    }
+                  </ul>
+                </div>
+                <div class="card ticket">
+                  <div class="card-header card-list">
+                  </div>
+                  <div class="card-body">
+                    <div class="row">
+                      <table class="table table-head-custom table-vertical-center overflow-hidden">
+                        <thead>
+                          <tr>
+                            <th></th>
+                          </tr>
+                        </thead>
+                        @if (items) {
+                          <tbody>
+                            @for (ticket of items; track ticket; let i = $index) {
+                              <tr>
+                                <div class="ticket-border">
+                                  <div class="ticket-button-group">
+                                    <td class="selection-cell">
+                                      <vms-checkbox></vms-checkbox>
+                                      <td (click)="findData(ticket._id)"
+                                        (keydown.enter)="findData(ticket._id)"
+                                        tabindex="0"
+                                        style="cursor: pointer;">
+                                        <span style="font-size: 11px;"
+                                        class="ticket_number {{ticket.status == 'P' ? 'text-pending' : ticket.status == 'N' ? 'text-new' : ticket.status == 'O' ? 'text-open' : ticket.status == 'I' ? 'text-inprogress' : ticket.status == 'C' ? 'text-closed' : ticket.status == 'OH' ? 'text-hold' : ticket.status == 'RO' ? 'text-reopen' : 'text-resolved' }}">#{{ticket._id}}</span>&nbsp;&nbsp;<span
+                                      style="font-size: 13px;">{{ticket.title}}</span> <br>
+                                      <span class="small"><i class="fa fa-envelope" style="font-size: 12px;"></i> From:
+                                    {{ticket.name}}&nbsp; {{ticket.updatedAt | date: "yyyy-MM-dd HH:mm:ss"}}</span>
+                                  </td>
+                                </div>
+                                <div class="ticket-button-group">
+                                  <td>
+                                    <vms-select [options]="assigneeList" placeholder="Assign to" [disabled]="!isAssign"
+                                    [(ngModel)]="ticket.assignee" (selectionChange)="saveAssign($event,i)"></vms-select>
+                                  </td>
+                                  <td>
+                                    <vms-select [options]="priority" placeholder="priority" [disabled]="!ischangeSev"
+                                      [(ngModel)]="ticket.priority"
+                                    (selectionChange)="savePriority($event,i)"></vms-select>
+                                  </td>
+                                  <td>
+                                    <vms-select [options]="status" placeholder="status" [disabled]="!isChangeStatus"
+                                    [(ngModel)]="ticket.status" (selectionChange)="saveStatus($event,i)"></vms-select>
+                                  </td>
+                                </div>
+                              </div>
+                            </tr>
+                          }
+                        </tbody>
+                      }
+                    </table>
+                  </div>
+                  @if (items && items.length==0) {
+                    <div class="nodata">
+                      <div class="no-data-icon">
+                        <i class="fas fa-inbox" style="font-size: 64px; color: #dee2e6; margin-bottom: 16px;"></i>
+                      </div>
+                      <h5>No Tickets Available</h5>
+                      <p>There are no tickets to show you right now.</p>
+                    </div>
+                  }
+                </div>
+              </div>
+            </div>
+          }
+
+          @if (showDetails) {
+            <div class="ticket-wrapper">
+              <div class="card menu">
+                @if (items) {
+                  <div>
+                    <table class="table">
+                      <thead>
+                        <tr>
+                          <th></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (ticket of items; track ticket) {
+                          <tr (click)="findData(ticket._id)"
+                            (keydown.enter)="findData(ticket._id)"
+                            tabindex="0">
+                            <div class="ticket-radius"
+                              [ngClass]="{'active-ticket': ticket._id == activeTab, 'ticket-ticket': ticket.status == 'ticket-inactive'}"
+                              [ngStyle]="{'background-color':ticket._id == activeTab ? 'rgb(77 89 149 / 13%)' : 'white' }">
+                              <td class="ticket-detail-menu-input">
+                                <vms-checkbox id="{{ticket._id}}"></vms-checkbox>
+                              </td>
+                              <td class="ticket-detail-menu-text">
+                                <div style="cursor: pointer;">
+                                  <span style="font-size: 10px; font-weight: bold;"
+                                  class="ticket_number {{ticket.status == 'P' ? 'text-pending' : ticket.status == 'N' ? 'text-new' : ticket.status == 'O' ? 'text-open' : ticket.status == 'I' ? 'text-inprogress' : ticket.status == 'C' ? 'text-closed' : ticket.status == 'OH' ? 'text-hold' : ticket.status == 'RO' ? 'text-reopen' : 'text-resolved' }}">#{{ticket._id}}</span><br><span
+                                style="font-size: 12px;">{{ticket.title}}</span> <br>
+                                <span class="small"><i class="fa fa-envelope" style="font-size: 12px;"></i> From:
+                                {{ticket.name}}&nbsp;<br> {{ticket.updatedAt | date: "yyyy-MM-dd HH:mm:ss"}}</span>
+                              </div>
+                            </td>
+                          </div>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+              }
+            </div>
+            <div class="card ticket">
+              <div class="card-header">
+                <div class="form-group row card-detail">
+                  <div class="col-lg-2">
+                    <vms-button size="medium" class="btn btn-secondary btn-elevate" (click)="back()"
+                    (keydown.enter)="back()" label="Back"></vms-button>
+                  </div>
+                  <div class="col-lg-2">
+                    <vms-select [options]="priority" placeholder="Priority" [disabled]="!isAssign"
+                    [(ngModel)]="data.priority" (selectionChange)="savePriority1($event,'Priority')"></vms-select>
+                  </div>
+                  <div class="col-lg-2">
+                    <vms-select [options]="assigneeList" placeholder="Assign to" [disabled]="!isAssign"
+                    [(ngModel)]="data.assignee" (selectionChange)="saveAssign1($event,'Assignee')"></vms-select>
+                  </div>
+                  <div class="col-lg-2">
+                    <vms-select [options]="status" placeholder="Status" [disabled]="!isChangeStatus"
+                    [(ngModel)]="data.status" (selectionChange)="saveStatus1($event,'Status')"></vms-select>
+                  </div>
+                  <div class="col-lg-3" style="top: 25%;">
+                    <span
+                    class="ticket_number {{data.status == 'P' ? 'text-pending' : data.status == 'N' ? 'text-new' : data.status == 'O' ? 'text-open' : data.status == 'I' ? 'text-inprogress' : data.status == 'C' ? 'text-closed' : data.status == 'OH' ? 'text-hold' : data.status == 'RO' ? 'text-reopen' : 'text-resolved'}}">#{{data._id}}</span>
+                  </div>
+                </div>
+              </div>
+              <div class="card-body card-detail-body">
+                <div class="row">
+                  <h3 class="card-title">{{data.title}}</h3>
+                </div>
+                <div class="row">
+                  <i class="fa fa-user-circle"></i>&nbsp;{{data.name}} &nbsp; {{data.updatedAt | date: "yyyy-MM-dd
+                  HH:mm:ss"}}
+                </div>
+                <hr>
+                  <div class="row">
+                    {{data.description}}
+                  </div>
+                  <div style="margin-top: 4%;">
+                    <div class="row">
+                      <i class="fa fa-clipboard" aria-hidden="true"></i>&nbsp;<span>Notes</span>
+                    </div>
+                    <div class="row">
+                      <div class="col-lg-12" style="text-align: right;">
+                        @if (editAccess) {
+                          <vms-button class="btn btn-secondary btn-elevate" (click)="open(data._id)"
+                            (keydown.enter)="open(data._id)" label="Add Note"
+                          aria-label="Add Note" size="medium" type="primary"> </vms-button>
+                        }
+                      </div>
+                      @if ((notesList | json) != '[]') {
+                        <div class="col-lg-12 note-view">
+                          @for (n of notesList; track n) {
+                            <div class="row note-list">
+                              <div class="col-lg-12 note" style="display: flex;align-items: center;justify-content: space-between;">
+                                {{n.note}}
+                                <div class="col-lg-12 small" style="text-align: right;">
+                                  <i class="fa fa-user-circle"
+                                  style="font-size: 12px;"></i>&nbsp;{{n.name}}&nbsp;{{n.createdAt | date: "yyyy-MM-dd
+                                  HH:mm:ss"}}
+                                </div>
+                              </div><br>
+                            </div>
+                          }
+                        </div>
+                      }
+                      @if ((notesList | json) == '[]') {
+                        <div class="col-lg-12 no-data-found">
+                          <i class="fa fa-clipboard" aria-hidden="true"></i> No Notes Found
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+
+        <vms-modal [visible]="isModalOpen" title="Add Note" size="small" (close)="onModalClose()">
+          <app-ticket-detail [id]="idOpen" (onClose)="onAddClose()"></app-ticket-detail>
+        </vms-modal>

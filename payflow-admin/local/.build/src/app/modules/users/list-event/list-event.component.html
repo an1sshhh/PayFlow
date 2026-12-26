@@ -1,0 +1,21 @@
+<div class="page-header">
+    <h1 class="page-title">Event List</h1>
+
+</div>
+<div class="vms_filter_search_container">
+    <vms-filters [filterList]="filterList"></vms-filters>
+    <div class="header-actions">
+        <vms-search></vms-search>
+        <vms-button label="+ Create Event" type="primary"></vms-button>
+    </div>
+</div>
+
+<div class="table-section">
+    <div class="table-wrapper">
+        <vms-table [columns]="columns" [data]="tableData" [options]="tableOptions"
+            [expanded_columns]="expanded_columns" [expandable]="true" [showCheckboxes]="true" [expandedType]="'event'"
+            (actionClicked)="optionSelected($event)" (emitAttribute)="addAttribute($event)"
+            (allRowsSelected)="allRowsSelected($event)" (rowSelected)="rowSelected($event)" emptyMessage="'No event found'">
+        </vms-table>
+    </div>
+</div>

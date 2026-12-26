@@ -1,0 +1,34 @@
+<div class="payment-methods">
+	<% 
+		const services = merchant_service_object?.services || {};
+		const showCreditCards = services.creditcards?.selected || false;
+		const showDebitCards = services.debitcards?.selected || false;
+		const showCards = showCreditCards || showDebitCards;
+		const showUPI = services.upis?.selected || false;
+		const showWallets = services.wallets?.selected || false;
+		const showBanks = services.banks?.selected || false;
+		
+		// Count available payment methods to set first one as active
+		const availableMethods = [];
+		if (showCards) availableMethods.push('card');
+		if (showUPI) availableMethods.push('upi');
+		if (showWallets) availableMethods.push('wallet');
+		if (showBanks) availableMethods.push('bank');
+	%>
+	
+	<% if (showCards) { %>
+		<button class="payment-method-tab <%= availableMethods[0] === 'card' ? 'active' : '' %>" data-tab="card">Card</button>
+	<% } %>
+	
+	<% if (showUPI) { %>
+		<button class="payment-method-tab <%= availableMethods[0] === 'upi' ? 'active' : '' %>" data-tab="upi">UPI</button>
+	<% } %>
+	
+	<% if (showWallets) { %>
+		<button class="payment-method-tab <%= availableMethods[0] === 'wallet' ? 'active' : '' %>" data-tab="wallet">Wallet</button>
+	<% } %>
+	
+	<% if (showBanks) { %>
+		<button class="payment-method-tab <%= availableMethods[0] === 'bank' ? 'active' : '' %>" data-tab="bank">Net Banking</button>
+	<% } %>
+</div>

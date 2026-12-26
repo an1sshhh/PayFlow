@@ -1,25 +1,28 @@
-import { Component, computed, input, output } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy } from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
 
-import { PfConfirmationDialogComponent } from '../../../shared/components';
-
-/** "Delete Job" confirmation: permanent delete of a scheduled job. */
 @Component({
   selector: 'app-delete-confirmation',
   standalone: true,
-  imports: [PfConfirmationDialogComponent],
+  imports: [CommonModule, VmsButtonComponent],
   templateUrl: './delete-confirmation.component.html',
-  styleUrls: ['./delete-confirmation.component.scss'],
+  styleUrl: './delete-confirmation.component.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DeleteConfirmationComponent {
-  readonly isOpen = input<boolean>(false);
-  readonly jobName = input<string>('');
-  readonly isDeleting = input<boolean>(false);
+  @Input() isOpen: boolean = false;
+  @Input() jobName: string = '';
+  @Input() isDeleting: boolean = false;
 
-  readonly confirm = output<void>();
-  readonly cancel = output<void>();
+  @Output() confirm = new EventEmitter<void>();
+  @Output() cancel = new EventEmitter<void>();
 
-  protected readonly message = computed(
-    () =>
-      `Are you sure? You are about to permanently delete the job "${this.jobName()}". This action cannot be undone.`,
-  );
+  onConfirm(): void {
+    this.confirm.emit();
+  }
+
+  onCancel(): void {
+    this.cancel.emit();
+  }
 }

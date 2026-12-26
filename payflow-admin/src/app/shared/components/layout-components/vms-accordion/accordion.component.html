@@ -1,0 +1,24 @@
+<div class="accordion">
+  <div class="accordion-item" [class.active]="active">
+    <div class="menu" (click)="toggle()" (keydown.enter)="toggle()">
+      <div class="header-wrapper">
+        <ng-content select="[accordion-header]"></ng-content>
+      </div>
+      <div class="accordion-arrow" [class.active]="active || isOpen()">
+        <svg xmlns="http://www.w3.org/2000/svg" width="23" height="22" viewBox="0 0 23 22" fill="none">
+          <path fill-rule="evenodd" clip-rule="evenodd" d="M6.55598 8.22285C6.82446 7.95436 7.25977 7.95436 7.52825 8.22285L11.6254 12.32L15.7227 8.22285C15.9912 7.95436 16.4264 7.95436 16.6949 8.22285C16.9634 8.49133 16.9634 8.92664 16.6949 9.19509L12.1116 13.7784C11.9827 13.9074 11.8078 13.9798 11.6254 13.9798C11.4431 13.9798 11.2682 13.9074 11.1393 13.7784L6.55598 9.19509C6.28749 8.92664 6.28749 8.49133 6.55598 8.22285Z" fill="#1B1D21"/>
+        </svg>
+      </div>
+    </div>
+    <div
+      class="submenu"
+      #submenu
+      [style.height.px]="active || isOpen() ? submenu.scrollHeight : 0"
+      [style.opacity]="active || isOpen() ? 1 : 0"
+    >
+      <div class="content-wrapper">
+        <ng-content select="[accordion-content]"></ng-content>
+      </div>
+    </div>
+  </div>
+</div>

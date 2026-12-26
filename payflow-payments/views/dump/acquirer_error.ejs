@@ -1,0 +1,32 @@
+<html>
+	<head>
+		<title>Transaction not found</title>
+		<style>
+			.body {
+				text-align: center;
+				margin-top: 5%;
+				margin-left: 20%;
+				margin-right: 20%;
+			}
+
+			.errorcode {
+				font-size: 80px;
+				font-weight: 500;
+				margin-bottom: 0px;
+			}
+		</style>
+	</head>
+
+	<body>
+		<div class="body">
+			<form action=" <%=resp.action_url%> " method="post" name="myform" id="myform">
+				<h1 class="errorcode">501</h1>
+				<h3>Bank Error</h3>
+				<p><%- resp.message%></p>
+			</form>
+		</div>
+	</body>
+	<script>
+		document.getElementById('myform').submit();
+	</script>
+</html>

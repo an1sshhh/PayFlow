@@ -1,41 +1,459 @@
-@use 'mixins' as *;
+/* stylelint-disable */
+/* sonar-exclude-start */
+/* ============================================================
+   User-Agent Logs — same look as the Transactions page
+   (styles mirrored from transactions.component.scss)
+   ============================================================ */
 
-:host {
-  display: block;
+.acquirer-status-container {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
 }
 
-// Quick date ranges: one row of selectable chips; on mobile the row scrolls inside itself.
-.asr-presets {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm);
+/* ---- Shared panel ---- */
+.panel {
+  background: var(--surface-1);
+  border: 1px solid var(--card_border_color);
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(13, 27, 42, 0.05);
+}
 
-  @include mobile {
-    @include scroll-x;
+/* ---- Page header ---- */
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--font_color_tertiary);
+  line-height: 1.2;
+}
+
+.page-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--font_color_secondary);
+}
+
+.section-title {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--font_color_tertiary);
+}
+
+/* ============================================================
+   Filters
+   ============================================================ */
+.filters-section {
+  padding: 16px;
+
+  /* ---- Quick date presets ---- */
+  .preset-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .preset-chip {
+    font-family: inherit;
+    font-size: var(--fs-13, 13px);
+    font-weight: var(--fw-500);
+    padding: 7px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--card_border_color, #E3E3E3);
+    background: var(--surface-1, #fff);
+    color: var(--font_color_secondary, #505050);
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover:not(:disabled) {
+      border-color: var(--color_primary);
+      color: var(--color_primary);
+    }
+
+    &.active {
+      background: var(--color_primary);
+      border-color: var(--color_primary);
+      color: #fff;
+    }
+
+    &:disabled { opacity: 0.55; cursor: not-allowed; }
+  }
+
+  /* ---- Advanced-search filters currently applied ---- */
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--card_border_color, #E3E3E3);
+  }
+
+  .active-filters__label {
+    font-size: var(--fs-13, 13px);
+    color: var(--font_color_secondary, #505050);
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px 4px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--color_primary);
+    color: var(--color_primary);
+    background: var(--surface-1, #fff);
+    font-size: var(--fs-13, 13px);
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .filter-chip__remove {
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    line-height: 1;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    cursor: pointer;
+
+    &:hover { background: var(--color_primary); color: #fff; }
+  }
+
+  .vms-filter-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px 20px;
+    width: 100%;
+    align-items: end;
+  }
+
+  .vms-filter-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+
+    ::ng-deep vms-date-picker,
+    ::ng-deep vms-select,
+    ::ng-deep vms-input {
+      width: 100% !important;
+    }
+
+    ::ng-deep vms-input .vms-input-label {
+      font-size: 13px;
+      color: var(--font_color_secondary);
+      font-weight: 500;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    ::ng-deep vms-input .vms-input {
+      height: 42px;
+      padding: 0 14px;
+      border: 1px solid var(--card_border_color);
+      border-radius: 8px;
+    }
+
+    /* Shared label look across vms-date-picker (native <label>) and
+       vms-select (its own .vms-select-label div) so every field in the
+       bar reads consistently instead of two different type styles. */
+    ::ng-deep .vms-input-container label,
+    ::ng-deep .vms-select-label {
+      font-size: 13px;
+      color: var(--font_color_secondary);
+      font-weight: 500;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    ::ng-deep .vms-input-container {
+      margin-bottom: 0;
+      width: 100% !important;
+
+      .vms-error-container { display: none; }
+    }
+
+    ::ng-deep vms-date-picker input {
+      padding: 0 14px;
+      border: 1px solid var(--card_border_color);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--surface-1);
+      height: 42px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    ::ng-deep vms-select {
+      .vms-select-container { width: 100% !important; }
+
+      /* Chips shrink with an ellipsis instead of spilling over the arrow, so a long
+         selection (e.g. SENT_FOR_CAPTURE) stays inside the box. */
+      .vms-chips-container { overflow: hidden; }
+
+      .vms-chip {
+        flex-shrink: 1;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      /* Reserve room for the "+N" badge (absolutely positioned) so it never
+         sits on top of the first chip. */
+      .vms-select-input:has(.vms-chip-extra) { padding-right: 78px; }
+
+      .vms-select-input {
+        /* min-height (not a fixed height) — with [cutChipsWhenOverflow] the
+           chip row stays single-line in the normal case, but this still lets
+           the box grow instead of clipping content if it ever doesn't
+           (narrow viewport, very long chip label, etc). A fixed height here
+           is what caused selections to visually overflow/break the layout. */
+        min-height: 42px;
+        /* Chip (24px) + the base 12px vertical padding made filled selects ~50px
+           tall, so they sat higher than the empty ones. Keep every field 42px. */
+        padding-top: 0;
+        padding-bottom: 0;
+        display: flex;
+        align-items: center;
+        border-radius: 8px;
+        border: 1px solid var(--card_border_color);
+        background: var(--surface-1);
+        box-sizing: border-box;
+      }
+    }
+  }
+
+  /* Actions sit on their own row, right-aligned, so they never squeeze
+     against the last filter field or force an odd wrap. */
+  .vms-filter-actions {
+    display: flex;
+    gap: var(--gap-12, 12px);
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    grid-column: 1 / -1;
+    margin-top: 4px;
+    padding-top: 16px;
+    border-top: 1px solid var(--card_border_color);
   }
 }
 
-// Advanced-search chips in use, under the filter bar.
-.asr-active-filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--spacing-sm);
-  min-width: 0;
+/* ============================================================
+   Table
+   ============================================================ */
+.table-section {
+  padding: 8px;
+
+  .table-wrapper {
+    position: relative;
+
+    ::ng-deep .vms-table-container {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+
+      .table-wrapper .vms-table {
+        th, td {
+          padding: 7px 5px !important;
+          font-size: 12px;
+          white-space: nowrap;
+        }
+
+        td small {
+          display: block;
+          margin-top: 2px;
+          font-size: 11px;
+          color: var(--font_color_secondary);
+        }
+      }
+    }
+  }
 }
 
-.asr-active-filters__label {
-  @include label-text;
-  color: var(--font_color_muted);
+/* ============================================================
+   Modals / popups (shared component overrides preserved)
+   ============================================================ */
+.acquirer-status-container {
+  ::ng-deep .vms-modal {
+    width: 800px !important;
+
+    .vms-modal__header {
+      padding: 10px 10px 0 10px;
+      margin-bottom: 0;
+    }
+
+    .vms-modal__body { padding: 10px; }
+  }
+
+  ::ng-deep .vms-input-container { width: 100% !important; }
+
+  ::ng-deep .vms-pagination .pagination-wrapper {
+    font-family: var(--font-primary);
+
+    .show-entries-select { height: 36px; }
+  }
 }
 
-.asr-view {
+.search-popup-content {
+  .search-fields-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--gap-12, 12px);
+    margin-bottom: 24px;
+
+    ::ng-deep .vms-input { height: 36px !important; }
+
+    @media (max-width: 768px) { grid-template-columns: 1fr; }
+  }
+
+  .search-popup-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--gap-12, 12px);
+    padding-top: 16px;
+    border-top: 1px solid var(--grey-2-color);
+  }
+}
+
+/* Loading spinner (kept for table overlay use) */
+.loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--color_light_background);
+  border-top: 4px solid var(--color_primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* ============================================================
+   Responsive
+   ============================================================ */
+@media (max-width: 768px) {
+  .filters-section .vms-filter-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .filters-section .vms-filter-actions {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .acquirer-status-container ::ng-deep .vms-modal {
+    width: 95vw !important;
+  }
+
+  .page-title { font-size: 1.35rem; }
+}
+
+
+/* ===== View popup: one log in full ===== */
+.log-view {
   display: flex;
   flex-direction: column;
-  gap: var(--spacing-md);
+  gap: 16px;
+
+  &__loading {
+    margin: 0;
+    padding: 24px 0;
+    text-align: center;
+    color: var(--font_color_secondary);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px 16px;
+    margin: 0;
+
+    > div {
+      min-width: 0;
+    }
+
+    dt {
+      font-size: var(--fs-12);
+      color: var(--font_color_secondary);
+      margin-bottom: 2px;
+    }
+
+    dd {
+      margin: 0;
+      font-size: var(--fs-14);
+      color: #0d1b2a;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  &__wide {
+    grid-column: span 2;
+  }
+
+  &__block {
+    pre {
+      margin: 0;
+      max-height: 320px;
+      overflow: auto;
+      padding: 12px;
+      font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+      font-size: var(--fs-12);
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      background-color: #f5f7fa;
+      border: 1px solid #e1e6ef;
+      border-radius: 6px;
+    }
+  }
+
+  &__block-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+
+    h3 {
+      margin: 0;
+      font-size: var(--fs-14);
+      font-weight: var(--fw-600);
+      color: #1a5fbe;
+    }
+  }
+
+  &__copy {
+    padding: 2px 10px;
+    font-size: var(--fs-12);
+    color: #1a5fbe;
+    background: #fff;
+    border: 1px solid #1a5fbe;
+    border-radius: 4px;
+    cursor: pointer;
+
+    &:hover {
+      background-color: #eef4fc;
+    }
+  }
 }
 
-.asr-view__empty {
-  margin: 0;
+@media (max-width: 640px) {
+  .log-view__wide {
+    grid-column: span 1;
+  }
 }

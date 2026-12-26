@@ -1,8 +1,140 @@
-<app-newsettlement
-  [prefill]="prefill()"
-  [acquirers]="acquirers()"
-  [canApprove]="canApprove()"
-  [(busy)]="busy"
-  (saved)="settlementCreated.emit($event)"
-  (cancelled)="modalClosed.emit()"
-></app-newsettlement>
+
+  <!-- Settlement Search Component -->
+<div class="new-settlement-container">
+  <!-- Search Form Section -->
+  <div class="search-form">
+    <div class="form-row">
+      <!-- From Date -->
+      <vms-date-picker
+        label="From Date"
+        [(ngModel)]="fromDate"
+        [format]="'DD/MM/YYYY'"
+        placeholder="Filter by from date"
+        [errorMessage]="''"
+        [required]="false"
+        (ngModelChange)="onDateChange($event, 'from_date')">
+      </vms-date-picker>
+
+      <!-- To Date -->
+      <vms-date-picker
+        label="To Date"
+        [(ngModel)]="toDate"
+        [format]="'DD/MM/YYYY'"
+        placeholder="Filter by to date"
+        [errorMessage]="''"
+        [required]="false"
+        (ngModelChange)="onDateChange($event, 'to_date')">
+      </vms-date-picker>
+
+      <!-- Merchant Select -->
+      <vms-select
+        label="Merchant"
+        [options]="merchantOptions"
+        [(ngModel)]="selectedMerchant"
+        placeholder="Select merchant"
+        (ngModelChange)="onMerchantChange($event)">
+      </vms-select>
+
+      <!-- Search Button -->
+      <div class="form-group search-btn-group" style="margin-top: 25px;">
+        <vms-button
+          label="Search"
+          [loading]="isSearching"
+          (click)="getGroupSettlements()"
+          type="primary"
+          size="medium"
+          [disabled]="!fromDate || !toDate || !selectedMerchant"
+          (keydown)="$event.key === 'Enter' && getGroupSettlements()">
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results Section -->
+  <div *ngIf="hasSearched" class="results-container">
+    
+    <!-- Transaction List -->
+    <div class="transactions-section">
+      <div class="transactions-table">
+        <vms-table
+          [columns]="tableColumns"
+          [data]="tableData"
+          [showCheckboxes]="true"
+          [loading]="isSearching"
+          emptyMessage="No settlements found for the selected criteria"
+          (rowSelected)="onTableRowSelected($event)"
+          (allRowsSelected)="onTableAllRowsSelected($event)">
+        </vms-table>
+      </div>
+
+      <!-- Settlement Summary -->
+      <div class="settlement-summary" *ngIf="order_group.length > 0">
+        <div class="summary-tables">
+          <!-- Total Transaction Amount -->
+          <div class="summary-table">
+            <h6>Total Transaction Amount</h6>
+            <div class="amounts">
+              <div *ngFor="let total of total_transaction_amt" class="amount-row">
+                {{ total.currency }} {{ total.amount.toFixed(2) }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Total Settlement Amount -->
+          <div class="summary-table">
+            <h6>Total Settlement Amount</h6>
+            <div class="amounts">
+              <div *ngFor="let total of total_transaction_amt" class="amount-row">
+                {{ total.currency }} {{ total.settlement_amount.toFixed(2) }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Net Settlement Amount -->
+          <div class="summary-table highlight">
+            <h6>Net Settlement Amount</h6>
+            <div class="amounts">
+              <div *ngFor="let netTotal of total_net_amt" class="amount-row large">
+                <strong>{{ netTotal.settlement_currency }}</strong>
+                <span class="large-amount">{{ netTotal.net_amount.toFixed(2) }}</span>
+              </div>
+            </div>
+          </div>
+        <!-- Settlement Form -->
+        <div class="settlement-form">
+          <div class="form-row">
+            <div class="form-group">
+              <vms-text-area
+                label="Note (Optional)"
+                [(ngModel)]="settlementForm.note"
+                placeholder="Enter settlement note"
+                [rows]="3">
+              </vms-text-area>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <vms-button
+            label="Cancel"
+            (click)="closeModal()"
+            type="secondary"
+            (keydown)="$event.key === 'Enter' && closeModal()">
+          </vms-button>
+          
+          <vms-button
+            label="Approve"
+            [loading]="isLoading"
+            (click)="saveSettlements()"
+            type="primary"
+            [disabled]="new_order_group.length === 0"
+            (keydown)="$event.key === 'Enter' && saveSettlements()"
+            *ngIf="editAccess">
+          </vms-button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+

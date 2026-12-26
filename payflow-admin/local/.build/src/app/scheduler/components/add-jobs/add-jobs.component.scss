@@ -1,0 +1,204 @@
+.form-body {
+  padding: 20px;
+
+  .form-error-banner {
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    border: 1px solid #ebd39e;
+    background-color: #fcf4e3;
+    color: #9a6418;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+    overflow: visible;
+  }
+
+  .form-group {
+    margin-bottom: 16px;
+    overflow: visible;
+
+    label {
+      display: block;
+      margin-bottom: 8px;
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #1f2937;
+
+      .required {
+        color: #9a6418;
+        margin-left: 2px;
+      }
+    }
+
+    vms-input,
+    vms-select,
+    input,
+    select,
+    textarea {
+      width: 100%;
+    }
+
+    vms-date-picker {
+      display: block;
+      width: 100%;
+
+      ::ng-deep .vms-input-container {
+        width: 100%;
+        margin-bottom: 0;
+        overflow: visible;
+        position: relative;
+      }
+
+      ::ng-deep .vms-input {
+        width: 100%;
+      }
+
+      ::ng-deep .input-logo-wrapper {
+        position: relative;
+        overflow: visible;
+      }
+
+      ::ng-deep .calender-container {
+        position: absolute;
+        top: 100%;
+        left: 0;
+        z-index: 99999;
+        width: 280px;
+        background-color: white;
+        border-radius: 8px;
+        border: 1px solid #e5e7eb;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        padding: 8px;
+        box-sizing: border-box;
+        overflow: visible;
+      }
+
+      // Fix mat-calendar rendering — restore styles stripped by global * reset
+      ::ng-deep mat-calendar {
+        display: block;
+        width: 100% !important;
+        height: auto !important;
+        min-height: 300px !important;
+
+        * {
+          box-sizing: content-box;
+        }
+      }
+
+      ::ng-deep .mat-calendar-header {
+        padding: 8px 8px 0 8px;
+      }
+
+      ::ng-deep .mat-calendar-controls {
+        display: flex;
+        align-items: center;
+        margin: 4px 0 8px 0 !important;
+        padding: 0 !important;
+      }
+
+      ::ng-deep .mat-calendar-content {
+        padding: 0 8px 8px 8px !important;
+      }
+
+      ::ng-deep .mat-calendar-table {
+        width: 100%;
+        border-spacing: 0;
+        border-collapse: separate;
+      }
+
+      ::ng-deep .mat-calendar-table-header {
+        th {
+          padding: 4px 0 8px 0 !important;
+          text-align: center;
+          font-size: 12px;
+          font-weight: 600;
+          color: #6b7280;
+        }
+      }
+
+      ::ng-deep .mat-calendar-table-header-divider {
+        display: none;
+      }
+
+      ::ng-deep .mat-calendar-body-label {
+        opacity: 0;
+        padding: 0 !important;
+        height: 0 !important;
+        line-height: 0 !important;
+        font-size: 0 !important;
+      }
+
+      ::ng-deep .mat-calendar-body tr {
+        height: 40px !important;
+      }
+
+      ::ng-deep .mat-calendar-body-cell {
+        position: relative !important;
+        text-align: center;
+        padding: 4px 0 !important;
+        cursor: pointer;
+      }
+
+      ::ng-deep .mat-calendar-body-cell-content {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        width: 34px !important;
+        height: 34px !important;
+        border-radius: 50%;
+        font-size: 13px;
+        line-height: 34px !important;
+        margin: 0 auto;
+      }
+
+      ::ng-deep .mat-calendar-body-selected {
+        background-color: var(--color_primary) !important;
+        color: white !important;
+      }
+
+      ::ng-deep .mat-calendar-body-today:not(.mat-calendar-body-selected) {
+        border: 1px solid var(--color_primary) !important;
+      }
+    }
+
+    small {
+      display: block;
+      margin-top: 4px;
+      font-size: 0.75rem;
+
+      &.error {
+        color: #9a6418;
+      }
+    }
+
+    &.checkbox {
+      label {
+        display: flex;
+        align-items: center;
+        margin-bottom: 0;
+
+        input {
+          margin-right: 8px;
+          width: auto;
+        }
+
+        span {
+          margin-bottom: 0;
+        }
+      }
+    }
+  }
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .form-body {
+    padding: 16px;
+  }
+}

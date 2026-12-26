@@ -1,203 +1,410 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { Observable, Subscription, merge, of } from 'rxjs';
-import { catchError, debounceTime, finalize, map } from 'rxjs/operators';
+import { Component, inject, OnInit, ChangeDetectorRef, viewChild } from "@angular/core";
 
-import { MENU_PERMISSIONS } from '../app.permissions';
+import { ApiService } from "../shared/services/api.service";
+import { environment } from "../../environments/environment";
+import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  PfButtonComponent,
-  PfChipComponent,
-  PfInputComponent,
-  PfNotificationBannerComponent,
-  PfPageHeaderComponent,
-  PfTableAction,
-  PfTableActionEvent,
-  PfTableColumn,
-  PfTableComponent,
-} from '../shared/components';
-import { Merchant, MerchantListQuery, PageChangeEvent, Pagination } from '../shared/models';
-import { SimpleAccessService, ToasterService, UserService } from '../shared/services';
-import { MerchantStatusFilter } from './merchant.models';
-import { MERCHANT_PAGE_SIZE, MerchantService } from './merchant.service';
+  ActionOption,
+  TableColumn,
+  VmsTableComponent,
+} from "../shared/components/data-components/vms-table/vms-table.component";
+import {
+  FilterList,
+  VmsFiltersComponent,
+} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
+import { VmsInputComponent } from "../shared/components/forms-components/vms-input/vms-input.component";
+import { Router, RouterModule, RouterOutlet } from "@angular/router";
+import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
+import { SimpleAccessService } from "../shared/services/simpleaccess.service";
+import { Subject, takeUntil } from "rxjs";
 
-/** Merchant Management > Merchant List: search, status filter, edit and the merchant context. */
+interface Merchant {
+  id: string; // Changed from _id to id to match TableRow
+  _id: string;
+  code: string;
+  name: string;
+  type: string;
+  basecurrency: string;
+  status: boolean | string;
+  pay_type: string;
+  created_at: string | null;
+  skip_status_check_rate_limit?: boolean;
+  status_check_limit?: string;
+
+}
 @Component({
   selector: 'app-merchant',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    PfButtonComponent,
-    PfChipComponent,
-    PfInputComponent,
-    PfNotificationBannerComponent,
-    PfPageHeaderComponent,
-    PfTableComponent,
-  ],
+    VmsButtonComponent,
+    VmsTableComponent,
+    VmsFiltersComponent,
+    VmsPaginationComponent,
+    RouterModule,
+    RouterOutlet,
+    VmsInputComponent
+],
   templateUrl: './merchant.component.html',
-  styleUrls: ['./merchant.component.scss'],
+  styleUrl: './merchant.component.scss'
 })
 export class MerchantComponent implements OnInit {
-  private readonly service = inject(MerchantService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly toaster = inject(ToasterService);
-  private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
-  protected readonly userService = inject(UserService);
+  filtermodel: {
+    model: string;
+    filters: Record<string, string | boolean | object>;
+    sortby: string;
+    page: number;
+    pagesize: number;
+    sortdirection: number;
+    search: string;
+    fields: string[];
+  } = {
+      model: "merchant",
+      filters: {},
+      sortby: "_id",
+      page: 0,
+      pagesize: 10,
+      sortdirection: -1,
+      search: "",
+      fields: ["code", "name", "basecurrency", "type", "status", "mid", "skip_status_check_rate_limit"]
+    };
 
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.merchants, 'Edit'),
-  );
+  filters: {
+    code: string;
+    name: string;
+    status: string;
+  } = {
+      code: "",
+      name: "",
+      status: "",
+    };
 
-  protected readonly loading = signal(false);
-  protected readonly merchants = signal<Merchant[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  protected readonly page = signal(1);
-  protected readonly status = signal<MerchantStatusFilter>('ALL');
+  // Enhanced search property
+  searchQuery: string = "";
 
-  protected readonly midFilter = new FormControl('', { nonNullable: true });
-  protected readonly nameFilter = new FormControl('', { nonNullable: true });
+  private readonly ApiService = inject(ApiService);
+  private readonly router: Router = inject(Router);
+  private readonly cdr = inject(ChangeDetectorRef);
+  API_URL = environment.apiUrl;
 
-  protected readonly statusChips: { value: MerchantStatusFilter; label: string }[] = [
-    { value: 'ALL', label: 'All' },
-    { value: 'ACTIVE', label: 'Active' },
-    { value: 'SUSPENDED', label: 'Suspended' },
+  merchants: Merchant[] = [];
+  allMerchants: Merchant[] = [];
+  isLoading = false;
+  totalRecords = 0;
+  totalPages = 0;
+  currentPage = 1;
+
+  // Modal state
+  isEditModalOpen = false;
+  selectedMerchantId = '';
+
+  columns: TableColumn[] = [
+    { key: "mid", label: "MID" },
+    { key: "name", label: "Name" },
+    { key: "basecurrency", label: "Currency" },
+    {
+      key: "status", label: "Status", type: "badge", badgeMapping: {
+        colors: {
+          "Approved": 'green',
+          "Suspended": 'red',
+          "Registered": 'blue'
+        }
+      }
+    },
+    // Internal and temporary: amber when this merchant's status checks skip the limit, so a forgotten switch stands out.
+    {
+      key: "status_check_limit", label: "Status Check Limit", type: "badge", badgeMapping: {
+        colors: {
+          "Skipped": 'orange',
+          "Enforced": 'grey'
+        }
+      }
+    },
   ];
 
-  protected readonly columns: PfTableColumn<Merchant>[] = [
-    { key: 'id', label: 'MID', type: 'code' },
-    { key: 'name', label: 'Name', subKey: 'slug' },
-    { key: 'contactEmail', label: 'Contact', hideOn: 'mobile' },
+  tableOptions: ActionOption[] = [
     {
-      key: 'settings.defaultCurrency',
-      label: 'Currency',
-      hideOn: 'mobile',
-      format: (row) => row.settings?.defaultCurrency ?? '-',
+      label: "Edit",
+      route: "/merchant-route/edit/:id",
+      binding: ["id"],
+      icon: "edit",
     },
-    { key: 'status', label: 'Status', type: 'badge', badgeDomain: 'merchant' },
-    { key: 'actions', label: '', type: 'action', align: 'right' },
   ];
 
-  protected readonly actions = computed<PfTableAction<Merchant>[]>(() => [
-    this.canEdit()
-      ? { id: 'edit', label: 'Edit', icon: 'edit' }
-      : { id: 'view', label: 'View', icon: 'eye' },
-    {
-      id: 'switch',
-      label: 'Work as this merchant',
-      icon: 'log-out',
-      hidden: (row) => row.id === this.userService.selectedMerchantId(),
-    },
-  ]);
 
-  private request: Subscription | null = null;
+  filterList: FilterList[] = [];
+  private readonly destroy$ = new Subject<void>();
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess: boolean = false;
+
+readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
 
   ngOnInit(): void {
-    merge(this.midFilter.valueChanges, this.nameFilter.valueChanges)
-      .pipe(debounceTime(300), takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => {
-        this.page.set(1);
-        this.load();
-      });
-    this.load();
+    this.filterdata();
+    this.loadFilterOptions();
+    this.simpleAccessService.getData("Merchant Management", "Merchant List").pipe(takeUntil(this.destroy$)).subscribe(data => {
+
+      if (data?.access?.includes("Edit")) {
+        this.editAccess = true;
+      }
+    });
   }
 
-  protected load(): void {
-    this.request?.unsubscribe();
-    this.loading.set(true);
-    this.request = this.fetch()
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe((result) => {
-        this.merchants.set(result.rows);
-        this.pagination.set(result.rows.length ? result.pagination : null);
-      });
-  }
 
-  protected setStatus(status: MerchantStatusFilter): void {
-    if (this.status() === status) {
-      return;
+  filterdata() {
+    this.isLoading = true;
+    this.filtermodel.filters = {};
+
+    // Apply individual filters - using simple regex pattern that backend can handle
+    if (this.filters.code?.trim()) {
+      // Use simple regex pattern for MID search - backend will process it
+      this.filtermodel.filters["mid"] = "/" + this.filters.code.trim() + "/";
     }
-    this.status.set(status);
-    this.page.set(1);
-    this.load();
+    if (this.filters.name?.trim()) {
+      // Use simple regex pattern for name search - backend will process it  
+      this.filtermodel.filters["name"] = "/" + this.filters.name.trim() + "/";
+    }
+    if (this.filters.status && this.filters.status !== "") {
+      // Handle status filter - convert string to boolean for true/false, keep as string for other values
+      if (this.filters.status === "true" || this.filters.status === "false") {
+        this.filtermodel.filters["status"] = (this.filters.status === "true");
+      } else {
+        this.filtermodel.filters["status"] = this.filters.status;
+      }
+    }
+
+    // Enhanced search functionality - search in both name and mid
+    if (this.searchQuery?.trim()) {
+      const searchTerm = this.searchQuery.trim();
+      this.filtermodel.filters["$or"] = [
+        { name: "/" + searchTerm + "/" },
+        { mid: "/" + searchTerm + "/" },
+        { code: "/" + searchTerm + "/" }
+      ];
+    }
+
+    // Legacy search support (for vms-search component)
+    if (this.filtermodel.search?.trim()) {
+      const searchTerm = this.filtermodel.search.trim();
+      this.filtermodel.filters["$or"] = [
+        { name: "/" + searchTerm + "/" },
+        { mid: "/" + searchTerm + "/" },
+        { code: "/" + searchTerm + "/" }
+      ];
+    }
+
+
+    this.ApiService.post(
+      this.API_URL + "/base/filter",
+      this.filtermodel
+    ).subscribe({
+      next: (res: any) => {
+        // Handle new API response structure
+        if (res.status && res.data?.items && res.pagination) {
+          const responseData = res.data.items ?? [];
+          this.allMerchants = responseData.map((item: Merchant) => ({
+            ...item,
+            id: item._id, // Map _id to id for the table
+            // Only a stored boolean true means the limit is skipped.
+            status_check_limit: item.skip_status_check_rate_limit === true ? 'Skipped' : 'Enforced',
+            status: item.status === 'A' ? 'Approved' : item.status === 'S' ? 'Suspended' : item.status === 'R' ? 'Registered' : item.status === true ? 'Active' : item.status === false ? 'Inactive' : 'Unknown', // NOSONAR // NESTED TERNARY
+          })); // NOSONAR // NESTED TERNARY
+          this.merchants = [...this.allMerchants];
+          this.totalRecords = res.pagination.totalItems ?? 0;
+          this.totalPages = res.pagination.totalPages ?? 0;
+          this.currentPage = res.pagination.currentPage ?? 1;
+        } else {
+          // Handle error or empty response
+          this.allMerchants = [];
+          this.merchants = [];
+          this.totalRecords = 0;
+          this.totalPages = 0;
+          this.currentPage = 1;
+        }
+        if (!this.editAccess) {
+          this.tableOptions = [
+            {
+              label: "Edit",
+              route: "/merchant-route/edit/:id",
+              binding: ["id"],
+              icon: "edit",
+            }
+          ];
+          this.cdr.detectChanges();
+        }
+      },
+      error: (err) => {
+        console.error("error", err);
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+      complete: () => {
+        this.isLoading = false;
+        this.cdr.detectChanges();
+      },
+    });
   }
 
-  protected resetFilters(): void {
-    this.midFilter.setValue('', { emitEvent: false });
-    this.nameFilter.setValue('', { emitEvent: false });
-    this.status.set('ALL');
-    this.page.set(1);
-    this.load();
+
+  loadFilterOptions(): void {
+    this.filterList = [
+      {
+        label: "Status",
+        key: "status",
+        icon: "info_black.svg",
+        config: {
+          type: "select",
+          get: "itemName",
+          enableSearch: true,
+          isMulti: false,
+        },
+        data: [
+          { id: 1, itemName: "All" },
+          { id: 2, itemName: "Registered" },
+          { id: 3, itemName: "Suspended" },
+          { id: 4, itemName: "Rejected" },
+          { id: 5, itemName: "Approved" },
+          { id: 6, itemName: "Active" },
+          { id: 7, itemName: "Inactive" },
+        ],
+      },
+    ];
   }
 
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.load();
-  }
-
-  protected create(): void {
-    void this.router.navigate(['/merchant-route', 'create']);
-  }
-
-  protected open(merchant: Merchant): void {
-    void this.router.navigate(['/merchant-route', this.canEdit() ? 'edit' : 'view', merchant.id]);
-  }
-
-  protected onAction(event: PfTableActionEvent<Merchant>): void {
-    if (event.action === 'switch') {
-      this.switchTo(event.row);
+  onApplyFilter(event: any) {
+    this.filtermodel.page = 0;
+    if (event?.status) {
+      // Map status names to their corresponding values
+      switch (event.status.itemName) {
+        case "All":
+          this.filters.status = "";
+          break;
+        case "Registered":
+          this.filters.status = "N";
+          break;
+        case "Suspended":
+          this.filters.status = "S";
+          break;
+        case "Rejected":
+          this.filters.status = "R";
+          break;
+        case "Approved":
+          this.filters.status = "A";
+          break;
+        case "Active":
+          this.filters.status = "true";
+          break;
+        case "Inactive":
+          this.filters.status = "false";
+          break;
+        default:
+          this.filters.status = "";
+      }
     } else {
-      this.open(event.row);
+      this.filters.status = "";
+    }
+    this.filterdata();
+  }
+
+  navigateToCreate(): void {
+
+    //route to appropriate create component
+    this.router.navigate(['merchant-route/create']);
+
+  }
+
+  onPageChange(event: { page: number, pageSize: number }) {
+    this.filtermodel.page = event.page; // Convert to 0-based indexing for API
+    this.filtermodel.pagesize = event.pageSize;
+    this.currentPage = event.page;
+    this.filterdata();
+  }
+
+  onSearch(value: string | Event) {
+    let query: string;
+
+    if (typeof value === 'string') {
+      // Handle VMS input valueChange event - keep original case for regex search
+      query = value.trim();
+    } else {
+      // Handle traditional input events - keep original case for regex search
+      query = (value.target as HTMLInputElement).value.trim();
+    }
+
+    this.filtermodel.search = query;
+    this.filtermodel.page = 0;
+    this.currentPage = 1; // Reset to first page
+    this.filterdata();
+  }
+
+  // Reset all filters - like the old code
+  reset_filters() {
+    this.filters.code = "";
+    this.filters.name = "";
+    this.filters.status = "";
+    this.searchQuery = "";
+    this.filtermodel.search = "";
+    this.filtermodel.page = 0;
+
+     // Reset the vms-filters component
+  const vmsFiltersComponent = this.vmsFiltersComponent();
+  if (vmsFiltersComponent) {
+    vmsFiltersComponent.resetFilters();
+  }
+    this.filterdata();
+  }
+
+  // Enhanced search method for name and MID - case-insensitive
+  onEnhancedSearch(query: string) {
+    this.searchQuery = query.trim();
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  // Clear enhanced search
+  clearEnhancedSearch() {
+    this.searchQuery = "";
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  // Add new merchant - like the old code
+  addMerchant() {
+    this.router.navigate(['merchant-route/create']);
+  }
+
+  // Handle individual filter changes - case-insensitive
+  onCodeFilterChange(value: string | number) {
+    this.filters.code = String(value).trim();
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  onNameFilterChange(value: string | number) {
+    this.filters.name = String(value).trim();
+    this.filtermodel.page = 0;
+    this.filterdata();
+  }
+
+  onActionClicked(event: { action: ActionOption; row: Merchant }) {
+    if (event.action.label === 'Edit') {
+      this.openEditModal(event.row._id);
+    } else if (event.action.label === 'Delete') {
+      this.deleteMerchant(event.row._id);
     }
   }
 
-  /** Makes the merchant the admin's working context, then opens its dashboard. */
-  protected switchTo(merchant: Merchant): void {
-    this.userService.selectMerchant(merchant.id);
-    this.userService.loadMerchants().subscribe();
-    this.toaster.info(`You are now working in ${merchant.name}.`, { title: 'Merchant context' });
-    void this.router.navigate(['/dashboard']);
+  openEditModal(merchantId: string): void {
+    this.selectedMerchantId = merchantId;
+    this.isEditModalOpen = true;
   }
 
-  /**
-   * A MID ("mer_...") is looked up directly (one row or none); any other text, and the name
-   * input, search name, slug and contact email.
-   */
-  private fetch(): Observable<{ rows: Merchant[]; pagination: Pagination | null }> {
-    const mid = this.midFilter.value.trim();
-    const name = this.nameFilter.value.trim();
-    const status = this.status();
-    if (mid.toLowerCase().startsWith('mer_')) {
-      return this.service.get(mid, true).pipe(
-        map((merchant) => {
-          const matches =
-            (status === 'ALL' || merchant.status === status) &&
-            (!name || merchant.name.toLowerCase().includes(name.toLowerCase()));
-          const rows = matches ? [merchant] : [];
-          return {
-            rows,
-            pagination: {
-              currentPage: 1,
-              limit: MERCHANT_PAGE_SIZE,
-              totalPages: 1,
-              totalItems: rows.length,
-            },
-          };
-        }),
-        catchError(() => of({ rows: [], pagination: null })),
-      );
-    }
-    const query: MerchantListQuery = {
-      page: this.page(),
-      limit: MERCHANT_PAGE_SIZE,
-      sort: '-createdAt',
-      ...(name || mid ? { q: name || mid } : {}),
-      ...(status !== 'ALL' ? { status } : {}),
-    };
-    return this.service.list(query).pipe(
-      map((response) => ({ rows: response.data, pagination: response.pagination ?? null })),
-      catchError(() => of({ rows: [], pagination: null })),
-    );
+  onEditModalClose(): void {
+    this.isEditModalOpen = false;
+    this.selectedMerchantId = '';
+  }
+
+
+  deleteMerchant(merchantId: string): void {
+    // Implement delete logic or show confirmation modal
   }
 }

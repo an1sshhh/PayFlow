@@ -1,7 +1,0 @@
-// No outer margin: the container spaces the banner (the .page-container gap, a form's or
-// panel's flex gap). pf-modal adds 16px below a banner placed straight in their
-// body; any other plain block flow gives the banner its own margin.
-:host {
-  display: block;
-  min-width: 0;
-}

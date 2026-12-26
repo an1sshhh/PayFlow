@@ -1,0 +1,61 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <meta name="description" content="">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Documentations</title>
+    <link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
+    <link href="https://fonts.googleapis.com/css?family=Nunito+Sans:300,400,600,700,800,900" rel="stylesheet">
+    <link rel="stylesheet" href="/v4/scribbler-global.css">
+    <link rel="stylesheet" href="/v4/scribbler-doc.css">
+  </head>
+  <body>
+    <div class="doc__bg"></div>
+    <nav class="header">
+      <h1 class="logo"><%=site.name%></h1>
+      <ul class="menu">
+        <div class="menu__item toggle"><span></span></div>
+        <li class="menu__item"><a href="/docs" class="link link--dark"><i class="fa fa-home"></i> Home</a></li>
+      </ul>
+    </nav>
+    <div class="wrapper">
+      <aside class="doc__nav">
+        <ul>
+          
+          <li class="js-btn selected">Get Started</li>
+          <li class="js-btn">Accept Payments</li>
+        </ul>
+      </aside>
+      <article class="doc__content">
+        <section class="js-section">
+          <h3 class="section__title">Get Started</h3>
+          <p>To trigger or capture payments sever to serve perform <a href="/docs/intent" style="color: blue;">payment intent</a> steps first and <a href="/docs/intent" style="color: blue;">capture payment flow</a>.</p>
+          <h3 class="section__title">Server to server accept/trigger payments</h3>
+          <p>You will get response from as mentioned below from payment capture api. In response you will get link in "payment_s2s" parameter which you have to execute from your server.</p>
+          <div class="code__block code__block--notabs" >
+            <pre class="code code--block">
+              <code>
+                {
+                <span style="margin-left: 60px;"></span>"status": true,
+                <span style="margin-left: 60px;"></span>"data": "62aafd8586450b0ac5bfce98",
+                <span style="margin-left: 60px;"></span>"message": "Proccesing Payment",
+                <span style="margin-left: 60px;"></span>"status_code": 200,
+                <span style="margin-left: 60px;"></span>"payment_link": "<b>BASE URL</b>/core/process/payment/62aafd8586450b0ac5bfce98",
+                <span style="margin-left: 60px;"></span><b style="color: #6e0505;">"payment_s2s"</b>: "<b>BASE URL</b>/core/process/payment_s2s/62aafd8586450b0ac5bfce98"
+                }
+              </code>
+            </pre>
+          </div>
+          <hr>
+        </section>
+      </article>
+    </div>
+
+    <footer class="footer" style="display: flex;"><img src="/assets/images/logo.png" alt="" style="width: 80px;height: 80px;"></footer>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/9.12.0/highlight.min.js"></script>
+    <script>hljs.initHighlightingOnLoad();</script>
+    <script src="/v4/scribbler.js"></script>
+  </body>
+</html>

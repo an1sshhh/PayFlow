@@ -1,0 +1,136 @@
+<div class="common-edit-container">
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading {{ config.entityType }} data...</p>
+    </div>
+  }
+
+  <!-- Edit Form -->
+  @if (!isLoading && formData) {
+    <div class="edit-form">
+      <!-- Dynamic Fields -->
+      @for (field of config.fields; track field) {
+        <div class="form-group">
+          <!-- Text Input Fields -->
+          @if (field.type === 'text') {
+            <div>
+              <vms-input
+                [label]="field.label"
+                [placeholder]="getFieldPlaceholder(field)"
+                [enableValidation]="true"
+                [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+                [ngModel]="getFieldValue(field)"
+                (ngModelChange)="setFieldValue(field, $event)"
+                [disabled]="isFieldDisabled(field)"
+                [required]="isFieldRequired(field)">
+              </vms-input>
+            </div>
+          }
+          <!-- Textarea Fields -->
+          @if (field.type === 'textarea') {
+            <div>
+              <vms-text-area
+                [label]="field.label"
+                [placeholder]="getFieldPlaceholder(field)"
+                [ngModel]="getFieldValue(field)"
+                (ngModelChange)="setFieldValue(field, $event)"
+                [disabled]="isFieldDisabled(field)"
+                [required]="isFieldRequired(field)"
+                [rows]="4">
+              </vms-text-area>
+            </div>
+          }
+          <!-- Select Fields -->
+          @if (field.type === 'select') {
+            <div>
+              <vms-select
+                [label]="field.label"
+                [placeholder]="getFieldPlaceholder(field)"
+                [ngModel]="getFieldValue(field)"
+                (ngModelChange)="setFieldValue(field, $event)"
+                [disabled]="isFieldDisabled(field)"
+                [options]="field.options || []">
+              </vms-select>
+            </div>
+          }
+          <!-- Image Upload Fields -->
+          @if (field.type === 'image') {
+            <div>
+              <label class="form-label" [attr.for]="field.key + 'FileInput'">{{ field.label }}</label>
+              <div class="image-upload-container">
+                <div
+                  class="image-preview"
+                  (click)="triggerFileInput(field.key)"
+                  [class.disabled]="isFieldDisabled(field)" (keydown.enter)="!isFieldDisabled(field) && triggerFileInput(field.key)">
+                  <input
+                    [id]="field.key + 'FileInput'"
+                    type="file"
+                    accept="image/*"
+                    (change)="onImageSelect($event, field.key)"
+                    [disabled]="isFieldDisabled(field)"
+                    style="display: none;">
+                  @if (!hasImagePreview(field.key)) {
+                    <div class="image-placeholder">
+                      <span>Click to add {{ field.label.toLowerCase() }}</span>
+                    </div>
+                  }
+                  @if (hasImagePreview(field.key)) {
+                    <img
+                      [id]="field.key + 'Preview'"
+                      [src]="getImageUrl(field.key)"
+                      [alt]="field.label"
+                      class="image-preview-img"
+                      [style.max-width]="config.imagePreviewSize || '200px'">
+                  }
+                </div>
+                <small class="form-text text-muted">
+                  Recommended format: PNG, JPG
+                  @if (config.imagePreviewSize) {
+                    <span> | Size: {{ config.imagePreviewSize }}</span>
+                  }
+                </small>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+  <!-- Action Buttons -->
+  <div class="form-actions">
+    <vms-button
+      size="medium"
+      label="Cancel"
+      type="secondary"
+      (click)="cancel()"
+      (keydown.enter)="cancel()">
+    </vms-button>
+
+    @if (isEdit() !== 'false') {
+      <vms-button
+        size="medium"
+        [label]="'Save ' + config.entityType"
+        type="primary"
+        [disabled]="isSaving"
+        (click)="save()"
+        (keydown.enter)="save()">
+      </vms-button>
+    }
+  </div>
+
+  <!-- Error State -->
+  @if (!isLoading && !formData) {
+    <div class="error-container">
+      <p>Failed to load {{ config.entityType }} data. Please try again.</p>
+      <vms-button
+        size="medium"
+        label="Retry"
+        type="primary"
+        (click)="loadEntityData()"
+        (keydown.enter)="loadEntityData()">
+      </vms-button>
+    </div>
+  }
+</div>

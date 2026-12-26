@@ -1,0 +1,1534 @@
+/* ============================================================
+   VePay Interactive Checkout — Single Column + Live Card Preview
+   Theme tokens identical to the VePay Nexus checkout
+   90% White · 10% Blue · Max 580px · 16px radius
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap');
+
+/* ── Tokens ── */
+:root {
+	--vp-primary: #2563eb;
+	--vp-primary-hover: #1d4ed8;
+	--vp-primary-ring: rgba(37, 99, 235, 0.15);
+
+	--vp-bg: #f8fafc;
+	--vp-surface: #ffffff;
+	--vp-surface-hover: #f8fafc;
+
+	--vp-heading: #111827;
+	--vp-body: #374151;
+	--vp-muted: #6b7280;
+	--vp-muted-light: #9ca3af;
+
+	--vp-border: #e5e7eb;
+	--vp-border-hover: #d1d5db;
+
+	--vp-success: #22c55e;
+	--vp-success-light: rgba(34, 197, 94, 0.08);
+	--vp-error: #ef4444;
+	--vp-error-light: rgba(239, 68, 68, 0.08);
+
+	--vp-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--vp-mono: 'SF Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+	--vp-radius: 16px;
+	--vp-radius-sm: 12px;
+
+	--vp-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+	--vp-shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.1);
+
+	--vp-transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Reset ── */
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+}
+html {
+	height: 100%;
+	-webkit-font-smoothing: antialiased;
+	-moz-osx-font-smoothing: grayscale;
+}
+/* !important guards against loaders/credit-card.css's unscoped
+   `body { display: flex; align-items: center; overflow: hidden;
+   min-height: 100vh; }` rule (meant for its own standalone loader
+   page) winning the cascade if that stylesheet happens to load after
+   this one — it would otherwise clip page content that's taller than
+   the viewport, since overflow: hidden disables scrolling entirely. */
+body {
+	min-height: 100% !important;
+	display: block !important;
+	font-family: var(--vp-font);
+	color: var(--vp-body);
+	background: var(--vp-bg);
+	line-height: 1.6;
+	-webkit-tap-highlight-color: transparent;
+	overflow-x: hidden !important;
+	overflow-y: auto !important;
+}
+img {
+	max-width: 100%;
+	height: auto;
+	display: block;
+}
+
+/* UAE Dirham symbol — Intl.NumberFormat has no distinct glyph for AED
+   (it just resolves to the literal text "AED"), so use the dedicated
+   Dirham icon instead. Same inline SVG data URI used on the ENBD
+   checkout template (public/css/checkout_enbd.css) and the nexus
+   checkout for visual parity. */
+span.aed {
+	display: inline-block;
+	height: 0.75em;
+	width: 0.862em;
+	background: url('data:image/svg+xml;base64,PHN2ZyB2ZXJzaW9uPSIxLjIiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmlld0JveD0iMCAwIDEwMDAgODcwIiB3aWR0aD0iMTAwMCIgaGVpZ2h0PSI4NzAiPgoJPHRpdGxlPkxheWVyIGNvcHk8L3RpdGxlPgoJPHN0eWxlPgoJCS5zMCB7IGZpbGw6ICMwMDAwMDAgfSAKCTwvc3R5bGU+Cgk8cGF0aCBpZD0iTGF5ZXIgY29weSIgY2xhc3M9InMwIiBkPSJtODguMyAxYzAuNCAwLjYgMi42IDMuMyA0LjcgNS45IDE1LjMgMTguMiAyNi44IDQ3LjggMzMgODUuMSA0LjEgMjQuNSA0LjMgMzIuMiA0LjMgMTI1LjZ2ODdoLTQxLjhjLTM4LjIgMC00Mi42LTAuMi01MC4xLTEuNy0xMS44LTIuNS0yNC05LjItMzIuMi0xNy44LTYuNS02LjktNi4zLTcuMy01LjkgMTMuNiAwLjUgMTcuMyAwLjcgMTkuMiAzLjIgMjguNiA0IDE0LjkgOS41IDI2IDE3LjggMzUuOSAxMS4zIDEzLjYgMjIuOCAyMS4yIDM5LjIgMjYuMyAzLjUgMSAxMC45IDEuNCAzNy4xIDEuNmwzMi43IDAuNXY0My4zIDQzLjRsLTQ2LjEtMC4zLTQ2LjMtMC4zLTgtMy4yYy05LjUtMy44LTEzLjgtNi42LTIzLjEtMTQuOWwtNi44LTYuMSAwLjQgMTkuMWMwLjUgMTcuNyAwLjYgMTkuNyAzLjEgMjguNyA4LjcgMzEuOCAyOS43IDU0LjUgNTcuNCA2MS45IDYuOSAxLjkgOS42IDIgMzguNSAyLjRsMzAuOSAwLjR2ODkuNmMwIDU0LjEtMC4zIDk0LTAuOCAxMDAuOC0wLjUgNi4yLTIuMSAxNy44LTMuNSAyNS45LTYuNSAzNy4zLTE4LjIgNjUuNC0zNSA4My42bC0zLjQgMy43aDE2OS4xYzEwMS4xIDAgMTc2LjctMC40IDE4Ny44LTAuOSAxOS41LTEgNjMtNS4zIDcyLjgtNy40IDMuMS0wLjYgOC45LTEuNSAxMi43LTIuMSA4LjEtMS4yIDIxLjUtNCA0MC44LTguOSAyNy4yLTYuOCA1Mi0xNS4zIDc2LjMtMjYuMSA3LjYtMy40IDI5LjQtMTQuNSAzNS4yLTE4IDMuMS0xLjggNi44LTQgOC4yLTQuNyAzLjktMi4xIDEwLjQtNi4zIDE5LjktMTMuMSA0LjctMy40IDkuNC02LjcgMTAuNC03LjQgNC4yLTIuOCAxOC43LTE0LjkgMjUuMy0yMSAyNS4xLTIzLjEgNDYuMS00OC44IDYyLjQtNzYuMyAyLjMtNCA1LjMtOSA2LjYtMTEuMSAzLjMtNS42IDE2LjktMzMuNiAxOC4yLTM3LjggMC42LTEuOSAxLjQtMy45IDEuOC00LjMgMi42LTMuNCAxNy42LTUwLjYgMTkuNC02MC45IDAuNi0zLjMgMC45LTMuOCAzLjQtNC4zIDEuNi0wLjMgMjQuOS0wLjMgNTEuOC0wLjEgNTMuOCAwLjQgNTMuOCAwLjQgNjUuNyA1LjkgNi43IDMuMSA4LjcgNC41IDE2LjEgMTEuMiA5LjcgOC43IDguOCAxMC4xIDguMi0xMS43LTAuNC0xMi44LTAuOS0yMC43LTEuOC0yMy45LTMuNC0xMi4zLTQuMi0xNC45LTcuMi0yMS4xLTkuOC0yMS40LTI2LjItMzYuNy00Ny4yLTQ0bC04LjItMy0zMy40LTAuNC0zMy4zLTAuNSAwLjQtMTEuN2MwLjQtMTUuNCAwLjQtNDUuOS0wLjEtNjEuNmwtMC40LTEyLjYgNDQuNi0wLjJjMzguMi0wLjIgNDUuMyAwIDQ5LjUgMS4xIDEyLjYgMy41IDIxLjEgOC4zIDMxLjUgMTcuOGw1LjggNS40di0xNC44YzAtMTcuNi0wLjktMjUuNC00LjUtMzctNy4xLTIzLjUtMjEuMS00MS00MS4xLTUxLjgtMTMtNy0xMy44LTcuMi01OC41LTcuNS0yNi4yLTAuMi0zOS45LTAuNi00MC42LTEuMi0wLjYtMC42LTEuMS0xLjYtMS4xLTIuNCAwLTAuOC0xLjUtNy4xLTMuNS0xMy45LTIzLjQtODIuNy02Ny4xLTE0OC40LTEzMS0xOTcuMS04LjctNi43LTMwLTIwLjgtMzguNi0yNS42LTMuMy0xLjktNi45LTMuOS03LjgtNC41LTQuMi0yLjMtMjguMy0xNC4xLTM0LjMtMTYuNi0zLjYtMS42LTguMy0zLjYtMTAuNC00LjQtMzUuMy0xNS4zLTk0LjUtMjkuOC0xMzkuNy0zNC4zLTcuNC0wLjctMTcuMi0xLjgtMjEuNy0yLjItMjAuNC0yLjMtNDguNy0yLjYtMjA5LjQtMi42LTEzNS44IDAtMTY5LjkgMC4zLTE2OS40IDF6bTMzMC43IDQzLjNjMzMuOCAyIDU0LjYgNC42IDc4LjkgMTAuNSA3NC4yIDE3LjYgMTI2LjQgNTQuOCAxNjQuMyAxMTcgMy41IDUuOCAxOC4zIDM2IDIwLjUgNDIuMSAxMC41IDI4LjMgMTUuNiA0NS4xIDIwLjEgNjcuMyAxLjEgNS40IDIuNiAxMi42IDMuMyAxNiAwLjcgMy4zIDEgNi40IDAuNyA2LjctMC41IDAuNC0xMDAuOSAwLjYtMjIzLjMgMC41bC0yMjIuNS0wLjItMC4zLTEyOC41Yy0wLjEtNzAuNiAwLTEyOS4zIDAuMy0xMzAuNGwwLjQtMS45aDcxLjFjMzkgMCA3OCAwLjQgODYuNSAwLjl6bTI5Ny41IDM1MC4zYzAuNyA0LjMgMC43IDc3LjMgMCA4MC45bC0wLjYgMi43LTIyNy41LTAuMi0yMjcuNC0wLjMtMC4yLTQyLjRjLTAuMi0yMy4zIDAtNDIuNyAwLjItNDMuMSAwLjMtMC41IDk3LjItMC44IDIyNy43LTAuOGgyMjcuMnptLTEwLjIgMTcxLjdjMC41IDEuNS0xLjkgMTMuOC02LjggMzMuOC01LjYgMjIuNS0xMy4yIDQ1LjItMjAuOSA2Mi0zLjggOC42LTEzLjMgMjcuMi0xNS42IDMwLjctMS4xIDEuNi00LjMgNi43LTcuMSAxMS4yLTE4IDI4LjItNDMuNyA1My45LTczIDcyLjktMTAuNyA2LjgtMzIuNyAxOC40LTM4LjYgMjAuMi0xLjIgMC4zLTIuNSAwLjktMyAxLjMtMC43IDAuNi05LjggNC0yMC40IDcuOC0xOS41IDYuOS01Ni42IDE0LjQtODYuNCAxNy41LTE5LjMgMS45LTIyLjQgMi05Ni43IDJoLTc2Ljl2LTEyOS43LTEyOS44bDIyMC45LTAuNGMxMjEuNS0wLjIgMjIxLjYtMC41IDIyMi40LTAuNyAwLjktMC4xIDEuOCAwLjUgMi4xIDEuMnoiLz4KPC9zdmc+')
+		no-repeat center / contain;
+	margin-right: 0.15em;
+}
+
+/* Lock icon on the primary pay button should stay white regardless of
+   currency icon color — override the .aed icon's black fill via invert
+   when it appears inside the button (dark surface). */
+.vp-pay-btn__text span.aed {
+	filter: brightness(0) invert(1);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PAGE — Centred Single Column
+   ═══════════════════════════════════════════════════════════════ */
+.vp-page {
+	min-height: 100vh;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding: 20px;
+	overflow-y: auto;
+}
+
+.vp-checkout {
+	width: 100%;
+	max-width: 940px;
+	/* Center vertically via auto margins instead of align-items: center
+	   on the page — the classic flex-centering pattern clips the top of
+	   overflowing content, which is more likely with the taller
+	   two-column layout on short viewports. Auto margins collapse to 0
+	   when the content is taller than the viewport, so the top stays
+	   reachable by scrolling. */
+	margin: auto 0;
+	background: var(--vp-surface);
+	border-radius: var(--vp-radius);
+	border: 1px solid var(--vp-border);
+	box-shadow: var(--vp-shadow);
+	padding: 24px 28px 0;
+	animation: vp-fadeIn 0.3s ease-out;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TWO-COLUMN BODY
+   Left: order summary + card form. Right: live card preview
+   (sticky so it stays visible while the form is being filled).
+   ═══════════════════════════════════════════════════════════════ */
+.vp-checkout-body {
+	display: grid;
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+	gap: 32px;
+	align-items: start;
+}
+
+.vp-left {
+	min-width: 0;
+}
+
+.vp-right {
+	min-width: 0;
+	position: sticky;
+	top: 24px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   HEADER
+   ═══════════════════════════════════════════════════════════════ */
+.vp-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-bottom: 14px;
+	gap: 10px;
+}
+
+.vp-header-left {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-width: 0;
+	flex-shrink: 1;
+}
+
+/* Back button — opens the cancel-payment modal (like the horizon
+   template's nav arrow). */
+.vp-back-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	flex-shrink: 0;
+	background: var(--vp-surface);
+	border: 1px solid var(--vp-border);
+	border-radius: 10px;
+	cursor: pointer;
+	color: var(--vp-muted);
+	transition: var(--vp-transition);
+	padding: 0;
+}
+
+.vp-back-btn svg {
+	width: 18px;
+	height: 18px;
+}
+
+.vp-back-btn:hover {
+	background: var(--vp-surface-hover);
+	border-color: var(--vp-border-hover);
+	color: var(--vp-heading);
+}
+
+/* Fixed-height box that adapts to any logo aspect ratio (square icon
+   marks, wide wordmarks, tall marks) — object-fit: contain scales the
+   image to fit within the box without cropping or stretching, and the
+   box grows in width (up to a cap) instead of forcing a 1:1 square. */
+.vp-merchant-logo {
+	height: 44px;
+	width: auto;
+	max-width: 100px;
+	min-width: 44px;
+	border-radius: 8px;
+	object-fit: contain;
+	background: var(--vp-surface);
+	padding: 4px;
+	flex-shrink: 0;
+	border: 1px solid var(--vp-border);
+}
+
+.vp-merchant-logo-fallback {
+	width: 44px;
+	height: 44px;
+	border-radius: 8px;
+	background: var(--vp-bg);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--vp-border);
+	flex-shrink: 0;
+}
+
+/* Toggled via the merchant logo <img>'s onerror handler when
+   /assets/images/merchant/:id/logo.png has no logo set. */
+.vp-hidden {
+	display: none !important;
+}
+
+.vp-merchant-name {
+	font-size: 18px;
+	font-weight: 700;
+	color: var(--vp-heading);
+	letter-spacing: -0.01em;
+	line-height: 1.3;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vp-order-label {
+	font-size: 11px;
+	color: var(--vp-muted);
+	font-weight: 500;
+	margin-top: 1px;
+}
+
+.vp-header-right {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	flex-shrink: 0;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+}
+
+.vp-timer {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 12px;
+	font-weight: 700;
+	color: var(--vp-heading);
+	background: var(--vp-bg);
+	padding: 4px 10px;
+	border-radius: 20px;
+	border: 1.5px solid var(--vp-border-hover);
+	white-space: nowrap;
+}
+
+.vp-timer svg {
+	width: 12px;
+	height: 12px;
+	flex-shrink: 0;
+	color: var(--vp-heading);
+	opacity: 0.8;
+}
+
+.vp-timer--warn {
+	color: #d97706;
+	border-color: #fcd34d;
+	background: #fffbeb;
+}
+
+.vp-timer--danger {
+	color: var(--vp-error);
+	border-color: #fca5a5;
+	background: #fef2f2;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ORDER SUMMARY
+   ═══════════════════════════════════════════════════════════════ */
+.vp-summary-box {
+	border: 1px solid var(--vp-border);
+	border-radius: var(--vp-radius-sm);
+	padding: 10px 14px;
+	margin-bottom: 12px;
+	background: var(--vp-surface);
+}
+
+.vp-summary-top {
+	margin-bottom: 8px;
+}
+
+.vp-summary-label {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--vp-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	margin-bottom: 2px;
+}
+
+.vp-summary-amount {
+	/* Flex row instead of plain text — keeps the currency symbol glued to
+	   the first digit of the amount. Without this, the browser's default
+	   wrap point is the space between them, so a long amount wraps the
+	   symbol onto its own line floating above the number, which reads as
+	   broken rather than just "large". gap: 0.15em keeps them visually
+	   close without the hard-coded trailing space the markup used to rely
+	   on for spacing. */
+	display: flex;
+	align-items: baseline;
+	gap: 0.15em;
+	/* Starting/max size — interactive.js's fitAmountFontSize() measures the
+	   rendered width against the summary box and shrinks this via an
+	   inline style down to a floor if the amount doesn't fit on one line.
+	   clamp() alone can't do this: vw is relative to the viewport, not
+	   this box, so it doesn't actually respond to how long the number is. */
+	font-size: 26px;
+	font-weight: 800;
+	color: var(--vp-heading);
+	letter-spacing: -0.03em;
+	line-height: 1.2;
+}
+
+.vp-summary-amount__symbol {
+	flex-shrink: 0;
+}
+
+.vp-summary-amount__value {
+	/* Default to a single line so interactive.js can measure its natural
+	   (unwrapped) width while auto-fitting the font size. */
+	min-width: 0;
+	white-space: nowrap;
+}
+
+/* Fallback only — applied by interactive.js if the amount still doesn't
+   fit at the minimum font size (e.g. an unrealistically large value).
+   Wraps within the number itself rather than overflowing the box. */
+.vp-summary-amount__value--wrap {
+	white-space: normal;
+	overflow-wrap: break-word;
+	word-break: break-word;
+}
+
+.vp-summary-details {
+	border-top: 1px solid var(--vp-border);
+	padding-top: 12px;
+}
+
+.vp-summary-detail {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	margin-bottom: 4px;
+}
+
+.vp-summary-detail:last-child {
+	margin-bottom: 0;
+}
+
+.vp-detail-label {
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--vp-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.04em;
+}
+
+.vp-detail-value {
+	font-size: 14px;
+	font-weight: 400;
+	color: var(--vp-body);
+	text-align: right;
+	max-width: 60%;
+	word-break: break-all;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INTERACTIVE CARD PREVIEW
+   Live 3D card that mirrors the form inputs and flips when clicked
+   (front card UI ⇄ back CVV UI). Container-query units (cqw) keep
+   it perfectly proportional at any width.
+   ═══════════════════════════════════════════════════════════════ */
+.vp-preview {
+	width: 100%;
+	margin-bottom: 16px;
+}
+
+.vp-preview__label {
+	font-size: 11px;
+	font-weight: 700;
+	color: var(--vp-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.1em;
+	margin-bottom: 10px;
+	text-align: center;
+}
+
+.vp-preview__stage {
+	container-type: inline-size;
+	perspective: 1600px;
+	width: 100%;
+	max-width: 340px;
+	margin-inline: auto;
+}
+
+.vp-preview-card {
+	position: relative;
+	width: 100%;
+	aspect-ratio: 1.586 / 1;
+	transition: transform 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+	transform-style: preserve-3d;
+	/* Clickable — clicking flips between the card face and the CVV side */
+	cursor: pointer;
+	/* Pins the 3D-transformed card to its own GPU compositing layer at a
+	   stable scale factor. Without this, mobile browsers can rasterize the
+	   perspective/preserve-3d subtree at a stale size during the container's
+	   responsive reflow (grid collapsing to one column, stage shrinking to
+	   fit the viewport) and then stretch that bitmap to the final size,
+	   which reads as a blurred card face on phones.
+	   NOTE: backface-visibility must NOT be set here — this is the element
+	   that actually gets rotated 180deg on flip (.is-flipped below), so
+	   hiding its own backface made it (and its click listener) stop being
+	   hit-testable once flipped past 90deg, breaking the tap-to-flip-back
+	   interaction after the first tap. backface-visibility stays on the
+	   two .vp-preview-face children instead, where it's actually needed
+	   to hide each face's mirrored reverse side. */
+	will-change: transform;
+	transform: translateZ(0);
+	-webkit-transform: translateZ(0);
+}
+
+/* Subtle flip affordance — a hint line under the card stage
+   (markup in interactive.ejs) so users know the card is clickable. */
+.vp-preview__hint {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 5px;
+	font-size: 11px;
+	font-weight: 500;
+	color: var(--vp-muted-light);
+	margin-top: 8px;
+	text-align: center;
+	user-select: none;
+}
+
+.vp-preview__hint svg {
+	width: 12px;
+	height: 12px;
+	flex-shrink: 0;
+}
+
+.vp-preview-card.is-flipped {
+	transform: rotateY(180deg) translateZ(0);
+}
+
+.vp-preview-face {
+	position: absolute;
+	inset: 0;
+	border-radius: 4.2cqw;
+	backface-visibility: hidden;
+	-webkit-backface-visibility: hidden;
+	/* Prevents each face from being promoted to its own blurry sub-pixel
+	   compositing layer separate from the parent .vp-preview-card layer —
+	   pairs with the translateZ(0) hint above to keep mobile rendering
+	   crisp. */
+	transform: translateZ(0);
+	-webkit-font-smoothing: subpixel-antialiased;
+	overflow: hidden;
+	/* VePay brand blue gradient — deeper stops for higher contrast */
+	background: linear-gradient(135deg, #2b6cf0 0%, #1d4ed8 48%, #163a9e 100%);
+	color: #ffffff;
+	/* Crisp edge definition: tight, darker drop shadow + inset hairline */
+	box-shadow:
+		0 22px 40px -14px rgba(15, 23, 42, 0.5),
+		0 6px 12px -6px rgba(15, 23, 42, 0.35),
+		inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+/* Crisp diagonal highlight — tighter, higher-contrast band than the
+   previous soft wash so the card reads sharply defined. */
+.vp-preview-face::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(
+		115deg,
+		rgba(255, 255, 255, 0.22) 0%,
+		rgba(255, 255, 255, 0.06) 30%,
+		rgba(255, 255, 255, 0) 46%
+	);
+	pointer-events: none;
+}
+
+/* ---------- Front face ---------- */
+.vp-preview-front {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	padding: 6.5cqw;
+}
+
+.vp-preview-front-top {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+}
+
+/* EMV chip — sharpened gold: crisp hairline edge, bright top bevel and
+   a firm contact shadow so the chip reads as a solid metal inlay. */
+.vp-preview-chip {
+	width: 16cqw;
+	height: 12cqw;
+	border-radius: 1.5cqw;
+	background: linear-gradient(145deg, #f7de92, #d4af37 55%, #a67c1e);
+	border: 0.2cqw solid rgba(92, 64, 12, 0.55);
+	box-shadow:
+		inset 0 1cqw 1.5cqw -0.8cqw rgba(255, 255, 255, 0.55),
+		inset 0 -0.6cqw 1cqw -0.6cqw rgba(92, 64, 12, 0.65),
+		0 0.5cqw 1cqw rgba(0, 0, 0, 0.35);
+}
+
+.vp-preview-chip-grid {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	grid-template-rows: repeat(3, 1fr);
+	height: 100%;
+	width: 100%;
+}
+
+.vp-preview-chip-cell {
+	border: 0.25cqw solid rgba(92, 64, 12, 0.55);
+	border-radius: 0.3cqw;
+	margin: 0.5cqw;
+}
+
+.vp-preview-contactless {
+	width: 9cqw;
+	height: 9cqw;
+	opacity: 1;
+	transform: rotate(90deg);
+	filter: drop-shadow(0 0.3cqw 0.6cqw rgba(0, 0, 0, 0.35));
+}
+
+.vp-preview-number-block {
+	display: flex;
+	flex-direction: column;
+	gap: 1cqw;
+}
+
+.vp-preview-label-text {
+	font-family: var(--vp-font);
+	font-size: 2.2cqw;
+	font-weight: 600;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	opacity: 0.9;
+}
+
+.vp-preview-number {
+	display: flex;
+	gap: 2.4cqw;
+	font-family: var(--vp-mono);
+	/* clamp() floors the size at 16px so narrow mobile containers (where
+	   5.4cqw resolves to a small fractional px value) don't render the
+	   digits at a size so small that anti-aliasing reads as blur. */
+	font-size: clamp(16px, 5.4cqw, 28px);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-shadow: 0 1cqw 2cqw rgba(0, 0, 0, 0.25);
+}
+
+.vp-preview-number span {
+	display: inline-block;
+	min-width: 0;
+}
+
+.vp-preview-front-bottom {
+	display: flex;
+	align-items: flex-end;
+	gap: 2cqw;
+}
+
+.vp-preview-holder,
+.vp-preview-valid {
+	display: flex;
+	flex-direction: column;
+	gap: 0.6cqw;
+	min-width: 0;
+}
+
+.vp-preview-valid {
+	margin-left: auto;
+	text-align: right;
+}
+
+.vp-preview-value {
+	font-family: var(--vp-font);
+	font-size: 3.2cqw;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	max-width: 22cqw;
+}
+
+/* Brand logo on the card face — detected from the card BIN by
+   interactive.js. Sits inside a white well so dark logos (e.g. the
+   navy Visa wordmark) stay visible on the blue card face. */
+.vp-preview-brand-well {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 12cqw;
+	height: 7cqw;
+	min-width: 40px;
+	min-height: 24px;
+	background: #ffffff;
+	border-radius: 1.5cqw;
+	padding: 0.6cqw;
+	box-shadow: 0 0.4cqw 0.9cqw rgba(0, 0, 0, 0.4);
+	margin-left: 1cqw;
+	flex-shrink: 0;
+}
+
+.vp-preview-brand-img {
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: contain;
+	display: block;
+}
+
+.vp-preview-brand-img.vp-hidden {
+	display: none !important;
+}
+
+/* ---------- Back face ---------- */
+.vp-preview-back {
+	transform: rotateY(180deg);
+	display: flex;
+	flex-direction: column;
+}
+
+.vp-preview-magstripe {
+	height: 9cqw;
+	margin-top: 9cqw;
+	background: rgba(0, 0, 0, 0.75);
+}
+
+.vp-preview-back-body {
+	flex: 1;
+	display: flex;
+	align-items: center;
+	gap: 3cqw;
+	padding: 0 6.5cqw;
+}
+
+.vp-preview-cvv {
+	flex: 1;
+	max-width: 34cqw;
+	background: #ffffff;
+	border-radius: 1.5cqw;
+	padding: 2.2cqw 3cqw;
+	min-height: 7cqw;
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+}
+
+.vp-preview-cvv-text {
+	font-family: var(--vp-mono);
+	font-size: 4cqw;
+	font-weight: 700;
+	color: var(--vp-heading);
+	letter-spacing: 0.2em;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SECTION HEADER (Card Payment title + subtitle)
+   ═══════════════════════════════════════════════════════════════ */
+.vp-section-header {
+	margin-bottom: 14px;
+}
+
+.vp-section-title {
+	font-size: 17px;
+	font-weight: 700;
+	color: var(--vp-heading);
+	margin: 0 0 4px;
+}
+
+.vp-section-subtitle {
+	font-size: 13px;
+	font-weight: 400;
+	color: var(--vp-muted);
+	margin: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SECTION DIVIDER
+   ═══════════════════════════════════════════════════════════════ */
+.vp-section-divider {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 0 12px;
+}
+
+.vp-section-divider__line {
+	flex: 1;
+	height: 1px;
+	background: var(--vp-border);
+}
+
+.vp-section-divider__label {
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--vp-muted);
+	text-transform: uppercase;
+	letter-spacing: 0.08em;
+	white-space: nowrap;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FORM FIELDS
+   ═══════════════════════════════════════════════════════════════ */
+.vp-field {
+	position: relative;
+	margin-bottom: 10px;
+}
+
+.vp-field__label {
+	position: absolute;
+	left: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	font-family: var(--vp-font);
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--vp-muted);
+	pointer-events: none;
+	transition: var(--vp-transition);
+	transform-origin: left center;
+	background: transparent;
+	padding: 0 2px;
+}
+
+.vp-field__input {
+	width: 100%;
+	height: 40px;
+	padding: 16px 14px 4px;
+	font-family: var(--vp-font);
+	font-size: 14px;
+	font-weight: 500;
+	color: var(--vp-heading);
+	background: var(--vp-surface);
+	border: 1px solid var(--vp-border);
+	border-radius: var(--vp-radius-sm);
+	outline: none;
+	transition:
+		border-color var(--vp-transition),
+		box-shadow var(--vp-transition);
+	-webkit-appearance: none;
+}
+
+.vp-field__input:hover {
+	border-color: var(--vp-border-hover);
+}
+
+.vp-field__input:focus {
+	border-color: var(--vp-primary);
+	box-shadow: 0 0 0 3px var(--vp-primary-ring);
+}
+
+.vp-field__input::placeholder {
+	color: var(--vp-muted-light);
+	font-weight: 400;
+}
+
+.vp-field__input.error {
+	border-color: var(--vp-error);
+	box-shadow: 0 0 0 3px var(--vp-error-light);
+}
+
+/* Fields with a static label above the input (Card Number, Expiry, CVV)
+   don't need the floating-label offset padding — center the text instead. */
+.vp-field__input--flat {
+	padding: 0 12px;
+}
+
+.vp-field__input:focus + .vp-field__label,
+.vp-field__input:not(:placeholder-shown) + .vp-field__label {
+	top: 6px;
+	transform: translateY(0) scale(0.82);
+	color: var(--vp-primary);
+	font-weight: 600;
+}
+
+.vp-field__input.error + .vp-field__label {
+	color: var(--vp-error);
+}
+
+/* Row */
+.vp-field-row {
+	display: flex;
+	gap: 8px;
+}
+
+.vp-field-row > .vp-field {
+	flex: 1;
+	min-width: 0;
+}
+
+/* 3-column row for City / State / Zip Code */
+.vp-field-row--3col {
+	display: flex;
+	gap: 8px;
+}
+
+.vp-field-row--3col > .vp-field {
+	flex: 1;
+	min-width: 0;
+}
+
+.vp-field-row--3col .vp-field__input {
+	height: 40px;
+	font-size: 13px;
+}
+
+/* Error */
+.vp-field__error {
+	display: none;
+	font-size: 12px;
+	font-weight: 500;
+	color: var(--vp-error);
+	margin-top: 4px;
+	line-height: 1.4;
+	animation: vp-slideDown 0.18s ease forwards;
+}
+
+.vp-field__error.visible {
+	display: block;
+}
+
+@keyframes vp-slideDown {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ── Accepted brand logos ── */
+.vp-accepted-cards {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+/* Fixed uniform box so Visa/Mastercard (wide wordmarks) and Amex
+   (card-framed artwork with different intrinsic aspect ratio) render
+   at the same visual size instead of scaling by height alone. */
+.vp-accepted-cards img {
+	height: 26px;
+	width: 38px;
+	object-fit: contain;
+	opacity: 0.9;
+}
+
+/* ── Card Number Input ── */
+.vp-card-field {
+	position: relative;
+}
+
+.vp-card-field .vp-field__input {
+	padding-right: 48px;
+	letter-spacing: 1px;
+}
+
+.card-brand-slot {
+	position: absolute;
+	right: 14px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 36px;
+	height: 24px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	pointer-events: none;
+}
+
+.card-brand-img {
+	max-width: 36px;
+	max-height: 24px;
+	object-fit: contain;
+}
+
+/* CVV */
+.vp-cvv-wrap {
+	position: relative;
+}
+
+.vp-cvv-wrap .vp-field__input {
+	padding-right: 40px;
+}
+
+.vp-cvv-toggle {
+	position: absolute;
+	right: 8px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 32px;
+	height: 32px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: none;
+	border: none;
+	border-radius: 8px;
+	cursor: pointer;
+	color: var(--vp-muted);
+	transition: var(--vp-transition);
+	padding: 0;
+}
+
+.vp-cvv-toggle:hover {
+	background: var(--vp-bg);
+	color: var(--vp-heading);
+}
+
+.vp-cvv-toggle svg {
+	width: 16px;
+	height: 16px;
+	opacity: 0.5;
+}
+
+.vp-cvv-toggle:hover svg {
+	opacity: 0.8;
+}
+
+/* BIN Status */
+.vp-bin {
+	font-size: 12px;
+	margin-top: 4px;
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	font-weight: 500;
+	min-height: 0;
+}
+
+.vp-bin:empty {
+	display: none;
+}
+
+.vp-bin--valid {
+	color: var(--vp-success);
+}
+
+.vp-bin--invalid {
+	color: var(--vp-error);
+}
+
+.vp-bin--pending {
+	color: var(--vp-primary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PAY BUTTON
+   ═══════════════════════════════════════════════════════════════ */
+.vp-pay-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	flex-wrap: wrap;
+	gap: 6px;
+	width: 100%;
+	/* min-height (not height) + vertical padding lets the button grow
+	   when the label wraps to a second line on a large amount, instead
+	   of clipping it via overflow: hidden below. */
+	min-height: 44px;
+	padding: 10px 20px;
+	font-family: var(--vp-font);
+	font-size: 15px;
+	font-weight: 600;
+	color: #fff;
+	background: var(--vp-primary);
+	border: none;
+	border-radius: var(--vp-radius-sm);
+	cursor: pointer;
+	transition:
+		transform var(--vp-transition),
+		box-shadow var(--vp-transition),
+		background var(--vp-transition);
+	position: relative;
+	overflow: hidden;
+	letter-spacing: -0.01em;
+}
+
+.vp-pay-btn:hover:not(:disabled) {
+	background: var(--vp-primary-hover);
+	transform: translateY(-1px);
+	box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+}
+
+.vp-pay-btn:active:not(:disabled) {
+	transform: translateY(0);
+}
+
+.vp-pay-btn:disabled {
+	background: #9ca3af;
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+
+.vp-pay-btn::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(
+		circle at var(--ripple-x, 50%) var(--ripple-y, 50%),
+		rgba(255, 255, 255, 0.2) 0%,
+		transparent 70%
+	);
+	opacity: 0;
+	transition: opacity 0.5s;
+	pointer-events: none;
+}
+
+.vp-pay-btn:active::after {
+	opacity: 1;
+	transition: opacity 0s;
+}
+
+.vp-pay-btn--loading {
+	pointer-events: none;
+}
+
+.vp-pay-btn__text {
+	display: inline-flex;
+	align-items: center;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 8px;
+	/* Lets #hp-pay-btn-label actually shrink/wrap below its content width
+	   instead of forcing the flex row to overflow on a large amount. */
+	min-width: 0;
+}
+
+/* Wraps onto a second line rather than being clipped by .vp-pay-btn's
+   overflow: hidden when a large transaction amount doesn't fit on one
+   line (e.g. "Pay AED 999,999,999.00"). display: inline-flex + gap
+   (instead of relying on plain text nodes with a literal space) keeps
+   the currency symbol glued to the amount — otherwise the space between
+   them is the browser's cheapest wrap point, so the symbol gets
+   orphaned onto its own line above the number. */
+#hp-pay-btn-label {
+	display: inline-flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	justify-content: center;
+	gap: 0.2em;
+	white-space: normal;
+	min-width: 0;
+	/* interactive.js's fitAmountFontSize() also shrinks this to keep the
+	   button label on one line for large amounts. */
+	font-size: inherit;
+}
+
+.vp-pay-btn__symbol {
+	flex-shrink: 0;
+}
+
+.vp-pay-btn__amount {
+	min-width: 0;
+	overflow-wrap: break-word;
+	word-break: break-word;
+}
+
+.vp-pay-btn--loading .vp-pay-btn__text,
+.vp-pay-btn.loading .vp-pay-btn__text {
+	opacity: 0.8;
+}
+
+.vp-pay-btn__spinner {
+	width: 18px;
+	height: 18px;
+	border: 2.5px solid rgba(255, 255, 255, 0.3);
+	border-top-color: #fff;
+	border-radius: 50%;
+	animation: vp-spin 0.7s linear infinite;
+	display: none;
+}
+
+.vp-pay-btn--loading .vp-pay-btn__spinner,
+.vp-pay-btn.loading .vp-pay-btn__spinner {
+	display: inline-block;
+}
+
+.vp-pay-btn__lock {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
+@keyframes vp-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+/* ── Success banner (interactive demo flow) ──
+   Hidden by default and shown via the .visible class (the `hidden`
+   attribute alone would be overridden by `display: flex`). */
+.vp-success-banner {
+	display: none;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin: 0 0 12px;
+	padding: 10px 14px;
+	font-size: 14px;
+	font-weight: 600;
+	color: var(--vp-success);
+	background: var(--vp-success-light);
+	border: 1px solid rgba(34, 197, 94, 0.25);
+	border-radius: var(--vp-radius-sm);
+}
+
+.vp-success-banner.visible {
+	display: flex;
+}
+
+.vp-success-banner svg {
+	width: 16px;
+	height: 16px;
+	flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TRUST CHIPS BELOW BUTTON
+   ═══════════════════════════════════════════════════════════════ */
+.vp-trust-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	margin-top: 10px;
+	margin-bottom: 0;
+}
+
+.vp-trust-pci {
+	height: 28px;
+	width: auto;
+	object-fit: contain;
+	opacity: 0.85;
+}
+
+.vp-trust-divider {
+	width: 1px;
+	height: 20px;
+	background: var(--vp-border);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ALTERNATIVE PAYMENTS
+   ═══════════════════════════════════════════════════════════════ */
+.vp-alt-pay {
+	margin-top: 0;
+}
+
+.vp-or-divider {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	color: var(--vp-muted);
+	font-size: 12px;
+	font-weight: 500;
+	margin: 10px 0;
+}
+
+.vp-or-divider::before,
+.vp-or-divider::after {
+	content: '';
+	flex: 1;
+	height: 1px;
+	background: var(--vp-border);
+}
+
+.vp-alt-row {
+	display: flex;
+	gap: 12px;
+	align-items: stretch;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FOOTER
+   ═══════════════════════════════════════════════════════════════ */
+.vp-footer {
+	margin-top: 16px;
+	padding: 14px 0;
+	border-top: 1px solid var(--vp-border);
+}
+
+.vp-footer-powered {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	font-size: 12px;
+	color: var(--vp-muted);
+	font-weight: 500;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.vp-footer-powered-label {
+	font-size: 11px;
+	color: var(--vp-muted-light);
+	line-height: 1;
+	flex-shrink: 0;
+}
+
+/* The VePay mark's artwork sits slightly bottom-heavy within its own
+   viewBox, so centering the box alone still reads as sitting a touch
+   low next to the "Powered by" text — nudge it up to true-align. */
+.vp-footer-logo {
+	height: 30px;
+	width: auto;
+	opacity: 0.9;
+	flex-shrink: 0;
+	transform: translateY(-1.5px);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   MODAL
+   ═══════════════════════════════════════════════════════════════ */
+.vp-modal-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(17, 24, 39, 0.55);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 3000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.2s ease;
+	padding: 16px;
+}
+
+.vp-modal-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+.vp-modal {
+	background: var(--vp-surface);
+	border-radius: var(--vp-radius);
+	padding: 28px 24px 24px;
+	width: 100%;
+	max-width: 340px;
+	box-shadow: var(--vp-shadow-lg);
+	transform: translateY(12px) scale(0.97);
+	transition:
+		transform 0.25s cubic-bezier(0.4, 0, 0.2, 1),
+		opacity 0.2s;
+	opacity: 0;
+	text-align: center;
+}
+
+.vp-modal-overlay.active .vp-modal {
+	transform: translateY(0) scale(1);
+	opacity: 1;
+}
+
+.vp-modal__title {
+	font-size: 16px;
+	font-weight: 700;
+	color: var(--vp-heading);
+	margin-bottom: 8px;
+}
+
+.vp-modal__desc {
+	font-size: 14px;
+	color: var(--vp-muted);
+	margin-bottom: 20px;
+	line-height: 1.55;
+}
+
+.vp-modal__actions {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+}
+
+.vp-modal__btn {
+	height: 46px;
+	border-radius: 10px;
+	border: none;
+	font-family: var(--vp-font);
+	font-size: 14px;
+	font-weight: 600;
+	cursor: pointer;
+	transition: var(--vp-transition);
+}
+
+.vp-modal__btn--primary {
+	background: var(--vp-primary);
+	color: #fff;
+}
+
+.vp-modal__btn--primary:hover {
+	background: var(--vp-primary-hover);
+	box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+}
+
+.vp-modal__btn--secondary {
+	background: transparent;
+	color: var(--vp-error);
+	border: 1.5px solid var(--vp-error);
+}
+
+.vp-modal__btn--secondary:hover {
+	background: var(--vp-error-light);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LOADER
+   ═══════════════════════════════════════════════════════════════ */
+.vp-loader-overlay {
+	position: fixed;
+	inset: 0;
+	background: rgba(17, 24, 39, 0.55);
+	backdrop-filter: blur(4px);
+	-webkit-backdrop-filter: blur(4px);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	z-index: 2000;
+	opacity: 0;
+	pointer-events: none;
+	transition: opacity 0.25s ease;
+}
+
+.vp-loader-overlay.active {
+	opacity: 1;
+	pointer-events: all;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREENS
+   ═══════════════════════════════════════════════════════════════ */
+.vp-screen {
+	display: none;
+}
+
+.vp-screen.active {
+	display: block;
+	animation: vp-fadeIn 0.2s ease-out;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ANIMATIONS
+   ═══════════════════════════════════════════════════════════════ */
+@keyframes vp-fadeIn {
+	from {
+		opacity: 0;
+		transform: translateY(8px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 860px) {
+	/* Collapse the two-column body into a single column with the
+	   card preview stacked on top (order: -1) as the hero element. */
+	.vp-checkout-body {
+		grid-template-columns: 1fr;
+		gap: 20px;
+	}
+
+	.vp-right {
+		position: static;
+		order: -1;
+	}
+}
+
+@media (max-width: 620px) {
+	.vp-page {
+		padding: 0;
+		align-items: flex-start;
+		min-height: 100dvh;
+	}
+
+	.vp-checkout {
+		max-width: 100%;
+		border-radius: 0;
+		border: none;
+		box-shadow: none;
+		min-height: 100dvh;
+		padding: 14px 16px 0;
+	}
+
+	/* Keep merchant info + timer on one row even on small screens —
+	   timer must stay pinned to the right, not stack below. */
+	.vp-header {
+		flex-wrap: nowrap;
+		gap: 6px;
+		margin-bottom: 10px;
+	}
+
+	.vp-header-left {
+		min-width: 0;
+		flex-shrink: 1;
+	}
+
+	.vp-back-btn {
+		width: 34px;
+		height: 34px;
+	}
+
+	.vp-merchant-name {
+		font-size: 14px;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+
+	.vp-header-right {
+		flex-shrink: 0;
+		justify-content: flex-end;
+	}
+
+	.vp-summary-box {
+		margin-bottom: 12px;
+		padding: 12px 14px;
+	}
+
+	.vp-summary-amount {
+		font-size: 22px;
+	}
+
+	.vp-preview {
+		margin-bottom: 12px;
+	}
+
+	/* Let the card stage use the full available width on phones instead
+	   of capping at 340px — a wider container means larger cqw units,
+	   which keeps text/chip detail above the point where they read as
+	   blurry on small screens. */
+	.vp-preview__stage {
+		max-width: 100%;
+	}
+
+	.vp-field {
+		margin-bottom: 10px;
+	}
+
+	.vp-field-row {
+		flex-direction: column;
+		gap: 0;
+	}
+
+	.vp-field__input {
+		height: 44px;
+		font-size: 16px;
+	}
+
+	.vp-pay-btn {
+		min-height: 48px;
+		font-size: 15px;
+	}
+
+	.vp-accepted-cards img {
+		height: 22px;
+		width: 32px;
+	}
+
+	.vp-trust-row {
+		gap: 8px;
+	}
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FOCUS VISIBLE (WCAG AA)
+   Excludes .vp-field__input — it already has its own border-color +
+   box-shadow focus treatment (see above). Without this exclusion,
+   the global outline stacks on top of that ring, producing a thick
+   double-ring look on inputs.
+   ═══════════════════════════════════════════════════════════════ */
+:focus-visible:not(.vp-field__input) {
+	outline: 2px solid var(--vp-primary);
+	outline-offset: 2px;
+}

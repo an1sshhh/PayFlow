@@ -1,82 +1,129 @@
-<div class="page-container">
-  <pf-page-header title="Scheduler" subtitle="Scheduled jobs, their triggers and their run logs">
-    <pf-button
-      page-actions
-      icon="refresh"
-      variant="ghost"
-      ariaLabel="Refresh"
-      title="Refresh"
-      [loading]="loading()"
-      (clicked)="reload()"
-    ></pf-button>
-    @if (canEdit()) {
-      <pf-button page-actions label="Add job" icon="plus" (clicked)="openJobForm(null)"></pf-button>
-    }
-  </pf-page-header>
+<div class="scheduler-component-container">
+  <vms-card>
+    <div class="card-header">
+      <h4 class="card-title">List All Jobs</h4>
+    </div>
 
-  @if (apiPending()) {
-    <pf-api-pending-banner />
+    <div class="card-body">
+
+      <!-- Filters -->
+      <div class="filters-section mb-4">
+        <div class="filters-row">
+          <div class="filter-group">
+            <vms-input
+              type="text"
+              placeholder="Search by Job ID"
+              [(ngModel)]="searchJobId"
+              (keyup)="onSearchJobId()"
+              class="search-input">
+            </vms-input>
+          </div>
+        </div>
+        <div class="action-buttons">
+          <vms-button variant="secondary" size="medium" label="Reset" class="mr-2" (click)="onReset()">
+          </vms-button>
+          <vms-button variant="primary" size="medium" label="Add" class="mr-2" (click)="openAddJobModal()">
+          </vms-button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <vms-table
+          [columns]="tableColumns"
+          [data]="tableData"
+          [options]="actionOptions"
+          [toggleKey]="toggleKey"
+          [toggleLabel]="toggleLabel"
+          [loading]="isLoading"
+          emptyMessage="No jobs found."
+          (actionClicked)="onActionClicked($event)"
+          (toggleChanged)="onToggleChanged($event)">
+        </vms-table>
+      </div>
+
+      <!-- Pagination -->
+      <div class="pagination-container mt-4">
+        <vms-pagination
+          [currentPage]="currentPage"
+          [pageSize]="pageSize"
+          [total_records]="totalRecords"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    </div>
+  </vms-card>
+
+  <!-- ── Add / Edit Job Modal ─────────────────────────────────────── -->
+  <vms-modal
+    [title]="isEditMode ? 'Edit Job' : 'Add New Job'"
+    [visible]="isAddJobModalOpen"
+    size="large"
+    (close)="closeAddJobModal()">
+    @if (isAddJobModalOpen) {
+      <app-add-jobs
+        [isOpen]="isAddJobModalOpen"
+        [isEditMode]="isEditMode"
+        [editingJob]="editingJob"
+        (close)="closeAddJobModal()"
+        (jobAdded)="onJobAdded()"
+        (jobError)="onJobError($event)">
+      </app-add-jobs>
+      <div class="modal-footer-actions">
+        <vms-button variant="secondary" size="medium" label="Cancel" (click)="closeAddJobModal()">
+        </vms-button>
+        <vms-button
+          variant="primary"
+          size="medium"
+          [label]="isEditMode ? 'Update Job' : 'Add Job'"
+          (click)="onSubmitAddJob()">
+        </vms-button>
+      </div>
+    }
+  </vms-modal>
+
+  <!-- ── List Runs Modal ──────────────────────────────────────────── -->
+  <vms-modal
+    [title]="selectedJobIdTitle || 'Job Runs'"
+    [visible]="isListRunsModalOpen"
+    size="large"
+    (close)="closeListRunsModal()">
+    @if (isListRunsModalOpen) {
+      <app-list-runs
+        [isOpen]="isListRunsModalOpen"
+        [runData]="runData"
+        (close)="closeListRunsModal()">
+      </app-list-runs>
+    }
+  </vms-modal>
+
+  <!-- ── Delete Confirmation Modal ───────────────────────────────── -->
+  <vms-modal
+    title="Delete Job"
+    [visible]="isDeleteConfirmationOpen"
+    size="medium"
+    (close)="onDeleteCancelled()">
+    @if (isDeleteConfirmationOpen) {
+      <app-delete-confirmation
+        [jobName]="jobToDelete?.name || jobToDelete?.jobId || ''"
+        [isDeleting]="isLoading">
+      </app-delete-confirmation>
+      <div class="modal-footer-actions">
+        <vms-button variant="secondary" size="medium" label="Cancel" (click)="onDeleteCancelled()">
+        </vms-button>
+        <vms-button variant="danger" size="medium" label="Yes, Delete" (click)="onDeleteConfirmed()">
+        </vms-button>
+      </div>
+    }
+  </vms-modal>
+
+  <!-- Toast -->
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      (closed)="onToastClosed()">
+    </vms-toast>
   }
-
-  <div class="filters-section">
-    <pf-search-bar
-      class="filter-grow"
-      label="Job ID"
-      placeholder="Search by job ID"
-      [value]="searchJobId()"
-      [debounceMs]="searchDebounceMs"
-      (search)="onSearch($event)"
-    ></pf-search-bar>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" [disabled]="loading()" (clicked)="onReset()"></pf-button>
-    </div>
-  </div>
-
-  <pf-table
-    [columns]="columns"
-    [data]="jobs()"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="pagination()"
-    [pageSizeOptions]="pageSizeOptions"
-    rowKey="jobId"
-    caption="Scheduled jobs"
-    [emptyMessage]="searchJobId() ? 'No job with this ID' : 'No jobs yet'"
-    [emptyDescription]="searchJobId() ? 'Check the ID or reset the search.' : canEdit() ? 'Add a job to schedule it.' : 'Jobs appear here once added.'"
-    emptyIcon="clock"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-  >
-    <ng-template pfTableCell="lastStatus" [pfTableCellOf]="jobs()" let-row>
-      <pf-badge size="sm" [label]="statusLabel(row.lastStatus)" [tone]="statusTone(row.lastStatus)"></pf-badge>
-    </ng-template>
-    <ng-template pfTableCell="isEnabled" [pfTableCellOf]="jobs()" let-row>
-      <pf-switch
-        size="sm"
-        [ariaLabel]="'Enable job ' + (row.name || row.jobId)"
-        [value]="row.isEnabled"
-        [disabled]="!canEdit() || toggling().has(row.jobId)"
-        (valueChange)="onToggle(row, $event)"
-      ></pf-switch>
-    </ng-template>
-  </pf-table>
-
-  <app-add-jobs [(open)]="jobFormOpen" [editingJob]="editingJob()" (saved)="onJobSaved()"></app-add-jobs>
-
-  <pf-modal [(open)]="runsOpen" [title]="runsTitle()" size="fullscreen" (closed)="onRunsClosed()">
-    @if (runsOpen()) {
-      <app-list-runs [runData]="runs()" [loading]="runsLoading()"></app-list-runs>
-    }
-    <div pfModalFooter>
-      <pf-button label="Close" variant="secondary" (clicked)="runsOpen.set(false)"></pf-button>
-    </div>
-  </pf-modal>
-
-  <app-delete-confirmation
-    [isOpen]="jobToDelete() !== null"
-    [jobName]="jobToDelete()?.name || jobToDelete()?.jobId || ''"
-    [isDeleting]="deleting()"
-    (confirm)="onDeleteConfirmed()"
-    (cancel)="onDeleteCancelled()"
-  ></app-delete-confirmation>
 </div>

@@ -1,8 +1,111 @@
-<app-common-edit
-  [config]="config"
-  [entity]="bank()"
-  [readOnly]="!isEdit()"
-  (busyChange)="busyChange.emit($event)"
-  (saved)="saved.emit($event)"
-  (cancelled)="cancelled.emit()"
-></app-common-edit>
+<div class="edit-bank-container">
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading bank data...</p>
+    </div>
+  }
+
+  <!-- Edit Form -->
+  @if (!isLoading && customer) {
+    <div class="edit-form">
+      <!-- Bank Code -->
+      <div class="form-group">
+        <vms-input
+          label="Bank Code"
+          placeholder="Enter bank code"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [(ngModel)]="customer.code"
+          [disabled]="isEdit() === 'false'"
+          [required]="true">
+        </vms-input>
+      </div>
+      <!-- Bank Name -->
+      <div class="form-group">
+        <vms-input
+          label="Bank Name"
+          placeholder="Enter bank name"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [(ngModel)]="customer.name"
+          [disabled]="isEdit() === 'false'"
+          [required]="true">
+        </vms-input>
+      </div>
+      <!-- Bank Image -->
+      <div class="form-group">
+        <span class="form-label">Bank Logo</span>
+        <div class="image-upload-container">
+          <div class="image-preview" (click)="logoFileInput.click()" [class.disabled]="isEdit() === 'false'" (keypress)="logoFileInput.click()">
+            <input
+              #logoFileInput
+              type="file"
+              accept="image/*"
+              (change)="showimage($event, 'logoImagePreview')"
+              [disabled]="isEdit() === 'false'"
+              style="display: none;">
+            @if (!customer.image && !getImageUrl()) {
+              <div class="image-placeholder">
+                <span>Click to add bank logo</span>
+              </div>
+            }
+            @if (customer.image || getImageUrl()) {
+              <img
+                #logoImagePreview
+                [src]="getImageUrl()"
+                alt="Bank Logo"
+                class="bank-logo-preview">
+            }
+          </div>
+          <small class="form-text text-muted">Recommended size: 200x100px, Format: PNG, JPG</small>
+        </div>
+      </div>
+      <!-- Status -->
+      <div class="form-group">
+        <vms-select
+          label="Status"
+          placeholder="Select status"
+          [(ngModel)]="customer.status"
+          [disabled]="isEdit() === 'false'"
+        [options]="[
+          { id: true, itemName: 'Active' },
+          { id: false, itemName: 'Inactive' }
+        ]">
+        </vms-select>
+      </div>
+      <!-- Action Buttons -->
+      <div class="form-actions">
+        <vms-button
+          label="Cancel"
+          type="secondary"
+          (click)="cancel()"
+          (keydown.enter)="cancel()">
+        </vms-button>
+        @if (isEdit() !== 'false') {
+          <vms-button
+            label="Save Bank"
+            type="primary"
+            [disabled]="isSaving"
+            (click)="save()"
+            (keydown.enter)="save()">
+          </vms-button>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Error State -->
+  @if (!isLoading && !customer) {
+    <div class="error-container">
+      <p>Failed to load bank data. Please try again.</p>
+      <vms-button
+        label="Retry"
+        type="primary"
+        (click)="loadBankData()"
+        (keydown.enter)="loadBankData()">
+      </vms-button>
+    </div>
+  }
+</div>

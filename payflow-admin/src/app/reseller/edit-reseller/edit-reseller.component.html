@@ -1,0 +1,65 @@
+<!-- Loading state — content only shows when loading is false -->
+@if (isLoading) {
+  <div class="loading-container">
+    <vms-spinner size="medium"></vms-spinner>
+  </div>
+} @else {
+  @if (showTabs) {
+    <vms-tabs [tabs]="tabsList" [(activeIndex)]="activeTabIndex">
+      @if (activeTabIndex === 0) {
+        <app-edit-basic-information
+          [ruleId]="ruleId()"
+          [reseller]="reseller"
+          [statusOptions]="statusOptions"
+          (statusChange)="onStatusChange($event)"
+          (save)="create()"
+          (cancelEvent)="onCancel()"
+        ></app-edit-basic-information>
+      }
+      @if (activeTabIndex === 1) {
+        <app-edit-merchent-mapping
+          [addedMerchants]="addedMerchants"
+          [merchantOptions]="merchantOptions"
+          [selectedMerchantIds]="selectedMerchantIds"
+          (merchantSelect)="onMerchantSelect($event)"
+          (addMerchant)="addMerchant($event)"
+          (removeMerchant)="removeMerchant($event)"
+        ></app-edit-merchent-mapping>
+        <div class="save-section" style="margin-top:2em; text-align:right;">
+          @if (editAccess) {
+            <vms-button size="medium" label="Cancel" type="secondary" (onClick)="onCancel()"
+            (keydown.enter)="onCancel()" style="margin-right:1em;"></vms-button>
+          }
+          <vms-button size="medium" label="Save" type="primary" (onClick)="create()"
+          (keydown.enter)="create()"></vms-button>
+        </div>
+      }
+      @if (activeTabIndex === 2) {
+        <app-tdr-setting
+          [initialSettings]="tdrSettings"
+          (tdrSettingsChange)="onTdrSettingsChange($event)">
+        </app-tdr-setting>
+        <div class="save-section">
+          <div class="button-group">
+            <vms-button size="medium" label="Cancel" type="secondary" (onClick)="onCancel()"
+            (keydown.enter)="onCancel()"></vms-button>
+            @if (editAccess) {
+              <vms-button size="medium" label="Save" type="primary" (onClick)="create()"
+              (keydown.enter)="create()"></vms-button>
+            }
+          </div>
+        </div>
+      }
+    </vms-tabs>
+  }
+
+  @if (showToast) {
+    <vms-toast
+      [message]="toastMessage"
+      [type]="toastType"
+      position="top-right"
+      [duration]="3000"
+      (closed)="onToastClosed()">
+    </vms-toast>
+  }
+}

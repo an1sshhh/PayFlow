@@ -1,0 +1,36 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.form-section {
+  padding: 20px;
+
+  .merchant-input {
+    display: flex;
+    gap: var(--gap-20);
+    align-items: flex-end;
+    margin-bottom: 20px;
+  }
+  .table-striped {
+    width: 100%;
+    overflow-x: scroll;
+    border-collapse: collapse;
+    margin-bottom: 1rem;
+
+    th,
+    td {
+      padding: 0.75rem;
+      border: 1px solid #dee2e6;
+      vertical-align: middle;
+      text-align: center;
+    }
+
+    th {
+      background-color: var(--surface-2);
+      font-weight: 600;
+      color: #495057;
+    }
+
+    tbody tr:nth-of-type(odd) {
+      background-color: rgba(0, 0, 0, 0.05);
+    }
+  }
+}

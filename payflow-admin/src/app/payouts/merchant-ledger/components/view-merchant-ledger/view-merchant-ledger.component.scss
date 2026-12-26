@@ -1,0 +1,14 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.view-ledger-container {
+  .detail-row {
+    padding: 5px 0;
+    .label {
+      color: var(--grey-5-color);
+    }
+    span {
+      color: var(--grey-4-color);
+      padding-left: 5px;
+    }
+  }
+}

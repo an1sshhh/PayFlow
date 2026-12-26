@@ -1,26 +1,65 @@
-:host {
-  display: block;
-  min-width: 0;
+/* stylelint-disable */
+/* sonar-exclude-start */
+.form-section ::ng-deep .vms-card {
+  background-color: transparent;
 }
+.form-section ::ng-deep .vms-tabs {
+  box-shadow: none;
+  .tab-list {
+    li {
+      padding: 10px 12px !important;
+      font-size: var(--fs-12) !important;
+    }
+  }
 
-.edit-acquirer {
+  .tab-content{
+    min-height: auto !important;
+  }
+}
+.form-section ::ng-deep .vms-tabs > ul {
+  box-shadow: none;
+  overflow-y: hidden;
+}
+.loading-container {
   display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  min-width: 0;
-}
-
-// Seven tabs in a 960px modal: tighter tab padding so all of them fit on one row at desktop
-// widths. Narrower screens still scroll the bar (pf-tabs fades the overflowing edge).
-.edit-acquirer > pf-tabs {
-  --pf-tabs-tab-padding: var(--spacing-sm);
-}
-
-.edit-acquirer__panel {
-  min-width: 0;
+  justify-content: center;
+  align-items: center;
+  padding: 2rem;
   min-height: 200px;
+
+  p {
+    font-size: 1.1rem;
+    color: #666;
+    margin: 0;
+  }
 }
 
-.edit-acquirer__actions {
-  border-top: 1px solid var(--divider_color);
+.form-section ::ng-deep .vms-card--small {
+  box-shadow: none;
+}
+
+.form-section ::ng-deep .vms-card--default {
+  border: none;
+}
+
+.form-section ::ng-deep .vms-card .vms-card__content {
+  background-color: transparent;
+  padding: 10px;
+  margin: auto;
+}
+.form-section ::ng-deep .vms-tabs > ul > li.active::before {
+  height: 5px !important;
+}
+.form-section ::ng-deep .vms-card__title {
+  font-size: 28px;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin: 0;
+  display: none;
+}
+.button-group {
+  display: flex;
+  gap: var(--gap-20);
+  justify-content: flex-end;
+  padding: 10px 10px 0 10px;
 }

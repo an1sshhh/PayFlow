@@ -1,0 +1,138 @@
+<!-- <!DOCTYPE html>
+<html>
+<title>
+    <%=merchant_info.name%> | Payment request
+</title>
+
+<head>
+    <script src="/js/jquery.min.js"></script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .container {
+            margin-top: 1%;
+            ;
+        }
+
+        .imageview {
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .imageview img {
+            width: 100%;
+        }
+
+        .messageview {
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <img style="width: 1px;" src="/core/track/<%=order._id%>">
+    <div class="container">
+        <div class="imageview">
+            <img src="/img/proceed.gif">
+        </div>
+        <div class="messageview">
+            <p>We are processing your request</p>
+
+            <p>This Process may take few seconds, so please be patient.</p>
+        </div>
+    </div>
+    <script src="<%- resp.action_url%>"></script>
+    <script>
+        let options = {
+            "key": "<%- resp.form.key %>", //Enter your razorpay key
+            "name": "<%- resp.form.name%>",
+            "description": "<%- resp.form.description%>",
+            "image": "<%- resp.form.image %>",
+            "order_id": "<%- resp.form.order_id %>",
+            "prefill": {
+            "email": "<%- resp.form.email %>",
+            "contact": "<%- resp.form.mobile %>",
+            "method": "<%- resp.form.methods %>"
+          },
+            "handler": function (response) {
+                $.ajax({
+                    url: '/core/payment/response/<%=order._id%>',
+                    type: 'GET',
+                    success: function (data) {
+                        if (data.url) {
+                            window.location.href = data.url;
+                            return;
+                        }
+                    }
+                });
+
+            },
+            "modal": {
+                "escape": false,
+                "ondismiss": function () {
+                    window.location.href = '<%- resp.form.cancel_popup %>';
+                },
+                "animation": true
+            }
+        };
+        let rzp1 = new Razorpay(options);
+        rzp1.open();
+    </script>
+</body>
+
+</html> -->
+
+
+
+
+<!DOCTYPE html>
+<html>
+<title>Proccessing Payment request </title>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        .container{
+            margin-top: 1%;;
+        }
+        .imageview{
+            width: 200px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        .imageview img{
+            width: 100%;
+        }
+        .messageview{
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <!-- Add Journy here -->
+        <img style="width: 1px;" src="/core/track/payment/<%=resp.form._id%>">
+        <div class="imageview">
+            <img src="/img/proceed.gif">
+        </div>
+        <div class="messageview">
+            <p>We are processing your request</p>
+
+            <p>This Process may take few seconds, so please be patient.</p>
+        </div>
+      
+           
+        <form action=" <%=resp.action_url%> "  type="direct" name="myform" id="myform">
+        
+          
+        </form>
+
+      
+    </div>
+    <script>
+         document.getElementById("myform").submit();
+    </script>
+</body>
+
+</html>

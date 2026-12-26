@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" id="hp-html">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Secure Checkout — VePay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/vepay-shared.css" />
+  <!-- credit-card.css must load BEFORE horizon-checkout.css: it has an
+       unscoped `body { overflow: hidden; ... }` rule meant for its own
+       standalone loader page. If loaded last (equal specificity), it
+       silently wins the cascade and disables page scrolling / breaks
+       loader centering on this checkout page. -->
+  <link rel="stylesheet" href="/css/loaders/credit-card.css" />
+  <link rel="stylesheet" href="/css/horizon-checkout.css" />
+  <script src="/js/loaders/credit-card.js"></script>
+</head>
+<body>
+
+<%
+  const safeOrder    = typeof order    !== 'undefined' ? order    : {};
+  const safeMerchant = typeof merchant !== 'undefined' ? merchant : {};
+  const safeAcquirer = typeof acquirer !== 'undefined' ? acquirer : {};
+
+  const showApplePay   = safeAcquirer.showApplePay   === 'true';
+  const showSamsungPay = safeAcquirer.showSamsungPay  === 'true';
+
+  const currCode      = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+  const displayAmount = safeOrder.amount
+    ? parseFloat(safeOrder.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : '0.00';
+
+  // Resolves an ISO 4217 currency code (e.g. "AED", "USD") to its display
+  // symbol ("AED", "$") via Intl.NumberFormat. Falls back to the raw code
+  // if the code is invalid or the runtime can't resolve a symbol.
+  const getCurrencySymbol = (currencyCode, locale = 'en') => {
+    try {
+      return new Intl.NumberFormat(locale, { style: 'currency', currency: currencyCode })
+        .formatToParts(0)
+        .find((part) => part.type === 'currency')?.value;
+    } catch {
+      return currencyCode;
+    }
+  };
+  const currSymbol = getCurrencySymbol(currCode) || currCode;
+  const refNo      = safeOrder.merchant_order_token || safeOrder._id || 'N/A';
+  const merchantName = safeMerchant.name || 'Merchant';
+
+  const isVacMode    = safeOrder.additional_info?.card_token?.flag === true && !!safeOrder.vac_card_details?.card_number;
+  const prefillFName = isVacMode ? (safeOrder.additional_info.card_token.card_fname || '').trim() : '';
+  const prefillLName = isVacMode ? (safeOrder.additional_info.card_token.card_lname || '').trim() : '';
+  const prefillName  = [prefillFName, prefillLName].filter(Boolean).join(' ');
+
+  // Compute derived display amounts for line-item breakdown
+  const rawAmount = parseFloat(safeOrder.amount || 0);
+  const lineItems = safeOrder.line_items || safeOrder.order_items || [];
+  const hasLineItems = Array.isArray(lineItems) && lineItems.length > 0;
+  const subtotal = safeOrder.subtotal || safeOrder.amount_subtotal || null;
+  const tax = safeOrder.tax || safeOrder.tax_amount || null;
+  const discount = safeOrder.discount || safeOrder.discount_amount || null;
+
+  const sensitiveKeys = [
+    'HYPERPAY_ACCESS_TOKEN', 'apiKey', 'api_key', 'access_token',
+    'SAMSUNG_PAY_SERVICE_KEY', 'SECRET', 'secret_key', 'private_key',
+  ];
+  const publicAcquirer = Object.fromEntries(
+    Object.entries(safeAcquirer).filter(([k]) => !sensitiveKeys.includes(k))
+  );
+
+  // Session timeout: acquirer credential session_timeout (minutes); 0/missing → 5 minutes.
+  // Initial text only — horizon-checkout.js runs the countdown with the same rule.
+  const sessionMinutes = Number(safeAcquirer.credential?.session_timeout);
+  const sessionSeconds = Number.isFinite(sessionMinutes) && sessionMinutes > 0 ? Math.floor(sessionMinutes * 60) : 300;
+  const initialTimerText = String(Math.floor(sessionSeconds / 60)).padStart(2, '0') + ':' + String(sessionSeconds % 60).padStart(2, '0');
+%>
+
+<!-- ── Loader (JS expects id="hp-loader") ──────────────────── -->
+<div class="hz-loader-overlay hp-loader-overlay" id="hp-loader">
+  <%- include('./credit-card/loader'); %>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MAIN CHECKOUT — Two-Panel Horizon
+     ════════════════════════════════════════════════════════════ -->
+<div class="hz-page" id="hp-checkout-container">
+  <div class="hz-checkout">
+
+    <!-- ── LEFT PANEL (~42%) — Order / Merchant Summary ─── -->
+    <aside class="hz-left">
+      <div class="hz-left-header">
+        <div class="hz-left-header-top">
+          <% if (safeMerchant && safeMerchant._id) { %>
+            <img
+              src="/assets/images/merchant/<%= safeMerchant._id %>/logo.png"
+              alt="<%= merchantName %>"
+              class="hz-merchant-logo"
+              onerror="this.classList.add('vp-hidden'); this.nextElementSibling.classList.remove('vp-hidden');"
+            />
+            <div class="hz-merchant-logo-fallback vp-hidden">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.5">
+                <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+              </svg>
+            </div>
+          <% } else { %>
+            <div class="hz-merchant-logo-fallback">
+              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.5">
+                <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+              </svg>
+            </div>
+          <% } %>
+          <div class="hz-merchant-info">
+            <div class="hz-merchant-name"><%= merchantName %></div>
+          </div>
+          <!-- Timer (mobile position, next to merchant name).
+               See matching .hz-desktop-only timer in .hz-right-header
+               for why this is duplicated instead of reordered via CSS
+               — JS updates both copies via the shared .js-session-timer
+               / .js-timer-display classes (see horizon-checkout.js). -->
+          <div class="hz-timer js-session-timer hz-mobile-only">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+            </svg>
+            <span class="js-timer-display"><%= initialTimerText %></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ── Order Summary Card: Total Payable → Transaction ID ── -->
+      <div class="hz-summary-card">
+
+        <!-- ── Large Amount ── -->
+        <div class="hz-amount-section">
+          <div class="hz-amount-label">Total Payable</div>
+          <div class="hz-amount-value"><% if (currCode === 'AED') { %><span class="aed"></span><% } else { %><%= currSymbol %> <% } %><%= displayAmount %></div>
+        </div>
+
+        <!-- ── Line-Item Breakdown ──────────────────────────
+             Only rendered when there's actually something to break
+             down. Otherwise this section would just repeat the big
+             "Total Payable" amount above as a redundant "Total" row. -->
+        <% const hasBreakdownRows = hasLineItems || subtotal || tax || discount; %>
+        <% if (hasBreakdownRows) { %>
+        <div class="hz-breakdown">
+          <% if (hasLineItems) { %>
+            <% lineItems.forEach(function(item) { %>
+            <div class="hz-breakdown-row">
+              <span class="hz-breakdown-label"><%= item.name || item.description || 'Item' %></span>
+              <span class="hz-breakdown-value"><%= currSymbol %> <%= parseFloat(item.amount || item.price || 0).toLocaleString('en-US', { minimumFractionDigits: 2 }) %></span>
+            </div>
+            <% }); %>
+          <% } %>
+          <% if (subtotal) { %>
+          <div class="hz-breakdown-row">
+            <span class="hz-breakdown-label">Subtotal</span>
+            <span class="hz-breakdown-value"><%= currSymbol %> <%= parseFloat(subtotal).toLocaleString('en-US', { minimumFractionDigits: 2 }) %></span>
+          </div>
+          <% } %>
+          <% if (tax) { %>
+          <div class="hz-breakdown-row">
+            <span class="hz-breakdown-label">Tax</span>
+            <span class="hz-breakdown-value"><%= currSymbol %> <%= parseFloat(tax).toLocaleString('en-US', { minimumFractionDigits: 2 }) %></span>
+          </div>
+          <% } %>
+          <% if (discount) { %>
+          <div class="hz-breakdown-row hz-breakdown-row--discount">
+            <span class="hz-breakdown-label">Discount</span>
+            <span class="hz-breakdown-value">-<%= currSymbol %> <%= parseFloat(discount).toLocaleString('en-US', { minimumFractionDigits: 2 }) %></span>
+          </div>
+          <% } %>
+          <div class="hz-breakdown-total">
+            <span class="hz-breakdown-total-label">Total</span>
+            <span class="hz-breakdown-total-value"><% if (currCode === 'AED') { %><span class="aed"></span><% } else { %><%= currSymbol %> <% } %><%= displayAmount %></span>
+          </div>
+        </div>
+        <% } %>
+
+        <!-- ── Order Meta ── -->
+        <div class="hz-order-meta<%= hasBreakdownRows ? '' : ' hz-order-meta--bordered' %>">
+          <div class="hz-order-meta-row">
+            <span class="hz-order-meta-label">Reference ID</span>
+            <span class="hz-order-meta-value"><%= refNo %></span>
+          </div>
+          <% if (safeOrder.trans_id) { %>
+          <div class="hz-order-meta-row">
+            <span class="hz-order-meta-label">Transaction ID</span>
+            <span class="hz-order-meta-value"><%= safeOrder.trans_id %></span>
+          </div>
+          <% } %>
+          <% if (safeOrder.description) { %>
+          <div class="hz-order-meta-row">
+            <span class="hz-order-meta-label">Description</span>
+            <span class="hz-order-meta-value"><%= safeOrder.description %></span>
+          </div>
+          <% } %>
+        </div>
+
+      </div>
+
+      <!-- ── Trust Indicators + Footer ─────────────────────────
+           Desktop: rendered here in the left panel, below the order
+           summary. Mobile: hidden here (.hz-desktop-only) and instead
+           rendered again after the Pay button inside .hz-right
+           (.hz-mobile-only) — .hz-left stacks ABOVE .hz-right on
+           mobile, so CSS alone can't move this block below the pay
+           button without duplicating the markup at both positions. -->
+      <div class="hz-trust hz-desktop-only">
+        <img src="/images/png/vernost-logo/pci@3x.png" alt="PCI DSS Compliant" class="hz-trust-pci" />
+        <span class="hz-trust-divider" aria-hidden="true"></span>
+        <div class="hz-trust-cards" aria-label="Accepted cards: Visa, Mastercard, American Express">
+          <img src="/images/template_icons/visa-logo.svg" alt="Visa" />
+          <img src="/images/template_icons/Mastercard.svg" alt="Mastercard" />
+          <img src="/images/template_icons/Amex.svg" alt="Amex" />
+        </div>
+      </div>
+
+      <div class="hz-left-footer hz-desktop-only">
+        <span class="hz-left-footer-label">Powered by</span>
+        <img src="/images/png/vernost-logo/VernostLog001.png" alt="Vernost" class="hz-left-footer-logo" />
+      </div>
+    </aside>
+
+    <!-- ── RIGHT PANEL (~58%) — Card Form ────────────────── -->
+    <main class="hz-right">
+
+      <div class="hz-right-header">
+        <div class="hz-right-header__info">
+          <h2 class="hz-right-title">Card Payment</h2>
+          <p class="hz-right-subtitle">Your personal details are safe and encrypted.</p>
+        </div>
+        <!-- Timer (desktop position, next to "Card Payment").
+             JS updates all .js-session-timer / .js-timer-display
+             elements together (see horizon-checkout.js). -->
+        <div class="hz-timer js-session-timer hz-desktop-only">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          <span class="js-timer-display"><%= initialTimerText %></span>
+        </div>
+      </div>
+
+      <!-- ══════════════════════════════════════════════════════
+           CARD FORM
+           JS expects: .hp-screen, id="hp-card-form",
+           id="hp-card-holder", id="hp-card-number-wrapper",
+           id="hp-card-number", id="hp-card-brand-img", id="hp-card-brand-slot",
+           id="hp-card-expiry-month", id="hp-card-expiry-year",
+           id="hp-card-expiry", id="hp-cvv-box",
+           id="hp-card-cvv", id="hp-cvv-toggle",
+           id="hp-pay-btn", id="hp-pay-btn-text", id="hp-pay-btn-spinner",
+           id="hp-card-number-error", id="hp-card-expiry-error",
+           id="hp-card-cvv-error", id="hp-card-holder-error",
+           id="hp-bin-status", id="hp-selected-method"
+           CSS classes: .hp-field-error, .hp-cvv-box, .hp-screen
+           ══════════════════════════════════════════════════════ -->
+      <div class="hz-screen hp-screen active" id="screen-card">
+        <form id="hp-card-form" novalidate autocomplete="off">
+
+          <!-- ── Cardholder Name ────────────────────────────── -->
+          <% if (!isVacMode) { %>
+          <div class="hz-field">
+            <label class="hz-field__label">Card Holder Name</label>
+            <input type="text" id="hp-card-holder" class="hz-field__input" placeholder="Card Holder Name" maxlength="40" autocomplete="cc-name" />
+            <div class="hp-field-error hz-field__error" id="hp-card-holder-error"></div>
+          </div>
+          <% } else { %>
+          <input type="hidden" id="hp-card-holder" autocomplete="cc-name" value="<%= prefillName %>" />
+          <% } %>
+
+          <!-- ── Card Number ────────────────────────────────── -->
+          <div class="hz-field">
+            <label class="hz-field__label">Card Number</label>
+            <div class="card-number-wrapper hz-card-field" id="hp-card-number-wrapper">
+              <input id="hp-card-number" type="tel" class="hz-field__input" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" autocomplete="cc-number" style="padding-right:54px;" />
+              <div class="hz-card-brand-slot" id="hp-card-brand-slot">
+                <img id="hp-card-brand-img" src="" alt="" class="hz-card-brand-img" style="display:none;" />
+              </div>
+            </div>
+            <div class="hp-bin-status hz-bin" id="hp-bin-status"></div>
+            <div class="hp-field-error hz-field__error" id="hp-card-number-error"></div>
+          </div>
+
+          <!-- ── Expiry + CVV ───────────────────────────────── -->
+          <div class="hz-field-row">
+            <div class="hz-field" style="flex:1;">
+              <label class="hz-field__label">Expiry</label>
+              <input type="tel" id="hp-card-expiry" class="hz-field__input" placeholder="MM / YY" maxlength="7" inputmode="numeric" autocomplete="cc-exp" />
+              <div class="hp-field-error hz-field__error" id="hp-card-expiry-error"></div>
+            </div>
+            <div class="hz-field" style="flex:1;">
+              <label class="hz-field__label">CVV</label>
+              <div class="cvv-box hz-cvv-wrap" id="hp-cvv-box">
+                <input type="password" id="hp-card-cvv" class="hz-field__input" placeholder="&#8226;&#8226;&#8226;" maxlength="4" inputmode="numeric" autocomplete="cc-csc" />
+                <button type="button" class="cvv-toggle hz-cvv-toggle" id="hp-cvv-toggle" aria-label="Toggle CVV visibility">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+              <div class="hp-field-error hz-field__error" id="hp-card-cvv-error"></div>
+            </div>
+          </div>
+
+          <!-- ── Billing Address ────────────────────────────── -->
+          <% if (safeOrder.billing_address || safeOrder.billing_city || safeOrder.billing_state || safeOrder.billing_zip) { %>
+          <div class="hz-section-divider">
+            <span class="hz-section-divider__line"></span>
+            <span class="hz-section-divider__label">Billing Address</span>
+            <span class="hz-section-divider__line"></span>
+          </div>
+
+          <div class="hz-field">
+            <label class="hz-field__label">Address</label>
+            <input type="text" id="hp-billing-address" class="hz-field__input" placeholder="Enter Address" maxlength="250" value="<%= safeOrder.billing_address || '' %>" autocomplete="street-address" />
+            <div class="hp-field-error hz-field__error" id="hp-billing-address-error"></div>
+          </div>
+
+          <div class="hz-field-row hz-field-row--3col">
+            <div class="hz-field">
+              <label class="hz-field__label">City</label>
+              <input type="text" id="hp-billing-city" class="hz-field__input" placeholder="Enter City" value="<%= safeOrder.billing_city || '' %>" autocomplete="address-level2" />
+              <div class="hp-field-error hz-field__error" id="hp-billing-city-error"></div>
+            </div>
+            <div class="hz-field">
+              <label class="hz-field__label">State</label>
+              <input type="text" id="hp-billing-state" class="hz-field__input" placeholder="Enter State" value="<%= safeOrder.billing_state || '' %>" autocomplete="address-level1" />
+              <div class="hp-field-error hz-field__error" id="hp-billing-state-error"></div>
+            </div>
+            <div class="hz-field">
+              <label class="hz-field__label">Zip Code</label>
+              <input type="text" id="hp-billing-zip" class="hz-field__input" placeholder="Enter Zip Code" maxlength="10" value="<%= safeOrder.billing_zip || '' %>" autocomplete="postal-code" inputmode="numeric" />
+              <div class="hp-field-error hz-field__error" id="hp-billing-zip-error"></div>
+            </div>
+          </div>
+          <% } %>
+
+          <!-- ── Pay Button ─────────────────────────────────── -->
+          <button type="submit" class="pay-btn hz-pay-btn" id="hp-pay-btn">
+            <div class="hp-pay-btn-spinner hz-pay-btn__spinner" id="hp-pay-btn-spinner"></div>
+            <span class="hp-pay-btn-text hz-pay-btn__text" id="hp-pay-btn-text">
+              <svg class="hz-pay-btn__lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              <span id="hp-pay-btn-label">Pay <% if (currCode === 'AED') { %><span class="aed"></span><% } else { %><%= currSymbol %> <% } %><%= displayAmount %></span>
+            </span>
+          </button>
+
+        </form>
+
+        <!-- ── Trust Indicators + Footer (mobile only) ──────────
+             See matching .hz-desktop-only block in the left panel
+             for why this is duplicated instead of reordered via CSS. -->
+        <div class="hz-trust hz-mobile-only">
+          <img src="/images/png/vernost-logo/pci@3x.png" alt="PCI DSS Compliant" class="hz-trust-pci" />
+          <span class="hz-trust-divider" aria-hidden="true"></span>
+          <div class="hz-trust-cards" aria-label="Accepted cards: Visa, Mastercard, American Express">
+            <img src="/images/template_icons/visa-logo.svg" alt="Visa" />
+            <img src="/images/template_icons/Mastercard.svg" alt="Mastercard" />
+            <img src="/images/template_icons/Amex.svg" alt="Amex" />
+          </div>
+        </div>
+
+        <div class="hz-left-footer hz-mobile-only">
+          <span class="hz-left-footer-label">Powered by</span>
+          <img src="/images/png/vernost-logo/VernostLog001.png" alt="Vernost" class="hz-left-footer-logo" />
+        </div>
+
+        <!-- ── Alt Payment Methods ──────────────────────────── -->
+        <% if (showApplePay || showSamsungPay) { %>
+        <div id="alt-pay-methods" class="hz-alt-pay">
+          <div id="hp-or-divider" class="hz-or-divider" style="display:none;"><span>Or continue with</span></div>
+          <div class="hz-alt-row">
+            <% if (showApplePay) { %>
+            <div id="apple-pay-container" style="flex:1; min-width:0;">
+              <form id="hyperpay-apple-pay-form" action="/core/payment/response/<%= safeOrder._id || '' %>" class="paymentWidgets" data-brands="APPLEPAY"></form>
+            </div>
+            <% } %>
+            <% if (showSamsungPay) { %>
+            <div id="samsung-pay-container" style="flex:1; display:none;">
+              <button id="samsung-pay-btn" type="button" class="samsung-pay-btn" title="Pay with Samsung Pay">Samsung Pay</button>
+            </div>
+            <% } %>
+          </div>
+        </div>
+        <% } %>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- ── Cancel Modal ──────────────────────────────────────────── -->
+<div class="hz-modal-overlay hp-cancel-modal-overlay" id="hp-cancel-modal" role="dialog" aria-modal="true">
+  <div class="hz-modal hp-cancel-modal-box">
+    <h2 class="hz-modal__title" id="hp-cancel-modal-title">Cancel Payment?</h2>
+    <p class="hz-modal__desc">Are you sure you want to cancel? Your payment will not be processed.</p>
+    <div class="hp-cancel-modal-actions hz-modal__actions">
+      <button type="button" class="hz-modal__btn hz-modal__btn--primary" id="hp-cancel-modal-no" onclick="closeCancelModal()">No, Continue</button>
+      <button type="button" class="hz-modal__btn hz-modal__btn--secondary" id="hp-cancel-modal-yes" onclick="confirmCancelPayment()">Yes, Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Data Payload ──────────────────────────────────────────── -->
+<script type="application/json" id="payment-data">
+  <%- JSON.stringify({
+    acquirer:         publicAcquirer,
+    order:            safeOrder,
+    merchant:         safeMerchant,
+    fetch_card:       typeof fetch_card       !== 'undefined' ? fetch_card       : false,
+    vac_card_details: typeof vac_card_details !== 'undefined' ? vac_card_details : null,
+  }) %>
+</script>
+
+<input type="hidden" id="hp-selected-method" value="" />
+
+<!-- ════════════════════════════════════════════════════════════
+     APPLE PAY — HyperPay Widget
+     ════════════════════════════════════════════════════════════ -->
+<% if (showApplePay) { %>
+<%
+  const _apMerchantName = (safeMerchant.name || 'Merchant').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const _apAmount       = safeOrder.amount ? parseFloat(safeOrder.amount).toFixed(2) : '0.00';
+  const _apCurrency     = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+  const _apCountry      = (safeOrder.country_code || 'AE').toUpperCase();
+  const _apOrderId      = String(safeOrder._id || '');
+  const _apMerchantId   = safeMerchant.APPLE_PAY_MERCHANT_ID || '';
+%>
+<script>
+  (function() {
+    if (window.ApplePaySession) console.log('[ApplePay] Available');
+    var wpwlOptions = {
+      paymentTarget: '_top',
+      onReady: function() {
+        var c = document.getElementById('apple-pay-container');
+        var h = c && c.children.length > 0;
+        if (h) { var o = document.getElementById('hp-or-divider'); if(o) o.style.display='flex'; }
+        else { if(c) c.style.display='none'; var a=document.getElementById('alt-pay-methods'); if(a) a.style.display='none'; }
+      },
+      applePay: {
+        checkAvailability:'applePayCapabilities', merchantIdentifier:'<%= _apMerchantId %>', displayName:'<%= _apMerchantName %>',
+        buttonSource:'js', total:{ label:'<%= _apMerchantName %>', amount:'<%= _apAmount %>', type:'final' },
+        currencyCode:'<%= _apCurrency %>', countryCode:'<%= _apCountry %>',
+        supportedNetworks:'<%= _apCurrency %>'==='SAR'?['masterCard','visa','amex','mada']:['masterCard','visa','amex'],
+        merchantCapabilities:['supports3DS','supportsCredit','supportsDebit'], buttonType:'pay', buttonStyle:'black',
+        submitOnPaymentAuthorized:['customer','billing'], requiredShippingContactFields:['email','phone','name'], requiredBillingContactFields:['postalAddress'],
+        onCancel: function() { console.log('[ApplePay] cancelled'); },
+      },
+      createCheckout: function() {
+        return fetch('/core/payment/apple-pay/checkout', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({orderId:'<%= _apOrderId %>'}) })
+          .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+          .then(function(r){var c=r&&(r.checkoutId||(r.data&&r.data.checkoutId));if(!c)throw new Error('No checkoutId');return c;});
+      },
+    };
+  })();
+</script>
+<% var _hpUrl = (safeAcquirer.HYPERPAY_URL || '').replace(/\/+$/, ''); if (_hpUrl) { %><script src="<%= _hpUrl %>/v1/paymentWidgets.js"></script><% } %>
+<% } %>
+
+<% if (showSamsungPay) { %><script src="https://img.mpay.samsung.com/gsmpi/sdk/samsungpay_web_sdk.js" crossorigin="anonymous"></script><% } %>
+
+<!-- ════════════════════════════════════════════════════════════
+     EXTERNAL JS — horizon-checkout.js
+     ════════════════════════════════════════════════════════════ -->
+<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+<script src="/js/horizon-checkout.js?v=2"></script>
+
+</body>
+</html>

@@ -1,0 +1,148 @@
+<div class="offers-management-container">
+  <!-- Advanced Filters Section -->
+  <vms-card title="Offers Management">
+    <div class="advanced-filters">
+      <div class="filter-row filter-row-between">
+        <div class="filter-row">
+          <div class="filter-group">
+            <vms-select
+              placeholder="Filter by Status"
+              [(ngModel)]="filters.status"
+          [options]="[
+            { id: '', itemName: 'All' },
+            { id: 'true', itemName: 'Active' },
+            { id: 'false', itemName: 'Suspended' }
+          ]"
+              (ngModelChange)="filterdata()"
+              >
+            </vms-select>
+          </div>
+
+          <div class="filter-group">
+            <vms-input
+              placeholder="Search by Code"
+              [(ngModel)]="filters.code"
+              (ngModelChange)="filterdata()"
+              >
+            </vms-input>
+          </div>
+        </div>
+        <div class="filter-actions">
+          <vms-button
+            size="medium"
+            label="Add New Offer"
+            type="primary"
+            (onClick)="add_new()"
+            (keydown.enter)="add_new()"
+            [disabled]="!isEdit"
+            aria-label="Add new offer"
+            >
+          </vms-button>
+          <vms-button
+            size="medium"
+            label="Reset"
+            type="secondary"
+            (onClick)="reset_filters()"
+            (keydown.enter)="reset_filters()"
+            aria-label="Reset all filters"
+            >
+          </vms-button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Loading State -->
+    @if (isLoading) {
+      <div class="loading-container">
+        <div class="loading-spinner"></div>
+        <p>Loading offers data...</p>
+      </div>
+    }
+
+    <!-- Offers Table -->
+    @if (!isLoading) {
+      <div class="offers-table-container">
+        <vms-table
+          [data]="items"
+          [columns]="columns"
+          [loading]="isLoading"
+          [options]="tableOptions"
+          (actionClicked)="onActionClicked($event)"
+          >
+        </vms-table>
+        <!-- Pagination -->
+        @if (totalRecords > 0) {
+          <div class="pagination-container">
+            <vms-pagination
+              [currentPage]="currentPage"
+              [total_records]="totalRecords"
+              [pageSize]="filtermodel.pagesize"
+              (onPageClick)="onPageChange($event)"
+              >
+            </vms-pagination>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- Empty State -->
+    @if (!isLoading && items.length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">🏷️</div>
+        <h4>No Offers Found</h4>
+        <p>
+          No offers match your current filters. Try adjusting your search criteria
+          or clear filters to see all offers.
+        </p>
+        <vms-button
+          size="medium"
+          label="Clear Filters"
+          type="secondary"
+          (onClick)="reset_filters()"
+          (keydown.enter)="reset_filters()"
+          >
+        </vms-button>
+        <vms-button
+          size="medium"
+          label="Add First Offer"
+          type="primary"
+          (onClick)="add_new()"
+          (keydown.enter)="add_new()"
+          [disabled]="!canCreate">
+        </vms-button>
+      </div>
+    }
+  </vms-card>
+</div>
+
+<div class="edit-offers-modal">
+  <!-- Edit Offers Modal -->
+  <vms-modal
+    [visible]="isEditModalOpen"
+    [title]="selectedOfferId ? 'Edit Offer' : 'Add New Offer'"
+    size="large"
+    (close)="onEditModalClose()"
+    >
+    <app-edit-offers
+      #editOffersComponent
+      [id]="selectedOfferId"
+      [offerData]="selectedOfferData"
+      [isEdit]="isEdit"
+      (save)="onOfferUpdated($event)"
+      (OnSave)="onSaveResult($event)"
+      (close)="onEditModalClose()"
+      >
+    </app-edit-offers>
+  </vms-modal>
+</div>
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()"
+    >
+  </vms-toast>
+}

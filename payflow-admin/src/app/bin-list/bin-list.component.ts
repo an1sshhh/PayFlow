@@ -1,137 +1,227 @@
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
-import { Subscription, finalize } from 'rxjs';
+import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 
-import {
-  PfApiPendingBannerComponent,
-  PfButtonComponent,
-  PfInputComponent,
-  PfPageHeaderComponent,
-  PfTableComponent,
-} from '../shared/components';
-import { PageChangeEvent, Pagination } from '../shared/models';
-import { ToasterService } from '../shared/services/toaster.service';
-import { apiErrorMessage, isApiPending } from '../shared/utils';
-import { BinListFilters, BinRow } from './bin-list.models';
-import {
-  BIN_LIST_COLUMNS,
-  BIN_LIST_DEFAULT_SORT,
-  BIN_LIST_PAGE_SIZE,
-  BIN_LIST_PAGE_SIZE_OPTIONS,
-  BinListService,
-  EMPTY_BIN_FILTERS,
-  buildFilterBody,
-} from './bin-list.service';
+import { FormsModule } from '@angular/forms';
+import { VmsTableComponent, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
+import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
+import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { ApiService } from '../shared/services/api.service';
 
-/**
- * Masters > Bin List: card BINs with their type, brand and bank. Filter by digits, type and
- * brand ("Search" applies them), sort by any column, paginate. Read-only.
- */
+interface BinListData {
+  _id: string;
+  digits: number;
+  type: string;
+  brand: string;
+  bank?: string;
+  updatedAt: string;
+}
+
+interface FilterModel {
+  model: string;
+  filters: any;
+  sortby: string;
+  page: number;
+  pagesize: number;
+  sortdirection: number;
+  fields: string[];
+}
+
 @Component({
   selector: 'app-bin-list',
-  standalone: true,
   imports: [
-    ReactiveFormsModule,
-    PfApiPendingBannerComponent,
-    PfButtonComponent,
-    PfInputComponent,
-    PfPageHeaderComponent,
-    PfTableComponent,
-  ],
+    FormsModule,
+    VmsTableComponent,
+    VmsInputComponent,
+    VmsButtonComponent,
+    VmsPaginationComponent
+],
   templateUrl: './bin-list.component.html',
-  styleUrls: ['./bin-list.component.scss'],
+  styleUrl: './bin-list.component.scss'
 })
 export class BinListComponent implements OnInit {
-  private readonly service = inject(BinListService);
-  private readonly toaster = inject(ToasterService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly apiService = inject(ApiService);
+  private readonly cd = inject(ChangeDetectorRef);
 
-  protected readonly columns = BIN_LIST_COLUMNS;
-  protected readonly pageSizeOptions = BIN_LIST_PAGE_SIZE_OPTIONS;
+  paginator = {
+    page: 1,
+    pageSize: 10,
+    total: 0
+  };
 
-  protected readonly filters = new FormGroup({
-    digits: new FormControl(EMPTY_BIN_FILTERS.digits, { nonNullable: true }),
-    type: new FormControl(EMPTY_BIN_FILTERS.type, { nonNullable: true }),
-    brand: new FormControl(EMPTY_BIN_FILTERS.brand, { nonNullable: true }),
-  });
+  items: BinListData[] = [];
+  isLoading = true;
 
-  /** Filters last applied by Search or Reset; paging and sorting reuse them. */
-  private readonly applied = signal<BinListFilters>({ ...EMPTY_BIN_FILTERS });
+  filtermodel: FilterModel = {
+    model: "binlist",
+    filters: {},
+    sortby: "updatedAt",
+    page: 0,
+    pagesize: 10,
+    sortdirection: -1,
+    fields: ['digits', 'type', 'brand', 'bank', 'updatedAt']
+  };
 
-  protected readonly loading = signal(false);
-  protected readonly apiPending = signal(false);
-  protected readonly rows = signal<BinRow[]>([]);
-  protected readonly total = signal(0);
-  protected readonly page = signal(1);
-  protected readonly limit = signal(BIN_LIST_PAGE_SIZE);
-  protected readonly sort = signal(BIN_LIST_DEFAULT_SORT);
-  protected readonly pagination = computed<Pagination | null>(() =>
-    this.rows().length
-      ? {
-          currentPage: this.page(),
-          limit: this.limit(),
-          totalItems: this.total(),
-          totalPages: Math.max(1, Math.ceil(this.total() / this.limit())),
-        }
-      : null,
-  );
+  filters = {
+    digits: "",
+    brand: "",
+    type: ""
+  };
 
-  private listSubscription: Subscription | null = null;
+  initdone = false;
+
+  // Table configuration
+  tableColumns: TableColumn[] = [
+    { key: 'digits', label: 'Digits' },
+    { key: 'type', label: 'Type' },
+    { key: 'brand', label: 'Brand' },
+    { key: 'bank', label: 'Bank' }
+  ];
+
+  tableData: any[] = [];
 
   ngOnInit(): void {
-    this.load();
+    this.filterdata();
   }
 
-  protected search(): void {
-    this.applied.set(this.filters.getRawValue());
-    this.page.set(1);
-    this.load();
+  search() {
+    this.resetPagination();
+    this.filterdata();
   }
 
-  protected reset(): void {
-    this.filters.reset({ ...EMPTY_BIN_FILTERS });
-    this.applied.set({ ...EMPTY_BIN_FILTERS });
-    this.page.set(1);
-    this.load();
+  private resetPagination(): void {
+    this.paginator.page = 1;
+    this.filtermodel.page = 0;
   }
 
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.load();
+  filterdata() {
+    this.buildFilters();
+
+    this.isLoading = true;
+    this.apiService.post('/base/filter', this.filtermodel).subscribe({
+      next: (res: any) => {
+        this.handleFilterSuccess(res);
+      },
+      error: (error) => {
+        this.handleFilterError(error);
+      }
+    });
   }
 
-  protected onSort(sort: string): void {
-    this.sort.set(sort || BIN_LIST_DEFAULT_SORT);
-    this.page.set(1);
-    this.load();
+  private buildFilters(): void {
+    this.filtermodel.filters = {};
+
+    // Handle digits filter - convert to number if it's a valid number
+    if (this.filters.digits !== "") {
+      this.addDigitsFilter();
+    }
+
+    if (this.filters.brand !== "") {
+      this.filtermodel.filters["brand"] = "/" + this.filters.brand + "/";
+    }
+    if (this.filters.type !== "") {
+      this.filtermodel.filters["type"] = "/" + this.filters.type + "/";
+    }
   }
 
-  private load(): void {
-    this.listSubscription?.unsubscribe();
-    this.loading.set(true);
-    this.listSubscription = this.service
-      .list(buildFilterBody(this.applied(), this.page(), this.limit(), this.sort()))
-      .pipe(
-        finalize(() => this.loading.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
-      .subscribe({
-        next: (page) => {
-          this.apiPending.set(false);
-          this.rows.set(page.rows);
-          this.total.set(page.total);
-        },
-        error: (error: unknown) => {
-          this.rows.set([]);
-          this.total.set(0);
-          if (isApiPending(error)) {
-            this.apiPending.set(true);
-            return;
-          }
-          this.toaster.error(apiErrorMessage(error));
-        },
-      });
+  private addDigitsFilter(): void {
+    try {
+      // If it's a valid number, use it directly, otherwise parse as JSON like the old code
+      const digitsValue = isNaN(Number(this.filters.digits)) ?
+        JSON.parse(this.filters.digits) :
+        Number(this.filters.digits);
+      this.filtermodel.filters["digits"] = digitsValue;
+    } catch (error) {
+      console.error('Invalid digits format:', error);
+      // If parsing fails, use the value as-is
+      this.filtermodel.filters["digits"] = this.filters.digits;
+    }
+  }
+
+  private handleFilterSuccess(res: any): void {
+    this.initdone = true;
+    this.isLoading = false;
+
+    // Handle different response structures - following old code pattern
+    this.items = res.data.items || [];
+    this.paginator.total = res.pagination.totalItems || 0;
+
+    this.transformDataForDisplay();
+    this.cd.detectChanges();
+  }
+
+  private handleFilterError(error: any): void {
+    console.error('Error fetching bin list data:', error);
+    this.isLoading = false;
+    this.cd.detectChanges();
+  }
+
+  transformDataForDisplay() {
+    this.tableData = this.items.map(bin => ({
+      ...bin,
+      digits: bin.digits || 'NA',
+      type: bin.type || 'NA',
+      brand: bin.brand || 'NA',
+      bank: bin.bank || 'NA' // NOSONAR
+    }));
+  }
+
+  onPageChange(event: any) {
+    this.handlePaginationChange(event, false);
+  }
+
+  // Alternative pagination method following old code pattern
+  paginate(event: any) {
+    this.handlePaginationChange(event, true);
+  }
+
+  private handlePaginationChange(event: any, convertTo1Based: boolean): void {
+    if (this.initdone) {
+      this.filtermodel.page = event.page;
+      this.filtermodel.pagesize = event.pageSize;
+      this.paginator.page = convertTo1Based ? event.page + 1 : event.page;
+      this.paginator.pageSize = event.pageSize;
+      this.filterdata();
+    }
+  }
+
+  onSort(event: any) {
+    this.handleSortChange(event.column, event.direction);
+  }
+
+  // Alternative sort method following old code pattern
+  sort(event: any) {
+    this.handleSortChange(event, undefined); // NOSONAR
+  }
+
+  private handleSortChange(sortBy: string, direction?: number): void {
+    this.filtermodel.sortby = sortBy;
+    if (direction !== undefined) {
+      this.filtermodel.sortdirection = direction;
+    }
+    this.filterdata();
+  }
+
+  resetFilters() {
+    this.filters.digits = "";
+    this.filters.type = "";
+    this.filters.brand = "";
+    this.resetPagination();
+    this.filterdata();
+  }
+
+  onDigitsChange(value: string) {
+    this.updateFilter('digits', value);
+  }
+
+  onTypeChange(value: string) {
+    this.updateFilter('type', value);
+  }
+
+  onBrandChange(value: string) {
+    this.updateFilter('brand', value);
+  }
+
+  private updateFilter(field: keyof typeof this.filters, value: string): void {
+    this.filters[field] = value;
   }
 }

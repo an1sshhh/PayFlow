@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" id="hp-html">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="description" content="Interactive card payment checkout with a live 3D credit card preview" />
+  <title>Secure Checkout — VePay</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/vepay-shared.css" />
+  <link rel="stylesheet" href="/css/loaders/credit-card.css" />
+  <link rel="stylesheet" href="/css/interactive.css" />
+  <script src="/js/loaders/credit-card.js"></script>
+</head>
+<body>
+
+<%
+  const safeOrder    = typeof order    !== 'undefined' ? order    : {};
+  const safeMerchant = typeof merchant !== 'undefined' ? merchant : {};
+  const safeAcquirer = typeof acquirer !== 'undefined' ? acquirer : {};
+
+  const showApplePay   = safeAcquirer.showApplePay   === 'true';
+  const showSamsungPay = safeAcquirer.showSamsungPay  === 'true';
+
+  const currCode      = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+
+  // When the template is opened without an order (design preview / demo),
+  // fall back to a sample amount and reference so the page still reads well.
+  const isDemoMode    = !safeOrder._id && !safeOrder.merchant_order_token && !safeOrder.amount;
+  const displayAmount = safeOrder.amount
+    ? parseFloat(safeOrder.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : (isDemoMode ? '19.00' : '0.00');
+
+  // Resolves an ISO 4217 currency code (e.g. "AED", "USD") to its display
+  // symbol via Intl.NumberFormat. Falls back to the raw code if invalid.
+  const getCurrencySymbol = (currencyCode, locale = 'en') => {
+    try {
+      return new Intl.NumberFormat(locale, { style: 'currency', currency: currencyCode })
+        .formatToParts(0)
+        .find((part) => part.type === 'currency')?.value;
+    } catch {
+      return currencyCode;
+    }
+  };
+  const currSymbol = getCurrencySymbol(currCode) || currCode;
+  const refNo         = safeOrder.merchant_order_token || safeOrder._id || (isDemoMode ? 'DEMO-0001' : 'N/A');
+  const merchantName  = safeMerchant.name || (isDemoMode ? 'VePay Demo Store' : 'Merchant');
+
+  const isVacMode    = safeOrder.additional_info?.card_token?.flag === true && !!safeOrder.vac_card_details?.card_number;
+  const prefillFName = isVacMode ? (safeOrder.additional_info.card_token.card_fname || '').trim() : '';
+  const prefillLName = isVacMode ? (safeOrder.additional_info.card_token.card_lname || '').trim() : '';
+  const prefillName  = [prefillFName, prefillLName].filter(Boolean).join(' ');
+
+  const sensitiveKeys = [
+    'HYPERPAY_ACCESS_TOKEN', 'apiKey', 'api_key', 'access_token',
+    'SAMSUNG_PAY_SERVICE_KEY', 'SECRET', 'secret_key', 'private_key',
+  ];
+  const publicAcquirer = Object.fromEntries(
+    Object.entries(safeAcquirer).filter(([k]) => !sensitiveKeys.includes(k))
+  );
+
+  // Session timeout: acquirer credential session_timeout (minutes); 0/missing → 5 minutes.
+  // Initial text only — nexus-checkout.js runs the countdown with the same rule.
+  const sessionMinutes = Number(safeAcquirer.credential?.session_timeout);
+  const sessionSeconds = Number.isFinite(sessionMinutes) && sessionMinutes > 0 ? Math.floor(sessionMinutes * 60) : 300;
+  const initialTimerText = String(Math.floor(sessionSeconds / 60)).padStart(2, '0') + ':' + String(sessionSeconds % 60).padStart(2, '0');
+%>
+
+<!-- ── Loader (JS expects id="hp-loader") ──────────────────── -->
+<div class="hp-loader-overlay vp-loader-overlay" id="hp-loader">
+  <%- include('./credit-card/loader'); %>
+</div>
+
+<!-- ════════════════════════════════════════════════════════════
+     MAIN CHECKOUT — VePay Interactive
+     Two-column partition: card form on the left, live 3D card
+     preview on the right (stacks on mobile).
+     ════════════════════════════════════════════════════════════ -->
+<div class="vp-page" id="hp-checkout-container">
+  <div class="vp-checkout">
+
+    <!-- ── Header Row: Back + Merchant + Timer (full width) ── -->
+    <div class="vp-header">
+      <div class="vp-header-left">
+        <button type="button" class="vp-back-btn" onclick="showCancelModal()" aria-label="Go back">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>
+          </svg>
+        </button>
+        <% if (safeMerchant && safeMerchant._id) { %>
+          <img
+            src="/assets/images/merchant/<%= safeMerchant._id %>/logo.png"
+            alt="<%= merchantName %>"
+            class="vp-merchant-logo"
+            onerror="this.classList.add('vp-hidden'); this.nextElementSibling.classList.remove('vp-hidden');"
+          />
+          <div class="vp-merchant-logo-fallback vp-hidden">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.5">
+              <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+            </svg>
+          </div>
+        <% } else { %>
+          <div class="vp-merchant-logo-fallback">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="1.5">
+              <rect x="3" y="7" width="18" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-4 0v2"/>
+            </svg>
+          </div>
+        <% } %>
+        <div>
+          <div class="vp-merchant-name"><%= merchantName %></div>
+        </div>
+      </div>
+      <div class="vp-header-right">
+        <!-- JS expects id="session-timer" and id="timer-display" -->
+        <div class="vp-timer" id="session-timer">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>
+          </svg>
+          <span id="timer-display"><%= initialTimerText %></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═══════ TWO-COLUMN BODY — LEFT: summary + form / RIGHT: preview ═══════ -->
+    <div class="vp-checkout-body">
+
+      <!-- ── LEFT COLUMN: Order Summary + Card Form ────────── -->
+      <div class="vp-left">
+
+        <!-- ── Order Summary ───────────────────────────────── -->
+        <div class="vp-summary-box">
+          <div class="vp-summary-top">
+            <div class="vp-summary-label">Total Payable</div>
+            <div class="vp-summary-amount" id="hp-summary-amount">
+              <% if (currCode === 'AED') { %><span class="aed"></span><% } else { %><span class="vp-summary-amount__symbol"><%= currSymbol %></span><% } %><span class="vp-summary-amount__value"><%= displayAmount %></span>
+            </div>
+          </div>
+          <div class="vp-summary-details">
+            <div class="vp-summary-detail">
+              <span class="vp-detail-label">Reference ID</span>
+              <span class="vp-detail-value"><%= refNo %></span>
+            </div>
+            <% if (safeOrder.trans_id) { %>
+            <div class="vp-summary-detail">
+              <span class="vp-detail-label">Transaction ID</span>
+              <span class="vp-detail-value"><%= safeOrder.trans_id %></span>
+            </div>
+            <% } %>
+          </div>
+        </div>
+
+        <!-- ════════════════════════════════════════════════════
+             CARD FORM
+             Same DOM contract as nexus-checkout.ejs so the shared
+             nexus-checkout.js controller (BIN validation, encryption,
+             seamless submit, Apple/Samsung Pay, session timer, cancel
+             modal) works unchanged. interactive.js adds the live
+             preview layer on top.
+             JS expects: .hp-screen, id="hp-card-form",
+             id="hp-card-holder", id="hp-card-number-wrapper",
+             id="hp-card-number", id="hp-card-brand-img", id="hp-card-brand-slot",
+             id="hp-card-expiry-input" (single MM/YY),
+             id="hp-card-expiry" (hidden), id="hp-cvv-box",
+             id="hp-card-cvv", id="hp-cvv-toggle",
+             id="hp-pay-btn", id="hp-pay-btn-text", id="hp-pay-btn-spinner",
+             id="hp-pay-btn-label", id="hp-card-number-error",
+             id="hp-card-expiry-input-error",
+             id="hp-card-expiry-error" (hidden), id="hp-card-cvv-error",
+             id="hp-card-holder-error", id="hp-bin-status", id="hp-selected-method"
+             CSS classes: .hp-field-error, .hp-cvv-box, .hp-screen
+             ════════════════════════════════════════════════════ -->
+        <div class="hp-screen vp-screen active" id="screen-card">
+
+          <!-- ── Section Header ─────────────────────────────── -->
+          <div class="vp-section-header">
+            <h2 class="vp-section-title">Card Payment</h2>
+            <p class="vp-section-subtitle">Your personal details are safe and encrypted.</p>
+          </div>
+
+          <form id="hp-card-form" novalidate autocomplete="off">
+
+            <!-- ── Cardholder Name ──────────────────────────── -->
+            <% if (!isVacMode) { %>
+            <div class="vp-field">
+              <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">Card Holder Name</label>
+              <input type="text" id="hp-card-holder" class="vp-field__input vp-field__input--flat" placeholder="Card Holder Name" maxlength="40" autocomplete="cc-name" />
+              <div class="hp-field-error vp-field__error" id="hp-card-holder-error"></div>
+            </div>
+            <% } else { %>
+            <input type="hidden" id="hp-card-holder" autocomplete="cc-name" value="<%= prefillName %>" />
+            <% } %>
+
+            <!-- ── Card Number ──────────────────────────────── -->
+            <div class="vp-field">
+              <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">Card Number</label>
+              <div class="card-number-wrapper vp-card-field" id="hp-card-number-wrapper">
+                <input id="hp-card-number" type="tel" class="vp-field__input vp-field__input--flat" placeholder="0000 0000 0000 0000" maxlength="19" inputmode="numeric" autocomplete="cc-number" style="padding-right:54px;" />
+                <div class="card-brand-slot" id="hp-card-brand-slot">
+                  <img id="hp-card-brand-img" src="" alt="" class="card-brand-img" style="display:none;" />
+                </div>
+              </div>
+              <div class="hp-bin-status vp-bin" id="hp-bin-status"></div>
+              <div class="hp-field-error vp-field__error" id="hp-card-number-error"></div>
+            </div>
+
+            <!-- ── Expiry + CVV ─────────────────────────────── -->
+            <div class="vp-field-row">
+              <div class="vp-field" style="flex:0.6;">
+                <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">Expiry</label>
+                <input type="tel" id="hp-card-expiry-input" class="vp-field__input vp-field__input--flat" placeholder="MM/YY" maxlength="5" inputmode="numeric" autocomplete="cc-exp" style="text-align:center; letter-spacing:1px;" />
+                <input type="hidden" id="hp-card-expiry" autocomplete="cc-exp" />
+                <div class="hp-field-error vp-field__error" id="hp-card-expiry-input-error"></div>
+                <div class="hp-field-error vp-field__error" id="hp-card-expiry-error" style="display:none;"></div>
+              </div>
+              <div class="vp-field" style="flex:0.4;">
+                <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">CVV</label>
+                <div class="cvv-box vp-cvv-wrap" id="hp-cvv-box">
+                  <input type="password" id="hp-card-cvv" class="vp-field__input vp-field__input--flat" placeholder="•••" maxlength="4" inputmode="numeric" autocomplete="cc-csc" />
+                  <button type="button" class="cvv-toggle vp-cvv-toggle" id="hp-cvv-toggle" aria-label="Toggle CVV visibility">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                    </svg>
+                  </button>
+                </div>
+                <div class="hp-field-error vp-field__error" id="hp-card-cvv-error"></div>
+              </div>
+            </div>
+
+            <!-- ── Billing Address (shown when merchant sends billing data) ── -->
+            <% if (safeOrder.billing_address || safeOrder.billing_city || safeOrder.billing_state || safeOrder.billing_zip) { %>
+            <div class="vp-section-divider">
+              <span class="vp-section-divider__line"></span>
+              <span class="vp-section-divider__label">Billing Address</span>
+              <span class="vp-section-divider__line"></span>
+            </div>
+
+            <div class="vp-field">
+              <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">Address</label>
+              <input type="text" id="hp-billing-address" class="vp-field__input vp-field__input--flat" placeholder="Enter Address" maxlength="250" value="<%= safeOrder.billing_address || '' %>" autocomplete="street-address" />
+              <div class="hp-field-error vp-field__error" id="hp-billing-address-error"></div>
+            </div>
+
+            <div class="vp-field-row vp-field-row--3col">
+              <div class="vp-field">
+                <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">City</label>
+                <input type="text" id="hp-billing-city" class="vp-field__input vp-field__input--flat" placeholder="Enter City" value="<%= safeOrder.billing_city || '' %>" autocomplete="address-level2" />
+                <div class="hp-field-error vp-field__error" id="hp-billing-city-error"></div>
+              </div>
+              <div class="vp-field">
+                <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">State</label>
+                <input type="text" id="hp-billing-state" class="vp-field__input vp-field__input--flat" placeholder="Enter State" value="<%= safeOrder.billing_state || '' %>" autocomplete="address-level1" />
+                <div class="hp-field-error vp-field__error" id="hp-billing-state-error"></div>
+              </div>
+              <div class="vp-field">
+                <label class="vp-field__label" style="position:static; transform:none; margin-bottom:6px; font-size:13px; font-weight:600; color:var(--vp-heading);">Zip Code</label>
+                <input type="text" id="hp-billing-zip" class="vp-field__input vp-field__input--flat" placeholder="Enter Zip Code" maxlength="10" value="<%= safeOrder.billing_zip || '' %>" autocomplete="postal-code" inputmode="numeric" />
+                <div class="hp-field-error vp-field__error" id="hp-billing-zip-error"></div>
+              </div>
+            </div>
+            <% } %>
+
+            <!-- ── Success banner (interactive demo flow) ───── -->
+            <p class="vp-success-banner" id="success-banner" role="status" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 6 9 17l-5-5" />
+              </svg>
+              Payment successful
+            </p>
+
+            <!-- ── Pay Button ─────────────────────────────────
+                 JS expects: id="hp-pay-btn" with children
+                 id="hp-pay-btn-spinner" and id="hp-pay-btn-text" -->
+            <button type="submit" class="pay-btn vp-pay-btn" id="hp-pay-btn" data-demo-amount="19">
+              <div class="hp-pay-btn-spinner vp-pay-btn__spinner" id="hp-pay-btn-spinner"></div>
+              <span class="hp-pay-btn-text vp-pay-btn__text" id="hp-pay-btn-text">
+                <svg class="vp-pay-btn__lock" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <span id="hp-pay-btn-label">Pay <% if (currCode === 'AED') { %><span class="aed"></span><% } else { %><span class="vp-pay-btn__symbol"><%= currSymbol %></span><% } %><span class="vp-pay-btn__amount"><%= displayAmount %></span></span>
+              </span>
+            </button>
+
+            <!-- ── Trust Row Below Button ───────────────────── -->
+            <div class="vp-trust-row">
+              <img src="/images/png/vernost-logo/pci@3x.png" alt="PCI DSS Compliant" class="vp-trust-pci" />
+              <span class="vp-trust-divider" aria-hidden="true"></span>
+              <div class="vp-accepted-cards" aria-label="Accepted cards: Visa, Mastercard, American Express">
+                <img src="/images/template_icons/visa-logo.svg" alt="Visa" />
+                <img src="/images/template_icons/Mastercard.svg" alt="Mastercard" />
+                <img src="/images/template_icons/Amex.svg" alt="Amex" />
+              </div>
+            </div>
+
+          </form>
+
+          <!-- ── Alt Payment Methods ────────────────────────── -->
+          <% if (showApplePay || showSamsungPay) { %>
+          <div id="alt-pay-methods" class="vp-alt-pay">
+            <div id="hp-or-divider" class="vp-or-divider" style="display:none;"><span>Or continue with</span></div>
+            <div class="vp-alt-row">
+              <% if (showApplePay) { %>
+              <div id="apple-pay-container" style="flex:1; min-width:0;">
+                <form id="hyperpay-apple-pay-form" action="/core/payment/response/<%= safeOrder._id || '' %>" class="paymentWidgets" data-brands="APPLEPAY"></form>
+              </div>
+              <% } %>
+              <% if (showSamsungPay) { %>
+              <div id="samsung-pay-container" style="flex:1; display:none;">
+                <button id="samsung-pay-btn" type="button" class="samsung-pay-btn" title="Pay with Samsung Pay">Samsung Pay</button>
+              </div>
+              <% } %>
+            </div>
+          </div>
+          <% } %>
+        </div><!-- /.hp-screen -->
+
+      </div><!-- /.vp-left -->
+
+      <!-- ── RIGHT COLUMN: Live Card Preview ───────────────── -->
+      <div class="vp-right">
+
+        <!-- ════════════════════════════════════════════════════
+             INTERACTIVE CARD PREVIEW — live 3D card that mirrors
+             the form inputs (number, name, expiry, CVV), flips
+             when clicked (front card UI ⇄ back CVV UI), and shows
+             the brand logo detected from the card BIN (VISA /
+             Mastercard / Amex / MADA / Diners / JCB / UnionPay /
+             Discover). Driven by interactive.js.
+             ════════════════════════════════════════════════════ -->
+        <div class="vp-preview" aria-hidden="true">
+          <div class="vp-preview__label">Live Card Preview</div>
+          <div class="vp-preview__stage">
+            <div class="vp-preview-card" id="preview-card">
+              <!-- Front -->
+              <div class="vp-preview-face vp-preview-front">
+                <div class="vp-preview-front-top">
+                  <div class="vp-preview-chip">
+                    <div class="vp-preview-chip-grid">
+                      <% for (let i = 0; i < 9; i++) { %><span class="vp-preview-chip-cell"></span><% } %>
+                    </div>
+                  </div>
+                  <svg class="vp-preview-contactless" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h.01" />
+                    <path d="M2 8.82a15 15 0 0 1 20 0" />
+                    <path d="M5 12.859a10 10 0 0 1 14 0" />
+                    <path d="M8.5 16.429a5 5 0 0 1 7 0" />
+                  </svg>
+                </div>
+                <div class="vp-preview-number-block">
+                  <span class="vp-preview-label-text">Card Number</span>
+                  <div class="vp-preview-number" id="preview-number">
+                    <% for (let i = 0; i < 4; i++) { %><span>••••</span><% } %>
+                  </div>
+                </div>
+                <div class="vp-preview-front-bottom">
+                  <div class="vp-preview-holder">
+                    <span class="vp-preview-label-text">Name</span>
+                    <span class="vp-preview-value" id="preview-name">Your Name</span>
+                  </div>
+                  <div class="vp-preview-valid">
+                    <span class="vp-preview-label-text">Valid</span>
+                    <span class="vp-preview-value" id="preview-expiry">MM / YY</span>
+                  </div>
+                  <!-- Brand logo detected from the card BIN -->
+                  <span class="vp-preview-brand-well">
+                    <img class="vp-preview-brand-img" id="preview-brand-img" alt="" />
+                  </span>
+                </div>
+              </div>
+              <!-- Back -->
+              <div class="vp-preview-face vp-preview-back">
+                <div class="vp-preview-magstripe"></div>
+                <div class="vp-preview-back-body">
+                  <span class="vp-preview-label-text">CVV</span>
+                  <div class="vp-preview-cvv">
+                    <span class="vp-preview-cvv-text" id="preview-cvv">•••</span>
+                  </div>
+                  <span class="vp-preview-brand-well">
+                    <img class="vp-preview-brand-img" alt="" />
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="vp-preview__hint">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 3v6h-6" />
+            </svg>
+            Tap the card to flip
+          </div>
+        </div><!-- /.vp-preview -->
+
+      </div><!-- /.vp-right -->
+
+    </div><!-- /.vp-checkout-body -->
+
+    <!-- ── Footer (full width) ─────────────────────────────── -->
+    <div class="vp-footer">
+      <div class="vp-footer-powered">
+        <span class="vp-footer-powered-label">Powered by</span>
+        <img src="/images/png/vernost-logo/VernostLog001.png" alt="Vernost" class="vp-footer-logo" />
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ── Cancel Modal ──────────────────────────────────────────
+     JS expects: id="hp-cancel-modal", id="hp-cancel-modal-title",
+     id="hp-cancel-modal-yes", id="hp-cancel-modal-no",
+     class="hp-cancel-modal-actions" -->
+<div class="hp-cancel-modal-overlay vp-modal-overlay" id="hp-cancel-modal" role="dialog" aria-modal="true">
+  <div class="hp-cancel-modal-box vp-modal">
+    <h2 class="vp-modal__title" id="hp-cancel-modal-title">Cancel Payment?</h2>
+    <p class="vp-modal__desc">Are you sure you want to cancel? Your payment will not be processed.</p>
+    <div class="hp-cancel-modal-actions vp-modal__actions">
+      <button type="button" class="vp-modal__btn vp-modal__btn--primary" id="hp-cancel-modal-no" onclick="closeCancelModal()">No, Continue</button>
+      <button type="button" class="vp-modal__btn vp-modal__btn--secondary" id="hp-cancel-modal-yes" onclick="confirmCancelPayment()">Yes, Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Data Payload ──────────────────────────────────────────
+     JS expects: id="payment-data", id="hp-selected-method" -->
+<script type="application/json" id="payment-data">
+  <%- JSON.stringify({
+    acquirer:         publicAcquirer,
+    order:            safeOrder,
+    merchant:         safeMerchant,
+    fetch_card:       typeof fetch_card       !== 'undefined' ? fetch_card       : false,
+    vac_card_details: typeof vac_card_details !== 'undefined' ? vac_card_details : null,
+  }) %>
+</script>
+
+<input type="hidden" id="hp-selected-method" value="" />
+
+<!-- ════════════════════════════════════════════════════════════
+     APPLE PAY — HyperPay Widget
+     ════════════════════════════════════════════════════════════ -->
+<% if (showApplePay) { %>
+<%
+  const _apMerchantName = (safeMerchant.name || 'Merchant').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+  const _apAmount       = safeOrder.amount ? parseFloat(safeOrder.amount).toFixed(2) : '0.00';
+  const _apCurrency     = (safeOrder.currency || safeOrder.curr_code || 'AED').toUpperCase();
+  const _apCountry      = (safeOrder.country_code || 'AE').toUpperCase();
+  const _apOrderId      = String(safeOrder._id || '');
+  const _apMerchantId   = safeMerchant.APPLE_PAY_MERCHANT_ID || '';
+%>
+<script>
+  (function() {
+    if (window.ApplePaySession) console.log('[ApplePay] Available');
+    var wpwlOptions = {
+      paymentTarget: '_top',
+      onReady: function() {
+        var c = document.getElementById('apple-pay-container');
+        var h = c && c.children.length > 0;
+        if (h) { var o = document.getElementById('hp-or-divider'); if(o) o.style.display='flex'; }
+        else { if(c) c.style.display='none'; var a=document.getElementById('alt-pay-methods'); if(a) a.style.display='none'; }
+      },
+      applePay: {
+        checkAvailability:'applePayCapabilities', merchantIdentifier:'<%= _apMerchantId %>', displayName:'<%= _apMerchantName %>',
+        buttonSource:'js', total:{ label:'<%= _apMerchantName %>', amount:'<%= _apAmount %>', type:'final' },
+        currencyCode:'<%= _apCurrency %>', countryCode:'<%= _apCountry %>',
+        supportedNetworks:'<%= _apCurrency %>'==='SAR'?['masterCard','visa','amex','mada']:['masterCard','visa','amex'],
+        merchantCapabilities:['supports3DS','supportsCredit','supportsDebit'], buttonType:'pay', buttonStyle:'black',
+        submitOnPaymentAuthorized:['customer','billing'], requiredShippingContactFields:['email','phone','name'], requiredBillingContactFields:['postalAddress'],
+        onCancel: function() { console.log('[ApplePay] cancelled'); },
+      },
+      createCheckout: function() {
+        return fetch('/core/payment/apple-pay/checkout', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({orderId:'<%= _apOrderId %>'}) })
+          .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
+          .then(function(r){var c=r&&(r.checkoutId||(r.data&&r.data.checkoutId));if(!c)throw new Error('No checkoutId');return c;});
+      },
+    };
+  })();
+</script>
+<% var _hpUrl = (safeAcquirer.HYPERPAY_URL || '').replace(/\/+$/, ''); if (_hpUrl) { %><script src="<%= _hpUrl %>/v1/paymentWidgets.js"></script><% } %>
+<% } %>
+
+<% if (showSamsungPay) { %><script src="https://img.mpay.samsung.com/gsmpi/sdk/samsungpay_web_sdk.js" crossorigin="anonymous"></script><% } %>
+
+<!-- ════════════════════════════════════════════════════════════
+     EXTERNAL JS — shared payment controller + interactive layer
+     ════════════════════════════════════════════════════════════ -->
+<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+<script src="/js/nexus-checkout.js?v=2"></script>
+<script src="/js/interactive.js"></script>
+
+</body>
+</html>

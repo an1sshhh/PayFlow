@@ -1,0 +1,16 @@
+@if (show()) {
+  <div
+    class="vms-validation-message"
+    [class]="'vms-validation-message--' + type()"
+    [class.vms-validation-message--animated]="animated()"
+    (click)="onMessageClick()" (keydown.enter)="onMessageClick()">
+    <div class="vms-validation-message__content">
+      @if (icon()) {
+        <div class="vms-validation-message__icon">
+          <vms-icon [name]="getIconClass()"></vms-icon>
+        </div>
+      }
+      <span class="vms-validation-message__text">{{ message() }}</span>
+    </div>
+  </div>
+}

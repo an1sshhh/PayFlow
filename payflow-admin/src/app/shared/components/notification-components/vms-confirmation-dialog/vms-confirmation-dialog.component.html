@@ -1,0 +1,70 @@
+@if (visible) {
+  <div
+    class="dialog-backdrop"
+    (click)="onBackdropClick($event)"
+    (keydown)="onEscapeKey($event)"
+    tabindex="-1"
+    >
+    <div class="confirmation-dialog" [ngClass]="getTypeClass()">
+      <!-- Icon -->
+      @if (config.showIcon) {
+        <div class="dialog-icon">
+          <div class="icon" [ngClass]="getIconClass()">
+            @if (config.type === 'warning') {
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2L1 21h22L12 2zm0 3.5L19.5 19h-15L12 5.5zM11 14v-3h2v3h-2zm0 4h2v-2h-2v2z"/>
+              </svg>
+            }
+            @if (config.type === 'error') {
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/>
+              </svg>
+            }
+            @if (config.type === 'success') {
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+              </svg>
+            }
+            @if (config.type === 'info') {
+              <svg viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>
+              </svg>
+            }
+          </div>
+        </div>
+      }
+      <!-- Content -->
+      <div class="dialog-content">
+        <div class="dialog-header">
+          <h3 class="dialog-title">{{ config.title }}</h3>
+        </div>
+        <div class="dialog-body">
+          <p class="dialog-message">{{ config.message }}</p>
+        </div>
+      </div>
+      <!-- Actions -->
+      <div class="dialog-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          (click)="onCancel()"
+          [disabled]="loading()"
+          >
+          {{ config.cancelText }}
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [ngClass]="getTypeClass()"
+          (click)="onConfirm()"
+          [disabled]="loading()"
+          >
+          @if (loading()) {
+            <span class="loading-spinner"></span>
+          }
+          {{ config.confirmText }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

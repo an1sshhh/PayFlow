@@ -1,0 +1,157 @@
+/* Generic Filter Board Styles - VMS Theme */
+
+.filters-section {
+  margin-bottom: 20px;
+}
+
+.filters-card {
+  background: var(--color_secondary, #fff);
+  border-radius: 12px;
+  padding: 18px 20px 14px;
+  box-shadow: 0 1px 4px rgba(0,0,0,.07);
+}
+
+.filters-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  margin-bottom: 14px;
+  align-items: end;
+
+  @media (max-width: 1100px) {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+
+  vms-date-picker {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+}
+
+.filter-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--font_color_secondary, #6b7280);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.filter-input {
+  border: 1px solid var(--input_border_color, #d1d5db);
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 0.875rem;
+  color: var(--font_color_tertiary, #374151);
+  background: var(--color_secondary, #fff);
+  outline: none;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  transition: border-color 0.2s;
+  height: 38px;
+
+  &:focus {
+    border-color: var(--color_primary, #4c6ef5);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color_primary, #4c6ef5) 10%, transparent);
+  }
+
+  &::placeholder {
+    color: var(--font_color_disabled, #9ca3af);
+  }
+}
+
+.filter-actions-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  border-top: 1px solid var(--card_border_color, #f3f4f6);
+}
+
+.btn-fetch {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--color_primary, #4c6ef5);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 20px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover:not(:disabled) {
+    background: var(--color_primary_dark, #3b5bdb);
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  i {
+    font-size: 0.875rem;
+  }
+}
+
+.btn-reset {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  color: var(--font_color_secondary, #6b7280);
+  border: 1px solid var(--input_border_color, #d1d5db);
+  border-radius: 8px;
+  padding: 9px 16px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s;
+
+  &:hover:not(:disabled) {
+    background: var(--color_light_background, #f3f4f6);
+    color: var(--font_color_tertiary, #374151);
+    border-color: var(--input_border_hover, #9ca3af);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  i {
+    font-size: 0.875rem;
+  }
+}
+
+/* Responsive adjustments for date pickers */
+::ng-deep .filter-group vms-date-picker .vms-input-container {
+  width: 100%;
+  margin-bottom: 0;
+  min-width: 0;
+}
+
+::ng-deep .filter-group vms-date-picker .vms-input {
+  width: 100%;
+}

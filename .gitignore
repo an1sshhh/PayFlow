@@ -9,3 +9,16 @@ coverage/
 *.log
 .DS_Store
 graphify-out/
+
+# Private keys and customer data that came with the admin panel copy: never commit them
+payflow-admin-panel/scheduler/pgp_enc_keys/
+payflow-admin-panel/scheduler/orders_data.json
+payflow-admin-panel/server/KEK.json
+payflow-admin-panel/db_migration_data/
+
+# Created locally by the admin panel copy
+payflow-admin-panel/local/client/view_service.local.ts
+payflow-admin-panel/local/.build/
+payflow-admin-panel/uploads/
+payflow-admin-panel/subReports/
+payflow-admin-panel/server/uploads/

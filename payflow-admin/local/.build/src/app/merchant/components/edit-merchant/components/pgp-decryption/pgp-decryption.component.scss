@@ -1,0 +1,133 @@
+/* stylelint-disable */
+.pgp-decryption-container {
+  .loading-container { display: flex; justify-content: center; padding: 40px; }
+
+  .settings-block {
+    margin-bottom: 20px;
+    padding: 16px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fafafa;
+  }
+
+  .block-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a2b4a;
+    margin: 0 0 12px 0;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px 20px;
+    margin-top: 10px;
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .switch-row {
+    margin: 8px 0;
+  }
+
+  .pgp-key-section {
+    margin-top: 12px;
+  }
+
+  .pgp-config-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 10px;
+  }
+
+  .pgp-left-column {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pgp-right-column {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pgp-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    color: #374151;
+    margin-bottom: 6px;
+  }
+
+  .pgp-textarea {
+    width: 100%;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    padding: 10px;
+    font-family: monospace;
+    font-size: 11px;
+    resize: vertical;
+    min-height: 100px;
+    &:focus { outline: none; border-color: #1a5fbe; box-shadow: 0 0 0 2px rgba(26,95,190,0.1); }
+  }
+
+  // ── Password Visibility Toggle ────────────────────────────────────────────
+
+  .password-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+
+    vms-input {
+      width: 100%;
+    }
+  }
+
+  .password-toggle-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: #9ca3af;
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    z-index: 2;
+
+    i {
+      font-size: 14px;
+    }
+
+    &:hover {
+      color: #374151;
+      background: rgba(0, 0, 0, 0.04);
+    }
+
+    &:active {
+      color: #1a5fbe;
+    }
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

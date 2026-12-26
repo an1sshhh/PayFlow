@@ -1,0 +1,28 @@
+
+<!DOCTYPE html>
+
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title data-translatable>UPI // يو بي آي</title>
+ 
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+
+<div class="upinput innerinputcolum">
+    <label data-translatable>Enter UPI ID // أدخل معرف UPI</label>
+    <input text="type" onkeyup="onchangeupi()" name="upi_id" value=""
+        placeholder="Enter UPI ID" id="upi_id" autocomplete="off" onfocusout=" " />
+    <br>
+    <img id='tickimg'src="/img/check.png">
+    <span id="error_upi" class="error-message" style="display: none;color: red;" data-translatable>Please enter valid
+        UPI
+        ID. // الرجاء إدخال معرف UPI صالح.</span>
+    <!-- <button type="button">Verify & pay</button> -->
+    <!-- <span>Verified</span> -->
+</div>
+
+</body>
+</html>

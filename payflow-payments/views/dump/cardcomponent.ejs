@@ -1,0 +1,143 @@
+
+<!DOCTYPE html>
+
+<html lang="en" >
+<head>
+  <meta charset="UTF-8">
+  <title>Card</title>
+ 
+
+</head>
+<body>
+<!-- partial:index.partial.html -->
+
+<div id="pnlcards" class="tabcontent">
+    <div class="innerinforow">
+        <div class="topinfoheadingrow">
+            <h1 data-translatable>Card information // معلومات البطاقة </h1>
+            <p data-translatable>Your personal details are safe. // التفاصيل الشخصية الخاصة بك في أمان.</p>
+        </div>
+        <div class="topcheckboxrow">
+            <% if(merchant_info.services.creditcards.selected){%>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="rdcardtype" id="rdcardtype1"
+                value="option1" checked>
+            <label class="form-check-label" for="rdcardtype1" data-translatable>
+                Credit Card // بطاقة الائتمان
+            </label>
+        </div>
+        <%}%>
+                    <% if(merchant_info.services.debitcards.selected){%>
+        <div class="form-check">
+            <input class="form-check-input" type="radio" name="rdcardtype" id="rdcardtype2"
+                value="option2">
+            <label class="form-check-label" for="rdcardtype2" data-translatable>
+                Debit Card // بطاقة ائتمان
+            </label>
+        </div>
+        <%}%>
+        </div>
+        <div class="cardselectrow">
+            <div id="selectCreditCard" class="maincardinnertoprow">
+      
+                <div class="carddetailnumberrow">
+                    <label data-translatable>Card Number // رقم البطاقة</label>
+                    <!-- onpaste="validateOnPaste(event)" -->
+                    <input type="text" required="" placeholder="XXXX XXXX XXXX XXXX" 
+                        id="card_number" autocomplete="off" onpaste="handlePaste(event, this)"
+                        onkeypress="return /[0-9]/i.test(event.key);"
+                        onkeyup="checkCardType('<%=dec_key%>'); validateCardNumber(event)" onfocusout="checkCardNumber(event)"
+                        name="card_number" class="ccFormatMonitor" maxlength="19" 
+                        title="Please enter a card number">
+                        <input type="hidden" id="card_flag" value="">
+                        <input type="hidden" id="valid_card" value="true">
+                        <span><img id="cardiconcc" class="cardiconcc" alt=""></span>
+                    <span id="errorrow" class="errorrow" style="color: red;"></span>
+                    <span id="errorrowcard" class="errorrow" style="color: red;" ></span>
+                    <div class="card-type-icons">
+                        
+                    </div>
+                </div>
+                <div id="cardinfo" class="schema_flex carddetailnumberrow" style="display:flex;justify-content: space-between;margin: 0;display: none;">
+
+                    <div class="scheme"><h5>TYPE:</h5><p id="type"></p></div>
+                    <div  class="scheme"><p id="brand"></p></div>
+
+                    <div class="scheme"><p id="bank" ></p></div>
+
+        </div>
+                <div class="carddetailsrow">
+                    <div>
+                        <div class="cardexpiryrow">
+                            <label data-translatable>Expiry Date // تاريخ انتهاء الصلاحية</label>
+                            <input type="text" placeholder="MM / YY" id="exp_date" 
+                                data-pattern-validate autocomplete="off" name="exp_date" onpaste="handlePaste(event, this)"
+                                onkeypress="if(this.value.length==5) return false; validateExpDate(event)" maxlength="5">
+                                <span id="error_expdate" class="error-message" style="display: none; color: red;">Enter valid month & year</span>
+                                <input type="hidden" id="exp_year_flag" value="">
+
+                                <span id="errorrowexpiry" class="errorrow" style="color: red;"></span>
+                        </div>
+                        <div class="cardexpiryrow">
+                            <label data-translatable style="margin-left: 17px;">CVV</label>
+                            <input type="password" placeholder="CVV" id="card_cvv" class="cvv"
+                                maxlength="4" onkeypress="return /[0-9]/i.test(event.key); removeErrorcvv(event);"  onpaste="handlePaste(event, this)">
+                                <span id="errorrowcvv" class="errorrow" style="margin-left: 17px; color: red;"></span>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="cardholderrow">
+                    <label data-translatable>Name on card // الاسم على البطاقة</label>
+                    <input type="text" placeholder="Enter the Name on Card" id="card_holder_name" maxlength="26"
+                        name="card_holder_name" autocomplete="off" onkeypress="validateName(event)">
+                    <span id="error_nameoncard" class="error-message"></span>
+                    <span id="errorrowholdername" class="errorrow" style="color: red;"></span>
+                </div>
+            </div>
+
+
+            <div id="selectDebitCard" class="maincardinnertoprow" style="display:none;">
+
+                <div class="innerbankingselectrow">
+                    <!-- <div id="backgroundOverlaydebit"></div> -->
+                    <label data-translatable>Credit Card Type // نوع بطاقة الائتمان</label>
+                    <div>
+                        <input type="text" readonly placeholder="Select Your Card"
+                            onclick="toggledebit()" id="debitcardtype">
+                        <span><img src="/img/arrow-down.svg" alt="img" /></span>
+                    </div>
+                </div>
+                <div class="carddetailsrow">
+                    <div>
+                        <div class="cardexpiryrow">
+                            <label data-translatable>Expiry Date // تاريخ انتهاء الصلاحية</label>
+                            <input placeholder="01/22" id="exp_date1">
+                        </div>
+                        <div class="cardexpiryrow">
+                            <label data-translatable>CVV <span></span></label>
+                            <input placeholder="377" id="card_cvv">
+                        </div>
+                    </div>
+
+                </div>
+                <div class="carddetailnumberrow">
+                    <label data-translatable>Card Number // رقم البطاقة</label>
+                    <input placeholder="3000 0000 0000 0000" id="card_number1">
+                </div>
+                <div class="cardholderrow">
+                    <label data-translatable>Name on Card //  الاسم على البطاقة</label>
+                    <input placeholder="Enter the Name on Card" id="card_holder_name" maxlength="26">
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+	
+
+
+</body>
+</html>

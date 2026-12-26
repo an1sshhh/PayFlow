@@ -1,3 +1,71 @@
-:host {
-  display: block;
+/* stylelint-disable */
+/* sonar-exclude-start */
+.kyc-configuration-container {
+  max-width: 1200px;
+  margin: auto;
+  .kyc-title {
+    font-size: var(--fs-16);
+    font-weight: var(--fw-600);
+    color: #1a1a1a;
+    margin: 0;
+    display: flex;
+    align-items: center;
+  }
+  ::ng-deep .vms-modal {
+    max-width: 1100px !important;
+
+    .vms-modal__header {
+      padding: 10px 10px 0 10px;
+      margin-bottom: 0px;
+    }
+    .vms-modal__body {
+      padding: 10px;
+      ::ng-deep .vms-textarea {
+        min-height: 36px !important;
+      }
+      ::ng-deep .vms-input-container,
+      ::ng-deep .vms-select-container {
+        width: 250px !important;
+        label,
+        .vms-select-label {
+          color: var(--black-color) !important;
+          font-size: var(--fs-12) !important;
+          font-style: normal !important;
+          font-weight: 400 !important;
+          line-height: normal !important;
+          margin-bottom: 8.5px !important;
+        }
+        .vms-select-input {
+          padding: 5px;
+          font-size: var(--fs-12) !important;
+          min-height: 36px !important;
+          height: 36px !important;
+        }
+        .vms-input {
+          padding: 5px;
+          height: 36px !important;
+          font-size: var(--fs-12) !important;
+        }
+      }
+    }
+  }
+
+  ::ng-deep .show-entries-select {
+    height: 36px;
+  }
+  ::ng-deep .pagination-wrapper {
+    font-family: var(--font-primary);
+    padding: 0px;
+    gap: var(--gap-20);
+    margin-top: 10px;
+    border-top: none;
+  }
+
+  ::ng-deep th {
+    padding: 10px 5px !important;
+  }
+  ::ng-deep td {
+    padding: 5px !important;
+    font-size: var(--fs-12) !important;
+  }
 }

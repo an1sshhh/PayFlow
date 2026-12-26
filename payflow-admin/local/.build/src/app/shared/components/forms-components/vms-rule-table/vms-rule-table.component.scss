@@ -1,0 +1,85 @@
+/* stylelint-disable */
+/* sonar-exclude-start */
+.vms-rule-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  background-color: var(--surface-1);
+  border-radius: 8px;
+}
+.vms-rule-table thead{
+  border-radius: 8px 8px 0 0;
+}
+.vms-rule-table thead tr {
+    background: #f8f8f8;
+    border-bottom: 1px solid #e3e3e3;
+}
+.vms-rule-table thead tr th:last-child{
+  border-top-right-radius: 8px;
+}
+.vms-rule-table thead tr th:first-child{
+  border-top-left-radius: 8px;
+}
+ .vms-rule-table td {
+     padding: 26px 16px;
+  border-bottom:  1px solid #e3e3e3;
+  text-align: left;
+    font-size: 14px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: normal;
+    color: #1b1d21;
+    position: relative;
+}
+::ng-deep.vms-rule-table td .vms-select-input{
+margin-bottom: 0 !important;
+}
+::ng-deep.vms-rule-table td .vms-select-error-message{
+position: absolute;
+}
+::ng-deep.vms-rule-table td .vms-error-container{
+    position: absolute;
+    bottom: 1px;
+}
+::ng-deep.vms-rule-table td .vms-btn {
+width: 42px;
+height: 42px;
+}
+.vms-rule-table th {
+  font-weight: 400;
+  padding: 16px;
+  text-align: left;
+  border-bottom: 1px solid #e3e3e3;
+}
+.add-rule-btn {
+  margin-top: 12px;
+  background: #b7d0f2;
+  color: var(--primary-color);
+  border: 1px dashed var(--primary-color);
+  border-radius: 8px;
+  padding: 8px 16px;
+  cursor: pointer;
+  font-weight: 500;
+  width: 100%;
+}
+.error {
+  color: var(--error-color);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.layout_main_wrapper_router{
+  padding: 24px 40px;
+  overflow: auto;
+}
+.vms_table_bordered{
+    border: 1px solid #E3E3E3;
+    border-radius: 8px;
+}
+.vms_add_rule_btn{
+      display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+
+    padding: 16px;
+}

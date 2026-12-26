@@ -1,365 +1,649 @@
 import {
-  ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   OnInit,
-  computed,
+  OnDestroy,
+  ChangeDetectorRef,
   inject,
-  signal,
+  viewChild
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Subscription, finalize, merge } from 'rxjs';
+import { DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { Subject, takeUntil } from 'rxjs';
 
-import {
-  PfBadgeComponent,
-  PfButtonComponent,
-  PfCardComponent,
-  PfChartComponent,
-  PfDatePickerComponent,
-  PfNotificationBannerComponent,
-  PfPageHeaderComponent,
-  PfSelectComponent,
-  PfStatsWidgetComponent,
-  PfTableCellDirective,
-  PfTableColumn,
-  PfTableComponent,
-} from '../../shared/components';
-import {
-  Currency,
-  CURRENCIES,
-  DEFAULT_CURRENCY,
-  PageChangeEvent,
-  Pagination,
-  SelectOption,
-} from '../../shared/models/common.model';
-import { Payment } from '../../shared/models/payment.model';
-import { MoneyPipe } from '../../shared/pipes';
-import { SimpleAccessService } from '../../shared/services/simple-access.service';
-import { ToasterService } from '../../shared/services/toaster.service';
-import { UserService } from '../../shared/services/user.service';
-import {
-  DatePresetKey,
-  downloadFile,
-  istTodayValue,
-  paginateRows,
-  presetRangeValues,
-  toApiRange,
-  validateDateRange,
-} from '../../shared/utils';
-import { MENU_PERMISSIONS } from '../../app.permissions';
+// VMS Components
+import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
+import { VmsSpinnerComponent } from '../../shared/components/ui-components/vms-spinner/vms-spinner.component';
+import { TableColumn } from '../../shared/components/data-components/vms-table/vms-table.component';
+import { VmsPaginationComponent } from '../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { VmsFiltersComponent, FilterList } from '../../shared/components/navigation-components/vms-filters/vms-filters.component';
+
+// Custom Components
 import { ProfitAndLossSummaryComponent } from './components/profit-and-loss-summary/profit-and-loss-summary.component';
-import {
-  PNL_MAX_SUMMARY_DAYS,
-  PNL_PAGE_SIZE,
-  PnlGroupRow,
-  PnlOutcome,
-  PnlRow,
-  PnlSummary,
-  ProfitAndLossService,
-} from './profit-and-loss.service';
 
-const DEFAULT_PRESET: DatePresetKey = 'thisMonth';
+// Services
+import { ApiService } from '../../shared/services/api.service';
+import { environment } from '../../../environments/environment';
+import { SimpleAccessService } from '../../shared/services/simpleaccess.service';
 
-/**
- * Reports > Profit and Loss: per payment, what the merchant was charged against what the acquirer
- * charged, the period totals and a pie of acquirer fee against profit. Staff only, read-only.
- */
+// Interfaces
+interface ProfitLossData {
+  trans_id: string;
+  merchant_order_token: string;
+  acquirer_id: string;
+  merchant: {
+    name: string;
+  };
+  acquirer_name: string;
+  curr_code: string;
+  amount: number;
+  fees_details?: {
+    total_tdr: number;
+  };
+  acq_fees_details?: {
+    total_tdr: number;
+  };
+}
+
+interface Merchant {
+  _id: string;
+  name: string;
+  mid: string;
+}
+
+interface MerchantSummary {
+  merchant_name: string;
+  total_amount: number;
+  total_tdr: number;
+}
+
+interface AcquirerSummary {
+  acq_name: string;
+  total_amount: number;
+  total_tdr: number;
+}
+
+interface ChartOptions {
+  series: number[];
+  chart: {
+    width: number;
+    type: string;
+  };
+  labels: string[];
+  responsive: any[];
+}
+
 @Component({
   selector: 'app-profit-and-loss',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
-    MoneyPipe,
-    PfBadgeComponent,
-    PfButtonComponent,
-    PfCardComponent,
-    PfChartComponent,
-    PfDatePickerComponent,
-    PfNotificationBannerComponent,
-    PfPageHeaderComponent,
-    PfSelectComponent,
-    PfStatsWidgetComponent,
-    PfTableCellDirective,
-    PfTableComponent,
-    ProfitAndLossSummaryComponent,
-  ],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    FormsModule,
+    RouterModule,
+    VmsButtonComponent,
+    VmsPaginationComponent,
+    VmsFiltersComponent,
+    VmsSpinnerComponent,
+    ProfitAndLossSummaryComponent
+],
   templateUrl: './profit-and-loss.component.html',
-  styleUrls: ['./profit-and-loss.component.scss'],
+  styleUrl: './profit-and-loss.component.scss',
+  providers: [DatePipe]
 })
-export class ProfitAndLossComponent implements OnInit {
-  private readonly service = inject(ProfitAndLossService);
-  private readonly userService = inject(UserService);
-  private readonly simpleAccess = inject(SimpleAccessService);
-  private readonly toaster = inject(ToasterService);
-  private readonly fb = inject(FormBuilder);
-  private readonly destroyRef = inject(DestroyRef);
+export class ProfitAndLossComponent implements OnInit, OnDestroy {
+  readonly prorationModal = viewChild.required(ProfitAndLossSummaryComponent);
 
-  /** 'Export' access: the Export button. */
-  protected readonly canExport = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.profitAndLoss, 'Export'),
-  );
-  /** 'Edit' access: Set Proration. */
-  protected readonly canEdit = computed(() =>
-    this.simpleAccess.can(MENU_PERMISSIONS.profitAndLoss, 'Edit'),
-  );
-  protected readonly exporting = signal(false);
-  protected readonly prorationOpen = signal(false);
+  private readonly destroy$ = new Subject<void>();
+  private readonly apiService = inject(ApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
+  private readonly datePipe = inject(DatePipe);
 
-  protected readonly today = istTodayValue();
-  protected readonly maxSummaryDays = PNL_MAX_SUMMARY_DAYS;
-  protected readonly presetOptions = this.service.presetOptions();
-  protected readonly currencyOptions: SelectOption<Currency>[] = CURRENCIES.map((currency) => ({
-    value: currency,
-    label: currency,
-  }));
-  protected readonly merchantOptions = this.userService.merchantOptions;
-  private readonly acquirers = signal<SelectOption[]>([]);
-  private readonly merchantNames = computed(
-    () => new Map(this.userService.merchants().map((merchant) => [merchant.id, merchant.name])),
-  );
+  // Search filters
+  search_filter = {
+    from_date: this.datePipe.transform(new Date(), 'yyyy-MM-dd') || '', // NOSONAR - OR operator needed for fallback empty string
+    to_date: this.datePipe.transform(new Date(), 'yyyy-MM-dd') || '', // NOSONAR - OR operator needed for fallback empty string
+    mrt_id: ''
+  };
 
-  protected readonly filters = this.fb.nonNullable.group({
-    preset: this.fb.nonNullable.control<string | number | boolean | null>(DEFAULT_PRESET),
-    from: [presetRangeValues(DEFAULT_PRESET).from],
-    to: [presetRangeValues(DEFAULT_PRESET).to],
-    merchantId: this.fb.control<string | number | boolean | null>(
-      this.userService.activeMerchantId(),
-    ),
-    currency: this.fb.nonNullable.control<string | number | boolean | null>(DEFAULT_CURRENCY),
-  });
-  private readonly preset = signal<string>(DEFAULT_PRESET);
-  protected readonly isCustom = computed(() => this.preset() === 'custom');
+  // Loading states
+  isLoading = false;
+  isExport = false;
 
-  protected readonly rangeError = signal<string | null>(null);
-  protected readonly loading = signal(false);
-  private readonly payments = signal<Payment[]>([]);
-  protected readonly pagination = signal<Pagination | null>(null);
-  private readonly page = signal(1);
-  private readonly limit = signal(PNL_PAGE_SIZE);
-  protected readonly rows = computed<PnlRow[]>(() =>
-    this.service.toRows(this.payments(), this.merchantNames(), this.acquirers()),
-  );
-  protected readonly merchantRows = computed<PnlGroupRow[]>(() =>
-    this.service.byMerchant(this.rows()),
-  );
-  protected readonly acquirerRows = computed<PnlGroupRow[]>(() =>
-    this.service.byAcquirer(this.rows()),
-  );
-  /** Side tables page by 10 (reference panel). */
-  private readonly merchantPage = signal(1);
-  private readonly acquirerPage = signal(1);
-  protected readonly merchantPaged = computed(() =>
-    paginateRows(this.merchantRows(), this.merchantPage(), PNL_PAGE_SIZE),
-  );
-  protected readonly acquirerPaged = computed(() =>
-    paginateRows(this.acquirerRows(), this.acquirerPage(), PNL_PAGE_SIZE),
-  );
-  protected readonly merchantTotal = computed(() => this.service.total(this.merchantRows()));
-  protected readonly acquirerTotal = computed(() => this.service.total(this.acquirerRows()));
+  // Data arrays
+  merchants: Merchant[] = [];
+  pandllist: ProfitLossData[] = [];
+  merchant_data: MerchantSummary[] = [];
+  acq_data: AcquirerSummary[] = [];
 
-  protected readonly summaryLoading = signal(false);
-  protected readonly summary = signal<PnlSummary | null>(null);
-  protected readonly summaryTooLong = signal(false);
-  protected readonly slices = computed(() => {
-    const summary = this.summary();
-    return summary ? this.service.slices(summary) : [];
-  });
-  protected readonly currency = signal<Currency>(DEFAULT_CURRENCY);
+  // Totals
+  mer_total_tdr = 0;
+  acq_total_tdr = 0;
+  profit = 0;
+  loss = 0;
 
-  protected readonly columns: PfTableColumn<PnlRow>[] = [
-    // The acquirer's payment id sits under ours, and the order source under the order id, so the
-    // P&L column stays on screen at 1440.
-    {
-      key: 'id',
-      label: 'Transaction ID',
-      type: 'code',
-      subKey: 'gatewayRef',
-      subMono: true,
-      link: (row) => ['/transactions', 'pageview', row.id],
-    },
-    // Rendered by a pfTableCell template: the id in mono, the source in plain text below it.
-    { key: 'orderId', label: 'Order ID', hideOn: 'tablet' },
-    { key: 'merchantName', label: 'Merchant', hideOn: 'mobile' },
-    { key: 'acquirer', label: 'Acquirer', hideOn: 'tablet' },
-    { key: 'amount', label: 'Amount', type: 'money', align: 'right' },
-    { key: 'merchantFee', label: 'Merchant fee', type: 'money', align: 'right', hideOn: 'mobile' },
-    { key: 'acquirerFee', label: 'Acquirer fee', type: 'money', align: 'right', hideOn: 'mobile' },
-    { key: 'pnl', label: 'P&L', align: 'right' },
-  ];
-  protected readonly merchantColumns: PfTableColumn<PnlGroupRow>[] = [
-    { key: 'name', label: 'Name' },
-    { key: 'transaction', label: 'Amount', type: 'money', align: 'right' },
-    { key: 'fee', label: 'Charges', type: 'money', align: 'right' },
-  ];
-  protected readonly acquirerColumns: PfTableColumn<PnlGroupRow>[] = [
-    { key: 'name', label: 'Name' },
-    { key: 'transaction', label: 'Amount', type: 'money', align: 'right' },
-    { key: 'fee', label: 'To be paid', type: 'money', align: 'right' },
+  // Pagination (0-based for backend, 1-based for display)
+  paginator = {
+    page: 1, // Display page (1-based)
+    pageSize: 10,
+    total: 0
+  };
+
+  merchantPaginator = {
+    page: 1, // Display page (1-based)
+    pageSize: 10,
+    total: 0
+  };
+
+  // Alias for backward compatibility
+  mer_paginator = this.merchantPaginator;
+
+  acquirerPaginator = {
+    page: 1, // Display page (1-based)
+    pageSize: 10,
+    total: 0
+  };
+
+  // Alias for backward compatibility
+  acq_paginator = this.acquirerPaginator;
+
+  // Chart options
+  chartOptions: ChartOptions | null = null;
+  proChartOptions: ChartOptions | null = null;
+
+  // API URL
+  API_URL = environment.apiUrl;
+
+  // Filter model for export URL
+  filtermodel = '';
+
+  // Reference to vms-filters for programmatic reset
+  readonly vmsFiltersComponent = viewChild(VmsFiltersComponent);
+
+  // Expose Math to template
+  Math = Math;
+
+  // Filter list for VMS Filters
+  filterList: FilterList[] = [];
+
+  // Table columns for main data
+  tableColumns: TableColumn[] = [
+    { key: 'trans_id', label: 'Transaction ID', type: 'text' },
+    { key: 'merchant_order_token', label: 'Order ID', type: 'text' },
+    { key: 'acquirer_id', label: 'Payment ID', type: 'text' },
+    { key: 'merchant_name', label: 'Merchant', type: 'text' },
+    { key: 'acquirer_name', label: 'Acquirer', type: 'text' },
+    { key: 'amount_display', label: 'Amount', type: 'text' },
+    { key: 'merchant_fee', label: 'Merchant Fee', type: 'text' },
+    { key: 'acquirer_fee', label: 'Acquirer Fee', type: 'text' },
+    { key: 'profit_loss', label: 'P&L', type: 'text' }
   ];
 
-  private listRequest: Subscription | null = null;
-  private summaryRequest: Subscription | null = null;
+  // Merchant summary table columns
+  merchantTableColumns: TableColumn[] = [
+    { key: 'merchant_name', label: 'Name', type: 'text' },
+    { key: 'total_amount_display', label: 'Transaction', type: 'text' },
+    { key: 'total_tdr_display', label: 'Charges', type: 'text' }
+  ];
+
+  // Acquirer summary table columns
+  acquirerTableColumns: TableColumn[] = [
+    { key: 'acq_name', label: 'Name', type: 'text' },
+    { key: 'total_amount_display', label: 'Transaction', type: 'text' },
+    { key: 'total_tdr_display', label: 'To be paid', type: 'text' }
+  ];
+
+  private readonly simpleAccessService = inject(SimpleAccessService);
+  editAccess: boolean = false;
+  exportAccess: boolean = false;
+  constructor() { }
 
   ngOnInit(): void {
-    this.service
-      .acquirerOptions()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((options) => this.acquirers.set(options));
-    this.destroyRef.onDestroy(() => {
-      this.listRequest?.unsubscribe();
-      this.summaryRequest?.unsubscribe();
-    });
+    this.initializeFilterList();
+    this.loadMerchants();
+    this.roleAccess();
+    this.newpandlReport();
+    this.simpleAccessService.getData("Reports", "Profit and Loss").pipe(takeUntil(this.destroy$)).subscribe(data => {
 
-    const { preset, from, to, merchantId, currency } = this.filters.controls;
-    preset.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((value) => {
-      this.preset.set(String(value ?? DEFAULT_PRESET));
-      if (typeof value === 'string' && value !== 'custom') {
-        this.filters.patchValue(presetRangeValues(value as DatePresetKey), { emitEvent: false });
-        this.apply();
+      if (data?.access?.includes("Export")) {
+        this.exportAccess = true;
+        this.cdr.detectChanges();
+      }
+      if (data?.access?.includes("Export")) {
+        this.editAccess = true;
+        this.cdr.detectChanges();
       }
     });
-    merge(from.valueChanges, to.valueChanges, merchantId.valueChanges, currency.valueChanges)
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(() => this.apply());
-    this.apply();
   }
 
-  protected reset(): void {
-    this.filters.reset(
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
+  // Check role access for export functionality
+  private roleAccess(): void {
+    // For now, set isExport to true. You can implement proper role checking later
+    this.isExport = true;
+  }
+
+  // VMS Select Options
+  get merchantOptions() {
+    return [
+      { id: '', itemName: 'All Merchants' },
+      ...this.merchants.map(merchant => ({
+        id: merchant._id,
+        itemName: merchant.name
+      }))
+    ];
+  }
+
+  // Load merchants for dropdown
+  private loadMerchants(): void {
+    const merchantFilter = {
+      model: 'merchant',
+      fields: ['mid', 'name']
+    };
+
+    this.apiService.post(`${this.API_URL}/base/list`, merchantFilter)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          this.merchants = response.data?.items || response.items || []; // NOSONAR - OR operator needed for multiple fallback checks
+          this.updateMerchantFilterData();
+          this.cdr.detectChanges();
+        },
+        error: (error: any) => {
+          console.error('Error loading merchants:', error);
+        }
+      });
+  }
+
+  // Initialize filter list for VMS Filters
+  private initializeFilterList(): void {
+    this.filterList = [
       {
-        preset: DEFAULT_PRESET,
-        ...presetRangeValues(DEFAULT_PRESET),
-        merchantId: null,
-        currency: DEFAULT_CURRENCY,
+        label: 'Date Range',
+        key: 'dateRange',
+        config: {
+          type: 'date',
+          get: 'itemName'
+        },
+        data: []
       },
-      { emitEvent: false },
-    );
-    this.preset.set(DEFAULT_PRESET);
-    this.apply();
+      {
+        label: 'Merchant',
+        key: 'mrt_id',
+        config: {
+          type: 'select',
+          get: 'itemName',
+          enableSearch: true,
+          isMulti: false
+        },
+        data: []
+      }
+    ];
   }
 
-  protected onMerchantPage(event: PageChangeEvent): void {
-    this.merchantPage.set(event.page);
+  // Update filter list with merchant data
+  private updateMerchantFilterData(): void {
+    const merchantFilter = this.filterList.find(f => f.key === 'mrt_id');
+    if (merchantFilter) {
+      merchantFilter.data = [
+        { id: 0, itemName: 'All Merchants' },
+        ...this.merchants.map((merchant, index) => ({
+          id: index + 1,
+          itemName: merchant.name,
+          merchant_id: merchant._id // Store the actual merchant ID
+        } as any))
+      ];
+    }
   }
 
-  protected onAcquirerPage(event: PageChangeEvent): void {
-    this.acquirerPage.set(event.page);
-  }
-
-  protected openProration(): void {
-    this.prorationOpen.set(true);
-  }
-
-  /** CSV of every fee-bearing payment of the filters (not just the page on screen). */
-  protected exportReport(): void {
-    const value = this.filters.getRawValue();
-    const range = toApiRange(value.from, value.to);
-    if (!range || this.exporting()) {
+  // Handle filter apply from VMS Filters
+  onFilterApply(filterValues: any): void {
+    if (!filterValues) {
+      this.generateReport();
       return;
     }
-    this.exporting.set(true);
-    this.service
-      .allPayments(range, this.currencyValue(), this.merchantValue())
-      .pipe(
-        finalize(() => this.exporting.set(false)),
-        takeUntilDestroyed(this.destroyRef),
-      )
+    this.applyDateRange(filterValues.dateRange);
+    this.search_filter.mrt_id = this.resolveMerchantId(filterValues.mrt_id);
+    this.generateReport();
+  }
+
+  private applyDateRange(range: { start?: string; end?: string } | undefined): void {
+    if (!range) return;
+    const from = this.parseDate(range.start);
+    const to = this.parseDate(range.end);
+    if (from) this.search_filter.from_date = from;
+    if (to) this.search_filter.to_date = to;
+  }
+
+  private parseDate(value?: string): string {
+    if (!value) return '';
+    const parts = value.split('/');
+    if (parts.length !== 3) return '';
+    const [dd, mm, yyyy] = parts;
+    if (!dd || !mm || !yyyy) return ''; // NOSONAR - OR operator needed to check multiple conditions
+    return `${yyyy}-${mm.padStart(2, '0')}-${dd.padStart(2, '0')}`;
+  }
+
+  private resolveMerchantId(raw: any): string {
+    if (raw === undefined || raw === null) return this.search_filter.mrt_id; // NOSONAR - OR operator needed to check multiple conditions
+    const id = typeof raw === 'object' ? raw.id : raw;
+    if (id === 0 || id === null) return ''; // NOSONAR - OR operator needed to check multiple conditions
+    const merchantFilter = this.filterList.find(f => f.key === 'mrt_id');
+    const selected = merchantFilter?.data.find(d => d.id === id) as any;
+    return selected?.merchant_id || this.search_filter.mrt_id; // NOSONAR - OR operator needed for fallback value
+  }
+
+  // Date change handler
+  onDateChange(value: string, type: 'from_date' | 'to_date'): void {
+    this.search_filter[type] = this.datePipe.transform(value, 'yyyy-MM-dd') || ''; // NOSONAR - OR operator needed for fallback empty string
+  }
+
+  // Generic change handler for backward compatibility
+  onChange(value: any, type: string): void {
+    if (type === 'from_date' || type === 'to_date') { // NOSONAR - OR operator needed to check multiple conditions
+      this.search_filter[type] = this.datePipe.transform(value, 'yyyy-MM-dd') || ''; // NOSONAR - OR operator needed for fallback empty string
+    } else if (type === 'mrt_id') {
+      this.search_filter.mrt_id = value;
+    }
+  }
+
+  // Merchant change handler
+  onMerchantChange(value: string): void {
+    this.search_filter.mrt_id = value;
+  }
+
+  // Generate report (alias for backward compatibility)
+  newpandlReport(): void {
+    this.generateReport();
+  }
+
+  // Generate report
+  generateReport(): void {
+    this.isLoading = true;
+    this.cdr.detectChanges(); // Trigger change detection to show spinner
+
+    // Build filter string
+    let filter = '';
+    Object.keys(this.search_filter).forEach((key, index) => {
+      const value = this.search_filter[key as keyof typeof this.search_filter];
+      if (value) {
+        if (index === 0) {
+          filter += `${key}=${value}`;
+        } else {
+          filter += `&${key}=${value}`;
+        }
+      }
+    });
+
+    // Store filter for export URL
+    this.filtermodel = filter;
+
+    // Filter object for pagination (convert to 0-based for backend)
+    const filterObj = {
+      page: this.paginator.page,
+      pagesize: this.paginator.pageSize,
+      sortby: "_id",
+      sortdirection: -1
+    };
+
+    // Use POST method to match the old working implementation
+    const requestData = {
+      ...this.search_filter,
+      ...filterObj
+    };
+
+    // API call for main P&L report using POST method like the old version
+    this.apiService.post(`${this.API_URL}/base/profitandloss`, requestData)
+      .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: (payments) => {
-          const rows = this.service.toRows(payments, this.merchantNames(), this.acquirers());
-          if (!rows.length) {
-            this.toaster.info('There is nothing to export for these filters.');
-            return;
+        next: (response: any) => {
+
+          this.pandllist = response.items || []; // NOSONAR - OR operator needed for fallback empty array
+          this.paginator.total = response.total?.length ? response.total[0].count : 0;
+
+          // Load summary data
+          this.loadMerchantSummary();
+          this.loadAcquirerSummary();
+
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        },
+        error: (error: any) => {
+          console.error('Error generating report:', error);
+          this.isLoading = false;
+          this.cdr.detectChanges(); // Trigger change detection on error
+        }
+      });
+  }
+
+  // Load merchant summary
+  private loadMerchantSummary(): void {
+    const summaryfilter = {
+      ...this.search_filter,
+      page: this.merchantPaginator.page,
+      pagesize: this.merchantPaginator.pageSize,
+      sortby: "_id",
+      sortdirection: -1
+    };
+
+    this.apiService.post(`${this.API_URL}/base/getMerchantSummary`, summaryfilter)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+
+          this.merchant_data = response.final_obj?.data || []; // NOSONAR - OR operator needed for fallback empty array
+          this.mer_total_tdr = response.final_obj?.tdr_total_mer || 0; // NOSONAR - OR operator needed for fallback zero
+          this.merchantPaginator.total = response.final_obj?.total_mer || 0; // NOSONAR - OR operator needed for fallback zero
+          this.cdr.detectChanges();
+        },
+        error: (error: any) => {
+          console.error('Error loading merchant summary:', error);
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // Load acquirer summary
+  private loadAcquirerSummary(): void {
+    const summaryfilter = {
+      ...this.search_filter,
+      page: this.acquirerPaginator.page,
+      pagesize: this.acquirerPaginator.pageSize,
+      sortby: "_id",
+      sortdirection: -1
+    };
+
+    this.apiService.post(`${this.API_URL}/base/getAcquirerSummary`, summaryfilter)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (response: any) => {
+          this.acq_data = response.final_obj?.acq_data || []; // NOSONAR - OR operator needed for fallback empty array
+          this.acq_total_tdr = response.final_obj?.tdr_total_acq || 0; // NOSONAR - OR operator needed for fallback zero
+          this.acquirerPaginator.total = response.final_obj?.total_acq || 0; // NOSONAR - OR operator needed for fallback zero
+
+          this.calculateChart();
+          this.cdr.detectChanges();
+        },
+        error: (error: any) => {
+          console.error('Error loading acquirer summary:', error);
+          this.cdr.detectChanges();
+        }
+      });
+  }
+
+  // Calculate chart data
+  private calculateChart(): void {
+    this.chartOptions = {
+      series: [],
+      chart: {
+        width: 320,
+        type: 'pie'
+      },
+      labels: ['Acquirer', 'Merchant'],
+      responsive: [
+        {
+          breakpoint: 480,
+          options: {
+            chart: {
+              width: 200
+            },
+            legend: {
+              position: 'bottom'
+            }
           }
-          downloadFile(
-            this.service.exportFileName(value.from, value.to),
-            this.service.exportCsv(rows),
-          );
-        },
-      });
-  }
+        }
+      ]
+    };
 
-  protected onPage(event: PageChangeEvent): void {
-    this.page.set(event.page);
-    this.limit.set(event.limit);
-    this.loadList();
-  }
-
-  protected outcomeTone(outcome: PnlOutcome): 'success' | 'warning' | 'neutral' {
-    return outcome === 'Profit' ? 'success' : outcome === 'Loss' ? 'warning' : 'neutral';
-  }
-
-  /** Re-reads the list (page 1) and the summary with the current filters. */
-  protected apply(): void {
-    const value = this.filters.getRawValue();
-    const message = validateDateRange(value.from, value.to);
-    this.rangeError.set(message);
-    if (message) {
-      return;
+    if ((this.mer_total_tdr - this.acq_total_tdr) > 0) {
+      this.chartOptions.series.push(this.acq_total_tdr);
+      this.chartOptions.series.push(this.mer_total_tdr);
+      this.chartOptions.labels.push('Profit');
+      this.profit = this.mer_total_tdr - this.acq_total_tdr;
+      this.chartOptions.series.push(this.profit);
+    } else {
+      this.chartOptions.series.push(this.acq_total_tdr);
+      this.chartOptions.series.push(this.mer_total_tdr);
+      this.chartOptions.labels.push('Loss');
+      this.loss = this.acq_total_tdr - this.mer_total_tdr;
+      this.chartOptions.series.push(this.loss);
     }
-    this.currency.set(this.currencyValue());
-    this.page.set(1);
-    this.loadList();
-    this.loadSummary();
   }
 
-  private loadList(): void {
-    const value = this.filters.getRawValue();
-    const range = toApiRange(value.from, value.to);
-    if (!range) {
-      return;
+  // Get table data with formatted values
+  getTableData() {
+    return this.pandllist.map((item: any) => ({
+      id: item.trans_id, // Add required id property
+      ...item,
+      merchant_name: item.merchant?.name || '', // NOSONAR - OR operator needed for fallback empty string
+      amount_display: `${item.curr_code} ${(item.amount / 100).toFixed(2)}`,
+      merchant_fee: `${item.curr_code} ${(item.fees_details?.total_tdr || 0).toFixed(2)}`, // NOSONAR - OR operator needed for fallback zero
+      acquirer_fee: `${item.curr_code} ${(item.acq_fees_details?.total_tdr || 0).toFixed(2)}`, // NOSONAR - OR operator needed for fallback zero
+      profit_loss: this.getProfitLossDisplay(item)
+    }));
+  }
+
+  // Get merchant summary table data
+  getMerchantTableData() {
+    return this.merchant_data.map((item: any) => ({
+      id: item.merchant_name, // Add required id property
+      ...item,
+      total_amount_display: (item.total_amount / 100).toFixed(2),
+      total_tdr_display: item.total_tdr.toFixed(2)
+    }));
+  }
+
+  // Get acquirer summary table data
+  getAcquirerTableData() {
+    return this.acq_data.map((item: any) => ({
+      id: item.acq_name, // Add required id property
+      ...item,
+      total_amount_display: (item.total_amount / 100).toFixed(2),
+      total_tdr_display: item.total_tdr.toFixed(2)
+    }));
+  }
+
+  // Get profit/loss display
+  private getProfitLossDisplay(item: ProfitLossData): string {
+    const merchantFee = item.fees_details?.total_tdr || 0; // NOSONAR - OR operator needed for fallback zero
+    const acquirerFee = item.acq_fees_details?.total_tdr || 0; // NOSONAR - OR operator needed for fallback zero
+    const difference = merchantFee - acquirerFee;
+
+    if (difference > 0) {
+      return `Profit ${item.curr_code} ${difference.toFixed(2)}`;
+    } else if (difference < 0) {
+      return `Loss ${item.curr_code} ${Math.abs(difference).toFixed(2)}`;
+    } else {
+      return `Break-even ${item.curr_code} ${difference.toFixed(2)}`;
     }
-    this.listRequest?.unsubscribe();
-    this.loading.set(true);
-    this.listRequest = this.service
-      .payments(
-        this.service.paymentQuery(range, this.currencyValue(), this.page(), this.limit()),
-        this.merchantValue(),
-      )
-      .pipe(finalize(() => this.loading.set(false)))
-      .subscribe({
-        next: (response) => {
-          this.payments.set(response.data);
-          this.pagination.set(response.pagination ?? null);
-          this.merchantPage.set(1);
-          this.acquirerPage.set(1);
-        },
-        error: () => {
-          this.payments.set([]);
-          this.pagination.set(null);
-        },
-      });
   }
 
-  private loadSummary(): void {
-    const value = this.filters.getRawValue();
-    const range = toApiRange(value.from, value.to);
-    this.summaryRequest?.unsubscribe();
-    const tooLong = !this.service.summaryAllowed(value.from, value.to);
-    this.summaryTooLong.set(tooLong);
-    if (!range || tooLong) {
-      this.summary.set(null);
-      return;
+  // Reset filters
+  onReset(): void {
+    this.search_filter = {
+      from_date: this.datePipe.transform(new Date(), 'yyyy-MM-dd') || '', // NOSONAR - OR operator needed for fallback empty string
+      to_date: this.datePipe.transform(new Date(), 'yyyy-MM-dd') || '', // NOSONAR - OR operator needed for fallback empty string
+      mrt_id: ''
+    };
+    // Reset pagination to page 1 (1-based)
+    this.paginator.page = 1;
+    this.merchantPaginator.page = 1;
+    this.acquirerPaginator.page = 1;
+
+    // Clear vms-filters form controls so the UI resets visually
+    this.vmsFiltersComponent()?.resetFilters();
+
+    this.cdr.detectChanges();
+    this.generateReport();
+  }
+
+  // Pagination handlers
+  onPaginate(event: { page: number; pageSize: number }): void {
+    // VMS Pagination sends 1-based page number
+    this.paginator.page = event.page;
+    this.paginator.pageSize = event.pageSize;
+    this.isLoading = true; // Show spinner on pagination
+    this.cdr.detectChanges();
+    this.generateReport();
+  }
+
+  // Alias for backward compatibility
+  paginate(event: { page: number; pageSize: number }): void {
+    this.onPaginate(event);
+  }
+
+  onMerchantPaginate(event: { page: number; pageSize: number }): void {
+    // VMS Pagination sends 1-based page number
+    this.merchantPaginator.page = event.page;
+    this.merchantPaginator.pageSize = event.pageSize;
+    this.cdr.detectChanges();
+    this.loadMerchantSummary();
+  }
+
+  // Alias for backward compatibility
+  mer_paginate(event: { page: number; pageSize: number }): void {
+    this.onMerchantPaginate(event);
+  }
+
+  onAcquirerPaginate(event: { page: number; pageSize: number }): void {
+    // VMS Pagination sends 1-based page number
+    this.acquirerPaginator.page = event.page;
+    this.acquirerPaginator.pageSize = event.pageSize;
+    this.cdr.detectChanges();
+    this.loadAcquirerSummary();
+  }
+
+  // Alias for backward compatibility
+  acq_paginate(event: { page: number; pageSize: number }): void {
+    this.onAcquirerPaginate(event);
+  }
+
+  // Export handler
+  onExport(): void {
+    let filter = '';
+    Object.keys(this.search_filter).forEach((key, index) => {
+      const value = this.search_filter[key as keyof typeof this.search_filter];
+      if (value) {
+        if (index === 0) {
+          filter += `${key}=${value}`;
+        } else {
+          filter += `&${key}=${value}`;
+        }
+      }
+    });
+
+    const exportUrl = `${this.API_URL}/base/pandlreports?${filter}`;
+    window.open(exportUrl, '_blank');
+  }
+
+  // Modal handlers
+  openProrationModal(): void {
+
+    const prorationModal = this.prorationModal();
+    if (prorationModal) {
+      prorationModal.show();
     }
-    this.summaryLoading.set(true);
-    this.summaryRequest = this.service
-      .overview(range, this.currencyValue(), this.merchantValue())
-      .pipe(finalize(() => this.summaryLoading.set(false)))
-      .subscribe({
-        next: (overview) => this.summary.set(this.service.summary(overview)),
-        error: () => this.summary.set(null),
-      });
-  }
-
-  private merchantValue(): string | null {
-    const value = this.filters.controls.merchantId.value;
-    return typeof value === 'string' && value ? value : null;
-  }
-
-  private currencyValue(): Currency {
-    const value = this.filters.controls.currency.value;
-    return (typeof value === 'string' && value ? value : DEFAULT_CURRENCY) as Currency;
   }
 }

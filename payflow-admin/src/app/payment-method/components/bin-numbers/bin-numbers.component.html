@@ -1,128 +1,149 @@
-<div class="bin-numbers">
-  @if (uploadIssues().length) {
-    <pf-notification-banner
-      tone="warning"
-      title="Nothing was uploaded"
-      [message]="
-        uploadFileName() +
-        ' has ' +
-        uploadIssues().length +
-        (uploadIssues().length === 1 ? ' problem' : ' problems') +
-        '. The upload is all or nothing: fix the rows below and upload the file again.'
-      "
-      [dismissible]="true"
-      (dismissed)="dismissIssues()"
-    >
-      <pf-table
-        caption="Problems in the uploaded file"
-        [columns]="issueColumns"
-        [data]="shownIssues()"
-        [dense]="true"
-      ></pf-table>
-      @if (hiddenIssueCount() > 0) {
-        <small class="text-muted">and {{ hiddenIssueCount() }} more</small>
-      }
-    </pf-notification-banner>
-  }
+<div class="bin-numbers-container">
+  <!-- Header Section -->
+  <div class="bin-numbers-header">
+    <div class="header-actions">
+      <vms-button
+        size="medium"
+        label="Add BIN Mapping"
+        type="primary"
+        (click)="add_new()"
+        (keydown.enter)="add_new()"
+        aria-label="Add new BIN mapping">
+      </vms-button>
 
-  <form class="filters-section" [formGroup]="filters" (ngSubmit)="search()">
-    <pf-search-bar
-      class="filter-grow"
-      formControlName="search"
-      label="Search"
-      placeholder="BIN, bank code or card type"
-      ariaLabel="Search by BIN, bank code or card type"
-      (search)="search()"
-    ></pf-search-bar>
-    <pf-select
-      formControlName="country"
-      label="Country"
-      placeholder="All countries"
-      [options]="countryOptions"
-      (valueChange)="search()"
-    ></pf-select>
-    <pf-select
-      formControlName="status"
-      label="Status"
-      placeholder="All statuses"
-      [options]="statusOptions"
-      (valueChange)="search()"
-    ></pf-select>
-    <div class="filter-actions filter-actions--inline">
-      <pf-button label="Reset" variant="ghost" (clicked)="resetFilters()"></pf-button>
-    </div>
-  </form>
-
-  <div class="table-toolbar">
-    <p class="table-toolbar__text">{{ countText() }}</p>
-    <div class="table-toolbar__actions">
-      <pf-button
-        icon="download"
-        variant="secondary"
-        label="Download sample CSV"
-        ariaLabel="Download sample CSV file for BIN mapping format"
-        (clicked)="downloadSample()"
-      ></pf-button>
-      @if (canAdd()) {
-        <input
-          #csvInput
-          class="visually-hidden"
-          type="file"
-          accept=".csv,text/csv"
-          tabindex="-1"
-          aria-hidden="true"
-          (change)="onCsvSelected($event)"
-        />
-        <pf-button
-          icon="upload"
-          variant="secondary"
-          label="Upload CSV"
-          ariaLabel="Upload BIN mapping CSV file"
-          [loading]="uploading()"
-          (clicked)="csvInput.click()"
-        ></pf-button>
-        <pf-button
-          icon="plus"
-          label="Add BIN mapping"
-          ariaLabel="Add new BIN mapping"
-          (clicked)="addNew()"
-        ></pf-button>
-      }
+      <vms-button
+        size="medium"
+        label="Download Sample CSV"
+        type="secondary"
+        (click)="downloadSampleFile()"
+        (keydown.enter)="downloadSampleFile()"
+        aria-label="Download sample CSV file for BIN mapping format">
+      </vms-button>
+      <vms-button
+        size="medium"
+        label="Upload CSV"
+        type="secondary"
+        (click)="fileInput.click()"
+        (keydown.enter)="fileInput.click()"
+        aria-label="Upload BIN mapping CSV file">
+      </vms-button>
+      <input
+        #fileInput
+        type="file"
+        accept=".csv"
+        (change)="handleFileInput($event)"
+        style="display: none;">
     </div>
   </div>
 
-  <pf-table
-    caption="BIN mappings"
-    [columns]="columns"
-    [data]="rows()"
-    [actions]="actions()"
-    [loading]="loading()"
-    [pagination]="rows().length ? pagination() : null"
-    [sort]="sort()"
-    [emptyMessage]="emptyTitle()"
-    [emptyDescription]="emptyHint()"
-    emptyIcon="file-text"
-    (actionClicked)="onAction($event)"
-    (pageChange)="onPage($event)"
-    (sortChange)="onSort($event)"
-  ></pf-table>
+  <!-- Filters Section -->
+  <div class="bin-numbers-filters">
+    <div class="filter-row">
+      <div class="filter-group">
+        <vms-input
+          placeholder="Search by BIN code"
+          [(ngModel)]="filters.code"
+          (ngModelChange)="filterdata()">
+        </vms-input>
+      </div>
+
+      <div class="filter-group">
+        <vms-input
+          placeholder="Search by bank name"
+          [(ngModel)]="filters.name"
+          (ngModelChange)="filterdata()">
+        </vms-input>
+      </div>
+
+      <div class="filter-group">
+        <vms-select
+          placeholder="Select status"
+          [(ngModel)]="filters.status"
+          [options]="[
+            { id: '', itemName: 'All' },
+            { id: 'true', itemName: 'Active' },
+            { id: 'false', itemName: 'Inactive' }
+          ]"
+          (ngModelChange)="filterdata()">
+        </vms-select>
+      </div>
+
+      <div class="filter-actions">
+        <vms-button
+          size="medium"
+          label="Reset"
+          type="secondary"
+          (click)="reset_filters()"
+          (keydown.enter)="reset_filters()"
+          aria-label="Reset all filters">
+        </vms-button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Loading State -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <div class="loading-spinner"></div>
+      <p>Loading BIN numbers data...</p>
+    </div>
+  }
+
+  <!-- BIN Numbers Table -->
+  @if (!isLoading) {
+    <div class="bin-numbers-table-container">
+      <vms-table
+        [columns]="tableColumns"
+        [data]="tableData"
+        [options]="tableOptions"
+        [loading]="isLoading"
+        emptyMessage="No BIN mappings found"
+        [expandable]="false"
+        (actionClicked)="onTableAction($event)">
+      </vms-table>
+    </div>
+  }
+
+  <!-- Pagination -->
+  @if (totalRecords > 0) {
+    <div class="pagination-container">
+      <vms-pagination
+        [currentPage]="currentPage"
+        [total_records]="totalRecords"
+        [pageSize]="paginator.pageSize"
+        (onPageClick)="onPageChange($event)">
+      </vms-pagination>
+    </div>
+  }
+
 </div>
 
-<pf-modal
+<!-- Edit BIN Modal -->
+<vms-modal
+  [visible]="isEditModalOpen"
+  [title]="selectedBinId ? 'Edit BIN Mapping' : 'Add BIN Mapping'"
   size="large"
-  [(open)]="editOpen"
-  [title]="editTitle()"
-  [busy]="editBusy()"
-  (closed)="onEditClosed()"
->
-  @if (editOpen()) {
+  (close)="onEditModalClose()">
+
+  <div class="modal-content">
     <app-common-edit
+      [entityId]="selectedBinId"
+      [entityData]="selectedBinData"
+      [isEdit]="isEdit() || 'true'"
       [config]="editConfig"
-      [entity]="editEntity()"
-      [readOnly]="editReadOnly()"
-      (busyChange)="editBusy.set($event)"
-      (saved)="onSaved($event)"
-      (cancelled)="closeEdit()"
-    ></app-common-edit>
-  }
-</pf-modal>
+      (onSave)="onBinUpdated($event)"
+      (onCancel)="onEditModalClose()">
+    </app-common-edit>
+  </div>
+</vms-modal>
+
+<!-- Toast Component -->
+@if (showToast) {
+  <vms-toast
+    [message]="toastMessage"
+    [type]="toastType"
+    position="top-right"
+    [duration]="3000"
+    (closed)="onToastClosed()">
+  </vms-toast>
+}

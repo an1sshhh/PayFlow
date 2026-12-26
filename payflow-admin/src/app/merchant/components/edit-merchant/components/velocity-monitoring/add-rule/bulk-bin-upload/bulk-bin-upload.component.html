@@ -1,0 +1,151 @@
+<div class="bulk-upload-container">
+  <!-- Step 1: Download Template -->
+  <div class="upload-section">
+    <h3>Step 1: Download Template</h3>
+    <p class="section-description">
+      Download the CSV template with sample data to see the correct format
+    </p>
+    <vms-button
+      label="Download CSV Template"
+      [type]="'secondary'"
+      [size]="'medium'"
+      (click)="downloadTemplate()"
+      [disabled]="isUploading">
+      <span slot="left">
+        <img src="/assets/vms_images/filedownload.svg" alt="Download" class="button-icon" />
+      </span>
+    </vms-button>
+  </div>
+
+  <!-- Divider -->
+  <div class="section-divider"></div>
+
+  <!-- Step 2: Upload File -->
+  <div class="upload-section">
+    <h3>Step 2: Upload Your CSV</h3>
+    <p class="section-description">
+      Select your completed CSV file (max 5MB)
+    </p>
+
+    <div class="file-input-wrapper">
+      <input
+        type="file"
+        #fileInput
+        accept=".csv"
+        (change)="onFileSelected($event)"
+        [disabled]="isUploading"
+        class="file-input" />
+
+      <button
+        class="file-select-button"
+        (click)="fileInput.click()"
+        [disabled]="isUploading">
+        <img src="/assets/vms_images/document.svg" alt="Select file" class="button-icon" />
+        <span *ngIf="!fileName">Select CSV File</span>
+        <span *ngIf="fileName">{{ fileName }}</span>
+      </button>
+    </div>
+
+    <!-- File Info -->
+    <div *ngIf="fileName" class="file-info">
+      <img src="/assets/vms_images/checkmark-circle.svg" alt="Selected" class="check-icon" />
+      <strong>File selected: {{ fileName }}</strong>
+    </div>
+  </div>
+
+  <!-- Divider -->
+  <div class="section-divider"></div>
+
+  <!-- Step 3: Upload Status & Progress -->
+  <div class="upload-section" *ngIf="uploadStatus !== 'idle' || fileName">
+    <h3>Step 3: Upload Status</h3>
+
+    <!-- Upload Progress Bar -->
+    <div *ngIf="uploadStatus === 'uploading'" class="progress-section">
+      <div class="progress-bar-container">
+        <div class="progress-bar" [style.width.%]="uploadProgress"></div>
+      </div>
+      <p class="progress-text">{{ uploadProgress }}% - {{ uploadMessage }}</p>
+    </div>
+
+    <!-- Success Message -->
+    <div *ngIf="uploadStatus === 'success'" class="status-message success">
+      <img src="/assets/vms_images/checkmark-circle.svg" alt="Success" class="status-icon" />
+      <div class="status-content">
+        <p class="status-title">Upload Successful</p>
+        <p class="status-text">{{ uploadMessage }}</p>
+        <p class="results-note">
+          <img src="/assets/vms_images/document.svg" alt="Results" class="inline-icon" />
+          Please check the downloaded results file for detailed information
+        </p>
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div *ngIf="uploadStatus === 'error'" class="status-message error">
+      <img src="/assets/vms_images/close-circle-red.svg" alt="Error" class="status-icon" />
+      <div class="status-content">
+        <p class="status-title">Upload Failed</p>
+        <p class="status-text">{{ uploadMessage }}</p>
+
+        <!-- Error Details -->
+        <div *ngIf="uploadErrorDetails.length > 0" class="error-details">
+          <p class="error-details-title">Issues found:</p>
+          <ul class="error-list">
+            <li *ngFor="let error of uploadErrorDetails.slice(0, 5)">
+              {{ error }}
+            </li>
+            <li *ngIf="uploadErrorDetails.length > 5" class="more-errors">
+              ... and {{ uploadErrorDetails.length - 5 }} more issues
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Action Buttons -->
+  <div class="action-buttons">
+    <vms-button
+      label="Reset"
+      [type]="'secondary'"
+      [size]="'medium'"
+      (click)="resetUpload()"
+      [disabled]="isUploading">
+    </vms-button>
+
+    <vms-button
+      [label]="config.uploadButtonLabel"
+      [type]="'primary'"
+      [size]="'medium'"
+      (click)="uploadBulkData()"
+      [disabled]="!fileName || isUploading"
+      [loading]="isUploading">
+    </vms-button>
+  </div>
+
+  <!-- CSV Template Reference -->
+  <div class="template-reference">
+    <h4>CSV Format Reference</h4>
+    <div class="table-scroll-wrapper">
+      <div class="reference-table horizontal">
+        <div class="ref-row header-row">
+          <div class="ref-col" *ngFor="let col of config.referenceColumns">
+            <strong>{{ col.header }}</strong>
+          </div>
+        </div>
+        <div class="ref-row format-row">
+          <div class="ref-col" *ngFor="let col of config.referenceColumns">
+            {{ col.format }}
+          </div>
+        </div>
+        <div class="ref-row example-row">
+          <div class="ref-col" *ngFor="let col of config.referenceColumns">
+            {{ col.example }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="required-note">* = Required fields</p>
+  </div>
+</div>

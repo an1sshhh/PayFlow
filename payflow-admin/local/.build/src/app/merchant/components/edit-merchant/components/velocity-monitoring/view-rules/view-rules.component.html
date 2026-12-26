@@ -1,0 +1,95 @@
+@if (isLoading) {
+  <div class="dialog-loading">
+    <vms-spinner size="medium"></vms-spinner>
+  </div>
+}
+
+@if (!isLoading) {
+  <div class="rules-view">
+    <!-- Delete loading overlay -->
+    @if (isDeleting) {
+      <div class="delete-loading-overlay">
+        <vms-spinner size="medium"></vms-spinner>
+      </div>
+    }
+    <div class="rules-toolbar">
+      <vms-input label="Search Rules" [placeholder]="type === 'whitelistipaddress' ? 'Enter IP address or range end' : (type === 'restrictbinrange' ? 'Enter from / to BIN' : 'Enter rule name')" [(value)]="searchTerm" (valueChange)="onSearchTermChange($event)"></vms-input>
+        <vms-button
+          class="export-btn"
+          size="medium"
+          label="Export"
+          [type]="'primary'"
+          (click)="downloadRulesAsCSV()"
+          (keydown.enter)="downloadRulesAsCSV()">
+        </vms-button>
+      
+    </div>
+    <div class="rules-table">
+      <vms-table [columns]="columns" [data]="paginatedDataList" [options]="tableOptions" emptyMessage="No Rules found"
+        [expandable]="false" (actionClicked)="actionClicked($event)">
+      </vms-table>
+    </div>
+    @if (totalRecords > 0) {
+      <div class="rules-pagination">
+        <vms-pagination
+          [total_records]="totalRecords"
+          [pageSize]="pageSize"
+          [currentPage]="currentPage"
+          (onPageClick)="onPageChange($event)">
+        </vms-pagination>
+      </div>
+    }
+  </div>
+}
+
+<div class="dialog-actions">
+  <vms-button size="medium" label="Cancel" [type]="'secondary'" (click)="closeModal()"
+  (keydown.enter)="closeModal()"></vms-button>
+</div>
+
+<vms-modal [title]="type === 'restrictbinrange' ? 'Edit BIN' : (type === 'whitelistipaddress' ? 'Edit IP Rule' : 'Edit Rule')" [isOpen]="isEditModalOpen" (close)="closeEditModal()">
+  <!-- Use edit-bin-rule for restrictbinrange type -->
+  @if (type === 'restrictbinrange') {
+    <app-edit-bin-rule
+      [editData]="editData"
+      [id]="id()"
+      [type]="type"
+      [isPayout]="isPayout()"
+      (onCancel)="closeEditModal()"
+      (onSave)="onEditSave($event)">
+    </app-edit-bin-rule>
+  }
+
+  <!-- Use edit-ip-rule for whitelistipaddress type -->
+  @if (type === 'whitelistipaddress') {
+    <app-edit-ip-rule
+      [editData]="editData"
+      [id]="id()"
+      [type]="type"
+      [isPayout]="isPayout()"
+      (onCancel)="closeEditModal()"
+      (onSave)="onEditSave($event)">
+    </app-edit-ip-rule>
+  }
+
+  <!-- Use add-rule component for other types (edit mode) -->
+  @if (type !== 'restrictbinrange' && type !== 'whitelistipaddress') {
+    <app-add-rule
+      [editData]="editData"
+      [id]="id()"
+      [type]="type"
+      [title]="title()"
+      [isEditMode]="true"
+      [isPayout]="isPayout()"
+      (onCancel)="closeEditModal()"
+      (onSave)="onEditSave($event)">
+    </app-add-rule>
+  }
+</vms-modal>
+
+<vms-confirmation-dialog
+  [(visible)]="showDeleteConfirm"
+  [config]="deleteConfirmConfig"
+  (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()">
+</vms-confirmation-dialog>

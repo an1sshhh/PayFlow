@@ -1,332 +1,224 @@
-import {
-  HttpClient,
-  HttpContext,
-  HttpErrorResponse,
-  HttpHeaders,
-  HttpParams,
-} from '@angular/common/http';
-import { Injectable, computed, signal } from '@angular/core';
-import { toObservable } from '@angular/core/rxjs-interop';
-import { Observable, TimeoutError, throwError } from 'rxjs';
-import { catchError, finalize, map, timeout } from 'rxjs/operators';
-
+import { Injectable } from '@angular/core';
+import { HttpClient, HttpHeaders, HttpParams, HttpErrorResponse, HttpResponse } from '@angular/common/http';
+import { Observable, throwError, BehaviorSubject } from 'rxjs';
+import { catchError, timeout, finalize } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
-import {
-  ApiErrorBody,
-  ApiErrorDetails,
-  ApiResponse,
-  ApiValidationIssue,
-} from '../models/common.model';
-import {
-  SKIP_AUTH,
-  SKIP_AUTH_REFRESH,
-  SKIP_ERROR_TOAST,
-  SKIP_MERCHANT_SCOPE,
-} from './http-context';
-import { ToasterService } from './toaster.service';
+import { ApiResponse } from '../models/common.model';
 
-export interface ApiRequestOptions {
-  /** Extra request headers. */
-  headers?: Record<string, string>;
-  /** Sent as `Idempotency-Key` (create payment, capture, cancel, refund). */
-  idempotencyKey?: string;
-  /** The caller renders the error itself; no snackbar is shown. */
-  skipErrorToast?: boolean;
-  /** Do not attach the bearer token. */
-  skipAuth?: boolean;
-  /** Do not refresh the session on 401. */
-  skipAuthRefresh?: boolean;
-  /** Do not send the admin's selected merchant with this request. */
-  skipMerchantScope?: boolean;
-  /** Overrides environment.apiTimeout for this request. */
-  timeoutMs?: number;
+export interface HttpOptions {
+  headers?: HttpHeaders | { [header: string]: string | string[] };
+  params?: HttpParams | { [param: string]: string | string[] };
+  withCredentials?: boolean;
 }
 
-/**
- * The error every ApiService call fails with. `message` is safe to show to the user;
- * `code` is the API's specific reason (`VALIDATION_ERROR`, `INVALID_PAYMENT_STATE`, ...).
- */
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly code: string,
-    readonly type: string,
-    readonly details: ApiErrorDetails | null,
-    readonly requestId: string | null,
-  ) {
-    super(message);
-    this.name = 'ApiError';
-  }
-
-  /** Field-level validation issues (`path` = form control path), empty when there are none. */
-  get issues(): ApiValidationIssue[] {
-    return this.details?.issues ?? [];
-  }
-
-  get isValidation(): boolean {
-    return this.code === 'VALIDATION_ERROR';
-  }
-
-  get isNetwork(): boolean {
-    return this.status === 0;
-  }
-}
-
-/** Unwraps the envelope: `this.api.get<Payment>(...).pipe(toData())`. */
-export function toData<T>() {
-  return map((response: ApiResponse<T>) => response.data);
-}
-
-/**
- * The only place the panel talks HTTP. Endpoints are relative to environment.apiUrl
- * (`http://localhost:4000/core`): `this.api.get<Payment[]>('payments', { status: ['CAPTURED'] })`.
- * Every method returns the typed envelope `ApiResponse<T>` (with `pagination` on lists) and
- * fails with an `ApiError`.
- */
-@Injectable({ providedIn: 'root' })
+@Injectable({
+  providedIn: 'root'
+})
 export class ApiService {
-  private readonly baseUrl = environment.apiUrl.replace(/\/+$/, '');
+  private readonly baseUrl = environment.apiUrl;
   private readonly defaultTimeout = environment.apiTimeout;
-  private readonly pending = signal(0);
+  
+  private readonly loadingSubject = new BehaviorSubject<boolean>(false);
+  public loading$ = this.loadingSubject.asObservable();
 
-  /** True while at least one request is in flight (global progress indicator). */
-  readonly loading = computed(() => this.pending() > 0);
-  readonly loading$ = toObservable(this.loading);
+  constructor(private readonly http: HttpClient) {}
 
-  constructor(
-    private readonly http: HttpClient,
-    private readonly toaster: ToasterService,
-  ) {}
-
-  get<T>(
-    endpoint: string,
-    params?: object | null,
-    options: ApiRequestOptions = {},
-  ): Observable<ApiResponse<T>> {
-    return this.track(
-      this.http.get<ApiResponse<T>>(this.url(endpoint), {
-        params: ApiService.buildParams(params),
-        headers: this.headers(options),
-        context: this.context(options),
-      }),
-      options,
-    );
+  private setLoading(loading: boolean): void {
+    this.loadingSubject.next(loading);
   }
 
-  post<T>(
-    endpoint: string,
-    body: object | null = null,
-    options: ApiRequestOptions = {},
-  ): Observable<ApiResponse<T>> {
-    return this.track(
-      this.http.post<ApiResponse<T>>(this.url(endpoint), body ?? {}, {
-        headers: this.headers(options),
-        context: this.context(options),
-      }),
-      options,
-    );
+  private getUrl(endpoint: string): string {
+
+    if (endpoint.startsWith('http')) return endpoint;
+
+    // Remove leading '/api' from endpoint if baseUrl already ends with '/api'
+    const baseUrl = this.baseUrl.replace(/\/$/, '');
+    let cleanEndpoint = endpoint.replace(/^\//, '');
+
+    if (baseUrl.endsWith('/api') && cleanEndpoint.startsWith('api/')) {
+      cleanEndpoint = cleanEndpoint.replace(/^api\//, '');
+    }
+
+    return `${baseUrl}/${cleanEndpoint}`;
   }
 
-  put<T>(
-    endpoint: string,
-    body: object | null = null,
-    options: ApiRequestOptions = {},
-  ): Observable<ApiResponse<T>> {
-    return this.track(
-      this.http.put<ApiResponse<T>>(this.url(endpoint), body ?? {}, {
-        headers: this.headers(options),
-        context: this.context(options),
-      }),
-      options,
-    );
+
+  /**
+   * Turn any failed call into an Error with a message a user can act on.
+   * The server's own JSON message wins; otherwise network failures, timeouts,
+   * rate limits and gateway errors get plain wording instead of raw
+   * "Http failure response ... 0 Unknown Error" text.
+   */
+  private handleError(error: HttpErrorResponse | any): Observable<never> {
+    const errorMessage = ApiService.friendlyErrorMessage(error);
+    console.error('API Error:', errorMessage, error);
+    return throwError(() => new Error(errorMessage));
   }
 
-  patch<T>(
-    endpoint: string,
-    body: object | null = null,
-    options: ApiRequestOptions = {},
-  ): Observable<ApiResponse<T>> {
-    return this.track(
-      this.http.patch<ApiResponse<T>>(this.url(endpoint), body ?? {}, {
-        headers: this.headers(options),
-        context: this.context(options),
-      }),
-      options,
-    );
+  static friendlyErrorMessage(error: HttpErrorResponse | any): string {
+    // rxjs timeout() fires a TimeoutError, not an HttpErrorResponse.
+    if (error?.name === 'TimeoutError') {
+      return 'The server is taking too long to respond. Please try again.';
+    }
+
+    const status = Number(error?.status ?? -1);
+    const body = error?.error;
+    // ProgressEvent / ErrorEvent don't exist during server-side rendering.
+    const isNetworkEvent = (typeof ProgressEvent !== 'undefined' && body instanceof ProgressEvent)
+      || (typeof ErrorEvent !== 'undefined' && body instanceof ErrorEvent);
+    const serverMessage = body && typeof body === 'object' && !isNetworkEvent
+      ? (body.message || body.msg || body.error?.details)
+      : undefined;
+
+    if (status === 429) {
+      return serverMessage || 'Too many attempts. Please wait a few minutes and try again.';
+    }
+    if (serverMessage && typeof serverMessage === 'string') {
+      return serverMessage;
+    }
+    if (status === 0 || isNetworkEvent) {
+      return 'Unable to reach the server. Please check your connection and try again.';
+    }
+    if (status === 502 || status === 503 || status === 504) {
+      return 'The service is temporarily unavailable. Please try again in a minute.';
+    }
+    if (status >= 500) {
+      return 'Something went wrong on our side. Please try again.';
+    }
+    if (status === 404) {
+      return 'The requested service was not found.';
+    }
+    return error?.message || 'An unknown error occurred';
   }
 
-  delete<T>(
-    endpoint: string,
-    params?: object | null,
-    options: ApiRequestOptions = {},
-  ): Observable<ApiResponse<T>> {
-    return this.track(
-      this.http.delete<ApiResponse<T>>(this.url(endpoint), {
-        params: ApiService.buildParams(params),
-        headers: this.headers(options),
-        context: this.context(options),
-      }),
-      options,
-    );
+  get<T>(endpoint: string, options?: HttpOptions): Observable<ApiResponse<T>> {
+    this.setLoading(true);
+    // Enable credentials (cookies) by default
+    const optionsWithCredentials = { ...options, withCredentials: true };
+    return this.http.get<ApiResponse<T>>(this.getUrl(endpoint), optionsWithCredentials)
+      .pipe(
+        timeout(this.defaultTimeout),
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  /** `timeoutMs` overrides the default for heavy calls (e.g. the dashboard summary aggregation). */
+  post<T>(endpoint: string, data: any, options?: HttpOptions, timeoutMs: number = this.defaultTimeout): Observable<ApiResponse<T>> {
+    this.setLoading(true);
+    // Enable credentials (cookies) by default
+    const optionsWithCredentials = { ...options, withCredentials: true };
+    return this.http.post<ApiResponse<T>>(this.getUrl(endpoint), data, optionsWithCredentials)
+      .pipe(
+        timeout(timeoutMs),
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  put<T>(endpoint: string, data: any, options?: HttpOptions): Observable<ApiResponse<T>> {
+    this.setLoading(true);
+    // Enable credentials (cookies) by default
+    const optionsWithCredentials = { ...options, withCredentials: true };
+    return this.http.put<ApiResponse<T>>(this.getUrl(endpoint), data, optionsWithCredentials)
+      .pipe(
+        timeout(this.defaultTimeout),
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  patch<T>(endpoint: string, data: any, options?: HttpOptions): Observable<ApiResponse<T>> {
+    this.setLoading(true);
+    // Enable credentials (cookies) by default
+    const optionsWithCredentials = { ...options, withCredentials: true };
+    return this.http.patch<ApiResponse<T>>(this.getUrl(endpoint), data, optionsWithCredentials)
+      .pipe(
+        timeout(this.defaultTimeout),
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  delete<T>(endpoint: string, options?: HttpOptions): Observable<ApiResponse<T>> {
+    this.setLoading(true);
+    // Enable credentials (cookies) by default
+    const optionsWithCredentials = { ...options, withCredentials: true };
+    return this.http.delete<ApiResponse<T>>(this.getUrl(endpoint), optionsWithCredentials)
+      .pipe(
+        timeout(this.defaultTimeout),
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  // File upload method
+  uploadFile<T>(endpoint: string, file: File, additionalData?: any): Observable<ApiResponse<T>> {
+    this.setLoading(true);
+    const formData = new FormData();
+    formData.append('file', file);
+
+    if (additionalData) {
+      Object.keys(additionalData).forEach(key => {
+        formData.append(key, additionalData[key]);
+      });
+    }
+
+    return this.http.post<ApiResponse<T>>(this.getUrl(endpoint), formData)
+      .pipe(
+        timeout(this.defaultTimeout * 3), // Longer timeout for file uploads
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
+      );
+  }
+
+  // Download file method
+  downloadFile(endpoint: string, filename?: string): Observable<Blob> {
+    return this.http.get(this.getUrl(endpoint), { responseType: 'blob' })
+      .pipe(
+        timeout(this.defaultTimeout * 2),
+        catchError(this.handleError)
+      );
   }
 
   /**
-   * Raw bytes of an endpoint that answers with a file instead of the JSON envelope (a payment
-   * method logo). Same auth, timeout and ApiError handling as the other calls; the body of a
-   * failed request is not read (the error message is the status fallback).
+   * GET a file as a blob with its response headers. Errors are passed through untouched (the body is a Blob),
+   * so the caller can read the server's message. `timeoutMs` suits slow server-built files such as large PDFs.
    */
-  getBlob(
-    endpoint: string,
-    params?: object | null,
-    options: ApiRequestOptions = {},
-  ): Observable<Blob> {
-    return this.track(
-      this.http.get(this.url(endpoint), {
-        params: ApiService.buildParams(params),
-        headers: this.headers(options),
-        context: this.context(options),
-        responseType: 'blob',
-      }),
-      options,
+  getBlob(endpoint: string, timeoutMs: number = this.defaultTimeout * 2): Observable<HttpResponse<Blob>> {
+    return this.http.get(this.getUrl(endpoint), { responseType: 'blob', observe: 'response', withCredentials: true })
+      .pipe(timeout(timeoutMs));
+  }
+
+  // Fixed create method - use this.baseUrl instead of this.API_URL
+  public create(data: any, model: string): Observable<any> {
+    return this.http.post(this.baseUrl + "/base/create", {
+      model: model,
+      data: data,
+    }).pipe(
+      timeout(this.defaultTimeout),
+      catchError(this.handleError)
     );
   }
 
-  /**
-   * Query object -> HttpParams. Skips undefined / null / '' / empty arrays, joins arrays with
-   * commas (the API's multi-value filter format) and converts dates to ISO-8601.
-   */
-  static buildParams(params?: object | null): HttpParams {
-    let httpParams = new HttpParams();
-    if (!params) {
-      return httpParams;
-    }
-    for (const [key, value] of Object.entries(params as Record<string, unknown>)) {
-      if (value === undefined || value === null || value === '') {
-        continue;
-      }
-      if (Array.isArray(value)) {
-        const parts = value
-          .filter((part) => part !== undefined && part !== null && part !== '')
-          .map(String);
-        if (parts.length > 0) {
-          httpParams = httpParams.set(key, parts.join(','));
-        }
-      } else if (value instanceof Date) {
-        httpParams = httpParams.set(key, value.toISOString());
-      } else if (
-        typeof value === 'string' ||
-        typeof value === 'number' ||
-        typeof value === 'boolean'
-      ) {
-        httpParams = httpParams.set(key, String(value));
-      }
-    }
-    return httpParams;
-  }
+  // Add this method for FormData uploads
+  postFormData<T>(endpoint: string, formData: FormData, options?: HttpOptions): Observable<ApiResponse<T>> {
+    this.setLoading(true);
 
-  /** Converts anything thrown by HttpClient into an ApiError with a message a user can act on. */
-  static toApiError(error: unknown): ApiError {
-    if (error instanceof ApiError) {
-      return error;
-    }
-    if (error instanceof TimeoutError) {
-      return new ApiError(
-        'The server is taking too long to respond. Please try again.',
-        0,
-        'TIMEOUT',
-        'TIMEOUT',
-        null,
-        null,
+    // Don't set Content-Type header for FormData - browser sets it automatically with boundary
+    const formDataOptions = {
+      ...options,
+      headers: {
+        ...options?.headers
+        // Explicitly don't set Content-Type
+      }
+    };
+
+    return this.http.post<ApiResponse<T>>(this.getUrl(endpoint), formData, formDataOptions)
+      .pipe(
+        timeout(this.defaultTimeout * 2), // Longer timeout for file uploads
+        catchError(this.handleError),
+        finalize(() => this.setLoading(false))
       );
-    }
-    if (error instanceof HttpErrorResponse) {
-      const body = ApiService.readEnvelope(error.error);
-      const requestId = error.headers?.get('X-Request-Id') ?? null;
-      if (error.status === 0) {
-        return new ApiError(
-          'Unable to reach the PayFlow API. Check that it is running and try again.',
-          0,
-          'NETWORK_ERROR',
-          'NETWORK_ERROR',
-          null,
-          requestId,
-        );
-      }
-      const fallback =
-        error.status === 429
-          ? 'Too many requests. Please wait a moment and try again.'
-          : error.status >= 500
-            ? 'Something went wrong on the server. Please try again.'
-            : 'The request could not be completed.';
-      return new ApiError(
-        body?.message || fallback,
-        error.status,
-        body?.error?.code ?? 'UNKNOWN_ERROR',
-        body?.error?.type ?? 'UNKNOWN_ERROR',
-        body?.error?.details ?? null,
-        requestId,
-      );
-    }
-    const message = error instanceof Error ? error.message : 'Unexpected error.';
-    return new ApiError(message, 0, 'CLIENT_ERROR', 'CLIENT_ERROR', null, null);
-  }
-
-  private track<R>(request$: Observable<R>, options: ApiRequestOptions): Observable<R> {
-    return new Observable<R>((subscriber) => {
-      this.pending.update((count) => count + 1);
-      const subscription = request$
-        .pipe(
-          timeout(options.timeoutMs ?? this.defaultTimeout),
-          catchError((error: unknown) => {
-            if (error instanceof TimeoutError && !options.skipErrorToast) {
-              // HTTP failures are announced by AuthInterceptor; a client-side timeout never reaches it.
-              this.toaster.error(ApiService.toApiError(error).message);
-            }
-            return throwError(() => ApiService.toApiError(error));
-          }),
-          finalize(() => this.pending.update((count) => Math.max(0, count - 1))),
-        )
-        .subscribe(subscriber);
-      return () => subscription.unsubscribe();
-    });
-  }
-
-  private url(endpoint: string): string {
-    if (/^https?:\/\//i.test(endpoint)) {
-      return endpoint;
-    }
-    return `${this.baseUrl}/${endpoint.replace(/^\/+/, '')}`;
-  }
-
-  private headers(options: ApiRequestOptions): HttpHeaders {
-    let headers = new HttpHeaders(options.headers ?? {});
-    if (options.idempotencyKey) {
-      headers = headers.set('Idempotency-Key', options.idempotencyKey);
-    }
-    return headers;
-  }
-
-  private context(options: ApiRequestOptions): HttpContext {
-    return new HttpContext()
-      .set(SKIP_AUTH, options.skipAuth ?? false)
-      .set(SKIP_AUTH_REFRESH, options.skipAuthRefresh ?? false)
-      .set(SKIP_ERROR_TOAST, options.skipErrorToast ?? false)
-      .set(SKIP_MERCHANT_SCOPE, options.skipMerchantScope ?? false);
-  }
-
-  private static readEnvelope(
-    body: unknown,
-  ): { message?: string; error?: ApiErrorBody | null } | null {
-    if (!body || typeof body !== 'object') {
-      return null;
-    }
-    const candidate = body as { message?: unknown; error?: unknown };
-    const message = typeof candidate.message === 'string' ? candidate.message : undefined;
-    const error =
-      candidate.error && typeof candidate.error === 'object'
-        ? (candidate.error as ApiErrorBody)
-        : null;
-    return { message, error };
   }
 }

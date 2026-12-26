@@ -1,0 +1,95 @@
+<div>
+  <!-- Loading state -->
+  @if (isLoading) {
+    <div class="loading-container">
+      <vms-spinner size="medium"></vms-spinner>
+    </div>
+  } @else {
+    <div class="kyc-configuration-add">
+      <div>
+        <vms-select
+          [label]="'Business Type'"
+          [options]="options"
+          [selected]="value"
+          (selectionChange)="onBusinessTypeChange($event)"
+          [placeholder]="'Select Business Type'"
+        ></vms-select>
+      </div>
+      <div style="margin-top: 22px">
+        @if (editAccess) {
+          <vms-button
+            size="medium"
+            [label]="'Add New'"
+            (click)="add()"
+            (keydown.enter)="add()"
+          ></vms-button>
+        }
+      </div>
+    </div>
+    <div class="table-container">
+      @if (items) {
+        <table class="kyc-table table-striped">
+          <thead>
+            <tr>
+              <th>Document Type</th>
+              <th>Document Name</th>
+              <th>Document Description</th>
+              <th>Mandatory</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (customer of items; track customer; let i = $index) {
+              <tr>
+                <td>
+                  <vms-select
+                    [options]="documentTypeOptions"
+                    [selected]="getSelectedDocumentType(customer.documenttype)"
+                    [placeholder]="'Select Document Type'"
+                    (selectionChange)="onDocumentTypeChange($event, i)"
+                  ></vms-select>
+                </td>
+                <td>
+                  <vms-input
+                    [(value)]="customer.documentname"
+                    [enableValidation]="true"
+                    [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+                  ></vms-input>
+                </td>
+                <td>
+                  <vms-text-area
+                    placeholder="Enter your description"
+                    [required]="true"
+                    id="description"
+                    [(ngModel)]="customer.description"
+                    [cols]="3"
+                  ></vms-text-area>
+                </td>
+                <td>
+                  <vms-checkbox [(ngModel)]="customer.mandatory"> </vms-checkbox>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+    <div class="btn-container">
+      @if (editAccess) {
+        <vms-button
+          size="medium"
+          [label]="'Save'"
+          (click)="save()"
+          (keydown.enter)="save()"
+        ></vms-button>
+      }
+      <vms-button
+        size="medium"
+        [label]="'Cancel'"
+        type="secondary"
+        (click)="cancel()"
+        (keydown.enter)="cancel()"
+      ></vms-button>
+    </div>
+  }
+
+</div>
