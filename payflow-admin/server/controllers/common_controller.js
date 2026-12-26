@@ -1,4 +1,3 @@
-const { loadModel, loadAllowedModel } = require("../utils/modelLoader");
 const { parse } = require("json2csv");
 const csv = require("csvtojson");
 const path = require("path");
@@ -70,20 +69,6 @@ function validateCsvData(csvresult) {
   return true;
 }
 
-// Helper to map file data for rules
-function rulesArrayFile(filedata, model) {
-  const map = {
-    whitelistipaddress: "ipaddress",
-    restrictipaddress: "ipaddress",
-    restrictemail: "email",
-    restrictmobilenumber: "mobileno",
-    restrictdomain: "domain",
-    restrictupi: "vpa",
-    restrictcard: "cardnumber"
-  };
-  return filedata.map(row => ({ value: row[map[model]] })).filter(obj => obj.value);
-}
-
 // Helper to map BIN file data
 function BinFileArray(filedata) {
   return filedata.map(row => ({
@@ -127,25 +112,6 @@ module.exports.upload = async function (req, res) {
     res.send({ status: false });
   } catch (e) {
     console.log("Upload error:", e);
-    const statusCode = e.message === "No files were uploaded." ? 400 : 500;
-    res.status(statusCode).send({ status: false, error: e.message });
-  }
-};
-
-module.exports.uploadmultiplerule = async function (req, res) {
-  try {
-    const filePath = await processFileUpload(req);
-    const csvresult = await readCsvFile(filePath);
-    validateCsvData(csvresult);
-
-    const userResult = await rulesArrayFile(csvresult, req.params.model);
-    if (!userResult.length) return res.send({ status: false });
-
-    const model = loadModel(req.params.model);
-    await model.insertMany(userResult);
-    res.send({ status: true });
-  } catch (e) {
-    console.log("UploadMultipleRule error:", e);
     const statusCode = e.message === "No files were uploaded." ? 400 : 500;
     res.status(statusCode).send({ status: false, error: e.message });
   }

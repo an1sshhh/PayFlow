@@ -14,8 +14,6 @@ The following files/directories are security-critical. **STOP and ask the user**
 - `src/shared/utils/crypto.js` — crypto utilities
 - `src/shared/utils/hash.js` — hashing functions
 - `src/shared/utils/keystore.js` — key management
-- `src/shared/middleware/rsaExpress.js` — RSA request/response encryption middleware
-- `src/shared/middleware/rsaCrypto.js` — RSA crypto operations
 - `src/middleware/intent.js` — merchant authentication (validateMerchant, validateMerchantHash)
 - `src/middleware/securityHeader.js` — CSP/security headers
 - `src/middleware/refund.js` — refund validation (money out)

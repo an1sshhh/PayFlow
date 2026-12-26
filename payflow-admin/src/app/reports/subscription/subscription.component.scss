@@ -669,34 +669,6 @@ vms-input {
   }
 }
 
-// Dark mode support (if needed in future)
-@media (prefers-color-scheme: dark) {
-  .subscription-report-container {
-    .header-card,
-    .filters-card,
-    .data-card {
-      background-color: #2c3e50;
-      border-color: #34495e;
-
-      h4,
-      h5,
-      .filter-label,
-      .table-cell,
-      .header-cell {
-        color: #ecf0f1;
-      }
-
-      .table-header {
-        background-color: #34495e;
-      }
-
-      .table-row:hover {
-        background-color: #34495e;
-      }
-    }
-  }
-}
-
 // VMS Table Styling for Reports
 .vms-table-wrapper {
   overflow-x: auto;

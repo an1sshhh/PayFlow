@@ -3,7 +3,7 @@
  *
  * This runs on server startup (idempotent — safe to run every time).
  * - Creates merchant_templates collection if it doesn't exist
- * - Inserts the 3 template definitions (Booking Bash, Curacao, ENBD) when the collection is empty
+ * - Inserts the 2 template definitions (Booking Bash, Curacao) when the collection is empty
  * - Only assigns a template to a merchant if the MID actually exists in the merchants collection
  *
  * Non-fatal: errors are logged but NEVER prevent server startup.
@@ -20,10 +20,6 @@ const TEMPLATES = [
   {
     id: 'hostpage_curacao',
     itemName: 'Curacao',
-  },
-  {
-    id: 'ENBD_Template',
-    itemName: 'ENBD_Template',
   },
 ];
 
@@ -50,15 +46,6 @@ const MID_MAPPINGS = [
       '6ac87a1aaef767a1c244',
       '01a2834cc36bb423daac',
       '54d3c88edc260f6db024'
-    ],
-  },
-  {
-    templateId: 'ENBD_Template',
-    mids: [
-      'df29bd3fb5d4508552f8',
-      'b74a3ad88434a6a1b082',
-      '863b74a3ad88434a6a1b',
-      '15e4d92a597149ce9aa7'
     ],
   },
 ];

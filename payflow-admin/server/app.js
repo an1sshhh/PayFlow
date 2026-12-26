@@ -8,7 +8,6 @@ const baseRouter = require('./routes/base_routes');
 const authRouter = require('./routes/auth');
 const acquirerRouter = require('./routes/acquirer');
 const merchantRouter = require('./routes/merchant');
-const resellerRouter = require('./routes/reseller');
 const usermanagementRouter = require('./routes/user_management');
 const couponmgmtRouter = require('./routes/coupon_management');
 const misConfigRouter = require('./routes/mis-config');
@@ -34,7 +33,6 @@ const merchantPgpDecryptionRouter = require('./routes/merchant_pgp_decryption');
 const adminMenuRouter = require('./routes/admin_menu');
 const ga4MastersRouter = require('./routes/ga4-masters');
 const fraudPreventionRouter = require('./routes/fraud-prevention');
-const ticketRouter = require('./routes/tickets');
 const emailConfigRouter = require('./routes/emailConfigRoutes');
 const reportsRouter = require('./reports-server/routes/reports.routes');
 const reportTemplateRouter = require('./reports-server/routes/report-template.routes');
@@ -200,8 +198,7 @@ app.use(sessions({
 // 'unsafe-hashes'. Two things had to change in the frontend to make that hold,
 // and BOTH must stay as they are or the app breaks at runtime:
 //
-//   1. src/index.html loads the theme bootstrap from /theme-init.js. It must
-//      not go back to being an inline <script>.
+//   1. src/index.html must not contain an inline <script>.
 //   2. angular.json has optimization.styles.inlineCritical = false. With it
 //      enabled, the build emits
 //        <link rel="stylesheet" media="print" onload="this.media='all'">
@@ -347,8 +344,6 @@ app.use('/api/merchant', merchantRouter);
 app.use('/api/merchant', merchantPgpDecryptionRouter);
 app.use('/api/user_management', usermanagementRouter);
 app.use('/api/restrict', fraudPreventionRouter);
-app.use('/api/tickets', ticketRouter);
-app.use('/api/reseller', resellerRouter);
 app.use('/api/coupon_mgmt', couponmgmtRouter);
 app.use('/api/email-alert', emailConfigRouter);
 app.use('/api/reports/templates', reportTemplateRouter); // Report Config templates (before /api/reports)

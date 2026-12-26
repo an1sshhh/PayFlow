@@ -56,9 +56,8 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 					_id: 'MERCH001',
 					name: 'Test Merchant',
 					mid: 'MID001',
-					points_multiplier: 2.5,
 				},
-				payment_page: 'seamless_enbd',
+				payment_page: 'hostpage_curacao',
 			};
 
 			GA4.init(body, []);
@@ -68,7 +67,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			expect(ctx.merchant_order_token).toBe('MOT789');
 			expect(ctx.merchant_id).toBe('MERCH001');
 			expect(ctx.merchant_name).toBe('Test Merchant');
-			expect(ctx.payment_page).toBe('seamless_enbd');
+			expect(ctx.payment_page).toBe('hostpage_curacao');
 			expect(ctx.currency).toBe('AED');
 			expect(ctx.amount).toBe(100.5);
 			expect(ctx.email).toBe('test@example.com');
@@ -81,7 +80,6 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			expect(ctx.billing_city).toBe('Dubai');
 			expect(ctx.country_code).toBe('AE');
 			expect(ctx.mid).toBe('MID001');
-			expect(ctx.points_multiplier).toBe(2.5);
 			expect(ctx.trans_id).toBe('TXN123');
 			expect(ctx.api_key).toBe('API_KEY_123');
 			expect(ctx.pg_cancel_url).toBe('https://example.com/cancel');
@@ -154,7 +152,6 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			const ctx = GA4.getContext();
 			expect(ctx.payflow_txn_id).toBe('');
 			expect(ctx.amount).toBe(0);
-			expect(ctx.points_multiplier).toBe(0);
 		});
 
 		test('should handle undefined input without throwing', () => {
@@ -207,13 +204,12 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			GA4.init(
 				{
 					order: { amount: 'not-a-number' },
-					merchant: { points_multiplier: 'abc' },
+					merchant: {},
 				},
 				[]
 			);
 
 			expect(GA4.getContextValue('amount')).toBe(0);
-			expect(GA4.getContextValue('points_multiplier')).toBe(0);
 		});
 
 		test('should handle amount as string number', () => {
@@ -253,7 +249,6 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 				'billing_city',
 				'country_code',
 				'mid',
-				'points_multiplier',
 				'page_load_timestamp',
 				'trans_id',
 				'api_key',
@@ -318,16 +313,15 @@ describe('GA4 Namespace Shape — Integration Smoke Tests (Task 5.3)', () => {
 		'trackPaymentMethodSelected',
 		'trackPaymentUserCancel',
 		'trackPaymentSessionExpired',
-		'trackPaymentSliderClick',
 		'trackPaymentCheckoutClick',
 		'trackPaymentLanguageToggle',
 		'trackPaymentInputEnter',
 	];
 
-	test('window.GA4 exposes exactly 12 properties after script load', () => {
+	test('window.GA4 exposes exactly 11 properties after script load', () => {
 		const GA4 = createGA4Environment();
 		const keys = Object.keys(GA4);
-		expect(keys.length).toBe(12);
+		expect(keys.length).toBe(11);
 	});
 
 	test.each(EXPECTED_KEYS)('window.GA4.%s is present and is a function', (key) => {
@@ -379,7 +373,7 @@ describe('GA4 Namespace Shape — Integration Smoke Tests (Task 5.3)', () => {
 				_id: 'MERCH_SMOKE_001',
 				name: 'Smoke Test Merchant',
 			},
-			payment_page: 'seamless_enbd',
+			payment_page: 'hostpage_curacao',
 		};
 
 		GA4.init(intentApiBody, []);
@@ -389,7 +383,7 @@ describe('GA4 Namespace Shape — Integration Smoke Tests (Task 5.3)', () => {
 		expect(ctx.merchant_order_token).toBe('MOT_SMOKE_001');
 		expect(ctx.merchant_id).toBe('MERCH_SMOKE_001');
 		expect(ctx.merchant_name).toBe('Smoke Test Merchant');
-		expect(ctx.payment_page).toBe('seamless_enbd');
+		expect(ctx.payment_page).toBe('hostpage_curacao');
 		expect(ctx.currency).toBe('AED');
 		expect(ctx.amount).toBe(250.75);
 	});
@@ -410,7 +404,6 @@ describe('GA4 Namespace Shape — Integration Smoke Tests (Task 5.3)', () => {
 		expect(() => GA4.trackPaymentMethodSelected({ payment_method: 'cards' })).not.toThrow();
 		expect(() => GA4.trackPaymentUserCancel()).not.toThrow();
 		expect(() => GA4.trackPaymentSessionExpired()).not.toThrow();
-		expect(() => GA4.trackPaymentSliderClick({ points_value: 50 })).not.toThrow();
 		expect(() => GA4.trackPaymentCheckoutClick({ outcome: 'initiated' })).not.toThrow();
 	});
 

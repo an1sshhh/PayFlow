@@ -30,7 +30,6 @@ interface Customer {
   allow_international_pay: any;
   _id?: string;
   allow_payin?: boolean;
-  allow_payout?: boolean;
   is_qr_code?: boolean;
   is_bank_transfer?: boolean;
   is_subscription?: boolean;
@@ -78,30 +77,6 @@ interface Customer {
       methods?: any;
     };
   };
-  payout_services?: {
-    upis?: {
-      selected?: boolean;
-      fixedfees?: number;
-      gst?: number;
-      above?: number;
-      abovecharge?: number;
-      abovetype?: string;
-      below?: number;
-      belowcharge?: number;
-      belowtype?: string;
-    };
-    banks?: {
-      selected?: boolean;
-      methods?: any;
-      percentfees?: number;
-      fixedfees?: number;
-      gst?: number;
-    };
-    wallets?: {
-      selected?: boolean;
-      methods?: any;
-    };
-  };
 }
 
 @Component({
@@ -140,9 +115,6 @@ export class TdrSettingComponent implements OnInit {
     if (this.selectedtype === 'upi' && this.customer?.services?.upis) {
       return this.customer.services.upis;
     }
-    if (this.selectedtype === 'payoutupi' && this.customer?.payout_services?.upis) {
-      return this.customer.payout_services.upis;
-    }
     // Add more as needed
     return undefined;
   }
@@ -161,7 +133,7 @@ export class TdrSettingComponent implements OnInit {
     return num > 100 ? 100 : num;
   }
 
-  // Sanitizes TDR/fee values keyed by property name (used for wallet/bank/payout
+  // Sanitizes TDR/fee values keyed by property name (used for wallet/bank
   // method maps where the property name determines whether it's a percentage
   // field like 'gst' or a plain amount field).
   private sanitizeTdrValue(prop: string, value: any): any {
@@ -269,32 +241,6 @@ export class TdrSettingComponent implements OnInit {
     }
   }
 
-  // Helper methods for payout wallet properties
-  getPayoutWalletMethodProperty(walletKey: string | unknown, prop: string): any { // NOSONAR - Union with unknown needed for template flexibility
-    const keyStr = String(walletKey);
-    return this.customer?.payout_services?.wallets?.methods?.[keyStr]?.[prop] ?? '';
-  }
-
-  setPayoutWalletMethodProperty(walletKey: string | unknown, prop: string, value: any): void { // NOSONAR - Union with unknown needed for template flexibility
-    const keyStr = String(walletKey);
-    if (this.customer?.payout_services?.wallets?.methods?.[keyStr]) {
-      this.customer.payout_services.wallets.methods[keyStr][prop] = this.sanitizeTdrValue(prop, value);
-      this.hasUnsavedChanges = true;
-    }
-  }
-
-  // Helper methods for payout bank properties  
-  getPayoutBankProperty(prop: string): any {
-    return (this.customer?.payout_services?.banks as any)?.[prop] ?? '';
-  }
-
-  setPayoutBankProperty(prop: string, value: any): void {
-    if (this.customer?.payout_services?.banks) {
-      (this.customer.payout_services.banks as any)[prop] = this.sanitizeTdrValue(prop, value);
-      this.hasUnsavedChanges = true;
-    }
-  }
-
   // Numeric input validation for TDR fields
   validateNumericInputTdr(event: KeyboardEvent): boolean {
     const allowedKeys = ['Backspace', 'Tab', 'ArrowLeft', 'ArrowRight', 'Delete'];
@@ -313,7 +259,6 @@ export class TdrSettingComponent implements OnInit {
   customer: Customer = {
     allow_payin: true,
     allow_international_pay: false,
-    allow_payout: true,
     services: {
       creditcards: {
         selected: true,
@@ -357,29 +302,6 @@ export class TdrSettingComponent implements OnInit {
         selected: false,
         methods: {}
       }
-    },
-    payout_services: {
-      upis: {
-        selected: false,
-        fixedfees: 0,
-        gst: 0,
-        above: 0,
-        abovecharge: 0,
-        abovetype: '',
-        below: 0,
-        belowcharge: 0,
-        belowtype: ''
-      },
-      banks: {
-        selected: false,
-        percentfees: 0,
-        fixedfees: 0,
-        gst: 0
-      },
-      wallets: {
-        selected: false,
-        methods: {}
-      }
     }
   };
   platform_country = '';
@@ -387,11 +309,6 @@ export class TdrSettingComponent implements OnInit {
 
   walletMethods: WalletMethod[] = [];
   bankMethods: BankMethod[] = [];
-  payoutWalletMethods: WalletMethod[] = [];
-
-  // Accordion state
-  payinExpanded = true;
-  payoutExpanded = false;
 
   // Form state
   hasUnsavedChanges = false;
@@ -533,29 +450,6 @@ export class TdrSettingComponent implements OnInit {
 
             }
           },
-          payout_services: {
-            upis: {
-              selected: this.customer.payout_services?.upis?.selected,
-              fixedfees: this.customer.payout_services?.upis?.fixedfees,
-              gst: this.customer.payout_services?.upis?.gst,
-              above: this.customer.payout_services?.upis?.above,
-              abovecharge: this.customer.payout_services?.upis?.abovecharge,
-              abovetype: this.customer.payout_services?.upis?.abovetype,
-              below: this.customer.payout_services?.upis?.below,
-              belowcharge: this.customer.payout_services?.upis?.belowcharge,
-              belowtype: this.customer.payout_services?.upis?.belowtype
-            },
-            banks: {
-              selected: this.customer.payout_services?.banks?.selected,
-              percentfees: this.customer.payout_services?.banks?.percentfees,
-              fixedfees: this.customer.payout_services?.banks?.fixedfees,
-              gst: this.customer.payout_services?.banks?.gst
-            },
-            wallets: {
-              selected: this.customer.payout_services?.wallets?.selected,
-              methods: this.customer.payout_services?.wallets?.methods
-            }
-          }
         };
 
 
@@ -616,7 +510,6 @@ export class TdrSettingComponent implements OnInit {
           this.customer = { ...response.data.merchantdata };
           this.platform_country = response.data.platform_country;
           this.customer.allow_payin = response.data.merchantdata.allow_payin;
-          this.customer.allow_payout = response.data.merchantdata.allow_payout;
           this.customer.card_tokenization = this.customer.card_tokenization ? this.customer.card_tokenization : false;
 
 
@@ -640,17 +533,6 @@ export class TdrSettingComponent implements OnInit {
             });
           } else {
             this.bankMethods = [];
-          }
-
-          // Extract payout wallet methods
-          if (this.customer?.payout_services?.wallets?.methods) {
-            const payoutWalletMethodsObj = this.customer.payout_services.wallets.methods;
-            this.payoutWalletMethods = Object.keys(payoutWalletMethodsObj ?? {}).map(key => {
-              const method = payoutWalletMethodsObj ? payoutWalletMethodsObj[key] : null;
-              return { key, label: method?.name || key };
-            });
-          } else {
-            this.payoutWalletMethods = [];
           }
 
           // Set default selected service and accordion states

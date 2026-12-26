@@ -95,13 +95,10 @@ router.put("/skip-status-check-rate-limit/byid/:id", verifyToken, requireMerchan
 
 
 
-router.get("/payout_data/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.payout_merchant_data);
-router.get("/pay_data/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.pay_merchant_data);
 router.get("/merchant/by_parentid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_acquirer_data);
 router.post("/merchant/updateAcquirers", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, merchant_controller.merchantUpdate);
 router.post("/merchant/updateCurrencies", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, merchant_controller.updateAllowedCurrencies);
 router.get("/merchant_currencies/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_currencies);
-router.get("/whitelabel/getWhitelabelList", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.getWhitelist);
 router.get("/merchant_onboard/byid", verifyToken, merchant_controller.merchant_registration_data);
 router.get("/merchant_onboard/byid/:id", verifyToken, resEncrypt, reqDecrypt, merchantSecretRedactor, merchant_controller.merchant_registration_data);
 router.post('/merchant/documents_by_type', verifyToken, resEncrypt, reqDecrypt, merchant_controller.findByCategoryType);

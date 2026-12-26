@@ -23,6 +23,8 @@ const EmailTemplate      = require('../../models/email_template');
 const ReportServerConfig = require('../../models/report-server-config');
 const AdminLogs          = require('../../models/adminLogs');
 
+const REPORT_TYPES = require('../configs/report-configs').map((c) => c.reportType);
+
 // ────────────────────────────────────────────────────────────────────────────
 // REPORT SERVER CONFIG — list active report types for the dropdown
 // GET /api/reports/config
@@ -35,7 +37,7 @@ router.get(
   reqDecrypt,
   async (req, res) => {
     try {
-      const configs = await ReportServerConfig.find({ status: 'active' }, { reportType: 1, reportName: 1, view: 1, schedule: 1 }).sort({ reportName: 1 }).lean();
+      const configs = await ReportServerConfig.find({ status: 'active', reportType: { $in: REPORT_TYPES } }, { reportType: 1, reportName: 1, view: 1, schedule: 1 }).sort({ reportName: 1 }).lean();
       return res.success(configs, 'Report configs fetched successfully');
     } catch (err) {
       console.error('Error fetching report configs:', err);
@@ -168,238 +170,6 @@ router.get(
 );
 
 // ────────────────────────────────────────────────────────────────────────────
-// RECON TRANSACTION REPORT — self-contained paginated list + CSV export
-// ────────────────────────────────────────────────────────────────────────────
-
-const reconMrtTransactions = require('../../models/recon_mrt_transactions');
-const RECON_TZ = 'Asia/Kolkata';
-
-function buildReconFilters(rawFilters = {}) {
-  const q = {};
-  if (rawFilters.transaction_id && String(rawFilters.transaction_id).trim())
-    q.transaction_id = new RegExp(String(rawFilters.transaction_id).trim(), 'i');
-  if (rawFilters.mid && String(rawFilters.mid).trim())
-    q.mid = new RegExp(String(rawFilters.mid).trim(), 'i');
-  if (rawFilters.terminal_id && String(rawFilters.terminal_id).trim())
-    q.terminal_id = new RegExp(String(rawFilters.terminal_id).trim(), 'i');
-  if (rawFilters.merchant_token && String(rawFilters.merchant_token).trim())
-    q.merchant_token = new RegExp(String(rawFilters.merchant_token).trim(), 'i');
-  if (rawFilters.from_date || rawFilters.to_date) {
-    q.createdAt = {};
-    if (rawFilters.from_date)
-      q.createdAt.$gte = new Date(moment(rawFilters.from_date).tz(RECON_TZ).startOf('day').toISOString());
-    if (rawFilters.to_date)
-      q.createdAt.$lte = new Date(moment(rawFilters.to_date).tz(RECON_TZ).endOf('day').toISOString());
-  }
-  return q;
-}
-
-/**
- * Paginated list
- * POST /api/reports/view/recon-transaction/list
- */
-router.post(
-  '/view/recon-transaction/list',
-  verifyToken,
-  resEncrypt,
-  reqDecrypt,
-  async (req, res) => {
-    try {
-      const page     = Number(req.body?.page) > 0 ? Number(req.body.page) : 1;
-      const pagesize = Number(req.body?.pagesize) > 0 ? Number(req.body.pagesize) : 10;
-      const sortby   = req.body?.sortby || 'createdAt';
-      const sortdir  = Number(req.body?.sortdirection) === 1 ? 1 : -1;
-      const skip     = (page - 1) * pagesize;
-      const filters  = buildReconFilters(req.body?.filters || {});
-
-      const [items, total] = await Promise.all([
-        reconMrtTransactions.find(filters).sort({ [sortby]: sortdir, _id: sortdir }).skip(skip).limit(pagesize).lean(),
-        reconMrtTransactions.countDocuments(filters)
-      ]);
-
-      return res.json({
-        status: true,
-        data: {
-          items,
-          total,
-          total_pages: Math.ceil(total / pagesize) || 0,
-          current_page: page
-        }
-      });
-    } catch (err) {
-      console.error('[ReconReport] list error:', err);
-      return res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-/**
- * CSV export
- * GET /api/reports/view/recon-transaction/download
- */
-router.get(
-  '/view/recon-transaction/download',
-  verifyToken,
-  async (req, res) => {
-    try {
-      const filters = buildReconFilters(req.query || {});
-      const items = await reconMrtTransactions.find(filters).sort({ createdAt: -1, _id: -1 }).lean();
-
-      const headers = ['Transaction ID','MID','Terminal ID','Merchant Token','Amount','Currency',
-        'Redeem Points','Redeem Amount','Status Code','Status','Transaction DateTime','Created Date'];
-
-      const esc = (v) => {
-        if (v == null || String(v).trim() === '') return '-';
-        const s = String(v);
-        return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g,'""')}"` : s;
-      };
-
-      const csvRows = [headers.join(',')];
-      items.forEach(row => {
-        csvRows.push([
-          esc(row.transaction_id),
-          esc(row.mid),
-          esc(row.terminal_id),
-          esc(row.merchant_token),
-          esc(row.amount != null ? row.amount / 100 : 0),
-          esc(row.currency),
-          esc(row.redeem_point ?? 0),
-          esc(row.redeem_amount != null ? row.redeem_amount / 100 : 0),
-          esc(row.status_code),
-          esc(row.status),
-          esc(row.txn_datetime ? moment(row.txn_datetime).tz(RECON_TZ).format('DD/MM/YYYY HH:mm:ss') : '-'),
-          esc(row.createdAt ? moment(row.createdAt).tz(RECON_TZ).format('DD/MM/YYYY HH:mm:ss') : '-')
-        ].join(','));
-      });
-
-      const fileName = `recon_transaction_report_${Date.now()}.csv`;
-      res.writeHead(200, {
-        'Content-Type': 'text/csv',
-        'Content-Disposition': `attachment; filename="${fileName}"`,
-        'X-Record-Count': String(items.length)
-      });
-      res.end(csvRows.join('\n'), 'binary');
-    } catch (err) {
-      console.error('[ReconReport] download error:', err);
-      if (!res.headersSent) res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-// ────────────────────────────────────────────────────────────────────────────
-// ENBD RECON TRANSACTION COMPARE REPORT — CSV / PDF export
-// The table itself is served by POST /api/base/recon-txn-compare/list; the exports reuse the
-// scheduler's row fetch, CSV builder and PDF renderer so a downloaded file matches the emailed one.
-// ────────────────────────────────────────────────────────────────────────────
-
-/**
- * CSV export
- * GET /api/reports/view/recon-txn-compare/download
- */
-router.get(
-  '/view/recon-txn-compare/download',
-  verifyToken,
-  async (req, res) => {
-    try {
-      const { fetchReconTxnCompareRows, buildReconTxnCompareCsv } = require('../../controllers/base.controller');
-      const rows = await fetchReconTxnCompareRows(req.query || {});
-
-      res.writeHead(200, {
-        'Content-Type': 'text/csv',
-        'Content-Disposition': `attachment; filename="recon_txn_compare_${Date.now()}.csv"`,
-        'X-Record-Count': String(rows.length)
-      });
-      res.end(buildReconTxnCompareCsv(rows), 'binary');
-    } catch (err) {
-      console.error('[ReconCompare] csv download error:', err);
-      if (!res.headersSent) res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-// Largest export the synchronous PDF route accepts; above this use a narrower range or the CSV export.
-const RECON_PDF_MAX_ROWS = 250000;
-// Overall budget for one PDF, kept under the usual 60 s proxy timeout.
-const RECON_PDF_DEADLINE_MS = 55000;
-
-const RECON_PDF_ERRORS = {
-  TOO_MANY_ROWS: { status: 422, retryable: false },
-  BUSY: { status: 429, retryable: true },
-  TIMEOUT: { status: 504, retryable: true },
-};
-
-/**
- * PDF export (same renderer as the scheduled report).
- * GET /api/reports/view/recon-txn-compare/download/pdf
- *
- * Rows are streamed from Mongo in batches and folded into a summary, so memory stays flat for large
- * ranges. Errors use { error: { code, message, request_id, retryable } }.
- */
-router.get(
-  '/view/recon-txn-compare/download/pdf',
-  verifyToken,
-  async (req, res) => {
-    const requestId = require('crypto').randomUUID();
-    let clientGone = false;
-    res.on('close', () => { if (!res.writableFinished) clientGone = true; });
-    const deadline = Date.now() + RECON_PDF_DEADLINE_MS;
-
-    try {
-      const { countReconTxnCompareRows, forEachReconTxnCompareRow } = require('../../controllers/base.controller');
-      const { generateReconCompareReportPdfFromStream } = require('../utils/reconCompareReportPdfHelper');
-      const filters = req.query || {};
-
-      const matching = await countReconTxnCompareRows(filters);
-      if (matching > RECON_PDF_MAX_ROWS) {
-        const err = new Error(`This range has ${matching.toLocaleString('en-US')} records, more than the ${RECON_PDF_MAX_ROWS.toLocaleString('en-US')} a PDF can hold. Narrow the date range or use the CSV export.`);
-        err.code = 'TOO_MANY_ROWS';
-        throw err;
-      }
-
-      const shouldStop = () => {
-        if (clientGone) { const e = new Error('Client closed the connection'); e.code = 'ABORTED'; throw e; }
-        if (Date.now() > deadline) { const e = new Error('The PDF took too long to build. Try a narrower date range.'); e.code = 'TIMEOUT'; throw e; }
-      };
-
-      const { buffer, stats } = await generateReconCompareReportPdfFromStream(
-        (onRow) => forEachReconTxnCompareRow(filters, onRow, { shouldStop }),
-        { fromDate: filters.from_date, toDate: filters.to_date, filters }
-      );
-      shouldStop();
-
-      console.log(`[ReconCompare] pdf ${requestId} rows=${stats.rows} exceptions=${stats.exceptions} listed=${stats.listed} others_listed=${stats.othersListed}/${stats.others} pages=${stats.pages} fetch_ms=${stats.fetchMs} render_ms=${stats.renderMs}`);
-      res.writeHead(200, {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="recon_txn_compare_${Date.now()}.pdf"`,
-        'Content-Length': String(buffer.length),
-        'X-Record-Count': String(stats.rows),
-        'X-Exception-Count': String(stats.exceptions),
-        'X-Exceptions-Listed': String(stats.listed),
-        'X-Other-Count': String(stats.others),
-        'X-Others-Listed': String(stats.othersListed),
-        'X-Truncated': String(stats.exceptions > stats.listed || stats.others > stats.othersListed),
-        'Access-Control-Expose-Headers': 'Content-Disposition, X-Record-Count, X-Exception-Count, X-Exceptions-Listed, X-Other-Count, X-Others-Listed, X-Truncated'
-      });
-      res.end(buffer);
-    } catch (err) {
-      if (err.code === 'ABORTED' || clientGone) return;
-      // Mongo's maxTimeMS expiry
-      const code = err.code === 50 || err.codeName === 'MaxTimeMSExpired' ? 'TIMEOUT' : err.code;
-      const known = RECON_PDF_ERRORS[code];
-      console.error(`[ReconCompare] pdf download error ${requestId}:`, err);
-      if (res.headersSent) return;
-      if (code === 'BUSY') res.setHeader('Retry-After', '10');
-      const message = known ? err.message : 'Could not generate the PDF.';
-      res.status(known ? known.status : 500).json({
-        status: false,
-        message,
-        error: { code: known ? String(code).toLowerCase() : 'internal_error', message, request_id: requestId, retryable: known ? known.retryable : true }
-      });
-    }
-  }
-);
-
-// ────────────────────────────────────────────────────────────────────────────
 // ORDER TRANSACTION REPORT — async dynamic CSV queue
 // ────────────────────────────────────────────────────────────────────────────
 
@@ -505,45 +275,6 @@ router.get(
     } catch (err) {
       console.error('[OrderTransactionReport] download error:', err);
       if (!res.headersSent) res.status(500).json({ status: false, message: err.message });
-    }
-  }
-);
-
-// ────────────────────────────────────────────────────────────────────────────
-// ENBD EOD REPORT — delegates to existing eod_report service
-// ────────────────────────────────────────────────────────────────────────────
-
-const eodReportService = require('../../services/eod_report');
-
-/**
- * GET /api/reports/view/enbd-eod?from_date=&to_date=
- * Uses verifyToken only — no body encryption needed for query-param requests.
- */
-router.get(
-  '/view/enbd-eod',
-  verifyToken,
-  async (req, res) => {
-    try {
-      const result = await eodReportService.getEodReport(req);
-
-      // Record activity log entry for the EOD Settlement Report access
-      AdminLogs.addLogs({
-        module_name: 'enbd_eod_report',
-        module_label: 'End-of-Day Settlement Report',
-        action: 'Create',
-        action_description: `Accessed End-of-Day Settlement Report (${req.query.from_date || ''} to ${req.query.to_date || ''})`,
-        old_data: {},
-        new_data: { from_date: req.query.from_date || '', to_date: req.query.to_date || '' },
-        created_by: req.user?.id || null,
-        created_by_name: req.user?.first_name || '',
-        user_role: req.user?.role || '',
-        req
-      }).catch(logErr => console.error('❌ Failed to write activity log for EOD Settlement Report:', logErr));
-
-      return res.json(result);
-    } catch (err) {
-      console.error('[EODReport] error:', err.message);
-      return res.status(500).json({ status: false, message: err.message });
     }
   }
 );
@@ -708,7 +439,7 @@ const misReportController = require('../controllers/mis-report.controller');
  * Generate & download an MIS report file (CSV/TXT/WRI/RPT/XLSX per the config).
  * GET /api/reports/view/mis-reports/generate?misConfigId=&from_date=&to_date=
  * No resEncrypt/reqDecrypt — response is a raw file, request is plain query params
- * (matches the existing pattern used by /view/recon-transaction/download etc).
+ * (matches the existing pattern used by /view/order-transaction/download etc).
  */
 router.get(
   '/view/mis-reports/generate',

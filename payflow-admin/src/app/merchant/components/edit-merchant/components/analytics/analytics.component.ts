@@ -132,7 +132,6 @@ export class AnalyticsComponent implements OnInit {
     'billing_city',
     'country_code',
     'mid',
-    'points_multiplier',
     'page_load_timestamp',
     'trans_id',
     'api_key',

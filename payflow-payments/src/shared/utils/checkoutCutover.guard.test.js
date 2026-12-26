@@ -48,8 +48,6 @@ describe('browser cutover', () => {
 
 	// Browser scripts that used the shared key, with the number of encryptJSON call sites each has.
 	const CALL_SITES = {
-		'checkout_enbd.js': 5,
-		'checkout_enbd1.js': 4,
 		'checkout_bookingBash.js': 4,
 		'checkout_bookingBash1.js': 3,
 		'arabbank-checkout.js': 3,
@@ -103,10 +101,6 @@ describe('browser cutover', () => {
 	it('the old browser key appears in no file under public/, views/ or src/', () => {
 		const offenders = [PUBLIC, VIEWS, SRC].flatMap(walkAll).filter((file) => read(file).includes(OLD_KEY));
 		expect(offenders.map(rel)).toEqual([]);
-	});
-
-	it('the web-served backup copy of checkout_enbd.js is gone', () => {
-		expect(fs.existsSync(path.join(PUBLIC_JS, 'checkout_enbd.js.backup'))).toBe(false);
 	});
 
 	it.each(Object.keys(CALL_SITES))('%s defines no inline CryptoUtils', (name) => {

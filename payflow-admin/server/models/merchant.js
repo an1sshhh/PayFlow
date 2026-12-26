@@ -24,14 +24,8 @@ const merchantSchema = new mongoose.Schema({
     redirection_url: { type: String },
     acquirers: { type: Object },
     acquirerservices: { type: Object },
-    payout_acquirers: { type: Object },
-    payout_acquirerservices: { type: Object },
     services: { type: Object },
     allow_payin: { type: Boolean },
-    allow_payout: { type: Boolean },
-    payout_services: { type: Object },
-    payout_velocityMappings: { type: Object },
-    payout_monitoring: { type: Object },
     tdr: { type: Object },
     prefix: { type: String },
     tax: { type: Object },
@@ -43,7 +37,6 @@ const merchantSchema = new mongoose.Schema({
     refund_fees: { type: Number, default: 0 },
     chargeback_fees: { type: Number, default: 0 },
     settlement_cycle: { type: Number, default: 1 },
-    payout_settlement_cycle: { type: Number, default: 1 },
     week_start: { type: String, default: 'Mon' },
     week_days: { type: Number, default: 5 },
     status: { type: String },
@@ -51,62 +44,10 @@ const merchantSchema = new mongoose.Schema({
     rules: { type: Object },
     postPay: { type: Boolean, default: false },
     is_random_customer: { type: String },
-    transfer_balance: { type: String, default: 0 },
-    reseller_id: { type: String },
     is_surcharge_on: { type: String },
     surcharge_percentfees: { type: String },
     surcharge_fixedfees: { type: String },
     webhook: [{ method: String, url: String, headers: String, tid: String, api_key: String }],
-    webhook_payout: { method: String, url: String },
-    // Pay-Out specific settings (mirrors the Pay-In fields above)
-    payout_setupcost: { type: String, default: 0 },
-    payout_maintenance_cost: { type: String, default: 0 },
-    payout_rolling_reserve: { type: String, default: 0 },
-    payout_rolling_reserve_days: { type: Number, default: 30 },
-    payout_refund_fees: { type: Number, default: 0 },
-    payout_chargeback_fees: { type: Number, default: 0 },
-    payout_min_bank_transfer_amt: { type: String, default: 0 },
-    payout_is_surcharge_on: { type: String },
-    payout_surcharge_percentfees: { type: String },
-    payout_surcharge_fixedfees: { type: String },
-    payout_webhook_header: { type: String },
-    payout_prefix: { type: String },
-    payout_template: { type: String },
-    payout_is_random_customer: { type: String },
-    payout_email_trigger: { type: Boolean },
-    payout_allow_acq_mail: {
-        type: String,
-        enum: ['none', 'manual', 'auto', 'both'],
-        default: 'none'
-    },
-    payout_client_public_rsa: { type: String },
-    payout_client_private_rsa: { type: String },
-    payout_payflow_public_rsa: { type: String },
-    payout_payflow_private_rsa: { type: String },
-    payout_rsa_public_key: { type: String },
-    payout_rsa_private_key: { type: String },
-    payout_aes_salt: { type: String },
-    payout_hash_secret: { type: String },
-    payout_hash_payload: { type: String },
-    payout_is_hash_enabled: { type: Boolean, default: false },
-    payout_showHeaders: { type: Boolean, default: false },
-    payout_request_headers: { type: String, default: '' },
-    payout_response_headers: { type: String, default: '' },
-    payout_save_card_html: { type: String },
-    payout_card_token_payment_html: { type: String },
-    payout_oauth2_config: { type: Object },
-    payout_balance_api: { type: String },
-    payout_balance_api_headers: { type: String },
-    payout_balance_api_body: { type: Object },
-    payout_reedem_api: { type: String },
-    payout_reedem_api_headers: { type: String },
-    payout_reedem_api_body: { type: Object },
-    payout_cancel_reedem_api: { type: String },
-    payout_cancel_reedem_api_headers: { type: String },
-    payout_cancel_reedem_api_body: { type: Object },
-    payout_token_api: { type: String },
-    payout_points_multiplier: { type: Number },
-    payout_dummyCardNo: { type: String, default: '' },
     WEBHOOK_DEC_KEY: { type: String },
     WEBHOOK_SECRET: { type: String },
     more_contact: { type: Object },
@@ -160,42 +101,6 @@ const merchantSchema = new mongoose.Schema({
     card_token_payment_html: {
         type: String
     },
-    oauth2_config: {
-        type: Object
-    },
-    balance_api: {
-        type: String
-    },
-    balance_api_headers: {
-        type: String
-    },
-    balance_api_body: {
-        type: Object
-    },
-    reedem_api: {
-        type: String
-    },
-    reedem_api_headers: {
-        type: String
-    },
-    reedem_api_body: {
-        type: Object
-    },
-    cancel_reedem_api: {
-        type: String
-    },
-    cancel_reedem_api_headers: {
-        type: String
-    },
-    cancel_reedem_api_body: {
-        type: Object
-    },
-    token_api: {
-        type: String
-    },
-    points_multiplier: {
-        type: Number
-    },
     dummyCardNo: { type: String, default: '' },
     session_timeout: { type: Number, default: 15 }, // in minutes
     send_custom_webhook:{
@@ -210,43 +115,6 @@ const merchantSchema = new mongoose.Schema({
         }], default: [] },
         max_retries:      { type: Number,   default: 3     },
         last_update_time: { type: Number,   default: 0     },
-    },
-    eod_report_recipients: { type: [String], default: [] },
-    sftp_config: {
-        // SFTP Primary (for encrypted report upload)
-        sftp_primary: {
-            enabled:     { type: Boolean, default: false },
-            host:        { type: String, default: '' },
-            port:        { type: Number, default: 22 },
-            username:    { type: String, default: '' },
-            password:    { type: String, default: '' },
-            remote_path: { type: String, default: '/' }
-        },
-        // SFTP Secondary (for unencrypted/masked report)
-        sftp_secondary: {
-            enabled:     { type: Boolean, default: false },
-            host:        { type: String, default: '' },
-            port:        { type: Number, default: 22 },
-            username:    { type: String, default: '' },
-            password:    { type: String, default: '' },
-            remote_path: { type: String, default: '/' }
-        },
-        // PGP Encryption
-        pgp_encryption: {
-            enabled:        { type: Boolean, default: false },
-            public_key:     { type: String, default: '' },
-            environment:    { type: String, default: 'SIT' },
-            passphrase:     { type: String, default: '' }
-        },
-        // Report settings
-        report_password:   { type: String, default: '' },
-        liability_id:      { type: String, default: '' },
-        report_format:     { type: String, default: 'csv' },
-        enable_masking:    { type: Boolean, default: true },
-        // AES key for card decryption
-        aes_key:           { type: String, default: '' },
-        // Refund report email recipients (for refund/SFTP report emails)
-        refund_report_recipients: { type: [{ id: { type: String }, email: { type: String } }], default: [] }
     },
     VacUrl: { type: String },
     VacMerchId: { type: String },

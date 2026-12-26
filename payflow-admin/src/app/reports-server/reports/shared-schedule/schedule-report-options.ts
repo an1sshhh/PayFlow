@@ -28,8 +28,6 @@ export const SCHEDULE_REPORT_OPTIONS: Readonly<Record<string, ScheduleReportOpti
   },
   'summary':              { reportLabel: 'Summary Report', pdfOnly: true },
   'order-transaction':    { reportLabel: 'Order Transaction Report', showCurrency: false, csvOnly: true },
-  'recon-transaction':    { reportLabel: 'Recon Transaction Report', showCurrency: false, csvOnly: true },
-  'enbd-eod':             { reportLabel: 'ENBD EOD Report', showCurrency: false, pdfOnly: true, requireMerchant: false },
 };
 
 /** The form options for a report type; unknown reports get the generic defaults under their display name. */

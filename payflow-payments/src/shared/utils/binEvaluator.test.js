@@ -185,37 +185,37 @@ describe('fail-open behaviour', () => {
 	});
 });
 
-describe('ENBD (closedByDefault) rejection message', () => {
-	const ENBD_MESSAGE = 'Please use an Emirates NBD card.';
+describe('closedByDefault rejection message', () => {
+	const NOT_ACCEPTED_MESSAGE = "This card isn't accepted for this payment. Please use another card.";
 
-	async function enbdMessage(card, merchantRules, globalRules = []) {
+	async function closedByDefaultMessage(card, merchantRules, globalRules = []) {
 		mockRules({ merchantRules, globalRules });
 		const result = await evaluateBin(card, MERCHANT_ID, { closedByDefault: true });
 		expect(result.status).toBe(false);
 		return result.message;
 	}
 
-	it('uses the ENBD message for a blocked single BIN', async () => {
-		await expect(enbdMessage('4111111111111111', [single(411111, 'blocked')])).resolves.toBe(ENBD_MESSAGE);
+	it('uses the card-not-accepted message for a blocked single BIN', async () => {
+		await expect(closedByDefaultMessage('4111111111111111', [single(411111, 'blocked')])).resolves.toBe(NOT_ACCEPTED_MESSAGE);
 	});
 
-	it('uses the ENBD message for a blocked BIN range', async () => {
-		await expect(enbdMessage('4111111111111111', [range(411100, 411199, 'blocked')])).resolves.toBe(ENBD_MESSAGE);
+	it('uses the card-not-accepted message for a blocked BIN range', async () => {
+		await expect(closedByDefaultMessage('4111111111111111', [range(411100, 411199, 'blocked')])).resolves.toBe(NOT_ACCEPTED_MESSAGE);
 	});
 
-	it('uses the ENBD message when the BIN is outside the allowed entries', async () => {
-		await expect(enbdMessage('5111111111111111', [single(411111, 'active')])).resolves.toBe(ENBD_MESSAGE);
+	it('uses the card-not-accepted message when the BIN is outside the allowed entries', async () => {
+		await expect(closedByDefaultMessage('5111111111111111', [single(411111, 'active')])).resolves.toBe(NOT_ACCEPTED_MESSAGE);
 	});
 
-	it('uses the ENBD message when only global rules exist and none match', async () => {
-		await expect(enbdMessage('5111111111111111', [], [single(411111, 'active')])).resolves.toBe(ENBD_MESSAGE);
+	it('uses the card-not-accepted message when only global rules exist and none match', async () => {
+		await expect(closedByDefaultMessage('5111111111111111', [], [single(411111, 'active')])).resolves.toBe(NOT_ACCEPTED_MESSAGE);
 	});
 
-	it('uses the ENBD message when no rules exist at all', async () => {
-		await expect(enbdMessage('5111111111111111', [])).resolves.toBe(ENBD_MESSAGE);
+	it('uses the card-not-accepted message when no rules exist at all', async () => {
+		await expect(closedByDefaultMessage('5111111111111111', [])).resolves.toBe(NOT_ACCEPTED_MESSAGE);
 	});
 
-	it('keeps the generic message for non-ENBD callers on a blocked BIN', async () => {
+	it('keeps the generic message for other callers on a blocked BIN', async () => {
 		mockRules({ merchantRules: [single(411111, 'blocked')] });
 		const result = await evaluateBin('4111111111111111', MERCHANT_ID);
 		expect(result).toMatchObject({ status: false, message: 'Invalid Card BIN' });

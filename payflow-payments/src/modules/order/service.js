@@ -1203,13 +1203,7 @@ async function checkPaymentStatus(payload) {
 			// is missing. That keeps orders pinned to the credentials they were charged
 			// with while letting newly-added configuration take effect.
 			const effectiveCredential = { ...(acquirers_info.credential || {}), ...(order.acquirer_info || {}) };
-			acquirerResponse = await client.statusCheck(
-				reqId,
-				{ ...order, refundCheck, xlsPointsData, _callerSource: 'STATUS_OR_WEBHOOK' },
-				effectiveCredential,
-				undefined,
-				['INPROGRESS', 'PENDING'].includes(order.status)
-			);
+			acquirerResponse = await client.statusCheck(reqId, { ...order, refundCheck }, effectiveCredential, undefined);
 			await extraLogger(
 				reqId,
 				order,
@@ -1543,7 +1537,7 @@ function isTokenCreationEnabled(merchantInfo) {
  *
  * @returns {Promise<{ mrtCard: object, action: string } | null>}
  */
-async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, cardExpiry, points, reqId }) {
+async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, cardExpiry, reqId }) {
 	try {
 		if (!isTokenCreationEnabled(merchantInfo)) {
 			await extraLogger(
@@ -1624,11 +1618,7 @@ async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, 
 			// this token was created against, and overwriting it on every reuse
 			// would destroy that link. The per-transaction association is carried
 			// by the xlsCardDetails row written below instead.
-			const update = { updated_at: new Date() };
-			if (points !== undefined) {
-				update.points = points;
-			}
-			await MrtCardTokenDetails.updateOne({ _id: existingForCustomer._id }, { $set: update });
+			await MrtCardTokenDetails.updateOne({ _id: existingForCustomer._id }, { $set: { updated_at: new Date() } });
 			await xlsCardDetails({
 				orderId: order._id,
 				trans_id: order.trans_id,
@@ -1658,7 +1648,6 @@ async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, 
 			card_token: cardToken,
 			card_id: mstCard._id,
 			is_blocked: mstCard.is_blocked,
-			...(points !== undefined ? { points } : {}),
 		});
 
 		await xlsCardDetails({
@@ -1688,26 +1677,25 @@ async function createSeamlessPayment(body, orderId, reqId, req) {
 		requestId: reqId,
 	});
 
+	// The customer agreed to a smaller card charge: never charge the full amount instead
+	if (Number(decryptedData.pointRedeemption?.usedPoints) > 0) {
+		return {
+			success: false,
+			statusCode: HttpStatus.BAD_REQUEST,
+			message: HttpStatusMessages[HttpStatus.BAD_REQUEST],
+			data: { message: 'Points payment is not supported. Please reload the page and try again.' },
+			order: isValidMongoId(orderId) ? { _id: orderId } : null,
+			stepStatus: StepStatus.INVALID_REQUEST,
+		};
+	}
+
 	// assign payment_method_type from tabTitle
 	const tabSelection = decryptedData.tabTitle || '';
 	let payment_method_type = '';
 	switch (decryptedData.tabTitle) {
-		case 'Plus Points':
-			payment_method_type = 'Points';
-			break;
 		case 'Card':
 			payment_method_type = 'CARD';
 			break;
-		case 'Plus Points + Card': {
-			// If user selected Points + Card tab but didn't redeem any points, treat as CARD only
-			const pointsUsed = decryptedData.pointRedeemption?.usedPoints;
-			if (pointsUsed && pointsUsed > 0) {
-				payment_method_type = 'Points + CARD';
-			} else {
-				payment_method_type = 'CARD';
-			}
-			break;
-		}
 		case 'EPP':
 			payment_method_type = 'EMI';
 			break;
@@ -1780,28 +1768,7 @@ async function createSeamlessPayment(body, orderId, reqId, req) {
 		};
 	}
 
-	// Log user's payment intent at the moment they click Pay — captures tab selection,
-	// points/cash breakdown, balance, ratio, and conversion type for Kibana traceability.
-	const pr = decryptedData.pointRedeemption;
-	// For point-to-point specific fields: prefer values from the decrypted payload (sent by JS),
-	// fall back to order.additional_info.point_conversion_details when null/undefined.
-	const pcd = order?.additional_info?.point_conversion_details;
-
-	// convertedDestinationPoints is only sent by the JS for point-to-point flows.
-	// For point-to-cash, calculate it here: floor(usedPoints * conversion_ratio).
-	// Falls back to pr value if already present (point-to-point case).
-	const _conversionRatio =
-		pr?.aed_conversion_ratio ?? pcd?.destination?.point_aed_ratio ?? pcd?.destination?.conversion_ratio ?? null;
-	// convertedDestinationPoints is only meaningful for point-to-point flows
-	// (source points → destination partner points). For POINT_TO_CASH the equivalent
-	// is already captured as pointValue. Calculate only when isPointToPoint is true.
-	const _isPointToPoint = pr?.isPointToPoint ?? false;
-	const _convertedDestinationPoints =
-		pr?.convertedDestinationPoints != null
-			? pr.convertedDestinationPoints
-			: _isPointToPoint && pr?.usedPoints != null && _conversionRatio != null
-				? Math.floor(pr.usedPoints * _conversionRatio)
-				: null;
+	// Log user's payment intent at the moment they click Pay for Kibana traceability.
 	await extraLogger(
 		reqId,
 		{
@@ -1814,89 +1781,15 @@ async function createSeamlessPayment(body, orderId, reqId, req) {
 		{
 			selectedTab: decryptedData.tabTitle || 'N/A',
 			paymentMethodType: payment_method_type || 'N/A',
-			conversionType: decryptedData.conversionType || 'N/A',
-			// Points details — present only when user selected Points or Points+Card tab
-			pointsBalance: pr?.points ?? null,
-			pointsUsed: pr?.usedPoints ?? null,
-			pointsRatio: pr?.multiplier ?? null,
-			pointValue: decryptedData.pointValue ?? null,
-			// Cash amount charged to card (in minor units as sent to acquirer)
-			cashAmountMinor: pr?.amount ?? null,
-			// Original order amount before points deduction
-			actualOrderAmount: pr?.actualAmount ?? order.amount,
-			// Point-to-point specific — prefer payload, fall back to order.additional_info
-			isPointToPoint: _isPointToPoint,
-			convertedDestinationPoints: _convertedDestinationPoints,
-			sourceCurrency: pr?.sourceCurrency ?? pcd?.source?.currency ?? null,
-			destinationCurrency: pr?.destinationCurrency ?? pcd?.destination?.currency ?? null,
-			aedConversionRatio: pr?.aed_conversion_ratio ?? pcd?.destination?.point_aed_ratio ?? null,
-			partnerLandingCostRatio: pr?.partner_landing_cost_ratio ?? pcd?.destination?.partner_landing_cost_ratio ?? null,
-			// Extra context always available from order
-			sourcePointsName: pcd?.source?.name ?? null,
-			destinationName: pcd?.destination?.name ?? null,
-			destinationType: pcd?.destination?.type ?? null,
-			conversionRatio: pcd?.destination?.conversion_ratio ?? null,
+			actualOrderAmount: order.amount,
 		},
 		'NGENIUS_SL_PAY_CLICKED — user initiated payment'
 	);
 
-	if (decryptedData.pointRedeemption) {
-		const xlsPointsData = {
-			orderId: order._id,
-			points: decryptedData.pointRedeemption.points,
-			used: decryptedData.pointRedeemption.usedPoints,
-			ratio: decryptedData.pointRedeemption.multiplier,
-			IsRedeem: decryptedData.pointRedeemption.IsRedeem ?? false,
-			IsCancel: decryptedData.pointRedeemption.IsCancel ?? false,
-			entityid: decryptedData.pointRedeemption.entityid || '',
-			pointValue: decryptedData.pointValue || 0,
-			conversionType: decryptedData.conversionType || '',
-			isPointConversion: decryptedData.order?.additional_info?.is_point_conversion ?? false,
-			destination: {
-				...decryptedData.order?.additional_info?.point_conversion_details?.destination,
-				partner_landing_cost_ratio: decryptedData.pointRedeemption.partner_landing_cost_ratio || null,
-				point_aed_ratio: decryptedData.pointRedeemption.aed_conversion_ratio || null,
-			},
-		};
-
-		const isPointToCash = decryptedData.order?.additional_info?.point_conversion_details?.destination?.type === 'cash';
-
-		if (isPointToCash) {
-			await Promise.all([
-				XlsPoints.create(xlsPointsData),
-				Order.findByIdAndUpdate(order._id, {
-					prev_amount: order.amount,
-					amount: decryptedData.pointRedeemption.amount,
-					payment_type: payment_method_type !== '' ? payment_method_type : decryptedData.conversionType,
-					tabSelection: tabSelection,
-				}),
-			]);
-		} else {
-			await Promise.all([
-				XlsPoints.create(xlsPointsData),
-				Order.findByIdAndUpdate(order._id, {
-					amount: decryptedData.pointRedeemption.amount,
-					payment_type: payment_method_type !== '' ? payment_method_type : decryptedData.conversionType,
-					tabSelection: tabSelection,
-				}),
-			]);
-		}
-		if (getVaultCustomerId(order) && decryptedData?.payment_method !== 'easy-payment') {
-			// VP-3320: vault the card used on this transaction. The row is written
-			// pending (is_deleted: true) and only becomes usable once the payment
-			// reaches CAPTURED - see processPaymentResponse().
-			await vaultCardForOrder({
-				order,
-				merchantInfo,
-				cardHolder: decryptedData.cardHolder,
-				cardNumber: decryptedData.cardNumber,
-				cardExpiry: decryptedData.cardExpiry,
-				points: decryptedData.pointRedeemption.points - decryptedData.pointRedeemption.usedPoints,
-				reqId,
-			});
-		}
-	} else if (getVaultCustomerId(order)) {
-		// Same vaulting for the standard (non-points) N-Genius seamless flow.
+	if (getVaultCustomerId(order)) {
+		// VP-3320: vault the card used on this transaction. The row is written
+		// pending (is_deleted: true) and only becomes usable once the payment
+		// reaches CAPTURED - see processPaymentResponse().
 		await vaultCardForOrder({
 			order,
 			merchantInfo,
@@ -4898,22 +4791,6 @@ async function refundOrderService(reqBody, reqId) {
 			order = { ...order, xlsPointsData };
 		}
 
-		// added this partial point refund blocking request as per Sagar sir on 4-5th feb
-		// commenting this block as we are now allowing partial points refund but with the condition that requested cancel points should not be more than remaining cancel points after considering previous refunds
-		// if (reqBody.cancel_points > 0 && reqBody.cancel_points < xlsPointsData?.used) {
-		// 	return {
-		// 		success: false,
-		// 		statusCode: HttpStatus.BAD_REQUEST,
-		// 		message: 'Partial points refund not allowed.',
-		// 		order,
-		// 		response: {
-		// 			status: false,
-		// 			message: 'Partial points refund not allowed.',
-		// 		},
-		// 		stepStatus: StepStatus.REFUND_AMOUNT_LESS_THAN_USED_POINTS,
-		// 	};
-		// }
-
 		const existingRefunds = await RefundModel.find({
 			trans_id: order.trans_id,
 		}).lean();
@@ -5040,7 +4917,6 @@ async function refundOrderService(reqBody, reqId) {
 			const isFullRedemption = order.prev_amount / 100 - order.xlsPointsData?.pointValue <= 0;
 			comparingAmount = isFullRedemption ? 100 : refundAmount;
 			isForPointskipped = isFullRedemption ? true : false;
-			order = { ...order, isForPointskipped };
 		}
 
 		if (comparingAmount + totalRefunded > order.amount && !isForPointskipped) {
@@ -5312,7 +5188,7 @@ async function refundOrderService(reqBody, reqId) {
 			{ orderId: order._id },
 			{
 				$set: {
-					IsCancel: true,
+					...(refundResponse.points_note ? {} : { IsCancel: true }),
 					cancel_points: newCancelPoints,
 					remaining_cancel_points: newRemainingCancelPoints,
 				},
@@ -5328,6 +5204,9 @@ async function refundOrderService(reqBody, reqId) {
 			isSuccess = false;
 		} else if (['REFUND_PENDING', 'PARTIAL_REFUND_PENDING'].includes(refundResponse.status_code)) {
 			responseMessage = 'Refund is being processed and will be updated shortly';
+		}
+		if (isSuccess && refundResponse.points_note) {
+			responseMessage = `${responseMessage}. ${refundResponse.points_note}`;
 		}
 
 		// OrderJourney: Final refund status (init steps already logged above)
@@ -5603,7 +5482,7 @@ async function refundOrderv1Service(reqBody, reqId) {
 			refundflag = remainingAmount > 0 ? 'PARTIAL_REFUNDED' : 'REFUNDED'; //NOSONAR
 		}
 
-		// Expose the requested points to the acquirer client (ngenius reads order.cancel_points)
+		// Expose the requested points to the acquirer client (order.cancel_points)
 		if (hasCancelPoints) {
 			order = { ...order, cancel_points: reqBody.cancel_points };
 		}
@@ -6905,7 +6784,7 @@ async function validateBinService(reqBody, req, reqId) {
 		// ── End Card Scheme Validation ────────────────────────────────────────
 		// ── BIN validation: new BIN config (merchantBinConfig) via evaluateBin ──
 		// Supports both 6-digit and 8-digit BIN matching (longest prefix match).
-		// ENBD policy is closed by default: a BIN is payable only when an ALLOW
+		// This endpoint is closed by default: a BIN is payable only when an ALLOW
 		// rule explicitly matches it. An empty config blocks everything, and BINs
 		// outside the configured allow entries stay blocked.
 		const binEvalResult = await evaluateBin(card_number, merchant_id, {
@@ -6923,7 +6802,7 @@ async function validateBinService(reqBody, req, reqId) {
 				{
 					bin,
 					bin8,
-					source: 'ENBD',
+					source: 'VALIDATE_BIN',
 					path: 'new_bin_config',
 					isValid: binEvalResult.status,
 					matched_bin_length: binEvalResult.bin_length || null,
@@ -7022,7 +6901,7 @@ async function validateBinService(reqBody, req, reqId) {
 		// 					// BIN not found in storage - blocked by default
 		// 					return {
 		// 						status: false,
-		// 						message: 'Please use an Emirates NBD card.',
+		// 						message: "This card isn't accepted for this payment. Please use another card.",
 		// 						reason: binDenyReasons.NOT_REGISTERED,
 		// 					};
 		// 				}
@@ -7043,7 +6922,7 @@ async function validateBinService(reqBody, req, reqId) {
 		// 					if (!allowedTypes.includes(binType)) {
 		// 						return {
 		// 							status: false,
-		// 							message: 'Plus Points unavailable for this card. Please select another payment option.',
+		// 							message: "This card isn't accepted for this payment. Please use another card.",
 		// 							reason: binDenyReasons.TYPE_MISMATCH,
 		// 							matchedBinDigits,
 		// 						};
@@ -7058,7 +6937,7 @@ async function validateBinService(reqBody, req, reqId) {
 		// 					.lean();
 		// 				if (!merchantMapping) {
 		// 					decisionTrace.mapping = { found: false };
-		// 					return { status: false, message: 'Please use an Emirates NBD card.', reason: binDenyReasons.NO_MAPPING };
+		// 					return { status: false, message: "This card isn't accepted for this payment. Please use another card.", reason: binDenyReasons.NO_MAPPING };
 		// 				}
 		//
 		// 				// Check if BIN is in blocked_list
@@ -7088,7 +6967,7 @@ async function validateBinService(reqBody, req, reqId) {
 		// 				if (!isAllowed) {
 		// 					return {
 		// 						status: false,
-		// 						message: 'Please use an Emirates NBD card.',
+		// 						message: "This card isn't accepted for this payment. Please use another card.",
 		// 						reason: binDenyReasons.NOT_ALLOW_LISTED,
 		// 						matchedBinDigits,
 		// 					};
@@ -7154,7 +7033,7 @@ async function validateBinService(reqBody, req, reqId) {
 		// 	{
 		// 		bin,
 		// 		bin8,
-		// 		source: 'ENBD',
+		// 		source: 'VALIDATE_BIN',
 		// 		path: 'legacy',
 		// 		binRangeGrant,
 		// 		isValid: allValid,
@@ -7366,7 +7245,7 @@ async function newValidateBinService(reqBody, req, reqId) {
 		});
 
 		// ── Log: BIN Validation Result (new config path) ─────────────────
-		// Only a rejected BIN is logged (see the ENBD path above for why).
+		// Only a rejected BIN is logged (see validateBinService above for why).
 		if (!binEvalResult.status) {
 			await extraLogger(
 				reqId,
@@ -7957,167 +7836,6 @@ const createReconTxn = async (request) => {
 		};
 	}
 };
-
-async function redemptionDetailsService(req, mid, reqId) {
-	// NOSONAR
-	try {
-		let mrtCardDetails = await MrtCardTokenDetails.find(
-			{ customer_id: req.cust_id, MID: mid },
-			{ card_id: 1, points: 1, card_token: 1 }
-		).lean();
-		let cards = [];
-
-		if (!mrtCardDetails?.length) {
-			return {
-				status: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				data: {
-					status: 'Failed',
-					message: 'Card details not found for given cust_id and mid',
-				},
-				message: 'Card details not found for given cust_id and mid',
-			};
-		}
-
-		// Get merchant info to retrieve aes_salt for decryption
-		const merchantInfo = await Merchant.findOne({ mid: mid }, { aes_salt: 1, password: 1 }).lean();
-		if (!merchantInfo) {
-			return {
-				status: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				data: {
-					status: 'Failed',
-					message: 'Merchant information not found',
-				},
-				message: 'Merchant information not found',
-			};
-		}
-
-		for (let mrtCard of mrtCardDetails) {
-			// Get mask_card_details and enc_card_details from MstCardTokenDetails based on card.card_id
-			let mstCardDetails = await MstCardTokenDetails.findOne(
-				{
-					_id: mrtCard.card_id,
-					is_deleted: false,
-				},
-				{ mask_card_details: 1, enc_card_details: 1 }
-			);
-
-			if (mstCardDetails) {
-				let cardNumberParts = mstCardDetails.mask_card_details.split('|');
-				let pointsValue = mrtCard.points || 0;
-
-				// Decrypt card details if enc_card_details exists
-				if (mstCardDetails.enc_card_details) {
-					try {
-						const key = Buffer.from(config.merchant_aes_key, 'hex');
-						const salt = Buffer.from(merchantInfo.aes_salt, 'hex'); // Use merchant's salt as IV
-
-						const decipher = crypto.createDecipheriv('aes-256-gcm', key, salt);
-						let decryptedCardDetails = decipher.update(mstCardDetails.enc_card_details, 'hex', 'utf8');
-						// Note: Not calling final() as GCM auth tag is not appended during encryption
-
-						// Parse pipe-separated card details: "Name | CardNumber | Expiry"
-						const cardData = decryptedCardDetails.split('|').map((part) => part.trim());
-
-						// Extract card number (second part in pipe-separated format)
-						const cardNumber = cardData.length >= 2 ? cardData[1] : '';
-
-						// Call internal balance-inquiry API
-						if (cardNumber) {
-							try {
-								const balanceInquiryUrl = `${config.appUrl}/api/ENBD/balance-inquiry/${reqId}`;
-								const balanceResponse = await axios.post(
-									balanceInquiryUrl,
-									{ cardnumber: cardNumber },
-									{
-										headers: {
-											'Content-Type': 'application/json',
-											mid: mid,
-											password: merchantInfo.password,
-										},
-										metadata: {
-											reqId,
-											order: { merchant: { mid }, _id: reqId },
-											name: 'Balance_Inquiry_Internal',
-											type: 'internal',
-											steps: 'redemptionDetails_balanceInquiry',
-											evaluateResponse: (responseData) => {
-												return {
-													customStatusCode: responseData?.status === 'Success' ? StepStatus.SUCCESS : StepStatus.FAIL,
-												};
-											},
-										},
-									}
-								);
-								// Extract balance/points from response
-								if (balanceResponse?.data?.balancevalues[0]?.pointbalance !== undefined) {
-									pointsValue = balanceResponse.data.balancevalues[0].pointbalance;
-								} else if (balanceResponse?.data?.points !== undefined) {
-									pointsValue = balanceResponse.data.points;
-								}
-							} catch (balanceError) {
-								console.error('Balance inquiry failed:', balanceError);
-								// Log error but continue with existing points value
-								await extraLogger(
-									reqId,
-									{ merchant: { mid }, _id: reqId },
-									{ error: balanceError.message, cardId: mrtCard.card_id },
-									'redemptionDetailsService: Balance inquiry failed',
-									'ERROR'
-								);
-							}
-						}
-					} catch (decryptError) {
-						console.error('Card decryption failed:', decryptError);
-						// Log decryption error but continue with existing points value
-						await extraLogger(
-							reqId,
-							{ merchant: { mid }, _id: reqId },
-							{ error: decryptError.message, cardId: mrtCard.card_id },
-							'redemptionDetailsService: Card decryption failed',
-							'ERROR'
-						);
-					}
-				}
-
-				// Create response object with masked_card_number and points
-				let resp = {
-					masked_card_number: cardNumberParts[1] || '',
-					plus_points: pointsValue,
-					card_token: mrtCard.card_token || '',
-				};
-
-				// Add resp to data array
-				cards.push(resp);
-			}
-		}
-
-		let data = {
-			cust_id: req.cust_id,
-			cards: cards,
-		};
-		return {
-			status: true,
-			statusCode: HttpStatus.OK,
-			message: 'Redemption details fetched successfully',
-			data: {
-				status: 'Success',
-				data,
-			},
-		};
-	} catch (error) {
-		return {
-			status: false,
-			statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-			data: {
-				status: 'Failed',
-				message: error.message || 'Error getting redemption details',
-			},
-			message: error.message || 'Error getting redemption details',
-		};
-	}
-}
 
 // ── Juspay VAC (Visa Alias Card) – Get Card Details ──────────────────────────
 //
@@ -8742,7 +8460,6 @@ module.exports = {
 	newValidateBinService,
 	txnCancelledByUserService,
 	createReconTxn,
-	redemptionDetailsService,
 	getVacCardDetailsService,
 	getBalanceSessionService,
 };

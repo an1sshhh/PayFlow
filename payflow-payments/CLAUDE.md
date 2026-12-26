@@ -59,7 +59,7 @@ const handler = async (req, res, next) => {
   then `next(error)`. The global `apiErrorHandler` normalises the JSON envelope —
   don't hand-roll error responses.
 - Wire new routers in **`src/app.js`** under the right mount (`/api`, `/core`,
-  `/payoutapi`, `/assets`, `/`).
+  `/assets`, `/`).
 
 ## Auth
 
@@ -95,7 +95,7 @@ app-defined strings, not Mongoose enums. Use `src/database/dbo/` helpers where p
   `modules/payment/order_calculations.js`.
 - **Never log PAN/CVV/secrets**; mask via `shared/utils/maskSensitiveData.js`.
 - Do not weaken auth, validation, CORS/CSP, encryption (`shared/utils/crypt.js`,
-  `crypto.js`, `node-jose`, `rsaExpress.js`), or rate limiting without instruction.
+  `crypto.js`, `node-jose`), or rate limiting without instruction.
 - Never commit `.env`, keys, or credentials.
 
 ## Build / run / quality gates

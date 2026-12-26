@@ -1,32 +1,5 @@
 /* stylelint-disable */
 /* sonar-exclude-start */
-.settings-tabs {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 1rem;
-  border-bottom: 1px solid #e1e5e9;
-}
-
-.settings-tab-btn {
-  padding: 0.6rem 1.25rem;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  font-weight: 500;
-  color: var(--font_color_secondary, #666);
-  border-bottom: 2px solid transparent;
-  transition: all 0.2s ease;
-
-  &.active {
-    color: var(--color_primary);
-    border-bottom-color: var(--color_primary);
-  }
-
-  &:hover {
-    color: var(--color_primary);
-  }
-}
-
 .other-settings-container {
   ::ng-deep .vms-card {
     box-shadow: none !important;
@@ -260,14 +233,6 @@
     color: var(--font_color_secondary);
     margin: 0;
   }
-}
-
-// API fields grid styling
-.api-fields-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 1.5rem;
-  margin-top: 1rem;
 }
 
 /* Hash Configuration specific styling */

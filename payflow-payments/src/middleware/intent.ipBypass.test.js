@@ -4,7 +4,7 @@ jest.mock('./txnIpAudit.js', () => ({ startTxnIpAudit: jest.fn() }));
 jest.mock('../database/models/merchant.js', () => ({ findOne: jest.fn() }));
 jest.mock('../database/models/order.js', () => ({}));
 jest.mock('../database/models/txnIpAudit.js', () => ({
-	TXN_IP_AUDIT_TYPES: { BALANCE_INQUIRY: 'balance_inquiry', INTENT: 'intent' },
+	TXN_IP_AUDIT_TYPES: { INTENT: 'intent', REFUND: 'refund' },
 	TXN_IP_AUDIT_COMMENTS: {
 		IP_WHITELISTED: 'IP whitelisted',
 		IP_NOT_WHITELISTED: 'IP not whitelisted',
@@ -31,9 +31,9 @@ const merchantRecord = {
 const buildReq = (ip) => ({
 	headers: { mid: 'MID001', password: 'secret', 'x-forwarded-for': ip },
 	body: {},
-	params: { txnId: 'enbd0001' },
-	baseUrl: '/api',
-	route: { path: '/ENBD/balance-inquiry/:txnId' },
+	params: {},
+	baseUrl: '/api/payment',
+	route: { path: '/intents' },
 });
 
 // Runs the route's middleware chain the way Express would, and returns what reached `next` last.
@@ -94,7 +94,7 @@ describe('IP whitelist bypass for browser-called routes', () => {
 		expect(startTxnIpAudit).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.anything(),
-			'balance_inquiry',
+			'intent',
 			'MID001',
 			'IP not whitelisted'
 		);

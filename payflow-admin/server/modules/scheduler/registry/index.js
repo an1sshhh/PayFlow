@@ -7,41 +7,9 @@
  */
 const { registry } = require('./JobRegistry');
 
-const enbdReportJob = require('./jobs/enbd-report-job');
 const pgpDecryptionJob = require('./jobs/pgp-decryption-job');
 const statusCheckJob = require('./jobs/status-check-job');
 const txnNotificationJob = require('./jobs/txn-notification-job');
-const eodReportJob = require('./jobs/eod-report-job');
-
-registry.register('enbd-report', enbdReportJob, {
-  name: 'ENBD Daily Report',
-  description:
-    'Generates the masked ENBD redemption report, encrypts it via PGP, ' +
-    'uploads to ENBD SFTP + secondary SFTP, generates refund report, and sends email notifications.',
-});
-
-// Also register under the legacy name so existing DB records with handler='ENBD_REPORT' still work
-registry.register('ENBD_REPORT', enbdReportJob, {
-  name: 'ENBD Daily Report',
-  description:
-    'Generates the masked ENBD redemption report, encrypts it via PGP, ' +
-    'uploads to ENBD SFTP + secondary SFTP, generates refund report, and sends email notifications.',
-});
-
-registry.register('EOD_REPORT', eodReportJob, {
-  name: 'EOD Report Email',
-  description:
-    'Generates End-of-Day settlement report and sends via email. ' +
-    'Runs daily report always, weekly on Monday, monthly on 1st.',
-});
-
-// Also register under legacy name for existing DB records
-registry.register('ENBD_EOD', eodReportJob, {
-  name: 'EOD Report Email',
-  description:
-    'Generates End-of-Day settlement report and sends via email. ' +
-    'Runs daily report always, weekly on Monday, monthly on 1st.',
-});
 
 registry.register('STATUS_CHECK', statusCheckJob, {
   name: 'Status Check',

@@ -95,13 +95,11 @@ const run = () => {
 		ENCRYPT_PASSWORD: encryptPassword,
 		INTERNAL_API_TOKEN: internalToken,
 	};
-	// No SFTP_*, ENBD_*, EOD_* or EMAIL_NOTIFICATION_* values: the report and file-transfer scripts stay off.
 	const scheduler = {
 		NODE_ENV: 'SIT',
 		TZ: payments.TZ || 'UTC',
 		MONGODB: `"${mongoUri}"`,
 		HOSTED_PAGE_URL: payments.APP_URL,
-		MERCHANT_AES_KEY: payments.MERCHANT_AES_KEY,
 		STATUSES: 'PENDING,INPROGRESS',
 	};
 

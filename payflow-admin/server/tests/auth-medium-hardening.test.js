@@ -20,9 +20,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 let base;
 let users;
@@ -53,7 +50,6 @@ beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   process.env.ENCRYPT_PASSWORD = process.env.ENCRYPT_PASSWORD || 'unit-test-shared-key';
   vi.resetModules();
-  globalThis.generateOrderReports = () => {};
   config = require('../config');
   OtpStore = require('../models/otp_store');
   ResendCount = require('../models/resendCount');

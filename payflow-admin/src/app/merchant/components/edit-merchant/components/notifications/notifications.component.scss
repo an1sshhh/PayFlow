@@ -45,12 +45,6 @@
   margin: 0 0 20px;
 }
 
-.block-desc {
-  font-size: var(--fs-13, 13px);
-  color: var(--font_color_secondary);
-  margin: -12px 0 20px;
-}
-
 /* ── Add/Edit recipient row ──────────────────────────────────────────────── */
 .recipient-add-row {
   display: flex;
@@ -159,7 +153,6 @@
 
 /* ── Recipients table ────────────────────────────────────────────────────── */
 $recipients-cols: minmax(220px, 2fr) minmax(180px, 2fr) 120px;
-$eod-cols: minmax(220px, 3fr) 120px;
 
 .recipients-table {
   width: 100%;
@@ -186,10 +179,6 @@ $eod-cols: minmax(220px, 3fr) 120px;
   .col-action {
     text-align: center;
   }
-
-  &--eod {
-    grid-template-columns: $eod-cols;
-  }
 }
 
 .recipients-table__body {
@@ -212,10 +201,6 @@ $eod-cols: minmax(220px, 3fr) 120px;
 
   &:hover {
     background: var(--grey-1-color, #f9fafb);
-  }
-
-  &--eod {
-    grid-template-columns: $eod-cols;
   }
 }
 

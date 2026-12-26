@@ -189,19 +189,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
       this.createTableColumn('executed_by', 'Executed By', '180px', 'text'),
     ];
 
-  ticketTableColumns: {
-    key: string;
-    label: string;
-    width: string;
-    type?: TableColumnType;
-  }[] = [
-      this.createTableColumn('_id', 'Ticket Number', '150px', 'text'),
-      this.createTableColumn('title', 'Title', '200px', 'text'),
-      this.createTableColumn('name', 'From', '150px', 'text'),
-      this.createTableColumn('updatedAt', 'Updated At', '180px', 'date'),
-      this.createTableColumn('status', 'Status', '120px', 'badge')
-    ];
-
 
   auditTableData: TableRow[] = [];
   refundTableData: TableRow[] = [];
@@ -232,9 +219,7 @@ export class TransactionViewComponent implements OnInit, OnChanges {
   webhookdata: TableRow[] = [];
   webhook_statusdata: Record<string, unknown>[] = [];
   refund_details: Record<string, unknown>[] = [];
-  ticketdata: TableRow[] = [];
   isLoadingWebhook = false;
-  isLoadingTicket = false;
 
   // Notification log properties
   notificationLogs: any[] = [];
@@ -329,10 +314,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     if (tab === 'audit') {
       this.isLoadingWebhook = true;
       this.loadWebhookData();
-    }
-    if (tab === 'ticket') {
-      this.isLoadingTicket = true;
-      this.loadTicketData();
     }
     if (tab === 'chargeback') {
       this.loadChargebackData();
@@ -430,36 +411,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     });
     // Load refund data (matching original loadRefundData method)
     this.loadRefundData(String(transId));
-  }
-
-  private loadTicketData(): void {
-    if (!this.selectedRuleData) {
-      this.isLoadingTicket = false;
-      return;
-    }
-
-    const ticketmodel = {
-      "model": "tickets",
-      "filters": { ord_id: this.selectedRuleData ? this.selectedRuleData['merchant_order_token'] : '' },
-      "sortby": "createdAt",
-      "page": 0,
-      "pagesize": 100,
-      "sortdirection": 1,
-      "fields": ["title", "ord_id", "updatedAt", "name", "status"],
-    };
-
-    this.apiService.post(`${this.API_URL}/base/filter`, ticketmodel).subscribe({
-      next: (result: ApiResponse<unknown>) => {
-        const data = result.data as Record<string, unknown>;
-        this.ticketdata = this.transformTableData(data["items"] as Record<string, unknown>[] || [], 'ticket');
-        this.isLoadingTicket = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => this.handleError('Error loading ticket data', error, () => {
-        this.ticketdata = [];
-        this.isLoadingTicket = false;
-      })
-    });
   }
 
   private loadRefundData(transId: string): void {
@@ -697,24 +648,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
       'default': 'secondary'
     };
     return this.getVariantForStatus(this.selectedRuleData?.['status'] as string, statusMappings);
-  }
-
-  getTicketStatusVariant(status: string): "outlined" | "filled" | "dot" { // NOSONAR
-    const ticketMappings = {
-      'c': 'filled', 'closed': 'filled', 'o': 'filled', 'open': 'filled', 'ro': 'filled', 'reopen': 'filled',
-      'p': 'outlined', 'pending': 'outlined', 'i': 'outlined', 'inprogress': 'outlined', 'oh': 'outlined', 'hold': 'outlined',
-      'n': 'dot', 'new': 'dot',
-      'default': 'outlined'
-    };
-    return this.getVariantForStatus(status, ticketMappings) as "outlined" | "filled" | "dot";
-  }
-
-  getTicketStatusLabel(status: string): string {
-    const labelMappings: Record<string, string> = {
-      'c': 'Closed', 'p': 'Pending', 'n': 'New', 'o': 'Open',
-      'i': 'In Progress', 'oh': 'On Hold', 'ro': 'Reopened'
-    };
-    return labelMappings[status?.toLowerCase()] || status || 'Unknown';
   }
 
   getRefundStatusVariant(status: string): "outlined" | "filled" | "dot" {

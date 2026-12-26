@@ -60,10 +60,6 @@ const DOCS_NAV = [
 		],
 	},
 	{
-		group: 'Payouts',
-		items: [{ href: '/docs/payout', label: 'Payout' }],
-	},
-	{
 		group: 'Reports',
 		items: [
 			{ href: '/docs/custom_report', label: 'Custom Report' },
@@ -183,7 +179,6 @@ module.exports = {
 	docsIndex: renderDoc('index'),
 	docsIntent: renderDoc('intent'),
 	docsDirectIntent: renderDoc('direct_intent'),
-	docsPayout: renderDoc('payout'),
 	docsPMWise: renderDoc('payment_method'),
 	docsWebhook: renderDoc('webhook'),
 	docsStatusCheck: renderDoc('status_check'),

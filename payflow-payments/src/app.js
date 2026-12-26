@@ -15,7 +15,6 @@ const healthRoute = require('./modules/health/route.js');
 const orderRoute = require('./modules/order/route.js');
 const { registerAcquirers } = require('./modules/payment/acquirers/RegisterAcquirers.js');
 const paymentRoute = require('./modules/payment/route.js');
-const payoutRoute = require('./modules/payout/route.js');
 const reportRoute = require('./modules/report/route.js');
 const siteconfigRoute = require('./modules/siteconfig/route.js');
 const testRoute = require('./modules/test/route.js');
@@ -222,7 +221,6 @@ app.use('/api', reportRoute);
 app.use('/api', checkoutRoute);
 app.use('/core', paymentRoute);
 app.use('/assets', siteconfigRoute);
-app.use('/payoutapi', payoutRoute);
 
 // --- Error Handling ---
 app.use(apiErrorHandler);

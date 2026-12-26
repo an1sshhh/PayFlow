@@ -22,7 +22,6 @@ For full project context, two key documents describe how PayFlow works end-to-en
 |-------|--------|---------|
 | `/api` | `modules/order` | Intent, seamless, status check, refund, subscriptions |
 | `/core` | `modules/payment` | Capture, payment response, acquirer webhooks |
-| `/payoutapi` | `modules/payout` | Payout / fund transfer |
 | `/api` | `modules/report` | Custom reports |
 
 ### Key Entry Points

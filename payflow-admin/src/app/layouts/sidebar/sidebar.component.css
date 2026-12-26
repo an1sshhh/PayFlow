@@ -1161,7 +1161,12 @@ span.line-gray {
 .sidebar .submenu-toggle-child li.submenu_main_menu_menu::before { background-color: #22364d; }
 .sidebar .submenu-arrow { opacity: 0.35; }
 
-.sidebar .submenu a.selected, .sidebar .submenu a.selected:hover {
+.sidebar .menu a.sidebar-link { padding: 6px; color: #c9d4e1; font-weight: 500; line-height: 20px; }
+.sidebar .menu a.sidebar-link:hover { color: #ffffff; }
+.collapsed-sidebar .menu a.sidebar-link { width: 32px; }
+
+.sidebar .submenu a.selected, .sidebar .submenu a.selected:hover,
+.sidebar .menu a.sidebar-link.selected, .sidebar .menu a.sidebar-link.selected:hover {
   background: #204474;
   color: #ffffff;
   font-weight: 700;

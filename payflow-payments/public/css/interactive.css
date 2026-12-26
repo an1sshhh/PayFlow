@@ -78,8 +78,7 @@ img {
 
 /* UAE Dirham symbol — Intl.NumberFormat has no distinct glyph for AED
    (it just resolves to the literal text "AED"), so use the dedicated
-   Dirham icon instead. Same inline SVG data URI used on the ENBD
-   checkout template (public/css/checkout_enbd.css) and the nexus
+   Dirham icon instead. Same inline SVG data URI used on the nexus
    checkout for visual parity. */
 span.aed {
 	display: inline-block;

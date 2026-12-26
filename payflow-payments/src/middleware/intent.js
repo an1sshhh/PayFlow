@@ -28,9 +28,6 @@ const TXN_IP_AUDIT_ROUTES = new Map([
 	['/api/payment/refundv1.0', TXN_IP_AUDIT_TYPES.REFUND],
 	['/api/payment/refundv12', TXN_IP_AUDIT_TYPES.REFUND],
 	['/api/payment/v1.1/refund', TXN_IP_AUDIT_TYPES.REFUND],
-	['/api/ENBD/balance-inquiry/:txnId', TXN_IP_AUDIT_TYPES.BALANCE_INQUIRY],
-	['/api/ENBD/points-redeem', TXN_IP_AUDIT_TYPES.POINTS_REDEEM],
-	['/api/ENBD/cancel-redeem', TXN_IP_AUDIT_TYPES.CANCEL_REDEEM],
 ]);
 
 /**
@@ -247,7 +244,6 @@ const validateMerchant = async (req, res, next) => {
 				hash_payload: 1,
 				allow_refund: 1,
 				acquirers: 1,
-				payout_acquirers: 1,
 				monitoring: 1,
 			}
 		).lean();
@@ -288,7 +284,7 @@ const validateMerchant = async (req, res, next) => {
 			}
 		}
 
-		// Transaction IP audit for the intent, refund and ENBD loyalty routes only. Runs after the credentials check
+		// Transaction IP audit for the intent and refund routes only. Runs after the credentials check
 		// and before the whitelist rejection, so whitelist-rejected requests are recorded too.
 		const txnIpAuditType = TXN_IP_AUDIT_ROUTES.get(`${req.baseUrl}${req.route?.path}`);
 		if (txnIpAuditType) {
@@ -465,7 +461,6 @@ const validateMerchant = async (req, res, next) => {
 			hash_payload: merchantDetails.hash_payload || '',
 			allow_refund: merchantDetails.allow_refund,
 			acquirers: merchantDetails.acquirers,
-			payout_acquirers: merchantDetails.payout_acquirers,
 		};
 
 		return next();

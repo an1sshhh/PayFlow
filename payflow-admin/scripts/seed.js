@@ -75,8 +75,8 @@ const seed = async () => {
 	if (!MONGODB_URI) throw new Error('Run "node scripts/setup-env.js" first.');
 	if (String(ENV).toUpperCase() === 'PROD') throw new Error('Refusing to seed PROD');
 	assertAllowedDb(MONGODB_URI);
-	if (!require('../server/utils/loginDomain').isAllowedLoginEmail(email)) {
-		throw new Error('Set ADMIN_EMAIL to an allowed sign-in address.');
+	if (!/^[^\s@]+@[^\s@]+$/.test(email)) {
+		throw new Error('Set ADMIN_EMAIL to a valid email address.');
 	}
 	if (password.length < 12 || password.length > 50) throw new Error('ADMIN_PASSWORD must be 12 to 50 characters');
 

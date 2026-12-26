@@ -49,32 +49,6 @@
             }
           </vms-card>
         }
-        <!-- PAY-OUT Domestic Services -->
-        @if (customer.allow_payout && customer?.payout_services) {
-          <vms-card title="PAY-OUT (DOM)" class="nav-section">
-            @if (customer.payout_services?.upis?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='payoutupi' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('payoutupi')"
-                (keydown.enter)="serviceTypeSelection('payoutupi')" size="medium" label="UPI">
-              </vms-button>
-            }
-            @if (customer.payout_services?.banks?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='payoutnb' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('payoutnb')"
-                (keydown.enter)="serviceTypeSelection('payoutnb')" size="medium" label="Net Banking">
-              </vms-button>
-            }
-            @if (customer.payout_services?.wallets?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='payoutwallet' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('payoutwallet')"
-                (keydown.enter)="serviceTypeSelection('payoutwallet')" size="medium" label="Wallet">
-              </vms-button>
-            }
-          </vms-card>
-        }
       </div>
       <!-- Configuration Panel -->
       <div class="tdr-content">
@@ -106,7 +80,7 @@
         @if (selectedtype==='wallet' && customer?.services?.wallets) {
           <vms-card title="Wallet TDR Settings" class="config-panel wallet-config-panel">
             @if (customer?.services?.wallets?.methods; as walletMethods) {
-              <ng-container *ngTemplateOutlet="walletMethodsTemplate; context: {methods: walletMethods, serviceType: 'wallet', methodPropertySetter: 'setWalletMethodProperty'}"></ng-container>
+              <ng-container *ngTemplateOutlet="walletMethodsTemplate; context: {methods: walletMethods, serviceType: 'wallet'}"></ng-container>
             }
           </vms-card>
         }
@@ -136,46 +110,6 @@
                   </div>
                 </vms-card>
               }
-            }
-          </vms-card>
-        }
-        <!-- PAY-OUT UPI Configuration -->
-        @if (selectedtype==='payoutupi' && customer?.payout_services?.upis) {
-          <vms-card title="UPI PAY-OUT TDR Settings" class="config-panel upi-payout-config-panel">
-            @if (customer?.payout_services?.upis; as upiServices) {
-              <div class="upi-method-fields">
-                <ng-container *ngTemplateOutlet="simplifiedThresholdFields"></ng-container>
-              </div>
-            }
-          </vms-card>
-        }
-        <!-- PAY-OUT Bank Configuration -->
-        @if (selectedtype==='payoutnb' && customer?.payout_services?.banks) {
-          <vms-card title="Net Banking PAY-OUT TDR Settings" class="config-panel bank-payout-config-panel">
-            <div class="bank-method-fields">
-              <vms-field-group label="% Fees">
-                <vms-input [type]="'number'"
-                  [ngModel]="getPayoutBankProperty('percentfees')"
-                (ngModelChange)="setPayoutBankProperty('percentfees', $event)"></vms-input>
-              </vms-field-group>
-              <vms-field-group label="Fixed Fees">
-                <vms-input [type]="'number'"
-                  [ngModel]="getPayoutBankProperty('fixedfees')"
-                (ngModelChange)="setPayoutBankProperty('fixedfees', $event)"></vms-input>
-              </vms-field-group>
-              <vms-field-group label="GST">
-                <vms-input [type]="'number'"
-                  [ngModel]="getPayoutBankProperty('gst')"
-                (ngModelChange)="setPayoutBankProperty('gst', $event)"></vms-input>
-              </vms-field-group>
-            </div>
-          </vms-card>
-        }
-        <!-- PAY-OUT Wallet Configuration same as payin wallets-->
-        @if (selectedtype==='payoutwallet' && customer?.payout_services?.wallets) {
-          <vms-card title="Wallet PAY-OUT TDR Settings" class="config-panel wallet-config-panel">
-            @if (customer?.payout_services?.wallets?.methods; as walletMethods) {
-              <ng-container *ngTemplateOutlet="walletMethodsTemplate; context: {methods: walletMethods, serviceType: 'payoutwallet', methodPropertySetter: 'setPayoutWalletMethodProperty'}"></ng-container>
             }
           </vms-card>
         }
@@ -241,7 +175,7 @@
 </ng-template>
 
 <!-- Wallet Methods Template -->
-<ng-template #walletMethodsTemplate let-methods="methods" let-serviceType="serviceType" let-methodPropertySetter="methodPropertySetter">
+<ng-template #walletMethodsTemplate let-methods="methods" let-serviceType="serviceType">
   @for (wallet of methods | keyvalue; track wallet) {
     <div class="wallet-method-container">
       <div class="wallet-method-label"><strong>{{ getWalletProp(wallet.value, 'name') || wallet.key }}</strong></div>
@@ -251,49 +185,49 @@
             <vms-field-group label="Above Amount">
               <vms-input [type]="'number'"
                 [ngModel]="getWalletProp(wallet.value, 'above')"
-              (ngModelChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'above', $event) : setPayoutWalletMethodProperty(wallet.key, 'above', $event)"></vms-input>
+              (ngModelChange)="setWalletMethodProperty(wallet.key, 'above', $event)"></vms-input>
             </vms-field-group>
           </div>
           <div class="number-input">
             <vms-field-group label="Above Charge">
               <vms-input [type]="'number'"
                 [ngModel]="getWalletProp(wallet.value, 'abovecharge')"
-              (ngModelChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'abovecharge', $event) : setPayoutWalletMethodProperty(wallet.key, 'abovecharge', $event)"></vms-input>
+              (ngModelChange)="setWalletMethodProperty(wallet.key, 'abovecharge', $event)"></vms-input>
             </vms-field-group>
           </div>
           <vms-field-group label="Above Type">
             <vms-select [options]="chargeTypes"
               [ngModel]="getWalletProp(wallet.value, 'abovetype')"
-            (selectionChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'abovetype', $event) : setPayoutWalletMethodProperty(wallet.key, 'abovetype', $event)"></vms-select>
+            (selectionChange)="setWalletMethodProperty(wallet.key, 'abovetype', $event)"></vms-select>
           </vms-field-group>
           <div class="number-input">
             <vms-field-group label="Below Amount">
               <vms-input [type]="'number'"
                 [ngModel]="getWalletProp(wallet.value, 'below')"
-              (ngModelChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'below', $event) : setPayoutWalletMethodProperty(wallet.key, 'below', $event)"></vms-input>
+              (ngModelChange)="setWalletMethodProperty(wallet.key, 'below', $event)"></vms-input>
             </vms-field-group>
           </div>
           <div class="number-input">
             <vms-field-group label="Below Charge">
               <vms-input [type]="'number'"
                 [ngModel]="getWalletProp(wallet.value, 'belowcharge')"
-              (ngModelChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'belowcharge', $event) : setPayoutWalletMethodProperty(wallet.key, 'belowcharge', $event)"></vms-input>
+              (ngModelChange)="setWalletMethodProperty(wallet.key, 'belowcharge', $event)"></vms-input>
             </vms-field-group>
           </div>
           <vms-field-group label="Below Type">
             <vms-select [options]="chargeTypes"
               [ngModel]="getWalletProp(wallet.value, 'belowtype')"
-            (selectionChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'belowtype', $event) : setPayoutWalletMethodProperty(wallet.key, 'belowtype', $event)"></vms-select>
+            (selectionChange)="setWalletMethodProperty(wallet.key, 'belowtype', $event)"></vms-select>
           </vms-field-group>
           <vms-field-group label="Fixed Fees">
             <vms-input [type]="'number'"
               [ngModel]="getWalletProp(wallet.value, 'fixedfees')"
-            (ngModelChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'fixedfees', $event) : setPayoutWalletMethodProperty(wallet.key, 'fixedfees', $event)"></vms-input>
+            (ngModelChange)="setWalletMethodProperty(wallet.key, 'fixedfees', $event)"></vms-input>
           </vms-field-group>
           <vms-field-group label="GST Percentage">
             <vms-input [type]="'number'"
               [ngModel]="getWalletProp(wallet.value, 'gst')"
-            (ngModelChange)="methodPropertySetter === 'setWalletMethodProperty' ? setWalletMethodProperty(wallet.key, 'gst', $event) : setPayoutWalletMethodProperty(wallet.key, 'gst', $event)"></vms-input>
+            (ngModelChange)="setWalletMethodProperty(wallet.key, 'gst', $event)"></vms-input>
           </vms-field-group>
         </div>
       }

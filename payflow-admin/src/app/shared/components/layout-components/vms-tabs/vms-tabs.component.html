@@ -4,7 +4,6 @@
       <li
         [class.active]="i === activeIndex"
         [class.disabled]="tab.disabled"
-        [class.label-tab]="tab.isLabel"
         (click)="selectTab(i)" (keydown.enter)="selectTab(i)">
         {{ tab.label }}
       </li>

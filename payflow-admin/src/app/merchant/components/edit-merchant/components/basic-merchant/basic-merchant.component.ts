@@ -34,18 +34,6 @@ interface Timezone {
   shortDisplay: string;
 }
 
-interface Reseller {
-  _id: string;
-  name: string;
-}
-
-interface WhitelabelItem {
-  _id: string;
-  app_name: string;
-  url: string;
-  desc: string;
-}
-
 interface Customer {
   _id: string;
   name: string;
@@ -57,12 +45,9 @@ interface Customer {
   password: string;
   business_type: string;
   allow_payin: boolean;
-  allow_payout: boolean;
   basecurrency: { id: string };
   settelement_currency: { id: string };
   status: { id: string };
-  reseller_id: { id: string };
-  whitelabel_id: { id: string };
   timezone: string;
   domain_name: string;
 }
@@ -98,16 +83,12 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
     password: '',
     business_type: '',
     allow_payin: false,
-    allow_payout: false,
     basecurrency: '' as any,
     settelement_currency: '' as any,
     status: '' as any,
-    reseller_id: '' as any,
-    whitelabel_id: '' as any,
     timezone: '' as any,
     domain_name: ''
   };
-  pay_message = false;
   isLoading = false;
 
   // Merchant logo editing
@@ -128,8 +109,6 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
   API_URL = environment.apiUrl;
 
   currencies: Currency[] = [];
-  reseller: Reseller[] = [];
-  whitelabel: WhitelabelItem[] = [];
   timezones: Timezone[] = [];
   filteredTimezones: Timezone[] = [];
 
@@ -140,8 +119,6 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
     { id: 'S', itemName: 'Suspended' },
   ];
 
-  resellerOptions: VmsSelectOption[] = [];
-  whitelabelOptions: VmsSelectOption[] = [];
   timezoneOptions: VmsSelectOption[] = [];
 
   private readonly backendService = inject(BackendService);
@@ -151,8 +128,6 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
     if (this.merchantId()) {
       this.loadMerchantBasicDetails();
       this.loadCurrencies();
-      this.loadWhitelabels();
-      this.loadResellers();
       this.loadTimezones()
 
 
@@ -251,65 +226,6 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadResellers(): void {
-    this.isLoading = true;
-    this.ApiService.get("/reseller/reseller/getResellerList").subscribe({
-      next: (response: any) => {
-
-        if (response?.data) {
-          this.reseller = response.data;
-          this.updateResellerOptions();
-        }
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        console.error('Error loading resellers:', error);
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-  loadWhitelabels(): void {
-    this.isLoading = true;
-    this.ApiService.get("/merchant/whitelabel/getWhitelabelList").subscribe({
-      next: (response: any) => {
-
-        if (response?.data) {
-          this.whitelabel = response.data;
-          this.updateWhitelabelOptions();
-        }
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      },
-      error: (error) => {
-        console.error('Error loading whitelabels:', error);
-        this.isLoading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
-
-
-  updateResellerOptions(): void {
-    this.resellerOptions = this.reseller.map(reseller => ({
-      id: reseller._id,
-      itemName: reseller.name,
-      value: reseller._id,
-      label: reseller.name
-    }));
-  }
-
-  updateWhitelabelOptions(): void {
-    this.whitelabelOptions = this.whitelabel.map(whitelabel => ({
-      id: whitelabel._id,
-      itemName: whitelabel.app_name,
-      value: whitelabel._id,
-      label: whitelabel.app_name
-    }));
-  }
-
   updateTimezoneOptions(): void {
     this.timezoneOptions = this.timezones.map(timezone => ({
       id: timezone.zoneName, // Use zoneName instead of _id
@@ -328,10 +244,6 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
         ? customer.settelement_currency.id : customer.settelement_currency,
       status: typeof customer.status === 'object'
         ? customer.status.id : customer.status,
-      reseller_id: typeof customer.reseller_id === 'object'
-        ? customer.reseller_id.id : customer.reseller_id,
-      whitelabel_id: typeof customer.whitelabel_id === 'object'
-        ? customer.whitelabel_id.id : customer.whitelabel_id,
       timezone: typeof customer.timezone === 'object' && customer.timezone !== null && 'id' in customer.timezone
         ? (customer.timezone as { id: string }).id : customer.timezone
     };

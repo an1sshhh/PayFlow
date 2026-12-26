@@ -39,8 +39,6 @@ interface Customer {
   surcharge_percentfees: string;
   surcharge_fixedfees: string;
   settlement_cycle: string | VmsSelectOption;
-  payout_settlement_cycle: string | VmsSelectOption;
-  transfer_balance: string;
   webhook_header: string;
   webhook: any[];
   send_custom_webhook:boolean,
@@ -61,18 +59,6 @@ interface Customer {
   request_headers: any;
   response_headers: any;
   showHeaders: boolean;
-  oauth2_config: string;
-  balance_api: string;
-  balance_api_headers: string;
-  balance_api_body: string;
-  reedem_api: string;
-  reedem_api_headers: string;
-  reedem_api_body: string;
-  cancel_reedem_api: string;
-  cancel_reedem_api_headers: string;
-  cancel_reedem_api_body: string;
-  token_api: string;
-  points_multiplier: string;
   dummyCardNo: string;
   session_timeout: number;
   VacUrl: string;
@@ -93,8 +79,6 @@ interface Customer {
   hash_direct?: boolean;
   hash_card_tokenization_direct?: boolean;
   APPLE_PAY_MERCHANT_ID: string;
-  WEBHOOK_DEC_KEY?: string;
-  WEBHOOK_SECRET?: string;
   allow_refund: boolean;
   allow_merchant_refund: boolean;
   merchant_hash?: string;
@@ -103,54 +87,6 @@ interface Customer {
   enable_seamless: boolean;
   enable_file_encryption: boolean;
   encryption_password: string;
-
-  // Pay-Out specific settings (mirrors the Pay-In fields above)
-  payout_prefix?: string;
-  payout_template?: string | VmsSelectOption;
-  payout_is_random_customer: boolean;
-  payout_email_trigger?: EmailTriggerValue;
-  payout_allow_acq_mail?: string | VmsSelectOption;
-  payout_setupcost?: string;
-  payout_maintenance_cost?: string;
-  payout_rolling_reserve?: string;
-  payout_rolling_reserve_days?: string;
-  payout_refund_fees?: string;
-  payout_chargeback_fees?: string;
-  payout_min_bank_transfer_amt?: string;
-  payout_is_surcharge_on: boolean;
-  payout_surcharge_percentfees?: string;
-  payout_surcharge_fixedfees?: string;
-  webhook_payout?: { method?: string; url: string };
-  payout_webhook_header?: string;
-  payout_client_public_rsa?: string;
-  payout_client_private_rsa?: string;
-  payout_payflow_public_rsa?: string;
-  payout_payflow_private_rsa?: string;
-  payout_rsa_public_key?: string;
-  payout_rsa_private_key?: string;
-  payout_aes_salt?: string;
-  payout_hash_secret?: string;
-  payout_hash_payload?: string;
-  payout_hash_payload_prefix?: string;
-  payout_is_hash_enabled?: boolean;
-  payout_showHeaders?: boolean;
-  payout_request_headers?: any;
-  payout_response_headers?: any;
-  payout_save_card_html?: string;
-  payout_card_token_payment_html?: string;
-  payout_oauth2_config?: string;
-  payout_balance_api?: string;
-  payout_balance_api_headers?: string;
-  payout_balance_api_body?: string;
-  payout_reedem_api?: string;
-  payout_reedem_api_headers?: string;
-  payout_reedem_api_body?: string;
-  payout_cancel_reedem_api?: string;
-  payout_cancel_reedem_api_headers?: string;
-  payout_cancel_reedem_api_body?: string;
-  payout_token_api?: string;
-  payout_points_multiplier?: string;
-  payout_dummyCardNo?: string;
 }
 
 interface FieldErrors {
@@ -160,7 +96,6 @@ interface FieldErrors {
   rolling_reserve_days: string | null;
   refund_fees: string | null;
   chargeback_fees: string | null;
-  points_multiplier: string | null;
   session_timeout: string | null;
 }
 
@@ -175,15 +110,7 @@ const HASH_REQUEST_SUB_KEYS: Record<string, any> = {
   additional_info: {
     cust_id: null,
     card_token_details: { option: null, enc_card_token_details: null },
-    module: { id: null, name: null, logo: null, currency: null, title: null, minimum_amount_eligible: null },
-    is_point_conversion: null,
-    point_conversion_details: {
-      source: {
-        type: null, id: null, name: null, logo: null, currency: null,
-        minimum_points_required: null, maximum_points_allowed: null, incrementStep: null
-      },
-      destination: { type: null, id: null, name: null, logo: null, currency: null, conversion_ratio: null }
-    }
+    module: { id: null, name: null, logo: null, currency: null, title: null, minimum_amount_eligible: null }
   }
 };
 const flattenKeys = (obj: Record<string, any>, prefix = ''): string[] =>
@@ -202,8 +129,6 @@ const HASH_ALLOWED_PAYLOAD_KEYS = new Set([
 interface HashFieldErrors {
   payload: string | null;
   secret: string | null;
-  payout_payload: string | null;
-  payout_secret: string | null;
   custom_report_payload: string | null;
 }
 @Component({
@@ -264,9 +189,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
-  // OAuth validation
-  oauthCredentialsError = '';
-
   // Minimum allowed card token expiry (in minutes)
   readonly minSaveCardDetailsMinutes = 10;
   // Default card token expiry (in minutes) used when the merchant has no value configured
@@ -290,8 +212,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     surcharge_percentfees: '',
     surcharge_fixedfees: '',
     settlement_cycle: '',
-    payout_settlement_cycle: '',
-    transfer_balance: '',
     webhook_header: '',
     send_custom_webhook:false,
     webhook: [],
@@ -312,18 +232,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     showHeaders: false,
     request_headers: '',
     response_headers: '',
-    oauth2_config: '',
-    balance_api: '',
-    balance_api_headers: '',
-    balance_api_body: '',
-    reedem_api: '',
-    reedem_api_headers: '',
-    reedem_api_body: '',
-    cancel_reedem_api: '',
-    cancel_reedem_api_headers: '',
-    cancel_reedem_api_body: '',
-    token_api: '',
-    points_multiplier: '',
     dummyCardNo: '',
     session_timeout: 0,
     VacUrl: '',
@@ -343,8 +251,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     hash_direct: false,
     hash_card_tokenization_direct: false,
     APPLE_PAY_MERCHANT_ID: '',
-    WEBHOOK_DEC_KEY: '',
-    WEBHOOK_SECRET: '',
     allow_refund: true,
     allow_merchant_refund: false,
     merchant_hash: '',
@@ -352,55 +258,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     mask_status_response: false,
     enable_seamless: false,
     enable_file_encryption: false, 
-    encryption_password: '',
-
-    // Pay-Out defaults
-    payout_prefix: '',
-    payout_template: '',
-    payout_is_random_customer: false,
-    payout_email_trigger: '',
-    payout_allow_acq_mail: '',
-    payout_setupcost: '',
-    payout_maintenance_cost: '',
-    payout_rolling_reserve: '',
-    payout_rolling_reserve_days: '',
-    payout_refund_fees: '',
-    payout_chargeback_fees: '',
-    payout_min_bank_transfer_amt: '',
-    payout_is_surcharge_on: false,
-    payout_surcharge_percentfees: '',
-    payout_surcharge_fixedfees: '',
-    webhook_payout: { method: 'post', url: '' },
-    payout_webhook_header: '',
-    payout_client_public_rsa: '',
-    payout_client_private_rsa: '',
-    payout_payflow_public_rsa: '',
-    payout_payflow_private_rsa: '',
-    payout_rsa_public_key: '',
-    payout_rsa_private_key: '',
-    payout_aes_salt: '',
-    payout_hash_secret: '',
-    payout_hash_payload: '',
-    payout_hash_payload_prefix: '',
-    payout_is_hash_enabled: false,
-    payout_showHeaders: false,
-    payout_request_headers: '',
-    payout_response_headers: '',
-    payout_save_card_html: '',
-    payout_card_token_payment_html: '',
-    payout_oauth2_config: '',
-    payout_balance_api: '',
-    payout_balance_api_headers: '',
-    payout_balance_api_body: '',
-    payout_reedem_api: '',
-    payout_reedem_api_headers: '',
-    payout_reedem_api_body: '',
-    payout_cancel_reedem_api: '',
-    payout_cancel_reedem_api_headers: '',
-    payout_cancel_reedem_api_body: '',
-    payout_token_api: '',
-    payout_points_multiplier: '',
-    payout_dummyCardNo: ''
+    encryption_password: ''
   };
 
   private readonly destroy$ = new Subject<void>();
@@ -426,7 +284,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     rolling_reserve_days: null,
     refund_fees: null,
     chargeback_fees: null,
-    points_multiplier: null,
     session_timeout: null
   };
 
@@ -434,8 +291,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   hashFieldErrors: HashFieldErrors = {
     payload: null,
     secret: null,
-    payout_payload: null,
-    payout_secret: null,
     custom_report_payload: null
   };
   // Select options
@@ -444,27 +299,16 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     itemName: `T ${i + 1}`
   }));
 
-  // Pay-In / Pay-Out tab state
-  activeTab: 'payin' | 'payout' = 'payin';
-
-  setActiveTab(tab: 'payin' | 'payout'): void {
-    this.activeTab = tab;
-  }
-
-  get currentSectionOrder(): string[] {
-    return this.activeTab === 'payout' ? this.payoutSectionOrder : this.payinSectionOrder;
-  }
-
-  // Card section display order — reorder these arrays to change UI order
-  payinSectionOrder = [
+  // Card section display order — reorder this array to change UI order
+  sectionOrder = [
     'template_setting',
     'email_settings',
     'refund_settings',
     'status_check_rate_limit',
     'encryption_keys',
     'hash_configuration',
-    'oauth_settings',
     'session_timeout',
+    'card_number',
     'headers',
     'card_token_html',
     'vac_settings',
@@ -472,18 +316,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     'other_fees',
     'cost_setting',
     'file_encryption'
-  ];
-
-  payoutSectionOrder = [
-    'payout_template_setting',
-    'payout_encryption_keys',
-    'payout_hash_configuration',
-    'payout_webhook',
-    'payout_oauth_settings',
-    'payout_headers',
-    'payout_card_token_html',
-    'payout_other_fees',
-    'payout_cost_setting'
   ];
 
   templateOptions: VmsSelectOption[] = [];
@@ -693,8 +525,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
           this.customer.is_random_customer = this.convertToBoolean(this.customer.is_random_customer);
           this.customer.is_bank_transfer = this.convertToBoolean(this.customer.is_bank_transfer);
           this.customer.send_custom_webhook = this.convertToBoolean(this.customer.send_custom_webhook);
-          this.customer.payout_is_random_customer = this.convertToBoolean(this.customer.payout_is_random_customer);
-          this.customer.payout_is_surcharge_on = this.convertToBoolean(this.customer.payout_is_surcharge_on);
 
           // Enable HASH validation flag
           if (response.data.enable_hash_validation === undefined || response.data.enable_hash_validation === null) {
@@ -711,20 +541,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
           this.customer.hash_passkey = this.convertToBoolean(response.data.hash_passkey ?? false);
           this.customer.hash_direct = this.convertToBoolean(response.data.hash_direct ?? false);
           this.customer.hash_card_tokenization_direct = this.convertToBoolean(response.data.hash_card_tokenization_direct ?? false);
-
-          // Enable Payout HASH validation flag
-          if (response.data.payout_is_hash_enabled === undefined || response.data.payout_is_hash_enabled === null) {
-            this.customer.payout_is_hash_enabled = false;
-          } else {
-            this.customer.payout_is_hash_enabled = this.convertToBoolean(response.data.payout_is_hash_enabled);
-          }
-
-          // Payout show headers flag
-          if (response.data.payout_showHeaders === undefined || response.data.payout_showHeaders === null) {
-            this.customer.payout_showHeaders = false;
-          } else {
-            this.customer.payout_showHeaders = this.convertToBoolean(response.data.payout_showHeaders);
-          }
 
           // Allow refund flag (default true if not set)
           if (response.data.allow_refund === undefined || response.data.allow_refund === null) {
@@ -786,38 +602,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
             this.customer.custom_report_hash_payload_prefix = '';
           }
 
-          // Initialize payout hash payload prefix from stored payout_hash_payload if present
-          if (this.customer.payout_hash_payload && typeof this.customer.payout_hash_payload === 'string') {
-            const payoutParts = this.customer.payout_hash_payload.split('|');
-            if (payoutParts.length > 1) {
-              this.customer.payout_hash_payload_prefix = payoutParts.slice(0, -1).join('|');
-            } else {
-              this.customer.payout_hash_payload_prefix = this.customer.payout_hash_payload;
-            }
-          } else {
-            this.customer.payout_hash_payload_prefix = '';
-          }
-
-          // Ensure payout webhook is a well-formed object
-          if (!this.customer.webhook_payout || typeof this.customer.webhook_payout !== 'object') {
-            this.customer.webhook_payout = { method: 'post', url: '' };
-          }
-
-          // Convert payout_oauth2_config object to JSON string for display
-          if (this.customer.payout_oauth2_config && typeof this.customer.payout_oauth2_config === 'object') {
-            this.customer.payout_oauth2_config = JSON.stringify(this.customer.payout_oauth2_config, null, 2);
-          }
-
-          // Convert payout body objects to JSON strings for display
-          if (this.customer.payout_balance_api_body && typeof this.customer.payout_balance_api_body === 'object') {
-            this.customer.payout_balance_api_body = JSON.stringify(this.customer.payout_balance_api_body, null, 2);
-          }
-          if (this.customer.payout_reedem_api_body && typeof this.customer.payout_reedem_api_body === 'object') {
-            this.customer.payout_reedem_api_body = JSON.stringify(this.customer.payout_reedem_api_body, null, 2);
-          }
-          if (this.customer.payout_cancel_reedem_api_body && typeof this.customer.payout_cancel_reedem_api_body === 'object') {
-            this.customer.payout_cancel_reedem_api_body = JSON.stringify(this.customer.payout_cancel_reedem_api_body, null, 2);
-          }
           if (response.data.enable_file_encryption === undefined || response.data.enable_file_encryption === null) {
             this.customer.enable_file_encryption = false;
           } else {
@@ -826,14 +610,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
           if (!this.customer.encryption_password) {
             this.customer.encryption_password = '';
           }
-          // Ensure payout header and body strings are initialized
-          if (!this.customer.payout_balance_api_headers) this.customer.payout_balance_api_headers = '';
-          if (!this.customer.payout_balance_api_body) this.customer.payout_balance_api_body = '';
-          if (!this.customer.payout_reedem_api_headers) this.customer.payout_reedem_api_headers = '';
-          if (!this.customer.payout_reedem_api_body) this.customer.payout_reedem_api_body = '';
-          if (!this.customer.payout_cancel_reedem_api_headers) this.customer.payout_cancel_reedem_api_headers = '';
-          if (!this.customer.payout_cancel_reedem_api_body) this.customer.payout_cancel_reedem_api_body = '';
-
           // Keep email_trigger as original type for dropdown selection (will be converted in setDropdownSelections)
 
           if (response.data.showHeaders === undefined || response.data.showHeaders === null) {
@@ -852,30 +628,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
           if (!Array.isArray(this.customer.webhook)) {
             this.customer.webhook = [];
           }
-
-          // Convert oauth2_config object to JSON string for display
-          if (this.customer.oauth2_config && typeof this.customer.oauth2_config === 'object') {
-            this.customer.oauth2_config = JSON.stringify(this.customer.oauth2_config, null, 2);
-          }
-
-          // Convert body objects to JSON strings for display (headers are already strings)
-          if (this.customer.balance_api_body && typeof this.customer.balance_api_body === 'object') {
-            this.customer.balance_api_body = JSON.stringify(this.customer.balance_api_body, null, 2);
-          }
-          if (this.customer.reedem_api_body && typeof this.customer.reedem_api_body === 'object') {
-            this.customer.reedem_api_body = JSON.stringify(this.customer.reedem_api_body, null, 2);
-          }
-          if (this.customer.cancel_reedem_api_body && typeof this.customer.cancel_reedem_api_body === 'object') {
-            this.customer.cancel_reedem_api_body = JSON.stringify(this.customer.cancel_reedem_api_body, null, 2);
-          }
-
-          // Ensure header and body strings are initialized
-          if (!this.customer.balance_api_headers) this.customer.balance_api_headers = '';
-          if (!this.customer.balance_api_body) this.customer.balance_api_body = '';
-          if (!this.customer.reedem_api_headers) this.customer.reedem_api_headers = '';
-          if (!this.customer.reedem_api_body) this.customer.reedem_api_body = '';
-          if (!this.customer.cancel_reedem_api_headers) this.customer.cancel_reedem_api_headers = '';
-          if (!this.customer.cancel_reedem_api_body) this.customer.cancel_reedem_api_body = '';
 
           // Set dropdown selections based on loaded data
           this.setDropdownSelections();
@@ -983,11 +735,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       this.customer.settlement_cycle = this.resolveSettlementCycleOption(this.customer.settlement_cycle.toString());
     }
 
-    // Set payout settlement cycle dropdown selection
-    if (typeof this.customer.payout_settlement_cycle === 'string' || typeof this.customer.payout_settlement_cycle === 'number') {
-      this.customer.payout_settlement_cycle = this.resolveSettlementCycleOption(this.customer.payout_settlement_cycle.toString());
-    }
-
     // Set template dropdown selection - find by id (Temp1, Temp2, etc.)
     if (typeof this.customer.template === 'string') {
       this.customer.template = this.resolveOptionByExactId(this.templateOptions, this.customer.template);
@@ -1002,30 +749,11 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     if (typeof this.customer.allow_acq_mail === 'string') {
       this.customer.allow_acq_mail = this.resolveOptionByExactId(this.acquirerSwitchEmailOptions, this.customer.allow_acq_mail);
     }
-
-    // Set payout template dropdown selection
-    if (typeof this.customer.payout_template === 'string') {
-      this.customer.payout_template = this.resolveOptionByExactId(this.templateOptions, this.customer.payout_template);
-    }
-
-    // Set payout email trigger dropdown selection
-    if (this.customer.payout_email_trigger !== undefined && this.customer.payout_email_trigger !== null) {
-      this.customer.payout_email_trigger = this.resolveEmailTriggerOption(this.customer.payout_email_trigger);
-    }
-
-    // Set payout acquirer switch email dropdown selection
-    if (typeof this.customer.payout_allow_acq_mail === 'string') {
-      this.customer.payout_allow_acq_mail = this.resolveOptionByExactId(this.acquirerSwitchEmailOptions, this.customer.payout_allow_acq_mail);
-    }
   }
 
   // Dropdown change handlers
   onSettlementCycleChange(selectedOption: VmsSelectOption): void {
     this.customer.settlement_cycle = selectedOption;
-  }
-
-  onPayoutSettlementCycleChange(selectedOption: VmsSelectOption): void {
-    this.customer.payout_settlement_cycle = selectedOption;
   }
 
   onTemplateChange(selectedOption: VmsSelectOption): void {
@@ -1038,18 +766,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
 
   onAcquirerSwitchEmailChange(selectedOption: VmsSelectOption): void {
     this.customer.allow_acq_mail = selectedOption;
-  }
-
-  onPayoutTemplateChange(selectedOption: VmsSelectOption): void {
-    this.customer.payout_template = selectedOption;
-  }
-
-  onPayoutEmailTriggerChange(selectedOption: VmsSelectOption): void {
-    this.customer.payout_email_trigger = selectedOption;
-  }
-
-  onPayoutAcquirerSwitchEmailChange(selectedOption: VmsSelectOption): void {
-    this.customer.payout_allow_acq_mail = selectedOption;
   }
 
   /** Saves the status-check switch on its own, as soon as it is flipped. */
@@ -1132,21 +848,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  // Validate OAuth JSON credentials
-  validateOAuthJSON(): void {
-    if (!this.customer.oauth2_config || this.customer.oauth2_config.trim() === '') {
-      this.oauthCredentialsError = '';
-      return;
-    }
-
-    try {
-      JSON.parse(this.customer.oauth2_config);
-      this.oauthCredentialsError = '';
-    } catch (e) {
-      this.oauthCredentialsError = 'Invalid JSON format. Please enter valid JSON configuration.';
-    }
-  }
-
   // Clear hash payload error when user modifies payload keys
   onHashPayloadChange(value: string): void {
     this.customer.hash_payload_prefix = value;
@@ -1192,28 +893,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     if (value && value.toString().trim() !== '') {
       this.hashFieldErrors.secret = null;
     }
-  }
-
-  // Payout hash payload change handler — mirrors Pay-In onHashPayloadChange
-  onPayoutHashPayloadChange(value: string): void {
-    this.customer.payout_hash_payload_prefix = value;
-    this.customer.payout_hash_payload = (value || '') + '|secret_key';
-    if (value && value.toString().trim() !== '') {
-      this.hashFieldErrors.payout_payload = null;
-    }
-  }
-
-  // Payout hash secret change handler — mirrors Pay-In onHashSecretChange
-  onPayoutHashSecretChange(value: string): void {
-    this.customer.payout_hash_secret = value;
-    if (value && value.toString().trim() !== '') {
-      this.hashFieldErrors.payout_secret = null;
-    }
-  }
-
-  // Method for payout surcharge toggle
-  onPayoutSurchargeChange(enabled: boolean): void {
-    this.customer.payout_is_surcharge_on = this.convertToBoolean(enabled);
   }
 
   save(): void {
@@ -1276,33 +955,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       this.hashFieldErrors.custom_report_payload = null;
     }
 
-    // Only validate payout payload/secret when payout hash validation is enabled
-    if (this.customer.payout_is_hash_enabled) {
-      const payoutPayloadEmpty = !this.customer.payout_hash_payload_prefix || this.customer.payout_hash_payload_prefix.toString().trim() === '';
-      const payoutSecretEmpty = !this.customer.payout_hash_secret || this.customer.payout_hash_secret.toString().trim() === '';
-
-      if (payoutPayloadEmpty || payoutSecretEmpty) {
-        this.hashFieldErrors.payout_payload = payoutPayloadEmpty ? 'Please enter Payout Payload Keys' : null;
-        this.hashFieldErrors.payout_secret = payoutSecretEmpty ? 'Please enter Payout Secret Key' : null;
-
-        let payoutMessage: string;
-        if (payoutPayloadEmpty && payoutSecretEmpty) {
-          payoutMessage = 'Payout: Please enter Payload Keys and Secret Key.';
-        } else if (payoutPayloadEmpty) {
-          payoutMessage = 'Payout: Please enter Payload Keys.';
-        } else {
-          payoutMessage = 'Payout: Please enter Secret Key.';
-        }
-
-        this.showErrorToast(payoutMessage);
-        this.isLoading = false;
-        return;
-      }
-    } else {
-      this.hashFieldErrors.payout_payload = null;
-      this.hashFieldErrors.payout_secret = null;
-    }
-
     // Card token expiry must not be below the allowed minimum
     const saveCardMinutesError = this.getSaveCardDetailsMinutesError(
       this.saveCardDetailsMinutes === null || this.saveCardDetailsMinutes === undefined
@@ -1343,48 +995,11 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       // Handle response_headers using the safe JSON parser
       processedCustomer.response_headers = this.safeJSONParse(processedCustomer.response_headers);
 
-      // Handle oauth2_config using the safe JSON parser
-      if (processedCustomer.oauth2_config && processedCustomer.oauth2_config.trim() !== '') {
-        processedCustomer.oauth2_config = this.safeJSONParse(processedCustomer.oauth2_config);
-      }
-
-      // Headers stay as strings (no parsing needed)
-      // Only parse body JSON strings to objects for database storage
-      if (processedCustomer.balance_api_body && processedCustomer.balance_api_body.trim() !== '') {
-        processedCustomer.balance_api_body = this.safeJSONParse(processedCustomer.balance_api_body);
-      }
-      if (processedCustomer.reedem_api_body && processedCustomer.reedem_api_body.trim() !== '') {
-        processedCustomer.reedem_api_body = this.safeJSONParse(processedCustomer.reedem_api_body);
-      }
-      if (processedCustomer.cancel_reedem_api_body && processedCustomer.cancel_reedem_api_body.trim() !== '') {
-        processedCustomer.cancel_reedem_api_body = this.safeJSONParse(processedCustomer.cancel_reedem_api_body);
-      }
-
-      // Handle payout_oauth2_config using the safe JSON parser
-      if (processedCustomer.payout_oauth2_config && processedCustomer.payout_oauth2_config.trim() !== '') {
-        processedCustomer.payout_oauth2_config = this.safeJSONParse(processedCustomer.payout_oauth2_config);
-      }
-
-      // Only parse payout body JSON strings to objects for database storage
-      if (processedCustomer.payout_balance_api_body && processedCustomer.payout_balance_api_body.trim() !== '') {
-        processedCustomer.payout_balance_api_body = this.safeJSONParse(processedCustomer.payout_balance_api_body);
-      }
-      if (processedCustomer.payout_reedem_api_body && processedCustomer.payout_reedem_api_body.trim() !== '') {
-        processedCustomer.payout_reedem_api_body = this.safeJSONParse(processedCustomer.payout_reedem_api_body);
-      }
-      if (processedCustomer.payout_cancel_reedem_api_body && processedCustomer.payout_cancel_reedem_api_body.trim() !== '') {
-        processedCustomer.payout_cancel_reedem_api_body = this.safeJSONParse(processedCustomer.payout_cancel_reedem_api_body);
-      }
-
       // Extract values from dropdown objects for saving (matching old component behavior)
-      // Settlement cycles: save the numeric value (1, 2, 3, etc.)
+      // Settlement cycle: save the numeric value (1, 2, 3, etc.)
       processedCustomer.settlement_cycle = typeof this.customer.settlement_cycle === 'object'
         ? (this.customer.settlement_cycle as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
         : this.customer.settlement_cycle;
-
-      processedCustomer.payout_settlement_cycle = typeof this.customer.payout_settlement_cycle === 'object'
-        ? (this.customer.payout_settlement_cycle as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
-        : this.customer.payout_settlement_cycle;
 
       // Template: save the template name (Temp1, Temp2, etc.)
       processedCustomer.template = typeof this.customer.template === 'object'
@@ -1401,22 +1016,6 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       processedCustomer.allow_acq_mail = typeof this.customer.allow_acq_mail === 'object'
         ? (this.customer.allow_acq_mail as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
         : this.customer.allow_acq_mail;
-
-      // Payout template: save the template name
-      processedCustomer.payout_template = typeof this.customer.payout_template === 'object'
-        ? (this.customer.payout_template as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
-        : this.customer.payout_template;
-
-      // Payout email trigger: save as boolean
-      const payoutEmailTriggerValue = typeof this.customer.payout_email_trigger === 'object'
-        ? (this.customer.payout_email_trigger as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
-        : this.customer.payout_email_trigger;
-      processedCustomer.payout_email_trigger = payoutEmailTriggerValue === 'true' || payoutEmailTriggerValue === true;
-
-      // Payout acquirer switch email: save the option value
-      processedCustomer.payout_allow_acq_mail = typeof this.customer.payout_allow_acq_mail === 'object'
-        ? (this.customer.payout_allow_acq_mail as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
-        : this.customer.payout_allow_acq_mail;
 
       const expiresInMinutes = this.saveCardDetailsMinutes === null || this.saveCardDetailsMinutes === undefined
         ? NaN

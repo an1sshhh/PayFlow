@@ -346,11 +346,6 @@ function getStep(endpoint, type) {
 		{ keyword: 'quick/link/submit', label: 'QuickLink_Submit' },
 		{ keyword: 'quick/link/confirmation', label: 'QuickLink_Confirm' },
 		{ keyword: 'utr/link/pending', label: 'QuickLink_UTR_Pending' },
-		{ keyword: 'ENBD/balance-inquiry', label: 'PayFlow_Merchant_Balance_Inquiry' },
-		{ keyword: 'ENBD/points-redeem', label: 'PayFlow_Merchant_Points_Redeem' },
-		{ keyword: 'ENBD/cancel-redeem', label: 'PayFlow_Merchant_Cancel_Redeem' },
-		{ keyword: 'ENBD/oauth/token', label: 'PayFlow_Merchant_ENBD_Token' },
-		{ keyword: 'payout/transfer', label: 'PayFlow_Merchant_Payout_Transfer' },
 	];
 
 	for (const step of steps) {

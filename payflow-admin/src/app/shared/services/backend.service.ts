@@ -67,33 +67,6 @@ export class BackendService {
     return this.ApiService.post('/merchant/merchant/updateApproveRequests', { id: id, data: data });
   }
 
-  public loadWhitelabel(id: string) {
-    const requestBody = {
-      model: "whitelabel",
-      id: id,
-      fields: [
-        "app_name",
-        "url",
-        "merchanturl",
-        "color",
-        "desc",
-        "logo",
-        "status",
-      ]
-    };
-    return this.ApiService.post(this.API_URL + "/base/find/data/byid", requestBody);
-  }
-
-  public createWhitelabel(data: FormData | any) { // NOSONAR
-    return this.ApiService.post(this.API_URL + "/coupon_mgmt/create_whitelabel", data);
-  }
-
-
-
-  public updateWhitelabel(data: FormData | any) { // NOSONAR
-    return this.ApiService.post(this.API_URL + "/coupon_mgmt/create_whitelabel", data);
-  }
-
   public loadStatusCodes(id: string) {
     const requestBody = {
       model: "status_codes",
@@ -107,10 +80,6 @@ export class BackendService {
       ]
     };
     return this.ApiService.post(this.API_URL + "/base/find/data/byid", requestBody);
-  }
-
-  getApiUrl(): string {
-    return this.API_URL; // Return your API base URL
   }
 
   public getCountries() {

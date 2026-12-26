@@ -201,7 +201,9 @@ describe.skip('ENBD: an ALLOW range authorises BINs it covers', () => {
 		const result = await validateBinService({ payload: 'enc' }, {}, 'req');
 
 		expect(result.data.isValid).toBe(false);
-		expect(result.data.validations.binStorage.message).toBe('Please use an Emirates NBD card.');
+		expect(result.data.validations.binStorage.message).toBe(
+			"This card isn't accepted for this payment. Please use another card."
+		);
 	});
 
 	it('allows the single-BIN ALLOW entry 457269 as well', async () => {
@@ -232,7 +234,9 @@ describe.skip('ENBD: the grant does not override a more specific explicit denial
 		const result = await validateBinService({ payload: 'enc' }, {}, 'req');
 
 		expect(result.data.isValid).toBe(false);
-		expect(result.data.validations.binStorage.message).toBe('Please use an Emirates NBD card.');
+		expect(result.data.validations.binStorage.message).toBe(
+			"This card isn't accepted for this payment. Please use another card."
+		);
 	});
 
 	it('overrides a blocked_list hit decided on a SHORTER 6-digit BIN', async () => {

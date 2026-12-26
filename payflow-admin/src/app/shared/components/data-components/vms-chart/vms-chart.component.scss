@@ -192,39 +192,6 @@
   }
 }
 
-/* Dark mode support */
-@media (prefers-color-scheme: dark) {
-  .vms-chart-container {
-    background: #1f2937;
-    color: #f9fafb;
-
-    .chart-legend {
-      border-top-color: #374151;
-
-      .legend-item {
-        color: #d1d5db;
-
-        &:hover {
-          background: #374151;
-        }
-      }
-    }
-
-    .chart-loading {
-      color: #9ca3af;
-
-      .loading-spinner {
-        border-color: #374151;
-        border-top-color: var(--color_primary);
-      }
-    }
-
-    .chart-no-data {
-      color: #6b7280;
-    }
-  }
-}
-
 /* High contrast mode */
 @media (prefers-contrast: high) {
   .vms-chart-container {

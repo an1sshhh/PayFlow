@@ -35,7 +35,6 @@ const {
 	newValidateBinService,
 	txnCancelledByUserService,
 	createReconTxn,
-	redemptionDetailsService,
 	getVacCardDetailsService,
 	getBalanceSessionService,
 	// generate hash for testing
@@ -984,25 +983,6 @@ const reconTxn = async (req, res, next) => {
 	}
 };
 
-const redemptionDetails = async (req, res, next) => {
-	try {
-		const reqId = req.requestId;
-		let result = await redemptionDetailsService(req.body, req.headers.mid, reqId);
-		if (!result.status) {
-			if (result.statusCode === HttpStatus.BAD_REQUEST) {
-				throw ApiError.badRequest(result.message, result.data);
-			} else if (result.statusCode === HttpStatus.NOT_FOUND) {
-				throw ApiError.notFound(result.message, result.data);
-			} else {
-				throw ApiError.internal(result.message, result.data);
-			}
-		}
-		ApiResponse.success(res, result.data, 'Redemption details fetched successfully');
-	} catch (error) {
-		next(error);
-	}
-};
-
 // POST /api/vac/card/get — Juspay VAC (Visa Alias Card) get card details
 const getVacCardDetails = async (req, res, next) => {
 	try {
@@ -1092,7 +1072,6 @@ module.exports = {
 	newValidateBin,
 	txnCancelledByUser,
 	reconTxn,
-	redemptionDetails,
 	getVacCardDetails,
 	getBalanceSession,
 	generateHash,

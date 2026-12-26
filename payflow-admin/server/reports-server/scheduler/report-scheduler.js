@@ -12,6 +12,9 @@ const cronParser = require('cron-parser');
 const ExcelJS = require('exceljs');
 const { Writable } = require('stream');
 
+// Reports whose files come straight from the page's export services, in any of CSV / PDF / Excel.
+const EXPORT_SERVICE_TYPES = new Set(['payment-transactions']);
+
 class ReportScheduler {
   constructor() {
     this.scheduledJobs = new Map();
@@ -26,6 +29,13 @@ class ReportScheduler {
     await this.loadSchedules();
     this.startScheduleChecker();
     console.log('✅ Report Scheduler initialized');
+  }
+
+  /**
+   * Whether this server can still produce the report type. Saved schedules may name one that no longer exists.
+   */
+  canRun(reportType) {
+    return EXPORT_SERVICE_TYPES.has(reportType) || reportRegistry.isReportRegistered(reportType);
   }
 
   /**
@@ -110,6 +120,11 @@ class ReportScheduler {
    */
   scheduleReport(schedule) {
     try {
+      if (!this.canRun(schedule.reportType)) {
+        console.warn(`⚠️  Skipping schedule ${schedule.scheduleId}: report type "${schedule.reportType}" is not available`);
+        return;
+      }
+
       const freqJobs = this.getEnabledFrequencyJobs(schedule.frequency);
 
       if (freqJobs.length === 0) {
@@ -236,10 +251,8 @@ class ReportScheduler {
       }
 
       const runtimeFilters = { ...schedule.filters, from_date: reportFrom, to_date: reportTo };
-      const pdfOnlyTypes = new Set(['enbd-eod', 'funnel', 'summary']);
-      const csvOnlyTypes = new Set(['transactions', 'order-transaction', 'recon-transaction']);
-      // Reports whose files come straight from the page's export services, in any of CSV / PDF / Excel.
-      const exportServiceTypes = new Set(['payment-transactions']);
+      const pdfOnlyTypes = new Set(['funnel', 'summary']);
+      const csvOnlyTypes = new Set(['transactions', 'order-transaction']);
       if (pdfOnlyTypes.has(schedule.reportType)) {
         schedule.docFormat = { pdf: true, csv: false, excel: false };
       } else if (csvOnlyTypes.has(schedule.reportType)) {
@@ -250,9 +263,9 @@ class ReportScheduler {
       let reportData = [];
       let totalCount = 0;
 
-      if (csvOnlyTypes.has(schedule.reportType) || exportServiceTypes.has(schedule.reportType)) {
+      if (csvOnlyTypes.has(schedule.reportType) || EXPORT_SERVICE_TYPES.has(schedule.reportType)) {
         // Generate the file directly using the same service as the view flow
-        const csvResult = exportServiceTypes.has(schedule.reportType)
+        const csvResult = EXPORT_SERVICE_TYPES.has(schedule.reportType)
           ? await this.generateTransactionReportFiles(runtimeFilters, schedule.docFormat)
           : await this.generateCSVUsingViewService(schedule.reportType, runtimeFilters);
         logEntry.recordCount = csvResult.recordCount || 0;
@@ -644,40 +657,6 @@ class ReportScheduler {
         return { csvContent, recordCount: 0, summary: {} };
       }
 
-      // ── Recon Transaction — same as /api/reports/view/recon-transaction/download ─
-      case 'recon-transaction': {
-        const mongoose_r = require('mongoose');
-        const reconModel = require('../../models/recon_mrt_transactions');
-
-        const q = {};
-        if (filters.transaction_id) q.transaction_id = new RegExp(String(filters.transaction_id).trim(), 'i');
-        if (filters.mid) q.mid = new RegExp(String(filters.mid).trim(), 'i');
-        if (filters.terminal_id) q.terminal_id = new RegExp(String(filters.terminal_id).trim(), 'i');
-        if (filters.merchant_token) q.merchant_token = new RegExp(String(filters.merchant_token).trim(), 'i');
-        if (filters.from_date || filters.to_date) {
-          q.createdAt = {};
-          if (filters.from_date) q.createdAt.$gte = new Date(moment_csv(filters.from_date).tz(TZ).startOf('day').toISOString());
-          if (filters.to_date) q.createdAt.$lte = new Date(moment_csv(filters.to_date).tz(TZ).endOf('day').toISOString());
-        }
-
-        const items = await reconModel.find(q).sort({ createdAt: -1, _id: -1 }).lean();
-
-        const headers = ['Transaction ID', 'MID', 'Terminal ID', 'Merchant Token', 'Amount', 'Currency', 'Redeem Points', 'Redeem Amount', 'Status Code', 'Status', 'Transaction DateTime', 'Created Date'];
-        const esc = v => { if (v == null || String(v).trim() === '') return '-'; const s = String(v); return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s; };
-
-        const csvRows = [headers.join(',')];
-        items.forEach(row => csvRows.push([
-          esc(row.transaction_id), esc(row.mid), esc(row.terminal_id), esc(row.merchant_token),
-          esc(row.amount != null ? row.amount / 100 : 0), esc(row.currency),
-          esc(row.redeem_point ?? 0), esc(row.redeem_amount != null ? row.redeem_amount / 100 : 0),
-          esc(row.status_code), esc(row.status),
-          esc(row.txn_datetime ? moment_csv(row.txn_datetime).tz(TZ).format('DD/MM/YYYY HH:mm:ss') : '-'),
-          esc(row.createdAt ? moment_csv(row.createdAt).tz(TZ).format('DD/MM/YYYY HH:mm:ss') : '-')
-        ].join(',')));
-
-        return { csvContent: csvRows.join('\n'), recordCount: items.length, summary: {} };
-      }
-
       default:
         throw new Error(`generateCSVUsingViewService not implemented for ${reportType}`);
     }
@@ -691,12 +670,6 @@ class ReportScheduler {
       switch (reportType) {
         case 'funnel':
           return await this.generateFunnelReportPDF(reportData, filters);
-
-        case 'enbd-eod':
-          return await this.generateEnbdEodReportPDF(reportData, filters);
-
-        case 'recon-txn-compare':
-          return await this.generateReconTxnComparePDF(reportData, filters);
 
         case 'summary':
           return await this.generateSummaryReportPDF(reportData, filters);
@@ -738,283 +711,6 @@ class ReportScheduler {
     }
   }
 
-  computeEnbdGrandTotal(rows) {
-    if (!rows.length) return null;
-
-    const grandTotal = {
-      terminal_name: 'Grand Total',
-      totalAmount: 0,
-      capturedAmount: 0,
-      successPercent: 0,
-      totalTxn: 0,
-      capturedTxn: 0
-    };
-
-    for (const row of rows) {
-      grandTotal.totalAmount += Number(row.totalAmount || 0);
-      grandTotal.capturedAmount += Number(row.capturedAmount || 0);
-      grandTotal.totalTxn += Number(row.totalTxn || 0);
-      grandTotal.capturedTxn += Number(row.capturedTxn || 0);
-    }
-
-    grandTotal.successPercent = grandTotal.totalTxn > 0
-      ? +((grandTotal.capturedTxn / grandTotal.totalTxn) * 100).toFixed(1)
-      : 0;
-
-    return grandTotal;
-  }
-
-  escapeHtml(value) {
-    return String(value ?? '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
-  formatEnbdAmount(value) {
-    return Number(value || 0).toLocaleString('en-AE', {
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2
-    });
-  }
-
-  enbdRateColor(percent) {
-    if (percent >= 95) return '#16a34a';
-    if (percent >= 85) return '#d97706';
-    return '#dc2626';
-  }
-
-  enbdPaymentLabel(paymentType) {
-    const labels = {
-      CARD: 'Cash',
-      'Points + CARD': 'Cash+Points',
-      Points: 'Points',
-      EMI: 'EMI',
-      POINT_TO_POINT: 'Point to Point',
-      Unknown: 'Unknown'
-    };
-    return labels[paymentType] || paymentType || 'Unknown';
-  }
-
-  enbdPaymentColor(paymentType) {
-    const colors = {
-      CARD: '#2563eb',
-      'Points + CARD': '#059669',
-      Points: '#7c3aed',
-      EMI: '#d97706',
-      POINT_TO_POINT: '#0891b2',
-      Unknown: '#9ca3af'
-    };
-    return colors[paymentType] || '#9ca3af';
-  }
-
-  formatEnbdDateRange(filters) {
-    const from = filters.from_date || moment().tz('Asia/Kolkata').format('YYYY-MM-DD');
-    const to = filters.to_date || from;
-    const fromLabel = moment(from, 'YYYY-MM-DD').format('DD MMM YYYY');
-    const toLabel = moment(to, 'YYYY-MM-DD').format('DD MMM YYYY');
-    return fromLabel === toLabel ? fromLabel : `${fromLabel} - ${toLabel}`;
-  }
-
-  buildEnbdEodHtml(data, filters) {
-    const cards = data?.cards || {};
-    const rows = Array.isArray(data?.rows) ? data.rows : [];
-    const paymentMethods = Array.isArray(data?.paymentMethods) ? data.paymentMethods : [];
-    const grandTotal = this.computeEnbdGrandTotal(rows);
-    const esc = value => this.escapeHtml(value);
-    const fmt = value => this.formatEnbdAmount(value);
-    const dateRange = this.formatEnbdDateRange(filters);
-    const volByValue = cards.totalAmount > 0 ? ((cards.capturedAmount / cards.totalAmount) * 100).toFixed(1) : '0.0';
-
-    const dataRows = rows.map(row => {
-      const rate = Number(row.successPercent || 0);
-      const rateColor = this.enbdRateColor(rate);
-      const rateCell = row.totalTxn > 0
-        ? `<div class="rate-wrap"><div class="bar-track"><div class="bar-fill" style="width:${rate}%;background:${rateColor}"></div></div><span style="color:${rateColor};font-weight:700">${rate}%</span></div>`
-        : '<span style="color:#d1d5db">0%</span>';
-
-      return `<tr>
-        <td class="terminal">${esc(row.terminal_name)}</td>
-        <td class="num">${Number(row.totalTxn || 0).toLocaleString()}</td>
-        <td class="num captured">${Number(row.capturedTxn || 0).toLocaleString()}</td>
-        <td class="amount">${row.capturedAmount > 0 ? `AED ${esc(fmt(row.capturedAmount))}` : '&mdash;'}</td>
-        <td class="rate">${rateCell}</td>
-      </tr>`;
-    }).join('');
-
-    const grandTotalRow = grandTotal ? `<tr class="grand-total">
-      <td>Grand Total</td>
-      <td class="num muted">${grandTotal.totalTxn.toLocaleString()}</td>
-      <td class="num gold">${grandTotal.capturedTxn.toLocaleString()}</td>
-      <td class="amount gold">AED ${esc(fmt(grandTotal.capturedAmount))}</td>
-      <td class="rate"><span>${grandTotal.successPercent}%</span></td>
-    </tr>` : '';
-
-    const paymentMethodItems = paymentMethods.map(method => {
-      const color = this.enbdPaymentColor(method.payment_type);
-      const rate = Number(method.captureRate || 0);
-      const rateColor = this.enbdRateColor(rate);
-
-      return `<div class="pm-item">
-        <div class="pm-line">
-          <span class="pm-dot" style="background:${esc(color)}"></span>
-          <span class="pm-label">${esc(this.enbdPaymentLabel(method.payment_type))}</span>
-          <span class="pm-frac">${Number(method.capturedTxn || 0)}/${Number(method.totalTxn || 0)}</span>
-          <span class="pm-rate" style="color:${rateColor}">${rate}%</span>
-        </div>
-        <div class="pm-track"><div class="pm-fill" style="width:${rate}%;background:${rate === 0 ? '#e5e7eb' : esc(color)}"></div></div>
-        <div class="pm-sub">AED ${esc(fmt(method.totalAmount))} attempted &middot; AED ${esc(fmt(method.capturedAmount))} captured</div>
-      </div>`;
-    }).join('');
-
-    const emptyRow = rows.length ? '' : '<tr><td colspan="5" class="empty">No transactions found for this period.</td></tr>';
-
-    return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8"/>
-  <title>ENBD EOD Report - ${esc(dateRange)}</title>
-  <style>
-    @page { size: A4 landscape; margin: 12mm 14mm; }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body { font-family: Arial, sans-serif; font-size: 10px; color: #111827; background: #fff; }
-    .header { display: flex; justify-content: space-between; align-items: center; padding-bottom: 10px; border-bottom: 2px solid #1d8de8; margin-bottom: 12px; }
-    .brand { font-size: 22px; font-weight: 800; color: #1d8de8; }
-    .brand span { color: #2db44b; }
-    .meta { text-align: right; }
-    .title { font-size: 14px; font-weight: 700; color: #1d8de8; }
-    .sub { font-size: 9px; color: #6b7280; margin-top: 3px; }
-    .cards { display: flex; gap: 8px; margin-bottom: 12px; }
-    .card { flex: 1; border: 1px solid #e5e7eb; border-radius: 6px; padding: 10px 12px; border-top-width: 3px; }
-    .volume { border-top-color: #1a2b4a; }
-    .success { border-top-color: #16a34a; }
-    .cancel { border-top-color: #d97706; }
-    .refund { border-top-color: #dc2626; }
-    .label { font-size: 7.5px; font-weight: 700; color: #6b7280; letter-spacing: .7px; text-transform: uppercase; margin-bottom: 4px; }
-    .value { font-size: 16px; font-weight: 800; margin-bottom: 3px; line-height: 1.1; }
-    .value.navy { color: #1a2b4a; font-size: 14px; }
-    .value.green { color: #16a34a; }
-    .value.amber { color: #d97706; }
-    .value.red { color: #dc2626; }
-    .card-sub { font-size: 8px; color: #6b7280; margin-top: 2px; }
-    .card-sub2 { font-size: 7.5px; color: #9ca3af; margin-top: 2px; }
-    .content { display: flex; gap: 12px; align-items: flex-start; }
-    .main { flex: 1; min-width: 0; }
-    .side { width: 248px; flex-shrink: 0; }
-    .section-title { font-size: 9px; font-weight: 700; color: #6b7280; letter-spacing: .5px; text-transform: uppercase; margin-bottom: 6px; padding-bottom: 4px; border-bottom: 1px solid #e5e7eb; }
-    table { width: 100%; border-collapse: collapse; }
-    th { background: #1a2b4a; color: white; font-size: 8.5px; font-weight: 700; padding: 7px 8px; text-align: left; }
-    th.right { text-align: right; }
-    td { padding: 7px 8px; font-size: 9px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
-    tr:nth-child(even) td { background: #f9fafb; }
-    td.terminal { font-weight: 600; }
-    td.num, td.amount, td.rate { text-align: right; }
-    td.captured { color: #16a34a; font-weight: 700; }
-    td.amount { color: #1a2b4a; font-weight: 600; }
-    .rate-wrap { display: flex; align-items: center; gap: 5px; justify-content: flex-end; }
-    .bar-track { flex: 1; max-width: 65px; height: 5px; background: #e5e7eb; border-radius: 3px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 3px; }
-    .grand-total td { background: #1a2b4a !important; color: white !important; font-weight: 700; }
-    .grand-total .muted { color: rgba(255,255,255,.65) !important; }
-    .grand-total .gold { color: #fbbf24 !important; }
-    .pm-panel { border: 1px solid #e5e7eb; border-radius: 6px; overflow: hidden; }
-    .pm-head { background: #f9fafb; padding: 7px 10px; font-size: 8.5px; font-weight: 700; color: #6b7280; letter-spacing: .5px; text-transform: uppercase; border-bottom: 1px solid #e5e7eb; }
-    .pm-list { padding: 8px 10px; display: flex; flex-direction: column; gap: 10px; }
-    .pm-line { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; }
-    .pm-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
-    .pm-label { flex: 1; font-size: 9px; font-weight: 600; }
-    .pm-frac { font-size: 8px; color: #6b7280; }
-    .pm-rate { font-size: 9px; font-weight: 700; min-width: 30px; text-align: right; }
-    .pm-track { height: 4px; background: #f3f4f6; border-radius: 2px; overflow: hidden; margin-bottom: 3px; }
-    .pm-fill { height: 100%; border-radius: 2px; }
-    .pm-sub { font-size: 7.5px; color: #9ca3af; }
-    .empty { text-align: center; color: #9ca3af; padding: 20px; }
-    @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="brand">Ve<span>Pay</span></div>
-    <div class="meta">
-      <div class="title">ENBD EOD Report</div>
-      <div class="sub">${esc(dateRange)} &middot; Currency: AED &middot; ${esc(cards.totalTxn || 0)} total requests</div>
-    </div>
-  </div>
-  <div class="cards">
-    <div class="card volume"><div class="label">Captured Volume</div><div class="value navy">AED ${esc(fmt(cards.capturedAmount))}</div><div class="card-sub">of AED ${esc(fmt(cards.totalAmount))} attempted</div><div class="card-sub2">${volByValue}% by value &middot; ${esc(cards.successPercent || 0)}% by txn count</div></div>
-    <div class="card success"><div class="label">Success Rate</div><div class="value green">${esc(cards.successPercent || 0)}%</div><div class="card-sub">${esc(cards.capturedTxn || 0)} of ${esc(cards.totalTxn || 0)} transactions</div></div>
-    <div class="card cancel"><div class="label">Cancellations</div><div class="value amber">${esc(cards.droppedTxn || 0)}</div><div class="card-sub">${esc(cards.droppedPercent || 0)}% of requests</div></div>
-    <div class="card refund"><div class="label">Refunds</div><div class="value red">${esc(cards.refundedTxn || 0)}</div><div class="card-sub">${esc(cards.refundedPercent || 0)}% of requests</div></div>
-  </div>
-  <div class="content">
-    <div class="main">
-      <div class="section-title">Merchant Capture Breakdown - Attempted vs Captured</div>
-      <table>
-        <thead><tr><th>Terminal</th><th class="right">ATM Txns</th><th class="right">Cap Txns</th><th class="right">AED Captured</th><th class="right">Capture Rate</th></tr></thead>
-        <tbody>${dataRows}${grandTotalRow}${emptyRow}</tbody>
-      </table>
-    </div>
-    <div class="side">
-      <div class="section-title">Payment Method - Capture Rate</div>
-      <div class="pm-panel"><div class="pm-head">Payment Method - Capture Rate</div><div class="pm-list">${paymentMethodItems}</div></div>
-    </div>
-  </div>
-</body>
-</html>`;
-  }
-
-  async generateEnbdEodReportPDF(reportData, filters) {
-    try {
-      const puppeteer = require('puppeteer');
-      const html = this.buildEnbdEodHtml(reportData, filters);
-      const launchOptions = {
-        headless: 'new',
-        args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-gpu']
-      };
-
-      if (process.env.CHROMIUM_PATH) {
-        launchOptions.executablePath = process.env.CHROMIUM_PATH;
-      }
-
-      const browser = await puppeteer.launch(launchOptions);
-      try {
-        const page = await browser.newPage();
-        await page.setContent(html, { waitUntil: 'networkidle0' });
-        return await page.pdf({
-          format: 'A4',
-          landscape: true,
-          printBackground: true,
-          margin: { top: '12mm', right: '14mm', bottom: '12mm', left: '14mm' }
-        });
-      } finally {
-        await browser.close();
-      }
-    } catch (error) {
-      console.error('Error generating ENBD EOD report PDF:', error);
-      throw new Error(`ENBD EOD PDF generation failed: ${error.message}`);
-    }
-  }
-
-  /**
-   * ENBD Recon Transaction Compare PDF — the same branded report as the on-screen
-   * Download PDF (see utils/reconCompareReportPdfHelper.js).
-   */
-  async generateReconTxnComparePDF(reportData, filters) {
-    try {
-      const { generateReconCompareReportPdfBuffer } = require('../utils/reconCompareReportPdfHelper');
-      const rows = Array.isArray(reportData) ? reportData : (reportData.records || []);
-
-      return await generateReconCompareReportPdfBuffer(rows, {
-        fromDate: filters.from_date,
-        toDate: filters.to_date
-      });
-    } catch (error) {
-      console.error('Error generating ENBD Recon Transaction Compare PDF:', error);
-      throw new Error(`ENBD Recon Transaction Compare PDF generation failed: ${error.message}`);
-    }
-  }
-
   /**
    * Generate CSV based on report type - All CSV generation handled here
    */
@@ -1025,12 +721,6 @@ class ReportScheduler {
       switch (reportType) {
         case 'funnel':
           return this.generateFunnelReportCSV(reportData);
-
-        case 'recon-txn-compare': {
-          const { buildReconTxnCompareCsv } = require('../../controllers/base.controller');
-          const rows = Array.isArray(reportData) ? reportData : (reportData.records || []);
-          return buildReconTxnCompareCsv(rows);
-        }
 
         case 'transactions': {
           // Use the existing transactions-report service for consistent output
@@ -1126,41 +816,6 @@ class ReportScheduler {
               return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
             }).join(','));
           }
-          return csvRows.join('\n');
-        }
-
-        case 'recon-transaction': {
-          const items = Array.isArray(reportData) ? reportData : (reportData.records || []);
-          if (!items.length) return '';
-          const headers = [
-            'Transaction ID', 'MID', 'Terminal ID', 'Merchant Token', 'Amount', 'Currency',
-            'Redeem Points', 'Redeem Amount', 'Status Code', 'Status', 'Transaction DateTime', 'Created Date'
-          ];
-
-          const esc = (v) => {
-            if (v == null || String(v).trim() === '') return '-';
-            const s = String(v);
-            return s.includes(',') || s.includes('"') || s.includes('\n') ? `"${s.replace(/"/g, '""')}"` : s;
-          };
-
-          const csvRows = [headers.join(',')];
-          items.forEach(row => {
-            csvRows.push([
-              esc(row.transaction_id),
-              esc(row.mid),
-              esc(row.terminal_id),
-              esc(row.merchant_token),
-              esc(row.amount != null ? row.amount / 100 : 0),
-              esc(row.currency),
-              esc(row.redeem_point ?? 0),
-              esc(row.redeem_amount != null ? row.redeem_amount / 100 : 0),
-              esc(row.status_code),
-              esc(row.status),
-              esc(row.txn_datetime ? row.txn_datetime : ''),
-              esc(row.createdAt ? row.createdAt : '')
-            ].join(','));
-          });
-
           return csvRows.join('\n');
         }
 
@@ -1574,6 +1229,8 @@ class ReportScheduler {
 
         // Add new schedules / reschedule updated ones
         for (const schedule of activeSchedules) {
+          if (!this.canRun(schedule.reportType)) continue;
+
           const newJobs = this.getEnabledFrequencyJobs(schedule.frequency);
           const newCronStr = newJobs.map(j => j.cronExpression).sort().join('|');
           const existing = this.scheduledJobs.get(schedule.scheduleId);

@@ -62,25 +62,3 @@ module.exports.decryptCreditCardNumber = function (encryptedData, encryptionKey)
         return '****-****-****-****';
     }
 };
-
-module.exports.encryptCreditCardNumber = function (plaintext, encryptionKey) {
-    try {
-        if (!plaintext || !encryptionKey) {
-            throw new Error('Missing plaintext or encryption key');
-        }
-
-        const iv = crypto.randomBytes(16);
-
-        const key = crypto.createHash('sha256').update(encryptionKey).digest();
-
-        const cipher = crypto.createCipheriv('aes-256-cbc', key, iv); // NOSONAR
-        let encrypted = cipher.update(plaintext, 'utf8', 'hex');
-        encrypted += cipher.final('hex');
-
-        return iv.toString('hex') + ':' + encrypted;
-
-    } catch (error) {
-        console.error('Credit card encryption error:', error.message);
-        throw new Error('Failed to encrypt credit card data');
-    }
-};

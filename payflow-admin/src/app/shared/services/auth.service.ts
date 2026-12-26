@@ -188,8 +188,8 @@ export class AuthService {
    * Called once /auth/login has created the session (tokens are httpOnly
    * cookies set by the server). Only now is the user marked as logged in.
    */
-  private finalizeLogin(_otpResponse: any, email: string): void {
-    this.setUserState(true, email);
+  private finalizeLogin(_otpResponse: any): void {
+    this.setUserState(true);
   }
 
   // Login method - sends OTP after email/password validation
@@ -405,7 +405,7 @@ export class AuthService {
 
             // Real login success: persist auth state now.
             this.verifiedTicket = null;
-            this.finalizeLogin(response, data.email);
+            this.finalizeLogin(response);
 
             return {
               success: true,
@@ -462,7 +462,7 @@ export class AuthService {
           throw { success: false, message: msg }; // NOSONAR
         }
 
-        this.finalizeLogin(this.pendingOtpResponse, pending.email);
+        this.finalizeLogin(this.pendingOtpResponse);
         this.pendingSwitch = null;
         this.pendingOtpResponse = null;
         this.verifiedTicket = null;
@@ -569,7 +569,6 @@ export class AuthService {
     localStorage.removeItem('breadcrumspreviousUrl');
     localStorage.removeItem('ROLE');
     localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('payflow-active-user');
     
     // Make API call to clear httpOnly cookies on the server
     const done = new Promise<void>((resolve) => {
@@ -604,11 +603,6 @@ export class AuthService {
     return this.authStateSubject.value.isAuthenticated;
   }
 
-  // Legacy method for backward compatibility
-  isLoggedIn(): boolean {
-    return this.isAuthenticated();
-  }
-
   // Token management methods (for interceptor compatibility)
   // Note: Tokens are now stored in httpOnly cookies on the server
   // These methods are kept for backwards compatibility but should not be used for new code
@@ -625,13 +619,8 @@ export class AuthService {
     // Do nothing - cookies are set by the server
   }
 
-  private setUserState(isAuthenticated: boolean, email?: string): void {
+  private setUserState(isAuthenticated: boolean): void {
     localStorage.setItem('isAuthenticated', JSON.stringify(isAuthenticated));
-    // Persist active user email so the no-flash theme script in index.html
-    // can apply per-user theme on the very next page load.
-    if (isAuthenticated && email) {
-      localStorage.setItem('payflow-active-user', email);
-    }
   }
 
   getRefreshToken(): string | null {

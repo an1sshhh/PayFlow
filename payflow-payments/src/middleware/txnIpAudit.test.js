@@ -5,13 +5,10 @@ jest.mock('../database/models/txnIpAudit.js', () => ({
 	TXN_IP_AUDIT_TYPES: {
 		INTENT: 'intent',
 		REFUND: 'refund',
-		BALANCE_INQUIRY: 'balance_inquiry',
-		POINTS_REDEEM: 'points_redeem',
-		CANCEL_REDEEM: 'cancel_redeem',
 	},
 }));
 
-const { setTxnIpAuditIdentifiers, startTxnIpAudit } = require('./txnIpAudit.js');
+const { startTxnIpAudit } = require('./txnIpAudit.js');
 const { recordTxnIpAudit } = require('../shared/utils/txnIpAudit.js');
 
 const buildRes = ({ loggedReq } = {}) => {
@@ -47,7 +44,6 @@ describe('startTxnIpAudit', () => {
 			req,
 			type: 'intent',
 			order: { trans_id: undefined, merchant_order_token: 'mot-1', merchant: { mid: 'MID001' } },
-			requireIdentifier: true,
 		});
 	});
 
@@ -117,72 +113,5 @@ describe('startTxnIpAudit', () => {
 
 		res.end();
 		expect(recordTxnIpAudit).toHaveBeenCalledTimes(1);
-	});
-
-	describe('ENBD loyalty routes', () => {
-		it.each(['balance_inquiry', 'points_redeem', 'cancel_redeem'])(
-			'%s: stores trans_id and merchant_order_token from the body when sent',
-			(type) => {
-				const res = buildRes();
-				startTxnIpAudit(
-					{ body: { trans_id: 'vp1', merchant_order_token: 'mot-1', cardnumber: '4111' } },
-					res,
-					type,
-					'M'
-				);
-				res.emit('finish');
-
-				expect(recordTxnIpAudit).toHaveBeenCalledWith(
-					expect.objectContaining({
-						type,
-						order: { trans_id: 'vp1', merchant_order_token: 'mot-1', merchant: { mid: 'M' } },
-						requireIdentifier: false,
-					})
-				);
-			}
-		);
-
-		it('still writes the row when the body has neither identifier', () => {
-			const res = buildRes();
-			startTxnIpAudit({ body: { refid: 'R1', cardnumber: '4111' } }, res, 'cancel_redeem', 'M', 'IP whitelisted');
-			res.emit('finish');
-
-			expect(recordTxnIpAudit.mock.calls[0][0]).toMatchObject({
-				order: { trans_id: undefined, merchant_order_token: undefined, merchant: { mid: 'M' } },
-				comment: 'IP whitelisted',
-				requireIdentifier: false,
-			});
-		});
-
-		it('ignores the log context, where validateMerchant puts the :txnId param in both fields', () => {
-			const res = buildRes({ loggedReq: { payflowTxnId: 'req-123', merchantOrderToken: 'req-123' } });
-			startTxnIpAudit({ params: { txnId: 'req-123' }, body: { cardnumber: '4111' } }, res, 'balance_inquiry', 'M');
-			res.emit('finish');
-
-			expect(recordTxnIpAudit.mock.calls[0][0].order).toMatchObject({
-				trans_id: undefined,
-				merchant_order_token: undefined,
-			});
-		});
-
-		it('uses the identifiers the controller set (decrypted payload) instead of the raw body', () => {
-			const res = buildRes();
-			startTxnIpAudit({ body: { payload: 'encrypted-blob' } }, res, 'balance_inquiry', 'M');
-			setTxnIpAuditIdentifiers(res, { trans_id: 'vp9', merchant_order_token: 'mot-9' });
-			res.emit('finish');
-
-			expect(recordTxnIpAudit.mock.calls[0][0].order).toMatchObject({ trans_id: 'vp9', merchant_order_token: 'mot-9' });
-		});
-
-		it('drops non-scalar identifiers instead of failing the request', () => {
-			const res = buildRes();
-			startTxnIpAudit({ body: { trans_id: { $ne: null }, merchant_order_token: ['a'] } }, res, 'points_redeem', 'M');
-			res.emit('finish');
-
-			expect(recordTxnIpAudit.mock.calls[0][0].order).toMatchObject({
-				trans_id: undefined,
-				merchant_order_token: undefined,
-			});
-		});
 	});
 });

@@ -33,7 +33,6 @@ export class EditBinRuleComponent implements OnInit, OnChanges {
   readonly editData = input<any>(null);
   readonly id = input<string | null>(null);
   readonly type = input<string>("restrictbinrange");
-  readonly isPayout = input<boolean>(false);
   readonly onCancel = output<any>();
   readonly onSave = output<any>();
   private readonly apiService = inject(ApiService);
@@ -220,9 +219,7 @@ export class EditBinRuleComponent implements OnInit, OnChanges {
     // Fetch current merchant data and update the specific rule
     this.apiService.get("/merchant/velocity/byid/" + this.id()).subscribe({
       next: (merchant: any) => {
-        // Determine which monitoring field to use based on isPayout
-        const monitoringField = this.isPayout() ? 'payout_monitoring' : 'monitoring';
-        const monitoring = merchant.data?.[monitoringField] || {};
+        const monitoring = merchant.data?.monitoring || {};
         const binRangeList = monitoring[this.type()] || [];
 
         // Match by the original 'from' value stored at load time instead of a
@@ -260,7 +257,7 @@ export class EditBinRuleComponent implements OnInit, OnChanges {
 
         const updatePayload = {
           _id: this.id(),
-          [monitoringField]: monitoring,
+          monitoring: monitoring,
           updatedata: updatedData
         };
     

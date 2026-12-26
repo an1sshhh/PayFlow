@@ -278,51 +278,6 @@
   margin-top: 20px;
 }
 
-// Dark mode support
-:host-context(.dark-mode) {
-  .tabs-container {
-    .tab-nav {
-      border-bottom-color: var(--vms-color-border-dark);
-      
-      .tab-btn {
-        &:hover {
-          background-color: var(--vms-color-background-hover-dark);
-        }
-        
-        &.active {
-          background-color: var(--vms-color-primary-dark);
-        }
-      }
-    }
-  }
-  
-  .logs-table {
-    thead {
-      background: var(--vms-color-background-dark);
-      
-      th {
-        border-bottom-color: var(--vms-color-border-dark);
-      }
-    }
-    
-    tbody {
-      .table-row {
-        &:hover {
-          background-color: var(--vms-color-background-hover-dark);
-        }
-        
-        &:nth-child(even) {
-          background-color: var(--vms-color-background-light-dark);
-        }
-        
-        td {
-          border-bottom-color: var(--vms-color-border-light-dark);
-        }
-      }
-    }
-  }
-}
-
 // Responsive Design
 @media (max-width: 1024px) {
   .table-container {

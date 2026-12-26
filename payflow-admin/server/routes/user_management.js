@@ -17,8 +17,6 @@ router.post('/filter',verifyToken,resEncrypt,reqDecrypt,genericReadGuard.rejectD
 router.post('/uploadfile',verifyToken,resEncrypt,reqDecrypt,user_management_controller.upoadfile);
 router.post("/save_profile", verifyToken, resEncrypt, reqDecrypt, user_management_controller.saveUserProfile);
 router.get("/get_profile", verifyToken, resEncrypt, reqDecrypt, user_management_controller.getUserProfile);
-router.get("/get_preferences", verifyToken, resEncrypt, reqDecrypt, user_management_controller.getUserPreferences);
-router.post("/save_preferences", verifyToken, resEncrypt, reqDecrypt, user_management_controller.saveUserPreferences);
 router.post("/save", verifyToken, resEncrypt, reqDecrypt, user_management_controller.saveAccountInformation);
 router.get("/get_accountinfo", verifyToken, resEncrypt, reqDecrypt, user_management_controller.getAccountInformation);
 module.exports = router;

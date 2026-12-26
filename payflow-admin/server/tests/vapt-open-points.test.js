@@ -12,13 +12,11 @@ vi.mock('../models/merchant_bin_config', () => {
   return M;
 });
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({ refreshFunnelSchedules: vi.fn().mockResolvedValue({}) }));
-vi.mock('../services/payout_reports', () => ({ generateOrderReports: vi.fn().mockResolvedValue(null) }));
 
 let validatePassword, site, SiteConfig, base, MerchantLogin, Users, roleAccess;
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  globalThis.generateOrderReports = () => {};
   ({ validatePassword } = require('../utils/passwordPolicy'));
   site = require('../controllers/site_config');
   SiteConfig = require('../models/site_config');
@@ -134,14 +132,7 @@ describe('strict CSP', () => {
     expect(app).toMatch(/"script-src": \["'self'"\]/);
     expect(app).toMatch(/"script-src-attr": \["'none'"\]/);
   });
-  it.each([
-    ['src/app/reports/eod-report/eod-report.component.ts', 'eod-report-print.js'],
-    ['src/app/reports-server/reports/enbd-eod/enbd-eod.component.ts', 'enbd-eod-print.js'],
-    ['src/index.html', 'theme-init.js'],
-  ])('%s loads its script from a file', (file, script) => {
-    const text = fs.readFileSync(path.join(root, file), 'utf8');
-    expect(text).not.toMatch(/<script>/);
-    expect(text).toContain(`/${script}"></script>`);
-    expect(fs.existsSync(path.join(root, 'public', script))).toBe(true);
+  it('src/index.html has no inline script', () => {
+    expect(fs.readFileSync(path.join(root, 'src/index.html'), 'utf8')).not.toMatch(/<script>/);
   });
 });

@@ -21,7 +21,6 @@ interface TxnEmailConfig {
   recipients: Recipient[];
   max_retries: number;
   last_update_time: number;
-  eod_report_recipients: string[];
 }
 
 @Component({
@@ -63,13 +62,8 @@ export class NotificationsComponent implements OnInit {
   newStatuses: string[] = [];
   isLoadingStatuses = false;
 
-  // EOD Report Recipients
-  eodReportRecipients: string[] = [];
-  newEodEmailInput = '';
-
   // Edit mode tracking
   editingRecipient: Recipient | null = null;
-  editingEodEmail: string | null = null;
 
   // Status options for multi-select dropdown
   statusOptions: VmsSelectOption[] = [];
@@ -110,7 +104,6 @@ export class NotificationsComponent implements OnInit {
         this.recipients     = data.recipients       ?? [];
         this.maxRetries     = data.max_retries      ?? 3;
         this.lastUpdateTime = data.last_update_time ?? 0;
-        this.eodReportRecipients = data.eod_report_recipients ?? [];
         this.isLoading = false;
         this.cdr.detectChanges();
       },
@@ -218,71 +211,6 @@ export class NotificationsComponent implements OnInit {
     }
   }
 
-  // ── EOD Report Recipients ─────────────────────────────────────────────────
-
-  addEodRecipient(): void {
-    const email = this.newEodEmailInput.trim().toLowerCase();
-    if (!email) return;
-    if (!this.isValidEmail(email)) {
-      this.showToastMsg('Please enter a valid email address.', 'error');
-      return;
-    }
-    if (this.eodReportRecipients.includes(email)) {
-      this.showToastMsg('Email already added.', 'warning');
-      return;
-    }
-    this.eodReportRecipients = [...this.eodReportRecipients, email];
-    this.newEodEmailInput = '';
-    this.cdr.detectChanges();
-  }
-
-  onEodEmailKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      this.addEodRecipient();
-    }
-  }
-
-  removeEodRecipient(email: string): void {
-    this.eodReportRecipients = this.eodReportRecipients.filter(e => e !== email);
-    this.cdr.detectChanges();
-  }
-
-  editEodRecipient(email: string): void {
-    this.editingEodEmail = email;
-    this.newEodEmailInput = email;
-    this.cdr.detectChanges();
-  }
-
-  saveEditEodRecipient(): void {
-    if (!this.editingEodEmail) return;
-    const newEmail = this.newEodEmailInput.trim().toLowerCase();
-    if (!newEmail) return;
-    if (!this.isValidEmail(newEmail)) {
-      this.showToastMsg('Please enter a valid email address.', 'error');
-      return;
-    }
-    // Check for duplicates (allow same email if not changed)
-    if (newEmail !== this.editingEodEmail && this.eodReportRecipients.includes(newEmail)) {
-      this.showToastMsg('Email already exists.', 'warning');
-      return;
-    }
-    const idx = this.eodReportRecipients.indexOf(this.editingEodEmail);
-    if (idx >= 0) {
-      this.eodReportRecipients[idx] = newEmail;
-      this.eodReportRecipients = [...this.eodReportRecipients];
-    }
-    this.editingEodEmail = null;
-    this.newEodEmailInput = '';
-    this.cdr.detectChanges();
-  }
-
-  cancelEditEodRecipient(): void {
-    this.editingEodEmail = null;
-    this.newEodEmailInput = '';
-    this.cdr.detectChanges();
-  }
-
   // ── Save (called by parent edit-merchant onSave) ───────────────────────────
 
   save(): void {
@@ -295,7 +223,6 @@ export class NotificationsComponent implements OnInit {
       recipients:            this.recipients,
       max_retries:           this.maxRetries,
       last_update_time:      this.lastUpdateTime,
-      eod_report_recipients: this.eodReportRecipients,
     };
 
     this.apiService.put(`${this.API_URL}/merchant/txn-notifications/byid/${merchantId}`, payload).subscribe({

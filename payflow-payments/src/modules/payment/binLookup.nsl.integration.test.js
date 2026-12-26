@@ -162,9 +162,6 @@ jest.mock('./util.js', () => ({
 	checkAcquirerDowntime: jest.fn(),
 	getMerchantData: jest.fn(),
 	handleSuccessfulPayment: jest.fn(),
-	getMultipleHostData: jest.fn(),
-	host_total: jest.fn(),
-	get_acquirer_balance: jest.fn(),
 }));
 
 jest.mock('./acquirers/AcquirerFactory.js', () => ({

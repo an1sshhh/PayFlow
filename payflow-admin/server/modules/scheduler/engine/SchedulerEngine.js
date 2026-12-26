@@ -8,7 +8,7 @@ try {
 
 const ScheduledJob = require('../models/ScheduledJob');
 const { eventBus } = require('./EventBus');
-const { runJob } = require('./ExecutionRunner');
+const { runJob, canRun } = require('./ExecutionRunner');
 
 class SchedulerEngine {
   constructor() {
@@ -68,6 +68,11 @@ class SchedulerEngine {
    */
   _register(job) {
     const { jobId, triggerType, triggerConfig = {}, timeoutMs } = job;
+
+    if (!canRun(job.handler)) {
+      console.warn(`[SchedulerEngine] Skipping job '${jobId}': handler '${job.handler}' is not available`);
+      return;
+    }
 
     switch (triggerType) {
       case 'cron': {
@@ -244,6 +249,8 @@ class SchedulerEngine {
 
         // Add new jobs / reschedule updated ones
         for (const job of enabledJobs) {
+          if (!canRun(job.handler)) continue;
+
           const existing = this._active.get(job.jobId);
           const newCron = job.triggerConfig?.cron?.cronExpression;
 

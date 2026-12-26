@@ -91,7 +91,7 @@ module.exports = { handler };
 
 ### Wiring a new route
 Add the module's router in **`src/app.js`** under the correct mount (`/api`,
-`/core`, `/payoutapi`, `/assets`, `/`). Auth middleware comes from
+`/core`, `/assets`, `/`). Auth middleware comes from
 `middleware/intent.js` (`validateMerchant`, `simpleValidateMerchant`,
 `validateMerchantWithCache`). Merchant-facing endpoints authenticate via
 `mid` + `password` headers; the merchant context is attached to `req.body.merchant`.
@@ -138,8 +138,7 @@ For payment/acquirer/calculation changes, add or update Jest tests
 
 ## Safety & scope
 - This repo handles live money and PII. Do **not** weaken auth, validation,
-  CORS/CSP, encryption (`shared/utils/crypt.js`, `crypto.js`, `node-jose`,
-  `rsaExpress.js`), or rate limiting without explicit instruction.
+  CORS/CSP, encryption (`shared/utils/crypt.js`, `crypto.js`, `node-jose`), or rate limiting without explicit instruction.
 - Do not edit `dist/` (build output) or `node_modules/`. Edit `src/` and let
   `npm run build` regenerate `dist/`.
 - Keep diffs minimal and focused on the task. Don't refactor unrelated code.

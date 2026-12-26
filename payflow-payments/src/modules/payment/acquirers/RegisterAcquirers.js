@@ -64,7 +64,6 @@ const { HyperpayNonSeamlessClient } = require('./hyperpay/nonseamless/index.js')
 const { HyperpaySeamlessClient } = require('./hyperpay/seamless/index.js');
 const { HyperswitchNonSeamlessClient } = require('./hyperswitch/nonseamless/index.js');
 const { HyperswitchSeamlessClient } = require('./hyperswitch/seamless/index.js');
-const { ICICISeamlessClient } = require('./icici/seamless/index.js');
 const { InstamojoNonSeamlessClient } = require('./instamojo/nonseamless/index.js');
 const { InstapaySeamlessClient } = require('./instapay/seamless/index.js');
 const { IntasendNonSeamlessClient } = require('./intasend/nonseamless/index.js');
@@ -83,7 +82,6 @@ const { MamoNonSeamlessClient } = require('./mamo/nonseamless/index.js');
 const { MastercardNonSeamlessClient } = require('./mastercard/nonseamless/index.js');
 const { MastercardSeamlessClient } = require('./mastercard/seamless/index.js');
 const { MetapayNonSeamlessClient } = require('./metapay/nonseamless/index.js');
-const { MetapaySeamlessClient } = require('./metapay/seamless/index.js');
 const { MollieNonSeamlessClient } = require('./mollie/nonseamless/index.js');
 const { MomoNonSeamlessClient } = require('./momo/nonseamless/index.js');
 const { MontypayNonSeamlessClient } = require('./montypay/nonseamless/index.js');
@@ -148,7 +146,6 @@ const { RapydNonSeamlessClient } = require('./rapyd/nonseamless/index.js');
 const { RapydSeamlessClient } = require('./rapyd/seamless/index.js');
 const { RazorpayNonSeamlessClient } = require('./razorpay/nonseamless/index.js');
 const { RazorpayQRClient } = require('./razorpay/qr/index.js');
-const { RazorpaySeamlessClient } = require('./razorpay/seamless/index.js');
 const { RazorpaySubscriptionNonSeamlessClient } = require('./razorpay_subscription/nonseamless/index.js');
 const { SabpaisaNonSeamlessClient } = require('./sabpaisa/nonseamless/index.js');
 const { SabpaisaSeamlessClient } = require('./sabpaisa/seamless/index.js');
@@ -198,7 +195,6 @@ const { ZipSeamlessClient } = require('./zip/seamless/index.js');
 
 function registerAcquirers() {
 	AcquirerFactory.register('RAZORPAY_NONSEAMLESS', new RazorpayNonSeamlessClient());
-	AcquirerFactory.register('RAZORPAY_SEAMLESS', new RazorpaySeamlessClient());
 	AcquirerFactory.register('URBANLEDGER_NONSEAMLESS', new UrbanledgerNonSeamlessClient());
 	AcquirerFactory.register('URBANLEDGER_SEAMLESS', new UrbanledgerSeamlessClient());
 	AcquirerFactory.register('THEMAP_NONSEAMLESS', new ThemapNonSeamlessClient());
@@ -238,7 +234,6 @@ function registerAcquirers() {
 	AcquirerFactory.register('MBANK_SEAMLESS', new MBankSeamlessAcquirer());
 	AcquirerFactory.register('SAFEXPAY_NONSEAMLESS', new SafexpayNonSeamlessClient());
 	AcquirerFactory.register('METAPAY_NONSEAMLESS', new MetapayNonSeamlessClient());
-	AcquirerFactory.register('METAPAY_SEAMLESS', new MetapaySeamlessClient());
 	AcquirerFactory.register('NGENIUS_NONSEAMLESS', new NgeniusNonSeamlessClient());
 	AcquirerFactory.register('NGENIUS_SEAMLESS', new NgeniusSeamlessClient());
 	AcquirerFactory.register('NGENIUSSTANDARD_SEAMLESS', new NgeniusstandardSeamlessClient());
@@ -255,7 +250,6 @@ function registerAcquirers() {
 	AcquirerFactory.register('HYPERPAY_SEAMLESS', new HyperpaySeamlessClient());
 	AcquirerFactory.register('PAYTABS_SEAMLESS', new PayTabsSeamlessClient());
 	AcquirerFactory.register('FOREE_NONSEAMLESS', new ForeeNonSeamlessClient());
-	AcquirerFactory.register('ICICI_SEAMLESS', new ICICISeamlessClient());
 	AcquirerFactory.register('PAYGLOCAL_NONSEAMLESS', new PayglocalNonSeamlessClient());
 	AcquirerFactory.register('PAYGLOCAL_SEAMLESS', new PayglocalSeamlessClient());
 	AcquirerFactory.register('STRIPE_SEAMLESS', new StripeSeamlessClient());

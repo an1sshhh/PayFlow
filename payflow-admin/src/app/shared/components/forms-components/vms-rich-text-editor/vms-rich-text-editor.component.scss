@@ -434,20 +434,6 @@
     }
   }
 
-  // Dark Mode Support
-  @media (prefers-color-scheme: dark) {
-    &__editor {
-      code {
-        background: var(--vms-background-tertiary, #1f2937);
-      }
-
-      pre {
-        background: var(--vms-background-tertiary, #1f2937);
-        border-color: var(--vms-border-color-dark, #374151);
-      }
-    }
-  }
-
   // High Contrast Mode
   @media (prefers-contrast: high) {
     border-width: 2px;

@@ -8,12 +8,6 @@
 
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 
-// services/payout_reports.js is a forked-worker script: on import it registers
-// process.on('message') and calls a function that does not exist, which fires on
-// vitest's own worker IPC messages. The controller only imports it, so stub it out.
-const payoutReportsPath = require.resolve('../services/payout_reports');
-require.cache[payoutReportsPath] = { id: payoutReportsPath, filename: payoutReportsPath, loaded: true, exports: {} };
-
 const merchant = require('../models/merchant');
 const McpTool = require('../models/mcpTool');
 const McpMerchantAccess = require('../models/mcpMerchantAccess');

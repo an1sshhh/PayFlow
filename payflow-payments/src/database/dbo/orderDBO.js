@@ -8,10 +8,8 @@ const customers = require('../models/customer');
 const customerCard = require('../models/customerCard');
 const order_model = require('../models/order');
 const order_journey = require('../models/orderJourney');
-const payout_order_model = require('../models/payoutOrderModel');
 const recurringOrder = require('../models/recurringOrder');
 const seamless_order = require('../models/seamlessOrder');
-const status_codes = require('../models/statusCode');
 
 module.exports.create_order = async (req) => {
 	let ua;
@@ -98,44 +96,12 @@ module.exports.checkTxnStatus = async (req, res) => {
 	return order;
 };
 
-module.exports.checkMessage = async (req) => {
-	try {
-		// Only fetch the payout FAIL status record.
-		const msg_order = await status_codes.findOne({
-			category: "payout",
-			abbreviation: req.status
-		});
-
-		return msg_order || {};
-	} catch (err) {
-		console.log('Error in checkMessage:', err);
-		return {};
-	}
-};
-
 async function isValidId(data) {
 	const checkForHexRegExp = /^(?=[a-f\d]{24}$)(\d+[a-f]|[a-f]+\d)/i;
 	let is_data = checkForHexRegExp.test(data);
 	return is_data;
 }
 
-module.exports.create_payout_order = async (req) => {
-	let ua;
-	let ip;
-	ua = req.headers?.['user-agent'] ? parser(req.headers['user-agent']) : undefined; // Get User agents to identify bot attack
-
-	ip = req.socket?.remoteAddress;
-
-	let order = await new payout_order_model(req.body).save(); //Save Order in database
-	saveCustomer(req); //Save customer in database
-	await new order_journey({
-		orderid: order._id,
-		title: 'Order Created',
-		useragent: ua,
-		ipaddress: ip,
-	}).save(); //Save customer journy in databse
-	return order;
-};
 module.exports.checkTxnStatusByParentId = async (req) => {
 	const order = await order_model
 		.findOne({

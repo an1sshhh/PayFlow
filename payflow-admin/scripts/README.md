@@ -36,7 +36,10 @@ npm start                           # http://localhost:4200
 Open `http://localhost:4200`. Check the API with `curl localhost:3001/health`.
 The optional setup and seed utilities are independent of both start commands.
 
-OTP delivery uses the service at `EMAIL_LOCATION`. If you host it here, run `npm start` in
+For local work, set `DEFAULT_OTP` (6 digits) in `server/.env` to sign in with that code. No sign-in email is sent, so the
+email service and mailbox are not needed. It works only when `ENV` is `SIT` or `DEVELOPMENT`. Restart the API after changing it.
+
+Without it, OTP delivery uses the service at `EMAIL_LOCATION`. If you host it here, run `npm start` in
 `email_service`. Its `PORT` and `INTERNAL_API_TOKEN` must match the API configuration.
 Keep the configured SMTP mailbox running. For the test mailbox on port 1025,
 `node scripts/mail-catcher.js` prints codes in its own terminal.
@@ -82,16 +85,15 @@ The sidebar and sign-in components live under `src/app/`. Both commands use thes
   stored, so any other zone shows the wrong time.
 - Use `http://localhost:3001`, not an IP address: the sign-in cookies are secure-only.
 - Limits built into the panel: 3 sign-in codes in 10 minutes, one session per user, sign-out after 15 idle minutes, 100
-  API requests a minute. The server accepts domains in `ALLOWED_LOGIN_DOMAINS` and individual addresses in `ALLOWED_LOGIN_EMAILS`.
+  API requests a minute. Any email address with an admin account can sign in.
 - Run one status poller: `scheduler/app.js` or the panel's `STATUS_CHECK` job, not both.
 - Customer emails and mobiles are encrypted by the payment server (`IS_PII=true`), so the panel shows them encrypted.
 
 ## Works the same as the original, including what does not work
 
-- Bulk payout calls an address the payment server does not have, so every row fails.
-- Saved but without effect: Block Terminal Refund, the payout hash switch, the global card block, and email and mobile blocks.
+- Saved but without effect: Block Terminal Refund, and email and mobile blocks.
 - Acquirer Status Responses stays empty: nothing in this version of the payment server writes it.
-- 54 of the 249 acquirer types offered have no client on the payment server.
+- 54 of the 246 acquirer types offered have no client on the payment server.
 - After 20 status checks the poller sets an order to `DROPED`, even if that check just found it paid.
 - Card schema registry, Scheduler, Admin menu, Merchant route registry and Merchant roles have no menu entry and are refused.
 

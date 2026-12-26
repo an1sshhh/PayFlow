@@ -15,7 +15,7 @@
  *                                  whose mappingFieldName looks like a money field (matches
  *                                  /amount/i) are divided by 100 — Order amounts are stored
  *                                  in minor units (paise), same convention used elsewhere in
- *                                  this codebase (e.g. the recon-transaction CSV export).
+ *                                  this codebase (e.g. the transactions CSV export).
  *  - startValue/endValue        -> PREFIX/SUFFIX literal strings wrapped around the value
  *                                  (e.g. startValue "REF-" + value + endValue "-END")
  *  - padding                    -> target MINIMUM cell width, applied to every column that
@@ -68,7 +68,7 @@ function resolveFieldValue(record, path) {
 
 // Order amount fields (amount, prev_amount, base_currency, platform_currency,
 // refunded_amount, etc.) are stored in minor units (paise), same convention
-// used elsewhere in this codebase (e.g. the recon-transaction CSV export
+// used elsewhere in this codebase (e.g. the transactions CSV export
 // divides by 100). Only fields that actually look like money get converted —
 // a blanket /100 on every Number column would corrupt unrelated numeric fields.
 const MONEY_FIELD_PATTERN = /amount/i;

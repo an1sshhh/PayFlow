@@ -129,7 +129,7 @@ describe('centralizedLogger — request body', () => {
 	const attachMerchant = (req) => {
 		req.body.merchant = {
 			id: 'id-1',
-			name: 'Emirates NBD',
+			name: 'Test Merchant',
 			mid: 'mid-863b',
 			hash_secret: 'secret',
 			acquirers: [{ identifier: 'UL SL', credential: { API_KEY: 'k', 'terminal id': 'tid-1' } }],

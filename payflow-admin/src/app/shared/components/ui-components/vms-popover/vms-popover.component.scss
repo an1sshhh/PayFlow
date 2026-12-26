@@ -306,28 +306,3 @@
     font-size: 0.8125rem;
   }
 }
-
-// Dark mode support
-@media (prefers-color-scheme: dark) {
-  .vms-popover {
-    background: var(--vms-surface-color-dark, #1f2937);
-    border-color: var(--vms-border-color-dark, #374151);
-  }
-
-  .popover-arrow {
-    background: var(--vms-surface-color-dark, #1f2937);
-    border-color: var(--vms-border-color-dark, #374151);
-  }
-
-  .popover-header {
-    border-bottom-color: var(--vms-border-color-dark-light, #374151);
-
-    .popover-title {
-      color: var(--vms-text-primary-dark, #f9fafb);
-    }
-  }
-
-  .popover-body {
-    color: var(--vms-text-secondary-dark, #d1d5db);
-  }
-}

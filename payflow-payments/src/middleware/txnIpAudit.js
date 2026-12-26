@@ -3,14 +3,6 @@ const { recordTxnIpAudit } = require('../shared/utils/txnIpAudit.js');
 
 const AUDIT_TYPES = new Set(Object.values(TXN_IP_AUDIT_TYPES));
 
-// ENBD loyalty routes: trans_id / merchant_order_token are optional fields of the request body.
-// They are stored when sent, and the row is written without them otherwise.
-const BODY_IDENTIFIER_TYPES = new Set([
-	TXN_IP_AUDIT_TYPES.BALANCE_INQUIRY,
-	TXN_IP_AUDIT_TYPES.POINTS_REDEEM,
-	TXN_IP_AUDIT_TYPES.CANCEL_REDEEM,
-]);
-
 // Request bodies are not validated yet on intent routes, so only plain scalars count as identifiers.
 // The value is kept as-is (no trimming) so it still matches the order it identifies.
 const asIdentifier = (value) => {
@@ -35,27 +27,6 @@ const resolveIdentifiers = (req, res) => {
 };
 
 /**
- * Hands the audit identifiers a controller could only read after decoding the request
- * (balance-inquiry's encrypted payload). They replace the request body as the source.
- */
-const setTxnIpAuditIdentifiers = (res, identifiers) => {
-	if (res?.locals) res.locals.txnIpAuditIdentifiers = identifiers;
-};
-
-/**
- * Identifiers for the ENBD loyalty routes: only what the caller sent, never the shared log
- * context, where validateMerchant puts balance-inquiry's :txnId (a trans_id, a
- * merchant_order_token or an internal reqId) in both fields.
- */
-const resolveBodyIdentifiers = (req, res) => {
-	const source = res.locals?.txnIpAuditIdentifiers ?? req.body ?? {};
-	return {
-		trans_id: asIdentifier(source.trans_id),
-		merchant_order_token: asIdentifier(source.merchant_order_token),
-	};
-};
-
-/**
  * Schedules one transaction IP audit row for an authenticated merchant's request.
  * The row is written once the response is complete, so it carries the trans_id of
  * an order created later in the pipeline, and it never affects the response.
@@ -64,18 +35,15 @@ const resolveBodyIdentifiers = (req, res) => {
 const startTxnIpAudit = (req, res, type, mid, comment) => {
 	if (!AUDIT_TYPES.has(type) || !mid) return;
 
-	const fromBody = BODY_IDENTIFIER_TYPES.has(type);
 	let recorded = false;
 	const record = () => {
 		if (recorded) return;
 		recorded = true;
-		const identifiers = fromBody ? resolveBodyIdentifiers(req, res) : resolveIdentifiers(req, res);
 		void recordTxnIpAudit({
 			req,
 			type,
 			comment,
-			order: { ...identifiers, merchant: { mid } },
-			requireIdentifier: !fromBody,
+			order: { ...resolveIdentifiers(req, res), merchant: { mid } },
 		});
 	};
 
@@ -95,4 +63,4 @@ const startTxnIpAudit = (req, res, type, mid, comment) => {
 	res.once('close', () => (res.writableEnded ? record() : recordOnEnd()));
 };
 
-module.exports = { setTxnIpAuditIdentifiers, startTxnIpAudit };
+module.exports = { startTxnIpAudit };

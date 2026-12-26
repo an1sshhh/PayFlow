@@ -6,9 +6,6 @@
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
-    "enbd": "node app_enbd.js",
-    "pgp-decrypt": "node app_3.js",
-    "eod-report": "node app_eod_report.js",
     "dev": "nodemon app.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },

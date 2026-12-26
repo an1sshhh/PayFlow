@@ -155,18 +155,13 @@ server/
 
 ### Phase 3: Migrate Remaining Reports (TODO)
 - [ ] Transactions Report
-- [ ] Settlements Report
-- [ ] Payout Transactions Report
-- [ ] Recon Transaction Report
 - [ ] Profit and Loss Report
 - [ ] Sale Rate Report
 - [ ] Buy Rate Report
 - [ ] Scheduler Report
 - [ ] Subscriptions Report
 - [ ] SFTP Scheduler Logs
-- [ ] SFTP Scheduler Report
 - [ ] Order Transaction Report
-- [ ] ENBD EOD Report
 
 ---
 

@@ -363,7 +363,7 @@
 		<script>
 			GA4.init({
 				order: <%- JSON.stringify(order) %>,
-				merchant: <%- JSON.stringify({ _id: merchant._id, name: merchant.name, mid: merchant.mid, points_multiplier: merchant.points_multiplier }) %>,
+				merchant: <%- JSON.stringify({ _id: merchant._id, name: merchant.name, mid: merchant.mid }) %>,
 				payment_page: 'hostpage_curacao'
 			}, window.__GA4_TAGS__);
 		</script>

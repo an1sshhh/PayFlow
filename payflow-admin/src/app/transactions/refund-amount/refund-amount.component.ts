@@ -54,19 +54,9 @@ export class RefundAmountComponent implements OnInit, OnChanges {
 
   cancel_points = 0;
   availablePointsToRefund = 0;
-  remainingPointsAfterCancel = 0;
-  hasPoints = false;
-  isCancelPointsDisabled = false;
 
-  get availablePointsDisplay(): string {
-    const remaining = this.orderdetails?.remaining_cancel_points
-      ?? this.data?.remaining_cancel_points
-      ?? this.transactionData()?.remaining_cancel_points;
-    return remaining !== undefined && remaining !== null ? String(remaining) : 'N/A';
-  }
-
-  get shouldDisableCancelPoints(): boolean {
-    return this.loading || !this.hasPointsAvailable();
+  get hasPointsAvailable(): boolean {
+    return this.availablePointsToRefund > 0;
   }
 
   // Refund SMS popup properties
@@ -81,31 +71,9 @@ export class RefundAmountComponent implements OnInit, OnChanges {
 
   API_URL = environment.apiUrl;
 
-  get pointsInvolved(): boolean {
-    return this.hasPoints;
-  }
-
-  private seedPointsFromInput(source: any): void {
-    if (!source) {
-      return;
-    }
-
-    const remaining = source.remaining_cancel_points;
-    const redeemed = Number(source.numberofpointsredeemed ?? 0);
-    const cancelPointsFromData = Number(source.cancel_points ?? 0);
-
-    // Prefer the explicit remaining_cancel_points if it is present
-    let computedAvailable =
-      remaining !== undefined && remaining !== null
-        ? Number(remaining)
-        : Math.max(redeemed - cancelPointsFromData, 0);
-
-    this.hasPoints = computedAvailable > 0;
-    this.availablePointsToRefund = computedAvailable;
-    this.remainingPointsAfterCancel = this.hasPointsAvailable() ? this.availablePointsToRefund : 0;
+  private setAvailablePoints(source: any): void {
+    this.availablePointsToRefund = Number(source?.remaining_cancel_points ?? 0);
     this.cancel_points = 0;
-    this.isCancelPointsDisabled = !this.hasPointsAvailable();
-    this.cdr.detectChanges();
   }
 
   ngOnInit(): void {
@@ -117,7 +85,7 @@ export class RefundAmountComponent implements OnInit, OnChanges {
     if (currentData && (currentData.id || currentData.trans_id || currentData.transaction_id)) {
       this.data = currentData;
       // If the caller already provided points info, enable the UI without waiting for byid
-      this.seedPointsFromInput(currentData);
+      this.setAvailablePoints(currentData);
       this.loadOrderDetails();
     } else {
       console.error("No transaction data or ID provided:", currentData);
@@ -130,10 +98,10 @@ export class RefundAmountComponent implements OnInit, OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['transactionData'] && changes['transactionData'].currentValue) { // NOSONAR
       this.data = this.transactionData();
-      this.seedPointsFromInput(this.transactionData());
+      this.setAvailablePoints(this.data);
       this.loadOrderDetails();
     } else if (changes['data'] && changes['data'].currentValue && this.data && this.data.id) { // NOSONAR
-      this.seedPointsFromInput(this.data);
+      this.setAvailablePoints(this.data);
       this.loadOrderDetails();
     }
   }
@@ -171,8 +139,6 @@ export class RefundAmountComponent implements OnInit, OnChanges {
         "mask_mobile",
         "acq_fees_details",
         "refunded_amount",
-        "numberofpointsredeemed",
-        "cancel_points",
         "remaining_cancel_points"
       ],
       model: "order_model"
@@ -181,18 +147,7 @@ export class RefundAmountComponent implements OnInit, OnChanges {
         this.orderdetails = result?.data || result;
 
         if (this.orderdetails && (this.orderdetails._id || this.orderdetails.trans_id)) {
-          const redeemedPoints = Number(this.orderdetails.numberofpointsredeemed || 0);
-          const cancelPointsFromDb = Number(this.orderdetails.cancel_points || 0);
-          const remainingFromDb = this.orderdetails.remaining_cancel_points;
-
-          this.hasPoints = redeemedPoints > 0;
-          this.availablePointsToRefund =
-            remainingFromDb !== undefined && remainingFromDb !== null
-              ? Number(remainingFromDb)
-              : Math.max(redeemedPoints - cancelPointsFromDb, 0);
-          this.remainingPointsAfterCancel = this.hasPointsAvailable() ? this.availablePointsToRefund : 0;
-          this.cancel_points = 0;
-          this.isCancelPointsDisabled = !this.hasPointsAvailable();
+          this.setAvailablePoints(this.orderdetails);
 
           // Set prefilled amount to 0 instead of calculating remaining amount
           this.amount = 0;
@@ -256,15 +211,12 @@ export class RefundAmountComponent implements OnInit, OnChanges {
     const parsedValue = Number(this.cancel_points);
     this.cancel_points = isNaN(parsedValue) || parsedValue < 0 ? 0 : parsedValue;
 
-    if (this.hasPointsAvailable() && this.cancel_points > this.availablePointsToRefund) {
+    if (this.cancel_points > this.availablePointsToRefund) {
       this.cancel_points = this.availablePointsToRefund;
       this.refund_cancel_points_error = true;
     } else {
       this.refund_cancel_points_error = false;
     }
-
-    this.remainingPointsAfterCancel = Math.max(this.availablePointsToRefund - this.cancel_points, 0);
-    this.isCancelPointsDisabled = !this.hasPointsAvailable();
     this.cdr.detectChanges();
   }
 
@@ -276,10 +228,6 @@ export class RefundAmountComponent implements OnInit, OnChanges {
     this.closeModal.emit();
     // TODO: The 'emit' function requires a mandatory void argument
     this.onCancel.emit();
-  }
-
-  private hasPointsAvailable(): boolean {
-    return this.hasPoints && this.availablePointsToRefund > 0;
   }
 
   onCancelClick(): void { // NOSONAR - Identical implementation to onClose() but kept separate for semantic clarity and different UI bindings
@@ -325,7 +273,6 @@ export class RefundAmountComponent implements OnInit, OnChanges {
     this.amount = 0;
     this.reason = '';
     this.cancel_points = 0;
-    this.remainingPointsAfterCancel = this.hasPointsAvailable() ? this.availablePointsToRefund : 0;
 
     // Reset error flags
     this.refund_amt_error = false;
@@ -336,7 +283,6 @@ export class RefundAmountComponent implements OnInit, OnChanges {
     // Reset loading states
     this.loading = false;
     this.isButtonDisabled = false;
-    this.isCancelPointsDisabled = !this.hasPointsAvailable();
 
     // Clear refund details
     this.refundDetails = null;
@@ -355,8 +301,6 @@ export class RefundAmountComponent implements OnInit, OnChanges {
   refundOrder(): void {
     this.loading = true;
 
-    const pointsInvolved = this.pointsInvolved;
-
     // Reset all error flags first
     this.refund_amt_error = false;
     this.refund_msg_error = false;
@@ -364,7 +308,7 @@ export class RefundAmountComponent implements OnInit, OnChanges {
     this.refund_cancel_points_error = false;
 
     // Validation checks
-    if (!pointsInvolved) {
+    if (!this.hasPointsAvailable) {
       if (this.amount == 0 || this.amount == null) {
         this.refund_amt_error = true;
       }
@@ -378,7 +322,7 @@ export class RefundAmountComponent implements OnInit, OnChanges {
       }
     }
 
-    if (this.hasPointsAvailable() && this.cancel_points > this.availablePointsToRefund) {
+    if (this.hasPointsAvailable && this.cancel_points > this.availablePointsToRefund) {
       this.refund_cancel_points_error = true;
       this.loading = false;
       this.cdr.detectChanges();
@@ -400,7 +344,7 @@ export class RefundAmountComponent implements OnInit, OnChanges {
       amt: this.amount * 100,
       txnid: this.orderdetails?.trans_id || this.data?.trans_id || this.data?.id,
       reason: this.reason,
-      cancel_points: this.hasPointsAvailable() ? this.cancel_points || 0 : 0
+      cancel_points: this.hasPointsAvailable ? this.cancel_points || 0 : 0
     };
 
     this.merchant = this.orderdetails?.merchant || this.data?.merchant;

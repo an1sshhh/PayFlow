@@ -36,7 +36,7 @@ Client Request
 │  3. securityHeaders               ← CSP, X-Frame, etc.     │
 │  4. centralizedLogger             ← REQUEST LOGGED (Kibana) │
 │  5. express.static(public/)       ← static assets           │
-│  6. Route mounts (/api, /core, /payoutapi, /assets)        │
+│  6. Route mounts (/api, /core, /assets)                    │
 │  7. apiErrorHandler               ← terminal error handler  │
 └─────────────────────────────────────────────────────────────┘
     │
@@ -299,7 +299,7 @@ module.exports = { someService };
 
 ### Wiring a New Route
 
-Add the router in `src/app.js` under the correct mount (`/api`, `/core`, `/payoutapi`, `/assets`, `/`). Auth middleware from `middleware/intent.js`: `validateMerchant`, `simpleValidateMerchant`, `validateMerchantWithCache`. Merchant context lands on `req.body.merchant`.
+Add the router in `src/app.js` under the correct mount (`/api`, `/core`, `/assets`, `/`). Auth middleware from `middleware/intent.js`: `validateMerchant`, `simpleValidateMerchant`, `validateMerchantWithCache`. Merchant context lands on `req.body.merchant`.
 
 ---
 
@@ -324,8 +324,6 @@ Add the router in `src/app.js` under the correct mount (`/api`, `/core`, `/payou
 
 ```js
 const axios = require('../../shared/axios/axiosLogger.js');  // for payment modules
-// OR
-const axios = require('../../shared/axios/axiosLoggerPayout.js');  // for payout modules
 ```
 
 Pass `metadata` on every request so it appears in Kibana:

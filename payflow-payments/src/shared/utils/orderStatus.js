@@ -79,39 +79,6 @@ module.exports.statusCheck = async (order, status_order) => {
 	return status;
 };
 
-module.exports.payOutStatusCheck = async (order, status_order, intgr_status) => {
-	// console.log("Checking payout status for order:", order, "++++++++", status_order, "----------------", intgr_status);
-	if (order.transfer_type && order.transfer_type.type == 'bank') {
-		order.transfer_type.account_number = order.transfer_type.account_number
-			.toString()
-			.slice(-4)
-			.padStart(order.transfer_type.account_number.length, '*');
-		// order.transfer_type.ifsc_code = order.transfer_type.ifsc_code.slice(4).padEnd(order.transfer_type.ifsc_code.length, '*')
-		// const beneficiary_name = order.transfer_type.beneficiary_name.split(" ")
-		// order.transfer_type.beneficiary_name = `${beneficiary_name[0].slice(-1).padEnd(beneficiary_name[0].length, '*')} ${beneficiary_name[1] ? beneficiary_name[1].slice(-1).padStart(beneficiary_name[1].length, '*'):""}`
-	}
-
-	// console.log("Masked transfer_type for bank payout:", intgr_status);
-	let status = {
-		amount: Number(order.amount),
-		currency: order.curr_code,
-		trans_id: order.trans_id,
-		purpose: order.purpose,
-		reference_id: order.reference_id,
-		payment_details: order.transfer_type,
-		status: status_order ? status_order.abbreviation : order.status,
-		message: status_order ? status_order.message : '',
-		id: order.id,
-		acqtxnid:
-			intgr_status?.id || intgr_status?.orderId || order.acqtxnid || order.acquirer_transaction_id || '',
-		fund_account_id: order.fund_account_id,
-	};
-
-	return {
-		response: status
-	};
-};
-
 async function maskEmail(email) {
 	const [name, domain] = email.split('@');
 	const { length: len } = name;
@@ -139,15 +106,3 @@ async function maskCard(order) {
 		console.log('MaskCard Error:', e);
 	}
 }
-
-//   module.exports.payout_success = (order) => {
-//     let status = {
-//         status: true,
-//         data: order._id,
-//         transaction_id: order.trans_id,
-//         message: 'Order created',
-//         status_code: 200,
-//         ref_link: config.location + '/core/payout_capture/' + order._id
-//     }
-//     return status
-// }

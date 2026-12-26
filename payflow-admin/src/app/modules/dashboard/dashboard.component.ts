@@ -1223,7 +1223,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const value = (minorUnits ?? 0) / 100;
     // Lakh/crore grouping (1,00,000) is only right for INR; other currencies use
     // standard thousands grouping (100,000). The ÷100 minor-unit rule matches the
-    // rest of the app (Transactions page, EOD reports).
+    // rest of the app (Transactions page).
     const locale = (currency ?? '').toUpperCase() === 'INR' ? 'en-IN' : 'en-US';
     return `${this.symbolFor(currency)}\u00A0${value.toLocaleString(locale, { maximumFractionDigits: 2 })}`.trim();
   }
@@ -1743,8 +1743,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
      Earlier versions derived it from position — first-seen order, then sorted
      order — and both moved: adding a method, or changing the range so one
      dropped out, re-coloured everything after it. These are constants, so CARD
-     is this blue in every range, in every section, and in the merchant panel's
-     Pay-In ENBD report, whose values for the shared methods these match.
+     is this blue in every range and in every section.
 
      Keys are normalised (upper-case, whitespace collapsed), so "Points + CARD",
      "POINTS + CARD" and "points  +  card" are one entry. Greys are reserved for

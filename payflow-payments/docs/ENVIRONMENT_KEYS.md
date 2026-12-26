@@ -36,12 +36,10 @@ This document contains **no real keys**. Every command prints or writes a *new* 
 | `MERCHANT_AES_KEY` | `[DATA]` | 64 hex chars (32 bytes) | `openssl rand -hex 32` | This service | Stored card details for every merchant become unreadable |
 | `AES_SECRET` | `[DATA]` | any string — **must equal the merchant dashboard's Cryptr secret** | *issued by the dashboard owner* | Merchant dashboard | "Block Card Number" entries stop matching |
 | `ENCRYPT_PASSWORD` | config | any passphrase | any strong string | **Sent to the browser** as `dec_key` | Pages on the CryptoJS flows stop decrypting; it is *not secret from the user's browser* |
-| `JWT_SECRET` | secret | ≥ 32 chars (use 64 hex) | `openssl rand -hex 32` | This service only (it signs and verifies) | Issued merchant OAuth2 tokens (1 h) stop verifying; merchants just request a new one |
+| `JWT_SECRET` | secret | ≥ 32 chars (use 64 hex) | `openssl rand -hex 32` | Nobody (no code reads it) | None |
 | `CHECKOUT_RSA_PRIVATE_KEY` | secret | RSA ≥ 3072-bit, PKCS#8 PEM | §3.4 | This service only (the browser gets only the public key) | Open checkout pages fail once with "Invalid request" until refreshed; no stored data is affected |
-| `RSA_PRIVATE_KEY` / `RSA_PUBLIC_KEY` | secret + shareable | RSA PEM pair (RSA-OAEP) | §3.5 | **Merchants hold the public key** | Merchants must be given the new public key |
-| `RSA_PRIVATE_KEY_PAYOUT` / `RSA_PUBLIC_KEY_PAYOUT` | secret + shareable | RSA PEM pair | §3.5 | Payout merchants hold the public key | Same as above, for payout merchants |
 | `HYPERPAY_WEBHOOK_SECRET` | issued | string from HyperPay | HyperPay dashboard | HyperPay | Webhooks fail signature checks until updated |
-| `JUSPAY_VAC_PRIVATE_KEY` / `_PUBLIC_KEY` | issued pair | RSA PEM pair | §3.6 | **Juspay holds the public key** | Juspay VAC calls fail until Juspay registers the new public key |
+| `JUSPAY_VAC_PRIVATE_KEY` / `_PUBLIC_KEY` | issued pair | RSA PEM pair | §3.5 | **Juspay holds the public key** | Juspay VAC calls fail until Juspay registers the new public key |
 | `JUSPAY_VAC_URL` / `_MERCHANT_ID` / `_KEY_ID` | issued | strings from Juspay | Juspay onboarding | Juspay | — |
 | `*_DB_USER_PWD` | credential | per your infra | database admin | Infra | Service cannot connect |
 
@@ -68,7 +66,7 @@ openssl rand -hex 8      # IV                   (16 chars)
 openssl rand -hex 32
 ```
 
-If `JWT_SECRET` is unset, the code falls back to a **hard-coded string** (`NiWrapper/service.js`, `NiWrapper/middleware.js`), which makes merchant tokens forgeable. Set it in **every** environment, including PROD.
+No code reads `JWT_SECRET` any more; the setup script and `.env.example` still list it.
 
 ### 3.3 `ENCRYPT_PASSWORD`
 
@@ -82,16 +80,7 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out checkout_priva
 
 Only the **private** key is configured. The server derives the public key and its `kid` at boot and serves them at `GET /api/checkout/public-key`. The server refuses to start if the key is missing, not RSA, or shorter than 3072 bits.
 
-### 3.5 Merchant API pair and payout pair (`RSA_*`)
-
-```bash
-openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out rsa_private.pem
-openssl pkey -in rsa_private.pem -pubout -out rsa_public.pem      # give merchants THIS file only
-```
-
-Run it twice: once for `RSA_PRIVATE_KEY` / `RSA_PUBLIC_KEY`, once for the `_PAYOUT` pair. The code uses RSA-OAEP; the hybrid `encryptedKey` + `encryptedData` format uses SHA-256 for the OAEP hash.
-
-### 3.6 Juspay VAC pair
+### 3.5 Juspay VAC pair
 
 ```bash
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:3072 -out juspay_vac_private.pem
@@ -100,7 +89,7 @@ openssl pkey -in juspay_vac_private.pem -pubout -out juspay_vac_public.pem
 
 Send **only the public key** to Juspay. They issue `JUSPAY_VAC_KEY_ID` and `JUSPAY_VAC_MERCHANT_ID` after registering it. A pair you generate locally will not work against Juspay until they register it.
 
-### 3.7 Putting a PEM into `.env`
+### 3.6 Putting a PEM into `.env`
 
 An unquoted multi-line PEM breaks: `dotenv` reads only the first line, and the server then aborts with "not a valid PEM private key". Use **one double-quoted line with literal `\n` between the PEM lines**:
 
@@ -109,7 +98,7 @@ printf 'CHECKOUT_RSA_PRIVATE_KEY="%s"\n' "$(awk 'BEGIN{ORS=""} {printf "%s\\n", 
 shred -u checkout_private.pem 2>/dev/null || rm -f checkout_private.pem
 ```
 
-(The same pattern works for every `RSA_*` and `JUSPAY_VAC_*` PEM variable.)
+(The same pattern works for every `JUSPAY_VAC_*` PEM variable.)
 
 ---
 
@@ -119,7 +108,7 @@ shred -u checkout_private.pem 2>/dev/null || rm -f checkout_private.pem
 |---|---|
 | `AES_SECRET` | Ask the owner of the merchant dashboard. It is the Cryptr secret used when they write "Block Card Number" values; if yours differs, those entries silently stop matching. Leave it **unset** locally rather than inventing a value. |
 | `HYPERPAY_WEBHOOK_SECRET` | HyperPay dashboard, per environment. |
-| `JUSPAY_VAC_KEY_ID`, `JUSPAY_VAC_MERCHANT_ID`, `JUSPAY_VAC_URL` | Juspay onboarding, once they have registered your public key (§3.6). |
+| `JUSPAY_VAC_KEY_ID`, `JUSPAY_VAC_MERCHANT_ID`, `JUSPAY_VAC_URL` | Juspay onboarding, once they have registered your public key (§3.5). |
 | Database credentials | Your infrastructure owner. |
 
 ---
@@ -138,13 +127,13 @@ const rsa = (min) => (v) => { try { const k = c.createPrivateKey(v.replace(/\\n/
 const checks = {
   ENCRYPTION_KEY: hex(64), SECRET_KEY: len(32), IV: len(16), PAYFLOW_AES_KEY: len(32), MERCHANT_AES_KEY: hex(64),
   JWT_SECRET: (v) => (v || "").length >= 32 && v !== "your_jwt_secret_key",
-  CHECKOUT_RSA_PRIVATE_KEY: rsa(3072), RSA_PRIVATE_KEY: rsa(2048), RSA_PRIVATE_KEY_PAYOUT: rsa(2048),
+  CHECKOUT_RSA_PRIVATE_KEY: rsa(3072),
 };
 for (const [k, ok] of Object.entries(checks)) console.log((ok(e[k]) ? "OK  " : "FAIL") + "  " + k);
 '
 ```
 
-Run it from the repository root. A `FAIL` for `RSA_*` on an environment that does not use the merchant RSA features is fine to ignore.
+Run it from the repository root.
 
 ---
 
@@ -153,8 +142,8 @@ Run it from the repository root. A `FAIL` for `RSA_*` on an environment that doe
 | Key | Safe to rotate? | How |
 |---|---|---|
 | `CHECKOUT_RSA_PRIVATE_KEY` | Yes | Set the same new key on **every** instance, then redeploy. Pages already open get one "Invalid request" until refreshed. A different key on one instance shows up in the logs as `CHECKOUT_PAYLOAD_REJECTED` with reason `UNKNOWN_KID`. |
-| `JWT_SECRET` | Yes | Change and redeploy. Outstanding 1-hour tokens stop verifying. |
-| `RSA_*`, `JUSPAY_VAC_*` | With coordination | Give the new public key to the merchants / Juspay first, then switch. |
+| `JWT_SECRET` | Yes | Not read by the code; nothing to do. |
+| `JUSPAY_VAC_*` | With coordination | Give the new public key to Juspay first, then switch. |
 | Any `[DATA]` key | **No — plan a migration** | Decrypt with the old key and re-encrypt with the new one in a controlled job, with a backup, before the old key is removed. |
 
 ### The old browser key and `ENCRYPTION_KEY`
@@ -166,11 +155,11 @@ Before the checkout public-key change, every checkout page shipped one AES key i
 ## 7. Things found while checking the env files
 
 - `.env.example` had wrong sizes for `SECRET_KEY` (24 chars) and `IV` (34 chars); the code needs exactly 32 and 16. Fixed.
-- `.env.example` did not list `AES_SECRET`, `JWT_SECRET`, `PAYFLOW_AES_KEY`, `MERCHANT_AES_KEY`, the `RSA_*` keys, the `JUSPAY_VAC_*` keys, `HYPERPAY_WEBHOOK_SECRET` or the `PROD_DB_*` settings. Added.
+- `.env.example` did not list `AES_SECRET`, `JWT_SECRET`, `PAYFLOW_AES_KEY`, `MERCHANT_AES_KEY`, the `JUSPAY_VAC_*` keys, `HYPERPAY_WEBHOOK_SECRET` or the `PROD_DB_*` settings. Added.
 - Some `.env` files define `JUSPAY_VAC_PRIVATE_KEY_PATH` / `JUSPAY_VAC_PUBLIC_KEY_PATH`, but **nothing reads them**. The code reads the inline `JUSPAY_VAC_PRIVATE_KEY` / `JUSPAY_VAC_PUBLIC_KEY`, so Juspay VAC stays "not configured" until those are set.
 - `PAYFLOW_AES_IV` and `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` appear in some `.env` files, but no code reads them.
 - `payment/service.js` calls `keystore.decrypt(config.encrypt_admin_password)`, but `config.js` never defines `encrypt_admin_password`.
-- The code falls back to hard-coded strings for `JWT_SECRET` (and a test API key, `TEST_API_KEY`). Set both explicitly wherever they matter.
+- The code falls back to a hard-coded string for a test API key, `TEST_API_KEY`. Set it explicitly wherever it matters.
 
 ---
 

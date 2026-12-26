@@ -57,23 +57,11 @@ const merchantSchema = new mongoose.Schema({
     acquirerservices: {
         type: Object
     },
-    payout_acquirers: {
-        type: Object
-    },
-    payout_acquirerservices: {
-        type: Object
-    },
     services: {
         type: Object
     },
     allow_payin: {
         type: Boolean
-    },
-    allow_payout: {
-        type: Boolean
-    },
-    payout_services: {
-        type: Object
     },
     tdr: {
         type: Object
@@ -116,10 +104,6 @@ const merchantSchema = new mongoose.Schema({
         type: Number,
         default: 1
     },
-    payout_settlement_cycle: {
-        type: Number,
-        default: 1
-    },
     week_start: {
         type: String,
         default: 'Mon'
@@ -140,13 +124,6 @@ const merchantSchema = new mongoose.Schema({
     is_random_customer: {
         type: String
     },
-    transfer_balance: {
-        type: String,
-        default: 0
-    },
-    reseller_id: {
-        type: String
-    },
     is_surcharge_on: {
         type: String
     },
@@ -157,10 +134,6 @@ const merchantSchema = new mongoose.Schema({
         type: String
     },
     webhook: {
-        method: String,
-        url: String,
-    },
-    webhook_payout: {
         method: String,
         url: String,
     },

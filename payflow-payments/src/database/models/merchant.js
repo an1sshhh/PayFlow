@@ -75,17 +75,13 @@ const merchantSchema = new mongoose.Schema(
 		week_start: { type: String, default: 'Mon' },
 		week_days: { type: Number, default: 5 },
 		status: { type: String },
-		allow_payout: { type: Boolean },
 		allow_payin: { type: Boolean },
-		payout_services: { type: Object },
 		rules: { type: mongoose.Schema.Types.Mixed },
 		merchant_logo: {
 			data: Buffer,
 			contentType: String,
 		},
-		payout_acquirers: { type: Object },
 		is_random_customer: { type: String },
-		transfer_balance: { type: String, default: '0' },
 		reseller_id: { type: String },
 		is_surcharge_on: { type: String },
 		surcharge_percentfees: { type: Number, default: 0 },
@@ -146,45 +142,6 @@ const merchantSchema = new mongoose.Schema(
 			type: String,
 		},
 		timezone: { type: String, default: 'Asia/Kolkata' },
-		oauth2_config: {
-			type: Object,
-		},
-		balance_api: {
-			type: String,
-		},
-		balance_api_headers: {
-			type: String,
-		},
-		balance_api_body: {
-			type: Object,
-		},
-		reedem_api: {
-			type: String,
-		},
-		reedem_api_headers: {
-			type: String,
-		},
-		reedem_api_body: {
-			type: Object,
-		},
-		cancel_reedem_api: {
-			type: String,
-		},
-		cancel_reedem_api_headers: {
-			type: String,
-		},
-		cancel_reedem_api_body: {
-			type: Object,
-		},
-		token_api: {
-			type: String,
-		},
-		token_storage: { type: String },
-		token_updatedAt: { type: Date },
-		token_expiresAt: { type: Date, index: true },
-		points_multiplier: {
-			type: Number,
-		},
 		dummyCardNo: { type: String, default: '' },
 		session_timeout: { type: Number, default: 15 }, // in minutes
 		VacUrl: { type: String },
@@ -200,11 +157,6 @@ const merchantSchema = new mongoose.Schema(
 		// Merchant-panel refunds: allowed only when the flag is true and the panel sends a matching hash.
 		allow_merchant_refund: { type: Boolean, default: true },
 		merchant_hash: { type: String, default: '' },
-		payout_rsa_private_key: { type: String },
-		payout_rsa_public_key: { type: String },
-		payout_enable_hash: { type: Boolean },
-		payout_hash_secret: { type: String },
-		payout_hash_payload: { type: String },
 		ga4Tags: [
 			{
 				uuid: { type: String, required: true },
@@ -255,13 +207,10 @@ merchantSchema.index({ mid: 1, status: 1 });
 // 2. Primary lookup by mid
 merchantSchema.index({ mid: 1 }, { unique: true });
 
-// 3. Token expiration for cleanup jobs
-merchantSchema.index({ token_expiresAt: 1 });
-
-// 4. Status filtering
+// 3. Status filtering
 merchantSchema.index({ status: 1 });
 
-// 5. Reseller/Whitelabel relationships
+// 4. Reseller/Whitelabel relationships
 merchantSchema.index({ reseller_id: 1 });
 merchantSchema.index({ whitelabel_id: 1 });
 

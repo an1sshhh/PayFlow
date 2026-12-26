@@ -273,7 +273,7 @@ function evaluateBinRanges(cardNumber, ranges) {
 		matched: true,
 		blocked: winner.decision === 'blocked',
 		// True when a rule matched AND that rule explicitly allows the BIN. Callers
-		// that are closed by default (the ENBD BIN check) use this to treat the BIN
+		// that are closed by default (/payment/validate-bin) use this to treat the BIN
 		// as authorised, since an "ALLOW" range would otherwise be inert — it can
 		// only ever fail to block, never grant.
 		explicitlyAllowed: winner.decision === 'allowed',

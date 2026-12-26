@@ -19,33 +19,13 @@
         [(value)]="customer.name"
         >
       </vms-input>
-      <vms-select
-        label="Pay Type"
-        [options]="payTypeOptions"
-        [ngModel]="customer.pay_type"
-        placeholder="Choose Pay Type"
-        (ngModelChange)="onPayTypeModelChange($event)"
-        >
-      </vms-select>
-      @if (integrationData().integrationinfo && isPayType('pay_in')) {
+      @if (integrationData().integrationinfo) {
         <vms-select
           label="Integration Type"
           [options]="currentIntegrationTypeOptions"
           [(ngModel)]="customer.type"
           [showSearch]="true"
           placeholder="Choose Integration Type"
-          (ngModelChange)="checkstatus()"
-          >
-        </vms-select>
-      }
-      @if (
-        integrationData().payoutintegrationinfo && isPayType('pay_out')
-        ) {
-        <vms-select
-          label="Payout Integration Type"
-          [options]="currentPayoutIntegrationTypeOptions"
-          [(ngModel)]="customer.type"
-          placeholder="Choose Payout Integration Type"
           (ngModelChange)="checkstatus()"
           >
         </vms-select>
@@ -86,70 +66,38 @@
           >*(Minimum one service must be enabled to proceed with Service
           Mapping)</span
           >
-          <!-- Services for Pay In -->
-          @if (isPayType('pay_in')) {
-            <div class="services-grid">
-              <vms-checkbox
-                label="Credit Cards"
-                [(ngModel)]="customer.services.creditcards.selected"
-                (onValueChange)="onServiceChange('creditcards', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="Debit Cards"
-                [(ngModel)]="customer.services.debitcards.selected"
-                (onValueChange)="onServiceChange('debitcards', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="UPI"
-                [(ngModel)]="customer.services.upis.selected"
-                (onValueChange)="onServiceChange('upis', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="Wallets"
-                [(ngModel)]="customer.services.wallets.selected"
-                (onValueChange)="onServiceChange('wallets', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="Net Banking"
-                [(ngModel)]="customer.services.banks.selected"
-                (onValueChange)="onServiceChange('banks', $event)"
-                >
-              </vms-checkbox>
-            </div>
-          }
-          <!-- Services for Pay Out -->
-          @if (isPayType('pay_out')) {
-            <div class="services-grid">
-              <vms-checkbox
-                label="UPI"
-                [(ngModel)]="customer.services.upis.selected"
-                (onValueChange)="onServiceChange('upis', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="NEFT"
-                [(ngModel)]="customer.services.neft.selected"
-                (onValueChange)="onServiceChange('neft', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="IMPS"
-                [(ngModel)]="customer.services.imps.selected"
-                (onValueChange)="onServiceChange('imps', $event)"
-                >
-              </vms-checkbox>
-              <vms-checkbox
-                label="RTGS"
-                [(ngModel)]="customer.services.rtgs.selected"
-                (onValueChange)="onServiceChange('rtgs', $event)"
-                >
-              </vms-checkbox>
-            </div>
-          }
+          <div class="services-grid">
+            <vms-checkbox
+              label="Credit Cards"
+              [(ngModel)]="customer.services.creditcards.selected"
+              (onValueChange)="onServiceChange('creditcards', $event)"
+              >
+            </vms-checkbox>
+            <vms-checkbox
+              label="Debit Cards"
+              [(ngModel)]="customer.services.debitcards.selected"
+              (onValueChange)="onServiceChange('debitcards', $event)"
+              >
+            </vms-checkbox>
+            <vms-checkbox
+              label="UPI"
+              [(ngModel)]="customer.services.upis.selected"
+              (onValueChange)="onServiceChange('upis', $event)"
+              >
+            </vms-checkbox>
+            <vms-checkbox
+              label="Wallets"
+              [(ngModel)]="customer.services.wallets.selected"
+              (onValueChange)="onServiceChange('wallets', $event)"
+              >
+            </vms-checkbox>
+            <vms-checkbox
+              label="Net Banking"
+              [(ngModel)]="customer.services.banks.selected"
+              (onValueChange)="onServiceChange('banks', $event)"
+              >
+            </vms-checkbox>
+          </div>
           <!-- Services validation indicator -->
           <div
             class="services-status"

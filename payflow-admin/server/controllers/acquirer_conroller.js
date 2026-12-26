@@ -6,13 +6,9 @@ const banks = require("../models/banks");
 const wallets = require("../models/wallets");
 const businesstypes = require("../models/businesstypes");
 const integration_types = require("./integration");
-const payoutintegration_types = require("./payoutintegrationconfig");
 const config_data = require("../config.js");
 const order_model = require("../models/order_model");
 const axios = require('axios');
-
-module.exports.getIntegrationPayoutTypes = async function (req, res) {
-};
 
 module.exports.qrpaymentupdate = async function (req, res) {
   try {

@@ -132,7 +132,7 @@ function decryptCryptrValue(hexValue, aesSecret) {
  *   2. Legacy AES-encrypted PAN — matched by decrypting via `decryptFn`
  *      (tried first, since some legacy ciphertexts are also hex).
  *   3. Legacy plaintext — raw card digits stored without encryption
- *      (payout_monitoring.restrictcard and pre-encryption records).
+ *      (pre-encryption records).
  *   4. SHA-256 hex digest of the digits-only PAN.
  *
  * @param {string} cardNumber - Raw card number (spaces/formatting allowed)

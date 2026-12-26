@@ -70,13 +70,6 @@ export class VelocityMonitoringComponent implements OnInit {
   isViewModalOpen = false;
   currentRuleType = '';
   currentRuleTitle = '';
-  activeTab = 'payin';
-
-  // Payout modal states
-  isPayoutEditModalOpen = false;
-  isPayoutViewModalOpen = false;
-  currentPayoutRuleType = '';
-  currentPayoutRuleTitle = '';
 
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -129,41 +122,6 @@ export class VelocityMonitoringComponent implements OnInit {
     },
   };
 
-  // Payout customer data
-  payoutCustomer: any = {
-    is_active: false,  // Default to false; will be loaded from DB
-    velocityMappings: {
-      dailyThresholdCount: 100,
-      dailyLimitCount: 1000,
-      weeklyThresholdCount: 0,
-      weeklyLimitCount: 0,
-      monthlyThresholdCount: 0,
-      monthlyLimitCount: 0,
-      dailyThresholdAmount: 0,
-      dailyLimitAmount: 0,
-      weeklyThresholdAmount: 0,
-      weeklyLimitAmount: 0,
-      monthlyThresholdAmount: 0,
-      monthlyLimitAmount: 0,
-      quarterlyThresholdAmount: 0,
-      quarterlyLimitAmount: 0,
-      halfYearlyThresholdAmount: 0,
-      halfYearlyLimitAmount: 0,
-      yearlyThresholdAmount: 0,
-      yearlyLimitAmount: 0,
-      debitCardThresholdAmount: 0,
-      debitCardLimitAmount: 0,
-      creditCardThresholdAmount: 0,
-      creditCardLimitAmount: 0,
-      upiThresholdAmount: 0,
-      upiLimitAmount: 0,
-      walletThresholdAmount: 0,
-      walletLimitAmount: 0,
-      bankThresholdAmount: 0,
-      bankLimitAmount: 0
-    },
-  };
-
   isLoading = false;
   merchantName = '';
   velocityForm!: FormGroup;
@@ -176,7 +134,6 @@ export class VelocityMonitoringComponent implements OnInit {
 
   // Validation errors for velocity mappings
   velocityErrors: { [key: string]: string } = {};
-  payoutVelocityErrors: { [key: string]: string } = {};
 
   countData: CountData = {
     whitelistipaddress: 0,
@@ -190,17 +147,6 @@ export class VelocityMonitoringComponent implements OnInit {
     restrictupi: 0,
   };
 
-  payoutCountData: CountData = {
-    whitelistipaddress: 0,
-    restrictissuercountry: 0,
-    restrictbinrange: 0,
-    restrictcard: 0,
-    restrictusercountry: 0,
-    restrictemail: 0,
-    restrictmobilenumber: 0,
-    restrictdomain: 0,
-    restrictupi: 0,
-  };
   // Separate counts for bin range allow/block
   binRangeAllowCount = 0;
   binRangeBlockCount = 0;
@@ -239,12 +185,10 @@ export class VelocityMonitoringComponent implements OnInit {
       // Load data sequentially to ensure proper loading
       this.loadMerchantList();
       this.getCount();
-      this.getPayoutCount();
       this.getBinRangeCounts();
       this.getCardSchemeCounts();
       this.getTerminalRefundBlockCounts();
       this.loadVelocityDetails();
-      this.loadPayoutVelocityDetails();
 
       this.simpleAccessService.getData("Merchant Management", "Merchant List").pipe(takeUntil(this.destroy$)).subscribe(data => {
         if (data?.access?.includes("Edit")) {
@@ -262,7 +206,7 @@ export class VelocityMonitoringComponent implements OnInit {
 
   save(): void { } // NOSONAR
 
-  // Shared rule set so payin and payout validate identically.
+  // Rule set applied to each velocity row.
   // The per-limit-type ceiling is enforced at the input (see maxLimit -> maxValue),
   // which blocks over-cap entry outright, so there is no ceiling error to raise here.
   private applyVelocityValidation(
@@ -713,147 +657,6 @@ export class VelocityMonitoringComponent implements OnInit {
     this.toastMessage = message;
     this.toastType = 'error';
     this.showToast = true;
-  }
-
-  // Payout Methods
-  setActiveTab(tab: string): void {
-    this.activeTab = tab;
-  }
-
-  // Payout Validation
-  validatePayoutVelocityMapping(mapping: VelocityMappingItem): void {
-    this.applyVelocityValidation(mapping, this.payoutCustomer.velocityMappings, this.payoutVelocityErrors);
-    this.cdr.detectChanges();
-  }
-
-  // Check if there are any payout validation errors
-  hasPayoutValidationErrors(): boolean {
-    return Object.keys(this.payoutVelocityErrors).length > 0;
-  }
-
-  // Save Payout Velocity Settings
-  sapayflowoutVelocitySettings(): void {
-    // Validate all velocity mappings before saving
-    this.velocityMappings.forEach(mapping => {
-      this.validatePayoutVelocityMapping(mapping);
-    });
-
-    // If there are validation errors, prevent save
-    if (this.hasPayoutValidationErrors()) {
-      return;
-    }
-
-    // Send payout data with correct field name for database
-    const payoutData = {
-      _id: this.id,
-      payout_velocityMappings: this.payoutCustomer.velocityMappings,
-      value: "payout_velocity"
-    };
-
-    this.apiService.post("/base/create", { model: "merchant", data: payoutData }).subscribe({
-      next: (res: any) => {
-        if (res.status) {
-          this.showSuccessToast('Payout velocity settings saved successfully');
-          this.cdr.detectChanges();
-        }
-      },
-      error: (error: any) => {
-        this.showErrorToast('Error saving payout velocity settings');
-      },
-    });
-  }
-
-  // Load Payout Velocity Details
-  loadPayoutVelocityDetails() {
-    this.apiService.get("/merchant/velocity/byid/" + this.id).subscribe({
-      next: (res: any) => {
-        // Merge the loaded data with our default structure
-        if (res.data.payout_velocityMappings) {
-          this.payoutCustomer.velocityMappings = {
-            ...this.payoutCustomer.velocityMappings,
-            ...res.data.payout_velocityMappings
-          };
-        }
-
-        this.cdr.detectChanges();
-      },
-      error: (error: any) => {
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  // Get Payout Count
-  getPayoutCount() {
-    this.apiService.post("/restrict/getPayoutMerchantCount", { id: this.id }).subscribe({
-      next: (res: any) => {
-        this.payoutCountData = res?.data || {};
-        this.cdr.detectChanges();
-      },
-      error: (error: any) => {
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  // Payout Rule Handlers
-  addPayoutRule(event: Event, type: string, title: string) {
-    event.preventDefault();
-    this.currentPayoutRuleType = type;
-    this.currentPayoutRuleTitle = title;
-    this.isPayoutEditModalOpen = true;
-  }
-
-  viewPayoutRule(event: Event, type: string, title: string) {
-    event.preventDefault();
-    this.currentPayoutRuleType = type;
-    this.currentPayoutRuleTitle = title;
-    this.isPayoutViewModalOpen = true;
-  }
-
-  onClosePayoutEditModal() {
-    this.isPayoutEditModalOpen = false;
-    this.currentPayoutRuleTitle = '';
-    this.currentPayoutRuleType = '';
-    this.getPayoutCount();
-  }
-
-  onClosePayoutViewModal() {
-    this.isPayoutViewModalOpen = false;
-    this.currentPayoutRuleTitle = '';
-    this.currentPayoutRuleType = '';
-    this.getPayoutCount();
-  }
-
-  onSapayflowoutEditModal(event: any) {
-    if (event.status === true) {
-      this.showSuccessToast(event.message);
-      this.getPayoutCount();
-    } else {
-      this.showErrorToast(event.message);
-    }
-  }
-
-  // Save payout is_active toggle - use existing update-by-merchant endpoint
-  sapayflowoutIsActive(): void {
-    const payoutData = {
-      is_active: this.payoutCustomer.is_active
-    };
-
-    this.apiService.put(`/merchant-transaction-limit/update-by-merchant/${this.id}`, payoutData).subscribe({
-      next: (res: any) => {
-        if (res.status) {
-          this.showSuccessToast('Payout velocity monitoring ' + (this.payoutCustomer.is_active ? 'enabled' : 'disabled'));
-          this.cdr.detectChanges();
-        } else {
-          this.showErrorToast(res.message || 'Failed to save payout velocity monitoring status');
-        }
-      },
-      error: (error: any) => {
-        console.error('Error saving payout is_active:', error);
-        this.showErrorToast('Error saving payout velocity monitoring status');
-      },
-    });
   }
 
   // Save payin is_active toggle - use existing update-by-merchant endpoint

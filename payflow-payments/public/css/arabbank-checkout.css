@@ -93,7 +93,7 @@ input {
 
 /* UAE Dirham symbol — Intl.NumberFormat has no distinct glyph for AED
    (it resolves to the literal text "AED"), so the dedicated Dirham icon
-   is used instead. Same data URI as public/css/checkout_enbd.css. */
+   is used instead. */
 span.aed {
 	display: inline-block;
 	height: 0.75em;

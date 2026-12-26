@@ -20,9 +20,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 let users;
 let resetToken;
@@ -104,8 +101,6 @@ function seedMerchantLink({ expiresAt = minutes(600) } = {}) {
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  // See otp-login-security.test.js: stray process.on('message') handler.
-  globalThis.generateOrderReports = () => {};
   resetToken = require('../services/resetToken');
   UserReset = require('../models/user_reset_password');
   MerchantReset = require('../models/merchant_reset_password');

@@ -18,8 +18,8 @@
  *   <script>
  *     GA4.init({
  *       order: <%- JSON.stringify(order) %>,
- *       merchant: <%- JSON.stringify({ _id: merchant._id, name: merchant.name, mid: merchant.mid, points_multiplier: merchant.points_multiplier }) %>,
- *       payment_page: 'seamless_enbd'
+ *       merchant: <%- JSON.stringify({ _id: merchant._id, name: merchant.name, mid: merchant.mid }) %>,
+ *       payment_page: 'hostpage_curacao'
  *     }, window.__GA4_TAGS__);
  *   </script>
  */
@@ -131,7 +131,7 @@
 
 	// -------------------------------------------------------------------------
 	// STANDARDIZED_EVENTS
-	//   Frozen allowlist of the six canonical event names recognised by this
+	//   Frozen allowlist of the canonical event names recognised by this
 	//   module. _dispatchEvent will silently exit for any name not in this set.
 	//   Requirements: 1.1, 1.4, 10.1, 10.2
 	// -------------------------------------------------------------------------
@@ -140,7 +140,6 @@
 		payment_method_selected: true,
 		payment_user_cancel: true,
 		payment_session_expired: true,
-		payment_slider_click: true,
 		payment_checkout_click: true,
 		payment_language_toggle: true,
 		payment_input_enter: true,
@@ -315,22 +314,6 @@
 	}
 
 	// -------------------------------------------------------------------------
-	// Event Handler: trackPaymentSliderClick(params)
-	//   Fires 'payment_slider_click' event. No one-shot guard.
-	//   Expects params.points_value (post-snap numeric value) set by the caller.
-	//   Requirements: 1.2, 6.1, 6.3–6.4, 8.1–8.2
-	// -------------------------------------------------------------------------
-	function trackPaymentSliderClick(params) {
-		try {
-			var eventParams = params !== null && typeof params === 'object' ? params : {};
-			eventParams.time_on_page = _getTimeOnPage();
-			_dispatchEvent('payment_slider_click', eventParams);
-		} catch (_) {
-			// Silent failure — analytics must never break payment flows
-		}
-	}
-
-	// -------------------------------------------------------------------------
 	// Event Handler: trackPaymentCheckoutClick(params)
 	//   Fires 'payment_checkout_click' event. No one-shot guard.
 	//   Caller supplies params.outcome ('initiated' | 'success' | 'failed' | 'error')
@@ -439,7 +422,6 @@
 			_context.billing_city = _safeString(order.billing_city);
 			_context.country_code = _safeString(order.country_code);
 			_context.mid = _safeString(merchant.mid);
-			_context.points_multiplier = _safeNumber(merchant.points_multiplier);
 			_context.page_load_timestamp = _pageLoadTimestamp;
 			_context.trans_id = _safeString(order.trans_id);
 			_context.api_key = _safeString(order.api_key);
@@ -488,7 +470,6 @@
 			billing_city: '',
 			country_code: '',
 			mid: '',
-			points_multiplier: 0,
 			page_load_timestamp: 0,
 			trans_id: '',
 			api_key: '',
@@ -546,7 +527,6 @@
 		trackPaymentMethodSelected: trackPaymentMethodSelected,
 		trackPaymentUserCancel: trackPaymentUserCancel,
 		trackPaymentSessionExpired: trackPaymentSessionExpired,
-		trackPaymentSliderClick: trackPaymentSliderClick,
 		trackPaymentCheckoutClick: trackPaymentCheckoutClick,
 		trackPaymentLanguageToggle: trackPaymentLanguageToggle,
 		trackPaymentInputEnter: trackPaymentInputEnter,

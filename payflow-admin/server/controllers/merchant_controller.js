@@ -20,7 +20,6 @@ const AdminLogs = require("../models/adminLogs");
 
 const uid = require('uid');
 const base = require('./base.controller')
-const whitelabel = require("../models/whitelabel");
 const document = require('../models/document')
 const approve_merchant_requests = require("../models/approve_merchant_requests");
 const registration_documents = require('../models/registration_documents')
@@ -43,10 +42,8 @@ const { DEFAULT_TOKEN_NAME, validateTokenName, validateScopes, scopesToToolAcces
 module.exports.merchant_config = async function (req, res) {
     if (req.params.id == undefined) {
         let outdata = await getconfig();
-        let payout_data = await get_payoutconfig();
         res.send({
-            config: outdata,
-            payout_config: payout_data
+            config: outdata
         })
     } else {
         let merchantdata = await merchant.findById(req.params.id, {
@@ -65,12 +62,8 @@ module.exports.merchant_config = async function (req, res) {
             redirection_url: 1,
             acquirers: 1,
             acquirerservices: 1,
-            payout_acquirers: 1,
-            payout_acquirerservices: 1,
             services: 1,
-            payout_services: 1,
             allow_payin: 1,
-            allow_payout: 1,
             tdr: 1,
             prefix: 1,
             tax: 1,
@@ -82,15 +75,12 @@ module.exports.merchant_config = async function (req, res) {
             refund_fees: 1,
             chargeback_fees: 1,
             settlement_cycle: 1,
-            payout_settlement_cycle: 1,
             week_start: 1,
             week_days: 1,
             status: 1,
             velocityMappings: 1,
             rules: 1,
             is_random_customer: 1,
-            transfer_balance: 1,
-            reseller_id: 1,
             is_surcharge_on: 1,
             surcharge_percentfees: 1,
             surcharge_fixedfees: 1,
@@ -109,14 +99,6 @@ module.exports.merchant_config = async function (req, res) {
             min_bank_transfer_amt: 1,
             whitelabel_id: 1,
             monitoring: 1,
-            oauth2_config: 1,
-            balance_api: 1,
-            balance_api_headers: 1,
-            reedem_api: 1,
-            reedem_api_headers: 1,
-            cancel_reedem_api: 1,
-            cancel_reedem_api_headers: 1,
-            token_api: 1,
             dummyCardNo: 1,
             session_timeout: 1,
             VacUrl: 1,
@@ -129,19 +111,11 @@ module.exports.merchant_config = async function (req, res) {
         });
         if (merchantdata) {
             let outdata = await getconfig();
-            let payout_data = await get_payoutconfig();
-
-
 
             if (merchantdata.services) {
                 merchantdata.services = await updatedata(outdata, merchantdata.services, merchantdata.services)
             } else {
                 merchantdata.services = await getconfig();
-            }
-            if (merchantdata.payout_services) {
-                merchantdata.payout_services = await updatedata(payout_data, merchantdata.payout_services, merchantdata.payout_services)
-            } else {
-                merchantdata.payout_services = await get_payoutconfig();
             }
 
             res.send({
@@ -173,10 +147,8 @@ module.exports.basicDetails = async function (req, res) {
             business_type: 1,
             basecurrency: 1,
             allow_payin: 1,
-            allow_payout: 1,
             password: 1,
             status: 1,
-            reseller_id: 1,
             settelement_currency: 1,
             whitelabel_id: 1,
             timezone: 1,
@@ -204,9 +176,7 @@ module.exports.serviceDetails = async function (req, res) {
 
         const merchantdata = await merchant.findById(req.params.id, {
             allow_payin: 1,
-            allow_payout: 1,
             services: 1,
-            payout_services: 1,
             is_qr_code: 1,
             is_bank_transfer: 1,
             is_subscription: 1,
@@ -230,11 +200,9 @@ module.exports.acquirerDetails = async function (req, res) {
     let merchantdata = await merchant.findById(req.params.id, {
 
         allow_payin: 1,
-        allow_payout: 1,
         is_qr_code: 1,
         is_bank_transfer: 1,
         acquirers: 1,
-        payout_acquirers: 1,
         qr_mapping: 1,
         bank_transfer_details: 1,
         allow_acq_mail: 1,
@@ -265,11 +233,9 @@ module.exports.otherDetails = async function (req, res) {
         refund_fees: 1,
         chargeback_fees: 1,
         settlement_cycle: 1,
-        payout_settlement_cycle: 1,
         isroundrobin: 1,
         roundrobin: 1,
         is_random_customer: 1,
-        transfer_balance: 1,
         template: 1,
         is_surcharge_on: 1,
         surcharge_percentfees: 1,
@@ -291,20 +257,8 @@ module.exports.otherDetails = async function (req, res) {
         request_headers: 1,
         response_headers: 1,
         showHeaders: 1,
-        oauth2_config: 1,
-        balance_api: 1,
-        balance_api_headers: 1,
-        balance_api_body: 1,
-        reedem_api: 1,
-        reedem_api_headers: 1,
-        reedem_api_body: 1,
-        cancel_reedem_api: 1,
-        cancel_reedem_api_headers: 1,
-        cancel_reedem_api_body: 1,
-        token_api: 1,
         save_card_html: 1,
         card_token_payment_html: 1,
-        points_multiplier: 1,
         dummyCardNo: 1,
         session_timeout: 1,
         send_custom_webhook: 1,
@@ -337,54 +291,7 @@ module.exports.otherDetails = async function (req, res) {
         enable_seamless: 1,
         enable_file_encryption: 1,
         encryption_password: 1,
-        [STATUS_CHECK_FLAG]: 1, // internal switch, shown in its own card; the tab's Save never sends it back
-
-        // Pay-Out specific settings (mirrors the Pay-In fields above)
-        payout_prefix: 1,
-        payout_setupcost: 1,
-        payout_maintenance_cost: 1,
-        payout_rolling_reserve: 1,
-        payout_rolling_reserve_days: 1,
-        payout_refund_fees: 1,
-        payout_chargeback_fees: 1,
-        payout_min_bank_transfer_amt: 1,
-        payout_is_surcharge_on: 1,
-        payout_surcharge_percentfees: 1,
-        payout_surcharge_fixedfees: 1,
-        payout_template: 1,
-        payout_is_random_customer: 1,
-        payout_email_trigger: 1,
-        payout_allow_acq_mail: 1,
-        payout_client_public_rsa: 1,
-        payout_client_private_rsa: 1,
-        payout_payflow_public_rsa: 1,
-        payout_payflow_private_rsa: 1,
-        payout_rsa_public_key: 1,
-        payout_rsa_private_key: 1,
-        payout_aes_salt: 1,
-        payout_hash_secret: 1,
-        payout_hash_payload: 1,
-        payout_is_hash_enabled: 1,
-        payout_showHeaders: 1,
-        payout_request_headers: 1,
-        payout_response_headers: 1,
-        payout_save_card_html: 1,
-        payout_card_token_payment_html: 1,
-        payout_oauth2_config: 1,
-        payout_balance_api: 1,
-        payout_balance_api_headers: 1,
-        payout_balance_api_body: 1,
-        payout_reedem_api: 1,
-        payout_reedem_api_headers: 1,
-        payout_reedem_api_body: 1,
-        payout_cancel_reedem_api: 1,
-        payout_cancel_reedem_api_headers: 1,
-        payout_cancel_reedem_api_body: 1,
-        payout_token_api: 1,
-        payout_points_multiplier: 1,
-        payout_dummyCardNo: 1,
-        webhook_payout: 1,
-        payout_webhook_header: 1
+        [STATUS_CHECK_FLAG]: 1 // internal switch, shown in its own card; the tab's Save never sends it back
     });
 
     if (merchantdata) {
@@ -411,8 +318,6 @@ module.exports.velocityMonitoring = async function (req, res) {
     let merchantdata = await merchant.findById(req.params.id, {
         velocityMappings: 1,
         monitoring: 1,
-        payout_velocityMappings: 1,
-        payout_monitoring: 1,
         // Drives BIN overlap validation in Manage Bin Range — the stricter
         // "no BIN twice" rule applies only when the new BIN config is enabled.
         use_new_bin_config: 1
@@ -453,54 +358,6 @@ module.exports.payin_merchant_data = async function (req, res) {
         let outdata = await getPayinconfig();
         if (merchantdata.services) {
             merchantdata.services = await updatedata(outdata, merchantdata.services, merchantdata.services)
-        }
-        res.send(merchantdata)
-    } else {
-        res.send({})
-    }
-};
-
-module.exports.payout_merchant_data = async function (req, res) {
-
-    let merchantdata = await merchant.findById(req.params.id, {
-        payout_acquirers: 1,
-        payout_acquirerservices: 1,
-        payout_services: 1,
-        allow_payout: 1,
-        rules: 1
-    });
-    if (merchantdata) {
-        let outdata = await getPayoutconfig();
-        if (merchantdata.payout_services) {
-            merchantdata.payout_services = await updatedata(outdata, merchantdata.payout_services, merchantdata.payout_services)
-        }
-        res.send(merchantdata)
-    } else {
-        res.send({})
-    }
-};
-
-module.exports.pay_merchant_data = async function (req, res) {
-
-    let merchantdata = await merchant.findById(req.params.id, {
-        acquirers: 1,
-        acquirerservices: 1,
-        services: 1,
-        allow_payin: 1,
-        payout_acquirers: 1,
-        payout_acquirerservices: 1,
-        payout_services: 1,
-        allow_payout: 1,
-        rules: 1
-    });
-    if (merchantdata) {
-        let indata = await getPayinconfig();
-        let outdata = await getPayoutconfig();
-        if (merchantdata.services) {
-            merchantdata.services = await updatedata(indata, merchantdata.services, merchantdata.services)
-        }
-        if (merchantdata.payout_services) {
-            merchantdata.payout_services = await updatedata(outdata, merchantdata.payout_services, merchantdata.payout_services)
         }
         res.send(merchantdata)
     } else {
@@ -1031,36 +888,6 @@ let getPayinconfig = async function () {
     return outdata;
 }
 
-let getPayoutconfig = async function () {
-    let outdata = {
-        "upis": {
-            selected: true
-        },
-        "banks": {
-            selected: true
-        },
-        "wallets": {
-            selected: true,
-            methods: {}
-        },
-    }
-    let walletsdetails = await wallets.find({
-        status: true
-    });
-
-    outdata.upis.selected = true;
-
-    walletsdetails.forEach(element => {
-        outdata.wallets.methods[element.code] = {
-            selected: true,
-            name: element.name,
-            mopcode: '',
-            mopdesc: ''
-        }
-    });
-    return outdata;
-}
-
 module.exports.fetchLogo = async function (req, res) {
     try {
         let merchantdata = await merchant.findById(req.params.id, {
@@ -1240,26 +1067,6 @@ module.exports.getPgpMerchantList = async function (req, res) {
             data: [],
             error: Err.message
         });
-    }
-}
-
-module.exports.getWhitelist = async function (req, res) {
-    try {
-        const whitelistdata = await whitelabel.find({}, {
-            _id: 1,
-            app_name: 1,
-            url: 1,
-            desc: 1
-        });
-
-        if (Array.isArray(whitelistdata) && whitelistdata.length > 0) {
-            return res.success(whitelistdata);
-        } else {
-            return res.error("No whitelabel data found", 404);
-        }
-    } catch (error) { //NOSONAR
-        console.error("getWhitelist error:", error);
-        return res.error("Internal server error while fetching whitelabel data", 500);
     }
 }
 
@@ -1624,105 +1431,6 @@ module.exports.refundOrderDetails = async function (req, res) {
 }
 
 
-let get_payoutconfig = async function () {
-    let outdata = {
-        "upis": {
-            selected: true
-        },
-        "banks": {
-            selected: true
-        },
-        "wallets": {
-            selected: true,
-            methods: {}
-        },
-        "upis_IN": {
-            selected: true
-        },
-        "banks_IN": {
-            selected: true
-        },
-        "wallets_IN": {
-            selected: true,
-            methods: {}
-        },
-    }
-    let walletsdetails = await wallets.find({
-        status: true
-    });
-
-    // Domestic
-    outdata.upis.selected = true;
-    outdata.upis.fixedfees = 1;
-    outdata.upis.gst = 1;
-    outdata.upis.above = 1;
-    outdata.upis.abovecharge = 1;
-    outdata.upis.abovetype = 'percent';
-    outdata.upis.below = 1;
-    outdata.upis.belowcharge = 1;
-    outdata.upis.belowtype = 'percent';
-
-    // International
-    outdata.upis_IN.selected = true;
-    outdata.upis_IN.fixedfees = 1;
-    outdata.upis_IN.gst = 1;
-    outdata.upis_IN.above = 1;
-    outdata.upis_IN.abovecharge = 1;
-    outdata.upis_IN.abovetype = 'percent';
-    outdata.upis_IN.below = 1;
-    outdata.upis_IN.belowcharge = 1;
-    outdata.upis_IN.belowtype = 'percent';
-
-    // Domestic
-    outdata.banks.percentfees = 1;
-    outdata.banks.fixedfees = 1;
-    outdata.banks.gst = 1;
-
-    // International
-    outdata.banks_IN.percentfees = 1;
-    outdata.banks_IN.fixedfees = 1;
-    outdata.banks_IN.gst = 1;
-
-    walletsdetails.forEach(element => {
-        //Domestic
-        outdata.wallets.methods[element.code] = {
-            selected: true,
-            name: element.name,
-            mopcode: '',
-            mopdesc: ''
-        }
-        outdata.wallets.methods[element.code].fixedfees = 1;
-        outdata.wallets.methods[element.code].gst = 1;
-
-        outdata.wallets.methods[element.code].above = 1;
-        outdata.wallets.methods[element.code].abovecharge = 1;
-        outdata.wallets.methods[element.code].abovetype = 'percent';
-        outdata.wallets.methods[element.code].below = 1;
-        outdata.wallets.methods[element.code].belowcharge = 1;
-        outdata.wallets.methods[element.code].belowtype = 'percent';
-
-        //International
-        outdata.wallets_IN.methods[element.code] = {
-            selected: true,
-            name: element.name,
-            mopcode: '',
-            mopdesc: ''
-        }
-        outdata.wallets_IN.methods[element.code].fixedfees = 1;
-        outdata.wallets_IN.methods[element.code].gst = 1;
-
-        outdata.wallets_IN.methods[element.code].above = 1;
-        outdata.wallets_IN.methods[element.code].abovecharge = 1;
-        outdata.wallets_IN.methods[element.code].abovetype = 'percent';
-        outdata.wallets_IN.methods[element.code].below = 1;
-        outdata.wallets_IN.methods[element.code].belowcharge = 1;
-        outdata.wallets_IN.methods[element.code].belowtype = 'percent';
-
-    });
-
-    return outdata;
-}
-
 module.exports.getMerchantName = async function (req, res) {
     try {
         if (req.params.id == undefined) {
@@ -1755,14 +1463,10 @@ module.exports.merchant_acquirer_data = async function (req, res) {
     try {
         let merchantdata = await merchant.findById(req.params.id, {
             acquirers: 1,
-            payout_acquirers: 1,
             acquirerservices: 1,
-            payout_acquirerservices: 1,
             allow_payin: 1,
-            allow_payout: 1,
             rules: 1,
             services: 1,
-            payout_services: 1,
             is_qr_code: 1,
             qr_mapping_name: 1,
             qr_mapping_code: 1
@@ -1804,34 +1508,6 @@ module.exports.merchantUpdate = async function (req, res) {
                 bank_transfer_details: req.body.data.bank_transfer_details
 
             });
-        } else if (req.body.data.payout_type && req.body.data.payout_type == true) { // NOSONAR
-
-            m = await model.updateOne({
-                _id: new mongoose.Types.ObjectId(req.body.data.child_merchant_id)
-            }, {
-                payout_acquirers: req.body.data.payout_acquirers,
-                payout_services: req.body.data.payout_services,
-                rules: req.body.data.smart_rules
-
-            });
-        } else if (req.body.data.payin_type == true && req.body.data.payout_type == true) { // NOSONAR
-
-            m = await model.updateOne({
-                _id: new mongoose.Types.ObjectId(req.body.data.child_merchant_id)
-            }, {
-                acquirers: req.body.data.acquirers,
-                services: req.body.data.payin_services,
-                is_qr_code: req.body.data.is_qr_code,
-                qr_mapping_name: req.body.data.qr_mapping_name,
-                qr_mapping_code: req.body.data.qr_mapping_code,
-                qr_mapping: req.body.data.qr_mapping,
-                payout_acquirers: req.body.data.payout_acquirers,
-                payout_services: req.body.data.payout_services,
-                rules: req.body.data.smart_rules,
-                is_bank_transfer: req.body.data.is_bank_transfer,
-                bank_transfer_details: req.body.data.bank_transfer_details
-            });
-
         }
         return res.success(m);
     } else {
@@ -2362,7 +2038,6 @@ async function saveApprovedMerchant(data) {
 
     try {
         let outdata = await getconfig();
-        let payout_data = await get_payoutconfig();
 
         let merchant_data = {
             mid: uid.uid(20),
@@ -2385,16 +2060,7 @@ async function saveApprovedMerchant(data) {
                 identifier: "Acquiere 1",
                 credential: {}
             }],
-            payout_acquirers: [{
-                name: "NA",
-                proprity: 1,
-                round: 0,
-                value: "A",
-                identifier: "Acquiere 1",
-                credential: {}
-            }],
             services: outdata,
-            payout_services: payout_data,
             tdr: "",
             tax: [],
             setupcost: 0,
@@ -2405,15 +2071,11 @@ async function saveApprovedMerchant(data) {
             refund_fees: 0,
             chargeback_fees: 0,
             settlement_cycle: 1,
-            payout_settlement_cycle: 1,
             status: "A",
             velocityMappings: {},
             rules: {},
             is_random_customer: "",
             allow_payin: false,
-            allow_payout: false,
-            transfer_balance: 0,
-            reseller_id: "",
             is_surcharge_on: "",
             surcharge_percentfees: 0,
             surcharge_fixedfees: 0,
@@ -2562,7 +2224,6 @@ module.exports.getTxnEmailNotifications = async function (req, res) {
         }
         const merchantData = await merchant.findById(req.params.id, {
             txn_email_notifications: 1,
-            eod_report_recipients: 1,
         });
         if (!merchantData) {
             return res.error('Merchant not found', 404);
@@ -2573,7 +2234,6 @@ module.exports.getTxnEmailNotifications = async function (req, res) {
             recipients:            config_data.recipients       ?? [],
             max_retries:           config_data.max_retries      ?? 3,
             last_update_time:      config_data.last_update_time ?? 0,
-            eod_report_recipients: merchantData.eod_report_recipients ?? [],
         }, 'Notification settings retrieved successfully');
     } catch (error) { //NOSONAR
         console.error('getTxnEmailNotifications error:', error);
@@ -2591,7 +2251,7 @@ module.exports.updateTxnEmailNotifications = async function (req, res) {
             return res.error('Merchant ID is required', 400);
         }
 
-        const { enabled, recipients, max_retries, last_update_time, eod_report_recipients } = req.body;
+        const { enabled, recipients, max_retries, last_update_time } = req.body;
 
         // Validate recipients array
         if (recipients && Array.isArray(recipients)) {
@@ -2615,14 +2275,6 @@ module.exports.updateTxnEmailNotifications = async function (req, res) {
             const uniqueEmails = new Set(emails);
             if (uniqueEmails.size !== emails.length) {
                 return res.error('Duplicate email addresses are not allowed', 400);
-            }
-        }
-
-        // Validate eod_report_recipients
-        if (eod_report_recipients && Array.isArray(eod_report_recipients)) {
-            const invalidEodEmails = eod_report_recipients.filter(e => !EMAIL_REGEX.test(e));
-            if (invalidEodEmails.length > 0) {
-                return res.error(`Invalid EOD report recipient email(s): ${invalidEodEmails.join(', ')}`, 400);
             }
         }
 
@@ -2661,10 +2313,9 @@ module.exports.updateTxnEmailNotifications = async function (req, res) {
                         max_retries:      Number(max_retries) || 3,
                         last_update_time: Number(last_update_time) || 0,
                     },
-                    eod_report_recipients: (eod_report_recipients || []).map(e => e.toLowerCase().trim()),
                 },
             },
-            { new: true, runValidators: true, select: 'txn_email_notifications eod_report_recipients name email' }
+            { new: true, runValidators: true, select: 'txn_email_notifications name email' }
         );
 
         if (!updatedMerchant) {
@@ -2679,12 +2330,10 @@ module.exports.updateTxnEmailNotifications = async function (req, res) {
                 max_retries:      Number(max_retries) || 3,
                 last_update_time: Number(last_update_time) || 0,
             };
-            const newEodRecipients = (eod_report_recipients || []).map(e => e.toLowerCase().trim());
 
             updatedMerchant._original = oldMerchant || {};
             updatedMerchant.newDocData = {
                 txn_email_notifications: newTxnConfig,
-                eod_report_recipients: newEodRecipients,
             };
 
             updatedMerchant.logs({
@@ -2698,10 +2347,7 @@ module.exports.updateTxnEmailNotifications = async function (req, res) {
             }).catch(err => console.error('updateTxnEmailNotifications audit log failed:', err.message));
         }
 
-        return res.success({
-            ...updatedMerchant.txn_email_notifications.toObject(),
-            eod_report_recipients: updatedMerchant.eod_report_recipients || [],
-        }, 'Notification settings updated successfully');
+        return res.success(updatedMerchant.txn_email_notifications.toObject(), 'Notification settings updated successfully');
     } catch (error) { //NOSONAR
         console.error('updateTxnEmailNotifications error:', error);
         return res.error('Internal server error', 500);

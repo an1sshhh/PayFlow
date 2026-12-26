@@ -16,7 +16,6 @@ import { VmsToastComponent } from '../../../../../shared/components/notification
 interface Customer {
   _id?: string;
   allow_payin: boolean;
-  allow_payout: boolean;
   is_qr_code: boolean;
   is_bank_transfer: boolean;
   is_subscription: boolean;
@@ -30,12 +29,6 @@ interface Customer {
     upis: { selected: boolean };
     banktransfer: { selected: boolean };
 
-  };
-  payout_services: {
-    upis: { selected: boolean };
-    neft: { selected: boolean };
-    imps: { selected: boolean };
-    rtgs: { selected: boolean };
   };
 }
 
@@ -94,15 +87,6 @@ export class BankServiceComponent implements OnInit {
 
 
 
-  // Ensure nested payout_services properties exist so the template can bind to them safely
-  private ensurePayoutServicesDefaults(): void {
-    if (!this.customer?.payout_services) return;
-    if (!this.customer.payout_services.upis) this.customer.payout_services.upis = { selected: false };
-    if (!this.customer.payout_services.neft) this.customer.payout_services.neft = { selected: false };
-    if (!this.customer.payout_services.imps) this.customer.payout_services.imps = { selected: false };
-    if (!this.customer.payout_services.rtgs) this.customer.payout_services.rtgs = { selected: false };
-  }
-
   private extractServiceMethods(methodsObj: any): { key: string; label: string }[] {
     return Object.keys(methodsObj ?? {}).map(key => {
       const method = methodsObj ? methodsObj[key] : null;
@@ -118,8 +102,6 @@ export class BankServiceComponent implements OnInit {
         if (response?.data) {
           this.customer = response.data.merchantdata;
           this.platform_country = response.data.platform_country;
-
-          this.ensurePayoutServicesDefaults();
 
           this.walletMethods = this.customer?.services?.wallets?.methods
             ? this.extractServiceMethods(this.customer.services.wallets.methods)

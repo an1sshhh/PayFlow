@@ -10,9 +10,6 @@ const { registry } = require('../registry/JobRegistry');
  * than what's registered in the new registry.
  */
 const HANDLER_ALIASES = {
-  'ENBD_REPORT': 'enbd-report',
-  'enbd_report': 'enbd-report',
-  'ENBD_DAILY_REPORT': 'enbd-report',
   'pgp-decryption': 'PGP_DECRYPTION',
   'pgp_decryption': 'PGP_DECRYPTION',
   'STATUS_CHECK': 'STATUS_CHECK',
@@ -26,6 +23,15 @@ function resolveHandler(handlerName) {
   const aliased = HANDLER_ALIASES[handlerName];
   if (aliased) return registry.get(aliased);
   return undefined;
+}
+
+/**
+ * Whether this server can still run the handler. Saved jobs may name one that no longer exists.
+ * @param {string} handlerName
+ * @returns {boolean}
+ */
+function canRun(handlerName) {
+  return resolveHandler(handlerName) !== undefined;
 }
 
 /**
@@ -133,11 +139,10 @@ async function runJob(job, payload, triggeredBy = 'manual', userId, note) {
       ...payload || {},
       jobId: job.jobId,
       merchantId: job.merchantId,
-      handler: job.handler,
-      customDateRange: job.customDateRange || null
+      handler: job.handler
     };
 
-    // Run handler directly — no timeout race (jobs like ENBD report need time for SFTP/email)
+    // Run handler directly — no timeout race (jobs like PGP decryption need time for SFTP)
     await handler(handlerPayload, step);
 
     // Classify final status based on steps
@@ -193,4 +198,4 @@ async function runJob(job, payload, triggeredBy = 'manual', userId, note) {
   }
 }
 
-module.exports = { runJob, createStepRecorder };
+module.exports = { runJob, createStepRecorder, canRun };

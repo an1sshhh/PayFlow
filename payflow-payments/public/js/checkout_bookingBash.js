@@ -592,7 +592,7 @@ function updateCardBrandIcon(digits) {
 	}
 }
 
-// ── API-based BIN validation — same pattern as ENBD (/payment/validate-bin) ──
+// ── API-based BIN validation — /payment/validate-bin ──
 let lastValidatedBin = null;
 let isBinApiPending = false;
 let lastSeenInputBin = null;

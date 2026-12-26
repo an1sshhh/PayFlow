@@ -98,15 +98,13 @@ const extractUserAgentDetails = (req) => {
 
 /**
  * Persists one transaction IP audit row. Never throws: audit must not affect the
- * payment, refund or ENBD loyalty response.
- * `requireIdentifier: false` writes the row even without a trans_id or merchant_order_token
- * (ENBD loyalty routes, where the caller may leave both out).
+ * payment or refund response.
  */
-const recordTxnIpAudit = async ({ req, type, order, comment, fallback = {}, requireIdentifier = true }) => {
+const recordTxnIpAudit = async ({ req, type, order, comment, fallback = {} }) => {
 	try {
 		const transId = clean(order?.trans_id ?? fallback.trans_id);
 		const merchantOrderToken = clean(order?.merchant_order_token ?? fallback.merchant_order_token);
-		if (requireIdentifier && !transId && !merchantOrderToken) return;
+		if (!transId && !merchantOrderToken) return;
 		// mid is required by the schema; skip rather than log a guaranteed save failure.
 		const mid = clean(order?.merchant?.mid ?? req?.body?.merchant?.mid ?? req?.headers?.mid);
 		if (!mid) return;

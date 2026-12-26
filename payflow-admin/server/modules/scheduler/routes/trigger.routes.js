@@ -8,7 +8,7 @@
 const express = require('express');
 const router = express.Router();
 const ScheduledJob = require('../models/ScheduledJob');
-const { runJob } = require('../engine/ExecutionRunner');
+const { runJob, canRun } = require('../engine/ExecutionRunner');
 const { getNextRunNumber } = require('../utils/runNumber');
 const verifyToken = require('../../../middleware/auth');
 const { resEncrypt, reqDecrypt } = require('../../../middleware/crypt');
@@ -22,6 +22,10 @@ router.post('/:jobId', resEncrypt, reqDecrypt, async (req, res) => {
     const { jobId } = req.params;
     const job = await ScheduledJob.findOne({ jobId }).lean();
     if (!job) return res.status(404).json({ status: false, message: `Job '${jobId}' not found` });
+
+    if (!canRun(job.handler)) {
+      return res.status(400).json({ status: false, message: `Handler '${job.handler}' is no longer available` });
+    }
 
     // Peek at next run number so we can return it synchronously
     const nextRunNumber = await getNextRunNumber(jobId);

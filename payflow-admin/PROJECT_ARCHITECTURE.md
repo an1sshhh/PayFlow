@@ -12,17 +12,17 @@
 
 The PayFlow Admin Panel is the internal operations and merchant-management console for the PayFlow payment-orchestration platform. It is a four-tier system:
 
-1. **Frontend** — an Angular 19 single-page application (SSR-enabled) served to admin, reseller, and merchant operators.
+1. **Frontend** — an Angular 19 single-page application (SSR-enabled) served to admin and merchant operators.
 2. **API server** — a Node.js/Express backend exposing the `/api` surface, backed by MongoDB.
-3. **Scheduler** — a set of standalone Node.js cron jobs for order polling, refunds, EOD reporting, PGP file transfer, and transaction notifications.
+3. **Scheduler** — a set of standalone Node.js cron jobs for order polling and transaction notifications.
 4. **Email service** — a standalone Node.js/Express microservice for scheduled and instant email reporting.
 
 All services share a common MongoDB data layer and communicate over HTTP/JSON with request/response payload encryption.
 
 ```
                     ┌─────────────────────────────────────────┐
-                    │        Browser (Admin / Reseller /        │
-                    │             Merchant operators)           │
+                    │       Browser (Admin and Merchant         │
+                    │               operators)                  │
                     └───────────────────┬───────────────────────┘
                                         │ HTTPS (encrypted payloads, httpOnly cookies)
                                         ▼
@@ -34,7 +34,7 @@ All services share a common MongoDB data layer and communicate over HTTP/JSON wi
                                          ▼
         ┌───────────────────────────────────────────────────────────┐
         │   API Server  (Express)   server/                           │
-        │   12 routers · 22 controllers · 115 models · 17 services    │
+        │       routers · controllers · models · services             │
         │   Middleware: CORS, helmet, rate limit, session, crypt,     │
         │               auth (JWT), audit, responseHandler            │
         └───────┬─────────────────────────────────────┬─────────────┘
@@ -43,8 +43,7 @@ All services share a common MongoDB data layer and communicate over HTTP/JSON wi
         ┌───────────────┐                     ┌───────────────────────┐
         │   MongoDB      │◄────────────────────│  Scheduler (cron)      │
         │  (Mongoose)    │                     │  scheduler/            │
-        └───────▲────────┘                     │  poll · refund · EOD · │
-                │                              │  PGP · txn-notify      │
+        └───────▲────────┘                     │  poll · txn-notify     │
                 │                              └───────────────────────┘
                 │
         ┌───────┴────────────────┐
@@ -96,15 +95,15 @@ Routes are lazy-loaded via `loadComponent`. Three zones:
 - **Auth (guest-only)** — `auth/login`, `forgot-password`, `otp-verification`, `reset-password/:id`, `merchant-change-password/:id`.
 - **Protected** — everything under the `LayoutComponent` shell, guarded by `AuthGuard`.
 
-Protected feature areas include: `dashboard`, `transactions` (+ detail view), `settlements`, `reconcillation`, `merchant`, `registration/*`, `reseller`, `whitelabel`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `kyc-configuration`, `automation/*` (risk-score, blocklists), `merchant-user-management`, `role-management`, `email_template`, `email-alert`, `card-token`, `card-vault`, `bin-list`, `offers`, `activity-list`, `web-analytics`, `merchant-onboarding-flow`, `user-management`, `profile`, `ip_whitelisting`, payout areas (`payout_customer`, `ledger_transactions`, `self_ledger`, `payout_transactions`, `bulk_payout`), `tickets`, and a large `reports/*` group.
+Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `registration/*`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `kyc-configuration`, `merchant-user-management`, `role-management`, `email_template`, `email-alert`, `card-token`, `card-vault`, `bin-list`, `offers`, `activity-list`, `web-analytics`, `merchant-onboarding-flow`, `user-management`, `profile`, and a large `reports/*` group.
 
-**Reports** (`reports/*`): transactions, payout-transactions, recon transaction report, recon audit logs, recon compare, settlements, profit-and-loss, sale-rate, buy-rate, scheduler, subscriptions, sftp-scheduler-report, eod-report, order-transaction-report, funnel-report.
+**Reports** (`reports/*`): transactions, profit-and-loss, sale-rate, buy-rate, scheduler, subscriptions, order-transaction-report, funnel-report.
 
 ### 3.3 Feature modules
 
 Feature code lives in two places:
 - `src/app/modules/` — `auth`, `dashboard`, `reports`, `settings`, `users`, `courses`, plus the UI-components library.
-- Top-level feature folders under `src/app/` (e.g. `merchant`, `transactions`, `settlements`, `reconcillation`, `payouts`, `card-vault`, `web-analytics`, etc.) — one folder per admin capability.
+- Top-level feature folders under `src/app/` (e.g. `merchant`, `transactions`, `card-vault`, `web-analytics`, etc.) — one folder per admin capability.
 
 ### 3.4 Shared layer (`src/app/shared/`)
 
@@ -124,10 +123,10 @@ Feature code lives in two places:
 
 ### 4.1 Composition
 
-- **12 routers** (`server/routes/`) — `auth`, `base_routes`, `acquirer`, `merchant`, `reseller`, `user_management`, `coupon_management`, `fraud-prevention`, `tickets`, `emailConfigRoutes`, `email`, `example.routes`.
-- **22 controllers** (`server/controllers/`) — merchant, reseller, users, acquirer, coupon, settlements, tickets, user-management, site-config, smtp-config, integration/integrationconfig, payout ledger, order calculation, fraud-prevention, funnel-report-scheduler, plus `base.controller` and `common_controller`.
-- **115 models** (`server/models/`) — Mongoose schemas covering the full domain (see §7).
-- **17 services** (`server/services/`) — `crypto`, `keystore`, `email`, `smtp.service`, `sessionService`, `order`, `offline_payment`, `cardtokendata`, `web_analysis`, and reporting services (`eod_report`, `payout_reports`, `profitandloss_report`, `subscription_report`, `order_transaction_report.service`, `recon_download`, `reports`, `paymentledger_report`).
+- **Routers** (`server/routes/`) — `auth`, `base_routes`, `acquirer`, `merchant`, `user_management`, `coupon_management`, `fraud-prevention`, `emailConfigRoutes`, `email`, `example.routes`.
+- **Controllers** (`server/controllers/`) — merchant, users, acquirer, coupon, user-management, site-config, smtp-config, integration/integrationconfig, order calculation, fraud-prevention, funnel-report-scheduler, plus `base.controller` and `common_controller`.
+- **Models** (`server/models/`) — Mongoose schemas covering the full domain (see §7).
+- **Services** (`server/services/`) — `crypto`, `keystore`, `email`, `smtp.service`, `sessionService`, `order`, `offline_payment`, `cardtokendata`, `web_analysis`, and reporting services (`profitandloss_report`, `subscription_report`, `order_transaction_report.service`, `reports`).
 
 ### 4.2 Request pipeline (`server/app.js`)
 
@@ -142,7 +141,7 @@ Middleware order:
 7. **Route mounting:**
    - `/api/auth` → `authRouter` (public + auth endpoints; not session-gated).
    - `/api/` → **`apiRateLimiter`** then **`validateSession`** (applied globally before feature routers).
-   - `/api/base`, `/api/acquirer`, `/api/merchant`, `/api/user_management`, `/api/restrict` (fraud), `/api/tickets`, `/api/reseller`, `/api/coupon_mgmt`, `/api/email-alert`.
+   - `/api/base`, `/api/acquirer`, `/api/merchant`, `/api/user_management`, `/api/restrict` (fraud), `/api/coupon_mgmt`, `/api/email-alert`.
    - `/db-migrations` → migration route.
 8. Static hosting of `public/` and the built `dist/` SPA; SPA fallback.
 9. `globalErrorHandler` + `notFoundHandler` — standardized error envelope.
@@ -171,7 +170,7 @@ MongoDB is connected at boot via `mongoose.connect(config.mongoDB)`. Timezone is
 
 ### 4.5 Configuration (`server/config.js`)
 
-Environment-driven: `PORT` (default 3001), `MONGODB_URI` (+ `MONGODB1`, `MONGODB2`), `JWT_KEY`, `AES_SECRET`, `HOSTED_PAGE_URL(1)`, `ENBD_EOD_REPORT_MID`, RSA private key. Secrets are supplied via environment, not committed.
+Environment-driven: `PORT` (default 3001), `MONGODB_URI` (+ `MONGODB1`, `MONGODB2`), `JWT_KEY`, `AES_SECRET`, `HOSTED_PAGE_URL(1)`, RSA private key. Secrets are supplied via environment, not committed.
 
 ### 4.6 Authentication & session flow
 
@@ -194,15 +193,11 @@ Standalone Node.js cron workers (`payflow-scheduler`), each an independent entry
 | Entry point | npm script | Purpose |
 |-------------|-----------|---------|
 | `app.js` | `start` | Order status polling (`controller/pollstatus`). |
-| `app_enbd.js` | `enbd` | Emirates NBD report generation (`enbd_report`). |
-| `app_3.js` | `pgp-decrypt` | PGP decrypt + SFTP transfer (`pgp_decrypt_transfer`). |
-| `app_eod_report.js` | `eod-report` | End-of-day report email (`eod_report_email`). |
 | `app_txn_notify.js` | — | Transaction notifications (`txn_notification`). |
 
-- **Controllers** — `pollstatus`, `refund`, `token`, `enbd_report`, `eod_report_email`, `pgp_decrypt_transfer`, `txn_notification`.
-- **Services (`sevices/`)** — `pollstatus`, `refund`, `refund_report`, `token`, `enbd_report`, `eod_report_email`, `pgp_encryption`, `sftp_upload`, `txn_notification`.
-- **Crypto/transport** — OpenPGP encryption/decryption (`pgp_enc_keys/`, `decrypt_pgp_util.js`), SFTP upload, XLSX generation, encrypted ZIP archiving.
-- **Models** — a scheduler-local subset of Mongoose schemas (orders, refunds, tokens, webhooks, terminals, SMTP config, journey logs).
+- **Controllers** — `pollstatus`, `txn_notification`.
+- **Services (`sevices/`)** — `pollstatus`, `txn_notification`.
+- **Models** — a scheduler-local subset of Mongoose schemas (merchants, orders, webhooks, order email logs).
 
 Uses Mongoose 5 (older than the main server's line) and `puppeteer-core` (report rendering).
 
@@ -222,17 +217,15 @@ A standalone Express microservice (default port **3002**) dedicated to scheduled
 
 ## 7. Data Model (MongoDB / Mongoose)
 
-The server defines ~115 schemas. Principal domains:
+Principal domains:
 
-- **Merchant & onboarding** — `merchant`, `merchant_registration`, `approve_merchant_requests`, `merchant_customer`, `merchant_login(_attempts)`, `merchantPasswordHistory`, `businesstypes`, `designation`, `document`, `account_information`, `banks`, `countries`.
+- **Merchant & onboarding** — `merchant`, `merchant_registration`, `approve_merchant_requests`, `merchant_login(_attempts)`, `merchantPasswordHistory`, `businesstypes`, `document`, `account_information`, `banks`, `countries`.
 - **Acquirer & routing** — `acquirer`, `acquirerDowntime`, `binlist`, `binsmapping`, `merchant_bin_mapping`, `integration_config`.
 - **Cards & tokenization** — `cards`, `customer_card`, `card_token_details`, `card_token_audit`, `mrt_card_token_details`, `mst_card_token_details`.
-- **Orders & transactions** — `order_model`, `order_journey`, `order_logs`, `order_transaction_reports`, `load_money`, `proration`.
-- **Payouts & ledger** — `payout_order(_logs)`, `payout_reports`, `payment_ledger`, `bulk_payout(_event)`.
-- **Reconciliation** — `recon_mrt_transactions`, recon reports/audit.
-- **Auth & security** — `login_attempts`, `otp_store`, `golden_otp`, `passwordHistory`, `merchant_reset_password`, `ip_whitelisting`, `adminLogs`.
+- **Orders & transactions** — `order_model`, `order_journey`, `order_transaction_reports`, `proration`.
+- **Auth & security** — `login_attempts`, `otp_store`, `golden_otp`, `passwordHistory`, `merchant_reset_password`, `adminLogs`.
 - **Email & scheduling** — `emailConfig`, `email_template`, `email_scheduler_config`, `*_email_log` (daily/monthly/instant/funnel/order), `cron_job`, `funnel_report_config`.
-- **Reference/config** — `currencies`, `exchange_rates`, `coupons`, `bulksms`, `documentations`.
+- **Reference/config** — `currencies`, `exchange_rates`, `coupons`, `documentations`.
 
 > A local JSON reference dataset for geography lives in `server/database/` (`countries.json`, `states.json`, `cities.json`).
 
@@ -240,7 +233,7 @@ The server defines ~115 schemas. Principal domains:
 
 ## 8. Cross-Cutting Concerns
 
-- **Security** — end-to-end payload encryption (AES-256-GCM + RSA) on both client and server; JWT in httpOnly cookies; helmet + permissions-policy headers; CORS origin allow-list with credentials; tiered rate limiting; server-side session validation; PGP + SFTP for outbound file exchange (e.g. ENBD).
+- **Security** — end-to-end payload encryption (AES-256-GCM + RSA) on both client and server; JWT in httpOnly cookies; helmet + permissions-policy headers; CORS origin allow-list with credentials; tiered rate limiting; server-side session validation; PGP decryption + SFTP for file exchange (the `PGP_DECRYPTION` job).
 - **Auditing** — `audit` middleware and `adminLogs` model record privileged actions.
 - **Logging** — `centralizedLogger` middleware; `server/shared/loggers`; sensitive-data masking (`utils/maskSensitiveData.js`). Note: `console.log` is disabled in production entry points.
 - **Error/response contract** — every response passes through `responseMiddleware` / `globalErrorHandler`, backed by `ApiResponse`/`ApiError`, giving the SPA a uniform envelope.
@@ -262,7 +255,7 @@ The server defines ~115 schemas. Principal domains:
 | Bundle analysis | `npm run analyze` |
 | Perf | `npm run lighthouse` / `lighthouse:ci` |
 | Backend | `server/` — `node app.js` (Express, MongoDB) |
-| Scheduler | `scheduler/` — `npm start` / `enbd` / `eod-report` / `pgp-decrypt` |
+| Scheduler | `scheduler/` — `npm start` |
 | Email service | `email_service/` — `npm start` (port 3002) |
 
 Build orchestration also includes `build.sh`, `angular.json`, `webpack.config.js` (server), and TypeScript project refs (`tsconfig.app.json`, `tsconfig.spec.json`).
@@ -275,7 +268,6 @@ Build orchestration also includes `build.sh`, `angular.json`, `webpack.config.js
 - `SESSION_ARCHITECTURE.md` — session lifecycle and validation design.
 - `server/RATE_LIMITING_ARCHITECTURE.md`, `server/RATE_LIMITING_DOCS.md` — rate-limiting design.
 - `server/RESPONSE_HANDLER_DOCS.md` — response/error envelope contract.
-- `ENBD_PGP_Encryption_Specification.docx` — Emirates NBD PGP file-exchange spec.
 
 ---
 

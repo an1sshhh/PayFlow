@@ -2,7 +2,7 @@
 export const environment = {
   mode: 'DEV',
   production: false,
-  apiUrl: '/api',
+  apiUrl: 'http://localhost:3001/api',
   appName: 'VMS Admin',
   apiTimeout: 30000,
   otpResendTime: 60, // seconds

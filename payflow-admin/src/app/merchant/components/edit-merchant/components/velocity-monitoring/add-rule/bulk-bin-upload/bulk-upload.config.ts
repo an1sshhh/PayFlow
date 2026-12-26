@@ -10,8 +10,8 @@
  *                   (`/bin-config/bulk-create`). Used by `restrictbinrange` —
  *                   behaviour is identical to the original bulk-bin-upload
  *                   component (including legacy binlist / mapping sync).
- *  - 'monitoring' : merges parsed rows into the merchant's `monitoring` /
- *                   `payout_monitoring` array and persists via the same
+ *  - 'monitoring' : merges parsed rows into the merchant's `monitoring`
+ *                   array and persists via the same
  *                   `/base/create` call the manual add-rule flow uses, so the
  *                   existing business logic is untouched.
  *  - 'cardScheme' : merges parsed rows into the merchant's card scheme allow /

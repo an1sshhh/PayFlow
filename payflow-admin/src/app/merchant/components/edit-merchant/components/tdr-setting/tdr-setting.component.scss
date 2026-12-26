@@ -133,12 +133,6 @@
   border-radius: var(--radius-8);
   margin-bottom: 10px;
 }
-::ng-deep .upi-payout-config-panel .upi-method-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--gap-20, 20px);
-  margin-bottom: 10px;
-}
 .bank-method-fields {
   display: flex;
   flex-wrap: wrap;

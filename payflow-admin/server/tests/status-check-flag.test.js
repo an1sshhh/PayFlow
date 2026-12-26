@@ -8,11 +8,6 @@
 
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 
-// services/payout_reports.js is a forked-worker script that misbehaves on import under vitest;
-// the controller only imports it, so stub it out (same as mcp-access.controller.test.js).
-const payoutReportsPath = require.resolve('../services/payout_reports');
-require.cache[payoutReportsPath] = { id: payoutReportsPath, filename: payoutReportsPath, loaded: true, exports: {} };
-
 const merchant = require('../models/merchant');
 const AdminLogs = require('../models/adminLogs');
 const controller = require('../controllers/merchant_controller');
@@ -279,7 +274,7 @@ describe('wiring', () => {
     });
 
     it('the central activity audit leaves this route to the controller\'s own audit entry (no duplicate)', async () => {
-        // Same import style as activity-audit-bulk-payout.test.js: the test-only export is only visible via import().
+        // Same import style as activity-audit.test.js: the test-only export is only visible via import().
         const { classify } = await import('../middleware/activityAudit.js');
         expect(classify('PUT', `/api/merchant/skip-status-check-rate-limit/byid/${MERCHANT_ID}`)).toBeNull();
     });

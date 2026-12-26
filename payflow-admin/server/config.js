@@ -45,9 +45,6 @@ const config = {
     rsa_private_key: process.env.RSA_PRIVATE_KEY,
     rsa_public_key: process.env.RSA_PUBLIC_KEY,
     encryption_enabled: process.env.ENCRYPTION_STATUS,
-    // Email domains allowed to sign in to the admin panel (comma-separated).
-    allowed_login_domains: String(process.env.ALLOWED_LOGIN_DOMAINS || 'payflow.local,payflow.test')
-        .split(',').map(d => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean),
     loginMaxAttempts: 6,
     loginLockTimeMinutes: 30,
     // Session management configuration
@@ -57,10 +54,10 @@ const config = {
     // the tab was closed and its auth cookies are still valid. PCI DSS 8.2.8: 15 min.
     sessionIdleTimeoutMinutes: parseInt(process.env.SESSION_IDLE_TIMEOUT_MINUTES) || 15,
     enforceSessionLimit: process.env.ENFORCE_SESSION_LIMIT !== 'false', // Default: true
-    enbdMid: process.env.ENBD_MID,
-    merchant_aes_key: process.env.MERCHANT_AES_KEY,
     goldenOtpEnvs: ['SIT', 'DEVELOPMENT'],
-    enbd_eod_report_mid: process.env.ENBD_EOD_REPORT_MID,
+    // Fixed 6-digit sign-in code used instead of emailing one. Only works in
+    // goldenOtpEnvs. Leave DEFAULT_OTP empty to send codes by email again.
+    default_otp: String(process.env.DEFAULT_OTP || '').trim(),
     // DB migration API credentials (no fallback — fail closed if unset)
     db_migration_id: process.env.DB_MIGRATION_ID,
     db_migration_password: process.env.DB_MIGRATION_PASSWORD,

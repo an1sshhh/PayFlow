@@ -279,7 +279,7 @@ describe('docsAuth (email code)', () => {
 	});
 
 	it('only redirects back into /docs', () => {
-		expect(safeNext('/docs/payout')).toBe('/docs/payout');
+		expect(safeNext('/docs/refund')).toBe('/docs/refund');
 		expect(safeNext('https://evil.example')).toBe('/docs');
 		expect(safeNext('//evil.example')).toBe('/docs');
 		expect(safeNext('/docs/../admin')).toBe('/docs');

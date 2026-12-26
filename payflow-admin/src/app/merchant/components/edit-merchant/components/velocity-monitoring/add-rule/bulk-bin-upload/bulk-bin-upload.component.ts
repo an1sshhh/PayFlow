@@ -52,7 +52,7 @@ class BulkUploadError extends Error {
  * Submission strategies:
  *  - binConfig  → POST straight to /bin-config/bulk-create (restrictbinrange,
  *                 unchanged behaviour).
- *  - monitoring → merge rows into merchant.monitoring / payout_monitoring and
+ *  - monitoring → merge rows into merchant.monitoring and
  *                 persist via /base/create (same endpoint the manual add-rule
  *                 flow uses), returning per-row results computed client-side.
  */
@@ -67,7 +67,6 @@ export class BulkBinUploadComponent {
   @Input() merchantId: string | null = null;
   @Input() ruleType = "restrictbinrange";
   @Input() title = "";
-  @Input() isPayout = false;
   @Output() onComplete = new EventEmitter<any>();
 
   private readonly apiService = inject(ApiService);
@@ -319,7 +318,7 @@ export class BulkBinUploadComponent {
   }
 
   /**
-   * Merge parsed rows into merchant.monitoring / payout_monitoring and persist
+   * Merge parsed rows into merchant.monitoring and persist
    * via /base/create — the same flow the manual add-rule uses. Per-row results
    * (duplicates vs. existing rules and within the batch) are computed here.
    */
@@ -328,8 +327,7 @@ export class BulkBinUploadComponent {
       this.apiService.get(`/merchant/velocity/byid/${this.merchantId}`)
     );
 
-    const monitoringField = this.isPayout ? "payout_monitoring" : "monitoring";
-    const existingMonitoring = merchantRes?.data?.[monitoringField] || {};
+    const existingMonitoring = merchantRes?.data?.monitoring || {};
     const existingList = Array.isArray(existingMonitoring[this.ruleType])
       ? existingMonitoring[this.ruleType]
       : [];
@@ -368,7 +366,7 @@ export class BulkBinUploadComponent {
     const saveRes: any = await firstValueFrom(
       this.apiService.post("/base/create", {
         model: "merchant",
-        data: { _id: this.merchantId, [monitoringField]: monitoring },
+        data: { _id: this.merchantId, monitoring: monitoring },
       })
     );
 

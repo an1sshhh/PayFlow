@@ -26,7 +26,7 @@
  *   5. No match but merchant has active rules → BLOCK (strict allow-list mode)
  *   6. No match and no rules configured at all → ALLOW (open by default)
  *
- * Default policy (`closedByDefault: true`, used by the ENBD `use_new_bin_config` path):
+ * Default policy (`closedByDefault: true`, used by the /payment/validate-bin path):
  *   Closed by default — a BIN is payable only when an ALLOW rule explicitly matches:
  *     - config empty               → BLOCK everything
  *     - config has allowed entries → only those BINs pass, everything else BLOCKED
@@ -43,6 +43,8 @@
  */
 
 const MerchantBinConfig = require('../../database/models/merchantBinConfig');
+
+const CARD_NOT_ACCEPTED_MESSAGE = "This card isn't accepted for this payment. Please use another card.";
 
 /**
  * Evaluate whether a card BIN is allowed or blocked for a merchant.
@@ -93,7 +95,7 @@ async function evaluateBin(cardNumber, merchantId, options = {}) {
 
 		// Step 4: No merchant rule matched — decide what "no match" means.
 		//
-		// `closedByDefault` (ENBD / use_new_bin_config) applies the strict policy:
+		// `closedByDefault` (/payment/validate-bin) applies the strict policy:
 		//   - config empty                → BLOCK everything
 		//   - config has allowed entries  → only those BINs pass, everything else BLOCKED
 		//   - config has blocked entries  → those BINs blocked, everything else still BLOCKED
@@ -105,7 +107,7 @@ async function evaluateBin(cardNumber, merchantId, options = {}) {
 			if (merchantRules.length > 0) {
 				return {
 					status: false,
-					message: 'Please use an Emirates NBD card.',
+					message: CARD_NOT_ACCEPTED_MESSAGE,
 					bin_length: null,
 				};
 			}
@@ -144,7 +146,7 @@ async function evaluateBin(cardNumber, merchantId, options = {}) {
 			if (globalRules.length > 0) {
 				return {
 					status: false,
-					message: 'Please use an Emirates NBD card.',
+					message: CARD_NOT_ACCEPTED_MESSAGE,
 					bin_length: null,
 				};
 			}
@@ -166,7 +168,7 @@ async function evaluateBin(cardNumber, merchantId, options = {}) {
 
 		// Step 7: No rules exist at all.
 		if (options.closedByDefault) {
-			return { status: false, message: 'Please use an Emirates NBD card.', bin_length: null };
+			return { status: false, message: CARD_NOT_ACCEPTED_MESSAGE, bin_length: null };
 		}
 		return { status: true, message: 'No BIN rules configured, allowed by default' };
 	} catch (error) {
@@ -343,7 +345,7 @@ function evaluateWithLongestPrefix(bin6, bin8, rules, options = {}, digits = nul
 					matched: true,
 					result: {
 						status: false,
-						message: 'Please use an Emirates NBD card.',
+						message: CARD_NOT_ACCEPTED_MESSAGE,
 						bin_length: enumeratedAt,
 					},
 				};
@@ -384,8 +386,8 @@ function evaluateRules(bin, rules, options = {}) {
 				matched: true,
 				result: {
 					status: false,
-					// ENBD (closedByDefault) tells the customer to use an ENBD card; other callers keep the generic message
-					message: options.closedByDefault ? 'Please use an Emirates NBD card.' : 'Invalid Card BIN',
+					// closedByDefault callers name the accepted card; other callers keep the generic message
+					message: options.closedByDefault ? CARD_NOT_ACCEPTED_MESSAGE : 'Invalid Card BIN',
 					rule: sanitizeRule(blockedRule),
 				},
 			};
@@ -429,7 +431,7 @@ function evaluateRules(bin, rules, options = {}) {
 				matched: true,
 				result: {
 					status: false,
-					message: options.closedByDefault ? 'Please use an Emirates NBD card.' : 'Invalid Card BIN',
+					message: options.closedByDefault ? CARD_NOT_ACCEPTED_MESSAGE : 'Invalid Card BIN',
 					rule: sanitizeRule(winningRule),
 				},
 			};
@@ -467,10 +469,8 @@ function validateCardType(rule, options) {
 	if (!allowedTypes.includes(rule.card_type)) {
 		return {
 			status: false,
-			// ENBD (closedByDefault) gets a tab-specific hint; other callers keep the generic message
-			message: options.closedByDefault
-				? 'Plus Points unavailable for this card. Please select another payment option.'
-				: 'Invalid Card BIN',
+			// closedByDefault callers get the customer message; other callers keep the generic one
+			message: options.closedByDefault ? CARD_NOT_ACCEPTED_MESSAGE : 'Invalid Card BIN',
 		};
 	}
 

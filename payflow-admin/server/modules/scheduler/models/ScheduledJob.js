@@ -30,10 +30,6 @@ const scheduledJobSchema = new mongoose.Schema({
   triggerConfig: { type: triggerConfigSchema, required: true },
   handler:      { type: String, required: true },
   merchantId:   { type: String }, // For handlers that need merchant context (e.g., PGP_DECRYPTION)
-  customDateRange: { // For ENBD_REPORT handler - optional custom date range
-    startDate: { type: String },
-    endDate: { type: String }
-  },
   isEnabled:    { type: Boolean, default: false },
   retries:      { type: Number, default: 0 },
   timeoutMs:    { type: Number, default: 300000 },

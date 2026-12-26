@@ -15,7 +15,7 @@ const schedulerSchema = new mongoose.Schema({
     // Handler configuration
     handler: {
         type: String,
-        enum: ['PGP_DECRYPTION', 'ENBD_REPORT', 'FUNNEL_REPORT', 'REFUND_REPORT', 'TOKEN_REFRESH', 'STATUS_CHECK', 'TXN_NOTIFICATION', 'EOD_REPORT'],
+        enum: ['PGP_DECRYPTION', 'FUNNEL_REPORT', 'STATUS_CHECK', 'TXN_NOTIFICATION'],
         required: true
     },
     handler_config: { 

@@ -20,9 +20,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 let modelLoader;
 let policy;
@@ -34,7 +31,6 @@ let base;
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  globalThis.generateOrderReports = () => {};
   modelLoader = require('../utils/modelLoader');
   policy = require('../utils/modelPolicy');
   roleAccess = require('../middleware/roleAccessCheck');

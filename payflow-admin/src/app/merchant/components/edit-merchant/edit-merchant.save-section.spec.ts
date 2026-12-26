@@ -51,7 +51,7 @@ describe('EditMerchantComponent: the Save / Cancel footer', () => {
     const component = create();
     // The rule uses fixed indexes because the tabs are positional. If the tabs are ever reordered, this fails
     // and says so, instead of the footer silently appearing on these tabs or vanishing from another one.
-    expect(indexOf(component, 'TERMINALS')).toBe(13);
-    expect(indexOf(component, 'MCP ACCESS')).toBe(14);
+    expect(indexOf(component, 'TERMINALS')).toBe(12);
+    expect(indexOf(component, 'MCP ACCESS')).toBe(13);
   });
 });

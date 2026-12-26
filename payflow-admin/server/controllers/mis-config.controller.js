@@ -6,7 +6,7 @@ const refundModel = require("../models/refund_model");
 
 /**
  * Extract top-level field names from a Mongoose schema.
- * Nested paths (e.g. "sftp_config.sftp_primary.host") are ignored so that
+ * Nested paths (e.g. "txn_email_notifications.enabled") are ignored so that
  * only direct collection columns are surfaced to the MIS mapping UI.
  */
 function extractSchemaFields(model) {

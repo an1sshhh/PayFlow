@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient, HttpHeaders, HttpParams, HttpErrorResponse, HttpResponse } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { Observable, throwError, BehaviorSubject } from 'rxjs';
 import { catchError, timeout, finalize } from 'rxjs/operators';
 import { environment } from '../../../environments/environment';
@@ -179,15 +179,6 @@ export class ApiService {
         timeout(this.defaultTimeout * 2),
         catchError(this.handleError)
       );
-  }
-
-  /**
-   * GET a file as a blob with its response headers. Errors are passed through untouched (the body is a Blob),
-   * so the caller can read the server's message. `timeoutMs` suits slow server-built files such as large PDFs.
-   */
-  getBlob(endpoint: string, timeoutMs: number = this.defaultTimeout * 2): Observable<HttpResponse<Blob>> {
-    return this.http.get(this.getUrl(endpoint), { responseType: 'blob', observe: 'response', withCredentials: true })
-      .pipe(timeout(timeoutMs));
   }
 
   // Fixed create method - use this.baseUrl instead of this.API_URL

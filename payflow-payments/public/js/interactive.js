@@ -218,7 +218,7 @@
 
 	// Extra BIN rules for schemes that brandFromBinDigits() doesn't cover
 	// (it stops at MADA/JAYWAN/VISAELECTRON/VISA/MASTER/AMEX/DISCOVER).
-	// Same prefixes the other PayFlow checkouts use (checkout_enbd.js):
+	// Same prefixes the other PayFlow checkouts use:
 	// Diners 30[0-5]/36/38, JCB 35/2131/1800, UnionPay 62. Preview-only —
 	// the shared payment logic in nexus-checkout.js is deliberately left
 	// untouched (its ACCEPTED_BRANDS gate would otherwise reject these

@@ -343,7 +343,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
 
   merchants: { mid: string; name: string }[] = [];
   acquirers: { code: string; name: string }[] = [];
-  whitelabels: { app_name: string }[] = [];
 
   // Real, distinct order.status values in use (see loadStatusOptions) — NOT the
   // `status_codes` master, which is an unrelated acquirer/response-code table
@@ -371,10 +370,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
       .map(n => ({ id: n, itemName: n }));
   }
 
-  get whitelabelOptions(): VmsSelectOption[] {
-    return this.whitelabels.map(w => ({ id: w.app_name, itemName: w.app_name }));
-  }
-
   // Quick date-range presets + explicit From/To pickers. A date is null while the
   // picker is cleared; Search refuses to run until both are set (see validateFilters).
   selectedPreset: DatePreset = 'today';
@@ -392,11 +387,10 @@ export class TransactionsComponent implements OnInit, OnDestroy {
   terminalOptions: VmsSelectOption[] = [];
   selectedTerminalIds: VmsSelectOption[] = [];
 
-  // Status/Merchant/Acquirer/Whitelabel are multi-select
+  // Status/Merchant/Acquirer are multi-select
   selectedStatuses: VmsSelectOption[] = [];
   selectedMerchants: VmsSelectOption[] = [];
   selectedAcquirers: VmsSelectOption[] = [];
-  selectedWhitelabels: VmsSelectOption[] = [];
 
   /** Filters as of the last Search / Reset. Requests (pagination, page size, polling)
    * are built from this, so changing a dropdown, date or popup field never reaches the
@@ -410,7 +404,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     statuses: [] as VmsSelectOption[],
     merchants: [] as VmsSelectOption[],
     acquirers: [] as VmsSelectOption[],
-    whitelabels: [] as VmsSelectOption[],
     filters: {} as any,
   };
 
@@ -433,7 +426,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
       statuses: [...this.selectedStatuses],
       merchants: [...this.selectedMerchants],
       acquirers: [...this.selectedAcquirers],
-      whitelabels: [...this.selectedWhitelabels],
       filters: { ...filters },
     };
   }
@@ -474,7 +466,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     // Load all required data using common method to reduce duplication
     this.loadDropdownData('merchant', ['mid', 'name'], (data) => this.merchants = data);
     this.loadDropdownData('acquirer', ['code', 'name'], (data) => this.acquirers = data);
-    this.loadDropdownData('whitelabel', ['app_name'], (data) => this.whitelabels = data);
     this.loadStatusOptions();
 
     this.loadTerminals();
@@ -865,11 +856,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.hasPendingFilterChanges = true;
   }
 
-  onWhitelabelChange(event: any): void {
-    this.selectedWhitelabels = event || [];
-    this.hasPendingFilterChanges = true;
-  }
-
   /** "Search" button in the filter bar — applies Terminal/Status/Date changes. */
   onSearchFilters(): void {
     const problem = this.validateFilters();
@@ -900,7 +886,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.selectedStatuses = [];
     this.selectedMerchants = [];
     this.selectedAcquirers = [];
-    this.selectedWhitelabels = [];
     this.selectedPreset = 'today';
     const today = this.istToday();
     this.from_date = today;
@@ -1178,9 +1163,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
       // "/.../" is turned into a case-insensitive RegExp by the base filter
       const method = this.applied.filters.paymentMethod.trim().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
       this.filtermodel.filters["payment_type"] = `/^${method}$/`;
-    }
-    if (this.applied.whitelabels.length > 0) {
-      this.filtermodel.filters["whitelabel_name.app_name"] = { $in: this.applied.whitelabels.map(w => w.itemName) };
     }
     if (this.applied.filters.transaction_id) {
       this.filtermodel.filters["transaction_id"] = this.literal(this.applied.filters.transaction_id);

@@ -1,4 +1,5 @@
-const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 
 const mongoose = require('mongoose');
 const NodeCache = require('node-cache');
@@ -17,18 +18,13 @@ const MrtCardTokenDetails = require('../../database/models/mrt_card_token_detail
 const MstCardTokenDetails = require('../../database/models/mst_card_token_details.js');
 const Order = require('../../database/models/order.js'); // Assuming this is 'order_model'
 const OrderJourney = require('../../database/models/orderJourney.js');
-const PaymentLedger = require('../../database/models/paymentLedger.js');
 const restrictbinrange = require('../../database/models/restrictBinRange.js');
 const restrictemail = require('../../database/models/restrictEmail.js');
 const restrictipaddress = require('../../database/models/restrictiPaddress.js');
 const restrictmobilenumber = require('../../database/models/restrictMobileNumber.js');
 const restrictusercountry = require('../../database/models/restrictUserCountry.js');
 const riskSetting = require('../../database/models/ruleSetting.js');
-const SelfLedgerSchema = require('../../database/models/selfLedger.js');
-const SiteConfigSchema = require('../../database/models/siteConfig.js');
 const StatusCode = require('../../database/models/statusCode.js');
-const xlsCardDetails = require('../../database/models/xlsCardDetails.js');
-const { axios } = require('../../shared/axios/axiosLogger.js');
 const emailService = require('../../shared/EmailService.js');
 const { logType } = require('../../shared/loggers/types.js');
 const { checkBinRangeRestriction } = require('../../shared/utils/binRangeEvaluator.js');
@@ -230,6 +226,15 @@ function condition_check(l, op, r) {
 	return operatorFuncs[op] ? operatorFuncs[op](l, r) : false;
 }
 
+// The build bundles everything into dist/index.js, next to dist/views; in the repo views/ is beside src/.
+const VIEWS_PATHS = [path.join(__dirname, 'views'), path.join(__dirname, '../../../views')];
+
+/** The merchant's checkout template, or the default page when no such page exists. */
+function resolveCheckoutView(template, defaultView) {
+	const exists = template && VIEWS_PATHS.some((dir) => fs.existsSync(path.join(dir, `${template}.ejs`)));
+	return exists ? template : defaultView;
+}
+
 async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo, orderId, req, options = {}) {
 	const { notifyEnabled = false, queryParameters, devicetype } = options;
 
@@ -283,7 +288,7 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 		};
 	}
 
-	if (formattedMode === 'SEAMLESS' && merchantInfo.template !== 'TezJet' && merchantInfo.template !== 'ENBD_Template') {
+	if (formattedMode === 'SEAMLESS' && merchantInfo.template !== 'TezJet') {
 		// TODO:- update order model with status INPROGRESS
 
 		order = await Order.findByIdAndUpdate(
@@ -629,18 +634,15 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 			}
 		}
 
-		let viewName = merchantInfo.template || 'seamless';
+		let viewName = resolveCheckoutView(merchantInfo.template, 'seamless');
 		console.log('Acquirer:', acq.toUpperCase(), 'Mode:', formattedMode, 'Merchant Template:', merchantInfo.template);
-		if (acq.toUpperCase() === 'NGENIUS' && formattedMode === 'SEAMLESS') {
-			viewName = 'seamless_enbd';
-		}
 		if (acq.toUpperCase() === 'NGENIUSSTANDARD' && formattedMode === 'SEAMLESS') {
 			// Use the merchant's configured checkout template when set, otherwise
 			// fall back to the generic seamless checkout page.
-			viewName = merchantInfo.template || 'seamless';
+			viewName = resolveCheckoutView(merchantInfo.template, 'seamless');
 		}
 		if (acq.toUpperCase() === 'HYPERPAY' && formattedMode === 'SEAMLESS') {
-			viewName = merchantInfo.template || 'seamless_bookingBash1';
+			viewName = resolveCheckoutView(merchantInfo.template, 'seamless_bookingBash1');
 		}
 		let card_block_active = false;
 		if (merchantInfo.template && merchantInfo.template === 'TezJet') {
@@ -752,7 +754,7 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 					ga4Tags: merchantInfo.ga4Tags || [],
 					order: {
 						...buildGA4OrderContext(order),
-						// Fields needed by the checkout_enbd.js page logic (not just GA4):
+						// Fields needed by the checkout page logic (not just GA4):
 						amount: order.amount / 100, // Convert from paisa/fils to base currency unit
 						cancel_url: order.pg_cancel_url || '',
 						additional_info: order.additional_info || {},
@@ -771,7 +773,6 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 								? merchantInfo._id.toString()
 								: String(merchantInfo._id),
 						name: merchantInfo.name,
-						points_multiplier: merchantInfo.points_multiplier,
 						// Apple Pay merchant identifier registered in the Apple Developer portal
 						APPLE_PAY_MERCHANT_ID: merchantInfo.APPLE_PAY_MERCHANT_ID || '',
 						mid: merchantInfo.mid,
@@ -804,7 +805,6 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 					acquirerResponse: '',
 					merchant_service_object: '',
 					serivce_disabled: '',
-					balancePayload: merchantInfo.balance_api_body || {},
 				},
 				message: `Order created with ${acquirers_info.name}`, // Optional: for logging or display
 				order: { ...order, initial_status: initial_status },
@@ -814,8 +814,7 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 	}
 
 	try {
-		if (formattedMode === 'SEAMLESS'
-			&& (merchantInfo.template === 'TezJet' || merchantInfo.template === 'ENBD_Template')) {
+		if (formattedMode === 'SEAMLESS' && merchantInfo.template === 'TezJet') {
 			// Get merchant service object with payment service handling
 			let merchant_service_object = await handelPaymentService(merchantInfo, order);
 
@@ -827,8 +826,7 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 			// Filter active acquirers
 			let acquirer_ids = merchant_service_object.acquirers.filter((result) => result.status);
 
-			//if tempalte is TezJet then view name is hostpage_tez else if ENBD_Template then view name is ENBD_hostpage
-			let view_name = merchantInfo.template === 'TezJet' ? 'hostpage_tez' : 'seamless_enbd';
+			let view_name = 'hostpage_tez';
 
 			// Initialize service selections
 			merchant_service_object.services.wallets.selected = false;
@@ -945,7 +943,7 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 						ga4Tags: merchantInfo.ga4Tags || [],
 						order: {
 							...buildGA4OrderContext(order),
-							// Fields needed by the checkout_enbd.js page logic (not just GA4):
+							// Fields needed by the checkout page logic (not just GA4):
 							additional_info: order.additional_info ?? {},
 						},
 						merchant: {
@@ -956,7 +954,6 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 							name: merchantInfo.name,
 							mid: merchantInfo.mid,
 							password: merchantInfo.password,
-							points_multiplier: merchantInfo.points_multiplier,
 						},
 						trans_id: order.trans_id,
 						allAcquirer: acquirer_ids,
@@ -966,7 +963,6 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 						acquirerResponse: '',
 						merchant_service_object: merchant_service_object,
 						serivce_disabled: '',
-						balancePayload: merchantInfo.balance_api_body || {},
 					},
 					message: `Order created with ${acquirers_info.name}`, // Optional: for logging or display
 					order: { ...order, initial_status: initial_status },
@@ -2302,177 +2298,6 @@ async function handleSuccessfulPayment(order, intgrStatus) {
 		console.error('Error in handleSuccessfulPayment:', error);
 	}
 }
-async function getMultipleHostData(host) {
-	let conn;
-	try {
-		conn = mongoose.createConnection(host);
-
-		let payment_ledger_model = conn.model('payment_ledger', PaymentLedger);
-		let site_config_model = conn.model('sites_config', SiteConfigSchema);
-		let self_ledger_model = conn.model('self_ledger', SelfLedgerSchema);
-
-		let data, selfLedgerData, site;
-
-		try {
-			data = await payment_ledger_model.aggregate([
-				{
-					$sort: {
-						createdAt: -1,
-						_id: -1,
-					},
-				},
-				{
-					$group: {
-						_id: '$merchant_id',
-						name: {
-							$first: '$merchant',
-						},
-						ballance: {
-							$first: '$ballance',
-						},
-					},
-				},
-			]);
-		} catch (err) {
-			console.error('Error aggregating payment ledger:', err);
-			data = [];
-		}
-
-		try {
-			selfLedgerData = await self_ledger_model.findOne({}).sort({ _id: -1 });
-		} catch (err) {
-			console.error('Error fetching self ledger data:', err);
-			selfLedgerData = null;
-		}
-
-		try {
-			site = await site_config_model.findOne(
-				{},
-				{
-					name: 1,
-					desc: 1,
-				}
-			);
-		} catch (err) {
-			console.error('Error fetching site config:', err);
-			site = null;
-		}
-
-		return {
-			status: true,
-			data,
-			site,
-			selfLedgerData,
-		};
-	} catch (err) {
-		console.error('Connection or query error in getMultipleHostData:', err);
-		return {
-			status: false,
-			error: err.message,
-		};
-	} finally {
-		if (conn && typeof conn.close === 'function') {
-			try {
-				await conn.close();
-			} catch (closeErr) {
-				console.error('Error closing mongoose connection:', closeErr);
-			}
-		}
-	}
-}
-
-async function host_total(host_data) {
-	let final_amount = 0;
-	for (const total of host_data.data) {
-		final_amount = final_amount + total.ballance;
-	}
-	return final_amount;
-}
-
-async function get_acquirer_balance() {
-	try {
-		const response = await axios({
-			method: 'POST',
-			url: config.payout_acquirer_balance.url,
-			headers: {
-				'x-api-key': config.payout_acquirer_balance.api_key,
-				merchantid: config.payout_acquirer_balance.merchantid,
-				sec: config.payout_acquirer_balance.sec,
-				'Content-Type': 'application/json',
-			},
-			data: {
-				url: config.payout_acquirer_balance.site_url,
-				type: 'json',
-			},
-		});
-
-		return {
-			status: true,
-			parse_response: response.data,
-		};
-	} catch (error) {
-		return {
-			status: false,
-			error: error.message,
-		};
-	}
-}
-
-async function decryptCardDetails(order, aesAlt) {
-	// Get the xlsCardDetails document
-	const xlsCardDetailsDoc = await xlsCardDetails
-		.findOne({ orderId: new mongoose.Types.ObjectId(order._id), trans_id: order.trans_id }, { payflow_id: 1 })
-		.lean();
-	if (!xlsCardDetailsDoc || !xlsCardDetailsDoc.payflow_id) {
-		return {
-			success: false,
-			statusCode: '400',
-			message: 'XLS Card Details not found for this order',
-		};
-	}
-
-	// Extract the payflow_id string value
-	const payflowIdValue = xlsCardDetailsDoc.payflow_id;
-
-	// Get the card_id from mrt_card_token_details using the payflow_id string
-	const mrtCardTokenDoc = await MrtCardTokenDetails.findOne({ payflow_id: payflowIdValue }, { card_id: 1 }).lean();
-
-	if (!mrtCardTokenDoc || !mrtCardTokenDoc.card_id) {
-		return {
-			success: false,
-			statusCode: '400',
-			message: 'Card token details not found for this payflow_id',
-		};
-	}
-
-	// Get the encrypted card details
-	const encCardDetailsDoc = await MstCardTokenDetails.findOne(
-		{ _id: new mongoose.Types.ObjectId(mrtCardTokenDoc.card_id) },
-		{ enc_card_details: 1 }
-	).lean();
-
-	if (!encCardDetailsDoc || !encCardDetailsDoc.enc_card_details) {
-		return {
-			success: false,
-			statusCode: '400',
-			message: 'Encrypted card details not found',
-		};
-	}
-
-	const key = Buffer.from(config.merchant_aes_key, 'hex');
-	const salt = Buffer.from(aesAlt, 'hex');
-	const decipher = crypto.createDecipheriv('aes-256-gcm', key, salt);
-
-	let cardNumber = decipher.update(encCardDetailsDoc.enc_card_details, 'hex', 'utf8');
-	// cardNumber += decipher.final('utf8');
-
-	// Parse the decrypted card details (format: "Name | CardNumber | MM/YY")
-	const cardParts = cardNumber.split('|');
-	if (cardParts.length >= 2) {
-		cardNumber = cardParts[1].trim(); // Extract just the card number part
-	}
-	return cardNumber;
-}
 
 module.exports = {
 	extractMethods,
@@ -2493,8 +2318,5 @@ module.exports = {
 	validateCardRestriction,
 	validate_token,
 	handleSuccessfulPayment,
-	host_total,
-	getMultipleHostData,
-	get_acquirer_balance,
-	decryptCardDetails,
+	resolveCheckoutView,
 };

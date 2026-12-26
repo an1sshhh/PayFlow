@@ -4,7 +4,7 @@ jest.mock('./txnIpAudit.js', () => ({ startTxnIpAudit: jest.fn() }));
 jest.mock('../database/models/merchant.js', () => ({ findOne: jest.fn() }));
 jest.mock('../database/models/order.js', () => ({ findOne: jest.fn() }));
 jest.mock('../database/models/txnIpAudit.js', () => ({
-	TXN_IP_AUDIT_TYPES: { BALANCE_INQUIRY: 'balance_inquiry', INTENT: 'intent' },
+	TXN_IP_AUDIT_TYPES: { INTENT: 'intent', REFUND: 'refund' },
 	TXN_IP_AUDIT_COMMENTS: {
 		IP_WHITELISTED: 'IP whitelisted',
 		IP_NOT_WHITELISTED: 'IP not whitelisted',
@@ -53,9 +53,9 @@ const buildReq = ({ xff = WHITELISTED_IP, clientIpHeader } = {}) => {
 		headers,
 		requestId: 'req-1',
 		body: {},
-		params: { txnId: 'enbd0001' },
-		baseUrl: '/api',
-		route: { path: '/ENBD/balance-inquiry/:txnId' },
+		params: {},
+		baseUrl: '/api/payment',
+		route: { path: '/intents' },
 	};
 };
 
@@ -185,7 +185,7 @@ describe('X-Client-Ip-Address second IP check', () => {
 			expect(startTxnIpAudit).toHaveBeenCalledWith(
 				expect.anything(),
 				expect.anything(),
-				'balance_inquiry',
+				'intent',
 				'MID001',
 				'IP not whitelisted'
 			);
@@ -196,7 +196,7 @@ describe('X-Client-Ip-Address second IP check', () => {
 			expect(startTxnIpAudit).toHaveBeenCalledWith(
 				expect.anything(),
 				expect.anything(),
-				'balance_inquiry',
+				'intent',
 				'MID001',
 				'IP whitelisted'
 			);

@@ -550,18 +550,6 @@ module.exports = {
     ],
     "statusCodes": STATUS_CODES.RAZORPAY_STANDARD
   },
-  "razorpay.seamless": {
-    "title": "Razor Pay Seamless",
-    "credentials": [
-      "PASSWORD",
-      "MID",
-      "ORDER_URL",
-      "PAYMENT_URL",
-      "STATUS_URL",
-      "CAPTURE_URL"
-    ],
-    "statusCodes": STATUS_CODES.RAZORPAY_STANDARD
-  },
   "paytm.nonseamless": {
     "title": "PayTM Nonseamless",
     "credentials": [
@@ -1268,26 +1256,6 @@ module.exports = {
       "API_KEY", "STATUS_URL", "ORDER_URL", "SALT", "MODE", "RUMMY_ORDER_URL"
     ],
     "statusCodes": STATUS_CODES.PAISAGATE_EXTENSIVE
-  },
-  "icici.seamless": {
-    "title": "ICICI Seamless",
-    "credentials": [
-      "CHANNEL_CODE",
-      "PROFILE_ID",
-      "ACCOUNT_PROVIDER",
-      "ACCOUNT_NO",
-      "IFSC",
-      "ACCOUNT_TYPE",
-      "URL",
-      "STATUS_URL"
-    ],
-    "statusCodes": [{
-      "code": "0",
-      "desc": "Success"
-    }, {
-      "code": "1",
-      "desc": "Fail"
-    }]
   },
   "neokred.seamless": {
     "title": "NEOKRED Seamless",
@@ -4609,21 +4577,6 @@ module.exports = {
       { "code": "cancelled", "desc": "Cancelled" },
       { "code": "canceled", "desc": "Cancelled" },
       { "code": "failed", "desc": "Failed" }
-    ]
-  },
-  "metapay.seamless": {
-    "title": "Metapay Seamless",
-    "credentials": [
-      "URL",
-      "API_KEY",
-      "SECRET",
-      "EWALLET"
-    ],
-    "statusCodes": [
-      { "code": "SUCCESS", "desc": "Success" },
-      { "code": "failure", "desc": "Failed (payout result)" },
-      { "code": "FAILURE", "desc": "Failed (status)" },
-      { "code": "fail", "desc": "Failed (status)" }
     ]
   },
   "mollie.nonseamless": {

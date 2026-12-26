@@ -7,7 +7,7 @@ const {
 	paymentConfirmationService,
 	statusCheck1Service,
 } = require('./service');
-const { HttpStatus } = require('../../types/enums/httpStatusCode.js'); // same enum you used in payout
+const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 
 const createOrder = async (req, res) => {
 	try {

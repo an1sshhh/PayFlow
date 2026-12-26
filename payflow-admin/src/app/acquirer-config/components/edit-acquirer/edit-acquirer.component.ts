@@ -51,9 +51,6 @@ interface CustomerData {
     upis: ServiceConfig;
     wallets: ServiceConfig;
     banks: ServiceConfig;
-    neft: ServiceConfig;
-    imps: ServiceConfig;
-    rtgs: ServiceConfig;
     [key: string]: ServiceConfig;
   };
   tdr: unknown;
@@ -140,9 +137,7 @@ export class EditAcquirerComponent implements OnInit {
   // Integration data object for child components
   integrationData = {
     integrationinfo: {} as Record<string, IntegrationItem>,
-    intergrationkeys: [] as string[],
-    payoutintegrationinfo: {} as Record<string, IntegrationItem>,
-    payoutintegrationkeys: [] as string[]
+    intergrationkeys: [] as string[]
   };
 
   private readonly route: ActivatedRoute = inject(ActivatedRoute);
@@ -228,7 +223,7 @@ export class EditAcquirerComponent implements OnInit {
   }
 
   private processIntegrationInfo(response: unknown): void {
-    const result = response as { payin: Record<string, unknown>; payout: Record<string, unknown> };
+    const result = response as { payin: Record<string, unknown> };
 
     // Process payin integration info
     this.integrationData.integrationinfo = result.payin as Record<string, IntegrationItem>;
@@ -243,10 +238,6 @@ export class EditAcquirerComponent implements OnInit {
     }, {} as Record<string, IntegrationItem>);
 
     this.integrationData.intergrationkeys = Object.keys(this.integrationData.integrationinfo);
-
-    // Process payout integration info
-    this.integrationData.payoutintegrationinfo = result.payout as Record<string, IntegrationItem>;
-    this.integrationData.payoutintegrationkeys = Object.keys(result.payout);
   }
 
   private loadAcquirer(): void {
@@ -314,14 +305,11 @@ export class EditAcquirerComponent implements OnInit {
               debitcards: { selected: false },
               upis: { selected: false },
               wallets: { selected: false },
-              banks: { selected: false },
-              neft: { selected: false },
-              imps: { selected: false },
-              rtgs: { selected: false }
+              banks: { selected: false }
             };
           } else {
             // Ensure all required service types exist
-            const requiredServices = ['creditcards', 'debitcards', 'upis', 'wallets', 'banks', 'neft', 'imps', 'rtgs'];
+            const requiredServices = ['creditcards', 'debitcards', 'upis', 'wallets', 'banks'];
             requiredServices.forEach(service => {
               if (!this.customer!.services[service]) {
                 this.customer!.services[service] = { selected: false };
@@ -355,10 +343,7 @@ export class EditAcquirerComponent implements OnInit {
           debitcards: { selected: false },
           upis: { selected: false },
           wallets: { selected: false },
-          banks: { selected: false },
-          neft: { selected: false },
-          imps: { selected: false },
-          rtgs: { selected: false }
+          banks: { selected: false }
         };
 
         // If we get config data with methods, use it
@@ -420,10 +405,7 @@ export class EditAcquirerComponent implements OnInit {
             debitcards: { selected: false },
             upis: { selected: false },
             wallets: { selected: false },
-            banks: { selected: false },
-            neft: { selected: false },
-            imps: { selected: false },
-            rtgs: { selected: false }
+            banks: { selected: false }
           },
           tdr: {},
           tax: {
@@ -461,13 +443,8 @@ export class EditAcquirerComponent implements OnInit {
     const hasCode = !!(this.customer.code && this.customer.code.toString().trim());
     const hasName = !!(this.customer.name && this.customer.name.toString().trim());
 
-    // Determine if integration type is required based on pay_type and available integration info
-    let typeRequired = false;
-    if (this.customer.pay_type === 'pay_in' && this.integrationData?.integrationinfo && Object.keys(this.integrationData.integrationinfo).length > 0) {
-      typeRequired = true;
-    } else if (this.customer.pay_type === 'pay_out' && this.integrationData?.payoutintegrationinfo && Object.keys(this.integrationData.payoutintegrationinfo).length > 0) {
-      typeRequired = true;
-    }
+    // Integration type is required when integration info is available
+    const typeRequired = !!this.integrationData?.integrationinfo && Object.keys(this.integrationData.integrationinfo).length > 0;
 
     const hasType = !typeRequired || (this.customer.type && this.customer.type.toString().trim() !== '');
 
@@ -482,23 +459,10 @@ export class EditAcquirerComponent implements OnInit {
     if (!this.customer?.services) return false;
 
     const services = this.customer.services;
-    
-    // Check services based on pay_type
-    if (this.customer.pay_type === 'pay_out') {
-      // Check payout services: UPI, NEFT, IMPS, RTGS, Net Banking
-      return (
-        services.upis?.selected === true ||
-        services.banks?.selected === true ||
-        services['neft']?.selected === true ||
-        services['imps']?.selected === true ||
-        services['rtgs']?.selected === true
-      );
-    } else {
-      // Check all services for pay_in
-      return Object.keys(services).some(
-        (serviceKey) => services[serviceKey]?.selected === true
-      );
-    }
+
+    return Object.keys(services).some(
+      (serviceKey) => services[serviceKey]?.selected === true
+    );
   }
 
   // Save method - handles both create and update
@@ -532,21 +496,6 @@ export class EditAcquirerComponent implements OnInit {
     // Extract settlement_cycle value from object
     if (this.customer.settlement_cycle && typeof this.customer.settlement_cycle === 'object' && 'id' in this.customer.settlement_cycle) {
       this.customer.settlement_cycle = (this.customer.settlement_cycle as { id: number }).id;
-    }
-
-    // Clean up services based on pay_type before saving
-    if (this.customer.pay_type === 'pay_out') {
-      // For payout, ensure only UPI and Net Banking are considered
-      // Explicitly set non-payout services to false
-      if (this.customer.services.creditcards) {
-        this.customer.services.creditcards.selected = false;
-      }
-      if (this.customer.services.debitcards) {
-        this.customer.services.debitcards.selected = false;
-      }
-      if (this.customer.services.wallets) {
-        this.customer.services.wallets.selected = false;
-      }
     }
 
     // Check status code mapping if it exists

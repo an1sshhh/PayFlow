@@ -131,7 +131,6 @@
     ┌──────────────────▼───────────────────────┐
     │  TIER 3: Sensitive Ops (50/2min)        │
     │  • Refunds                               │
-    │  • Settlements                           │
     │  • Transaction updates                   │
     │  Purpose: Protect critical operations    │
     └──────────────────┬───────────────────────┘

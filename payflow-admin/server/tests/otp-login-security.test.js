@@ -33,9 +33,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 // ── in-memory stand-in for the otp_store collection ─────────────────────────
 let docs;
@@ -60,6 +57,7 @@ function applyUpdate(doc, update) {
   for (const [k, v] of Object.entries(update.$set || {})) doc[k] = v;
   for (const [k, v] of Object.entries(update.$inc || {})) doc[k] = (doc[k] || 0) + v;
   for (const k of Object.keys(update.$unset || {})) delete doc[k];
+  for (const k of Object.keys(update.$currentDate || {})) doc[k] = new Date();
 }
 
 function installFakeStore() {
@@ -109,11 +107,6 @@ async function callCheckOtp(body) {
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  // services/payout_reports.js (loaded by base.controller via plain require, so
-  // vi.mock can't replace it) registers process.on('message') calling a bare,
-  // undefined `generateOrderReports`. vitest's worker IPC messages trip it.
-  // A global no-op keeps that pre-existing bug from flooding this run.
-  globalThis.generateOrderReports = () => {};
   OtpStore = require('../models/otp_store');
   loginTicket = require('../services/loginTicket');
   modelLoader = require('../utils/modelLoader');
@@ -209,6 +202,52 @@ describe('checkOtp — normal use', () => {
     const b = await callCheckOtp({ email: EMAIL, otp: '000000' });
     expect(b.remainingAttempts).toBe(4);
   });
+});
+
+describe('DEFAULT_OTP', () => {
+  const PASSWORD = 'right-password';
+  let config, axios, saved, post;
+
+  beforeEach(() => {
+    config = require('../config');
+    axios = require('axios');
+    saved = { env: config.env, default_otp: config.default_otp };
+    config.env = 'SIT';
+    config.default_otp = '246810';
+    process.env.ENCRYPT_PASSWORD = process.env.ENCRYPT_PASSWORD || 'unit-test-key';
+    const hash = require('bcryptjs').hashSync(PASSWORD, 4);
+    vi.spyOn(require('../models/user_management'), 'findOne').mockResolvedValue({ email: EMAIL, password: hash, status: true });
+    vi.spyOn(require('../models/resendCount').prototype, 'save').mockResolvedValue({});
+    vi.spyOn(require('../models/golden_otp'), 'findOne').mockReturnValue({ lean: async () => null });
+    vi.spyOn(require('../models/known_device'), 'exists').mockResolvedValue({ _id: 'x' });
+    post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { status: true } });
+  });
+  afterEach(() => Object.assign(config, saved));
+
+  const signIn = async () => {
+    const res = fakeRes();
+    await base.sendmailOTPVerify({ body: { email: EMAIL, password: PASSWORD }, headers: {} }, res);
+    return res.body;
+  };
+
+  it('signs in with the default code and sends no email', async () => {
+    expect((await signIn()).status).toBe(true);
+    expect(post).not.toHaveBeenCalled();
+    expect((await callCheckOtp({ email: EMAIL, otp: '111111' })).status).toBe(false);
+    expect((await callCheckOtp({ email: EMAIL, otp: '246810' })).otpTicket).toMatch(/^[a-f0-9]{64}$/);
+  });
+
+  it('does not accept the default code before the password step', async () => {
+    expect((await callCheckOtp({ email: EMAIL, otp: '246810' })).status).toBe(false);
+  });
+
+  it.each([['PROD', '246810'], ['UAT', '246810'], ['SIT', ''], ['SIT', '12']])(
+    'emails a code when ENV=%s and DEFAULT_OTP="%s"', async (env, otp) => {
+      Object.assign(config, { env, default_otp: otp });
+      expect((await signIn()).status).toBe(true);
+      expect(post.mock.calls[0][0]).toContain('/api/sendmailOTPVerify');
+      expect(docs).toHaveLength(0);
+    });
 });
 
 describe('login ticket', () => {

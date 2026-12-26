@@ -14,11 +14,6 @@ module.exports.menus = () => [
                 page: '/transactions',
             },
             {
-                id: 'payout_transactions',
-                title: 'Pay-Out',
-                page: '/payout_transactions',
-            },
-            {
                 id: 'payin_reconciliation',
                 title: 'Pay-In(Custom)',
                 page: '/payin_reconciliation',
@@ -41,35 +36,9 @@ module.exports.menus = () => [
         page: '/collect',
     },
     {
-        id: 'payout',
-        title: 'Payout',
-        submenu: [
-            {
-                id: 'makepayment',
-                title: 'Ledger',
-                page: '/payout/ledger',
-            },
-            {
-                id: 'contacts',
-                title: 'Contacts',
-                page: '/payout/contacts',
-            },
-            {
-                id: 'bulk_payout',
-                title: 'Bulk Payout',
-                page: '/payout/bulk_payout',
-            },
-        ]
-    },
-    {
         id: 'settlements',
         title: 'Settlements',
         page: '/settlements',
-    },
-    {
-        id: 'tickets',
-        title: 'Tickets',
-        page: '/tickets',
     },
     {
         id: 'reports',
@@ -81,11 +50,6 @@ module.exports.menus = () => [
                 page: '/reports/transations',
             },
             {
-                id: 'payout_transaction_report',
-                title: 'Payout Transaction',
-                page: '/reports/payout-transaction-report',
-            },
-            {
                 id: 'report_settlements',
                 title: 'Settlements',
                 page: '/settlements',
@@ -94,11 +58,6 @@ module.exports.menus = () => [
                 id: 'reports_sftp_scheduler',
                 title: 'SFTP Scheduler',
                 page: '/reports/sftp-scheduler',
-            },
-            {
-                id: 'reports_eod_report',
-                title: 'ENBD EOD',
-                page: '/reports/eod-report',
             },
              {
                 id: 'reports_recon_txn_report',

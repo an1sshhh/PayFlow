@@ -10,7 +10,6 @@ const config = require("../config.js");
 const Users = require("../models/user_management");
 const passwordHistory = require('../models/passwordHistory')
 const loginAttempts = require('../models/login_attempts')
-const { isAllowedLoginEmail, loginDomainMessage } = require('../utils/loginDomain');
 const { rememberDevice } = require('../services/loginAlerts');
 const { sendPasswordChangedAlert } = require('../services/passwordAlerts');
 const axios = require("axios");
@@ -331,10 +330,6 @@ module.exports.login = async function (req, res) { // NOSONAR
     // would otherwise be used as a MongoDB operator and match any user.
     if (!req.body || typeof req.body.email !== 'string' || typeof req.body.password !== 'string') {
         return res.status(200).send({ status: false, msg: "Wrong password" });
-    }
-    // Only company email domains may sign in (config.allowed_login_domains).
-    if (!isAllowedLoginEmail(req.body.email)) {
-        return res.status(200).send({ status: false, msg: loginDomainMessage() });
     }
 
     const lockoutEndString = await Users.findOne({

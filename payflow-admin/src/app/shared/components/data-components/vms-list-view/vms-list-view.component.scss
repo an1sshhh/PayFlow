@@ -727,14 +727,6 @@
     }
   }
 
-  // Dark Mode Support
-  @media (prefers-color-scheme: dark) {
-    &__loading-spinner {
-      border-color: var(--vms-border-color-dark, #374151);
-      border-top-color: var(--vms-primary-color);
-    }
-  }
-
   // High Contrast Mode
   @media (prefers-contrast: high) {
     &__list-item,

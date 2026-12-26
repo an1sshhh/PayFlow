@@ -76,45 +76,7 @@
         </div>
       }
 
-      <!-- Recon-specific inputs (only shown for recon report types) -->
-      @if (showReconFilters) {
-        <div class="filters-row">
-          <div class="filter-group">
-            <label class="filter-label">Transaction ID</label>
-            <vms-input
-              [value]="reconTransactionId"
-              (valueChange)="reconTransactionId = $event.toString()"
-              placeholder="Transaction ID">
-            </vms-input>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">MID</label>
-            <vms-input
-              [value]="reconMid"
-              (valueChange)="reconMid = $event.toString()"
-              placeholder="Merchant ID (MID)">
-            </vms-input>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">Terminal ID</label>
-            <vms-input
-              [value]="reconTerminalId"
-              (valueChange)="reconTerminalId = $event.toString()"
-              placeholder="Terminal ID">
-            </vms-input>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">Merchant Token</label>
-            <vms-input
-              [value]="reconMerchantToken"
-              (valueChange)="reconMerchantToken = $event.toString()"
-              placeholder="Merchant Token">
-            </vms-input>
-          </div>
-        </div>
-      }
-
-      <!-- Generic filters (currency, merchant, acquirer, status) — hidden for recon reports -->
+      <!-- Generic filters (currency, merchant, acquirer, status) — hidden for date-only reports -->
       @if (!hideGenericFilters && !isSelfContainedReport) {
         <div class="filters-row">
           <div class="filter-group">
@@ -169,17 +131,11 @@
           <i class="fas fa-search"></i>
           {{ primaryBtnLabel }}
         </button>
-        <!-- Download CSV button — shown only for search-table reports (recon etc.) -->
-        @if (isSearchReport || isCompareReport) {
+        <!-- Download CSV button — shown only for search-table reports -->
+        @if (isSearchReport) {
           <button class="btn-download-csv" (click)="downloadSearchCSV()">
             <i class="fas fa-download"></i>
             Download CSV
-          </button>
-        }
-        @if (isCompareReport) {
-          <button class="btn-download-csv" (click)="downloadSearchPDF()">
-            <i class="fas fa-file-pdf"></i>
-            Download PDF
           </button>
         }
         <button class="btn-reset" (click)="resetFilters()" [disabled]="isLoading">

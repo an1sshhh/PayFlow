@@ -773,8 +773,7 @@ function updatePayButtonText() {
 	const label = document.getElementById('hp-pay-btn-label');
 	if (!label) return;
 	// AED has no distinct Intl.NumberFormat symbol (resolves to the literal
-	// text "AED"), so use the dedicated Dirham glyph icon (.aed) instead,
-	// matching the pattern used on the ENBD checkout template.
+	// text "AED"), so use the dedicated Dirham glyph icon (.aed) instead.
 	if (currCode === 'AED') {
 		label.textContent = '';
 		label.append(`${t('pay.btn')} `);
@@ -1068,7 +1067,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 
 			// Fire immediately at exactly 6 and exactly 8 digits (the two BIN
-			// checkpoints); debounce only other lengths. See checkout_enbd.js /
+			// checkpoints); debounce only other lengths. See
 			// checkout_bookingBash1.js for the full rationale — a plain debounce
 			// resets on every keystroke and can skip the 6-digit check entirely.
 			if (binValidationTimeout) clearTimeout(binValidationTimeout);

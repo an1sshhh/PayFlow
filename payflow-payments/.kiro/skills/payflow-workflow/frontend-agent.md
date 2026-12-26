@@ -21,7 +21,6 @@ views/**                — All EJS templates
 public/js/**            — Client-side JavaScript
 public/css/**           — Stylesheets
 public/images/**        — UI images and icons
-public/ENBD_img/**      — ENBD-specific assets
 public/indigo_img/**    — Indigo-specific assets
 ```
 
@@ -30,14 +29,12 @@ public/indigo_img/**    — Indigo-specific assets
 | File | Purpose |
 |------|---------|
 | `views/seamless.ejs` | Default seamless checkout (card form) |
-| `views/seamless_enbd.ejs` | ENBD points + card checkout |
 | `views/seamless_bookingBash1.ejs` | HyperPay Copy&Pay widget |
 | `views/hostpage_tez.ejs` | TezJet multi-tab (card + wallet) |
 | `views/indigo_hostedpage.ejs` | Juspay tabs (UPI/NB/Card) |
 | `views/post_form.ejs` | Auto-submit form to acquirer |
 | `views/url_redirect.ejs` | 3DS iframe breakout (postMessage) |
 | `public/js/checkout.js` | Default card form: validation, encryption, 3DS |
-| `public/js/checkout_enbd.js` | ENBD variant |
 | `public/js/checkout_bookingBash1.js` | HyperPay variant |
 | `public/js/indigocheckout.js` | Indigo/Juspay variant |
 | `public/css/checkout.css` | Default checkout styles |

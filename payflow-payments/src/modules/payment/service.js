@@ -11,9 +11,6 @@ const {
 	checkAcquirerDowntime,
 	getMerchantData,
 	handleSuccessfulPayment,
-	getMultipleHostData,
-	host_total,
-	get_acquirer_balance,
 } = require('./util.js');
 const geoip = require('../../../geoip/lib/geoip.js');
 const { getCache, setCache } = require('../../cache/index.js');
@@ -585,9 +582,7 @@ async function captureOrder(params) {
 /**
  * Persists acquirer-side reward redemption (Juspay + Capillary) into xlsPoints.
  *
- * Unlike the NGenius flow — where PayFlow collects the points selection and creates
- * the xlsPoints record at seamless-payment time — Capillary burns the points on
- * Juspay's hosted page. So the only place we learn how many points were redeemed
+ * Capillary burns the points on Juspay's hosted page, so the only place we learn how many points were redeemed
  * is the callback status check, via `reward_details`.
  *
  * Non-points transactions (NB / card / UPI / wallet) return `reward_details: null`
@@ -739,15 +734,6 @@ async function processPaymentResponse(orderId, req, reqId) {
 		mid: 1,
 		password: 1,
 		aes_salt: 1,
-		oauth2_config: 1,
-		reedem_api: 1,
-		reedem_api_headers: 1,
-		reedem_api_body: 1,
-		cancel_reedem_api: 1,
-		cancel_reedem_api_headers: 1,
-		cancel_reedem_api_body: 1,
-		token_api: 1,
-		token_storage: 1,
 		dummyCardNo: 1,
 	}).lean();
 	const [acq, mode] = (acquirers_details?.type ?? '').split('.');
@@ -762,9 +748,6 @@ async function processPaymentResponse(orderId, req, reqId) {
 
 	const client = AcquirerFactory.getClient(acq.toUpperCase(), formattedMode);
 
-	// calling xls points model:
-	const xlsPointsData = await XlsPoints.findOne({ orderId: order._id }).lean();
-
 	// Pass the original order object, merchantInfo, and acquirer's credentials
 
 	if (args) {
@@ -772,8 +755,6 @@ async function processPaymentResponse(orderId, req, reqId) {
 			...order,
 			callbackdata: args,
 			merchantInfo: merchantInfo,
-			xlsPointsData,
-			_callerSource: 'CALLBACK',
 		};
 	}
 
@@ -2969,44 +2950,6 @@ const showACSauth = async (req) => {
 	};
 };
 
-const getMerchantDetails = async (reqId) => {
-	try {
-		let merchant_data_array = [];
-
-		for (const host of config.admin_hosts_list) {
-			let host_data = await getMultipleHostData(host);
-			let merchantTotalBalance = await host_total(host_data);
-			host_data.total = merchantTotalBalance;
-			if (host_data.site) {
-				host_data.site = host_data.site.name;
-			}
-			merchant_data_array.push(host_data);
-		}
-
-		let acquirer_balance = await get_acquirer_balance();
-
-		const render_data = {
-			view_name: 'core/merchant_list',
-			acquirer_balance: acquirer_balance.parse_response?.status ? acquirer_balance.parse_response.walletBalance : '',
-			merchant_data_array,
-			currency: config.currency.symbol,
-		};
-
-		return {
-			success: true,
-			render_data,
-			message: 'Merchant details fetched successfully',
-			statusCode: HttpStatus.OK,
-		};
-	} catch (error) {
-		return {
-			success: false,
-			message: 'Failed to fetch merchant details',
-			statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-		};
-	}
-};
-
 async function seamlessPaymentProcessService(id, query) {
 	try {
 		if (!id) {
@@ -4086,213 +4029,6 @@ async function processSeamlessPaymentS2S(orderId) {
 	}
 }
 
-async function capturePayoutOrderService(orderId) {
-	//NOSONAR
-	try {
-		const order = await Order.findById(orderId, {
-			curr_code: 1,
-			amount: 1,
-			merchant_order_token: 1,
-			customer_email: 1,
-			customer_mobile: 1,
-			customer_first_name: 1,
-			customer_last_name: 1,
-			ord_title: 1,
-			merchant: 1,
-			trans_id: 1,
-			status: 1,
-			desc: 1,
-			payment_type: 1,
-			payment_service: 1,
-			mask_email: 1,
-			mask_mobile: 1,
-		});
-		if (!order) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Order not found',
-			};
-		}
-
-		if (order.status !== 'CREATED' && config.env !== 'dev') {
-			return {
-				success: false,
-				statusCode: 440,
-				message: 'Session expired',
-				view: 'core/session_expiry',
-			};
-		}
-
-		// Decrypt customer details if masked
-		if (order.mask_email) {
-			order.customer_email =
-				config.is_pii && config.is_pii == 'Y' ? await decrypt(order.customer_email) : order.customer_email;
-		}
-		if (order.mask_mobile) {
-			order.customer_mobile =
-				config.is_pii && config.is_pii == 'Y' ? await decrypt(order.customer_mobile) : order.customer_mobile;
-		}
-
-		const merchant_info = await Merchant.findOne(
-			{ _id: order.merchant.id },
-			{
-				services: 1,
-				name: 1,
-				payment_logic: 1,
-				acquirers: 1,
-				rules: 1,
-				is_qr_code: 1,
-				allow_acq_mail: 1,
-			}
-		);
-
-		order.amount = order.amount / 100;
-
-		// const integration_response = await integration_pipe.create_order(order, merchant_info);
-		// Simulating integration response for demonstration purposes
-		// In a real scenario, this would be replaced with the actual integration call
-		const integration_response = {
-			integration: {
-				status: true,
-				type: 'HOSTED_PAGE',
-				action_url: 'https://example.com/payment',
-			},
-			acquirer_credential: {
-				name: 'Example Acquirer',
-				credential: 'example_credential',
-			},
-			acquirer: {
-				name: 'Example Acquirer',
-				type: 'HOSTED_PAGE',
-			},
-		};
-
-		if (!integration_response.integration || integration_response.integration.status !== true) {
-			console.orderlog(
-				orderId,
-				'PayFlow Acquirers are not configured properly ' + new Date().toISOString(),
-				integration_response.integration
-			);
-			return {
-				success: false,
-				statusCode: HttpStatus.BAD_GATEWAY,
-				message: 'Acquirers not configured properly',
-				view: 'core/errorpage',
-			};
-		}
-
-		const integration = integration_response.integration;
-		const acquirer_credential = integration_response.acquirer_credential;
-		const acquirer = integration_response.acquirer;
-
-		if (integration.type === 'POST_FORM') {
-			return {
-				success: true,
-				render: {
-					view: 'core/post_form',
-					data: { resp: integration, order, merchant_info },
-				},
-			};
-		} else if (integration.type === 'REDIRECT') {
-			await Order.updateOne({ _id: order._id }, { status: 'INPROGRESS', acquirer_info: acquirer_credential });
-			return {
-				success: true,
-				redirect: integration.action_url,
-			};
-		} else if (integration.type === 'QR_REDIRECT') {
-			await Order.updateOne(
-				{ _id: order._id },
-				{ status: 'INPROGRESS', acquirer_info: acquirer_credential, acquirer_type: 'QR_REDIRECT' }
-			);
-			return {
-				success: true,
-				render: {
-					view: 'core/qr_code',
-					data: { resp: integration, order, merchant_info },
-				},
-			};
-		} else {
-			// handle payment service object
-			let merchant_service_object = handelPaymentService(merchant_info, order);
-			return {
-				success: true,
-				render: {
-					view: 'core/hostpage',
-					data: { order, merchant_info: merchant_service_object, acquirer, device_type: true },
-				},
-			};
-		}
-	} catch (e) {
-		console.log('Error:', e);
-		console.orderlog(orderId, 'PayFlow Error in Order Creation ' + new Date().toISOString(), e);
-		return {
-			success: false,
-			statusCode: HttpStatus.NOT_FOUND,
-			message: 'Order not found',
-			view: 'core/order_not_found',
-		};
-	}
-}
-async function getAcquirerServices(active_acquirers) {
-	try {
-		let acq_data = await Acquirer.findOne(
-			{
-				_id: mongoose.Types.ObjectId(active_acquirers.name),
-			},
-			{
-				services: 1,
-			}
-		);
-
-		return acq_data;
-	} catch (e) {
-		console.log('Error in getAcquirerServices: ', e);
-	}
-}
-
-async function handelPaymentService(merchant_info, order) {
-	const pm = {
-		creditcards: 'CREDIT_CARD',
-		debitcards: 'DEBIT_CARD',
-		upis: 'UPI',
-		banks: 'BANKS',
-		wallets: 'WALLETS',
-	};
-
-	//To check the length of status:true acquirers of merchant
-	//if the length is 1 then pick up the acquirer services
-	//if the length is more than 1 then pick up the merchant services
-	let active_acquirer = [];
-	for (const acquirer of merchant_info.acquirers) {
-		if (acquirer.status === true) {
-			active_acquirer.push(acquirer);
-		}
-	}
-
-	if (active_acquirer.length == 1) {
-		let acq_data = await getAcquirerServices(active_acquirer[0]);
-		merchant_info.services = acq_data.services;
-		merchant_info.is_qr_code = false;
-		merchant_info.is_bank_transfer = false;
-	}
-
-	if (order.payment_service && order.payment_service.length > 0) {
-		let merchant_parse_info = JSON.parse(JSON.stringify(merchant_info));
-		let merchant_services = merchant_parse_info.services;
-		Object.keys(merchant_services).forEach((service) => {
-			if (order.payment_service.includes(pm[service])) {
-				merchant_parse_info.services[service].selected = true;
-			} else {
-				merchant_parse_info.services[service].selected = false;
-			}
-		});
-		return merchant_parse_info;
-	} else {
-		return merchant_info;
-	}
-}
-
 async function paymentNotificationConfirmationService(data) {
 	if (!data || typeof data !== 'string') {
 		throw ApiError.badRequest('Invalid data format');
@@ -5054,7 +4790,6 @@ module.exports = {
 	submitStagingFormService,
 	getSeamlessOrderById,
 	processSeamlessPaymentS2S,
-	capturePayoutOrderService,
 	paymentNotificationConfirmationService,
 	readBulkMessagesService,
 	processQueryService,
@@ -5067,7 +4802,6 @@ module.exports = {
 	processPaymentResponse3DS,
 	processPaymentRetry,
 	showACSauth,
-	getMerchantDetails,
 	seamlessPaymentProcessService,
 	payPageLoaderPixleService,
 	refundOrderv12,

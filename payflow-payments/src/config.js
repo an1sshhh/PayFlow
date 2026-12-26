@@ -130,12 +130,7 @@ const enabledEndpoints = [
 	'/core/process/payment/',
 	'/core/quick/link/*',
 	'/core/utr/link/*',
-	'/api/ENBD/balance-inquiry',
-	'/api/ENBD/points-redeem',
-	'/api/ENBD/cancel-redeem',
-	'/api/ENBD/oauth/token',
 	'/api/payment/cancel/byuser',
-	'/payoutapi/payout/transfer',
 ];
 
 // --- Environment-based API Restriction ---
@@ -217,12 +212,6 @@ const ngeniusSdkUrl =
 const secretKey = process.env.SECRET_KEY;
 const iv = process.env.IV;
 
-const rsa_private_key = process.env.RSA_PRIVATE_KEY;
-const rsa_public_key = process.env.RSA_PUBLIC_KEY;
-
-const rsa_private_key_payout = process.env.RSA_PRIVATE_KEY_PAYOUT;
-const rsa_public_key_payout = process.env.RSA_PUBLIC_KEY_PAYOUT;
-
 // Checkout payload encryption (browser -> server). Private key only; the public key and kid are derived at boot.
 const checkoutRsaPrivateKey = process.env.CHECKOUT_RSA_PRIVATE_KEY;
 module.exports = {
@@ -259,9 +248,5 @@ module.exports = {
 	vac,
 	statusCheckLimit,
 	rateLimitConfig,
-	rsa_private_key,
-	rsa_public_key,
-	rsa_private_key_payout,
-	rsa_public_key_payout,
 	diskUsageThreshold,
 };

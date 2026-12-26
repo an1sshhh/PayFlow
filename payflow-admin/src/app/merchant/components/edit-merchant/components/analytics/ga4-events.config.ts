@@ -8,7 +8,6 @@ export const GA4_EVENT_TYPES: Ga4EventType[] = [
   { label: 'Select Payment Methd', value: 'payment_method_selected' },
   { label: 'Cancel By User', value: 'payment_user_cancel' },
   { label: 'Session Expire', value: 'payment_session_expired' },
-  { label: 'Slider Update', value: 'payment_slider_click' },
   { label: 'Payment Checkout', value: 'payment_checkout_click' },
   { label: 'Language Toggle', value: 'payment_language_toggle' },
 ];

@@ -59,7 +59,6 @@ export class ViewRulesComponent implements OnChanges {
   //  and migrating would break narrowing currently.
   @Input() type!: string;
   readonly title = input.required<string>();
-  readonly isPayout = input<boolean>(false);
   readonly merchantName = input<string>('');
 
   private readonly apiService = inject(ApiService);
@@ -173,7 +172,7 @@ export class ViewRulesComponent implements OnChanges {
 
     this.apiService.get("/merchant/velocity/byid/" + this.id()).subscribe({
       next: (res: any) => {
-        const monitoring = res.data[this.isPayout() ? 'payout_monitoring' : 'monitoring'] || {};
+        const monitoring = res.data.monitoring || {};
 
         this.customer._id = this.id() ?? "";
         this.customer.monitoring = monitoring;
@@ -407,7 +406,7 @@ export class ViewRulesComponent implements OnChanges {
     this.apiService
       .post("/base/create", {
         model: "merchant",
-        data: { _id: this.customer._id, [this.isPayout() ? 'payout_monitoring' : 'monitoring']: monitoringPayload },
+        data: { _id: this.customer._id, monitoring: monitoringPayload },
         deleteBinData: { digits: digits, digitsTo: digitsTo },
       })
       .subscribe({

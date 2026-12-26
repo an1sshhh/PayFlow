@@ -21,9 +21,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 let base;
 let merchantController;
@@ -33,7 +30,6 @@ let OrderModel;
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  globalThis.generateOrderReports = () => {};
   safePath = require('../utils/safePath');
   OrderModel = require('../models/order_model');
   base = require('../controllers/base.controller');
@@ -59,7 +55,6 @@ describe('login required', () => {
   it.each([
     'GET /site/config/info', 'GET /get/image/preview/:model/:name/:id', 'GET /get/file/:name',
     'GET /get/pdfreport/:name', 'GET /order-transaction-report/download/:name',
-    'GET /settlement/generate/report/:id', 'GET /reconcilation/sample-file', 'GET /recon/generate/:id',
     'GET /pandlreports', 'GET /get/subFile/:name', 'GET /timezones', 'GET /get/countries/data',
     'POST /get/states/:data',
   ])('base %s has verifyToken', (route) => {

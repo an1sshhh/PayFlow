@@ -28,11 +28,6 @@
 				<td><code>additional_info.card_token_details.enc_card_token_details</code> (RSA encrypted)</td>
 				<td>Follow <code>action_url</code> to complete 3DS, unless <code>order_status</code> is already final.</td>
 			</tr>
-			<tr>
-				<td>Saved card + Plus Points</td>
-				<td>Encrypted token + <code>additional_info.points_payment</code></td>
-				<td>Settled inside the call, with no 3DS and no CVV. Read <code>order_status</code> for the result.</td>
-			</tr>
 		</tbody>
 	</table>
 	<div class="callout callout--warning">
@@ -176,16 +171,8 @@
 				<td><code>additional_info.cust_id</code></td>
 				<td><span class="badge badge--conditional">Conditional</span></td>
 				<td>
-					Required with <code>points_payment</code>. The customer the saved card belongs to (the
-					<code>cust_id</code> used when the card was saved). Needed to pay with Plus Points.
-				</td>
-			</tr>
-			<tr>
-				<td><code>additional_info.points_payment</code></td>
-				<td><span class="badge badge--optional">Optional</span></td>
-				<td>
-					Pay a saved card with Plus Points, cash or both. See
-					<a href="#saved-card-with-plus-points">Saved Card with Plus Points</a> below.
+					Required with <code>card_token_details</code>. The customer the saved card belongs to (the
+					<code>cust_id</code> used when the card was saved).
 				</td>
 			</tr>
 			<tr>
@@ -381,180 +368,6 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 	</div>
 </section>
 
-<section id="saved-card-with-plus-points">
-	<h2>Saved Card with Plus Points</h2>
-	<p>
-		A saved card can pay with cash, Emirates NBD (ENBD) Plus Points, or both, in one call. The card is charged with the
-		reference N-Genius keeps for it, so <strong>no CVV and no 3DS</strong> is needed and the payment is complete when
-		the call returns. Send the encrypted token as above, your <code>cust_id</code>, and the
-		<code>points_payment</code> object.
-	</p>
-
-	<h3>Before you start</h3>
-	<table>
-		<thead>
-			<tr><th>Requirement</th><th>Details</th></tr>
-		</thead>
-		<tbody>
-			<tr>
-				<td>Direct token payments enabled</td>
-				<td>Switched on for your MID by PayFlow. If not: <em>"Direct token payments are not enabled for this merchant"</em>.</td>
-			</tr>
-			<tr>
-				<td>N-Genius acquirer</td>
-				<td>N-Genius must be the acquirer selected for the order. Points cannot be used with another acquirer.</td>
-			</tr>
-			<tr>
-				<td>Saved card of this customer</td>
-				<td>The card must belong to <code>cust_id</code>. If not: <em>"Card token not found for this customer"</em>.</td>
-			</tr>
-			<tr>
-				<td>N-Genius card reference</td>
-				<td>
-					Created automatically once the card has been charged successfully through N-Genius. If not:
-					<em>"NI card token is not generated for this card"</em>.
-				</td>
-			</tr>
-			<tr>
-				<td>Token amount limit (optional)</td>
-				<td>If a maximum token amount is set on your MID, a card amount above it is rejected.</td>
-			</tr>
-		</tbody>
-	</table>
-
-	<h3>points_payment</h3>
-	<table>
-		<thead>
-			<tr><th>Parameter</th><th>Required</th><th>Description</th></tr>
-		</thead>
-		<tbody>
-			<tr>
-				<td><code>payment_method_type</code></td>
-				<td><span class="badge badge--required">Required</span></td>
-				<td>
-					One of <code>CARD</code>, <code>Points</code>, <code>Points + CARD</code>. Spelling, spaces and case must
-					match exactly. <code>EMI</code> is not supported.
-				</td>
-			</tr>
-			<tr>
-				<td><code>points_to_use</code></td>
-				<td><span class="badge badge--conditional">Conditional</span></td>
-				<td>Required except for <code>CARD</code>. Number of Plus Points to redeem. Greater than 0.</td>
-			</tr>
-			<tr>
-				<td><code>conversion_ratio</code></td>
-				<td><span class="badge badge--conditional">Conditional</span></td>
-				<td>
-					Required except for <code>CARD</code>. Value of one point in the order currency. Greater than 0. Points value
-					= <code>points_to_use</code> × <code>conversion_ratio</code>.
-				</td>
-			</tr>
-			<tr>
-				<td><code>point_aed_ratio</code>, <code>partner_landing_cost_ratio</code></td>
-				<td><span class="badge badge--conditional">Conditional</span></td>
-				<td>Required except for <code>CARD</code>. 0 or more. Stored with the transaction for reports.</td>
-			</tr>
-			<tr>
-				<td><code>points_balance</code></td>
-				<td><span class="badge badge--optional">Optional</span></td>
-				<td>The balance you showed the customer. Informational only: PayFlow always checks the real balance with ENBD.</td>
-			</tr>
-		</tbody>
-	</table>
-	<p>All numbers must be sent as JSON numbers, not strings.</p>
-
-	<h3>Payment types</h3>
-	<table>
-		<thead>
-			<tr><th>payment_method_type</th><th>Card is charged</th><th>Points</th></tr>
-		</thead>
-		<tbody>
-			<tr>
-				<td><code>CARD</code></td>
-				<td>The full order amount. Points fields are ignored.</td>
-				<td>Not used.</td>
-			</tr>
-			<tr>
-				<td><code>Points + CARD</code></td>
-				<td>Order amount minus the points value. The points must cover only part of the amount.</td>
-				<td>Redeemed only after the card payment succeeds. If redemption fails, the card payment is refunded and the order fails.</td>
-			</tr>
-			<tr>
-				<td><code>Points</code></td>
-				<td>Nothing. There is no AED 1 authorisation.</td>
-				<td>Must cover the full amount (at most 0.05 more). Redeemed straight away.</td>
-			</tr>
-		</tbody>
-	</table>
-	<p>
-		Points value = <code>points_to_use</code> × <code>conversion_ratio</code>, rounded to 2 decimals. Order amount =
-		<code>amount</code> ÷ 100. The customer's real balance is fetched from ENBD: if <code>points_to_use</code> is
-		higher, the order fails with <em>"Insufficient points balance"</em>.
-	</p>
-	<p>Examples for an order of AED 100.00 (<code>amount</code> 10000) with <code>conversion_ratio</code> 1:</p>
-	<table>
-		<thead>
-			<tr><th>payment_method_type</th><th>points_to_use</th><th>Points value</th><th>Card charged</th><th>Result</th></tr>
-		</thead>
-		<tbody>
-			<tr><td><code>CARD</code></td><td>—</td><td>—</td><td>100.00</td><td>Accepted.</td></tr>
-			<tr><td><code>Points + CARD</code></td><td>40</td><td>40.00</td><td>60.00</td><td>Accepted.</td></tr>
-			<tr><td><code>Points + CARD</code></td><td>100</td><td>100.00</td><td>0.00</td><td>Rejected: "Points cover the full amount, use Points".</td></tr>
-			<tr><td><code>Points</code></td><td>100</td><td>100.00</td><td>None</td><td>Accepted.</td></tr>
-			<tr><td><code>Points</code></td><td>40</td><td>40.00</td><td>None</td><td>Rejected: "Points do not cover the full amount, use Points + CARD".</td></tr>
-		</tbody>
-	</table>
-
-	<h3>Example: Points + CARD</h3>
-	<p>Headers <code>mid</code>, <code>password</code>, <code>Content-Type: application/json</code>, and this body:</p>
-	<div class="code-block">
-		<span class="code-block__label">Request payload</span>
-		<pre><code class="language-json">{
-  "curr_code": "AED",
-  "amount": 10000,
-  "desc": "Order 1001",
-  "merchant_order_token": "ORD-2026-000001",
-  "customer_email": "customer@example.com",
-  "customer_mobile": "+971500000000",
-  "customer_first_name": "Jane",
-  "customer_last_name": "Doe",
-  "success_url": "https://your_success_url.com",
-  "fail_url": "https://your_failure_url.com",
-  "pg_cancel_url": "https://your_payment_cancel_url.com",
-  "api_key": "YOUR_API_KEY",
-  "additional_info": {
-    "cust_id": "CUST0000000001",
-    "card_token_details": {
-      "enc_card_token_details": "d4HFIKH3D0uaLOyj...ESK4="
-    },
-    "points_payment": {
-      "payment_method_type": "Points + CARD",
-      "points_to_use": 40,
-      "conversion_ratio": 1,
-      "point_aed_ratio": 0.75,
-      "partner_landing_cost_ratio": 0.5
-    }
-  }
-}</code></pre>
-	</div>
-
-	<h3>Example: Points only</h3>
-	<p>Same body, with this <code>points_payment</code>. 100 points at a ratio of 1 cover the AED 100.00 order.</p>
-	<pre><code class="language-json">"points_payment": {
-  "payment_method_type": "Points",
-  "points_to_use": 100,
-  "conversion_ratio": 1,
-  "point_aed_ratio": 0.75,
-  "partner_landing_cost_ratio": 0.5
-}</code></pre>
-
-	<h3>Example: saved card only</h3>
-	<p>Same body, with this <code>points_payment</code>. The card is charged the full amount; no points are used.</p>
-	<pre><code class="language-json">"points_payment": {
-  "payment_method_type": "CARD"
-}</code></pre>
-</section>
-
 <section id="security-and-encryption">
 	<h2>Security &amp; Encryption</h2>
 	<p>How the request is protected on this API.</p>
@@ -646,18 +459,6 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
   "acquirer_response": {}
 }</code></pre>
 
-	<h3>Plus Points only payment</h3>
-	<pre><code class="language-json">{
-  "status": true,
-  "data": "650000000000000000000002",
-  "transaction_id": "VP0000000000000001",
-  "message": "Points redeemed",
-  "status_code": 200,
-  "order_status": "CAPTURED",
-  "action_url": "https://your_success_url.com",
-  "points_redeem": { "numberofpointsredeemed": 100 }
-}</code></pre>
-
 	<h3>Response fields</h3>
 	<table>
 		<thead>
@@ -667,7 +468,7 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 			<tr><td><code>status</code></td><td><code>true</code> when the order was created and processed. <code>false</code> on an error.</td></tr>
 			<tr><td><code>data</code></td><td>PayFlow order ID.</td></tr>
 			<tr><td><code>transaction_id</code></td><td>PayFlow transaction ID. Quote it when you contact support.</td></tr>
-			<tr><td><code>message</code></td><td>Result in words, for example "Success" or "Points redeemed".</td></tr>
+			<tr><td><code>message</code></td><td>Result in words, for example "Success".</td></tr>
 			<tr><td><code>status_code</code></td><td>Always 200 in a successful call.</td></tr>
 			<tr>
 				<td><code>order_status</code></td>
@@ -678,8 +479,6 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 				<td>Where to send the customer next: your success or fail URL for a final result, otherwise the page that continues the payment.</td>
 			</tr>
 			<tr><td><code>acquirer_response</code></td><td>Internal details of the acquirer call. Ignore it: its content can change without notice.</td></tr>
-			<tr><td><code>points_redeem</code></td><td>Redemption details from ENBD. Only on a successful <code>Points</code> payment.</td></tr>
-			<tr><td><code>error_code</code></td><td><code>REDEEM_FAILED</code> when ENBD refused the redemption of a <code>Points</code> payment.</td></tr>
 		</tbody>
 	</table>
 
@@ -689,14 +488,11 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 			<tr><th>Case</th><th>HTTP</th><th>order_status</th><th>action_url</th><th>What happened</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>Payment completed</td><td>200</td><td><code>CAPTURED</code></td><td><code>success_url</code></td><td>Card charged and/or points redeemed.</td></tr>
-			<tr><td>Card declined by the acquirer</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>Nothing was redeemed.</td></tr>
-			<tr><td>Points + CARD: redemption failed</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>PayFlow refunds the card payment and the order fails.</td></tr>
-			<tr><td>Points: ENBD refused the redemption</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>Returned with <code>error_code</code> <code>REDEEM_FAILED</code>. No points were taken.</td></tr>
-			<tr><td>Rejected before any charge</td><td>400</td><td><code>FAIL</code> (if an order was created)</td><td>none</td><td>Nothing was charged or redeemed. See <a href="#error-messages">Error Messages</a>.</td></tr>
+			<tr><td>Payment completed</td><td>200</td><td><code>CAPTURED</code></td><td><code>success_url</code></td><td>Card charged.</td></tr>
+			<tr><td>Card declined by the acquirer</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>The card was not charged.</td></tr>
+			<tr><td>Rejected before any charge</td><td>400</td><td><code>FAIL</code> (if an order was created)</td><td>none</td><td>Nothing was charged. See <a href="#error-messages">Error Messages</a>.</td></tr>
 		</tbody>
 	</table>
-	<p>If N-Genius still asks for 3DS although the card has a stored reference, the order is failed with HTTP 400 and no points are redeemed.</p>
 </section>
 
 <section id="error-messages">
@@ -704,7 +500,7 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 	<p>An error returns the HTTP status below with a JSON body. <code>order_status</code> is present when an order was created before the failure.</p>
 	<pre><code class="language-json">{
   "status": false,
-  "message": "Points cover the full amount, use Points",
+  "message": "Invalid or expired card token",
   "order_status": "FAIL"
 }</code></pre>
 
@@ -734,29 +530,14 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 			<tr>
 				<td>Request validation</td>
 				<td>
-					"points_payment requires additional_info.card_token_details"; "points_payment requires additional_info.cust_id";
-					"payment_method_type must be CARD, Points, Points + CARD or EMI"; "EMI is not supported in the direct flow";
-					"points_to_use must be a number greater than 0"; "conversion_ratio must be a number greater than 0";
-					"point_aed_ratio is required and must be a number of 0 or more"; "partner_landing_cost_ratio is required and
-					must be a number of 0 or more"; "points_balance must be a number of 0 or more"
+					"cust_id is required when paying with card_token_details"; "Card token not found for this customer"
 				</td>
-			</tr>
-			<tr>
-				<td>Before an order is created</td>
-				<td>"Direct token payments are not enabled for this merchant"; "Card token not found for this customer"; "NI card token is not generated for this card"</td>
 			</tr>
 			<tr>
 				<td>Order created, before any charge</td>
 				<td>
-					"Points payment requires ngenius.seamless; selected &lt;acquirer&gt;"; "Amount exceeds the maximum allowed for
-					token payments (limit &lt;n&gt;)"; "Points do not cover the full amount, use Points + CARD"; "points_to_use is
-					more than needed to cover the full amount"; "Points cover the full amount, use Points"; "Unable to fetch points
-					balance"; "Insufficient points balance"; "Invalid or expired card token"
+					"Amount exceeds the maximum allowed for token payments (limit &lt;n&gt;)"; "Invalid or expired card token"
 				</td>
-			</tr>
-			<tr>
-				<td>After the charge attempt</td>
-				<td>"N-Genius asked for 3DS although the NI card token is present"</td>
 			</tr>
 		</tbody>
 	</table>
@@ -775,16 +556,7 @@ def encrypt_card_token(public_key_pem, payflow_id, card_token):
 		before you send the order again. Never retry with the same <code>merchant_order_token</code>.
 	</p>
 	<h3>Refunds</h3>
-	<p><a href="/docs/refund">Refunds</a> use the Refund API (<code>POST /api/payment/refund</code>). For points:</p>
-	<ul>
-		<li><code>Points + CARD</code>: refund the card amount and send <code>cancel_points</code> for the points to give back.</li>
-		<li>
-			<code>Points</code> (no card payment): send <code>amount</code> 0 and <code>cancel_points</code> equal to
-			<strong>all</strong> the points redeemed. A money refund is refused ("No card payment was made for this order; only
-			points can be refunded"), and so is giving back only part of the points ("Points-only orders can only be refunded
-			in full (cancel_points equal to the points redeemed)").
-		</li>
-	</ul>
+	<p><a href="/docs/refund">Refunds</a> use the Refund API (<code>POST /api/payment/refund</code>).</p>
 	<div class="callout callout--success">
 		<span class="callout__title">Congratulations!</span>
 		<p>You’re ready to accept direct seamless payments.</p>

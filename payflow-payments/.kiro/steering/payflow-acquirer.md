@@ -23,8 +23,8 @@ This steering activates when working inside `src/modules/payment/acquirers/`. It
 `AcquirerFactory.js` keeps a `Map<string, IAcquirerClient>` keyed by `"<ACQUIRER>_<MODE>"`:
 
 ```js
-AcquirerFactory.register('RAZORPAY_SEAMLESS', new RazorpaySeamlessClient());
-const client = AcquirerFactory.getClient('RAZORPAY', 'SEAMLESS'); // key = RAZORPAY_SEAMLESS
+AcquirerFactory.register('RAZORPAY_NONSEAMLESS', new RazorpayNonSeamlessClient());
+const client = AcquirerFactory.getClient('RAZORPAY', 'NONSEAMLESS'); // key = RAZORPAY_NONSEAMLESS
 ```
 
 `registerAcquirers()` in `RegisterAcquirers.js` runs once at startup from `app.js`.

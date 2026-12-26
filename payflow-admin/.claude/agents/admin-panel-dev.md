@@ -7,7 +7,7 @@ description: >-
   it when a task touches admin-panel components, routes, shared services,
   interceptors, controllers, Mongoose models, or the encrypted /api surface.
   Examples: "add a column to the settlements table", "wire a new reseller
-  endpoint", "fix the EOD report date", "add a guard to the payout routes".
+  endpoint", "fix the funnel report date", "add a guard to the payout routes".
 model: sonnet
 ---
 
@@ -27,8 +27,8 @@ end-to-end encrypted payloads on the `/api` surface:
 - **API server** — `server/` — Node.js + Express 4, Mongoose ODM. Routers →
   controllers → services → models. Core primitives in `server/core/`
   (`ApiResponse`, `ApiError`).
-- **Scheduler** — `scheduler/` — standalone cron workers (poll status, refunds,
-  EOD report, ENBD report, PGP decrypt + SFTP, txn notify). Each is its own
+- **Scheduler** — `scheduler/` — standalone cron workers (poll status,
+  txn notify). Each is its own
   entry point that connects, runs one controller, and exits.
 - **Email service** — `email_service/` — standalone Express microservice
   (port 3002) for scheduled/instant email reporting.

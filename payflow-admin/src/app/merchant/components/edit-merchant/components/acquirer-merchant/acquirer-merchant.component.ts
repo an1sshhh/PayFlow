@@ -75,14 +75,12 @@ export class AcquirerMerchantComponent implements OnInit {
   // Sample data - remove bindings for pure component structure
   acquirerTabs: TabData[] = [
     { id: 'payin', label: 'PAY-IN', active: true },
-    { id: 'payout', label: 'PAY-OUT' },
     { id: 'qr', label: 'QR Code' },
     { id: 'bank', label: 'Bank Transfer' }
   ];
 
   acquirerOptions: VmsSelectOption[] = [];
   payinAcquirerOptions: VmsSelectOption[] = [];
-  payoutAcquirerOptions: VmsSelectOption[] = [];
   acquirerList: Acquirer[] = [];
   isLoading$ = false;
   activeTab = 'payin';
@@ -91,31 +89,21 @@ export class AcquirerMerchantComponent implements OnInit {
   pendingAction: string = 'Update'; // Track the intended action for activity logging
 
   customer: any = {
-    acquirers: [],
-    payout_acquirers: []
+    acquirers: []
   };
   change_acquirer: { name: string; proprity: number }[] = [];
 
   acquirecredentials: { code: string; value: string }[] = [];
-  payout_acquirecredentials: { code: string; value: string }[] = [];
   selectedacq = '';
-  payout_selectedacq = '';
   selectedacq_type = ''; // Store selected acquirer type
-  payout_selectedacq_type = ''; // Store selected payout acquirer type
   payin_allow_refund = true; // Track allow_refund for current payin popup
-  payout_allow_refund = true; // Track allow_refund for current payout popup
   payin_session_timeout: number = 0; // Default session timeout for payin
-  payout_session_timeout: number = 0; // Default session timeout for payout
   payin_dynamic_descriptor_support = false; // Track dynamic descriptor support for current payin popup
   payinCredTab: 'credentials' | 'permissions' = 'credentials';
-  payoutCredTab: 'credentials' | 'permissions' = 'credentials';
   displayCredentials = 'none';
-  displayPayoutCredentials = 'none';
   isCredentialsModalVisible = false;
-  isPayoutCredentialsModalVisible = false;
   payin_acquirerList: any[] = [];
-  payout_acquirerList: any[] = [];
-  integrationinfo: any = { payin: {}, payout: {} };
+  integrationinfo: any = { payin: {} };
 
   private readonly destroy$ = new Subject<void>();
   private readonly simpleAccessService = inject(SimpleAccessService);
@@ -226,75 +214,6 @@ export class AcquirerMerchantComponent implements OnInit {
     this.displayCredentials = 'block';
   }
 
-  openPayoutCredentialsPopup(cus_acq1: any) { // NOSONAR - Complex credential mapping logic
-
-    this.payout_acquirecredentials = [];
-    this.payout_selectedacq = cus_acq1.name;
-
-    // Find and store the acquirer type
-    const selected_acquirer = this.payout_acquirerList.find((d) => d._id == cus_acq1.name);
-    this.payout_selectedacq_type = selected_acquirer?.type || '';
-
-    // Load allow_refund for this payout acquirer (default true)
-    this.payout_allow_refund = cus_acq1.allow_refund !== undefined && cus_acq1.allow_refund !== null
-      ? (typeof cus_acq1.allow_refund === 'boolean' ? cus_acq1.allow_refund : String(cus_acq1.allow_refund).toLowerCase() === 'true')
-      : true;
-
-    // Load session_timeout from credential object (default 0 minutes)
-    this.payout_session_timeout = cus_acq1.credential?.session_timeout || 0;
-
-    if (cus_acq1.credential && Object.keys(cus_acq1.credential).length > 0) { // NOSONAR
-      for (const i in cus_acq1.credential) { // NOSONAR
-        // Skip session_timeout, we handle it separately
-        if (i === 'session_timeout') continue;
-        
-        this.payout_acquirecredentials.push({
-          code: i,
-          value: cus_acq1.credential[i]
-        });
-      }
-      this.payout_acquirecredentials.push({
-        code: 'redirection_url',
-        value: cus_acq1.credential['redirection_url']
-      });
-
-      const selected_acquirer = this.payout_acquirerList.filter((d) => { return d._id == cus_acq1.name }); // NOSONAR
-      if (selected_acquirer.length > 0) { // NOSONAR
-        if (this.integrationinfo.payout[selected_acquirer[0].type] && this.integrationinfo.payout[selected_acquirer[0].type].credentials) { // NOSONAR
-          this.integrationinfo.payout[selected_acquirer[0].type].credentials.forEach((cred: string) => { // NOSONAR
-            const check_is_exist = this.payout_acquirecredentials.filter((d) => { return d.code == cred }); // NOSONAR
-            if (check_is_exist.length == 0) { // NOSONAR
-              this.payout_acquirecredentials.push({ code: cred, value: "" });
-            }
-          });
-        }
-      }
-    } else { // NOSONAR
-      this.payout_acquirecredentials = [];
-      const selected_acquirer = this.payout_acquirerList.filter((d) => { return d._id == cus_acq1.name }); // NOSONAR
-      if (selected_acquirer.length > 0) { // NOSONAR
-        if (this.integrationinfo.payout[selected_acquirer[0].type] && this.integrationinfo.payout[selected_acquirer[0].type].credentials) { // NOSONAR
-          this.integrationinfo.payout[selected_acquirer[0].type].credentials.forEach((cred: string) => { // NOSONAR
-            this.payout_acquirecredentials.push({ code: cred, value: "" }); // NOSONAR
-          });
-        }
-        this.payout_acquirecredentials.push({
-          code: 'redirection_url',
-          value: ''
-        });
-      } else { // NOSONAR
-        // Fallback: add default credentials if no acquirer found
-        this.payout_acquirecredentials.push({ code: 'api_key', value: '' });
-        this.payout_acquirecredentials.push({ code: 'secret_key', value: '' });
-        this.payout_acquirecredentials.push({ code: 'redirection_url', value: '' });
-      }
-    }
-
-    this.displayPayoutCredentials = "block";
-    this.isPayoutCredentialsModalVisible = true;
-    this.payoutCredTab = 'credentials';
-  }
-
   closeCredentialsPopup(type: string) {
     if (type !== '') {
       let cred: any = {};
@@ -327,39 +246,6 @@ export class AcquirerMerchantComponent implements OnInit {
       // User cancelled, just close
       this.displayCredentials = 'none';
       this.isCredentialsModalVisible = false;
-    }
-  }
-
-  closePayoutCredentialsPopup(type: string) {
-    if (type !== '') {
-      let cred: any = {};
-      this.payout_acquirecredentials.forEach(element => {
-        cred = { ...cred, [element.code]: element.value };
-      });
-      // Add session_timeout to credential object
-      cred['session_timeout'] = this.payout_session_timeout;
-      
-      this.customer.payout_acquirers.forEach((acq: any) => {
-        if (acq.name == this.payout_selectedacq) {
-          acq.credential = cred;
-          acq.allow_refund = this.payout_allow_refund;
-          // Save the acquirer type
-          if (this.payout_selectedacq_type) {
-            acq.type = this.payout_selectedacq_type;
-          }
-        }
-      });
-
-      // Close modal first
-      this.displayPayoutCredentials = 'none';
-      this.isPayoutCredentialsModalVisible = false;
-
-      // Then save to database
-      this.save();
-    } else {
-      // User cancelled, just close
-      this.displayPayoutCredentials = 'none';
-      this.isPayoutCredentialsModalVisible = false;
     }
   }
 
@@ -417,9 +303,7 @@ export class AcquirerMerchantComponent implements OnInit {
             _id: data._id,
             is_qr_code: data.is_qr_code || false,
             allow_payin: data.allow_payin,
-            allow_payout: data.allow_payout,
             acquirers: data.acquirers || [],
-            payout_acquirers: data.payout_acquirers || [],
             qr_mapping: data.qr_mapping,
             bank_transfer_details: data.bank_transfer_details,
             allow_acq_mail: data.allow_acq_mail || false,
@@ -429,9 +313,6 @@ export class AcquirerMerchantComponent implements OnInit {
           // Ensure arrays are always initialized
           if (!this.customer.acquirers) {
             this.customer.acquirers = [];
-          }
-          if (!this.customer.payout_acquirers) {
-            this.customer.payout_acquirers = [];
           }
 
           // Normalize acquirer entry shape: ensure `name` holds the acquirer id string
@@ -449,20 +330,6 @@ export class AcquirerMerchantComponent implements OnInit {
             }
             return acq;
           });
-
-          this.customer.payout_acquirers = this.customer.payout_acquirers.map((acq: any) => {
-            if (!acq) return acq;
-            if (acq.name && typeof acq.name === 'object') {
-              const idVal = acq.name.id ?? acq.name._id ?? acq.name?.value ?? '';
-              return { ...acq, name: idVal ? String(idVal) : '' };
-            }
-            if (typeof acq.name === 'string' || typeof acq.name === 'number') {
-              return { ...acq, name: String(acq.name) };
-            }
-            return acq;
-          });
-
-
 
           // Set default active tab after loading data
           this.setDefaultActiveTab();
@@ -505,9 +372,7 @@ export class AcquirerMerchantComponent implements OnInit {
         if (response?.data?.items) {
           this.acquirerList = response.data.items;
 
-          // Separate payin and payout acquirers
           this.payin_acquirerList = this.acquirerList.filter(acq => acq.pay_type === 'pay_in');
-          this.payout_acquirerList = this.acquirerList.filter(acq => acq.pay_type === 'pay_out');
 
           this.updateAcquirerOptions();
         }
@@ -525,13 +390,6 @@ export class AcquirerMerchantComponent implements OnInit {
   updateAcquirerOptions(): void {
     // PAY-IN acquirer options
     this.payinAcquirerOptions = this.payin_acquirerList.map(acquirer => ({
-      id: acquirer._id,
-      itemName: acquirer.name + (acquirer.type ? ' - ' + acquirer.type : ''),
-      name: acquirer.name,
-    }));
-
-    // PAY-OUT acquirer options
-    this.payoutAcquirerOptions = this.payout_acquirerList.map(acquirer => ({
       id: acquirer._id,
       itemName: acquirer.name + (acquirer.type ? ' - ' + acquirer.type : ''),
       name: acquirer.name,
@@ -592,10 +450,6 @@ export class AcquirerMerchantComponent implements OnInit {
     return item.name || index;
   }
 
-  trackByPayoutAcquirer(index: number, item: any): any {
-    return item.name || index;
-  }
-
   trackByQrMapping(index: number, item: any): any {
     return item.name || index;
   }
@@ -618,47 +472,6 @@ export class AcquirerMerchantComponent implements OnInit {
   setDefaultActiveTab(): void {
     if (this.customer?.allow_payin) {
       this.activeTab = 'payin';
-    } else if (this.customer?.allow_payout) {
-      this.activeTab = 'payout';
-    }
-  }
-
-  addNewPayoutAcquirer(): void {
-
-    // Ensure payout_acquirers array exists
-    if (!this.customer.payout_acquirers) {
-      this.customer.payout_acquirers = [];
-    }
-
-    // Get the next priority number
-    const maxPriority = this.customer.payout_acquirers.length > 0
-      ? Math.max(...this.customer.payout_acquirers.map((acq: any) => acq.proprity || 0))
-      : 0;
-
-    // Create new empty payout acquirer entry
-    const newPayoutAcquirerEntry = {
-      name: '',
-      identifier: `Payout Acquirer ${this.customer.payout_acquirers.length + 1}`,
-      priority: maxPriority + 1,
-      status: false,
-      credential: {},
-      proprity: maxPriority + 1, // Keep both for compatibility
-      round: 0,
-      value: "A"
-    };
-
-    // Add to payout_acquirers list
-    this.customer.payout_acquirers.push(newPayoutAcquirerEntry);
-
-  }
-
-  remopayflowoutAcquirer(acquirerToRemove: any): void {
-    if (confirm('Are you sure you want to remove this payout acquirer?')) {
-      const index = this.customer.payout_acquirers.findIndex((acq: any) => acq === acquirerToRemove);
-      if (index > -1) {
-        this.customer.payout_acquirers.splice(index, 1);
-        this.pendingAction = 'Delete';
-      }
     }
   }
 
@@ -670,19 +483,6 @@ export class AcquirerMerchantComponent implements OnInit {
     }
 
     const selected_acquirer = this.payin_acquirerList.find((d) => d._id == acq.name);
-    if (selected_acquirer) {
-      acq.type = selected_acquirer.type;
-    }
-  }
-
-  // Handle acquirer selection change for PAY-OUT
-  onPayoutAcquirerChange(acq: any): void {
-    // Extract just the id if an object is passed
-    if (acq.name && typeof acq.name === 'object') {
-      acq.name = acq.name.id || acq.name._id || '';
-    }
-
-    const selected_acquirer = this.payout_acquirerList.find((d) => d._id == acq.name);
     if (selected_acquirer) {
       acq.type = selected_acquirer.type;
     }
@@ -808,20 +608,6 @@ export class AcquirerMerchantComponent implements OnInit {
     return hasAtLeastOneValue;
   }
 
-  arePayoutCredentialsValid(): boolean {
-    if (!this.payout_acquirecredentials || this.payout_acquirecredentials.length === 0) {
-      return false;
-    }
-
-    // Check if at least one credential field has a non-empty value
-    const hasAtLeastOneValue = this.payout_acquirecredentials.some(cred => {
-      return cred.value !== undefined &&
-        cred.value !== null &&
-        cred.value.toString().trim() !== '';
-    });
-
-    return hasAtLeastOneValue;
-  }
   private async processDowntimeChanges(): Promise<void> {
     const downtimePromises: Promise<any>[] = [];
 
@@ -851,12 +637,6 @@ export class AcquirerMerchantComponent implements OnInit {
       acq.name === acquirerId || acq._id === acquirerId
     );
     if (payinAcq) return payinAcq;
-
-    // Look in payout acquirers
-    const payoutAcq = this.customer?.payout_acquirers?.find((acq: any) =>
-      acq.name === acquirerId || acq._id === acquirerId
-    );
-    if (payoutAcq) return payoutAcq;
 
     // Look in acquirer list
     return this.acquirerList.find((acq: any) =>

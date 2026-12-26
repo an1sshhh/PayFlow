@@ -23,7 +23,6 @@ export class EditIpRuleComponent implements OnInit, OnChanges {
   readonly editData = input<any>(null);
   readonly id = input<string | null>(null);
   readonly type = input<string>("whitelistipaddress");
-  readonly isPayout = input<boolean>(false);
   readonly onCancel = output<any>();
   readonly onSave = output<any>();
   private readonly apiService = inject(ApiService);
@@ -211,8 +210,7 @@ export class EditIpRuleComponent implements OnInit, OnChanges {
     // Fetch current merchant data and update the specific rule
     this.apiService.get("/merchant/velocity/byid/" + this.id()).subscribe({
       next: (merchant: any) => {
-        const monitoringField = this.isPayout() ? 'payout_monitoring' : 'monitoring';
-        const monitoring = merchant.data?.[monitoringField] || {};
+        const monitoring = merchant.data?.monitoring || {};
         const ipAddressList = monitoring[this.type()] || [];
 
         // Reject the save when the new IP/range overlaps any other existing IP range
@@ -251,7 +249,7 @@ export class EditIpRuleComponent implements OnInit, OnChanges {
 
         const updatePayload: any = {
           _id: this.id(),
-          [monitoringField]: monitoring
+          monitoring: monitoring
         };
 
         this.apiService.post("/base/create", { model: "merchant", data: updatePayload }).subscribe({

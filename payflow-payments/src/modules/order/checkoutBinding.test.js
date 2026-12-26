@@ -118,6 +118,7 @@ const {
 const Acquirer = require('../../database/models/acquirer.js');
 const Merchant = require('../../database/models/merchant.js');
 const Order = require('../../database/models/order.js');
+const utrModel = require('../../database/models/utrModel.js');
 const axios = require('../../shared/axios/axiosLogger.js');
 const checkoutCrypto = require('../../shared/utils/checkoutCrypto.js');
 
@@ -171,6 +172,16 @@ describe('createSeamlessPayment binding', () => {
 			tid: 'order-9',
 			requestId: 'req-1',
 		});
+	});
+
+	it('refuses a points selection before anything is read, saved or charged', async () => {
+		decryptCheckoutPayload.mockReturnValue({ tabTitle: 'Plus Points + Card', pointRedeemption: { usedPoints: 50 } });
+		const result = await createSeamlessPayment({ payload: 'jwe' }, 'order-9', 'req-1', {});
+		expect(result).toMatchObject({ success: false, statusCode: 400 });
+		expect(result.data.message).toMatch(/reload the page/);
+		expect(utrModel.create).not.toHaveBeenCalled();
+		expect(Merchant.findById).not.toHaveBeenCalled();
+		expect(Order.findByIdAndUpdate).not.toHaveBeenCalled();
 	});
 });
 

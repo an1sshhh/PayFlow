@@ -32,7 +32,22 @@
             }
           </div>
         }
-        @if (item.type !== 'label') {
+        @if (item.type !== 'label' && item.route) {
+          <a class="sidebar-label sidebar-link" [routerLink]="item.route" routerLinkActive="selected" ariaCurrentWhenActive="page"
+            [attr.aria-label]="item.label" [attr.title]="isCollapsed ? item.label : null"
+            (click)="updateMenuVisibilityByRoute(item.route)">
+            @if (item.icon && item.icon.endsWith('.svg')) {
+              <span class="icon">
+                <img [src]="item.icon" alt="">
+              </span>
+            }
+            @if (item.icon && !item.icon.endsWith('.svg')) {
+              <span class="icon">{{item.icon}}</span>
+            }
+            <span class="menu-text">{{item.label}}</span>
+          </a>
+        }
+        @if (item.type !== 'label' && !item.route) {
           <button (click)="toggle(item, $event)" class="sidebar-label" [attr.aria-expanded]="item.expanded">
             @if (item.icon && item.icon.endsWith('.svg')) {
               <span class="icon">

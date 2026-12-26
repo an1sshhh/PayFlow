@@ -36,8 +36,6 @@ const ALREADY_LOGGED_EXACT = [
   "/api/base/usercreate", // baseController.usercreate — now self-logs (A-quality diff)
   "/api/user_management/create", // user_management_conroller.create — now self-logs (User Mgmt / Card Token / Merchant Card Token). Only /create self-logs; save/save_profile still handled by this middleware.
   "/api/coupon_mgmt/create", // coupon_controller.create (Offers) — now self-logs
-  "/api/coupon_mgmt/create_whitelabel", // coupon_controller.createWhitelabel (Whitelabel) — now self-logs
-  "/api/base/eod-report/export-log", // baseController.logEodReportExport — self-logs with the stable "End-of-Day Settlement Report" label
   "/api/merchant/approve/new/request", // merchant_controller.approveMerchant — now self-logs with correct Approve action
   "/api/merchant/reject/new/request", // merchant_controller.rejectMerchant — now self-logs with correct Reject action
   "/api/merchant/updateApproveRequests", // merchant_controller.updateMerchantRequests — now self-logs with Approve/Reject/Update action based on status
@@ -61,7 +59,7 @@ const ALREADY_LOGGED_PREFIX = [
 
 // ── Export / download / report-generation endpoints → action "Export".
 const EXPORT_PATTERN =
-  /(\/export|\/download|\/pdfreport|sample-?file|\/generate(\/|$)|report\/generate|\/recon\/generate|settlement\/generate|\/webanalysisreport|\/pandlreports|\/paymentledgerreports|\/cardtokenreport|\/getCardTokenLogs|\/getMstCardTokenLogs|\/profitandloss|\/instant-report-combined|\/reports$)/i;
+  /(\/export|\/download|\/pdfreport|sample-?file|\/generate(\/|$)|report\/generate|\/webanalysisreport|\/pandlreports|\/cardtokenreport|\/getCardTokenLogs|\/getMstCardTokenLogs|\/profitandloss|\/instant-report-combined|\/reports$)/i;
 
 // ── Read-style paths that must never be logged here (the frontend beacon owns
 // "View"). Applies to POST reads too (this app POSTs many list/filter queries).
@@ -69,17 +67,14 @@ const EXPORT_PATTERN =
 // read — this app names read endpoints get*, and a denylist keyword can't be
 // remembered for every future one, so the prefix rule catches them by convention.
 const READ_PATTERN =
-  /(\/list\b|\/filter\b|\/find\b|\/byid\b|\/get(\/|$|[a-z])|\/search\b|\/statistics\b|\/count\b|\/info\b|\/balance\b|\/summary\b|\/timezones\b|\/counties\b|\/countries\b|\/states\b|\/cities\b|\/scheduler-handlers\b|\/cron-jobs\b|\/journey-logs\b|\/email-logs\b|\/funnel-email-logs\b|\/acqinfo\b|\/acquirerdowntimestatus\b|\/activity\/view\b|\/masters\/|\/settlement$|\/settlement\/group\b|\/documents_by_type\b|\/getmerchantsummary\b|\/getacquirersummary\b)/i;
+  /(\/list\b|\/filter\b|\/find\b|\/byid\b|\/get(\/|$|[a-z])|\/search\b|\/statistics\b|\/count\b|\/info\b|\/balance\b|\/summary\b|\/timezones\b|\/counties\b|\/countries\b|\/states\b|\/cities\b|\/scheduler-handlers\b|\/cron-jobs\b|\/journey-logs\b|\/email-logs\b|\/funnel-email-logs\b|\/acqinfo\b|\/acquirerdowntimestatus\b|\/activity\/view\b|\/masters\/|\/documents_by_type\b|\/getmerchantsummary\b|\/getacquirersummary\b)/i;
 
 // ── Explicit action for mutation endpoints whose path keywords would otherwise
 // be misclassified. Matched (in order) against the lower-cased path AFTER the
 // read/export filters, so these only ever apply to genuine mutations. Money-
 // movement/status changes are all "Update" (nothing is created or deleted).
-// `\/settle$` matches …/settlement/:id/settle but NOT /settlement/group|save.
 const ACTION_OVERRIDES = [
-  [/\/payout\/revert(\/|$)/, "Update"],
   [/\/transaction\/status\//, "Update"],
-  [/\/settle$/, "Update"],
   [/\/chargebackupdate\b/, "Update"],
   [/\/togglemerchant|\/toggleacquirerdowntime/, "Update"],
 ];
@@ -89,11 +84,9 @@ const ACTION_OVERRIDES = [
 const PREFIX_LABELS = {
   acquirer: "Acquirer Configuration",
   merchant: "Merchant Management",
-  reseller: "Reseller Management",
   user_management: "User Management",
   coupon_mgmt: "Coupon Management",
   restrict: "Fraud Prevention",
-  tickets: "Tickets",
   "email-alert": "Email Alert Configuration",
   reports: "Reports",
   "merchant-routes": "Merchant Routes",
@@ -112,20 +105,7 @@ const PREFIX_LABELS = {
 // shared /coupon_mgmt backend, so its entries must read "Offers", not the
 // generic "Coupon Management" prefix label. More specific patterns come first.
 const BASE_LABELS = [
-  // Offers & Whitelabel both post to the shared coupon_mgmt controller.
-  [/^\/api\/coupon_mgmt\/create_whitelabel/i, "Whitelabel"],
   [/^\/api\/coupon_mgmt\/create\b/i, "Offers"],
-  [/^\/api\/base\/payout(\/|$)/i, "Bulk Payout"],
-  [/^\/api\/base\/payouts_ledger/i, "Load Money"],
-  [/^\/api\/base\/payouts_contacts/i, "Payout Customer"],
-  [/^\/api\/base\/payment_ledger/i, "Merchant Ledger"],
-  [/^\/api\/base\/self_ledger/i, "Self Ledger"],
-  [/^\/api\/base\/ip_whitelist/i, "IP Whitelisting"],
-  [/^\/api\/base\/recon-txn-compare/i, "Recon Transaction Compare"],
-  [/^\/api\/base\/recon-txn-logs/i, "Recon Txn Audit Logs"],
-  [/^\/api\/base\/recon-mrt-transactions/i, "Recon Transaction Report"],
-  [/^\/api\/base\/recon/i, "Reconciliation"],
-  [/^\/api\/base\/settlement/i, "Settlements"],
   [/^\/api\/base\/transaction/i, "Transactions"],
   [/^\/api\/base\/chargeback/i, "Transactions"],
   [/^\/api\/base\/smtp/i, "SMTP Configuration"],
@@ -136,7 +116,6 @@ const BASE_LABELS = [
   [/^\/api\/base\/email-scheduler-config/i, "Email Scheduler Config"],
   [/^\/api\/base\/toggleacquirerdowntime/i, "Acquirer Downtime"],
   [/^\/api\/base\/usercreate/i, "User Management"],
-  [/^\/api\/base\/uploadmultiplerule/i, "Rules Upload"],
 ];
 
 // ── Routes deliberately excluded from central activity capture. Unlike
@@ -146,13 +125,9 @@ const BASE_LABELS = [
 // E.g. the Subscriptions Report page POSTs /api/base/subscriptionReports on
 // every filter/search; logging each of those as an "Export" just spams the
 // trail with filter activity, and the actual file download
-// (GET /get/subFile/:name) is the event worth recording. Similarly the Recon
-// Transaction Compare CSV export (GET /recon-txn-compare/export) is logged by
-// the frontend export beacon with the structured filters, so the raw GET must
-// stay out (exact match only — /export-log must still be captured).
+// (GET /get/subFile/:name) is the event worth recording.
 const NEVER_LOGGED_EXACT = [
   "/api/base/subscriptionReports",
-  "/api/base/recon-txn-compare/export",
 ];
 
 // ── Routes whose x-activity-page header is unreliable and must never be
@@ -222,8 +197,7 @@ function classify(method, path) {
   if (READ_PATTERN.test(p)) return null;
 
   // Explicit overrides for money-movement/status endpoints the generic keyword
-  // heuristic below would mislabel (e.g. "payout"/"settle" → Create, "revert"/
-  // "reversal" → Delete). These are all state updates, not create/delete.
+  // heuristic below would mislabel. These are all state updates, not create/delete.
   for (const [re, action] of ACTION_OVERRIDES) {
     if (re.test(p)) return action;
   }
@@ -237,9 +211,7 @@ function classify(method, path) {
   if (/deactivate|disable/.test(p)) return "Deactivate";
   if (/activate|enable/.test(p)) return "Activate";
   if (/(delete|remove|revert|reversal)/.test(p)) return "Delete";
-  // NB: no bare "settle" here — it is a substring of "settlement" (a read path);
-  // real settlement writes are caught by the /settle$ override + save/generate.
-  if (/(create|add|save|insert|register|new\b|upload|payout|recon\b|copy|generate|\bjobs\b)/.test(p))
+  if (/(create|add|save|insert|register|new\b|upload|copy|generate|\bjobs\b)/.test(p))
     return "Create";
   if (/(update|edit|modify|toggle|status|assign|reset|resend|chargeback|config)/.test(p))
     return "Update";

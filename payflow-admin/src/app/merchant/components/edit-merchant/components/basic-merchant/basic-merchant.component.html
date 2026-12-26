@@ -91,18 +91,7 @@
                     [(ngModel)]="customer.allow_payin">
                   </vms-switch>
                 </div>
-                <div class="service-item">
-                  <vms-switch
-                    label="PAY-OUT"
-                    [(ngModel)]="customer.allow_payout">
-                  </vms-switch>
-                </div>
               </div>
-              @if (pay_message) {
-                <div class="error-message">
-                  Please select at least one pay-type.
-                </div>
-              }
             </vms-field-group>
             <!-- Configuration Section -->
             <vms-field-group label="Configuration">
@@ -127,20 +116,6 @@
                     [(ngModel)]="customer.status"
                     [options]="statusOptions"
                     >
-                  </vms-select>
-                  <vms-select
-                    label="Reseller"
-                    [(ngModel)]="customer.reseller_id"
-                    [options]="resellerOptions"
-                    placeholder="Select reseller">
-                  </vms-select>
-                </div>
-                <div class="config-row">
-                  <vms-select
-                    label="Whitelabel"
-                    [(ngModel)]="customer.whitelabel_id"
-                    [options]="whitelabelOptions"
-                    placeholder="Select whitelabel">
                   </vms-select>
                   <vms-select
                     label="Timezone"

@@ -181,7 +181,7 @@ Rank 7 (Terminal ✗)   → FAIL | TIMEOUT | DECLINED | REJECT | CANCEL | DUPLIC
 
 **For Seamless mode:**
 - Does NOT call acquirer yet
-- Renders EJS checkout page (e.g. `seamless.ejs`, `seamless_enbd.ejs`)
+- Renders EJS checkout page (e.g. `seamless.ejs`)
 - Passes `{ order, merchant, acquirer, dec_key }` to the view
 - Customer fills card on PayFlow's page
 

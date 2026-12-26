@@ -1,12 +1,4 @@
 <div class="other-settings-container">
-  <!-- Pay-In / Pay-Out Tabs -->
-  <div class="settings-tabs">
-    <button type="button" class="settings-tab-btn" [class.active]="activeTab === 'payin'"
-    (click)="setActiveTab('payin')">Pay-In</button>
-    <button type="button" class="settings-tab-btn" [class.active]="activeTab === 'payout'"
-    (click)="setActiveTab('payout')">Pay-Out</button>
-  </div>
-
   <vms-card title="Other Settings">
     <!-- Loading state -->
     @if (isLoading) {
@@ -14,8 +6,8 @@
         <vms-spinner size="medium"></vms-spinner>
       </div>
     } @else {
-      <!-- Render sections in currentSectionOrder -->
-      @for (section of currentSectionOrder; track section) {
+      <!-- Render sections in sectionOrder -->
+      @for (section of sectionOrder; track section) {
         <ng-container [ngTemplateOutlet]="
           section === 'template_setting' ? templateSettingTpl :
           section === 'email_settings' ? emailSettingsTpl :
@@ -23,24 +15,15 @@
           section === 'status_check_rate_limit' ? statusCheckRateLimitTpl :
           section === 'encryption_keys' ? encryptionKeysTpl :
           section === 'hash_configuration' ? hashConfigTpl :
-          section === 'oauth_settings' ? oauthSettingsTpl :
           section === 'session_timeout' ? sessionTimeoutTpl :
+          section === 'card_number' ? cardNumberTpl :
           section === 'headers' ? headersTpl :
           section === 'card_token_html' ? cardTokenTpl :
           section === 'vac_settings' ? vacSettingsTpl :
           section === 'settlement' ? settlementTpl :
           section === 'other_fees' ? otherFeesTpl :
           section === 'cost_setting' ? costSettingTpl :
-          section === 'file_encryption' ? fileEncryptionTpl : 
-          section === 'payout_template_setting' ? payoutTemplateSettingTpl :
-          section === 'payout_encryption_keys' ? payoutEncryptionKeysTpl :
-          section === 'payout_hash_configuration' ? payoutHashConfigTpl :
-          section === 'payout_webhook' ? payoutWebhookTpl :
-          section === 'payout_oauth_settings' ? payoutOauthSettingsTpl :
-          section === 'payout_headers' ? payoutHeadersTpl :
-          section === 'payout_card_token_html' ? payoutCardTokenTpl :
-          section === 'payout_other_fees' ? payoutOtherFeesTpl :
-          section === 'payout_cost_setting' ? payoutCostSettingTpl : null
+          section === 'file_encryption' ? fileEncryptionTpl : null
         "></ng-container>
       }
     }
@@ -239,89 +222,26 @@
   </vms-card>
 </ng-template>
 
-<ng-template #oauthSettingsTpl>
-  <vms-card title="OAuth 2.0 Settings" class="settings-section">
-    <vms-text-area label="OAuth Credentials" placeholder="Enter valid JSON configuration for OAuth2.0"
-      [(ngModel)]="customer.oauth2_config" [errorMessage]="oauthCredentialsError" (blur)="validateOAuthJSON()">
-    </vms-text-area>
-
-    <div class="api-fields-grid">
-      <vms-field-group label="Balance API">
-        <vms-input type="text" placeholder="Enter balance API endpoint" [(ngModel)]="customer.balance_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Balance API Headers">
-        <vms-input type="text" placeholder="Enter balance API headers" [(ngModel)]="customer.balance_api_headers">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Balance API Body">
-        <vms-input type="text" placeholder="Enter balance API body" [(ngModel)]="customer.balance_api_body">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Redeem API">
-        <vms-input type="text" placeholder="Enter redeem API endpoint" [(ngModel)]="customer.reedem_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Redeem API Headers">
-        <vms-input type="text" placeholder="Enter redeem API headers" [(ngModel)]="customer.reedem_api_headers">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Redeem API Body">
-        <vms-input type="text" placeholder="Enter redeem API body" [(ngModel)]="customer.reedem_api_body">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Cancel Redeem API">
-        <vms-input type="text" placeholder="Enter cancel redeem API endpoint" [(ngModel)]="customer.cancel_reedem_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Cancel Redeem API Headers">
-        <vms-input type="text" placeholder="Enter cancel redeem API headers"
-          [(ngModel)]="customer.cancel_reedem_api_headers">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Cancel Redeem API Body">
-        <vms-input type="text" placeholder="Enter cancel redeem API body" [(ngModel)]="customer.cancel_reedem_api_body">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Token API">
-        <vms-input type="text" placeholder="Enter token API endpoint" [(ngModel)]="customer.token_api"
-          [enableValidation]="true" [validationErrorMessage]="'Invalid URL format.'"
-          (validationErrorEvent)="onValidationError($event)">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Points Multiplier" helpText="Max value: 100, accepts decimals">
-        <vms-input type="number" placeholder="Points Multiplier (e.g., 0.5, 0.22)"
-          [(ngModel)]="customer.points_multiplier" [max]="100">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Card Number">
-        <vms-input type="text" placeholder="Enter card number" [(ngModel)]="customer.dummyCardNo"
-          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" [validationErrorMessage]="
-            'Invalid card number format. Special characters and JSON not allowed.'
-          " (validationErrorEvent)="onValidationError($event)">
-        </vms-input>
-      </vms-field-group>
-    </div>
-  </vms-card>
-</ng-template>
-
 <ng-template #sessionTimeoutTpl>
   <vms-card title="Session Timeout Settings" class="settings-section">
     <div class="settings-grid">
       <vms-field-group label="Session Timeout (minutes)">
         <vms-input type="number" placeholder="Enter session timeout" [(ngModel)]="customer.session_timeout"
           (keypress)="validateNumericInput($event, 'session_timeout')">
+        </vms-input>
+      </vms-field-group>
+    </div>
+  </vms-card>
+</ng-template>
+
+<ng-template #cardNumberTpl>
+  <vms-card title="Card Number Settings" class="settings-section">
+    <div class="settings-grid">
+      <vms-field-group label="Card Number" helpText="Used by N-genius Seamless in non-production environments only">
+        <vms-input type="text" placeholder="Enter card number" [(ngModel)]="customer.dummyCardNo"
+          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" [validationErrorMessage]="
+            'Invalid card number format. Special characters and JSON not allowed.'
+          " (validationErrorEvent)="onValidationError($event)">
         </vms-input>
       </vms-field-group>
     </div>
@@ -414,17 +334,6 @@
           [selected]="customer.settlement_cycle" (selectionChange)="onSettlementCycleChange($event)">
         </vms-select>
       </vms-field-group>
-
-      <vms-field-group label="Pay-Out Settlement Cycle">
-        <vms-select [options]="settlementCycles" placeholder="Select settlement cycle"
-          [selected]="customer.payout_settlement_cycle" (selectionChange)="onPayoutSettlementCycleChange($event)">
-        </vms-select>
-      </vms-field-group>
-
-      <vms-field-group label="Transfer Balance" helpText="pay-in to pay-out">
-        <vms-input type="number" placeholder="Transfer balance amount" [(ngModel)]="customer.transfer_balance">
-        </vms-input>
-      </vms-field-group>
     </div>
   </vms-card>
 </ng-template>
@@ -514,323 +423,6 @@
       <vms-field-group label="Encryption Password" *ngIf="customer.enable_file_encryption">
         <vms-input type="text" placeholder="Enter encryption password for file export"
           [(ngModel)]="customer.encryption_password"></vms-input>
-      </vms-field-group>
-    </div>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutTemplateSettingTpl>
-  <vms-card title="Pay-Out Template Setting" class="settings-section">
-    <div class="settings-grid">
-      <vms-field-group label="Prefix">
-        <vms-input type="text" placeholder="Enter prefix" [enableValidation]="true"
-          [customValidationPatterns]="['{', '}', '\\[', '\\]']" [(ngModel)]="customer.payout_prefix">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Select Template">
-        <vms-select [options]="templateOptions" placeholder="Select template" [selected]="customer.payout_template"
-          (selectionChange)="onPayoutTemplateChange($event)">
-        </vms-select>
-      </vms-field-group>
-
-      <vms-field-group label="Email Trigger">
-        <vms-select [options]="emailTriggerOptions" placeholder="Select email trigger"
-          [selected]="customer.payout_email_trigger" (selectionChange)="onPayoutEmailTriggerChange($event)">
-        </vms-select>
-      </vms-field-group>
-
-      <vms-field-group label="Acquirer Switch Email">
-        <vms-select [options]="acquirerSwitchEmailOptions" placeholder="Select acquirer switch email"
-          [selected]="customer.payout_allow_acq_mail" (selectionChange)="onPayoutAcquirerSwitchEmailChange($event)">
-        </vms-select>
-      </vms-field-group>
-
-      <vms-checkbox label="Select random customer" [checked]="customer.payout_is_random_customer"
-        (onValueChange)="onCheckChange($event, 'payout_is_random_customer')">
-      </vms-checkbox>
-    </div>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutEncryptionKeysTpl>
-  <vms-card title="Pay-Out Encryption Keys" class="settings-section">
-    <div class="settings-grid">
-      <vms-field-group label="PayFlow RSA Public Key">
-        <vms-input type="text" placeholder="Enter PayFlow RSA Public Key" [(ngModel)]="customer.payout_payflow_public_rsa">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="PayFlow RSA Private Key">
-        <vms-input type="text" placeholder="Enter PayFlow RSA Private Key"
-          [(ngModel)]="customer.payout_payflow_private_rsa">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Client RSA Public Key">
-        <vms-input type="text" placeholder="Enter Client RSA Public Key"
-          [(ngModel)]="customer.payout_client_public_rsa">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Client RSA Private Key">
-        <vms-input type="text" placeholder="Enter Client RSA Private Key"
-          [(ngModel)]="customer.payout_client_private_rsa">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="AES Encryption Salt">
-        <vms-input type="text" placeholder="AES Encryption Salt" [(ngModel)]="customer.payout_aes_salt">
-        </vms-input>
-      </vms-field-group>
-    </div>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutHashConfigTpl>
-  <vms-card title="Pay-Out Hash Configuration" class="settings-section hash-config">
-    <vms-field-group label="Payload Keys">
-      <div class="payload-keys-inputs">
-        <vms-input type="text" placeholder="Enter Key (eg. mid|password|merchant_order_token|amount)"
-          [(ngModel)]="customer.payout_hash_payload_prefix" (ngModelChange)="onPayoutHashPayloadChange($event)"
-          (blur)="customer.payout_hash_payload_prefix = (customer.payout_hash_payload_prefix || '').toString()">
-        </vms-input>
-        <vms-input type="text" [disabled]="true" [value]="'|secret_key'"></vms-input>
-      </div>
-    </vms-field-group>
-    @if (customer.payout_is_hash_enabled && hashFieldErrors.payout_payload) {
-      <div class="validation-error">
-      {{hashFieldErrors.payout_payload}}</div>
-    }
-
-    <vms-field-group label="Secret Key">
-      <vms-input placeholder="Enter secret key for payout hash configuration" [(ngModel)]="customer.payout_hash_secret"
-        (ngModelChange)="onPayoutHashSecretChange($event)"
-        (blur)="customer.payout_hash_secret = (customer.payout_hash_secret || '').toString()">
-      </vms-input>
-    </vms-field-group>
-    @if (customer.payout_is_hash_enabled && hashFieldErrors.payout_secret) {
-      <div class="validation-error">
-      {{hashFieldErrors.payout_secret}}</div>
-    }
-
-    <div class="hash-switch-row">
-      <vms-switch label="Enable Payout Hash Validation" [(ngModel)]="customer.payout_is_hash_enabled" size="medium"
-        labelPosition="right">
-      </vms-switch>
-    </div>
-
-    <vms-field-group label="RSA Public Key">
-      <vms-input type="text" placeholder="Enter RSA Public Key" [(ngModel)]="customer.payout_rsa_public_key">
-      </vms-input>
-    </vms-field-group>
-
-    <vms-field-group label="RSA Private Key">
-      <vms-input type="text" placeholder="Enter RSA Private Key" [(ngModel)]="customer.payout_rsa_private_key">
-      </vms-input>
-    </vms-field-group>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutWebhookTpl>
-  <vms-card title="Pay-Out Webhook" class="settings-section">
-    <div class="settings-grid">
-      <vms-field-group label="Payout Webhook URL">
-        <vms-input type="text" placeholder="Enter Payout webhook URL" [(ngModel)]="customer.webhook_payout!.url">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Webhook Header">
-        <vms-input type="text" placeholder="Enter webhook header" [(ngModel)]="customer.payout_webhook_header">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Webhook Decryption Key">
-        <vms-input type="text" placeholder="Enter Webhook Decryption Key" [(ngModel)]="customer.WEBHOOK_DEC_KEY">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Webhook Secret">
-        <vms-input type="text" placeholder="Enter Webhook Secret" [(ngModel)]="customer.WEBHOOK_SECRET">
-        </vms-input>
-      </vms-field-group>
-    </div>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutOauthSettingsTpl>
-  <vms-card title="Pay-Out OAuth 2.0 Settings" class="settings-section">
-    <vms-text-area label="OAuth Credentials" placeholder="Enter valid JSON configuration for OAuth2.0"
-      [(ngModel)]="customer.payout_oauth2_config">
-    </vms-text-area>
-
-    <div class="api-fields-grid">
-      <vms-field-group label="Balance API">
-        <vms-input type="text" placeholder="Enter balance API endpoint" [(ngModel)]="customer.payout_balance_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Balance API Headers">
-        <vms-input type="text" placeholder="Enter balance API headers"
-          [(ngModel)]="customer.payout_balance_api_headers">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Balance API Body">
-        <vms-input type="text" placeholder="Enter balance API body" [(ngModel)]="customer.payout_balance_api_body">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Redeem API">
-        <vms-input type="text" placeholder="Enter redeem API endpoint" [(ngModel)]="customer.payout_reedem_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Redeem API Headers">
-        <vms-input type="text" placeholder="Enter redeem API headers" [(ngModel)]="customer.payout_reedem_api_headers">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Redeem API Body">
-        <vms-input type="text" placeholder="Enter redeem API body" [(ngModel)]="customer.payout_reedem_api_body">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Cancel Redeem API">
-        <vms-input type="text" placeholder="Enter cancel redeem API endpoint"
-          [(ngModel)]="customer.payout_cancel_reedem_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Cancel Redeem API Headers">
-        <vms-input type="text" placeholder="Enter cancel redeem API headers"
-          [(ngModel)]="customer.payout_cancel_reedem_api_headers">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Cancel Redeem API Body">
-        <vms-input type="text" placeholder="Enter cancel redeem API body"
-          [(ngModel)]="customer.payout_cancel_reedem_api_body">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Token API">
-        <vms-input type="text" placeholder="Enter token API endpoint" [(ngModel)]="customer.payout_token_api">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Points Multiplier" helpText="Max value: 100, accepts decimals">
-        <vms-input type="number" placeholder="Points Multiplier (e.g., 0.5, 0.22)"
-          [(ngModel)]="customer.payout_points_multiplier" [max]="100">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Card Number">
-        <vms-input type="text" placeholder="Enter card number" [(ngModel)]="customer.payout_dummyCardNo"
-          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" [validationErrorMessage]="
-            'Invalid card number format. Special characters and JSON not allowed.'
-          " (validationErrorEvent)="onValidationError($event)">
-        </vms-input>
-      </vms-field-group>
-    </div>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutHeadersTpl>
-  <vms-card title="Pay-Out Headers" class="settings-section card-token">
-    <vms-switch label="Show Headers" [(ngModel)]="customer.payout_showHeaders" size="medium" labelPosition="right">
-    </vms-switch>
-
-    <div class="header-text-areas">
-      <vms-text-area label="Request Header" placeholder="Enter Request Header"
-        [(ngModel)]="customer.payout_request_headers" [disabled]="!customer.payout_showHeaders">
-      </vms-text-area>
-
-      <vms-text-area label="Response Header" placeholder="Enter Response Header"
-        [(ngModel)]="customer.payout_response_headers" [disabled]="!customer.payout_showHeaders">
-      </vms-text-area>
-    </div>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutCardTokenTpl>
-  <vms-card title="Pay-Out Card Token HTML Template" class="settings-section card-token">
-    <vms-text-area label="Save Card HTML" placeholder="Enter Card Token HTML Template"
-      [(ngModel)]="customer.payout_save_card_html">
-    </vms-text-area>
-    <vms-text-area label="Card Token Payment HTML" placeholder="Enter Card Token Payment HTML Template"
-      [(ngModel)]="customer.payout_card_token_payment_html">
-    </vms-text-area>
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutOtherFeesTpl>
-  <vms-card title="Pay-Out Other Fees" class="settings-section">
-    <div class="settings-grid">
-      <vms-field-group label="Refund Fees">
-        <vms-input type="number" placeholder="Refund Fees" [(ngModel)]="customer.payout_refund_fees">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Chargeback Fees">
-        <vms-input type="number" placeholder="Chargeback Fees" [(ngModel)]="customer.payout_chargeback_fees">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Min Bank Transfer Amount">
-        <vms-input type="number" placeholder="Minimum transfer amount"
-          [(ngModel)]="customer.payout_min_bank_transfer_amt">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-checkbox label="Surcharge On" [checked]="customer.payout_is_surcharge_on"
-        (onValueChange)="onPayoutSurchargeChange($event)">
-      </vms-checkbox>
-    </div>
-
-    <!-- Conditional Surcharge Fields -->
-    @if (customer.payout_is_surcharge_on === true) {
-      <div class="surcharge-config">
-        <vms-card title="Surcharge Details" class="nested-section">
-          <div class="settings-grid">
-            <vms-field-group label="Surcharge % Fees">
-              <vms-input type="number" placeholder="Surcharge percentage"
-                [(ngModel)]="customer.payout_surcharge_percentfees">
-              </vms-input>
-            </vms-field-group>
-            <vms-field-group label="Surcharge Fixed Fees">
-              <vms-input type="number" placeholder="Fixed surcharge amount"
-                [(ngModel)]="customer.payout_surcharge_fixedfees">
-              </vms-input>
-            </vms-field-group>
-          </div>
-        </vms-card>
-      </div>
-    }
-  </vms-card>
-</ng-template>
-
-<ng-template #payoutCostSettingTpl>
-  <vms-card title="Pay-Out Cost Setting" class="settings-section">
-    <div class="settings-grid">
-      <vms-field-group label="Setup Cost">
-        <vms-input type="number" placeholder="One Time Cost" [(ngModel)]="customer.payout_setupcost">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Maintenance Cost">
-        <vms-input type="number" placeholder="Annual Maintenance Cost" [(ngModel)]="customer.payout_maintenance_cost">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Rolling Reserve">
-        <vms-input type="number" placeholder="Rolling Reserve" [(ngModel)]="customer.payout_rolling_reserve">
-        </vms-input>
-      </vms-field-group>
-
-      <vms-field-group label="Rolling Reserve Days">
-        <vms-input type="number" placeholder="Rolling Reserve days" [(ngModel)]="customer.payout_rolling_reserve_days">
-        </vms-input>
       </vms-field-group>
     </div>
   </vms-card>

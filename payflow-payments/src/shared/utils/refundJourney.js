@@ -43,7 +43,7 @@ const saveRefundJourney = async (orderId, title, failureReason) => {
  * @param {string} params.acquirerName - Display name of the acquirer
  * @param {number} params.refundAmount - Requested refund amount (minor units)
  * @param {string} params.currency - Currency code (e.g. 'AED')
- * @param {number} [params.cancelPoints] - Points being cancelled (ENBD/N-Genius)
+ * @param {number} [params.cancelPoints] - Points being cancelled (reward-points orders)
  * @param {object} params.acquirerResponse - The response from client.refund()
  * @param {string} params.finalStatus - One of: REFUNDED, PARTIAL_REFUNDED, REFUND_PENDING, PARTIAL_REFUND_PENDING, REFUND_FAILED, DECLINED, FAILED, ERROR
  * @param {boolean} [params.skipInit=false] - If true, skips steps 1 & 2 (useful when they were already logged before the acquirer call)

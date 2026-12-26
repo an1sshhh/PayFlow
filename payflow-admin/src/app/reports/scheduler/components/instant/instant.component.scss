@@ -140,21 +140,6 @@
   background: var(--vms-color-background-light);
 }
 
-// Dark mode support
-:host-context(.dark-mode) {
-  .alert {
-    &.alert-danger {
-      background-color: rgba(183, 121, 31, 0.1);
-      border-color: rgba(183, 121, 31, 0.3);
-    }
-
-    &.alert-success {
-      background-color: rgba(34, 197, 94, 0.1);
-      border-color: rgba(34, 197, 94, 0.3);
-    }
-  }
-}
-
 // Responsive Design
 @media (max-width: 768px) {
   .instant-form {

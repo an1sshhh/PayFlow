@@ -65,12 +65,6 @@ export class ReportsServerViewComponent implements OnInit {
   selectedMerchant: ReportSelectOption = this.merchantOptions[0];
   selectedAcquirer: ReportSelectOption = this.acquirerOptions[0];
 
-  // Recon-specific filters (used when Recon Transaction Report is selected)
-  reconTransactionId: string = '';
-  reconMid: string = '';
-  reconTerminalId: string = '';
-  reconMerchantToken: string = '';
-
   // SFTP Scheduler Logs filters
   sftpJobName: string = '';
   sftpStatus: string = '';
@@ -86,20 +80,14 @@ export class ReportsServerViewComponent implements OnInit {
   private readonly asyncReportTypes = new Set(['transactions', 'order-transaction']);
 
   // Report types that use Search + paginated table + Download CSV (not async, not funnel-style)
-  private readonly searchReportTypes = new Set(['recon-transaction', 'recon-txn-audit-logs', 'sftp-scheduler-logs']);
+  private readonly searchReportTypes = new Set(['sftp-scheduler-logs']);
 
   // Report types that render a complete page of their own (filters, table, export), so the
   // shell shows only the report-type selector for them and none of its shared filter fields.
   private readonly selfContainedReportTypes = new Set(['payment-transactions']);
 
   // Report types that only need date + report-specific text filters (hide currency/merchant/acquirer/status)
-  private readonly reconReportTypes = new Set(['recon-transaction', 'recon-txn-audit-logs', 'enbd-eod', 'sftp-scheduler-logs', 'recon-txn-compare']);
-
-  // Date-filtered search report with its own CSV + PDF downloads (starts on today, like the scheduler)
-  private readonly compareReportTypes = new Set(['recon-txn-compare']);
-
-  // Report types that show the recon-specific text filter inputs (transaction_id, mid, terminal_id, merchant_token)
-  private readonly reconTextFilterTypes = new Set(['recon-transaction', 'recon-txn-audit-logs']);
+  private readonly dateOnlyReportTypes = new Set(['sftp-scheduler-logs']);
 
   /** True when the currently selected report uses the async generate-and-download flow */
   get isAsyncReport(): boolean {
@@ -116,19 +104,9 @@ export class ReportsServerViewComponent implements OnInit {
     return this.searchReportTypes.has(this.selectedReportType?.id as string);
   }
 
-  /** True when the ENBD Recon Transaction Compare report is selected */
-  get isCompareReport(): boolean {
-    return this.compareReportTypes.has(this.selectedReportType?.id as string);
-  }
-
   /** True when the generic filter row (currency, merchant, acquirer, status) should be hidden */
   get hideGenericFilters(): boolean {
-    return this.reconReportTypes.has(this.selectedReportType?.id as string);
-  }
-
-  /** True when the recon-specific text filter row should be shown */
-  get showReconFilters(): boolean {
-    return this.reconTextFilterTypes.has(this.selectedReportType?.id as string);
+    return this.dateOnlyReportTypes.has(this.selectedReportType?.id as string);
   }
 
   /** True when SFTP Scheduler Logs filter row should be shown */
@@ -138,7 +116,7 @@ export class ReportsServerViewComponent implements OnInit {
 
   get primaryBtnLabel(): string {
     if (this.isAsyncReport)  return 'Generate Report';
-    if (this.isSearchReport || this.isCompareReport) return 'Search';
+    if (this.isSearchReport) return 'Search';
     return this.isLoading ? 'Fetching...' : 'Fetch Report';
   }
 
@@ -166,15 +144,6 @@ export class ReportsServerViewComponent implements OnInit {
       status:        this.selectedStatus.id,
       reportType:  this.selectedReportType?.id || ''
     };
-    // Attach recon-specific filters when applicable
-    if (this.selectedReportType?.id === 'recon-transaction' || this.selectedReportType?.id === 'recon-txn-audit-logs') {
-      Object.assign(filters, {
-        transaction_id: this.reconTransactionId,
-        mid: this.reconMid,
-        terminal_id: this.reconTerminalId,
-        merchant_token: this.reconMerchantToken
-      });
-    }
     localStorage.setItem('reportFilters', JSON.stringify(filters));
     window.dispatchEvent(new CustomEvent('generateAsyncReport', { detail: filters }));
   }
@@ -251,10 +220,7 @@ export class ReportsServerViewComponent implements OnInit {
       { id: 'summary',              itemName: 'Summary Report' },
       { id: 'transactions',         itemName: 'Transactions Report' },
       { id: 'payment-transactions',  itemName: 'Payment Transaction Report' },
-      { id: 'recon-transaction',    itemName: 'Recon Transaction Report' },
       { id: 'order-transaction',    itemName: 'Order Transaction Report' },
-      { id: 'enbd-eod',             itemName: 'ENBD EOD Report' },
-      { id: 'recon-txn-compare',    itemName: 'ENBD Recon Transaction Compare Report' },
       { id: 'sftp-scheduler-logs',  itemName: 'SFTP Scheduler Logs' }
     ];
 
@@ -280,18 +246,14 @@ export class ReportsServerViewComponent implements OnInit {
     this.selectedReportType = this.reportTypes.find(r => r.id === reportId) || this.reportTypes[0];
     localStorage.setItem('selectedReportType', reportId);
 
-    // For search-type reports (recon), clear dates so all records load without date restriction
+    // For search-type reports, clear dates so all records load without date restriction
     if (this.searchReportTypes.has(reportId)) {
       this.fromDate = '';
       this.toDate   = '';
-      this.reconTransactionId = '';
-      this.reconMid           = '';
-      this.reconTerminalId    = '';
-      this.reconMerchantToken = '';
-      this.sftpJobName        = '';
-      this.sftpStatus         = '';
+      this.sftpJobName = '';
+      this.sftpStatus  = '';
     } else {
-      // Restore today's date for other report types (including enbd-eod)
+      // Restore today's date for other report types
       const today = new Date();
       this.fromDate = this.formatDate(today);
       this.toDate   = this.formatDate(today);
@@ -345,12 +307,12 @@ export class ReportsServerViewComponent implements OnInit {
       reportType: this.selectedReportType?.id || ''
     };
 
-    // Only include date filters if set (recon reports start with empty dates = no date restriction)
+    // Only include date filters if set (search reports start with empty dates = no date restriction)
     if (this.fromDate) filters.from_date = this.formatDateForAPI(this.fromDate);
     if (this.toDate)   filters.to_date   = this.formatDateForAPI(this.toDate);
 
-    // Include generic filters only for non-recon reports
-    if (!this.isSearchReport && !this.isCompareReport) {
+    // Include generic filters only for non-search reports
+    if (!this.isSearchReport) {
       filters.curr_code      = this.selectedCurrency.id;
       filters.merchant_id    = this.selectedMerchant.id;
       filters.merchant_mid   = this.selectedMerchant.mid || '';
@@ -358,14 +320,6 @@ export class ReportsServerViewComponent implements OnInit {
       filters.acquirer_code  = this.selectedAcquirer.code || '';
       filters.acquirer_name  = this.selectedAcquirer.id ? (this.selectedAcquirer.itemName || '') : '';
       filters.status         = this.selectedStatus.id;
-    }
-
-    // Attach recon-specific filters
-    if (this.isSearchReport) {
-      filters.transaction_id = this.reconTransactionId;
-      filters.mid            = this.reconMid;
-      filters.terminal_id    = this.reconTerminalId;
-      filters.merchant_token = this.reconMerchantToken;
     }
 
     // Attach SFTP-specific filters
@@ -380,15 +334,11 @@ export class ReportsServerViewComponent implements OnInit {
 
   resetFilters(): void {
     if (this.isSearchReport) {
-      // Recon-style: clear all inputs, dates stay empty so all records load
-      this.fromDate           = '';
-      this.toDate             = '';
-      this.reconTransactionId = '';
-      this.reconMid           = '';
-      this.reconTerminalId    = '';
-      this.reconMerchantToken = '';
-      this.sftpJobName        = '';
-      this.sftpStatus         = '';
+      // Clear all inputs, dates stay empty so all records load
+      this.fromDate    = '';
+      this.toDate      = '';
+      this.sftpJobName = '';
+      this.sftpStatus  = '';
     } else {
       const today = new Date();
       this.fromDate = this.formatDate(today);
@@ -423,21 +373,10 @@ export class ReportsServerViewComponent implements OnInit {
     window.dispatchEvent(new CustomEvent('downloadSearchCSV', { detail: filters }));
   }
 
-  /** Dispatches 'downloadSearchPDF' so the active child builds the PDF with its applied filters. */
-  downloadSearchPDF(): void {
-    window.dispatchEvent(new CustomEvent('downloadSearchPDF', { detail: this.buildCurrentFilters() }));
-  }
-
   private buildCurrentFilters(): any {
     const filters: any = { reportType: this.selectedReportType?.id || '' };
     if (this.fromDate) filters.from_date = this.formatDateForAPI(this.fromDate);
     if (this.toDate)   filters.to_date   = this.formatDateForAPI(this.toDate);
-    if (this.showReconFilters) {
-      filters.transaction_id = this.reconTransactionId;
-      filters.mid            = this.reconMid;
-      filters.terminal_id    = this.reconTerminalId;
-      filters.merchant_token = this.reconMerchantToken;
-    }
     return filters;
   }
 

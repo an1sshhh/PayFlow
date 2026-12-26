@@ -39,7 +39,6 @@ router.use('/docs', requireDocsAuth);
 router.get('/docs', ctrl.docsIndex);
 router.get('/docs/intent', ctrl.docsIntent);
 router.get('/docs/direct_intent', ctrl.docsDirectIntent);
-router.get('/docs/payout', ctrl.docsPayout);
 router.get('/docs/payment_method_wise_integration', ctrl.docsPMWise);
 router.get('/docs/payment_method_wise_integration_new', (req, res) =>
 	res.redirect(301, '/docs/payment_method_wise_integration')

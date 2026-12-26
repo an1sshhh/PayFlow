@@ -98,28 +98,28 @@
                 </tr>
               </thead>
               <tbody>
-                @for (payout of items; track payout) {
+                @for (item of items; track item) {
                   <tr class="table-row">
                     <td
-                      [title]="payout.merchant"
+                      [title]="item.merchant"
                       class="merchant-cell">
-                      {{ truncateText(payout.merchant, 20) }}
+                      {{ truncateText(item.merchant, 20) }}
                     </td>
                     <td
-                      [title]="payout.email"
+                      [title]="item.email"
                       class="email-cell">
-                      {{ getEmailPreview(payout.email) }}
+                      {{ getEmailPreview(item.email) }}
                     </td>
                     <td class="status-cell">
-                      <span [class]="'status-badge status-' + payout.status.toLowerCase()">
-                        {{ payout.status }}
+                      <span [class]="'status-badge status-' + item.status.toLowerCase()">
+                        {{ item.status }}
                       </span>
                     </td>
                     <td class="action-cell">
                       <button
                         class="action-btn logs-btn"
                         [title]="'View Logs'"
-                        (click)="audit(payout.id)">
+                        (click)="audit(item.id)">
                         <img src="assets/vms_images/view.svg" alt="View" class="action-icon" />
                       </button>
                     </td>
@@ -128,14 +128,14 @@
                         <button
                           class="action-btn edit-btn"
                           [title]="'Edit Scheduler'"
-                          (click)="edit(payout.id)">
+                          (click)="edit(item.id)">
                           <img src="assets/vms_images/edit.svg" alt="Edit" class="action-icon" />
                         </button>
                       }
                       <button
                         class="action-btn delete-btn"
                         [title]="'Delete Scheduler'"
-                        (click)="delete(payout.id)"
+                        (click)="delete(item.id)"
                         >
                         <img src="assets/vms_images/delete.svg" alt="Delete" class="action-icon" />
                       </button>
@@ -151,7 +151,7 @@
                 </div>
                 <h3>No Scheduler Configurations Found</h3>
                 <p>There are no email scheduler configurations to display.</p>
-                @if (manage) {
+                @if (editAccess) {
                   <vms-button
                     variant="primary"
                     size="medium"

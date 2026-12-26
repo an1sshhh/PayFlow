@@ -382,20 +382,6 @@
   margin-right: 0.75rem;
 }
 
-/* Dark Mode Support */
-@media (prefers-color-scheme: dark) {
-  .vms-icon.interactive,
-  .icon-interactive {
-    &:hover {
-      background: rgba(255, 255, 255, 0.1);
-    }
-  }
-  
-  .icon-badge::after {
-    border-color: #1f2937;
-  }
-}
-
 /* High Contrast Mode */
 @media (prefers-contrast: high) {
   .vms-icon.interactive,

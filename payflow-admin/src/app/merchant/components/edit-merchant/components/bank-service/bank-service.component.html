@@ -38,29 +38,6 @@
           </div>
         </vms-field-group>
       }
-      <!-- Pay-Out Services Section -->
-      @if (customer && customer.allow_payout) {
-        <vms-field-group label="Pay-Out Services">
-          <div class="services-grid">
-            @if (customer && customer.payout_services && customer.payout_services.upis) {
-              <vms-switch label="UPI"
-              [(ngModel)]="customer.payout_services.upis.selected"></vms-switch>
-            }
-            @if (customer && customer.payout_services && customer.payout_services.neft) {
-              <vms-switch label="NEFT"
-              [(ngModel)]="customer.payout_services.neft.selected"></vms-switch>
-            }
-            @if (customer && customer.payout_services && customer.payout_services.imps) {
-              <vms-switch label="IMPS"
-              [(ngModel)]="customer.payout_services.imps.selected"></vms-switch>
-            }
-            @if (customer && customer.payout_services && customer.payout_services.rtgs) {
-              <vms-switch label="RTGS"
-              [(ngModel)]="customer.payout_services.rtgs.selected"></vms-switch>
-            }
-          </div>
-        </vms-field-group>
-      }
       <!-- Service Details Section -->
       <div class="service-details-container">
         <!-- Pay-In Section -->
@@ -93,12 +70,6 @@
                 }
               </vms-card>
             }
-          </vms-card>
-        }
-        <!-- Pay-Out Section -->
-        @if (customer && customer.allow_payout) {
-          <vms-card title="PAY-OUT" class="payout-section">
-            <!-- removed PAY-OUT Banks card as requested -->
           </vms-card>
         }
       </div>

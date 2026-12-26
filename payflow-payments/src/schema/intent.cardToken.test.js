@@ -46,3 +46,26 @@ describe('createIntentSchema — card_token_details', () => {
 		expect(tokenIssues(undefined)).toEqual([]);
 	});
 });
+
+describe('createIntentSchema — is_point_conversion', () => {
+	it('rejects a points conversion, and only that', () => {
+		const parse = (is_point_conversion) =>
+			createIntentSchema.safeParse({
+				curr_code: 'AED',
+				amount: 10000,
+				merchant_order_token: 'ORD-1',
+				customer_email: 'a@example.com',
+				customer_mobile: '501234567',
+				customer_first_name: 'A',
+				customer_last_name: 'B',
+				success_url: 'https://shop.example/s',
+				fail_url: 'https://shop.example/f',
+				pg_cancel_url: 'https://shop.example/c',
+				api_key: 'k',
+				additional_info: { is_point_conversion },
+			});
+		expect(parse(true).error.issues.map((issue) => issue.message)).toEqual(['Points conversion is not supported']);
+		expect(parse(false).success).toBe(true);
+		expect(parse(undefined).success).toBe(true);
+	});
+});

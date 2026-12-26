@@ -87,45 +87,6 @@
         }
       </div>
 
-      <!-- Custom Date Range Toggle - Only for ENBD_REPORT handler -->
-      @if (selectedHandler === 'ENBD_REPORT') {
-        <div class="form-group checkbox">
-          <label>
-            <input type="checkbox" formControlName="useCustomDateRange" />
-            <span>Use Specific Date Range</span>
-          </label>
-        </div>
-
-        @if (jobForm.get('useCustomDateRange')?.value) {
-          <div class="form-row">
-            <div class="form-group">
-              <label>Start Date <span class="required">*</span></label>
-              <vms-date-picker
-                placeholder="Select start date"
-                formControlName="customStartDate"
-              >
-              </vms-date-picker>
-              @if ((jobForm.get('customStartDate')?.touched || isFormSubmitted) && jobForm.get('customStartDate')?.errors?.['required']) {
-                <small class="error">Start date is required</small>
-              }
-            </div>
-
-            <div class="form-group">
-              <label>End Date <span class="required">*</span></label>
-              <vms-date-picker
-                placeholder="Select end date"
-                formControlName="customEndDate"
-                [minDate]="minEndDate"
-              >
-              </vms-date-picker>
-              @if ((jobForm.get('customEndDate')?.touched || isFormSubmitted) && jobForm.get('customEndDate')?.errors?.['required']) {
-                <small class="error">End date is required</small>
-              }
-            </div>
-          </div>
-        }
-      }
-
       <!-- Cron Config Fields -->
       @if (selectedTriggerType === 'cron') {
         <div class="form-row" [formGroup]="triggerConfigGroup">

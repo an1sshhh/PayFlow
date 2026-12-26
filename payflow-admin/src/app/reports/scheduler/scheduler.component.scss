@@ -372,37 +372,6 @@
   }
 }
 
-// Dark Mode Support
-@media (prefers-color-scheme: dark) {
-  .vms-table-wrapper {
-    background: var(--vms-dark-background, #1f2937);
-    border-color: var(--vms-dark-border, #374151);
-  }
-
-  .vms-table {
-    thead {
-      background-color: var(--vms-dark-background-secondary, #374151);
-
-      th {
-        color: var(--vms-dark-text-primary, #f9fafb);
-        border-color: var(--vms-dark-border, #4b5563);
-      }
-    }
-
-    tbody {
-      .table-row {
-        &:hover {
-          background-color: var(--vms-dark-hover, #374151);
-        }
-
-        td {
-          color: var(--vms-dark-text-primary, #f9fafb);
-          border-color: var(--vms-dark-border, #4b5563);
-        }
-      }
-    }
-  }
-}
 @media screen and (max-width: 1300px) {
   // Filters Section
   .filters-section {

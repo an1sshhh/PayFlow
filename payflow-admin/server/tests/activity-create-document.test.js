@@ -40,13 +40,6 @@ vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
 
-// payout_reports registers a `process.on("message")` handler at load that calls
-// a bare (undefined) `generateOrderReports` — in the vitest worker any IPC
-// message from the runner trips it and floods the worker with ReferenceErrors.
-// Mock it so importing base.controller is side-effect free.
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 // Helper: a value that behaves like a Mongoose query result (has .lean()).
 // NOTE: createDocument does `await model.findById(...).lean()` — the mock must
@@ -69,7 +62,7 @@ describe('activityAudit — createDocument exclusion', () => {
   });
 
   it('still classifies unrelated base routes as loggable', () => {
-    expect(isAlreadyLogged('/api/base/payout')).toBe(false);
+    expect(isAlreadyLogged('/api/base/chargebackUpdate')).toBe(false);
   });
 });
 
@@ -145,15 +138,6 @@ describe('baseController.createDocument — self-logging wiring', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    // payout_reports (loaded by base.controller) registers a process.on("message")
-    // handler whose body calls a bare (undefined) `generateOrderReports`. In the
-    // vitest worker, runner IPC messages hit it and throw ReferenceErrors at
-    // teardown. Remove only those broken listeners — never vitest's own IPC.
-    for (const listener of process.listeners('message')) {
-      if (Function.prototype.toString.call(listener).includes('generateOrderReports')) {
-        process.removeListener('message', listener);
-      }
-    }
   });
 
   function createReq(body) {

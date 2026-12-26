@@ -9,7 +9,6 @@ import { VmsInputComponent } from '../../../shared/components/forms-components/v
 import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
 import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
 import { VmsTextAreaComponent } from '../../../shared/components/forms-components/vms-text-area/vms-text-area.component';
-import { VmsDatePickerComponent } from '../../../shared/components/forms-components/vms-date-picker/vms-date-picker.component';
 
 // Services
 import { SchedulerService } from '../../../services/scheduler.service';
@@ -25,7 +24,6 @@ import { SchedulerService } from '../../../services/scheduler.service';
     VmsSelectComponent,
     VmsButtonComponent,
     VmsTextAreaComponent,
-    VmsDatePickerComponent,
   ],
   templateUrl: './add-jobs.component.html',
   styleUrl: './add-jobs.component.scss',
@@ -54,7 +52,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
   selectedMerchantOption: { id: string; itemName: string } | null = null;
   modalTitle: string = 'Add New Job';
   submitError: string = '';
-  minEndDate: Date | null = null; // Minimum date for end date picker (based on start date)
 
   triggerTypes = [
     { id: 'cron', itemName: 'Cron' },
@@ -294,9 +291,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
             triggerType: triggerType,
             handler: this.editingJob.handler,
             merchantId: this.editingJob.merchantId || '', // Load merchantId if present
-            useCustomDateRange: !!(this.editingJob.customDateRange?.startDate && this.editingJob.customDateRange?.endDate),
-            customStartDate: this.editingJob.customDateRange?.startDate || '',
-            customEndDate: this.editingJob.customDateRange?.endDate || '',
             isEnabled: isEnabledValue,
             retries: this.editingJob.retries || 0,
             timeoutMs: this.editingJob.timeoutMs || 30000,
@@ -375,9 +369,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
       triggerConfig: this.fb.group({}),
       handler: ['', [Validators.required]],
       merchantId: [''], // Optional - required only for PGP_DECRYPTION handler
-      useCustomDateRange: [false], // Toggle for ENBD_REPORT custom date range
-      customStartDate: [''], // Start date for custom range
-      customEndDate: [''], // End date for custom range
       isEnabled: [true],
       retries: [0, [Validators.required, Validators.min(0)]],
       timeoutMs: [30000, [Validators.required, Validators.min(1000)]],
@@ -401,53 +392,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
         this.loadMerchants();
       }
       merchantControl?.updateValueAndValidity();
-
-      // Reset custom date range when handler changes away from ENBD_REPORT
-      if (handlerId !== 'ENBD_REPORT') {
-        this.jobForm.get('useCustomDateRange')?.setValue(false);
-        this.jobForm.get('customStartDate')?.clearValidators();
-        this.jobForm.get('customEndDate')?.clearValidators();
-        this.jobForm.get('customStartDate')?.updateValueAndValidity();
-        this.jobForm.get('customEndDate')?.updateValueAndValidity();
-      }
-    });
-
-    // Listen to useCustomDateRange toggle to conditionally require date fields
-    this.jobForm.get('useCustomDateRange')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((useCustomDate) => {
-      const startDateControl = this.jobForm.get('customStartDate');
-      const endDateControl = this.jobForm.get('customEndDate');
-
-      if (useCustomDate && this.selectedHandler === 'ENBD_REPORT') {
-        startDateControl?.setValidators([Validators.required]);
-        endDateControl?.setValidators([Validators.required]);
-      } else {
-        startDateControl?.clearValidators();
-        endDateControl?.clearValidators();
-        startDateControl?.setValue('');
-        endDateControl?.setValue('');
-        this.minEndDate = null;
-      }
-      startDateControl?.updateValueAndValidity();
-      endDateControl?.updateValueAndValidity();
-    });
-
-    // Listen to customStartDate changes to set minDate on end date picker
-    this.jobForm.get('customStartDate')?.valueChanges.pipe(takeUntil(this.destroy$)).subscribe((startDate) => {
-      if (startDate) {
-        const date = startDate instanceof Date ? startDate : new Date(startDate);
-        this.minEndDate = date;
-
-        // If end date is before start date, clear it
-        const endDate = this.jobForm.get('customEndDate')?.value;
-        if (endDate) {
-          const endDateObj = endDate instanceof Date ? endDate : new Date(endDate);
-          if (endDateObj < date) {
-            this.jobForm.get('customEndDate')?.setValue('');
-          }
-        }
-      } else {
-        this.minEndDate = null;
-      }
     });
   }
 
@@ -563,17 +507,7 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
       handler,
       merchantId: merchantId || undefined, // Remove if empty
       triggerConfig: this.formatTriggerConfig(triggerType, triggerConfigData),
-      customDateRange: formData.useCustomDateRange && handler === 'ENBD_REPORT' ? {
-        startDate: formData.customStartDate instanceof Date ? this.formatDateToLocal(formData.customStartDate) : formData.customStartDate,
-        endDate: formData.customEndDate instanceof Date ? this.formatDateToLocal(formData.customEndDate) : formData.customEndDate,
-      } : null,
     };
-
-    // Remove form-only fields from payload
-    delete (payload as any).useCustomDateRange;
-    delete (payload as any).customStartDate;
-    delete (payload as any).customEndDate;
-
 
     if (this.isEditMode && this.editingJob) {
       // Call update API for edit mode
@@ -617,16 +551,6 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
       return error?.error?.message || 'A job with this Job ID already exists.';
     }
     return error?.error?.message || error?.message || fallback;
-  }
-
-  /**
-   * Format a Date object to YYYY-MM-DD using local date components (avoids UTC timezone shift).
-   */
-  private formatDateToLocal(date: Date): string {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, '0');
-    const day = String(date.getDate()).padStart(2, '0');
-    return `${year}-${month}-${day}`;
   }
 
   private formatTriggerConfig(triggerType: string, configData: any): any {

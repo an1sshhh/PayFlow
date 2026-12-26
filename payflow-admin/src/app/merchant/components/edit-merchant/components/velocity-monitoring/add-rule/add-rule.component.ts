@@ -61,7 +61,6 @@ export class AddRuleComponent implements OnInit, OnChanges {
   //  and migrating would break narrowing currently.
   @Input() type!: string;
   readonly title = input.required<string>();
-  readonly isPayout = input<boolean>(false);
   readonly editData = input<any>(null); // Data to edit
   readonly isEditMode = input<boolean>(false); // Flag to indicate edit mode
   readonly onCancel = output<any>(); //NOSONAR
@@ -165,7 +164,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
     // when a rule is opened, so ngOnInit sees an empty type. Reload the currency options
     // whenever the rule type, merchant or edited row changes (also refreshes the list
     // after a save so freshly added currencies are no longer offered).
-    if (changes['type'] || changes['id'] || changes['isPayout'] || changes['editData'] || changes['isEditMode']) {
+    if (changes['type'] || changes['id'] || changes['editData'] || changes['isEditMode']) {
       this.loadCurrencyOptions();
     }
   }
@@ -537,12 +536,10 @@ export class AddRuleComponent implements OnInit, OnChanges {
     this.apiService.get("/merchant/velocity/byid/" + this.id()).subscribe({
       next: (merchant: any) => {
 
-        // Determine which monitoring field to use based on isPayout
-        const monitoringField = this.isPayout() ? 'payout_monitoring' : 'monitoring';
 
         // Initialize monitoring structure if it doesn't exist
-        if (!merchant.data?.[monitoringField]) {
-          merchant.data[monitoringField] = {
+        if (!merchant.data?.monitoring) {
+          merchant.data.monitoring = {
             whitelistipaddress: [],
             restrictusercountry: [],
             restrictissuercountry: [],
@@ -555,7 +552,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
           };
         }
 
-        this.customer.monitoring = merchant.data[monitoringField];
+        this.customer.monitoring = merchant.data.monitoring;
 
         // Ensure the monitoring list exists
         if (!this.customer.monitoring[this.type as keyof typeof this.customer.monitoring]) {
@@ -752,8 +749,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
 
         // Country Master — persist selected countries alongside Block Mobile Number rules.
         // Stored as ISO codes in monitoring.countrymaster (merged into the same monitoring object).
-        // Pay-In only, matching the card dropdown and the modal field visibility.
-        if (this.type === "restrictmobilenumber" && !this.isPayout()) {
+        if (this.type === "restrictmobilenumber") {
           (this.customer.monitoring as any).countrymaster = this.selectedCountryMaster.map(
             (country) => country.id
           );
@@ -771,11 +767,9 @@ export class AddRuleComponent implements OnInit, OnChanges {
   }
 
   createRules() {
-    // Determine which monitoring field to use based on isPayout
-    const monitoringField = this.isPayout() ? 'payout_monitoring' : 'monitoring';
     let updateData: any = {
       _id: this.id(),
-      [monitoringField]: this.customer.monitoring,
+      monitoring: this.customer.monitoring,
     };
 
     // Only add updatedata for restrictbinrange type
@@ -858,11 +852,11 @@ export class AddRuleComponent implements OnInit, OnChanges {
   /**
    * Load the merchant's saved Country Master list (monitoring.countrymaster)
    * and map the stored ISO codes back to dropdown options.
-   * Country Master is Pay-In only, so this is skipped for other rule types and payout.
+   * Skipped for other rule types.
    */
   private loadCountryMaster(): void {
     const merchantId = this.id();
-    if (!merchantId || this.type !== "restrictmobilenumber" || this.isPayout()) return;
+    if (!merchantId || this.type !== "restrictmobilenumber") return;
 
     this.apiService.get("/merchant/velocity/byid/" + merchantId).subscribe({
       next: (res: any) => {
@@ -888,7 +882,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
 
     forkJoin({
       master: this.backendService.listData({ model: "currencies", fields: ["code", "name"] }),
-      merchant: this.apiService.get<{ monitoring?: Record<string, { value: string }[]>; payout_monitoring?: Record<string, { value: string }[]> }>(
+      merchant: this.apiService.get<{ monitoring?: Record<string, { value: string }[]> }>(
         "/merchant/velocity/byid/" + merchantId
       ),
     }).subscribe({
@@ -897,8 +891,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
         const items = (payload as { items?: unknown } | null)?.items;
         const currencies = Array.isArray(items) ? (items as { code: string; name: string }[]) : [];
 
-        const monitoringField = this.isPayout() ? "payout_monitoring" : "monitoring";
-        const configured = (merchant?.data?.[monitoringField]?.["allowed_currencies"] ?? []).map((item) => item.value);
+        const configured = (merchant?.data?.monitoring?.["allowed_currencies"] ?? []).map((item) => item.value);
         const editingCode = this.isEditMode() ? String(this.editData()?.name ?? "") : "";
 
         this.currencyOptions = currencies

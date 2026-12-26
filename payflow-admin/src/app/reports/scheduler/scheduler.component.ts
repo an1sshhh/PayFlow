@@ -95,7 +95,6 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   // user & auth
   user$: Observable<UserModel> | undefined;
   user: UserModel | undefined;
-  manage = false;
 
   showToast = false;
   toastMessage = '';
@@ -123,7 +122,6 @@ export class SchedulerComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.loadMerchantsList();
-    this.roleAccess();
 
     // Handle user authentication
     const currentUser = this.auth.getCurrentUser();
@@ -234,30 +232,6 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-  }
-
-  private roleAccess() {
-    this.apiService.get(`${this.API_URL}/base/get/access`).pipe(
-      takeUntil(this.destroy$)
-    ).subscribe({
-      next: (result: any) => {
-        if (Array.isArray(result)) {
-          result.forEach((access: any) => {
-            if (access.title === 'Payouts') {
-              access.submenu.forEach((tr: any) => {
-                if (tr.title === 'Load Money' && tr.access.includes('Manage')) {
-                  this.manage = true;
-                }
-              });
-            }
-          });
-        } else {
-          console.error("Unexpected result type for role access:", result);
-        }
-        this.cdr.detectChanges();
-      },
-      error: (err: any) => console.error('Error loading access:', err)
-    });
   }
 
   // VMS Select Options

@@ -11,7 +11,6 @@ const { resEncrypt, reqDecrypt } = require("../middleware/crypt");
 const genericReadGuard = require("../middleware/genericReadGuard");
 const { modelWriteGuard, rejectDangerousFilters } = genericReadGuard;
 const { requireAccess } = require("../middleware/roleAccessCheck");
-const payloadController = require("../controllers/payout_ledger")
 const activityLogController = require("../controllers/activity_log_controller");
 const { sensitiveOperationsRateLimiter } = require("../middleware/rateLimiter");
 const { loginIpRateLimiter, loginEmailRateLimiter } = require("../middleware/loginRateLimiter");
@@ -55,7 +54,6 @@ router.post('/filter/status/count/statistics', verifyToken, resEncrypt, reqDecry
 router.post('/filter/terminal/options', verifyToken, resEncrypt, reqDecrypt, baseController.terminalOptions);
 router.post('/filter/acquirer/names', verifyToken, resEncrypt, reqDecrypt, baseController.orderAcquirerNames);
 router.get('/filter/count/statistics', verifyToken, resEncrypt, reqDecrypt, baseController.capturedTransactionsCount);
-router.get('/filter/payout/count/statistics', verifyToken, resEncrypt, reqDecrypt, baseController.payoutTransactionsCount);
 router.get('/filter/merchant/monthly/statistics', verifyToken, resEncrypt, reqDecrypt, baseController.merchantMonthlyStatistics);
 router.post('/dashboard/summary', verifyToken, resEncrypt, reqDecrypt, baseController.getDashboardSummary);
 router.post('/dashboard/filter-options', verifyToken, resEncrypt, reqDecrypt, baseController.getDashboardFilterOptions);
@@ -75,100 +73,41 @@ router.get('/get/file/:name', verifyToken, baseController.showFile);
 router.get('/get/pdfreport/:name', verifyToken, baseController.pdfReport);
 router.get('/reports', verifyToken, resEncrypt, reqDecrypt, baseController.generateReports);
 router.post('/reports/list', verifyToken, resEncrypt, reqDecrypt, baseController.getReports);
-router.post('/recon-mrt-transactions/list', verifyToken, resEncrypt, reqDecrypt, baseController.getReconMrtTransactions);
-router.get('/recon-mrt-transactions/export', verifyToken, baseController.exportReconMrtTransactions);
 router.get('/order-transaction-report/export', verifyToken, baseController.exportOrderTransactionReport);
 
 // Order Transaction Report (VP-2766) — async queue + download
 router.get('/order-transaction-report/generate', verifyToken, resEncrypt, reqDecrypt, baseController.generateOrderTransactionReport);
 router.post('/order-transaction-report/list', verifyToken, resEncrypt, reqDecrypt, baseController.getOrderTransactionReports);
 router.get('/order-transaction-report/download/:name', verifyToken, baseController.downloadOrderTransactionReport);
-router.post('/recon-txn-logs/list', verifyToken, resEncrypt, reqDecrypt, baseController.getReconTxnLogs);
-router.get('/recon-txn-logs/export', verifyToken, baseController.exportReconTxnLogs);
-router.post('/recon-txn-compare/list', verifyToken, resEncrypt, reqDecrypt, baseController.getReconTxnCompare);
-router.get('/recon-txn-compare/export', verifyToken, baseController.exportReconTxnCompare);
-// The PDF export is generated client-side (jsPDF), so it makes no server
-// request and would otherwise be invisible to the audit trail. This no-op
-// beacon is fired by the frontend after the PDF is saved so activityAudit
-// can record it as an "Export" (path contains /export), like the CSV one.
-router.post('/recon-txn-compare/export-log', verifyToken, resEncrypt, reqDecrypt, baseController.logReconCompareExport);
 router.post("/transactionUpdate", verifyToken,  resEncrypt, reqDecrypt, modelWriteGuard, baseController.transactionUpdate)
 router.post('/createDocument/:model', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.createDocument);
-router.get('/settlement/generate', verifyToken,  resEncrypt, reqDecrypt, baseController.generateSettlement);
-router.post('/settlement/group', verifyToken, resEncrypt, reqDecrypt, baseController.getGroupSettlement);
-router.get('/settlement/generate/report/:id', verifyToken, baseController.getGroupSettlement);
-router.post('/settlement', verifyToken, resEncrypt, reqDecrypt, baseController.getSettlement);
-router.post('/settlement/:id/settle', verifyToken,  resEncrypt, reqDecrypt, baseController.updateSettlement);
 router.post('/smtp/config', verifyToken, resEncrypt, reqDecrypt, smtpController.save_config);
 router.post('/transaction/status/update', verifyToken,  resEncrypt, reqDecrypt, baseController.updateSatus);
 router.post('/transaction/status/utr_update', verifyToken,  resEncrypt, reqDecrypt, baseController.updateUTRSatus);
 router.post('/transaction/status/resendWebhook', verifyToken,  resEncrypt, reqDecrypt, baseController.resendWebhook);
-router.post('/transaction/status/payoutupdate', verifyToken,  resEncrypt, reqDecrypt, baseController.updatePayoutSatus);
-router.post('/transaction/status/reversalUpdate', verifyToken, resEncrypt, reqDecrypt, baseController.updatePayoutReversalStatus);
 
 
 router.post('/instant-report-combined', verifyToken, resEncrypt, reqDecrypt, baseController.sendInstantEmailReport);
 
 
-
-router.get('/payouts_ledger/byid', verifyToken, resEncrypt, reqDecrypt, payloadController.load_money_config);
-router.get('/payouts_ledger/byid/:id', verifyToken, resEncrypt, reqDecrypt, payloadController.load_money_config);
-router.get('/load_moneys/byid/:id', verifyToken, resEncrypt, reqDecrypt, payloadController.load_money_config);
-router.post('/payouts_ledger/create', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, payloadController.create);
-router.post('/payouts_contacts/create', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, payloadController.create);
-router.get('/payouts_contacts/byid', verifyToken, resEncrypt, reqDecrypt, payloadController.payout_contact_config);
-router.get('/payouts_contacts/byid/:id', verifyToken, resEncrypt, reqDecrypt, payloadController.payout_contact_config);
-router.get('/payment_ledger/byid', verifyToken, resEncrypt, reqDecrypt, payloadController.get_payment_ledger);
-router.get('/payment_ledger/byid/:id', verifyToken, resEncrypt, reqDecrypt, payloadController.get_payment_ledger);
-router.get('/ip_whitelist/byid', verifyToken, resEncrypt, reqDecrypt, payloadController.ip_whitelisting);
-router.get('/ip_whitelist/byid/:id', verifyToken, resEncrypt, reqDecrypt, payloadController.ip_whitelisting);
-
-router.get('/self_ledger/byid', verifyToken, resEncrypt, reqDecrypt, payloadController.load_self_ledger);
-router.get('/self_ledger/byid/:id', verifyToken, resEncrypt, reqDecrypt, payloadController.load_self_ledger);
-router.get("/payment_ledger/getAdminBalance/:id", verifyToken, resEncrypt, reqDecrypt, payloadController.getAdminBalance);
-
-router.post("/payout", verifyToken, resEncrypt, reqDecrypt, baseController.bulk_payout_save);
-router.get("/bulk-payout/file/:id", verifyToken, baseController.bulk_payout_file);
-router.get("/bulk-payout/sample-file", verifyToken, baseController.bulk_payout_sample_file);
-router.get("/reconcilation/sample-file", verifyToken, baseController.reconcilation_samplefile);
-router.post("/recon", verifyToken, resEncrypt, reqDecrypt, baseController.recon_save);
-router.post("/getrecon", verifyToken, resEncrypt, reqDecrypt, baseController.getRecondata);
-router.post("/getreconById", verifyToken, resEncrypt, reqDecrypt, baseController.getRecondataById);
-router.get("/recon/generate/:id", verifyToken, baseController.generateReconCSV);
 router.post("/checkotp", sensitiveOperationsRateLimiter, resEncrypt, reqDecrypt, baseController.checkOtp);
 // Per-IP limit before decrypt, per-email limit after (see middleware/loginRateLimiter.js).
 router.post("/sendOTPVerify", loginIpRateLimiter, reqDecrypt, loginEmailRateLimiter, baseController.sendmailOTPVerify);
 
 
 
-router.get("/payment-ledger/balance", verifyToken, resEncrypt, reqDecrypt, baseController.payoutMerchantBalance);
-router.get('/payout_reports', verifyToken, resEncrypt, reqDecrypt, baseController.generatePayoutReports);
-router.get('/payout_reports/list', verifyToken, resEncrypt, reqDecrypt, baseController.getPayoutReports);
-
-router.get('/settlement/generate_new', verifyToken, resEncrypt, reqDecrypt, baseController.generateSettlement);
-router.get('/settlement/search', verifyToken, resEncrypt, reqDecrypt, baseController.getSearchSettlement);
-router.post('/settlement/save', verifyToken, resEncrypt, reqDecrypt, baseController.saveSearchSettlement);
-
-router.post('/uploadmultiplerule/:model', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, commonController.uploadmultiplerule);
 router.post('/profitandloss', verifyToken, resEncrypt, reqDecrypt, baseController.generateProfitandLoss);
 router.post('/getMerchantSummary', verifyToken, resEncrypt, reqDecrypt, baseController.getMerchantMrtSummary);
 router.post('/getAcquirerSummary', verifyToken, resEncrypt, reqDecrypt, baseController.getAcquirerMrtSummary);
 
 router.get('/pandlreports', verifyToken, baseController.generatepandlReports);
-router.get('/paymentLedgerreports', verifyToken, baseController.paymentLedgerReports);
 
 router.get('/webanalysisreport', verifyToken, baseController.webanalysisReports);
 
 
-
-
-
-
 router.get('/profitandloss', verifyToken, resEncrypt, reqDecrypt, baseController.generateProfitandLoss);
-router.post("/payout/revert/:id", verifyToken, resEncrypt, reqDecrypt, baseController.revertPayout);
 router.post("/chargebackUpdate", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.transChargebackUpdate)
 router.post('/createworkflow', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.createWorkflow);
-router.post('/uniqueInsert', verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.uniqueInsert);
 router.post('/subscriptionReports', verifyToken, resEncrypt, reqDecrypt, baseController.generateSubscriptionReports);
 router.post('/subscriptionReports/list', verifyToken, resEncrypt, reqDecrypt, baseController.getSubscriptionReports);
 router.get('/get/subFile/:name', verifyToken, baseController.showSubscriptionFile);
@@ -244,22 +183,6 @@ router.post('/cron-jobs/:jobId/retry', verifyToken, resEncrypt, reqDecrypt, base
 
 // Delete a job
 router.delete('/cron-jobs/:jobId', verifyToken, resEncrypt, reqDecrypt, baseController.deleteCronJob);
-
-// SFTP Scheduler Report APIs
-// Note: No resEncrypt middleware because this endpoint returns CSV files or JSON errors directly
-router.post('/sftp-scheduler-report/generate', verifyToken, reqDecrypt, baseController.generateSftpSchedulerReport);
-// SFTP Refund Report API
-router.post('/sftp-refund-report/generate', verifyToken, reqDecrypt, baseController.generateSftpRefundReport);
-// Get SFTP reports list with pagination
-router.post('/sftp-reports/list', verifyToken, resEncrypt, reqDecrypt, baseController.getSftpReportsList);
-
-// EOD Report
-router.get('/eod-report', verifyToken, resEncrypt, reqDecrypt, baseController.getEodReport);
-// The EOD report PDF is generated client-side (window.print), so the download
-// makes no server request and would otherwise be invisible to the audit trail.
-// This beacon is fired by the frontend after the download starts so the export
-// is recorded as an "Export" activity, like other report exports.
-router.post('/eod-report/export-log', verifyToken, resEncrypt, reqDecrypt, baseController.logEodReportExport);
 
 // Funnel Report
 router.get('/funnel-report', verifyToken, resEncrypt, reqDecrypt, baseController.getFunnelReport);

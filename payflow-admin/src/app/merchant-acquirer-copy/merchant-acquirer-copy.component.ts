@@ -35,17 +35,13 @@ interface AcquirerCopy {
   merchant_id: string;
   acquirer_name: string;
   is_payin: boolean;
-  is_payout: boolean;
 }
 
 interface UpdateMerchantRequest {
   child_merchant_id: string;
   acquirers: unknown;
-  payout_acquirers: unknown;
   payin_type: boolean;
-  payout_type: boolean;
   payin_services: unknown;
-  payout_services: unknown;
   is_qr_code: boolean;
   qr_mapping_name: string;
   qr_mapping_code: string;
@@ -104,7 +100,6 @@ export class MerchantAcquirerCopyComponent implements OnInit {
       merchant_id: "",
       acquirer_name: "",
       is_payin: false,
-      is_payout: false,
     };
   }
   ngOnInit(): void {
@@ -211,16 +206,9 @@ export class MerchantAcquirerCopyComponent implements OnInit {
             const request: UpdateMerchantRequest = {
               child_merchant_id: this.childMerchantFormArray.value[merch_id],
               acquirers: customerData.data.acquirers ? customerData.data.acquirers : "",
-              payout_acquirers: customerData.data.payout_acquirers
-                ? customerData.data.payout_acquirers
-                : "",
               payin_type: this.acquirer_copy.is_payin,
-              payout_type: this.acquirer_copy.is_payout,
               payin_services: customerData.data.services
                 ? customerData.data.services
-                : "",
-              payout_services: customerData.data.payout_services
-                ? customerData.data.payout_services
                 : "",
               is_qr_code: customerData.data.is_qr_code
                 ? customerData.data.is_qr_code
@@ -301,7 +289,6 @@ export class MerchantAcquirerCopyComponent implements OnInit {
             merchant_id: "",
             acquirer_name: "",
             is_payin: false,
-            is_payout: false,
           };
           this.childMerchantFormArray.clear();
           this.child_merchant_list = [];
@@ -361,7 +348,6 @@ export class MerchantAcquirerCopyComponent implements OnInit {
       merchant_id: "",
       acquirer_name: "",
       is_payin: false,
-      is_payout: false,
     };
     this.childMerchantFormArray.clear();
     this.child_merchant_list = [];

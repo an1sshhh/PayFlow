@@ -46,9 +46,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
       upis: { selected: boolean };
       wallets: { selected: boolean };
       banks: { selected: boolean };
-      neft: { selected: boolean };   // Added for payout
-      imps: { selected: boolean };   // Added for payout
-      rtgs: { selected: boolean };   // Added for payout
       [key: string]: { selected: boolean; methods?: { [key: string]: unknown } };
     };
     status: boolean | null;
@@ -63,20 +60,11 @@ export class BasicInformationComponent implements OnInit, OnChanges {
   readonly integrationData = input<{
     integrationinfo: Record<string, unknown>;
     intergrationkeys: string[];
-    payoutintegrationinfo: Record<string, unknown>;
-    payoutintegrationkeys: string[];
 }>({
     integrationinfo: {},
     intergrationkeys: [],
-    payoutintegrationinfo: {},
-    payoutintegrationkeys: [],
 });
 
-  payoutIntegrationTypeOptions: VmsSelectOption[] = [
-    { id: "api", itemName: "API" },
-    { id: "sftp", itemName: "SFTP" },
-    { id: "web_service", itemName: "Web Service" },
-  ];
   integrationTypeOptions: VmsSelectOption[] = [
     { id: "api", itemName: "API" },
     { id: "redirect", itemName: "Redirect" },
@@ -84,11 +72,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
   ];
   statusOptions: VmsSelectOption[] = [];
   currencyOptions: VmsSelectOption[] = [];
-
-  payTypeOptions: VmsSelectOption[] = [
-    { id: "pay_in", itemName: "Pay-In" },
-    { id: "pay_out", itemName: "Pay-Out" },
-  ];
 
   private readonly cdr: ChangeDetectorRef = inject(ChangeDetectorRef);
 
@@ -107,25 +90,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
       }));
     }
     return this.integrationTypeOptions; // fallback to static options
-  }
-
-  get currentPayoutIntegrationTypeOptions(): VmsSelectOption[] {
-    const integrationData = this.integrationData();
-    if (
-      integrationData?.payoutintegrationinfo &&
-      integrationData?.payoutintegrationkeys
-    ) {
-      return integrationData.payoutintegrationkeys.map((key) => ({
-        id: key,
-        itemName:
-          (
-            this.integrationData().payoutintegrationinfo[key] as {
-              title?: string;
-            }
-          )?.title || key, // NOSONAR
-      }));
-    }
-    return this.payoutIntegrationTypeOptions; // fallback to static options
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -162,9 +126,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
           upis: { selected: false },
           wallets: { selected: false },
           banks: { selected: false },
-          neft: { selected: false },
-          imps: { selected: false },
-          rtgs: { selected: false },
         },
       };
     }
@@ -177,9 +138,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
         upis: { selected: false },
         wallets: { selected: false },
         banks: { selected: false },
-        neft: { selected: false },
-        imps: { selected: false },
-        rtgs: { selected: false },
       };
     }
 
@@ -224,16 +182,13 @@ export class BasicInformationComponent implements OnInit, OnChanges {
     this.customer.maxDowntimeCount = this.customer.maxDowntimeCount ?? 5;
     this.customer.status_mapping = this.customer.status_mapping || [];
 
-    // Ensure all expected service keys exist (helps when parent data lacks new payout keys)
+    // Ensure all expected service keys exist
     const expectedServices = [
       "creditcards",
       "debitcards",
       "upis",
       "wallets",
       "banks",
-      "neft",
-      "imps",
-      "rtgs",
     ];
 
     if (!this.customer.services) {
@@ -243,9 +198,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
         upis: { selected: false },
         wallets: { selected: false },
         banks: { selected: false },
-        neft: { selected: false },
-        imps: { selected: false },
-        rtgs: { selected: false },
       };
     }
 
@@ -299,63 +251,7 @@ export class BasicInformationComponent implements OnInit, OnChanges {
     return this.integrationTypeOptions; // fallback to static options
   }
 
-  getPayoutIntegrationTypeOptions(): VmsSelectOption[] { // NOSONAR
-    const integrationData = this.integrationData();
-    if (
-      integrationData?.payoutintegrationinfo &&
-      integrationData?.payoutintegrationkeys
-    ) {
-      return integrationData.payoutintegrationkeys.map((key) => ({
-        id: key,
-        itemName:
-          (
-            this.integrationData().payoutintegrationinfo[key] as {
-              title?: string;
-            }
-          )?.title || key, // NOSONAR
-      }));
-    }
-    return this.payoutIntegrationTypeOptions; // fallback to static options
-  }
-
   // Event handlers
-  onPayTypeModelChange(value: { id: string; itemName: string } | string) {
-    if (!this.customer) return;
-
-    // Extract the actual value - it might be an object with id property
-    let actualValue: string;
-    if (typeof value === "object" && value !== null) {
-      actualValue = value?.id || "pay_in";
-    } else {
-      actualValue = value || "pay_in";
-    }
-
-    // Update the customer.pay_type with the correct string value
-    this.customer.pay_type = actualValue;
-
-    // Reset integration type when pay type changes
-    this.customer.type = "";
-
-    // Clear status mapping when pay type changes
-    if (this.customer?.status_mapping) {
-      this.customer.status_mapping = [];
-    }
-
-    // Clear services that are not available for the selected pay_type
-    if (this.customer?.services) {
-      if (actualValue === 'pay_out') {
-        // Clear services not available in payout (only keep UPI and Net Banking)
-        this.customer.services.creditcards.selected = false;
-        this.customer.services.debitcards.selected = false;
-        this.customer.services.wallets.selected = false;
-      }
-      // When switching to pay_in, keep all service selections as they are
-    }
-
-    // Trigger change detection
-    this.cdr.detectChanges();
-  }
-
   // Handles the vms-select emitting { id, itemName } on selection.
   // Base currency must always be persisted as a plain string (schema: String),
   // otherwise the object is sent to the backend and Mongoose's cast to String
@@ -376,25 +272,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
     this.cdr.detectChanges();
   }
 
-  // Helper method to check pay_type value (handles both string and object)
-  isPayType(type: 'pay_in' | 'pay_out'): boolean {
-    if (!this.customer?.pay_type) return false;
-
-    const payType = this.customer.pay_type;
-
-    // Handle string comparison
-    if (typeof payType === 'string') {
-      return payType === type;
-    }
-
-    // Handle object comparison
-    if (typeof payType === 'object' && payType !== null && 'id' in payType) {
-      return (payType as { id: string }).id === type;
-    }
-
-    return false;
-  }
-
   checkstatus() {
     if (!this.customer) return;
 
@@ -410,7 +287,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
 
       const integrationData = this.integrationData();
       if (
-        this.customer.pay_type === "pay_in" && // NOSONAR
         integrationData.integrationinfo && // NOSONAR
         integrationData.integrationinfo[typeValue] // NOSONAR
       ) {
@@ -418,16 +294,6 @@ export class BasicInformationComponent implements OnInit, OnChanges {
           typeValue
         ] as { statusCodes?: { code: string; desc: string }[] };
         statusCodes = integrationInfo?.statusCodes || [];
-      } else if (
-        this.customer.pay_type === "pay_out" && // NOSONAR
-        integrationData.payoutintegrationinfo && // NOSONAR
-        integrationData.payoutintegrationinfo[typeValue] // NOSONAR
-      ) {
-        const payoutIntegrationInfo = integrationData
-          .payoutintegrationinfo[typeValue] as {
-            statusCodes?: { code: string; desc: string }[]; // NOSONAR
-          };
-        statusCodes = payoutIntegrationInfo?.statusCodes || []; // NOSONAR
       }
 
       statusCodes.forEach((codes) => {
@@ -457,21 +323,9 @@ export class BasicInformationComponent implements OnInit, OnChanges {
 
     const services = this.customer.services;
 
-    // Check services based on pay_type
-    if (this.isPayType('pay_out')) {
-      // For payout, check UPI, NEFT, IMPS, RTGS
-      return (
-        services.upis?.selected === true ||
-        services.neft?.selected === true ||
-        services.imps?.selected === true ||
-        services.rtgs?.selected === true
-      );
-    } else {
-      // Check all services for pay_in
-      return Object.keys(services).some(
-        (serviceKey) => services[serviceKey]?.selected === true
-      );
-    }
+    return Object.keys(services).some(
+      (serviceKey) => services[serviceKey]?.selected === true
+    );
   }
 
   getSelectedServices(): string[] {
@@ -483,21 +337,10 @@ export class BasicInformationComponent implements OnInit, OnChanges {
       debitcards: 'Debit Cards',
       upis: 'UPI',
       wallets: 'Wallets',
-      banks: 'Net Banking',
-      neft: 'NEFT',
-      imps: 'IMPS',
-      rtgs: 'RTGS'
+      banks: 'Net Banking'
     };
 
-    // Filter services based on pay_type
-    let allowedServices: string[];
-    if (this.isPayType('pay_out')) {
-      // Only UPI, NEFT, IMPS, RTGS for payout
-      allowedServices = ['upis', 'neft', 'imps', 'rtgs'];
-    } else {
-      // All services for pay_in
-      allowedServices = ['creditcards', 'debitcards', 'upis', 'wallets', 'banks'];
-    }
+    const allowedServices = ['creditcards', 'debitcards', 'upis', 'wallets', 'banks'];
 
     return Object.keys(services)
       .filter((serviceKey) =>

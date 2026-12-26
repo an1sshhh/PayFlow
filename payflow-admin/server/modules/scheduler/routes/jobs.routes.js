@@ -67,7 +67,7 @@ router.get('/:jobId', resEncrypt, reqDecrypt, async (req, res) => {
 // ── POST /api/scheduler/jobs ─────────────────────────────────────────────────
 router.post('/', resEncrypt, reqDecrypt, async (req, res) => {
   try {
-    const { jobId, name, triggerType, triggerConfig, handler, merchantId, description, retries, timeoutMs, isEnabled, customDateRange } = req.body;
+    const { jobId, name, triggerType, triggerConfig, handler, merchantId, description, retries, timeoutMs, isEnabled } = req.body;
 
     // Validate required fields
     if (!jobId || !name || !triggerType || !triggerConfig || !handler) {
@@ -102,14 +102,6 @@ router.post('/', resEncrypt, reqDecrypt, async (req, res) => {
     // Add merchantId if provided
     if (merchantId) {
       jobData.merchantId = merchantId.trim();
-    }
-
-    // Add customDateRange if provided (for ENBD_REPORT handler)
-    if (customDateRange && customDateRange.startDate && customDateRange.endDate) {
-      jobData.customDateRange = {
-        startDate: customDateRange.startDate,
-        endDate: customDateRange.endDate
-      };
     }
 
     // Check for duplicate job — if it exists as an auto-synced disabled stub, update it instead

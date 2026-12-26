@@ -504,27 +504,6 @@ const showACSauth = async (req, res, next) => {
 	}
 };
 
-const merchantDetails = async (req, res, next) => {
-	try {
-		const reqId = req.requestId;
-		const result = await PaymentService.getMerchantDetails(reqId);
-
-		if (!result?.success) {
-			if (result.statusCode === HttpStatus.BAD_REQUEST) {
-				throw ApiError.badRequest(result.message || 'Failed to fetch merchant details');
-			} else if (result.statusCode === HttpStatus.BAD_GATEWAY) {
-				throw ApiError.badGateway(result.message || 'Bad Gateway');
-			} else {
-				throw ApiError.internal(result.message || 'Failed to fetch merchant details');
-			}
-		}
-
-		return ApiResponse.render(res, result.render_data.view_name, result.render_data, result.message, result.statusCode);
-	} catch (err) {
-		return next(err);
-	}
-};
-
 const refundOrderv12 = async (req, res, next) => {
 	try {
 		const reqId = req.requestId;
@@ -643,32 +622,6 @@ const SeamlessPaymentProcessS2S = async (req, res, next) => {
 		}
 	} catch (err) {
 		return ApiResponse.error(res, ApiError.internal('Error processing S2S payment'), req.requestId);
-	}
-};
-
-const capturePayoutOrder = async (req, res, next) => {
-	try {
-		const result = await PaymentService.capturePayoutOrderService(req.params.id);
-
-		if (!result.success) {
-			if (result.view) {
-				res.status(result.statusCode || 400);
-				return res.render(result.view);
-			}
-			return ApiResponse.error(res, result.message, null, result.statusCode || 400);
-		}
-
-		if (result.redirect) {
-			return ApiResponse.redirect(res, result.redirect, 302);
-		}
-
-		if (result.render) {
-			return res.render(result.render.view, result.render.data);
-		}
-
-		return ApiResponse.success(res, {}, 'Success', 200);
-	} catch (err) {
-		return next(err);
 	}
 };
 
@@ -906,7 +859,6 @@ module.exports = {
 	submitStagingForm,
 	SeamlessPaymentProcessQR,
 	SeamlessPaymentProcessS2S,
-	capturePayoutOrder,
 	paymentNotificationConfirmation,
 	readBulkMessages,
 	processQuery,
@@ -919,7 +871,6 @@ module.exports = {
 	paymentResponse3DS,
 	// paymentRetry,
 	showACSauth,
-	merchantDetails,
 	seamlessPaymentProcess,
 	payPageLoaderPixle,
 	refundOrderv12,

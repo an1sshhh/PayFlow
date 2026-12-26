@@ -342,6 +342,7 @@ class ScheduleController {
       if (!schedule) return res.notFound('Schedule not found');
 
       if (schedule.status !== 'active') return res.badRequest('Cannot trigger inactive schedule');
+      if (!reportScheduler.canRun(schedule.reportType)) return res.badRequest('This report type is no longer available');
 
       const effectiveFreq = ['weekly', 'monthly'].includes(triggerFrequency) ? triggerFrequency : 'daily';
 
@@ -402,17 +403,11 @@ class ScheduleController {
   }
 
   normalizeDocFormat(reportType, docFormat) {
-    const pdfOnlyTypes = new Set(['enbd-eod', 'funnel', 'summary']);
-    const csvOnlyTypes = new Set(['transactions', 'order-transaction', 'recon-transaction']);
+    const pdfOnlyTypes = new Set(['funnel', 'summary']);
+    const csvOnlyTypes = new Set(['transactions', 'order-transaction']);
 
     if (pdfOnlyTypes.has(reportType)) return { pdf: true, csv: false, excel: false };
     if (csvOnlyTypes.has(reportType)) return { pdf: false, csv: true, excel: false };
-    if (reportType === 'recon-txn-compare') {
-      // CSV and PDF only — Excel is not supported
-      const pdf = !!docFormat?.pdf;
-      const csv = !!docFormat?.csv || !pdf;
-      return { pdf, csv, excel: false };
-    }
     if (!docFormat || typeof docFormat !== 'object') return null;
     return { pdf: docFormat.pdf === true, csv: docFormat.csv === true, excel: docFormat.excel === true };
   }

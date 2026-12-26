@@ -19,10 +19,6 @@ import { Component } from '@angular/core';
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4L3.5 9.3M3.5 4.5v4.8h4.8M4 13a8 8 0 0 0 14.3 4l2.2-2.3M20.5 19.5v-4.8h-4.8" /></svg>
         <div><strong>Automatic fallback</strong>Retry with another acquirer if the first times out.</div>
       </li>
-      <li>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM15 3v4h4M9.5 12h6M9.5 16h6" /></svg>
-        <div><strong>Settlements report</strong>See what each acquirer has settled and still holds.</div>
-      </li>
     </ul>
   </section>
   `,

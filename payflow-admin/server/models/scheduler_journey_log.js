@@ -10,14 +10,6 @@ const schedulerJourneyLogSchema = new mongoose.Schema({
     step: {
         type: String,
         enum: [
-            'report_generation_masked', 
-            'report_generation_sftp', 
-            'refund_report_generation', 
-            'pgp_encryption', 
-            'sftp_upload', 
-            'enbd_email_notification', 
-            'refund_email_notification',
-            // Third Job - PGP Decrypt & Transfer
             'sftp_search_files',
             'sftp_download_outer_file',
             'pgp_decryption',

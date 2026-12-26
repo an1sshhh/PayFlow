@@ -12,7 +12,6 @@ export class VmsTabsComponent {
   readonly tabs = input<{
     label: string;
     disabled?: boolean;
-    isLabel?: boolean;
 }[]>([]);
   // TODO: Skipped for migration because:
   //  Your application code writes to the input. This prevents migration.
@@ -23,7 +22,7 @@ export class VmsTabsComponent {
 
   selectTab(index: number) {
     const tabs = this.tabs();
-    if (!tabs[index]?.disabled && !tabs[index]?.isLabel) {
+    if (!tabs[index]?.disabled) {
       this.activeIndex = index;
       this.activeIndexChange.emit(index);
       this.tabChange.emit(index);

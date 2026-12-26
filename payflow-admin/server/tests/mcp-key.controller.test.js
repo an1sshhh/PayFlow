@@ -13,11 +13,6 @@
 
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 
-// services/payout_reports.js registers a process.on('message') handler on import that fires on
-// vitest's own IPC. The controller only imports it, so stub it (as in the other MCP tests).
-const payoutReportsPath = require.resolve('../services/payout_reports');
-require.cache[payoutReportsPath] = { id: payoutReportsPath, filename: payoutReportsPath, loaded: true, exports: {} };
-
 // The token is kept encrypted with AES_SECRET so an admin can show it again; the same secret opens it here.
 process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
 

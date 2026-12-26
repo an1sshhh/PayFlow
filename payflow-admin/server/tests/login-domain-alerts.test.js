@@ -1,8 +1,7 @@
 /**
  * Sign-in policy
  *
- * 1. Only allowed email domains (default payflow.local, payflow.test) can sign in;
- *    lookalike domains are rejected before any DB lookup.
+ * 1. Any email domain can sign in; the account, password and OTP decide.
  * 2. Sign-in initiated sends LOGIN_INITIATED for a known device and
  *    NEW_DEVICE_LOGIN for a new one, with client-supplied values HTML-escaped.
  * 3. Suspended users (status false) cannot get an OTP or sign in.
@@ -18,14 +17,10 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
-let loginDomain, loginAlerts, KnownDevice, axios, base, users, Users, bcrypt, loginTicket;
+let loginAlerts, KnownDevice, axios, base, users, Users, bcrypt, loginTicket;
 
 beforeAll(async () => {
-  loginDomain = require('../utils/loginDomain');
   loginAlerts = require('../services/loginAlerts');
   KnownDevice = require('../models/known_device');
   axios = require('axios');
@@ -50,40 +45,25 @@ const req = (body, ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/
   body, headers: { 'user-agent': ua }, ip: '10.0.0.5',
 });
 
-describe('allowed sign-in domains', () => {
-  it.each([
-    ['a.b@payflow.local', true],
-    ['A.B@payflow.test', true],
-    [' user@payflow.local ', true],
-    ['user@gmail.com', false],
-    ['user@evil-payflow.local', false],
-    ['user@payflow.local.attacker.io', false],
-    ['user@sub.payflow.local', false],
-    ['payflow.local', false],
-    ['@payflow.local', false],
-    [{ $ne: null }, false],
-  ])('%s -> %s', (email, ok) => {
-    expect(loginDomain.isAllowedLoginEmail(email)).toBe(ok);
-  });
+describe('sign-in accepts any email domain', () => {
+  // A locked account answers straight after the lookup, so no database is needed.
+  const locked = { lockoutEnd: new Date(Date.now() + 60000) };
+  const emails = ['x@gmail.com', 'x@payflow.local', 'x@example.org'];
 
-  it('message names both domains', () => {
-    expect(loginDomain.loginDomainMessage()).toBe('Only @payflow.local or @payflow.test email addresses can sign in.');
-  });
-
-  it('sendOTPVerify rejects other domains without looking the user up', async () => {
-    const find = vi.spyOn(Users, 'findOne');
+  it.each(emails)('sendOTPVerify looks up %s', async email => {
+    const find = vi.spyOn(Users, 'findOne').mockResolvedValue(locked);
     const res = mockRes();
-    await base.sendmailOTPVerify(req({ email: 'x@gmail.com', password: 'whatever1' }), res);
-    expect(res.body).toEqual({ status: false, msg: loginDomain.loginDomainMessage() });
-    expect(find).not.toHaveBeenCalled();
+    await base.sendmailOTPVerify(req({ email, password: 'whatever1' }), res);
+    expect(find).toHaveBeenCalledWith({ email });
+    expect(res.body.msg).toBe('locked');
   });
 
-  it('/auth/login rejects other domains', async () => {
-    const find = vi.spyOn(Users, 'findOne');
+  it.each(emails)('/auth/login looks up %s', async email => {
+    const find = vi.spyOn(Users, 'findOne').mockResolvedValue(locked);
     const res = mockRes();
-    await users.login(req({ email: 'x@payflow.local.evil.io', password: 'whatever1' }), res);
-    expect(res.body.msg).toBe(loginDomain.loginDomainMessage());
-    expect(find).not.toHaveBeenCalled();
+    await users.login(req({ email, password: 'whatever1' }), res);
+    expect(find.mock.calls[0][0]).toEqual({ email });
+    expect(res.body.msg).toBe('locked');
   });
 });
 

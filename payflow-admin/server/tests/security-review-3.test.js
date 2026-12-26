@@ -22,9 +22,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 let guard;
 let roleAccess;
@@ -35,7 +32,6 @@ let Users;
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  globalThis.generateOrderReports = () => {};
   roleAccess = require('../middleware/roleAccessCheck');
   guard = require('../middleware/genericReadGuard');
   Users = require('../models/user_management');
@@ -84,13 +80,10 @@ describe('modelWriteGuard', () => {
     const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'routes', f), 'utf8');
     const base_ = read('base_routes.js');
     for (const r of ["'/createProration/:model'", "'/createScheduler'", '"/transactionUpdate"', "'/createDocument/:model'",
-      "'/uploadmultiplerule/:model'", '"/chargebackUpdate"', "'/createworkflow'", "'/uniqueInsert'",
-      "'/payouts_ledger/create'", "'/payouts_contacts/create'"]) {
+      '"/chargebackUpdate"', "'/createworkflow'"]) {
       const line = base_.split('\n').find((l) => l.includes(r));
       expect(line, r).toContain('modelWriteGuard');
     }
-    expect(read('fraud-prevention.js')).toMatch(/'\/add',.*modelWriteGuard/);
-    expect(read('fraud-prevention.js')).toMatch(/'\/delete',.*modelWriteGuard/);
     expect(read('merchant.js')).toMatch(/updateAcquirers".*modelWriteGuard/);
     expect(read('merchant.js')).toMatch(/updateCurrencies".*modelWriteGuard/);
   });

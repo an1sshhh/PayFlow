@@ -39,7 +39,6 @@ const {
 	newValidateBin,
 	txnCancelledByUser,
 	reconTxn,
-	redemptionDetails,
 	getVacCardDetails,
 	getBalanceSession,
 } = require('./controller.js');
@@ -60,8 +59,6 @@ const { validateRefund, validateRefundV1, validateRefundStatus } = require('../.
 const { checkRefundAccess } = require('../../middleware/refundAccess.js');
 const paynowAdobe = require('../adobe/indigo_pg.adobe.js');
 const couponController = require('../coupons/controller.js');
-const { balanceInquiry, pointsRedeem, cancelRedemption, generateToken } = require('../NiWrapper/controller.js');
-const { validateJwtToken } = require('../NiWrapper/middleware.js');
 const otpverifyController = require('../payment/otpverify/controller.js');
 const subscriptionController = require('../subscription/controller.js');
 
@@ -101,7 +98,7 @@ router.post('/call_qpaywebhook', qpayWebhook);
 router.get('/payment/retry_intent/:id', retryIntents);
 router.post('/payment/getcard', validateMerchant, getCustomerCardList);
 router.post('/payment/binlist', getBinList);
-router.post('/payment/validate-bin', validateBin); //ENBD Bin
+router.post('/payment/validate-bin', validateBin);
 router.post('/payment/new-validate-bin', newValidateBin); //HyperPay Bin
 router.post('/payment/authcapture', acquirerAuthANDcapture);
 router.post('/payment/upi/verifyvpa', verifyVPA);
@@ -143,19 +140,12 @@ router.post('/payment/refundv12', validateRefund, validateMerchant, checkRefundA
 router.post('/payment/v1.1/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment); // SBIC
 router.post('/payment/refundStatus', validateRefundStatus, validateMerchant, checkRefundAccess, refundStatus); // payflow
 
-// XLS Rewards API routes
-router.post('/ENBD/oauth/token', generateToken);
-router.post('/ENBD/balance-inquiry/:txnId', bypassIpWhitelist, validateMerchant, balanceInquiry);
-router.post('/ENBD/points-redeem', validateMerchant, pointsRedeem);
-router.post('/ENBD/cancel-redeem', validateMerchant, cancelRedemption);
-
 // Cancel by user
 router.post('/payment/cancel/byuser/:txnId', bypassIpWhitelist, validateMerchant, txnCancelledByUser);
 
 router.get('/payment/result', paymentResultPage);
 
 router.post('/v1/recon_txn', validateReconTxn, validateMerchant, reconTxn);
-router.post('/redemption-details', validateMerchant, redemptionDetails);
 
 // Juspay VAC – Get Card Details
 router.post('/vac/card/get', getVacCardDetails);

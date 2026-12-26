@@ -35,7 +35,7 @@ describe('hasMenuAccess cache', () => {
     const results = await Promise.all([
       roleAccess.hasMenuAccess('u1', 'Role Management'),
       roleAccess.hasMenuAccess('u1', 'Transactions'),
-      roleAccess.hasMenuAccess('u1', 'Blocklists'),
+      roleAccess.hasMenuAccess('u1', 'Settlements'),
       roleAccess.hasMenuAccess('u1', 'Role Management'),
     ]);
     expect(results).toEqual([true, false, false, true]);

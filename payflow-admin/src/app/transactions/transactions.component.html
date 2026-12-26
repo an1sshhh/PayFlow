@@ -64,13 +64,6 @@
         </vms-select>
       </div>
 
-      <div class="vms-filter-field">
-        <vms-select label="Whitelabel" [options]="whitelabelOptions" [multiple]="true" [showSearch]="true"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedWhitelabels"
-          placeholder="All Whitelabels" width="100%" (selectionChange)="onWhitelabelChange($event)">
-        </vms-select>
-      </div>
-
       @if (templateMode) {
         <div class="vms-filter-field">
           <vms-select label="Template" [options]="templateOptions" [multiple]="true" [showSearch]="true"

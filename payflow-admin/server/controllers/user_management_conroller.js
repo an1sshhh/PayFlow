@@ -11,7 +11,6 @@ const businesstypes = require("../models/businesstypes");
 const bcrypt = require('bcryptjs');
 const config = require("../config.js");
 const AccountInformation = require("../models/account_information");
-const user_preferences = require("../models/user_preferences");
 
 const { validatePassword } = require('../utils/passwordPolicy');
 const SessionService = require('../services/sessionService');
@@ -494,94 +493,3 @@ module.exports.getAccountInformation = async function (req, res) {
         res.status(500).send({ status: false, message: "Internal Server Error" });
     }
 };
-// Only small identifier/enum values are accepted for appearance preferences —
-// never raw color values or full theme configs.
-const THEME_MODE_VALUES = ["light", "dark"];
-const DARK_VARIANT_VALUES = ["slate", "dim", "midnight", "oled"];
-const ACCENT_COLOR_VALUES = ["blue", "indigo", "violet", "teal", "emerald", "cyan", "amber", "rose"];
-const CUSTOM_COLOR_ID_PATTERN = /^custom_\d+$/;
-
-const DEFAULT_USER_PREFERENCES = {
-    theme_mode: "light",
-    dark_variant: "slate",
-    accent_color: "blue",
-    custom_color_id: null
-};
-
-// Save (upsert) the logged-in user's appearance preference identifiers.
-module.exports.saveUserPreferences = async function (req, res) {
-    try {
-        const user_id = req.user.id;
-        const { theme_mode, dark_variant, accent_color, custom_color_id } = req.body || {};
-
-        let updateData = {};
-
-        if (theme_mode !== undefined) {
-            if (!THEME_MODE_VALUES.includes(theme_mode)) {
-                return res.status(400).send({ status: false, message: "Invalid theme_mode" });
-            }
-            updateData.theme_mode = theme_mode;
-        }
-
-        if (dark_variant !== undefined) {
-            if (!DARK_VARIANT_VALUES.includes(dark_variant)) {
-                return res.status(400).send({ status: false, message: "Invalid dark_variant" });
-            }
-            updateData.dark_variant = dark_variant;
-        }
-
-        if (accent_color !== undefined) {
-            if (!ACCENT_COLOR_VALUES.includes(accent_color)) {
-                return res.status(400).send({ status: false, message: "Invalid accent_color" });
-            }
-            updateData.accent_color = accent_color;
-        }
-
-        if (custom_color_id !== undefined) {
-            if (custom_color_id !== null && !CUSTOM_COLOR_ID_PATTERN.test(custom_color_id)) {
-                return res.status(400).send({ status: false, message: "Invalid custom_color_id" });
-            }
-            updateData.custom_color_id = custom_color_id || null;
-        }
-
-        if (Object.keys(updateData).length === 0) {
-            return res.status(400).send({ status: false, message: "No valid preference fields provided" });
-        }
-
-        const prefs = await user_preferences.findOneAndUpdate(
-            { user_id },
-            { $set: updateData },
-            { new: true, upsert: true, runValidators: true }
-        );
-
-        res.status(200).send({ status: true, message: "Preferences saved successfully", data: prefs });
-    } catch (error) {
-        console.error("Error saving user preferences:", error);
-        res.status(500).send({ status: false, message: "Internal Server Error" });
-    }
-};
-
-// Fetch the logged-in user's appearance preference identifiers.
-// Returns the default theme when the user has no saved preference yet.
-module.exports.getUserPreferences = async function (req, res) {
-    try {
-        const user_id = req.user.id;
-        const prefs = await user_preferences.findOne({ user_id }).lean();
-
-        const data = prefs
-            ? {
-                theme_mode: prefs.theme_mode,
-                dark_variant: prefs.dark_variant,
-                accent_color: prefs.accent_color,
-                custom_color_id: prefs.custom_color_id ?? null
-            }
-            : { ...DEFAULT_USER_PREFERENCES };
-
-        res.status(200).send({ status: true, data });
-    } catch (error) {
-        console.error("Error fetching user preferences:", error);
-        res.status(500).send({ status: false, message: "Internal Server Error" });
-    }
-};
-
-

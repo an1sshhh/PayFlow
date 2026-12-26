@@ -16,12 +16,6 @@ const AVAILABLE_HANDLERS = [
         icon: 'key-fill'
     },
     {
-        id: 'ENBD_REPORT',
-        name: 'ENBD Report',
-        description: 'Generates and sends ENBD reports',
-        icon: 'file-earmark-pdf'
-    },
-    {
         id: 'STATUS_CHECK',
         name: 'Status Check',
         description: 'Polls status of PENDING/INPROGRESS transactions via the hosted page API every 5 minutes',
@@ -32,12 +26,6 @@ const AVAILABLE_HANDLERS = [
         name: 'Transaction Notification',
         description: 'Sends email notifications for transaction status changes every 1 minute',
         icon: 'envelope'
-    },
-    {
-        id: 'ENBD_EOD',
-        name: 'ENBD EOD',
-        description: 'Processes ENBD End-of-Day reports',
-        icon: 'clock'
     }
 ];
 

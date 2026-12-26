@@ -12,8 +12,7 @@
   display: flex;
   gap: 1rem;
 
-  .payin-section,
-  .payout-section {
+  .payin-section {
     flex: 1;
 
     .method-card {
@@ -55,13 +54,11 @@
   border: none !important;
 }
 .bank-service-container ::ng-deep .vms-field-group-label,
-.service-details-container ::ng-deep .payin-section .vms-card__title,
-.service-details-container ::ng-deep .payout-section .vms-card__title {
+.service-details-container ::ng-deep .payin-section .vms-card__title {
   font-weight: var(--fw-600);
   font-size: var(--fs-14) !important;
 }
-.service-details-container ::ng-deep .payin-section,
-.service-details-container ::ng-deep .payout-section {
+.service-details-container ::ng-deep .payin-section {
   border: 1px solid var(--grey-3-color);
   border-radius: 8px;
   padding: 10px;
@@ -77,8 +74,7 @@
   margin-bottom: 1rem;
 }
 
-.service-details-container ::ng-deep .payin-section .vms-card__content,
-.service-details-container ::ng-deep .payout-section .vms-card__content {
+.service-details-container ::ng-deep .payin-section .vms-card__content {
   padding: 0px !important;
 
   .vms-card__body {
@@ -92,12 +88,6 @@
   .service-details-container
   ::ng-deep
   .payin-section
-  .vms-card__body
-  .vms-card__title,
-.bank-service-container
-  .service-details-container
-  ::ng-deep
-  .payout-section
   .vms-card__body
   .vms-card__title {
   background-color: var(--color_light_background);
@@ -123,16 +113,6 @@
   ::ng-deep
   .payin-section
   .vms-card__content
-  .vms-card--small,
-.service-details-container
-  ::ng-deep
-  .payout-section
-  .vms-card__content
-  .vms-card--default,
-.service-details-container
-  ::ng-deep
-  .payout-section
-  .vms-card__content
   .vms-card--small {
   border: 1px solid var(--grey-3-color);
   box-shadow: none;
@@ -142,13 +122,6 @@
 .service-details-container
   ::ng-deep
   .payin-section
-  .vms-card__content
-  .vms-card__body
-  .vms-card__content
-  .vms-card__body,
-.service-details-container
-  ::ng-deep
-  .payout-section
   .vms-card__content
   .vms-card__body
   .vms-card__content

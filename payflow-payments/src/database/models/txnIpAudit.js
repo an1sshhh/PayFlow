@@ -3,9 +3,6 @@ const mongoose = require('mongoose');
 const TXN_IP_AUDIT_TYPES = Object.freeze({
 	INTENT: 'intent',
 	REFUND: 'refund',
-	BALANCE_INQUIRY: 'balance_inquiry',
-	POINTS_REDEEM: 'points_redeem',
-	CANCEL_REDEEM: 'cancel_redeem',
 });
 
 // Outcome of the merchant's IP whitelisting check for the request.

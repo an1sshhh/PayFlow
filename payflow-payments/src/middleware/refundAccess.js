@@ -44,14 +44,13 @@ const checkRefundAccess = async (req, res, next) => {
 		}
 
 		// Use data already fetched by validateMerchant; fallback to DB only if missing
-		let { allow_refund, acquirers, payout_acquirers } = merchant;
+		let { allow_refund, acquirers } = merchant;
 		if (allow_refund === undefined && acquirers === undefined) {
-			const doc = await Merchant.findById(merchant.id, { allow_refund: 1, acquirers: 1, payout_acquirers: 1 }).lean();
+			const doc = await Merchant.findById(merchant.id, { allow_refund: 1, acquirers: 1 }).lean();
 			if (!doc)
 				return next(ApiError.unauthorized('Merchant not found', { status: false, message: 'Unauthorized request' }));
 			allow_refund = doc.allow_refund;
 			acquirers = doc.acquirers;
-			payout_acquirers = doc.payout_acquirers;
 		}
 
 		// The merchant panel sends `merchant-hash`; `merchant_hash` is accepted too, but proxies such as
@@ -84,8 +83,7 @@ const checkRefundAccess = async (req, res, next) => {
 			).lean();
 
 			if (order?.acquirer_id) {
-				const allAcquirers = [...(acquirers || []), ...(Array.isArray(payout_acquirers) ? payout_acquirers : [])];
-				const acq = allAcquirers.find((a) => a.name === order.acquirer_id);
+				const acq = (acquirers || []).find((a) => a.name === order.acquirer_id);
 				if (acq && acq.allow_refund === false) {
 					const logOrder = {
 						_id: transactionId,

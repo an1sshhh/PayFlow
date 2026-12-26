@@ -25,7 +25,6 @@
 		PAYMENT_SEAMLESS: 'payment.seamless',
 		PAYMENT_VALIDATE_BIN: 'payment.validate-bin',
 		PAYMENT_NEW_VALIDATE_BIN: 'payment.new-validate-bin',
-		ENBD_BALANCE_INQUIRY: 'enbd.balance-inquiry',
 		ADOBE_PAY_NOW: 'adobe.pay-now',
 		ADOBE_PAGE_LOAD: 'adobe.page-load',
 	});

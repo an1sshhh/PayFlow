@@ -11,7 +11,7 @@
 
 1. **Serves the public marketing website and developer docs** (EJS-rendered pages under `/`, `/docs/*`).
 2. **Hosts the checkout / payment pages** that customers land on (EJS host pages such as the card-token, seamless, and 3DS pages).
-3. **Exposes the payment APIs** — create intent, process payment, capture, refund, status check, payouts, reports, points redemption — and orchestrates **40+ payment acquirers** behind a common interface.
+3. **Exposes the payment APIs** — create intent, process payment, capture, refund, status check, reports — and orchestrates **40+ payment acquirers** behind a common interface.
 
 It is a **Node.js + Express** monolith backed by **MongoDB (Mongoose)**, organised into feature modules.
 
@@ -74,7 +74,7 @@ Almost every feature under `src/modules/<name>/` follows the same shape:
 
 Example to read first: **`src/modules/report/`** (`route.js` → `controller.js` → `service.js`, with validation in `src/schema/customReport.js`). It is small and demonstrates the pattern cleanly.
 
-Larger modules add helper files alongside the three core ones. The **payment** module, for instance, has `util.js` (rule engine / acquirer-attempt / success handling helpers), `order_calculations.js` (amount/fee/surcharge math), `payout.js`, and `types.js` (enums) in addition to `route.js`, `controller.js`, and `service.js`.
+Larger modules add helper files alongside the three core ones. The **payment** module, for instance, has `util.js` (rule engine / acquirer-attempt / success handling helpers), `order_calculations.js` (amount/fee/surcharge math), and `types.js` (enums) in addition to `route.js`, `controller.js`, and `service.js`.
 
 ---
 
@@ -131,12 +131,11 @@ Mounted in `app.js`:
 | `/webpage` | `modules/webpage` | Host/checkout page rendering. |
 | `/test` | `modules/test` | Test endpoints. |
 | `/health` | `modules/health` | Health check. |
-| `/api` | `modules/order` | Main merchant-facing API (intent, capture, refund, status, save-card, subscriptions, points). |
+| `/api` | `modules/order` | Main merchant-facing API (intent, capture, refund, status, save-card, subscriptions). |
 | `/api` | `modules/report` | Custom report + custom refund report. |
 | `/api` | `modules/checkout` | `GET /api/checkout/public-key` — public JWK, `kid` and server time for checkout payload encryption. |
 | `/core` | `modules/payment` | Payment processing internals: capture, payment response, acquirer webhooks, hosted-page processing, quick links. |
 | `/assets` | `modules/siteconfig` | Site/asset config. |
-| `/payoutapi` | `modules/payout` | Payout / fund transfer APIs. |
 
 ### Key `/api` endpoints (`modules/order/route.js`)
 
@@ -145,7 +144,7 @@ Mounted in `app.js`:
 - `POST /api/payment/capture` — capture / process an order.
 - `POST /api/payment/refund`, `/refundv1.0`, `/v1.1/refund`, `/refundStatus` — refund variants per client (payflow / indigo / SBIC), gated by `validateRefund` + `validateMerchant` + `checkRefundAccess`.
 - `POST /api/payment/seamless/:orderId`, `GET /api/payment/seamless-render/:id` — seamless payment.
-- Save-card / tokenisation, BIN validation, offers/coupons, wallets/netbanking lists, subscriptions, and **ENBD XLS Rewards** points endpoints (`/api/ENBD/*`).
+- Save-card / tokenisation, BIN validation, offers/coupons, wallets/netbanking lists and subscriptions.
 
 ### Key `/core` endpoints (`modules/payment/route.js`)
 
@@ -153,7 +152,7 @@ Mounted in `app.js`:
 - `ALL /core/payment/response/:id` — acquirer redirect/return handler.
 - `ALL /core/acquirer_webhook/:type` — inbound acquirer webhooks (with HyperPay header injection middleware).
 - `GET /core/process/payment/:id`, `/process/payment_qr/:id`, `/process/payment_s2s/:id` — seamless processing variants.
-- 3DS response handling, quick-link view/submit/confirm, payout capture, UPI response, retries.
+- 3DS response handling, quick-link view/submit/confirm, UPI response, retries.
 
 ---
 
@@ -171,7 +170,6 @@ Other middleware:
 - `middleware/intent.js` — `validateIntent`, `validateMerchantHash`, `offerCheck`, `validateProcessOrder`, `validateReconTxn`.
 - `middleware/refund.js` / `middleware/refundAccess.js` — refund request + access validation.
 - `middleware/checkStatus.js`, `authCapture.js` — status-check and auth/capture validation.
-- `shared/middleware/rsaExpress.js` + `rsaCrypto.js` — RSA encryption/decryption for sensitive payloads.
 
 ---
 
@@ -192,8 +190,8 @@ This is the heart of the system. PayFlow integrates **40+ acquirers** (Razorpay,
 `src/modules/payment/acquirers/AcquirerFactory.js` keeps a `Map` of clients keyed by `"<ACQUIRER>_<MODE>"`:
 
 ```js
-AcquirerFactory.register('RAZORPAY_SEAMLESS', new RazorpaySeamlessClient());
-const client = AcquirerFactory.getClient('RAZORPAY', 'SEAMLESS'); // key = RAZORPAY_SEAMLESS
+AcquirerFactory.register('RAZORPAY_NONSEAMLESS', new RazorpayNonSeamlessClient());
+const client = AcquirerFactory.getClient('RAZORPAY', 'NONSEAMLESS'); // key = RAZORPAY_NONSEAMLESS
 ```
 
 `registerAcquirers()` (`RegisterAcquirers.js`) is called once at startup from `app.js` and registers every acquirer/mode combination.
@@ -205,7 +203,6 @@ Each acquirer typically lives in its own folder with one or both **modes**:
 ```
 acquirers/
   razorpay/
-    seamless/index.js        → RazorpaySeamlessClient
     nonseamless/index.js     → RazorpayNonSeamlessClient
     qr/index.js              → RazorpayQRClient
   ngenius/
@@ -261,16 +258,16 @@ The `orders` collection (`database/models/order.js`) is the spine. Key fields:
 - Merchant: embedded `merchant { id, name, mid }`.
 - Plus customer, billing, coupon/discount, fees/surcharge, fraud (`velocity_score`), and whitelabel fields.
 
-Supporting collections include `orderJourney`, `orderLogs`, `orderSupplierResponse`, `seamlessOrder`, `recurringOrder`, `paymentLinkOrder`.
+Supporting collections include `orderJourney`, `orderLogs`, `seamlessOrder`, `recurringOrder`, `paymentLinkOrder`.
 
 ### Refunds
 
 - Refund requests hit `/api/payment/refund` (and client-specific variants) → `modules/refund` / order service → acquirer client → `refundModel` records.
 - A refund record (`database/models/refundModel.js`) stores `trans_id`, `amount`, `total_amount`, `remaining_amnt` (running balance = order amount − cumulative refunds, in minor units), `status`, `currency`, `acq_refund_id`, `mrt_refund_id`, points cancellation fields, and timestamps.
 
-### Points / redemption (XLS Rewards)
+### Points / redemption
 
-- Loyalty redemption (e.g. ENBD) is handled via `modules/NiWrapper` (`/api/ENBD/*`: balance-inquiry, points-redeem, cancel-redeem, oauth token) and the `xlsPoints` collection.
+- Reward points burned on the acquirer's page (Juspay + Capillary) are recorded in the `xlsPoints` collection by `modules/payment/service.js`.
 - When points are used, the order's display `amount` reflects `prev_amount` (the pre-redemption amount) — see the report module's `resolveOrderAmount`.
 
 ---
@@ -289,8 +286,8 @@ Shared date validation lives in `src/schema/customReport.js`. The developer-faci
 ## 11. Views, host pages, and docs
 
 - **Marketing site** — `modules/website/controller.js` renders pages (home, about, services, features, contact, policies) from `views/<SITE>/*`, where `<SITE>` comes from the `SITE` env var. Whitelabel branding is resolved per request from the `whitelabel` collection.
-- **Developer docs** — `/docs` and `/docs/<name>` render `views/v4/*.ejs` (intent, payout, webhook, status_check, response_codes, payment_methods, refund, capture, custom_report, custom_refund_report). New docs are wired in `modules/website/routes.js` + `controller.js`.
-- **Checkout / host pages** — `views/*.ejs` includes the live payment surfaces: card-token pages, seamless pages (e.g. `seamless_enbd.ejs`), 3DS forms (`POST_FORM_3DS*.ejs`, `ngenius_3ds.ejs`), per-acquirer non-seamless POST forms, QR pages, and success/failure pages.
+- **Developer docs** — `/docs` and `/docs/<name>` render `views/v4/*.ejs` (intent, webhook, status_check, response_codes, payment_methods, refund, capture, custom_report, custom_refund_report). New docs are wired in `modules/website/routes.js` + `controller.js`.
+- **Checkout / host pages** — `views/*.ejs` includes the live payment surfaces: card-token pages, seamless pages (e.g. `seamless.ejs`), 3DS forms (`POST_FORM_3DS*.ejs`, `ngenius_3ds.ejs`), per-acquirer non-seamless POST forms, QR pages, and success/failure pages.
 
 ---
 
@@ -300,7 +297,7 @@ Shared date validation lives in `src/schema/customReport.js`. The developer-faci
 
 - **Environment** — `NODE_ENV` selects `SIT` / `UAT` / `PROD`; each has its own DB block (`*_DB_HOST`, `*_DB_USER`, pool sizes, …). The Mongo URL is assembled from the selected block.
 - **Security** — CORS allow-list and CSP directives parsed from env (or optionally loaded from DB when `LOAD_SECURITY_CONFIG_FROM_DB=true`), with safe fallbacks.
-- **Crypto keys** — `ENCRYPTION_KEY`/`ALGORITHM`, `PAYFLOW_AES_KEY`, `MERCHANT_AES_KEY`, RSA key pairs (and separate payout RSA keys), Juspay VAC keys. Format, generation and rotation of every key: [`ENVIRONMENT_KEYS.md`](ENVIRONMENT_KEYS.md).
+- **Crypto keys** — `ENCRYPTION_KEY`/`ALGORITHM`, `PAYFLOW_AES_KEY`, `MERCHANT_AES_KEY`, `CHECKOUT_RSA_PRIVATE_KEY`, Juspay VAC keys. Format, generation and rotation of every key: [`ENVIRONMENT_KEYS.md`](ENVIRONMENT_KEYS.md).
 - **Misc** — currency config, N-Genius SDK URL (sandbox vs prod), status-check limit, site/whitelabel config, an `enabledEndpoints` allow-list for sensitive routes.
 
 ---

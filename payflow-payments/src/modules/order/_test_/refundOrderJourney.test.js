@@ -185,7 +185,9 @@ const {
 	refundOrderv12Service,
 	refundOrderv11Service,
 	refundOrderv1Service,
+	refundOrderService,
 } = require('../service.js');
+const XlsPoints = require('../../../database/models/xlsPoints.js');
 
 const MOCK_ORDER = {
 	_id: 'order-123',
@@ -219,6 +221,30 @@ describe('VP-3132: Refund OrderJourney Entries', () => {
 	beforeEach(() => {
 		jest.clearAllMocks();
 		AcquirerFactory.getClient.mockReturnValue(mockRefundClient);
+	});
+
+	describe('refundOrderService with redeemed points the acquirer did not return', () => {
+		it.each([
+			['tells the merchant and leaves IsCancel alone', '100 redeemed points were not returned', false],
+			['marks the points record as before without a note', undefined, true],
+		])('%s', async (_name, points_note, marksCancel) => {
+			Order.findOne.mockReturnValue({ lean: jest.fn().mockResolvedValue({ ...MOCK_ORDER, prev_amount: 20000 }) });
+			Order.findByIdAndUpdate.mockResolvedValue({ ...MOCK_ORDER });
+			Acquirer.findById.mockReturnValue({ lean: jest.fn().mockResolvedValue(MOCK_ACQUIRER) });
+			XlsPoints.findOne.mockReturnValueOnce({
+				lean: jest.fn().mockResolvedValue({ used: 100, pointValue: 100, cancel_points: 0, remaining_cancel_points: 100 }),
+			});
+			mockRefundClient.refund.mockResolvedValue({ success: true, status_code: 'PARTIAL_REFUNDED', points_note });
+
+			const result = await refundOrderService(
+				{ transaction_id: 'TXN-001', amount: 10000, merchant: { id: 'merchant-001' } },
+				'req-123'
+			);
+
+			expect(result.success).toBe(true);
+			expect(result.message.includes('not returned')).toBe(!marksCancel);
+			expect('IsCancel' in XlsPoints.updateOne.mock.calls[0][1].$set).toBe(marksCancel);
+		});
 	});
 
 	describe('refundOrderv12Service', () => {

@@ -19,7 +19,7 @@
  *   document.addEventListener('DOMContentLoaded', function () {
  *     initGA4Context({
  *       ...(window.__PAYMENT_CONTEXT__ || {}),
- *       payment_page: 'your_page_name', // e.g. 'seamless_enbd', 'hostpage_curacao'
+ *       payment_page: 'your_page_name', // e.g. 'hostpage_curacao'
  *     });
  *     // ... then trackEvent calls, etc.
  *   });

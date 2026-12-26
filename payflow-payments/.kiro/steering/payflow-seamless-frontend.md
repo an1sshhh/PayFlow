@@ -39,7 +39,6 @@ This steering activates when working on EJS views, checkout JS, or CSS. It cover
 | View                                        | When used                         | Key difference                                                |
 | ------------------------------------------- | --------------------------------- | ------------------------------------------------------------- |
 | `seamless.ejs`                              | Default (most acquirers)          | Standard card form, includes `partials/seamless_payment_card` |
-| `seamless_enbd.ejs`                         | NGenius + ENBD_Template merchants | Points redemption slider + card form                          |
 | `seamless_bookingBash1.ejs`                 | HyperPay seamless                 | Copy & Pay widget loaded from acquirer URL                    |
 | `hostpage_tez.ejs`                          | TezJet template merchants         | Multi-acquirer tabbed page (card + wallet)                    |
 | `indigo_hostedpage.ejs`                     | Juspay seamless                   | UPI/NB/Wallet/Card tabs, Indigo branding                      |
@@ -57,7 +56,7 @@ Every seamless view receives this data from `tryAcquirer()`:
 ```js
 {
   order: { _id, amount, currency, curr_code, merchant_order_token, email, phone, cancel_url, billing_details, ... },
-  merchant: { _id, name, points_multiplier, APPLE_PAY_MERCHANT_ID },
+  merchant: { _id, name, APPLE_PAY_MERCHANT_ID },
   acquirer: { _id, type, name, HYPERPAY_URL, showApplePay, showSamsungPay, showGooglePay },
   dec_key: config.encrypt_password,  // for client-side encryption
   card_block_active: boolean,
@@ -79,7 +78,6 @@ Data is injected into the page via a JSON script block:
 | File                        | Purpose                                                                                                                |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `checkout.js`               | Default seamless card form: validation, Luhn, card type detection, AES encryption, 3DS iframe overlay, form submission |
-| `checkout_enbd.js`          | ENBD variant: points slider, balance inquiry, mixed payment                                                            |
 | `checkout_bookingBash1.js`  | HyperPay: Copy & Pay widget integration                                                                                |
 | `tez_tab.js`                | TezJet multi-tab switcher (card/wallet/M-Bank)                                                                         |
 | `mbank_tab.js`              | M-Bank wallet component logic                                                                                          |
@@ -110,7 +108,6 @@ const encryptedPayload = await cryptoUtils.encryptJSON({
 | File                        | Pairs with                  |
 | --------------------------- | --------------------------- |
 | `checkout.css`              | `seamless.ejs` (default)    |
-| `checkout_enbd.css`         | `seamless_enbd.ejs`         |
 | `checkout_bookingBash1.css` | `seamless_bookingBash1.ejs` |
 | `tez_style.css` + `tez.css` | `hostpage_tez.ejs`          |
 | `curacao.css`               | `hostpage_curacao.ejs`      |

@@ -3,9 +3,6 @@ jest.mock('../../database/models/txnIpAudit.js', () => ({
 	TXN_IP_AUDIT_TYPES: {
 		INTENT: 'intent',
 		REFUND: 'refund',
-		BALANCE_INQUIRY: 'balance_inquiry',
-		POINTS_REDEEM: 'points_redeem',
-		CANCEL_REDEEM: 'cancel_redeem',
 	},
 }));
 jest.mock('../loggers/AppLogger.js', () => ({ error: jest.fn(), info: jest.fn() }));
@@ -252,25 +249,6 @@ describe('recordTxnIpAudit', () => {
 		await recordTxnIpAudit({ req: buildReq(), type: 'intent', order: null });
 		expect(TxnIpAudit.create).not.toHaveBeenCalled();
 	});
-
-	it.each(['balance_inquiry', 'points_redeem', 'cancel_redeem'])(
-		'writes a %s row without identifiers when requireIdentifier is false, and the schema accepts it',
-		async (type) => {
-			const RealTxnIpAudit = jest.requireActual('../../database/models/txnIpAudit.js');
-			await recordTxnIpAudit({
-				req: buildReq(),
-				type,
-				order: { merchant: { mid: 'MID001' } },
-				comment: 'IP whitelisted',
-				requireIdentifier: false,
-			});
-
-			expect(TxnIpAudit.create).toHaveBeenCalledTimes(1);
-			const row = TxnIpAudit.create.mock.calls[0][0];
-			expect(row).toMatchObject({ type, mid: 'MID001', trans_id: undefined, merchant_order_token: undefined });
-			expect(new RealTxnIpAudit(row).validateSync()).toBeUndefined();
-		}
-	);
 
 	it('skips the write when no mid is available (request rejected before authentication)', async () => {
 		await recordTxnIpAudit({ req: buildReq(), type: 'intent', order: { merchant_order_token: 'mot-1' } });

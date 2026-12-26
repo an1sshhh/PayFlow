@@ -11,7 +11,7 @@ describe('OtherSettingsComponent - Payload Keys validation', () => {
   beforeEach(() => {
     c = Object.create(OtherSettingsComponent.prototype);
     c.customer = {};
-    c.hashFieldErrors = { payload: null, secret: null, payout_payload: null, payout_secret: null, custom_report_payload: null };
+    c.hashFieldErrors = { payload: null, secret: null, custom_report_payload: null };
   });
 
   const payIn = (v: string) => { c.onHashPayloadChange(v); return c.hashFieldErrors.payload as string | null; };
@@ -20,7 +20,6 @@ describe('OtherSettingsComponent - Payload Keys validation', () => {
   describe('Pay-In', () => {
     ['mid|password|merchant_order_token|amount', 'amount', 'api_key|curr_code',
       'additional_info', 'additional_info.cust_id', 'cust_id',
-      'additional_info.point_conversion_details.destination.conversion_ratio',
       'additional_info.card_token_details.enc_card_token_details',
     ].forEach(v => it(`accepts "${v}"`, () => expect(payIn(v)).toBeNull()));
 

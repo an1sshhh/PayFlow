@@ -335,48 +335,6 @@
   }
 }
 
-// Dark mode support (if needed)
-@media (prefers-color-scheme: dark) {
-  .merchant-card-token-container {
-    .header-section {
-      border-bottom-color: var(--grey-2-color);
-
-      .page-title {
-        p {
-          color: #9ca3af;
-        }
-      }
-    }
-
-    // .advanced-filters {
-
-    // }
-
-    // .card-tokens-table-container {
-    //   background: #1f2937;
-    //   border-color: #374151;
-    // }
-
-    .pagination-container {
-      .pagination-info {
-        color: #9ca3af;
-      }
-    }
-
-    .empty-state {
-      background: #1f2937;
-      border-color: #374151;
-
-      h4 {
-        color: #f9fafb;
-      }
-
-      p {
-        color: #9ca3af;
-      }
-    }
-  }
-}
 .edit-card-token-modal {
   ::ng-deep .vms-modal {
     .vms-modal__header {

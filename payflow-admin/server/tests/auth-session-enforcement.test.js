@@ -20,9 +20,6 @@ vi.mock('../models/merchant_bin_config', () => {
 vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
   refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
 }));
-vi.mock('../services/payout_reports', () => ({
-  generateOrderReports: vi.fn().mockResolvedValue(null),
-}));
 
 let validateSession;
 let SessionService;
@@ -36,7 +33,6 @@ let bcrypt;
 beforeAll(() => {
   process.env.AES_SECRET = process.env.AES_SECRET || 'unit-test-aes-secret';
   vi.resetModules();
-  globalThis.generateOrderReports = () => {};
   SessionService = require('../services/sessionService');
   validateSession = require('../middleware/sessionValidator');
   Users = require('../models/user_management');

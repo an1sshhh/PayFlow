@@ -356,12 +356,19 @@ export class SidebarComponent implements OnInit {
 
   // Calculate dynamic dropdown height based on number of items
   private mapComponentAccessToMenuItem(componentAccess: any[]): MenuItem[] {
-    return componentAccess.map(item => ({
-      label: item.label || item.name || '',
-      icon: item.icon,
-      expanded: item.expanded || false,
-      children: item.children ? this.mapComponentAccessToMenuItemChildren(item.children) : undefined,
-    }));
+    return componentAccess.map(item => {
+      const label = item.label || item.name || '';
+      const children = item.children ? this.mapComponentAccessToMenuItemChildren(item.children) : undefined;
+      // A lone child named after its parent becomes a direct link instead of a sub-menu.
+      const directRoute = children?.length === 1 && children[0].label === label ? children[0].route : undefined;
+      return {
+        label,
+        icon: item.icon,
+        expanded: item.expanded || false,
+        route: directRoute,
+        children: directRoute ? undefined : children,
+      };
+    });
   }
 
   // Calculate dynamic dropdown height based on number of items

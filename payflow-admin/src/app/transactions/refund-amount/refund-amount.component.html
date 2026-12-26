@@ -2,7 +2,7 @@
   <div class="refund-form__grid">
 
     <div class="field-group">
-      <label class="field-label" [ngClass]="{'required': !pointsInvolved}" for="amount">Amount</label>
+      <label class="field-label" [ngClass]="{'required': !hasPointsAvailable}" for="amount">Amount</label>
       <vms-input
         id="amount"
         type="number"
@@ -25,7 +25,7 @@
     </div>
 
     <div class="field-group">
-      <label class="field-label" [ngClass]="{'required': !pointsInvolved}" for="reason">Reason</label>
+      <label class="field-label" [ngClass]="{'required': !hasPointsAvailable}" for="reason">Reason</label>
       <vms-input
         id="reason"
         type="text"
@@ -44,26 +44,28 @@
       }
     </div>
 
-    <div class="field-group">
-      <label class="field-label" [ngClass]="{'required': !pointsInvolved}" for="cancel_points">Cancel Points</label>
-      <vms-input
-        id="cancel_points"
-        type="text"
-        name="cancel_points"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        [(ngModel)]="cancel_points"
-        (input)="onCancelPointsInput()"
-        (focus)="hide_error('refund_cancel_points_error')"
-        placeholder="Enter Cancel Points"
-        [disabled]="shouldDisableCancelPoints"
-        class="form-control">
-      </vms-input>
-      @if (refund_cancel_points_error) {
-        <div class="field-error">Cancel points cannot exceed available points.</div>
-      }
-      <div class="field-hint">AVAILABLE POINTS TO REFUND: {{ availablePointsDisplay }}</div>
-    </div>
+    @if (hasPointsAvailable) {
+      <div class="field-group">
+        <label class="field-label" for="cancel_points">Cancel Points</label>
+        <vms-input
+          id="cancel_points"
+          type="text"
+          name="cancel_points"
+          [enableValidation]="true"
+          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+          [(ngModel)]="cancel_points"
+          (input)="onCancelPointsInput()"
+          (focus)="hide_error('refund_cancel_points_error')"
+          placeholder="Enter Cancel Points"
+          [disabled]="loading"
+          class="form-control">
+        </vms-input>
+        @if (refund_cancel_points_error) {
+          <div class="field-error">Cancel points cannot exceed available points.</div>
+        }
+        <div class="field-hint">AVAILABLE POINTS TO REFUND: {{ availablePointsToRefund }}</div>
+      </div>
+    }
 
   </div>
 

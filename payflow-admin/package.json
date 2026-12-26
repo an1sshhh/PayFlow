@@ -7,7 +7,6 @@
     "start:prod": "ng serve --configuration production",
     "build": "ng build --configuration production",
     "build:prod": "ng build --configuration production",
-    "build:recon-pdf": "esbuild src/app/reports/recon-txn-compare/recon-compare-report-server.ts --bundle --format=cjs --platform=node --target=node18 --external:jspdf --outfile=server/reports-server/utils/reconCompareReportPdf.js",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "test:watch": "ng test --watch",

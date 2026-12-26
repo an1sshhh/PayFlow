@@ -59,11 +59,12 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
 
   private loadSchedulableReports(): void {
     // GET /api/reports/config returns all active report-server-configs.
-    // Filter to only those with schedule: true.
+    // Filter to only those with schedule: true and a schedule page (a child route) to open.
+    const pages = new Set(this.route.routeConfig?.children?.map(r => r.path));
     this.reportsApiService.getReportConfigs().subscribe({
       next: (res: any) => {
         const configs: any[] = res?.data || res || [];
-        const schedulable = configs.filter((c: any) => c.schedule === true || c.schedule === undefined);
+        const schedulable = configs.filter((c: any) => (c.schedule === true || c.schedule === undefined) && pages.has(c.reportType));
 
         if (schedulable.length > 0) {
           this.reportTypes = [ALL_REPORTS, ...schedulable.map((c: any) => ({
@@ -78,9 +79,6 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
             { id: 'transactions',      itemName: 'Transactions Report' },
             { id: 'payment-transactions', itemName: 'Payment Transaction Report' },
             { id: 'order-transaction', itemName: 'Order Transaction Report' },
-            { id: 'recon-transaction', itemName: 'Recon Transaction Report' },
-            { id: 'enbd-eod',          itemName: 'ENBD EOD Report' },
-            { id: 'recon-txn-compare', itemName: 'ENBD Recon Transaction Compare Report' },
             { id: 'summary',           itemName: 'Summary Report' }
           ];
         }
@@ -108,9 +106,6 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
           { id: 'transactions',      itemName: 'Transactions Report' },
           { id: 'payment-transactions', itemName: 'Payment Transaction Report' },
           { id: 'order-transaction', itemName: 'Order Transaction Report' },
-          { id: 'recon-transaction', itemName: 'Recon Transaction Report' },
-          { id: 'enbd-eod',          itemName: 'ENBD EOD Report' },
-          { id: 'recon-txn-compare', itemName: 'ENBD Recon Transaction Compare Report' },
           { id: 'summary',           itemName: 'Summary Report' }
         ];
         const currentChild = this.route.firstChild;

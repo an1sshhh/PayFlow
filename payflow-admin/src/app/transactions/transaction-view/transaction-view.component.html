@@ -9,9 +9,6 @@
       <button class="vms-nav-btn" [class.active]="activeTab === 'audit'" (click)="setActiveTab('audit')">
         <i class="fas fa-clock-rotate-left"></i> Transaction Audit
       </button>
-      <button class="vms-nav-btn" [class.active]="activeTab === 'ticket'" (click)="setActiveTab('ticket')">
-        <i class="fas fa-ticket"></i> Ticket
-      </button>
       @if (isChargebackEligible()) {
         <button class="vms-nav-btn" [class.active]="activeTab === 'chargeback'" (click)="setActiveTab('chargeback')">
           <i class="fas fa-triangle-exclamation"></i> Chargeback
@@ -289,53 +286,6 @@
               </div>
             </div>
           }
-        </div>
-      }
-
-      <!-- TICKET TAB -->
-      @if (activeTab === 'ticket') {
-        <div class="tab-content">
-          <vms-card elevation="small" [clickable]="false">
-            <div class="ticket-content" style="text-align: center;">
-              @if (isLoadingTicket) {
-                <div class="loading-state">
-                  <vms-spinner size="medium"></vms-spinner>
-                  <p>Loading ticket data...</p>
-                </div>
-              }
-              @if (!isLoadingTicket && ticketdata && ticketdata.length > 0) {
-                <div>
-                  <vms-table
-                    [columns]="ticketTableColumns"
-                    [data]="ticketdata"
-                    [options]="[{label: 'View Ticket', route: '', icon: 'view'}]"
-                    [showCheckboxes]="true"
-                    (rowSelected)="rowSelected($event)"
-                    (allRowsSelected)="allRowsSelected($event)"
-                    (actionClicked)="actionClicked($event)"
-                    (emitAttribute)="emitAttribute($event)"
-                    (iconClick)="iconClick($event)"
-                    emptyMessage="No tickets found"
-                    [expandable]="false">
-                    <ng-template vmsTableCell let-row let-col="col">
-                      @if (col.key === '_id') {
-                        <span class="ticket-number" [ngClass]="'text-' + getTicketStatusVariant(row.status)">#{{ row._id }}</span>
-                      }
-                      @if (col.key === 'status') {
-                        <vms-badge [text]="getTicketStatusLabel(row.status)" [variant]="getTicketStatusVariant(row.status)"></vms-badge>
-                      }
-                    </ng-template>
-                  </vms-table>
-                </div>
-              }
-              @if (!isLoadingTicket && (!ticketdata || ticketdata.length === 0)) {
-                <div class="no-data-state">
-                  <div class="no-data-icon"><i class="fa fa-ticket" aria-hidden="true"></i></div>
-                  <h5 style="text-align: center">No Ticket Found</h5>
-                </div>
-              }
-            </div>
-          </vms-card>
         </div>
       }
 

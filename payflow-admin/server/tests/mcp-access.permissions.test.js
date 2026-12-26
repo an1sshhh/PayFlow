@@ -8,11 +8,6 @@
 
 import { describe, it, expect, beforeEach, afterAll, vi } from 'vitest';
 
-// Importing the router pulls in services/payout_reports.js, a forked-worker script whose
-// process.on('message') handler fires on vitest's own IPC. Stub it, as in the controller test.
-const payoutReportsPath = require.resolve('../services/payout_reports');
-require.cache[payoutReportsPath] = { id: payoutReportsPath, filename: payoutReportsPath, loaded: true, exports: {} };
-
 const Users = require('../models/user_management');
 const UserRole = require('../models/role');
 const { requireEditAccess } = require('../middleware/roleAccessCheck');
