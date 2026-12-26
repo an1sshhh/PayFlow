@@ -166,7 +166,7 @@ class JuspayNonSeamlessClient extends IAcquirerClient {
 			};
 
 			// Forward optional merchant/session identifiers when provided by the merchant.
-			// These are needed by some integrations (e.g. GoIndigo/Navitaire) for
+			// These are needed by some integrations for
 			// wallet lookup and session continuity.
 			// mobile_country_code is required by Juspay to route OTP SMS correctly.
 			// Default to '91' (India) when not explicitly provided by the merchant.

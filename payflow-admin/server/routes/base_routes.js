@@ -101,9 +101,6 @@ router.post('/getAcquirerSummary', verifyToken, resEncrypt, reqDecrypt, baseCont
 
 router.get('/pandlreports', verifyToken, baseController.generatepandlReports);
 
-router.get('/webanalysisreport', verifyToken, baseController.webanalysisReports);
-
-
 router.get('/profitandloss', verifyToken, resEncrypt, reqDecrypt, baseController.generateProfitandLoss);
 router.post("/chargebackUpdate", verifyToken, resEncrypt, reqDecrypt, modelWriteGuard, baseController.transChargebackUpdate)
 router.post('/subscriptionReports', verifyToken, resEncrypt, reqDecrypt, baseController.generateSubscriptionReports);

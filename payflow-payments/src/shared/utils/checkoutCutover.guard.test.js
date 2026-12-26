@@ -31,13 +31,6 @@ describe('server cutover', () => {
 		});
 		expect(offenders.map(rel)).toEqual([]);
 	});
-
-	it('the Adobe handlers verify through the checkout module for both audiences', () => {
-		const text = fs.readFileSync(path.join(SRC, 'modules/adobe/indigo_pg.adobe.js'), 'utf8');
-		expect(text).toContain('decryptCheckoutPayload');
-		expect(text).toContain('AUD.ADOBE_PAY_NOW');
-		expect(text).toContain('AUD.ADOBE_PAGE_LOAD');
-	});
 });
 
 describe('browser cutover', () => {
@@ -48,15 +41,10 @@ describe('browser cutover', () => {
 
 	// Browser scripts that used the shared key, with the number of encryptJSON call sites each has.
 	const CALL_SITES = {
-		'checkout_bookingBash.js': 4,
-		'checkout_bookingBash1.js': 3,
-		'arabbank-checkout.js': 3,
 		'horizon-checkout.js': 3,
 		'nexus-checkout.js': 3,
-		'checkout.js': 3,
-		'vpbank-checkout.js': 2,
+		'checkout.js': 1,
 		'mbank_tab.js': 1,
-		'tez_tab.js': 1,
 		'secureCardTokenPayment.js': 1,
 		'tabCardTokenPayment.js': 1,
 	};
@@ -131,7 +119,7 @@ describe('browser cutover', () => {
 			.filter((file) => Object.keys(CALL_SITES).some((name) => pageScript(name).test(live(file))));
 
 		it('finds the views that load these scripts', () => {
-			expect(loading.length).toBeGreaterThanOrEqual(15);
+			expect(loading.length).toBeGreaterThanOrEqual(10);
 		});
 
 		it.each(loading.map((file) => [rel(file), file]))(

@@ -57,7 +57,6 @@ const WebhookTypes = Object.freeze({
 	cellpointnsl: 'CELLPOINT_NONSEAMLESS',
 	cellulantnsl: 'CELLULANT_NONSEAMLESS',
 	checkoutnsl: 'CHECKOUT_NONSEAMLESS',
-	curacaonsl: 'CURACAO_NONSEAMLESS',
 	cybersourcensl: 'CYBERSOURCE_NONSEAMLESS',
 	cybersourcesl: 'CYBERSOURCE_SEAMLESS',
 	dlocalnsl: 'DLOCAL_NONSEAMLESS',

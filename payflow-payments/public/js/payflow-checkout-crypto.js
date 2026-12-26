@@ -25,8 +25,6 @@
 		PAYMENT_SEAMLESS: 'payment.seamless',
 		PAYMENT_VALIDATE_BIN: 'payment.validate-bin',
 		PAYMENT_NEW_VALIDATE_BIN: 'payment.new-validate-bin',
-		ADOBE_PAY_NOW: 'adobe.pay-now',
-		ADOBE_PAGE_LOAD: 'adobe.page-load',
 	});
 	const KNOWN_AUDIENCES = Object.values(AUD);
 

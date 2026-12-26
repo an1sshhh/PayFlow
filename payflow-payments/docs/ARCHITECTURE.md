@@ -142,7 +142,7 @@ Mounted in `app.js`:
 - `POST /api/payment/intents` — create a payment intent (chain: `validateMerchant` → `validateIntent` → `validateMerchantHash` → `createIntent`).
 - `POST /api/intent/check/status` — status check.
 - `POST /api/payment/capture` — capture / process an order.
-- `POST /api/payment/refund`, `/refundv1.0`, `/v1.1/refund`, `/refundStatus` — refund variants per client (payflow / indigo / SBIC), gated by `validateRefund` + `validateMerchant` + `checkRefundAccess`.
+- `POST /api/payment/refund`, `/refundv1.0`, `/v1.1/refund`, `/refundStatus` — refund variants, gated by `validateRefund` + `validateMerchant` + `checkRefundAccess`.
 - `POST /api/payment/seamless/:orderId`, `GET /api/payment/seamless-render/:id` — seamless payment.
 - Save-card / tokenisation, BIN validation, offers/coupons, wallets/netbanking lists and subscriptions.
 

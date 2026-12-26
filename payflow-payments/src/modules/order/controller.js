@@ -36,7 +36,6 @@ const {
 	txnCancelledByUserService,
 	createReconTxn,
 	getVacCardDetailsService,
-	getBalanceSessionService,
 	// generate hash for testing
 	// generate hash for testing (moved to shared utils)
 } = require('./service.js');
@@ -1014,26 +1013,6 @@ const getVacCardDetails = async (req, res, next) => {
 	}
 };
 
-const getBalanceSession = async (req, res, next) => {
-	try {
-		const result = await getBalanceSessionService(req.body, req.headers.mid, req.requestId);
-		if (!result.success) {
-			if (result.statusCode === HttpStatus.BAD_REQUEST) {
-				throw ApiError.badRequest(result.message, result.data);
-			} else if (result.statusCode === HttpStatus.NOT_FOUND) {
-				throw ApiError.notFound(result.message, result.data);
-			} else if (result.statusCode === HttpStatus.BAD_GATEWAY) {
-				throw ApiError.badGateway(result.message, result.data);
-			} else {
-				throw ApiError.internal(result.message, result.data);
-			}
-		}
-		return ApiResponse.success(res, result.data);
-	} catch (error) {
-		next(error);
-	}
-};
-
 module.exports = {
 	createIntent,
 	createDirectIntent,
@@ -1073,6 +1052,5 @@ module.exports = {
 	txnCancelledByUser,
 	reconTxn,
 	getVacCardDetails,
-	getBalanceSession,
 	generateHash,
 };

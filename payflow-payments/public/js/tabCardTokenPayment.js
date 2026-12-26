@@ -298,7 +298,6 @@ function clickevent_call(eventdata) {
 		data: { data: event_data },
 
 		success: function (response) {
-			// Initialize window.adobeDataLayer if not defined
 		},
 		error: function (error) {
 			console.error('response in click event', error);

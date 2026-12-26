@@ -156,8 +156,6 @@ server/
 ### Phase 3: Migrate Remaining Reports (TODO)
 - [ ] Transactions Report
 - [ ] Profit and Loss Report
-- [ ] Sale Rate Report
-- [ ] Buy Rate Report
 - [ ] Scheduler Report
 - [ ] Subscriptions Report
 - [ ] Order Transaction Report

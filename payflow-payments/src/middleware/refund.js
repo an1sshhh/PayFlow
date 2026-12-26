@@ -21,7 +21,7 @@ const buildValidateRefund = (schema) => async (req, res, next) => {
 
 const validateRefund = buildValidateRefund(createRefundSchema);
 
-// refundv1.0 (indigo): skips the cancel_points decimal-place limit.
+// refundv1.0: skips the cancel_points decimal-place limit.
 const validateRefundV1 = buildValidateRefund(createRefundV1Schema);
 
 const validateRefundStatus = async (req, res, next) => {

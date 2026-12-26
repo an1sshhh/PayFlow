@@ -2,7 +2,7 @@ const { Router } = require('express');
 
 const paymentController = require('./controller.js');
 const { validateAuthCapture, validateCharge } = require('../../middleware/authCapture.js');
-const { simpleValidateMerchant, validateMerchant } = require('../../middleware/intent.js');
+const { validateMerchant } = require('../../middleware/intent.js');
 const { validateRefund } = require('../../middleware/refund.js');
 const quicklink = require('../quickLink/controller.js');
 const subscriptionController = require('../subscription/controller.js');
@@ -32,7 +32,6 @@ router.post('/payment/apple-pay/checkout', paymentController.createHyperpayApple
 router.get('/capture/:orderId', paymentController.capturePayment);
 router.all('/payment/response/:id', paymentController.handlePaymentResponse);
 
-router.post('/payment/balance/session', simpleValidateMerchant, paymentController.getBalanceSession);
 router.post('/payment/charge', validateCharge, paymentController.charge);
 router.post('/payment/authcapture', validateAuthCapture, paymentController.authCapture);
 router.all('/acquirer_webhook/:type', injectHyperpayHeaders, paymentController.acquirerWebHook);

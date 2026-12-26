@@ -53,7 +53,7 @@ const ALREADY_LOGGED_PREFIX = [
 
 // ── Export / download / report-generation endpoints → action "Export".
 const EXPORT_PATTERN =
-  /(\/export|\/download|\/pdfreport|sample-?file|\/generate(\/|$)|report\/generate|\/webanalysisreport|\/pandlreports|\/cardtokenreport|\/getCardTokenLogs|\/getMstCardTokenLogs|\/profitandloss|\/instant-report-combined|\/reports$)/i;
+  /(\/export|\/download|\/pdfreport|sample-?file|\/generate(\/|$)|report\/generate|\/pandlreports|\/cardtokenreport|\/getCardTokenLogs|\/getMstCardTokenLogs|\/profitandloss|\/instant-report-combined|\/reports$)/i;
 
 // ── Read-style paths that must never be logged here (the frontend beacon owns
 // "View"). Applies to POST reads too (this app POSTs many list/filter queries).

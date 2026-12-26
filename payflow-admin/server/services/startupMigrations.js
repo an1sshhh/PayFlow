@@ -103,6 +103,20 @@ const MIGRATIONS = [
         id: '2026-12-27-remove-merchant-sftp-scheduler-page',
         run: () => removeMerchantPage(require('../models/permission_master'), 'reports_sftp_scheduler'),
     },
+    {
+        // The client checkout pages were deleted from payflow-payments/views.
+        id: '2026-12-27-remove-client-checkout-templates',
+        run: () => removeCheckoutTemplates(require('../models/merchant_templates'), require('../models/merchant'),
+            require('../scripts/seed-merchant-templates')),
+    },
+    {
+        id: '2026-12-27-remove-rate-report-pages',
+        run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'), RATE_REPORT_PAGES),
+    },
+    {
+        id: '2026-12-27-remove-web-analytics-page',
+        run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'), [WEB_ANALYTICS_PAGE]),
+    },
 ];
 
 const CURRENCY_FIELDS = ['name', 'symbol', 'decimals'];
@@ -323,6 +337,11 @@ const REMOVED_PAGES = [
 ];
 const MIS_REPORTS_PAGE = { group: 'Reports Server', pageId: 'reports-server-mis-reports', label: 'MIS Reports' };
 const SFTP_LOGS_PAGE = { group: 'Reports', pageId: 'reports-sftp-scheduler-logs', label: 'SFTP Scheduler Logs' };
+const RATE_REPORT_PAGES = [
+    { group: 'Reports', pageId: 'reports-sale-rate-report', label: 'Sale Rate Report' },
+    { group: 'Reports', pageId: 'reports-buy-rate-report', label: 'Buy Rate Report' },
+];
+const WEB_ANALYTICS_PAGE = { group: 'Masters', pageId: 'web-analytics', label: 'Web Analytics' };
 const REMOVED_GROUP = { pageId: 'grp-registrations', label: 'Registrations' };
 const ACQUIRER_COPY_PAGE = { group: 'Merchant Acquirer Copy', pageId: 'merchant-acquirer-copy', label: 'Merchant Acquirer Copy' };
 const ACQUIRER_COPY_GROUP = { pageId: 'grp-merchant-acquirer-copy', label: 'Merchant Acquirer Copy' };
@@ -372,6 +391,23 @@ async function removeMerchantPage(PermissionMaster, pageId) {
     return `permission_master: removed ${res.deletedCount || 0} merchant page(s)`;
 }
 
+/** Ids of the deleted checkout pages, including the names they had before. */
+const REMOVED_CHECKOUT_TEMPLATES = [
+    'seamless_bookingBash', 'seamless_bookingBash1', 'seamless_bookingBash_Visa', 'hostpage_curacao', 'TezJet', 'hostpage_tez',
+    'indigo_hostedpage', 'arabbank', 'vpbank-checkout',
+    'seamless_applepay', 'seamless_hyperpay', 'seamless_hyperpay_visa', 'hostpage_card', 'hostpage_multi',
+    'juspay_hostedpage', 'arabic-checkout', 'vietnamese-checkout',
+];
+
+/** Takes the deleted pages out of the template list and off the merchants, who then get the default page. */
+async function removeCheckoutTemplates(MerchantTemplate, Merchant, seedTemplates) {
+    const rows = await MerchantTemplate.deleteMany({ id: { $in: REMOVED_CHECKOUT_TEMPLATES } });
+    const merchants = await Merchant.updateMany(
+        { template: { $in: REMOVED_CHECKOUT_TEMPLATES } }, { $unset: { template: '' } });
+    await seedTemplates();
+    return `merchant_templates: removed ${rows.deletedCount || 0}; merchants set to the default page: ${merchants.modifiedCount || 0}`;
+}
+
 async function runStartupMigrations({ migrations = MIGRATIONS, collection } = {}) {
     const col = collection || mongoose.connection.db.collection('startup_migrations');
     for (const migration of migrations) {
@@ -398,7 +434,7 @@ async function runStartupMigrations({ migrations = MIGRATIONS, collection } = {}
 
 module.exports = {
     runStartupMigrations, MIGRATIONS,
-    ensureAdminPage, removeAdminPage, removeAdminPages, removeMerchantPage, REMOVED_PAGES, REMOVED_GROUP, MIS_REPORTS_PAGE,
+    ensureAdminPage, removeAdminPage, removeAdminPages, removeMerchantPage, removeCheckoutTemplates, REMOVED_CHECKOUT_TEMPLATES, RATE_REPORT_PAGES, WEB_ANALYTICS_PAGE, REMOVED_PAGES, REMOVED_GROUP, MIS_REPORTS_PAGE,
     ACQUIRER_COPY_PAGE, ACQUIRER_COPY_GROUP, SFTP_LOGS_PAGE, ensureIndexes,
     ensureTxnUserAgentLogsPage, TXN_UA_LOGS_PAGE,
     KIBANA_LOGS_PAGE, ACQUIRER_STATUS_RESPONSES_PAGE,

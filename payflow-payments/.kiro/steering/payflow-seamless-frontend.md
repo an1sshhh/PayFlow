@@ -39,9 +39,6 @@ This steering activates when working on EJS views, checkout JS, or CSS. It cover
 | View                                        | When used                         | Key difference                                                |
 | ------------------------------------------- | --------------------------------- | ------------------------------------------------------------- |
 | `seamless.ejs`                              | Default (most acquirers)          | Standard card form, includes `partials/seamless_payment_card` |
-| `seamless_bookingBash1.ejs`                 | HyperPay seamless                 | Copy & Pay widget loaded from acquirer URL                    |
-| `hostpage_tez.ejs`                          | TezJet template merchants         | Multi-acquirer tabbed page (card + wallet)                    |
-| `indigo_hostedpage.ejs`                     | Juspay seamless                   | UPI/NB/Wallet/Card tabs, Indigo branding                      |
 | `hostpage_card_token.ejs`                   | Tokenized card payments           | Pre-filled masked card, CVV-only input                        |
 | `hostpage_card_token_dynamic.ejs`           | Dynamic token with merchant HTML  | Merchant provides custom card_token_payment_html              |
 | `ngenius_3ds.ejs`                           | NGenius 3DS challenge             | Loads NI SDK for 3DS authentication                           |
@@ -78,11 +75,7 @@ Data is injected into the page via a JSON script block:
 | File                        | Purpose                                                                                                                |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `checkout.js`               | Default seamless card form: validation, Luhn, card type detection, AES encryption, 3DS iframe overlay, form submission |
-| `checkout_bookingBash1.js`  | HyperPay: Copy & Pay widget integration                                                                                |
-| `tez_tab.js`                | TezJet multi-tab switcher (card/wallet/M-Bank)                                                                         |
 | `mbank_tab.js`              | M-Bank wallet component logic                                                                                          |
-| `indigocheckout.js`         | Indigo/Juspay: UPI, NB, wallet, card tabs                                                                              |
-| `curacao.js`                | Curacao-specific payment logic                                                                                         |
 | `secureCardTokenPayment.js` | Card token payment form                                                                                                |
 | `loaders/credit-card.js`    | Payment processing animation                                                                                           |
 
@@ -108,10 +101,6 @@ const encryptedPayload = await cryptoUtils.encryptJSON({
 | File                        | Pairs with                  |
 | --------------------------- | --------------------------- |
 | `checkout.css`              | `seamless.ejs` (default)    |
-| `checkout_bookingBash1.css` | `seamless_bookingBash1.ejs` |
-| `tez_style.css` + `tez.css` | `hostpage_tez.ejs`          |
-| `curacao.css`               | `hostpage_curacao.ejs`      |
-| `indigocheckout.css`        | `indigo_hostedpage.ejs`     |
 | `card_token_payment.css`    | `hostpage_card_token.ejs`   |
 | `loaders/credit-card.css`   | Loader animation            |
 

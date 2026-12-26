@@ -357,12 +357,6 @@ function parseWebhookData(acquirerName, webhookData) {
 			event: ['data.status', 'type'],
 			pay_id: 'data.id',
 		},
-		CURACAO_NONSEAMLESS: {
-			trans_id: 'payment_id',
-			amount: 'captured_amount',
-			event: 'status',
-			pay_id: 'capture_ref',
-		},
 		CYBERSOURCE_NONSEAMLESS: {
 			trans_id: 'req_reference_number',
 			event: 'decision',

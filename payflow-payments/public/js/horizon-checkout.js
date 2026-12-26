@@ -1067,8 +1067,8 @@ document.addEventListener('DOMContentLoaded', () => {
 			}
 
 			// Fire immediately at exactly 6 and exactly 8 digits (the two BIN
-			// checkpoints); debounce only other lengths. See
-			// checkout_bookingBash1.js for the full rationale — a plain debounce
+			// checkpoints); debounce only other lengths. A
+			// plain debounce
 			// resets on every keystroke and can skip the 6-digit check entirely.
 			if (binValidationTimeout) clearTimeout(binValidationTimeout);
 			if (raw.length === 6 || raw.length === 8) {

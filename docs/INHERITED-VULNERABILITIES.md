@@ -21,14 +21,14 @@ has been fixed, by decision of the owner. **Do not put either project on a publi
 | No. | What | Where |
 |---|---|---|
 | KEY-1 | PGP private keys, including one named PROD. The files are deleted, the keys still need replacing | Git history of `payflow-admin/scheduler/pgp_enc_keys/*/private.key` |
-| KEY-2 | 10,370 order records with customer names, emails and mobiles | `payflow-admin/scheduler/orders_data.json` |
+| KEY-2 | 10,370 order records with customer names, emails and mobiles. The file is deleted, the records are still in history | Git history of `payflow-admin/scheduler/orders_data.json` |
 | KEY-3 | Mailbox login | `payflow-payments/src/shared/utils/imap/index.js:17` |
-| KEY-4 | Credentials in Tata Neu code. Those in the deleted `public/js/checkout_enbd1.js` still need replacing | `payflow-payments/src`, Git history |
+| KEY-4 | Credentials in two deleted files, a wallet module and `public/js/checkout_enbd1.js`. The files are deleted, the credentials still need replacing | Git history of `payflow-payments` |
 | KEY-5 | Key-encryption keys and browser AES keys | `payflow-admin/server/KEK.json`, `src/app/shared/view_service.ts`, `src/environments/environment.prod.ts` |
 | KEY-6 | `.env` files that were committed once and later removed | Git history of `payflow_admin_panel` |
 
-KEY-2, `KEK.json` and `db_migration_data/` **are committed**: the `.gitignore` entries name the old folder
-`payflow-admin-panel`, so they do not match `payflow-admin`. KEY-3, KEY-4 and the rest of KEY-5 are in the source too.
+`KEK.json` **is committed**: the `.gitignore` entry names the old folder
+`payflow-admin-panel`, so it does not match `payflow-admin`. KEY-3 and the rest of KEY-5 are in the source too.
 
 ## Payment server (`payflow-payments`)
 
@@ -68,8 +68,8 @@ KEY-2, `KEK.json` and `db_migration_data/` **are committed**: the `.gitignore` e
 | ADM-14 | High | Server-side request forgery through merchant webhook addresses | `base.controller.js:4477` | Code |
 | ADM-16 | Medium | A fixed sign-in code can be stored for SIT and DEVELOPMENT. The local setup does not create one | `base.controller.js:99` | Code |
 | ADM-18 | Medium | Weak encryption: fixed IV and salt, response reuses the request's IV, missing integrity check | `server/services/crypto.js:6`, `middleware/crypt.js:233` | Code |
-| ADM-19 | Medium | Files up to any size are stored before sign-in is checked | `server/app.js:291` | Code |
-| ADM-21 | Medium | An unsalted SHA-1 of email and password is returned | `base.controller.js:5248` | Code |
+| ADM-19 | Medium | Files up to any size are stored before sign-in is checked | `server/app.js:290` | Code |
+| ADM-21 | Medium | An unsalted SHA-1 of email and password is returned | `base.controller.js:5214` | Code |
 | ADM-22 | Low | Costly search patterns, raw error messages, reset-link text that reveals accounts, unescaped mail content | several | Code |
 
 What the panel already does well: hashed one-time codes with a retry limit, single-use reset links, refresh-token

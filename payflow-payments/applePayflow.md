@@ -1,5 +1,8 @@
 # Apple Pay Flow — End to End
 
+> The checkout page this flow was written for has been deleted. The server endpoints below still exist.
+> HyperPay orders now open `views/nexus-checkout.ejs`, which uses the HyperPay Apple Pay widget.
+
 ## Overview
 
 ```
@@ -21,9 +24,9 @@ Intent → Page Loads (Apple SDK) → mTLS Merchant Validation → User Auth
 
 ### 2. Hosted Page Loads
 - **Route:** `GET /process/payment/:id`
-- **Renders:** `views/seamless_bookingBash.ejs`
+- **Renders:** the deleted Apple Pay page
 - Loads:
-  - `public/js/checkout_bookingBash.js`
+  - its script (deleted)
   - Apple Pay JS SDK: `https://applepay.cdn-apple.com/jsapi/v1.1.0/apple-pay-sdk.js`
 
 ---
@@ -147,8 +150,8 @@ Intent → Page Loads (Apple SDK) → mTLS Merchant Validation → User Auth
 | Service      | `src/modules/payment/service.js` — `applePayValidateMerchantService` |
 | Service      | `src/modules/order/service.js` — `createSeamlessPayment`             |
 | Acquirer     | `src/modules/payment/acquirers/hyperpay/seamless/index.js`           |
-| View         | `views/seamless_bookingBash.ejs`                                     |
-| Frontend JS  | `public/js/checkout_bookingBash.js`                                  |
+| View         | the deleted Apple Pay page                                     |
+| Frontend JS  | its script (deleted)                                  |
 
 ---
 
@@ -185,7 +188,7 @@ Intent → Page Loads (Apple SDK) → mTLS Merchant Validation → User Auth
 
 - **Credential exposure** — the full acquirer object is embedded in the page's inline JSON to support  
   the encrypted payload flow used by card payments. Sensitive keys (`HYPERPAY_ACCESS_TOKEN` etc.)  
-  are now stripped in `seamless_bookingBash.ejs` before rendering so they never reach the browser.  
+  are now stripped in the page before rendering so they never reach the browser.  
   The card payment still works because the server resolves credentials from the DB using the order/merchant ID.
 - **Apple Pay JS API version** — version 5 is used for SAR/mada (mada network requires v5+), version 3 for all others.
 - **`onpaymentmethodselected`** — must always be handled; without it, the Apple Pay sheet can time out on some iOS devices.

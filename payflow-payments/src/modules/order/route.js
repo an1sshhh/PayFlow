@@ -40,7 +40,6 @@ const {
 	txnCancelledByUser,
 	reconTxn,
 	getVacCardDetails,
-	getBalanceSession,
 } = require('./controller.js');
 const { validateCardTokenMonitoring } = require('../../middleware/cardTokenMonitoring.js');
 const { validateCheckStatus } = require('../../middleware/checkStatus.js');
@@ -57,7 +56,6 @@ const {
 const { validateMerchantLimits } = require('../../middleware/merchantLimit.js');
 const { validateRefund, validateRefundV1, validateRefundStatus } = require('../../middleware/refund.js');
 const { checkRefundAccess } = require('../../middleware/refundAccess.js');
-const paynowAdobe = require('../adobe/indigo_pg.adobe.js');
 const couponController = require('../coupons/controller.js');
 const otpverifyController = require('../payment/otpverify/controller.js');
 const subscriptionController = require('../subscription/controller.js');
@@ -104,9 +102,6 @@ router.post('/payment/authcapture', acquirerAuthANDcapture);
 router.post('/payment/upi/verifyvpa', verifyVPA);
 router.get('/payment/seamless-render/:id', seamlessPaymentRender);
 
-// adobe routes
-router.post('/adobe/payNowAdobe', paynowAdobe.payNowAdobe);
-router.post('/adobe/page_load', paynowAdobe.page_load);
 
 router.post('/saveCardToken', validateMerchant, saveCardToken);
 router.post('/getCardToken', validateMerchant, getToken);
@@ -135,9 +130,9 @@ router.post('/fetchAddOn', validateMerchant, subscriptionController.fetchAddOn);
 router.post('/deleteAddOn', validateMerchant, subscriptionController.deleteAddOn);
 
 router.post('/payment/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment); // payflow
-router.post('/payment/refundv1.0', validateRefundV1, validateMerchant, checkRefundAccess, refundOrderv1); //indigo
+router.post('/payment/refundv1.0', validateRefundV1, validateMerchant, checkRefundAccess, refundOrderv1); // no cancel_points decimal limit
 router.post('/payment/refundv12', validateRefund, validateMerchant, checkRefundAccess, refundOrderv12); // no use as of now
-router.post('/payment/v1.1/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment); // SBIC
+router.post('/payment/v1.1/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment);
 router.post('/payment/refundStatus', validateRefundStatus, validateMerchant, checkRefundAccess, refundStatus); // payflow
 
 // Cancel by user
@@ -149,6 +144,5 @@ router.post('/v1/recon_txn', validateReconTxn, validateMerchant, reconTxn);
 
 // Juspay VAC – Get Card Details
 router.post('/vac/card/get', getVacCardDetails);
-router.get('/payment/balance_session', simpleValidateMerchant, getBalanceSession);
 
 module.exports = router;

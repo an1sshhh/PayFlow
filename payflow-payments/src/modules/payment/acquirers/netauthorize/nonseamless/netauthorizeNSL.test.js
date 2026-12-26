@@ -58,32 +58,11 @@ describe('NetauthorizeNonSeamlessClient', () => {
 
 	// ---------- createOrder ----------
 	describe('createOrder', () => {
-		it('returns render payload with hostpage_curacao view and dec_key from config', async () => {
+		it('refuses the payment, because this mode has no checkout page', async () => {
 			const res = await client.createOrder(reqId, orderBase, merchantInfo, credential);
-
-			expect(res.success).toBe(true);
-			expect(res.statusCode).toBe(HttpStatus.OK);
-			expect(res.render_type).toBe('render');
-
-			const r = res.render_data;
-			expect(r.view_name).toBe('hostpage_curacao');
-
-			expect(r.order._id).toBe(String(orderBase._id));
-			expect(r.order.amount).toBe(orderBase.amount);
-			expect(r.order.currency).toBe(orderBase.curr_code);
-			expect(r.order.merchant_order_token).toBe(orderBase.merchant_order_token);
-			expect(r.order.initial_status).toBe(orderBase.status);
-
-			expect(r.merchant._id).toBe(String(merchantInfo._id));
-			expect(r.merchant.name).toBe(merchantInfo.name);
-			expect(r.merchant.services).toEqual(merchantInfo.services);
-			expect(r.merchant.logo).toBe(merchantInfo.logo);
-
-			expect(r.acquirer).toBe(credential);
-			expect(r.isNetauthorize).toBe(true);
-			expect(r.credential).toBe(credential);
-			expect(r.stepStatus).toBe(StepStatus.CAPTURE_CREATED);
-			expect(r.dec_key).toBe('ENC_PWD');
+			expect(res.success).toBe(false);
+			expect(res.statusCode).toBe(HttpStatus.BAD_REQUEST);
+			expect(res.message).toMatch(/netauthorize\.seamless/);
 		});
 	});
 

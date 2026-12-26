@@ -206,27 +206,6 @@ const refundOrderv1 = async (req, res, next) => {
 	}
 };
 
-const getBalanceSession = async (req, res, next) => {
-	try {
-		const reqId = req.requestId;
-		const merchantMID = req.headers.mid;
-		const result = await PaymentService.getBalanceSession(merchantMID, reqId);
-		if (!result?.success) {
-			// NOTE: Did not get order from service, so we cannot enrich log with order details.
-			if (result.statusCode === HttpStatus.BAD_REQUEST) {
-				throw ApiError.badRequest(result.message || 'Failed to fetch balance');
-			} else if (result.statusCode === HttpStatus.BAD_GATEWAY) {
-				throw ApiError.badGateway(result.message || 'Bad Gateway');
-			} else {
-				throw ApiError.internal(result.message || 'Failed to fetch balance');
-			}
-		}
-		return ApiResponse.success(res, { balance_detail: result.data.balance_detail }, result.message, result.statusCode);
-	} catch (err) {
-		return next(err);
-	}
-};
-
 const authCapture = async (req, res, next) => {
 	try {
 		const reqId = req.requestId;
@@ -850,7 +829,6 @@ module.exports = {
 	capturePayment,
 	handlePaymentResponse,
 	refundPayment,
-	getBalanceSession,
 	charge,
 	acquirerWebHook,
 	renderQRCodePage,

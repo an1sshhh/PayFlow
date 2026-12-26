@@ -33,8 +33,6 @@ const AUD = Object.freeze({
 	PAYMENT_SEAMLESS: 'payment.seamless',
 	PAYMENT_VALIDATE_BIN: 'payment.validate-bin',
 	PAYMENT_NEW_VALIDATE_BIN: 'payment.new-validate-bin',
-	ADOBE_PAY_NOW: 'adobe.pay-now',
-	ADOBE_PAGE_LOAD: 'adobe.page-load',
 });
 const KNOWN_AUDIENCES = new Set(Object.values(AUD));
 

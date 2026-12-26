@@ -306,7 +306,6 @@ async function buildStatusResponse(order, statusCode, message = undefined) {
 		message: messageStat,
 		payment_method_type: order.payment_type || order.payment_method || '',
 		tabSelection: order.tabSelection || '',
-		//for Indigo
 	};
 }
 // Helper functions

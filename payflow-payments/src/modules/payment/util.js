@@ -9,7 +9,6 @@ const { daily_limit_amount, failed_transaction, number_of_orders } = require('./
 const { viewTypes } = require('./types.js');
 const geoip = require('../../../geoip/lib/geoip.js'); // Use the local geoip module
 const config = require('../../config.js');
-const encrypt_password = require('../../config.js').encrypt_password;
 const Acquirer = require('../../database/models/acquirer.js');
 const AcquirerDowntime = require('../../database/models/acquirerDowntime.js');
 const Merchant = require('../../database/models/merchant.js');
@@ -236,7 +235,7 @@ function resolveCheckoutView(template, defaultView) {
 }
 
 async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo, orderId, req, options = {}) {
-	const { notifyEnabled = false, queryParameters, devicetype } = options;
+	const { notifyEnabled = false, queryParameters } = options;
 
 	const initial_status = order.status;
 
@@ -288,7 +287,17 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 		};
 	}
 
-	if (formattedMode === 'SEAMLESS' && merchantInfo.template !== 'TezJet') {
+	// Juspay seamless has no checkout page of its own; only its QR code request is served.
+	if (acq.toUpperCase() === 'JUSPAY' && formattedMode === 'SEAMLESS' && !queryParameters?.qr_code) {
+		return {
+			success: false,
+			message: 'Juspay seamless has no checkout page. Use juspay.nonseamless',
+			shouldContinue: true,
+			stepStatus: StepStatus.ACQ_MODE_INVALID,
+		};
+	}
+
+	if (formattedMode === 'SEAMLESS') {
 		// TODO:- update order model with status INPROGRESS
 
 		order = await Order.findByIdAndUpdate(
@@ -329,90 +338,24 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 				};
 			}
 
-			if (acquirerResponse?.success) {
-				// Extra Logger
-				await extraLogger(
-					reqId,
-					order,
-					{ acquirerResponse, qr_code, retryValue, integration_qr_result, viewName: 'indigo_hostedpage' },
-					extraLoggerTypes.JUSPAY_SL_EXTRA_STEP
-				);
-				return {
-					success: true,
-					response: {
-						success: true,
-						statusCode: HttpStatus.OK,
-						// Pass render_type and render_data directly from acquirerResponse
-						render_type: viewTypes.RENDER,
-						render_data: {
-							view_name: 'indigo_hostedpage',
-							order: {
-								_id: order._id instanceof mongoose.Types.ObjectId ? order._id.toString() : String(order._id),
-								amount: order.amount,
-								currency: order.currency,
-								merchant_order_token: order.merchant_order_token,
-								email: order.email,
-								phone: order.phone,
-							},
-							additional_info: order.additional_info,
-							merchant: {
-								_id:
-									merchantInfo._id instanceof mongoose.Types.ObjectId
-										? merchantInfo._id.toString()
-										: String(merchantInfo._id),
-								name: merchantInfo.name,
-							},
-							acquirer: {
-								_id:
-									acquirers_info._id instanceof mongoose.Types.ObjectId
-										? acquirers_info._id.toString()
-										: String(acquirers_info._id),
-								type: acquirers_info.type,
-								name: acquirers_info.name,
-							},
-							upi_data: acquirerResponse.render_data.UPIMethods,
-							acquire_resp: acquirerResponse,
-							savedcardlist: acquirerResponse.render_data?.cardslist ?? [],
-							NBPaymentMethods: acquirerResponse.render_data?.NBPaymentMethods ?? [],
-							WALLETPaymentMethods: acquirerResponse.render_data?.WALLETMethods ?? [],
-							CARDPaymentMethods: acquirerResponse.render_data?.CARDMethods ?? [],
-							UPIPaymentMethods: acquirerResponse.render_data?.UPIPaymentMethods ?? [],
-
-							acquirer_detail: acquirer.credential,
-							block_country: [],
-							customerId: acquirerResponse.render_data.customerId || '',
-							retryvalue: retryValue,
-							device_type: (devicetype ? devicetype.toUpperCase() : '') === 'DESKTOP',
-							dec_key: encrypt_password,
-							date_created: new Date(),
-							adodbeurl:
-								process.env.ADOBE_URL ||
-								'https://assets.adobedtm.com/0e123c966ba7/27d4a2d39805/launch-6748e6443f49-development.min.js',
-						},
-					},
-					message: `Order created with ${acquirers_info.name}`, // Optional: for logging or display
-					order: { ...order, initial_status: initial_status },
-				};
-			} else {
-				// Extra Logger
-				await extraLogger(
-					reqId,
-					order,
-					{ acquirerResponse, qr_code, retryValue, integration_qr_result },
-					extraLoggerTypes.JUSPAY_SL_EXTRA_FAILED,
-					logType.error
-				);
-				console.error(
-					`Failed to create order with ${acquirers_info.name}: ${acquirerResponse ? acquirerResponse.message : 'No response'
-					}`
-				);
-				return {
-					success: false,
-					message: `Failed to create order with ${acquirers_info.name}: ${acquirerResponse ? acquirerResponse.message : 'No response'
-						}`,
-					stepStatus: StepStatus.CAPTURE_FAILED,
-				};
-			}
+			// Extra Logger
+			await extraLogger(
+				reqId,
+				order,
+				{ acquirerResponse, qr_code, retryValue, integration_qr_result },
+				extraLoggerTypes.JUSPAY_SL_EXTRA_FAILED,
+				logType.error
+			);
+			console.error(
+				`Failed to create order with ${acquirers_info.name}: ${acquirerResponse ? acquirerResponse.message : 'No response'
+				}`
+			);
+			return {
+				success: false,
+				message: `Failed to create order with ${acquirers_info.name}: ${acquirerResponse ? acquirerResponse.message : 'No response'
+					}`,
+				stepStatus: StepStatus.CAPTURE_FAILED,
+			};
 		}
 
 		// A merchant that sends card_token_details but does not have
@@ -642,14 +585,9 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 			viewName = resolveCheckoutView(merchantInfo.template, 'seamless');
 		}
 		if (acq.toUpperCase() === 'HYPERPAY' && formattedMode === 'SEAMLESS') {
-			viewName = resolveCheckoutView(merchantInfo.template, 'seamless_bookingBash1');
+			viewName = resolveCheckoutView(merchantInfo.template, 'nexus-checkout');
 		}
-		let card_block_active = false;
-		if (merchantInfo.template && merchantInfo.template === 'TezJet') {
-			// Handle MBANK specific logic here
-			viewName = 'hostpage_tez';
-			card_block_active = true; // Assuming card block is active for MBANK
-		}
+		const card_block_active = false;
 
 		// Extra Logger
 		await extraLogger(
@@ -813,162 +751,6 @@ async function tryAcquirer(reqId, acquirer, acquirers_info, order, merchantInfo,
 	}
 
 	try {
-		if (formattedMode === 'SEAMLESS' && merchantInfo.template === 'TezJet') {
-			// Get merchant service object with payment service handling
-			let merchant_service_object = await handelPaymentService(merchantInfo, order);
-
-			// Sort acquirers by priority
-			merchant_service_object.acquirers.sort((a, b) => {
-				return a.proprity - b.proprity;
-			});
-
-			// Filter active acquirers
-			let acquirer_ids = merchant_service_object.acquirers.filter((result) => result.status);
-
-			let view_name = 'hostpage_tez';
-
-			// Initialize service selections
-			merchant_service_object.services.wallets.selected = false;
-			merchant_service_object.services.creditcards.selected = false;
-			merchant_service_object.services.debitcards.selected = false;
-			merchant_service_object.services.wallets.methods = {};
-			let card_page_selected = false;
-			let serivce_disabled = true;
-			let card_block_active = false;
-
-			// Process each active acquirer
-			let cardAcquirer;
-			for (let acc of acquirer_ids) {
-				if (acc.type == 'myo.nonseamless') {
-					serivce_disabled = false;
-					merchant_service_object.services.wallets.selected = true;
-					merchant_service_object.services.wallets.methods.MyO = {
-						selected: true,
-						name: 'MyO!',
-						mopcode: '',
-						mopdesc: '',
-						fixedfees: 1,
-					};
-				}
-				if (acc.type == 'mbank.seamless') {
-					serivce_disabled = false;
-					merchant_service_object.services.wallets.selected = true;
-					merchant_service_object.services.wallets.methods.M_Bank = {
-						selected: true,
-						name: 'M Bank',
-						mopcode: '',
-						mopdesc: '',
-						fixedfees: 1,
-					};
-				}
-				if (
-					acc.type == 'themap.nonseamless' ||
-					acc.type == 'demirbank.seamless' ||
-					acc.type == 'payer.nonseamless' ||
-					acc.type == 'themap.seamless'
-				) {
-					merchant_service_object.services.creditcards.selected = true;
-					merchant_service_object.services.debitcards.selected = true;
-
-					if (acc.type == 'themap.nonseamless') {
-						cardAcquirer = acc;
-						if (!card_page_selected) {
-							serivce_disabled = false;
-							card_block_active = false;
-							card_page_selected = true;
-						}
-					} else if (acc.type == 'payer.nonseamless') {
-						//NOSONAR
-						cardAcquirer = acc;
-						if (!card_page_selected) {
-							serivce_disabled = false;
-							card_block_active = false;
-							card_page_selected = true;
-						}
-					} else if (acc.type == 'demirbank.seamless') {
-						//NOSONAR
-						cardAcquirer = acc;
-						if (!card_page_selected) {
-							serivce_disabled = false;
-							card_block_active = true;
-							card_page_selected = true;
-						}
-					} else if (acc.type == 'themap.seamless') {
-						//NOSONAR
-						cardAcquirer = acc;
-						if (!card_page_selected) {
-							serivce_disabled = false;
-							card_block_active = true;
-							card_page_selected = true;
-						}
-					}
-				}
-			}
-
-			await Order.updateOne(
-				{ _id: orderId },
-				{
-					status: 'INPROGRESS', //status to be updated but due some error cannot update right now
-					// acquirer_info: acquirer.credential,
-					// acquirer_type: acquirers_info.type,
-					// acquirer_id: acquirer.name,
-				}
-			);
-
-			merchant_service_object.acquirers.forEach((acq) => {
-				delete acq.credential;
-			});
-
-			// Extra Logger
-			await extraLogger(
-				reqId,
-				order,
-				{
-					viewName: view_name,
-					message: `Order created with ${acquirers_info.name}`,
-				},
-				'TEMPLATE_AND_VIEW'
-			);
-
-			return {
-				success: true,
-				response: {
-					success: true,
-					statusCode: HttpStatus.OK,
-					// Pass render_type and render_data directly from acquirerResponse
-					render_type: viewTypes.RENDER,
-					render_data: {
-						view_name: view_name,
-						order: {
-							...buildOrderContext(order),
-							// Fields needed by the checkout page logic:
-							additional_info: order.additional_info ?? {},
-						},
-						merchant: {
-							_id:
-								merchantInfo._id instanceof mongoose.Types.ObjectId
-									? merchantInfo._id.toString()
-									: String(merchantInfo._id),
-							name: merchantInfo.name,
-							mid: merchantInfo.mid,
-							password: merchantInfo.password,
-						},
-						trans_id: order.trans_id,
-						allAcquirer: acquirer_ids,
-						merchant_info: merchantInfo,
-						dec_key: config.encrypt_password,
-						redirection_type: 'seamless',
-						acquirerResponse: '',
-						merchant_service_object: merchant_service_object,
-						serivce_disabled: '',
-					},
-					message: `Order created with ${acquirers_info.name}`, // Optional: for logging or display
-					order: { ...order, initial_status: initial_status },
-					stepStatus: StepStatus.CAPTURE_CREATED,
-				},
-			};
-		}
-
 		const client = AcquirerFactory.getClient(acq.toUpperCase(), formattedMode);
 		const acquirerResponse = await client.createOrder(reqId, order, merchantInfo, acquirer.credential);
 

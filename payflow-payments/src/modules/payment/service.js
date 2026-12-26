@@ -255,7 +255,7 @@ async function captureOrder(params) {
 			merchant_logo: 0,
 			payout_acquirers: 0,
 			payout_services: 0,
-			// 'services.upis': 0, # We need these 2 for Indigo that's why commented.
+			// 'services.upis': 0, # The checkout page needs these 2, that's why commented.
 			// 'services.banks': 0,
 			'services.creditcards.fixedfees': 0,
 			'services.creditcards.gst': 0,
@@ -1091,15 +1091,6 @@ async function processPaymentResponse(orderId, req, reqId) {
 		};
 	}
 
-	if (acquirerType === 'POST_FORM_TEZJET' && (abbreviation === 'PENDING' || abbreviation === 'INPROGRESS')) {
-		return {
-			type: 'json_success',
-			data: { status: 'Pending' },
-			message: 'Payment pending.',
-			order: { ...order, initial_status },
-			stepStatus: StepStatus.PAYMENT_PENDING,
-		};
-	}
 	//testing can be done after deployment
 
 	if (order.acquirer_type == 'juspay.nonseamless' && req.body.status == 'NEW' && req.body.sdk_status == 'backpressed') {
@@ -1591,97 +1582,6 @@ async function refundOrderv1(reqBody, reqId) {
 			statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
 			message: 'Error in refund',
 			stepStatus: StepStatus.REFUND_FAILED,
-		};
-	}
-}
-
-async function getBalanceSession(merchantMID, reqId) {
-	try {
-		const merchantInfo = await Merchant.findOne({ mid: merchantMID }, { acquirers: 1 }).lean();
-
-		if (!merchantInfo) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Merchant not found',
-				stepStatus: StepStatus.MERCHANT_NOT_FOUND,
-			};
-		}
-
-		const active_acq = merchantInfo.acquirers.find((acq) => acq.status === true && acq.identifier === 'Wallet Curacao');
-
-		if (!active_acq) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Active Wallet Curacao acquirer not found',
-				stepStatus: StepStatus.ACQ_NOT_FOUND,
-			};
-		}
-
-		const acquirerDetails = await Acquirer.findOne({ _id: active_acq.name }).lean();
-
-		if (!acquirerDetails) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Acquirer details not found',
-				stepStatus: StepStatus.ACQ_DETAILS_MISSING,
-			};
-		}
-
-		const [acq, mode] = (acquirerDetails?.type ?? '').split('.');
-		if (!acq || !mode) {
-			return {
-				success: false,
-				statusCode: HttpStatus.BAD_REQUEST,
-				message: `Invalid acquirer type format: ${acquirerDetails.type}`,
-				stepStatus: StepStatus.ACQ_TYPE_INVALID,
-			};
-		}
-
-		const formattedMode = mode.toUpperCase();
-		if (!['SEAMLESS', 'NONSEAMLESS'].includes(formattedMode)) {
-			return {
-				success: false,
-				statusCode: HttpStatus.BAD_REQUEST,
-				message: `Invalid mode for acquirer: ${formattedMode}`,
-				stepStatus: StepStatus.ACQ_MODE_INVALID,
-			};
-		}
-
-		const client = AcquirerFactory.getClient(acq.toUpperCase(), formattedMode);
-
-		let reqBody = {
-			mid: merchantMID,
-			agg_id: active_acq.agg_id,
-		};
-
-		const balance_response = await client.balanceSession(reqId, reqBody, active_acq.credential);
-
-		if (balance_response.status) {
-			return {
-				success: true,
-				statusCode: HttpStatus.OK,
-				data: { balance_detail: balance_response.data },
-				stepStatus: StepStatus.BALANCE_SESSION_SUCCESS,
-			};
-		} else {
-			return {
-				success: false,
-				statusCode: HttpStatus.BAD_REQUEST,
-				message: balance_response.message || 'Failed to fetch balance',
-				data: balance_response,
-				stepStatus: StepStatus.BALANCE_SESSION_FAILED,
-			};
-		}
-	} catch (err) {
-		console.error('Error in getBalanceSession:', err);
-		return {
-			success: false,
-			statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-			message: 'Error in getBalanceSession',
-			stepStatus: StepStatus.BALANCE_SESSION_FAILED,
 		};
 	}
 }
@@ -3569,7 +3469,6 @@ async function processHostedPageService(req) {
 		} else if (originalText.pay_type == 'POINTS') {
 			request_data.payment_method_details = {
 				type: 'POINTS',
-				tataneu_otp: originalText.tataneu_otp,
 			};
 		}
 		request_data.lang = originalText.lang;
@@ -4776,7 +4675,6 @@ module.exports = {
 	captureOrder,
 	processPaymentResponse,
 	refundOrder,
-	getBalanceSession,
 	charge,
 	handleAcquirerWebHook,
 	// Exported for unit tests — the webhook envelope/return-shape adapters are the

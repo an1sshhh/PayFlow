@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const {
   removeAdminPages, removeMerchantPage, REMOVED_PAGES, REMOVED_GROUP, MIS_REPORTS_PAGE, ACQUIRER_COPY_PAGE, ACQUIRER_COPY_GROUP,
-  SFTP_LOGS_PAGE,
+  SFTP_LOGS_PAGE, RATE_REPORT_PAGES, WEB_ANALYTICS_PAGE,
 } = require('../services/startupMigrations');
 const { side } = require('../middleware/acccess');
 
@@ -56,7 +56,7 @@ describe('removeAdminPages', () => {
 
   it('the startup seed does not put the pages back', () => {
     const labels = side().flatMap((g) => [g.label, ...g.children.map((c) => c.label)]);
-    for (const l of ['Registrations', ...[...REMOVED_PAGES, MIS_REPORTS_PAGE, ACQUIRER_COPY_PAGE, SFTP_LOGS_PAGE].map((p) => p.label)]) expect(labels).not.toContain(l);
+    for (const l of ['Registrations', ...[...REMOVED_PAGES, MIS_REPORTS_PAGE, ACQUIRER_COPY_PAGE, SFTP_LOGS_PAGE, ...RATE_REPORT_PAGES, WEB_ANALYTICS_PAGE].map((p) => p.label)]) expect(labels).not.toContain(l);
     expect(labels).toEqual(expect.arrayContaining(['Merchant List', 'Report Config', 'SMTP Configuration']));
   });
 });

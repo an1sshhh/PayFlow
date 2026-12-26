@@ -32,7 +32,6 @@ const { CellpointNonSeamlessClient } = require('./cellpoint/nonseamless/index.js
 const { CellulantNonSeamlessClient } = require('./cellulant/nonseamless/index.js');
 const { CheckoutNonSeamlessClient } = require('./checkout/nonseamless/index.js');
 const { CheckoutSeamlessClient } = require('./checkout/seamless/index.js');
-const { CuracaoNonSeamlessClient } = require('./curacao/nonseamless/index.js');
 const { CybersourceNonSeamlessClient } = require('./cybersource/nonseamless/index.js');
 const { CybersourceSeamlessClient } = require('./cybersource/seamless/index.js');
 const { DemirBankSeamlessClient } = require('./demir/seamless/index.js');
@@ -202,7 +201,6 @@ function registerAcquirers() {
 	AcquirerFactory.register('THEMAP_SEAMLESS', new ThemapSeamlessClient());
 	AcquirerFactory.register('NETAUTHORIZE_NONSEAMLESS', new NetauthorizeNonSeamlessClient());
 	AcquirerFactory.register('NETAUTHORIZE_SEAMLESS', new NetauthorizeSeamlessClient());
-	AcquirerFactory.register('CURACAO_NONSEAMLESS', new CuracaoNonSeamlessClient());
 	AcquirerFactory.register('MYO_NONSEAMLESS', new MyoNonSeamlessClient());
 	AcquirerFactory.register('PAYER_NONSEAMLESS', new PaylerNonSeamlessClient());
 	AcquirerFactory.register('PAYU_NONSEAMLESS', new PayUNonSeamlessClient());

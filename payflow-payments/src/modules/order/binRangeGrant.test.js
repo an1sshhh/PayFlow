@@ -5,7 +5,7 @@
  * ALLOW in Manage Bin Range, but cards on those BINs were still rejected in the
  * checkout with 'Invalid card BIN'.
  *
- * Cause: /api/payment/validate-bin (ENBD) is closed by default. Authorisation
+ * Cause: /api/payment/validate-bin (legacy) is closed by default. Authorisation
  * came solely from a `binlist` record plus membership of
  * `merchantBinMapping.allowed_list`. `monitoring.restrictbinrange` was only ever
  * consulted as a blocklist, so an ALLOW entry there could fail to block but
@@ -177,7 +177,7 @@ beforeEach(() => {
 	setPayload();
 });
 
-describe.skip('ENBD: an ALLOW range authorises BINs it covers', () => {
+describe.skip('legacy validate-bin: an ALLOW range authorises BINs it covers', () => {
 	it.each(['99988830', '99988833', '99988835', '99988840'])(
 		'allows BIN %s even with no binlist record and an empty allowed_list',
 		async (bin) => {
@@ -226,7 +226,7 @@ describe.skip('ENBD: an ALLOW range authorises BINs it covers', () => {
 	});
 });
 
-describe.skip('ENBD: the grant does not override a more specific explicit denial', () => {
+describe.skip('legacy validate-bin: the grant does not override a more specific explicit denial', () => {
 	it('still blocks when an equally specific 8-digit BIN is in blocked_list', async () => {
 		setBinlist([BIN_RECORD]); // digits 99988840 — 8 digits, same as the range
 		setMapping({ allowed_list: [], blocked_list: ['rec'] });
@@ -357,7 +357,7 @@ describe.skip('reported merchant configuration end-to-end (6 rules incl. INACTIV
 	it('a BIN covered only by the INACTIVE rules is not blocked by the range check', async () => {
 		setPayload({ card: '9998883412345678' });
 		const result = await validateBinService({ payload: 'enc' }, {}, 'req');
-		// The range no longer blocks; ENBD's own default-deny is what rejects it.
+		// The range no longer blocks; the legacy path's own default-deny is what rejects it.
 		expect(result.data.validations.binRange.valid).toBe(true);
 		expect(result.data.isValid).toBe(false);
 	});
@@ -394,7 +394,7 @@ describe.skip('reported merchant configuration end-to-end (6 rules incl. INACTIV
 });
 
 describe.skip('no ALLOW range configured leaves existing behaviour untouched', () => {
-	it('ENBD stays closed by default when the range store is empty', async () => {
+	it('legacy validate-bin stays closed by default when the range store is empty', async () => {
 		setMerchant([]);
 		setBinlist([]);
 		setMapping({ allowed_list: [], blocked_list: [] });
@@ -404,7 +404,7 @@ describe.skip('no ALLOW range configured leaves existing behaviour untouched', (
 		expect(result.data.isValid).toBe(false);
 	});
 
-	it('ENBD stays closed when the only range is a BLOCK entry elsewhere', async () => {
+	it('legacy validate-bin stays closed when the only range is a BLOCK entry elsewhere', async () => {
 		setMerchant([{ from: 411111, to: 411111, status: false }]);
 		setBinlist([]);
 		setMapping({ allowed_list: [], blocked_list: [] });

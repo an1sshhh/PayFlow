@@ -131,7 +131,7 @@ function swichPanel(type, trans_id) { //NOSONAR
 			document.getElementById('utr_confirm').style.display = 'none';
 			document.getElementById('query_submit').style.display = 'none';
 			const page = $('#page').val();
-			if (page == 'TEZJET') {
+			if (page == 'WALLET_CARDS') {
 				document.getElementById('walletcards').style.display = 'block';
 				if (document.getElementById('submit')) {
 					document.getElementById('submit').style.display = 'none';
@@ -733,9 +733,9 @@ async function submitOTP(event, trans_id, key, orderid, ordercreated) {
 	event.preventDefault();
 	let myPassword = key;
 	let encrypted_data;
-	let otpValue = document.getElementById('tezjetotp').value;
-	let authValue = document.getElementById('tezjetotp_auth').value;
-	let urlValue = document.getElementById('tezjetotp_url').value;
+	let otpValue = document.getElementById('walletotp').value;
+	let authValue = document.getElementById('walletotp_auth').value;
+	let urlValue = document.getElementById('walletotp_url').value;
 	if (otpValue != undefined && otpValue != '') {
 		document.getElementById('loaderview').style.display = 'block';
 

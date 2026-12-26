@@ -79,9 +79,9 @@ document.addEventListener("DOMContentLoaded", function() {
         <p style="color: red;" id="wrongOTP"></p>
 
         <form id="otpForm">
-            <input type="password" id="tezjetotp" maxlength="4" placeholder="Enter OTP" onkeypress="return /[0-9]/i.test(event.key)" required>
-            <input type="hidden" id="tezjetotp_auth" value="<%- order_Details.acquirer_info.authenticate %>" />
-            <input type="hidden" id="tezjetotp_url" value="<%-order_Details.acquirer_info.URL%>" />
+            <input type="password" id="walletotp" maxlength="4" placeholder="Enter OTP" onkeypress="return /[0-9]/i.test(event.key)" required>
+            <input type="hidden" id="walletotp_auth" value="<%- order_Details.acquirer_info.authenticate %>" />
+            <input type="hidden" id="walletotp_url" value="<%-order_Details.acquirer_info.URL%>" />
            
             <button type="submit" onclick="submitOTP(event,'<%=order_Details.trans_id%>','<%= dec_key %>','<%=order_Details._id%>')">Verify OTP</button>
         </form>

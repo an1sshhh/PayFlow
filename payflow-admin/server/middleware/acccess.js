@@ -30,8 +30,6 @@ module.exports.side = () => [
   createParentItem('Reports', '/assets/vms_images/sidebar/report.svg', [
     createMenuItem('Transactions', '/reports/transactions', ["View", "Export"]),
     createMenuItem('Profit and Loss', '/reports/profit-and-loss', ["View", "Export"]),
-    createMenuItem('Sale Rate Report', '/reports/sale-rate-report', ["View", "Export"]),
-    createMenuItem('Buy Rate Report', '/reports/buy-rate-report', ["View"]),
     createMenuItem('Scheduler', '/reports/scheduler', ["View", "Edit"]),
     createMenuItem('Subscriptions', '/reports/subscriptions', ["View", "Export"]),
     createMenuItem('Order Transaction Report', '/reports/order-transaction-report', ["View", "Export"]),
@@ -64,7 +62,6 @@ module.exports.side = () => [
     createMenuItem('Activity Logs', '/activity-list', ["View", "Edit"]),
     createMenuItem('Bin List', '/bin-list', ["View", "Edit"]),
     createMenuItem('BIN Configuration', '/bin-config', ["View", "Edit"]),
-    createMenuItem('Web Analytics', '/web-analytics', ["View", "Edit", "Export"]),
     createMenuItem('Merchant User Management', '/merchant-user-management', ["View", "Edit", "Delete"]),
     createMenuItem('Routing Pages', '/routing-pages', ["View", "Edit"]),
     createMenuItem('Merchant SL Templates', '/merchant-templates', ["View", "Edit"]),
@@ -160,14 +157,11 @@ module.exports.header = () => [
     createSubmenuItem('Card Token', '/master_card_token_details', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
     createSubmenuItem('Bin List', '/binlist', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
     createSubmenuItem('Activity Logs', '/activitylist', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
-    createSubmenuItem('Web Analytics', '/webanalystics', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit"]),
     createSubmenuItem('Merchant User Management', '/merchant-user-management', INCOMING_BOX_SVG, ADMIN_APPROVER_ROLES, ["View", "Edit", "Delete"])
   ], { page: '/material' }),
   createHeaderItem('Reports', ALL_REPORTS_ROLES, ["View"], [
     createSubmenuItem('Transactions', '/reports/transations', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
     createSubmenuItem('Profit and Loss', '/reports/profit_and_loss', CALCULATOR_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
-    createSubmenuItem('Sale Rate Report', '/reports/salesrate', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
-    createSubmenuItem('Buy Rate Report', '/reports/buyrate', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
     createSubmenuItem('Scheduler', '/reports/scheduler', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
     createSubmenuItem('Subscriptions', '/reports/subscription', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),
     createSubmenuItem('Order Transaction Report', '/reports/order-transaction-report', CREDIT_CARD_SVG, ALL_REPORTS_ROLES, ["View", "Export"]),

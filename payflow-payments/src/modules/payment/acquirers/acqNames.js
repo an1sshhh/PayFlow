@@ -4,7 +4,6 @@ const AcqName = Object.freeze({
 	themap: 'THEMAP',
 	myo: 'MYO',
 	payer: 'PAYER',
-	curacaopay: 'CURACAOPAY',
 	payu: 'PAYU',
 	tap: 'TAP',
 	worldline: 'WORLDLINE',

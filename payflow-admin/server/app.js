@@ -12,7 +12,6 @@ const usermanagementRouter = require('./routes/user_management');
 const { exec } = require("child_process");
 const { centralizedLogger } = require('./middleware/logger.js');
 // DB migration endpoints disabled — re-enable by restoring this require and the app.use below.
-// const dbMigrationRoute = require('./db-migration/route.js');
 
 // Import rate limiters
 const { apiRateLimiter, uploadRateLimiter } = require('./middleware/rateLimiter');
@@ -82,7 +81,7 @@ app.get('/health', async (_req, res, _next) => {
 // to user input, which is what BREACH-style length attacks need.
 const compression = require('compression');
 // Case-insensitive because Express routing is (/API/... still reaches the API).
-const UNCOMPRESSED_PATHS = /^\/(api|db-migrations|health|demo)(\/|$)/i;
+const UNCOMPRESSED_PATHS = /^\/(api|health|demo)(\/|$)/i;
 app.use(compression({
     filter: (req, res) => !UNCOMPRESSED_PATHS.test(req.path) && compression.filter(req, res)
 }));
@@ -350,8 +349,6 @@ app.use('/api/card-schema-regex', require('./routes/card_schema_regex'));
 app.use('/api/txn-user-agent-logs', require('./routes/txn_user_agent_logs'));
 app.use('/api/acquirer-status-responses', require('./routes/acquirer_status_responses'));
 app.use('/api/merchant-card-scheme-config', require('./routes/merchant_card_scheme_config'));
-// app.use('/db-migrations', dbMigrationRoute); // disabled
-app.use('/db-migrations', (req, res) => res.status(404).json({ success: false, message: 'Not found' }));
 
 // Self-scheduling cron jobs
 require('./controllers/funnel_report_scheduler.controller');
@@ -368,7 +365,7 @@ seedCardSchemes();
 const seedMerchantBinConfig = require('./scripts/seed-merchant-bin-config');
 seedMerchantBinConfig();
 
-// MerchantTemplate seed (idempotent — assigns templates only to MIDs that exist in DB)
+// MerchantTemplate seed (fills the template list when it is empty)
 const seedMerchantTemplates = require('./scripts/seed-merchant-templates');
 seedMerchantTemplates();
 

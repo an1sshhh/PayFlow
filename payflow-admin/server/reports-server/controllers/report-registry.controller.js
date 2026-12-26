@@ -32,8 +32,6 @@ class ReportRegistry {
 
     // TODO: Register other reports as they are migrated
     // this.reports.set('profit-and-loss', new ProfitAndLossReport());
-    // this.reports.set('sale-rate', new SaleRateReport());
-    // this.reports.set('buy-rate', new BuyRateReport());
     // this.reports.set('scheduler', new SchedulerReport());
     // this.reports.set('subscriptions', new SubscriptionsReport());
     // this.reports.set('sftp-logs', new SftpLogsReport());

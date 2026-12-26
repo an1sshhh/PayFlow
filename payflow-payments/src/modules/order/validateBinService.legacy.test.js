@@ -1,7 +1,7 @@
 /**
  * Unit tests for validateBinService's legacy BIN lookup path in order/service.js.
  *
- * Covers the fix that makes the legacy /payment/validate-bin (ENBD) endpoint
+ * Covers the fix that makes the legacy /payment/validate-bin (legacy) endpoint
  * consider both the 6-digit and 8-digit BIN prefix when matching a `binlist`
  * record, using a "longest prefix match" (8-digit wins over 6-digit when both
  * exist) — matching the approach already used by evaluateBin() and

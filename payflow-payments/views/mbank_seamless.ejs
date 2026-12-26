@@ -80,9 +80,7 @@
                     <div id="left-col-cont">
                         <div class="imgcolum">
                             <div class="boxrow">
-                                <!-- <img src="/assets/image/<%=merchant_info.merchant_logo%>" alt="logo" /> -->
-                                <!-- <img src="/assets/images/merchant/<%=merchant_info._id%>/logo.png" alt="img" /> -->
-                                <img src="/assets/img/TezJetlogo.jpg" alt="img" />
+                                <img src="/assets/images/merchant/<%=merchant_info._id%>/logo.png" alt="<%=merchant_info.name%>" />
                                 
                                 
                             </div>
@@ -164,9 +162,9 @@
     
                     <div>
                         <p id="notice-text" style="font-size: 12px;">
-                            TezJet charges the exact amount shown at checkout, with no additional exchange rate applied by TezJet.
+                            The merchant charges the exact amount shown at checkout, with no additional exchange rate applied by the merchant.
                             However, your bank may apply its own fees. We recommend checking with your bank about their currency exchange
-                            and transaction fees. By clicking 'Pay', you confirm that you understand this, and TezJet is not responsible
+                            and transaction fees. By clicking 'Pay', you confirm that you understand this, and the merchant is not responsible
                             for any extra charges.
                         </p>
                     </div>
@@ -198,21 +196,9 @@
                         <img src="/images/png/payflow-logo/payflowlogo.svg" alt="logo">
                     </div>
 
-                    <!-- <div class="bottominforow">
-                        <div class="bothinfocolum">
-                            <span class="pci-info" data-translatable>This website is secure. Your personal details are safe.</span>
-                            <p class="tac"><a target="_blank" href="https://flytezjet.com/terms-and-conditions.html" >Terms and Conditions</a></p>
-                            <p class="tac"><a target="_blank"  href="https://flytezjet.com/privacy-policy.html"\>Privacy Policy</a></p>    
-                        </div>
-                        <div class="infoimgcolum">
-                            <img src="/img/pci@3x.png" alt="img" />
-                        </div>
-                    </div> -->
                     <div class="bottominforow">
                         <div class="bothinfocolum">
                             <span class="pci-info" data-translatable>This website is secure. Your personal details are safe.</span>
-                            <p class="tac"><a target="_blank" href="https://flytezjet.com/terms-and-conditions.html" >Terms and Conditions</a></p>
-                            <p class="tac"><a target="_blank"  href="https://flytezjet.com/privacy-policy.html"\>Privacy Policy</a></p>    
                         </div>
                         <div class="infoimgcolum">
                             <img src="/img/master_card.jpg" alt="img" />
@@ -284,9 +270,9 @@
         function setLanguage(lang) {
             const noticeText = document.getElementById("notice-text");
             if (lang === 'ru') {
-                noticeText.innerHTML = "TezJet взимает точную сумму, указанную при оформлении билета, при этом TezJet не применяет дополнительный обменный курс. Однако ваш банк может применять свои собственные комиссии. Мы рекомендуем уточнить в вашем банке информацию о комиссиях за обмен валюты и транзакции. Нажимая кнопку «Оплатить», вы подтверждаете, что были проинформированы об этом, и TezJet не несет ответственности за любые дополнительные сборы.";
+                noticeText.innerHTML = "Продавец взимает точную сумму, указанную при оформлении заказа, при этом продавец не применяет дополнительный обменный курс. Однако ваш банк может применять свои собственные комиссии. Мы рекомендуем уточнить в вашем банке информацию о комиссиях за обмен валюты и транзакции. Нажимая кнопку «Оплатить», вы подтверждаете, что были проинформированы об этом, и продавец не несет ответственности за любые дополнительные сборы.";
             } else {
-                noticeText.innerHTML = "TezJet charges the exact amount shown at checkout, with no additional exchange rate applied by TezJet. However, your bank may apply its own fees. We recommend checking with your bank about their currency exchange and transaction fees. By clicking 'Pay', you confirm that you understand this, and TezJet is not responsible for any extra charges.";
+                noticeText.innerHTML = "The merchant charges the exact amount shown at checkout, with no additional exchange rate applied by the merchant. However, your bank may apply its own fees. We recommend checking with your bank about their currency exchange and transaction fees. By clicking 'Pay', you confirm that you understand this, and the merchant is not responsible for any extra charges.";
             }
         }
 

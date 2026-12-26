@@ -94,15 +94,15 @@ Routes are lazy-loaded via `loadComponent`. Three zones:
 - **Auth (guest-only)** — `auth/login`, `forgot-password`, `otp-verification`, `reset-password/:id`, `merchant-change-password/:id`.
 - **Protected** — everything under the `LayoutComponent` shell, guarded by `AuthGuard`.
 
-Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `merchant-user-management`, `role-management`, `email_template`, `card-token`, `card-vault`, `bin-list`, `activity-list`, `web-analytics`, `user-management`, `profile`, and a large `reports/*` group.
+Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `merchant-user-management`, `role-management`, `email_template`, `card-token`, `card-vault`, `bin-list`, `activity-list`, `user-management`, `profile`, and a large `reports/*` group.
 
-**Reports** (`reports/*`): transactions, profit-and-loss, sale-rate, buy-rate, scheduler, subscriptions, order-transaction-report, funnel-report.
+**Reports** (`reports/*`): transactions, profit-and-loss, scheduler, subscriptions, order-transaction-report, funnel-report.
 
 ### 3.3 Feature modules
 
 Feature code lives in two places:
 - `src/app/modules/` — `auth`, `dashboard`, `reports`, `settings`, `users`, `courses`, plus the UI-components library.
-- Top-level feature folders under `src/app/` (e.g. `merchant`, `transactions`, `card-vault`, `web-analytics`, etc.) — one folder per admin capability.
+- Top-level feature folders under `src/app/` (e.g. `merchant`, `transactions`, `card-vault`, etc.) — one folder per admin capability.
 
 ### 3.4 Shared layer (`src/app/shared/`)
 
@@ -125,7 +125,7 @@ Feature code lives in two places:
 - **Routers** (`server/routes/`) — `auth`, `base_routes`, `acquirer`, `merchant`, `user_management`, `coupon_management`, `fraud-prevention`, `emailConfigRoutes`, `email`, `example.routes`.
 - **Controllers** (`server/controllers/`) — merchant, users, acquirer, coupon, user-management, site-config, smtp-config, integration/integrationconfig, order calculation, fraud-prevention, funnel-report-scheduler, plus `base.controller` and `common_controller`.
 - **Models** (`server/models/`) — Mongoose schemas covering the full domain (see §7).
-- **Services** (`server/services/`) — `crypto`, `keystore`, `email`, `smtp.service`, `sessionService`, `order`, `offline_payment`, `cardtokendata`, `web_analysis`, and reporting services (`profitandloss_report`, `subscription_report`, `order_transaction_report.service`, `reports`).
+- **Services** (`server/services/`) — `crypto`, `keystore`, `email`, `smtp.service`, `sessionService`, `order`, `offline_payment`, `cardtokendata`, and reporting services (`profitandloss_report`, `subscription_report`, `order_transaction_report.service`, `reports`).
 
 ### 4.2 Request pipeline (`server/app.js`)
 
@@ -141,7 +141,6 @@ Middleware order:
    - `/api/auth` → `authRouter` (public + auth endpoints; not session-gated).
    - `/api/` → **`apiRateLimiter`** then **`validateSession`** (applied globally before feature routers).
    - `/api/base`, `/api/acquirer`, `/api/merchant`, `/api/user_management`, `/api/restrict` (fraud).
-   - `/db-migrations` → migration route.
 8. Static hosting of `public/` and the built `dist/` SPA; SPA fallback.
 9. `globalErrorHandler` + `notFoundHandler` — standardized error envelope.
 

@@ -1,16 +1,10 @@
 // modules/payment/acquirers/netauthorize/nonseamless/index.js
 
-const mongoose = require('mongoose');
-
-const { encrypt_password } = require('../../../../../config.js'); // Import encryption password from config
 const Order = require('../../../../../database/models/order.js');
 const axios = require('../../../../../shared/axios/axiosLogger.js');
 const { convertRefundAmount } = require('../../../../../shared/utils/common.js');
-const { buildOrderContext } = require('../../../../../shared/utils/orderContext.js');
 const { HttpStatus } = require('../../../../../types/enums/httpStatusCode.js');
-const { StepStatus } = require('../../../../../types/stepStatus.js');
 const { FAILURE_SOURCES, FAILURE_STEPS, toStatusFailureFields } = require('../../../failureClassifier.js');
-const { viewTypes } = require('../../../types.js');
 const { AcqName, Type, Steps } = require('../../acqNames.js');
 const IAcquirerClient = require('../../IAcquirerClient.js');
 
@@ -48,36 +42,11 @@ function classifyNetauthorizeFailure(code, message, defaultStep) {
 class NetauthorizeNonSeamlessClient extends IAcquirerClient {
 	// corresponds to createTransaction
 	async createOrder(reqId, order, merchantInfo, credential) {
-		const initial_status = order.status;
-
+		// This mode needs a page that loads Authorize.Net's Accept.js; there is none any more.
 		return {
-			success: true,
-			statusCode: HttpStatus.OK,
-			// Pass render_type and render_data directly from acquirerResponse
-			render_type: viewTypes.RENDER,
-			render_data: {
-				view_name: merchantInfo.template || 'hostpage_curacao',
-
-				order: {
-					...buildOrderContext(order),
-					// Fields needed by curacao.js page logic:
-					initial_status: initial_status,
-				},
-				merchant: {
-					_id:
-						merchantInfo._id instanceof mongoose.Types.ObjectId
-							? merchantInfo._id.toString()
-							: String(merchantInfo._id),
-					name: merchantInfo.name,
-					services: merchantInfo.services,
-					logo: merchantInfo.logo,
-				},
-				acquirer: credential,
-				isNetauthorize: true,
-				credential: credential,
-				stepStatus: StepStatus.CAPTURE_CREATED,
-				dec_key: encrypt_password, // Use the encryption password from config
-			},
+			success: false,
+			statusCode: HttpStatus.BAD_REQUEST,
+			message: 'netauthorize.nonseamless has no checkout page. Use netauthorize.seamless',
 		};
 	}
 

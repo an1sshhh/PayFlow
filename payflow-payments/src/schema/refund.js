@@ -58,7 +58,7 @@ const cancelPointsNonNegativeRefineOptions = {
 	path: ['cancel_points'],
 };
 
-// Indigo refundv1.0 intentionally does not enforce the cancel_points decimal-place limit,
+// refundv1.0 intentionally does not enforce the cancel_points decimal-place limit,
 // but it must still reject negative cancel_points.
 const createRefundV1Schema = refundBaseSchema
 	.refine(amountSignRefine, amountSignRefineOptions)

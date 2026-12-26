@@ -1,5 +1,5 @@
-// Parse INDIGO_HEADERS from environment variable
-const parseIndigoHeaders = () => {
+// Parse MERCHANT_VIEW_HEADERS from environment variable
+const parseMerchantViewHeaders = () => {
 	const defaultHeaders = {
 		'Content-Security-Policy': "default-src111 'self'; object-src 'none'; form-action 'none'; report-to csp-endpoint;",
 		'X-Content-Type-Options': 'nosniff',
@@ -7,14 +7,14 @@ const parseIndigoHeaders = () => {
 		'Cache-Control': 'max-age=900, must-revalidate',
 	};
 
-	if (!process.env.INDIGO_HEADERS) {
+	if (!process.env.MERCHANT_VIEW_HEADERS) {
 		return defaultHeaders;
 	}
 
 	try {
 		const headers = {};
 		// Split by | for segregation, then by : for key-value pairs
-		const pairs = process.env.INDIGO_HEADERS.split('|');
+		const pairs = process.env.MERCHANT_VIEW_HEADERS.split('|');
 
 		pairs.forEach((pair) => {
 			const colonIndex = pair.indexOf(':');
@@ -29,28 +29,28 @@ const parseIndigoHeaders = () => {
 
 		return { ...defaultHeaders, ...headers };
 	} catch (error) {
-		console.warn('Error parsing INDIGO_HEADERS, using defaults:', error.message);
+		console.warn('Error parsing MERCHANT_VIEW_HEADERS, using defaults:', error.message);
 		return defaultHeaders;
 	}
 };
 
-// INDIGO_HEADERS constant with security headers from environment variable
-const INDIGO_HEADERS = parseIndigoHeaders();
+// MERCHANT_VIEW_HEADERS constant with security headers from environment variable
+const MERCHANT_VIEW_HEADERS = parseMerchantViewHeaders();
 
 const securityHeaders = (req, res, next) => {
 	if (req.body?.additional_info?.merchant_view_url) {
 		// Dynamic CSP based on host
 		const hostPolicy = `default-src 'self' ${req.headers.host} *.${req.headers.host}`;
 
-		// Get CSP from INDIGO_HEADERS and combine with host policy
-		const indigoCSP = INDIGO_HEADERS['Content-Security-Policy'];
-		const combinedCSP = `${hostPolicy}; ${indigoCSP.replace(/default-src\s+'self';\s*/, '')}`;
+		// Get CSP from MERCHANT_VIEW_HEADERS and combine with host policy
+		const configuredCSP = MERCHANT_VIEW_HEADERS['Content-Security-Policy'];
+		const combinedCSP = `${hostPolicy}; ${configuredCSP.replace(/default-src\s+'self';\s*/, '')}`;
 
-		// Set security headers using INDIGO_HEADERS
+		// Set security headers using MERCHANT_VIEW_HEADERS
 		res.append('Content-Security-Policy', combinedCSP);
-		res.append('Cache-Control', INDIGO_HEADERS['Cache-Control']); // Override for merchant view
-		res.append('X-Content-Type-Options', INDIGO_HEADERS['X-Content-Type-Options']);
-		res.setHeader('Strict-Transport-Security', INDIGO_HEADERS['Strict-Transport-Security']);
+		res.append('Cache-Control', MERCHANT_VIEW_HEADERS['Cache-Control']); // Override for merchant view
+		res.append('X-Content-Type-Options', MERCHANT_VIEW_HEADERS['X-Content-Type-Options']);
+		res.setHeader('Strict-Transport-Security', MERCHANT_VIEW_HEADERS['Strict-Transport-Security']);
 	}
 
 	next();

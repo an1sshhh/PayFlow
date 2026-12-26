@@ -204,7 +204,7 @@ class MBankSeamlessAcquirer extends IAcquirerClient {
 				};
 			}
 		} catch (e) {
-			console.log('--tezjet OTP error :', e);
+			console.log('--mbank OTP error :', e);
 			const failure = {
 				source: FAILURE_SOURCES.OUR_END,
 				code: 'CREATE_ORDER_EXCEPTION',

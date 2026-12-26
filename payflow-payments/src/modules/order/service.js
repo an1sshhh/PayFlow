@@ -1086,7 +1086,6 @@ async function checkPaymentStatus(payload) {
 			'RAZORPAY_NONSEAMLESS',
 			'juspay.seamless',
 			'WORLDLINE_NONSEAMLESS',
-			'TEZJET_NONSEAMLESS',
 			'URBANLEDGER_NSL',
 			'TELR_NONSEAMLESS',
 			'NETAUTHORIZE_NONSEAMLESS',
@@ -4329,7 +4328,7 @@ async function createRetryIntent(order, merchant_info) {
 		success_url: appUrl,
 		fail_url: appUrl,
 		pg_cancel_url: appUrl,
-		api_key: '62ff7ba99a079c6a616be2b3',
+		api_key: order.api_key,
 		parent_token: order.parent_token ? order.parent_token : order._id,
 	};
 
@@ -4616,7 +4615,7 @@ async function verifyVPAService(encrypted_data, secrateKey) {
 
 		const params = new URLSearchParams();
 		params.append('vpa', data.upi_id);
-		params.append('merchant_id', 'goindigo');
+		params.append('merchant_id', data.merchant_id);
 
 		const response = await axios.post(data.ord_url + 'v2/upi/verify-vpa', params, {
 			headers: {
@@ -7253,7 +7252,7 @@ async function newValidateBinService(reqBody, req, reqId) {
 				{
 					bin,
 					bin8,
-					source: 'BOOKING_BASH',
+					source: 'NEW_VALIDATE_BIN',
 					path: 'new_bin_config',
 					isValid: binEvalResult.status,
 					matched_bin_length: binEvalResult.bin_length || null,
@@ -7465,7 +7464,7 @@ async function newValidateBinService(reqBody, req, reqId) {
 		// 	{
 		// 		bin,
 		// 		bin8,
-		// 		source: 'BOOKING_BASH',
+		// 		source: 'NEW_VALIDATE_BIN',
 		// 		path: 'legacy',
 		// 		binRangeGrant,
 		// 		isValid: allValid,
@@ -8348,74 +8347,6 @@ async function getVacCardDetailsService({ card_details, requestId, mid, merchant
 	}
 }
 
-async function getBalanceSessionService(reqBody, mid, reqId) {
-	try {
-		const merchant = await Merchant.findOne({ mid: mid }).lean();
-		if (!merchant) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Merchant not found',
-				data: { message: 'Merchant not found' },
-			};
-		}
-
-		const getAcquirer = merchant.acquirers.find((acq) => acq.status == true && acq.identifier == 'Wallet Curacao');
-		if (!getAcquirer) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Acquirer not found',
-				data: { message: 'Acquirer not found' },
-			};
-		}
-
-		const acquirerDetails = await Acquirer.findOne({ _id: getAcquirer.name }).lean();
-		if (!acquirerDetails) {
-			return {
-				success: false,
-				statusCode: HttpStatus.NOT_FOUND,
-				message: 'Acquirer details not found',
-				data: { message: 'Acquirer details not found' },
-			};
-		}
-
-		const [acq, mode] = (acquirerDetails?.type ?? '').split('.');
-
-		const client = AcquirerFactory.getClient(acq.toUpperCase(), mode.toUpperCase());
-
-		reqBody.mid = mid;
-		reqBody.agg_id = getAcquirer.name;
-
-		const sessionResponse = await client.balanceSession(reqId, reqBody, getAcquirer.credential);
-		if (sessionResponse.status) {
-			return {
-				success: true,
-				statusCode: HttpStatus.OK,
-				message: HttpStatusMessages[HttpStatus.OK],
-				data: {
-					status: true,
-					balance_detail: sessionResponse.data,
-				},
-			};
-		} else {
-			return {
-				success: false,
-				statusCode: HttpStatus.BAD_GATEWAY,
-				message: 'Failed to create balance session',
-				data: sessionResponse.data,
-			};
-		}
-	} catch (error) {
-		console.error('Error in getBalanceSessionService:', error);
-		return {
-			success: false,
-			statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
-			message: error.message || 'Error creating balance session',
-		};
-	}
-}
-
 module.exports = {
 	createPaymentIntent,
 	checkPaymentStatus,
@@ -8461,5 +8392,4 @@ module.exports = {
 	txnCancelledByUserService,
 	createReconTxn,
 	getVacCardDetailsService,
-	getBalanceSessionService,
 };

@@ -1408,59 +1408,6 @@ module.exports = {
       "desc": "Transaction Identifier is invalid"
     }]
   },
-  "tatanue.seamless": {
-    "title": "TataNeu Seamless",
-    "credentials": [
-      "CUST_PHONE_API",
-      "CLIENT_ID",
-      "VERIFY_PHONE_OTP_API",
-      "ACCESS_CUST_TOKEN_API",
-      "CLIENT_SECRET",
-      "REDEEM_NEU_POINTS_API",
-      "STORE_ID"
-    ],
-    "statusCodes": [{
-      "code": "01",
-      "desc": "Success"
-    }, {
-      "code": "1301",
-      "desc": "Fail"
-    }, {
-      "code": "1206",
-      "desc": "Merchant key not found/valid"
-    }, {
-      "code": "1207",
-      "desc": "Duplicate Transaction Id."
-    }, {
-      "code": "1001",
-      "desc": "Missing Application Name"
-    }, {
-      "code": "1002",
-      "desc": "Application Name is invalid"
-    }, {
-      "code": "1003",
-      "desc": "Missing Application User Name"
-    }, {
-      "code": "4001",
-      "desc": "Invalid/Null Payment Object"
-    }, {
-      "code": "4002",
-      "desc": "Amount should be greater than 0"
-    }, {
-      "code": "4003",
-      "desc": "plutusTxnIdentifier is invalid"
-    }, {
-      "code": "4006",
-      "desc": "Amount is invalid"
-    }, {
-      "code": "4008",
-      "desc": "Currency is invalid"
-    }, {
-      "code": "4009",
-      "desc": "Transaction Identifier is invalid"
-    }]
-  },
-
   "sellonboard.nonseamless": {
     "title": "Sellonboard Non Seamles",
     "credentials": [
@@ -2618,35 +2565,6 @@ module.exports = {
       }
     ]
   },
-  "tezjet.nonseamless": {
-    "title": "tezjet Nonseamless",
-    "credentials": [
-      "API Version",
-      "Merchant ID",
-      "Merchant password",
-      "Server URL",
-      "sid",
-      "lang"
-    ],
-    "statusCodes": [
-      {
-        "code": "approved",
-        "desc": "Success"
-      },
-      {
-        "code": "waitingauthcomplete",
-        "desc": "waitingauthcomplete"
-      },
-      {
-        "code": "canceled",
-        "desc": "canceled"
-      },
-      {
-        "code": "processing",
-        "desc": "processing"
-      }
-    ]
-  },
   "themap.nonseamless": {
     "title": "themap Nonseamless",
     "credentials": ["key", "Merchant name", "Merchant password", "Terminal password", "Server URL"],
@@ -2699,108 +2617,6 @@ module.exports = {
       {
         "code": "Error",
         "desc": "Error"
-      }
-    ]
-  },
-  "tezjet.seamless": {
-    "title": "tezjet seamless",
-    "credentials": [
-      "authenticate",
-
-      "URL"
-    ],
-    "statusCodes": [
-      {
-        "code": 0,
-        "desc": "Payer found in the system"
-      },
-      {
-        "code": 114,
-        "desc": "Payer not found in the system"
-      },
-      {
-        "code": 110,
-        "desc": "Transaction created successfully"
-      },
-      {
-        "code": 111,
-        "desc": "Invalid amount format"
-      },
-      {
-        "code": 112,
-        "desc": "A transaction with this quid already exists in the system"
-      },
-      {
-        "code": 115,
-        "desc": "The payer's account was not found in the system"
-      },
-      {
-        "code": 117,
-        "desc": "OTP has not been created"
-      },
-      {
-        "code": 118,
-        "desc": "Exceeded the maximum number of SMS generation attempts"
-      },
-      {
-        "code": 220,
-        "desc": "Transaction successfully confirmed"
-      },
-      {
-        "code": 221,
-        "desc": "Transaction successfully canceled"
-      },
-      {
-        "code": 222,
-        "desc": "Transaction with this quid has already been confirmed"
-      },
-      {
-        "code": 223,
-        "desc": "Confirmation timed out"
-      },
-      {
-        "code": 225,
-        "desc": "OTP is incorrect"
-      },
-      {
-        "code": 226,
-        "desc": "OTP not confirmed"
-      },
-      {
-        "code": 227,
-        "desc": "Error in the MV service"
-      },
-      {
-        "code": 228,
-        "desc": "Insufficient funds"
-      },
-      {
-        "code": 301,
-        "desc": "Transaction with this quid was not found in the MB system"
-      },
-      {
-        "code": 330,
-        "desc": "Transaction successful"
-      },
-      {
-        "code": 331,
-        "desc": "Transaction in progress"
-      },
-      {
-        "code": 332,
-        "desc": "Transaction failed"
-      },
-      {
-        "code": 101,
-        "desc": "Communication error with ISP/supplier"
-      },
-      {
-        "code": -1,
-        "desc": "An internal error has occurred"
-      },
-      {
-        "code": 300,
-        "desc": "Transaction with this quid was not found in the system"
       }
     ]
   },
@@ -2926,50 +2742,6 @@ module.exports = {
       "request_type"
     ],
     "statusCodes": STATUS_CODES.URBANLEDGER_STANDARD
-  },
-  "curacao.nonseamless": {
-    "title": "curacao Nonseamless",
-    "credentials": [
-      "client_id", "client_secret", "url"
-    ],
-    "statusCodes": [{
-      "code": "captured",
-      "desc": "Success"
-    },
-    {
-      "code": "success",
-      "desc": "Success"
-    },
-    {
-      "code": "error",
-      "desc": "FAILED"
-    },
-    {
-      "code": "dropped",
-      "desc": "FAILED"
-    },
-    {
-      "code": "authorized",
-      "desc": "authorized"
-    },
-    {
-      "code": "refunded",
-      "desc": "refunded"
-    },
-    {
-      "code": "pending",
-      "desc": "PENDING"
-    },
-    {
-      "code": "declined",
-      "desc": "FAILED"
-    },
-    {
-      "code": "new",
-      "desc": "in progress"
-    }
-
-    ]
   },
   "epay.nonseamless": {
     "title": "EPAY Nonseamless",

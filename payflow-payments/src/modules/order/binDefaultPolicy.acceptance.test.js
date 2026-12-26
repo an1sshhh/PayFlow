@@ -4,7 +4,7 @@
  *
  * The two endpoints deliberately disagree:
  *
- *   /api/payment/validate-bin      (ENBD, validateBinService)
+ *   /api/payment/validate-bin      (legacy, validateBinService)
  *       closed by default — an unregistered BIN, or a merchant with no BIN
  *       mapping document, is BLOCKED.
  *
@@ -178,7 +178,7 @@ beforeEach(() => {
 	setPayload();
 });
 
-describe.skip('ENBD /api/payment/validate-bin — closed by default', () => {
+describe.skip('legacy validate-bin /api/payment/validate-bin — closed by default', () => {
 	it('BLOCKS when the BIN has no binlist record', async () => {
 		setBinlistEmpty();
 		setMapping({ allowed: [], blocked: [] });
@@ -266,7 +266,7 @@ describe('use_new_bin_config flag routes both endpoints through evaluateBin', ()
 		setNoMapping();
 	});
 
-	it('ENBD delegates to evaluateBin and no longer consults binlist/merchantBinMapping', async () => {
+	it('legacy validate-bin delegates to evaluateBin and no longer consults binlist/merchantBinMapping', async () => {
 		evaluateBin.mockResolvedValue({ status: true, message: 'No BIN rules configured, allowed by default' });
 
 		const result = await validateBinService({ payload: 'enc' }, {}, 'req');
@@ -302,10 +302,10 @@ describe('use_new_bin_config flag routes both endpoints through evaluateBin', ()
 	});
 
 	// Legacy (flag-off) path is disabled — only the new BIN config path runs now.
-	it.skip('DIVERGENCE: with the flag on, ENBD is no longer closed by default', async () => {
+	it.skip('DIVERGENCE: with the flag on, the legacy path is no longer closed by default', async () => {
 		// evaluateBin() has one default policy for both endpoints: when a merchant
-		// has no BIN rules at all it ALLOWS. ENBD's legacy path BLOCKS the same
-		// input (see the ENBD suite above), so enabling this flag for an ENBD
+		// has no BIN rules at all it ALLOWS. The legacy path BLOCKS the same
+		// input (see the legacy suite above), so enabling this flag for a legacy
 		// merchant flips its default from closed to open.
 		evaluateBin.mockResolvedValue({ status: true, message: 'No BIN rules configured, allowed by default' });
 

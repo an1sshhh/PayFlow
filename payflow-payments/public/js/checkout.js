@@ -339,76 +339,6 @@ document.addEventListener('DOMContentLoaded', () => {
 		}
 	};
 
-	const sendAdobeAnalytics = async () => {
-		try {
-			// Adobe customer analytics
-			const adobeCustomerInfo = {
-				firstName: cardHolderInput.value.trim().split(' ')[0] || '',
-				lastName: cardHolderInput.value.trim().split(' ')[1] || '',
-				email: orderData.email || '',
-				phone: orderData.phone || '',
-				referenceID: orderData.merchant_order_token || '',
-				price: orderData.amount || '',
-				adobe_pay_type: 'card',
-				session_expire: false,
-			};
-
-			const adobeEncryptedData = await cryptoUtils.encryptJSON(adobeCustomerInfo, { aud: CheckoutCrypto.AUD.ADOBE_PAY_NOW, tid: String(adobeCustomerInfo.referenceID || '') });
-
-			fetch('/api/adobe/payNowAdobe', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ encrypted_data: adobeEncryptedData }),
-			})
-				.then((res) => {
-					if (!res.ok) {
-						throw new Error(`Adobe analytics error: ${res.status} ${res.statusText}`);
-					}
-					return res.json();
-				})
-				.then((data) => {
-					window.adobeDataLayer = window.adobeDataLayer || [];
-					window.adobeDataLayer.push(data);
-				})
-				.catch((err) => {
-					console.error('Adobe analytics error:', err);
-				});
-
-			// Adobe page load analytics
-			const adobePageLoadInfo = {
-				referenceID: orderData.merchant_order_token || '',
-				price: orderData.amount || '',
-				totalDiscount: orderData.totalDiscount || 0,
-				discountAppliedCount: orderData.discountAppliedCount || 0,
-				hotelTaxes: orderData.hotelTaxes || 0,
-				transactionId: orderData._id || '',
-				email: orderData.email || '',
-				phone: orderData.phone || '',
-				firstName: orderData.firstName || '',
-				lastName: orderData.lastName || '',
-				adobe_pay_type: 'card',
-				session_expire: false,
-			};
-
-			const adobePageLoadEncrypted = await cryptoUtils.encryptJSON(adobePageLoadInfo, { aud: CheckoutCrypto.AUD.ADOBE_PAGE_LOAD, tid: String(adobePageLoadInfo.referenceID || '') });
-			const res = await fetch('/api/adobe/page_load', {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ encrypted_data: adobePageLoadEncrypted }),
-			});
-
-			if (res.ok) {
-				const data = await res.json();
-				window.adobeDataLayer = window.adobeDataLayer || [];
-				window.adobeDataLayer.push(data);
-			} else {
-				console.error('Adobe page load analytics error:', res.statusText);
-			}
-		} catch (error) {
-			console.error('Adobe analytics error:', error);
-		}
-	};
-
 	const toggleLoader = (showLoader) => {
 		const checkoutContainer = document.getElementById('checkout-container');
 		const loaderContainer = document.getElementById('loader-container');
@@ -589,7 +519,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
 			// Show loader and send analytics
 			toggleLoader(true);
-			await sendAdobeAnalytics();
 
 			// Send payment request
 			const response = await fetch(`/api/payment/seamless/${orderData._id}`, {

@@ -30,7 +30,7 @@ const acquirerSchema = new mongoose.Schema({
 	proprity: { type: Number, required: true }, // Priority of the acquirer
 	round: { type: Number, required: true }, // Round number
 	value: { type: String, required: true }, // Value (e.g., 'A')
-	identifier: { type: String, required: true }, // Identifier (e.g., 'Wallet Curacao')
+	identifier: { type: String, required: true }, // Identifier (e.g., 'Primary Wallet')
 	credential: { type: credentialSchema, required: true }, // Credential details
 	status: { type: Boolean, required: true }, // Status of the acquirer
 });

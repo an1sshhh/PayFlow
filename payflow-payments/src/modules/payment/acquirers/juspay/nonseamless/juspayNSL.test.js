@@ -80,21 +80,21 @@ describe('JuspayNonSeamlessClient', () => {
 			const sentPayload = () => axios.post.mock.calls[0][1];
 
 			it('uses merchant.domain_name when set', async () => {
-				merchantInfo.domain_name = 'https://pay-uat.goindigo.in';
+				merchantInfo.domain_name = 'https://pay-uat.merchant.test';
 
 				await client.createOrder(reqId, order, merchantInfo, credential);
 
-				expect(sentPayload().return_url).toBe('https://pay-uat.goindigo.in/core/payment/response/OID1');
-				expect(sentPayload()['metadata.webhook_url']).toBe('https://pay-uat.goindigo.in/core/acquirer_webhook/juspay');
+				expect(sentPayload().return_url).toBe('https://pay-uat.merchant.test/core/payment/response/OID1');
+				expect(sentPayload()['metadata.webhook_url']).toBe('https://pay-uat.merchant.test/core/acquirer_webhook/juspay');
 			});
 
 			it('trims whitespace and trailing slashes from merchant.domain_name', async () => {
-				merchantInfo.domain_name = '  https://pay-uat.goindigo.in//  ';
+				merchantInfo.domain_name = '  https://pay-uat.merchant.test//  ';
 
 				await client.createOrder(reqId, order, merchantInfo, credential);
 
-				expect(sentPayload().return_url).toBe('https://pay-uat.goindigo.in/core/payment/response/OID1');
-				expect(sentPayload()['metadata.webhook_url']).toBe('https://pay-uat.goindigo.in/core/acquirer_webhook/juspay');
+				expect(sentPayload().return_url).toBe('https://pay-uat.merchant.test/core/payment/response/OID1');
+				expect(sentPayload()['metadata.webhook_url']).toBe('https://pay-uat.merchant.test/core/acquirer_webhook/juspay');
 			});
 
 			it.each([

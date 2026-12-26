@@ -82,6 +82,7 @@ const seed = async () => {
 		{
 			name: 'Razorpay',
 			type: 'razorpay.nonseamless',
+			pay_type: 'pay_in',
 			basecurrency: 'INR',
 			credential: [],
 			status_mapping: RAZORPAY_STATUS_MAPPING,

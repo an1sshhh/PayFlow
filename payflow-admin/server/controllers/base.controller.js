@@ -5027,38 +5027,6 @@ module.exports.generatepandlReports = async function (req, res) {
     }
 };
 
-module.exports.webanalysisReports = async function (req, res) {
-
-    try {
-        const ls = require("../services/web_analysis");
-
-        let csv_data = await ls.webAnalysisReports({
-            ...req.query
-        });
-
-        const uploadDir = path.join(config.dirpath, '../uploads');
-        // ---- if upload directory doesn't exist then create new directory  ----
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, {
-                recursive: true
-            });
-        }
-        const filePath = path.resolve(uploadDir + "/" + csv_data.fileName);
-        const file = fs.readFileSync(filePath);
-        res.writeHead(200, {
-            "Content-Type": minetype(csv_data.fileName)
-        });
-
-        res.end(file, "binary");
-
-    } catch (error) { // NOSONAR
-        console.log("error", error)
-        res.status(500)
-    }
-};
-
-
-
 module.exports.createProration = async function (req, res) {
     try {
         let model = loadModel(req.params.model);

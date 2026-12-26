@@ -58,9 +58,6 @@ const config = {
     // Fixed 6-digit sign-in code used instead of emailing one. Only works in
     // goldenOtpEnvs. Leave DEFAULT_OTP empty to send codes by email again.
     default_otp: String(process.env.DEFAULT_OTP || '').trim(),
-    // DB migration API credentials (no fallback — fail closed if unset)
-    db_migration_id: process.env.DB_MIGRATION_ID,
-    db_migration_password: process.env.DB_MIGRATION_PASSWORD,
     // Shared secret for internal service-to-service calls (e.g. email_service)
     internal_api_token: process.env.INTERNAL_API_TOKEN,
     chromium_path: process.env.CHROMIUM_PATH || '',

@@ -328,8 +328,6 @@ function convertRefundAmount(refundAmount, acqName, type) {
 		`${AcqName.urbanledger}_${Type.seamless}`, // URBANLEDGER_SL
 		`${AcqName.tap}_${Type.nonseamless}`, // TAP_NSL
 		`${AcqName.tap}_${Type.seamless}`, // TAP_SL
-		`${AcqName.curacaopay}_${Type.nonseamless}`, // CURACAOPAY_NSL
-		`${AcqName.curacaopay}_${Type.seamless}`, // CURACAOPAY_SL
 		`${AcqName.netauthorize}_${Type.seamless}`, // NETAUTHORIZE_SL
 		`${AcqName.payu}_${Type.nonseamless}`, // PAYU_NSL
 		`${AcqName.payu}_${Type.seamless}`, // PAYU_SL
@@ -462,7 +460,7 @@ function convertRefundAmount(refundAmount, acqName, type) {
 
 	// Fallback: check acquirer name only (for backward compatibility)
 	const decimalFormatAcquirers = [AcqName.urbanledger, AcqName.tap];
-	const centsFormatAcquirers = [AcqName.themap, AcqName.payu, AcqName.myo, AcqName.payer, AcqName.curacaopay];
+	const centsFormatAcquirers = [AcqName.themap, AcqName.payu, AcqName.myo, AcqName.payer];
 
 	if (decimalFormatAcquirers.includes(normalizedAcqName)) {
 		return refundAmount / 100;

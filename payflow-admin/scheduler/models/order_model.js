@@ -171,9 +171,9 @@ orderSchema.pre('save', async function (next) { //NOSONAR
 
 		// Handle trans_id generation
 		if (this.isNew) {
-			// If Indigo sends a txn_id, use it as trans_id
+			// If the merchant sends a txn_id, use it as trans_id
 			if (this.additional_info?.txn_id) {
-				this.trans_id = this.additional_info.txn_id; //indigo
+				this.trans_id = this.additional_info.txn_id;
 			} else {
 				// Default generation path
 				const raw = [
@@ -206,7 +206,7 @@ orderSchema.pre('save', async function (next) { //NOSONAR
 		// Handle trans_id in fallback
 		if (this.isNew) {
 			if (this.additional_info?.txn_id) {
-				this.trans_id = this.additional_info.txn_id; //indigo
+				this.trans_id = this.additional_info.txn_id;
 			} else if (!this.trans_id) {
 				this.trans_id = hash.substring(0, 12).toLowerCase();
 			}
