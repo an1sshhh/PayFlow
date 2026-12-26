@@ -1,7 +1,7 @@
 /* stylelint-disable */
 /* sonar-exclude-start */
 /* ============================================================
-   Refund Amount form — modern, responsive (Vernost brand)
+   Refund Amount form — modern, responsive (PayFlow brand)
    ============================================================ */
 
 /* Nested result popup (refund-sms) sits above this modal */
@@ -82,14 +82,14 @@
 
   &.required::after {
     content: '*';
-    color: var(--color_required_star, #E22727);
+    color: var(--color_required_star, #9a6418);
     margin-left: 4px;
   }
 }
 
 .field-error {
   font-size: 12px;
-  color: #E22727;
+  color: #9a6418;
 }
 
 .field-hint {

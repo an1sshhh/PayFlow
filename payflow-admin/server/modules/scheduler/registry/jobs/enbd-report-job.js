@@ -79,8 +79,8 @@ function decryptCardDetails(encData, aesSalt, aesKey) {
 async function getCardDetails(transId, orderId, merchant, enableMasking) {
   try {
     const xlsCard = await xlsCardDetailsModel.findOne({ trans_id: transId, orderId }).lean();
-    if (!xlsCard?.vepay_id) return '';
-    const mrt = await mrtCardTokenModel.findOne({ vepay_id: xlsCard.vepay_id }).lean();
+    if (!xlsCard?.payflow_id) return '';
+    const mrt = await mrtCardTokenModel.findOne({ payflow_id: xlsCard.payflow_id }).lean();
     if (!mrt?.card_id) return '';
     const mst = await mstCardTokenModel.findById(mrt.card_id).lean();
     if (!mst) return '';
@@ -285,11 +285,11 @@ async function enbdReportJob(payload, step) {
       const csvHeaders = headers.join(',');
       const csvRows = reportRows.map(row => headers.map(h => (row[h] || '').toString().includes(',') ? `"${row[h]}"` : (row[h] || '')).join(','));
       const csvContent = [csvHeaders, ...csvRows].join('\n');
-      reportFileName = `RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_Vernost.csv`;
+      reportFileName = `RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_PayFlow.csv`;
       reportFilePath = path.join(getTmpDir('masked'), reportFileName);
       fs.writeFileSync(reportFilePath, csvContent, 'utf8');
     } else {
-      reportFileName = `RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_Vernost.xlsx`;
+      reportFileName = `RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_PayFlow.xlsx`;
       reportFilePath = path.join(getTmpDir('masked'), reportFileName);
       XLSX.writeFile(wb, reportFilePath);
     }
@@ -302,7 +302,7 @@ async function enbdReportJob(payload, step) {
     try {
       const archiver = require('archiver');
       try { archiver.registerFormat('zip-encrypted', require('archiver-zip-encrypted')); } catch (_) {}
-      const zipName = `RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_Vernost.zip`;
+      const zipName = `RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_PayFlow.zip`;
       const zipPath = path.join(getTmpDir('encrypted'), zipName);
       const output = fs.createWriteStream(zipPath);
       const archive = archiver('zip-encrypted', { zlib: { level: 9 }, encryptionMethod: 'aes256', password: reportPassword });
@@ -329,13 +329,13 @@ async function enbdReportJob(payload, step) {
       if (!order) continue;
       const xlsPts = await xlsPointsModel.findOne({ orderId: order._id, IsRedeem: true, IsCancel: true, cancel_points: { $gt: 0 } }).lean();
       if (!xlsPts) continue;
-      const cardId = await (async () => { const x = await xlsCardDetailsModel.findOne({ trans_id: txn.trans_id, orderId: order._id }).lean(); if (!x?.vepay_id) return null; const m = await mrtCardTokenModel.findOne({ vepay_id: x.vepay_id }).lean(); return m?.card_id || null; })();
+      const cardId = await (async () => { const x = await xlsCardDetailsModel.findOne({ trans_id: txn.trans_id, orderId: order._id }).lean(); if (!x?.payflow_id) return null; const m = await mrtCardTokenModel.findOne({ payflow_id: x.payflow_id }).lean(); return m?.card_id || null; })();
       let cardNum = ''; if (cardId) { const mst = await mstCardTokenModel.findById(cardId).lean(); cardNum = mst?.mask_card_details || ''; }
       const mod = await getModuleName(order.api_key);
-      refundRows.push({ module: mod || '-', vepay_txn_id: txn.trans_id, merchant_id: order.merchant_order_token || '', NI_refund_id: txn.acq_refund_id?.toString() || '', vepay_refund_id: txn._id.toString(), card_number: cardNum.split(' | ')[1] || cardNum, txn_date: formatDate(txn.createdAt), txn_amount: txn.total_amount || 0, txn_points: xlsPts.numberofpointsredeemed || 0, txn_refund_amount: txn.amount || 0, txn_refund_points: txn.cancel_points || 0, txn_remaining_amount: txn.remaining_amnt || 0, txn_remaining_points: txn.remaining_cancel_points || 0, txn_type: txn.amount > 0 && txn.cancel_points > 0 ? 'Cash + Points' : txn.cancel_points > 0 ? 'Points' : 'Cash' });
+      refundRows.push({ module: mod || '-', payflow_txn_id: txn.trans_id, merchant_id: order.merchant_order_token || '', NI_refund_id: txn.acq_refund_id?.toString() || '', payflow_refund_id: txn._id.toString(), card_number: cardNum.split(' | ')[1] || cardNum, txn_date: formatDate(txn.createdAt), txn_amount: txn.total_amount || 0, txn_points: xlsPts.numberofpointsredeemed || 0, txn_refund_amount: txn.amount || 0, txn_refund_points: txn.cancel_points || 0, txn_remaining_amount: txn.remaining_amnt || 0, txn_remaining_points: txn.remaining_cancel_points || 0, txn_type: txn.amount > 0 && txn.cancel_points > 0 ? 'Cash + Points' : txn.cancel_points > 0 ? 'Points' : 'Cash' });
     }
     refundCount = refundRows.length;
-    const refHeaders = ['module','vepay_txn_id','merchant_id','NI_refund_id','vepay_refund_id','card_number','txn_date','txn_amount','txn_points','txn_refund_amount','txn_refund_points','txn_remaining_amount','txn_remaining_points','txn_type'];
+    const refHeaders = ['module','payflow_txn_id','merchant_id','NI_refund_id','payflow_refund_id','card_number','txn_date','txn_amount','txn_points','txn_refund_amount','txn_refund_points','txn_remaining_amount','txn_remaining_points','txn_type'];
     const rws = XLSX.utils.json_to_sheet(refundRows, { header: refHeaders });
     const rwb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(rwb, rws, 'Refund Transactions');
     // Write refund report in format from DB (csv or xlsx)
@@ -344,11 +344,11 @@ async function enbdReportJob(payload, step) {
       const csvH = refHeaders.join(',');
       const csvR = refundRows.map(row => refHeaders.map(h => (row[h] || '').toString().includes(',') ? `"${row[h]}"` : (row[h] || '')).join(','));
       const csvContent = [csvH, ...csvR].join('\n');
-      refundFileName = `Refund_RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_Vernost.csv`;
+      refundFileName = `Refund_RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_PayFlow.csv`;
       refundFilePath = path.join(getTmpDir('refund'), refundFileName);
       fs.writeFileSync(refundFilePath, csvContent, 'utf8');
     } else {
-      refundFileName = `Refund_RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_Vernost.xlsx`;
+      refundFileName = `Refund_RewardsHub_Daily_redemption_Report_${ddmmyyyy}_${liabilityId}_PayFlow.xlsx`;
       refundFilePath = path.join(getTmpDir('refund'), refundFileName);
       XLSX.writeFile(rwb, refundFilePath);
     }

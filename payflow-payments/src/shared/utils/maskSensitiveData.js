@@ -122,31 +122,31 @@ const SENSITIVE_FIELD_PATTERNS = [
 	/bankcountrycode/i,
 	/client_public_rsa/i,
 	/client_private_rsa/i,
-	/vepay_private_rsa/i,
-	/vepay_public_rsa/i,
+	/payflow_private_rsa/i,
+	/payflow_public_rsa/i,
 	// RSA Keys - camelCase
 	/clientPublicRsa/i,
 	/clientPrivateRsa/i,
-	/vepayPrivateRsa/i,
-	/vepayPublicRsa/i,
+	/payflowPrivateRsa/i,
+	/payflowPublicRsa/i,
 
 	// RSA Keys - kebab-case
 	/client-public-rsa/i,
 	/client-private-rsa/i,
-	/vepay-private-rsa/i,
-	/vepay-public-rsa/i,
+	/payflow-private-rsa/i,
+	/payflow-public-rsa/i,
 
 	// RSA Keys - PascalCase
 	/ClientPublicRsa/i,
 	/ClientPrivateRsa/i,
-	/VepayPrivateRsa/i,
-	/VepayPublicRsa/i,
+	/PayFlowPrivateRsa/i,
+	/PayFlowPublicRsa/i,
 
 	// General RSA key patterns with flexible separators
 	/client[_\s-]*public[_\s-]*rsa/i,
 	/client[_\s-]*private[_\s-]*rsa/i,
-	/vepay[_\s-]*private[_\s-]*rsa/i,
-	/vepay[_\s-]*public[_\s-]*rsa/i,
+	/payflow[_\s-]*private[_\s-]*rsa/i,
+	/payflow[_\s-]*public[_\s-]*rsa/i,
 
 	/public[_\s-]*key/i,
 	/private[_\s-]*key/i,
@@ -182,9 +182,9 @@ const SENSITIVE_FIELD_PATTERNS = [
 	/merchant_aes_key/i,
 	/merchantAesKey/i,
 	/merchant-aes-key/i,
-	/vepay_aes_key/i,
-	/vepayAesKey/i,
-	/vepay-aes-key/i,
+	/payflow_aes_key/i,
+	/payflowAesKey/i,
+	/payflow-aes-key/i,
 
 	/passphrase/i,
 	// Signing / key-derivation salts are secrets: PayU's `SALT` signs its

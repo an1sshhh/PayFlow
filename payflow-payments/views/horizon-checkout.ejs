@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Secure Checkout — VePay</title>
+  <title>Secure Checkout — PayFlow</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/vepay-shared.css" />
+  <link rel="stylesheet" href="/css/payflow-shared.css" />
   <!-- credit-card.css must load BEFORE horizon-checkout.css: it has an
        unscoped `body { overflow: hidden; ... }` rule meant for its own
        standalone loader page. If loaded last (equal specificity), it
@@ -205,7 +205,7 @@
            mobile, so CSS alone can't move this block below the pay
            button without duplicating the markup at both positions. -->
       <div class="hz-trust hz-desktop-only">
-        <img src="/images/png/vernost-logo/pci@3x.png" alt="PCI DSS Compliant" class="hz-trust-pci" />
+        <img src="/images/png/payflow-logo/pci@3x.png" alt="PCI DSS Compliant" class="hz-trust-pci" />
         <span class="hz-trust-divider" aria-hidden="true"></span>
         <div class="hz-trust-cards" aria-label="Accepted cards: Visa, Mastercard, American Express">
           <img src="/images/template_icons/visa-logo.svg" alt="Visa" />
@@ -216,7 +216,7 @@
 
       <div class="hz-left-footer hz-desktop-only">
         <span class="hz-left-footer-label">Powered by</span>
-        <img src="/images/png/vernost-logo/VernostLog001.png" alt="Vernost" class="hz-left-footer-logo" />
+        <img src="/images/png/payflow-logo/PayFlowLog001.png" alt="PayFlow" class="hz-left-footer-logo" />
       </div>
     </aside>
 
@@ -351,7 +351,7 @@
              See matching .hz-desktop-only block in the left panel
              for why this is duplicated instead of reordered via CSS. -->
         <div class="hz-trust hz-mobile-only">
-          <img src="/images/png/vernost-logo/pci@3x.png" alt="PCI DSS Compliant" class="hz-trust-pci" />
+          <img src="/images/png/payflow-logo/pci@3x.png" alt="PCI DSS Compliant" class="hz-trust-pci" />
           <span class="hz-trust-divider" aria-hidden="true"></span>
           <div class="hz-trust-cards" aria-label="Accepted cards: Visa, Mastercard, American Express">
             <img src="/images/template_icons/visa-logo.svg" alt="Visa" />
@@ -362,7 +362,7 @@
 
         <div class="hz-left-footer hz-mobile-only">
           <span class="hz-left-footer-label">Powered by</span>
-          <img src="/images/png/vernost-logo/VernostLog001.png" alt="Vernost" class="hz-left-footer-logo" />
+          <img src="/images/png/payflow-logo/PayFlowLog001.png" alt="PayFlow" class="hz-left-footer-logo" />
         </div>
 
         <!-- ── Alt Payment Methods ──────────────────────────── -->
@@ -462,7 +462,7 @@
 <!-- ════════════════════════════════════════════════════════════
      EXTERNAL JS — horizon-checkout.js
      ════════════════════════════════════════════════════════════ -->
-<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+<script src="/js/payflow-checkout-crypto.js?v=1"></script>
 <script src="/js/horizon-checkout.js?v=2"></script>
 
 </body>

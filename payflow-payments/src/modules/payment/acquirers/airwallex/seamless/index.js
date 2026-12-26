@@ -21,8 +21,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Airwallex server-to-server (seamless) card client.
 // Flow: authenticate (x-client-id + x-api-key -> Bearer token) -> create a
-// Payment Intent -> confirm it with the raw card collected on the VePay host
-// page. 3DS (REQUIRES_CUSTOMER_ACTION) is driven by VePay via next_action;
+// Payment Intent -> confirm it with the raw card collected on the PayFlow host
+// page. 3DS (REQUIRES_CUSTOMER_ACTION) is driven by PayFlow via next_action;
 // SUCCEEDED / REQUIRES_CAPTURE hand control back to our response handler.
 // Refunds post against the payment intent; webhooks are HMAC-SHA256 signed
 // over `timestamp + rawBody`.
@@ -111,8 +111,8 @@ class AirwallexSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create + confirm an Airwallex Payment Intent server-to-server (seamless).
-	 * Card data is collected on the VePay host page and sent to Airwallex
-	 * directly; VePay drives the 3DS redirect. Only CARD is supported.
+	 * Card data is collected on the PayFlow host page and sent to Airwallex
+	 * directly; PayFlow drives the 3DS redirect. Only CARD is supported.
 	 *
 	 * Response contract mirrors the HyperPay seamless client:
 	 *   - success / orderCreated / data block / acquirer_type / acquirer_transaction_id
@@ -676,7 +676,7 @@ class AirwallexSeamlessClient extends IAcquirerClient {
 
 			const intent = body.data?.object || body;
 
-			// Read-only lookup purely for Kibana log enrichment (vepayTxnId,
+			// Read-only lookup purely for Kibana log enrichment (payflowTxnId,
 			// merchantOrderToken, merchantId, amount, currency) — the controller's
 			// enrichLogWithOrder call needs `order` + `acqName` on this return, the same
 			// shape Razorpay/PayGlocal's webhook() already provide. This does not drive

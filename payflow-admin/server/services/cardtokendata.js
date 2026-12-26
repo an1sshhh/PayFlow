@@ -31,10 +31,10 @@ function setupCsvWriter(headers) {
 
 // Helper function to build match query for card token filters
 function buildMatchQuery(args) {
-    const { vepay_id, customer_id, reference_id, MID, card_token, _id } = args;
+    const { payflow_id, customer_id, reference_id, MID, card_token, _id } = args;
     let matchQuery = {};
 
-    if (vepay_id) matchQuery["vepay_id"] = vepay_id;
+    if (payflow_id) matchQuery["payflow_id"] = payflow_id;
     if (customer_id) matchQuery["customer_id"] = customer_id;
     if (reference_id) matchQuery["reference_id"] = reference_id;
     if (MID) matchQuery["MID"] = MID;
@@ -49,18 +49,18 @@ function formatDate(date) {
     return moment(new Date(date)).format("DD MM YYYY HH:mm:ss");
 }
 
-// Card-token audit rows (`card_token_details_logs`) carry only the vepay_id /
+// Card-token audit rows (`card_token_details_logs`) carry only the payflow_id /
 // customer identity — the token itself lives in mrt_card_token_details, so
 // card_token / card_id have to be resolved with a lookup. Shared by the logs CSV
 // export and /base/filter (required lazily from there) so both resolve them the
-// same way. vepay_id is unique in the token table, so the join is 1:1; rows with
+// same way. payflow_id is unique in the token table, so the join is 1:1; rows with
 // no matching token get null.
 const tokenLookupStages = [
     {
         $lookup: {
             from: "mrt_card_token_details",
-            localField: "vepay_id",
-            foreignField: "vepay_id",
+            localField: "payflow_id",
+            foreignField: "payflow_id",
             as: "__token",
         },
     },
@@ -88,7 +88,7 @@ function createFileResponse(uploadDir, fileName) {
 module.exports.cardTokenDataReports = async function (args) {
     try {
         const { csvWriter, uploadDir, fileName } = setupCsvWriter([
-            { id: "vepay_id", title: "Vepay_ID" },
+            { id: "payflow_id", title: "PayFlow_ID" },
             { id: "customer_id", title: "Customer_ID" },
             { id: "reference_id", title: "Reference_No" },
             { id: "MID", title: "MID" },
@@ -109,7 +109,7 @@ module.exports.cardTokenDataReports = async function (args) {
             { $sort: { "createdAt": -1 } },
             {
                 $project: {
-                    "vepay_id": 1,
+                    "payflow_id": 1,
                     "customer_id": 1,
                     "reference_id": 1,
                     "MID": 1,
@@ -147,7 +147,7 @@ module.exports.cardTokenDataReports = async function (args) {
 module.exports.cardTokenLogs = async function (args) {
     try {
         const { csvWriter, uploadDir, fileName } = setupCsvWriter([
-            { id: "vepay_id", title: "Vepay_ID" },
+            { id: "payflow_id", title: "PayFlow_ID" },
             { id: "customer_id", title: "Customer_ID" },
             { id: "reference_id", title: "Reference_No" },
             { id: "MID", title: "MID" },
@@ -184,7 +184,7 @@ module.exports.cardTokenLogs = async function (args) {
             ...(Object.keys(tokenFilters).length ? [{ $match: tokenFilters }] : []),
             {
                 $project: {
-                    "vepay_id": 1,
+                    "payflow_id": 1,
                     "customer_id": 1,
                     "reference_id": 1,
                     "MID": 1,
@@ -201,7 +201,7 @@ module.exports.cardTokenLogs = async function (args) {
 
         let formattedData = orders_data.map((item) => {
             return {
-                vepay_id: item.vepay_id,
+                payflow_id: item.payflow_id,
                 customer_id: item.customer_id,
                 reference_id: item.reference_id,
                 MID: item.MID,

@@ -43,8 +43,8 @@
   }
 
   &.failed {
-    background: #fee2e2;
-    color: #991b1b;
+    background: #fcf4e3;
+    color: #9a6418;
   }
 
   &.running {
@@ -56,7 +56,7 @@
 .error-cell {
   max-width: 220px;
   word-break: break-word;
-  color: #b91c1c;
+  color: #9a6418;
   font-size: 12px;
 }
 
@@ -69,7 +69,7 @@
 
 .logs-error {
   text-align: center;
-  color: #b91c1c;
+  color: #9a6418;
   padding: 24px 0;
   font-size: 14px;
 }

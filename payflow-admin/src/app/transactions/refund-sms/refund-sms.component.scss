@@ -1,7 +1,7 @@
 /* stylelint-disable */
 /* sonar-exclude-start */
 /* ============================================================
-   Refund result panel — modern, responsive (Vernost brand)
+   Refund result panel — modern, responsive (PayFlow brand)
    ============================================================ */
 .refund-sms-content {
   padding: 24px;
@@ -48,10 +48,10 @@
     }
 
     &.status-error {
-      background: rgba(226, 39, 39, 0.1);
-      border-color: rgba(226, 39, 39, 0.35);
-      color: #E22727;
-      .status-icon { color: #E22727; }
+      background: rgba(183, 121, 31, 0.1);
+      border-color: rgba(183, 121, 31, 0.35);
+      color: #9a6418;
+      .status-icon { color: #9a6418; }
     }
 
     &.status-info {

@@ -36,7 +36,7 @@ const buildOrder = (cvv) => ({
 	customer_email: 'a@b.com',
 	additional_info: {
 		cust_id: 'cust-1',
-		card_token_details: { vepay_id: 'VEPAY-1', card_token: 'CARD-TOKEN-1' },
+		card_token_details: { payflow_id: 'PAYFLOW-1', card_token: 'CARD-TOKEN-1' },
 	},
 	payment_method_details: {
 		card_details: {

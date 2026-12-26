@@ -130,7 +130,7 @@ export class ResetPasswordComponent implements OnInit {
   }
 
   onLogoError(event: any) {
-    event.target.src = '/assets/images/vepaylogo.svg';
+    event.target.src = '/brand/logo.svg';
   }
 
   onSubmit(): void {

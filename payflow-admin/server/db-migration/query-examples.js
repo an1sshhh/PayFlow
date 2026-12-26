@@ -41,7 +41,7 @@ console.log('\n5. Filter by amount range and currency:');
 console.log(JSON.stringify(query5, null, 2));
 
 // 6. Filter by customer email domain
-const query6 = QueryBuilder.create().customerEmail('vernost.in').build();
+const query6 = QueryBuilder.create().customerEmail('payflow.test').build();
 
 console.log('\n6. Filter by customer email domain:');
 console.log(JSON.stringify(query6, null, 2));

@@ -364,7 +364,7 @@ describe('webhhokcallandUpdate', () => {
 		it('should save webhook response to journey', async () => {
 			await webhhokcallandUpdate(mockOrderId, mockWebhookData);
 
-			expect(saveJourny).toHaveBeenCalledWith(mockOrder._id, 'Vepay Webhook Response', {
+			expect(saveJourny).toHaveBeenCalledWith(mockOrder._id, 'PayFlow Webhook Response', {
 				body: mockWebhookData,
 				statusCheckResponse: mockStatusResponse.data,
 			});
@@ -639,7 +639,7 @@ describe('webhhokcallandUpdate', () => {
 			expect(result.success).toBe(true);
 			expect(saveJourny).toHaveBeenCalledWith(
 				mockOrder._id,
-				'Vepay Webhook Response',
+				'PayFlow Webhook Response',
 				expect.objectContaining({
 					body: largeWebhookData,
 				})

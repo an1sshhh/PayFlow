@@ -23,7 +23,7 @@ jest.mock('../../config.js', () => ({
 	is_pii: 'N',
 	encryptionKey: '0'.repeat(64),
 	encryptionAlgorithm: 'aes-256-cbc',
-	vepay_aes_key: 'test_aes_key',
+	payflow_aes_key: 'test_aes_key',
 	merchant_aes_key: 'test_merchant_aes_key',
 	encrypt_password: 'test_password',
 	encrypt_admin_password: 'test_admin_password',

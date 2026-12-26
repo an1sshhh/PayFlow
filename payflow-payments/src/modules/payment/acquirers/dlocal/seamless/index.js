@@ -17,8 +17,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // dLocal direct (seamless) client.
 //
-// Flow: card data is collected on the VePay host page and sent
-// server-to-server to POST /payments with payment_method_flow=DIRECT; VePay
+// Flow: card data is collected on the PayFlow host page and sent
+// server-to-server to POST /payments with payment_method_flow=DIRECT; PayFlow
 // drives the 3DS redirect when dLocal answers PENDING with a
 // three_dsecure.redirect_url. Every request carries the V2-HMAC-SHA256
 // headers (signature over X_LOGIN + X_DATE + rawBody, hex, keyed by
@@ -42,7 +42,7 @@ const DLOCAL_USER_FAILURE_STATUSES = ['CANCELLED', 'EXPIRED'];
 const DLOCAL_FAILURE_STATUSES = ['REJECTED', ...DLOCAL_USER_FAILURE_STATUSES];
 
 /**
- * Maps a dLocal native refund status to a VePay internal status code.
+ * Maps a dLocal native refund status to a PayFlow internal status code.
  * dLocal refund statuses (from docs): SUCCESS (200), PENDING (100),
  * REJECTED (300), CANCELLED (400).
  * @param {string} nativeStatus - dLocal refund status (uppercased)
@@ -122,7 +122,7 @@ class DlocalSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create a dLocal payment server-to-server (DIRECT flow). Card data is
-	 * collected on the VePay host page and sent to dLocal directly; VePay drives
+	 * collected on the PayFlow host page and sent to dLocal directly; PayFlow drives
 	 * the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
@@ -328,7 +328,7 @@ class DlocalSeamlessClient extends IAcquirerClient {
 	 * refund model and calling dLocal's GET /refunds/{id} for each one.
 	 * Returns a normalized refund status object — or null when no refunds exist
 	 * or the API fails (so statusCheck falls back to the payment status).
-	 * status_code is the mapped VePay internal code via mapDlocalRefundStatus().
+	 * status_code is the mapped PayFlow internal code via mapDlocalRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

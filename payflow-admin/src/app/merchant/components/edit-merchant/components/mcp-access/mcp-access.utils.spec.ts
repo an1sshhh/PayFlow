@@ -340,7 +340,7 @@ describe('newToolsToAdd (new tools the token does not cover yet)', () => {
     expect(newToolsToAdd(tools, ['covered_new'], NOW).map((t) => t.name)).toEqual(['open_new']);
   });
 
-  it('skips a new tool VePay has disabled, which cannot be a scope', () => {
+  it('skips a new tool PayFlow has disabled, which cannot be a scope', () => {
     expect(newToolsToAdd([tool('off', { createdAt: recent, status: 'DISABLED' })], [], NOW)).toEqual([]);
   });
 

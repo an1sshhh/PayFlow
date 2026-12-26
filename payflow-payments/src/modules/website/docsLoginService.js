@@ -10,7 +10,7 @@ const AppLogger = require('../../shared/loggers/AppLogger.js');
 // valid for 10 minutes, single-use, 5 guesses max. Key material is derived from
 // the app's existing at-rest key, ENCRYPT_PASSWORD; without it docs stay closed.
 
-const ALLOWED_DOMAINS = ['vernost.com'];
+const ALLOWED_DOMAINS = ['payflow.local'];
 const CODE_TTL_MS = 10 * 60 * 1000;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const MAX_ATTEMPTS = 5;
@@ -18,7 +18,7 @@ const MAX_ATTEMPTS = 5;
 const isConfigured = () => Boolean(process.env.ENCRYPT_PASSWORD);
 
 const deriveKey = (purpose) =>
-	crypto.createHash('sha256').update(`vepay-docs-${purpose}:${process.env.ENCRYPT_PASSWORD}`).digest();
+	crypto.createHash('sha256').update(`payflow-docs-${purpose}:${process.env.ENCRYPT_PASSWORD}`).digest();
 
 const sessionKey = () => deriveKey('session');
 
@@ -56,7 +56,7 @@ const buildEmail = (code, siteName) => {
 	<p style="margin:0 0 12px">Use this code to sign in to the developer documentation:</p>
 	<p style="margin:0 0 16px;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1A5FBE">${code}</p>
 	<p style="margin:0 0 12px">It expires in 10 minutes and can be used once. If you did not request it, you can ignore this email.</p>
-	<p style="margin:24px 0 0;font-size:12px;color:#5f6b7a">Strictly Confidential — Vernost Tech Ventures Pvt. Ltd.</p>
+	<p style="margin:24px 0 0;font-size:12px;color:#5f6b7a">Strictly Confidential — PayFlow</p>
 </div>`,
 	};
 };
@@ -65,7 +65,7 @@ const buildEmail = (code, siteName) => {
  * Emails a fresh code to an allowed address. Returns
  *   { success: true } | { success: false, reason: 'not_allowed' | 'cooldown' | 'send_failed' }
  */
-const requestCode = async (rawEmail, siteName = 'VePay') => {
+const requestCode = async (rawEmail, siteName = 'PayFlow') => {
 	const email = normaliseEmail(rawEmail);
 	if (!isAllowedEmail(email)) {
 		return { success: false, reason: 'not_allowed' };

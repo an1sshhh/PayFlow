@@ -1,5 +1,5 @@
 /**
- * ga4_tracking.js — Generic GA4 Tracking Module for VePay Host Pages
+ * ga4_tracking.js — Generic GA4 Tracking Module for PayFlow Host Pages
  *
  * HOW TO INTEGRATE ON ANY HOST PAGE (4-step pattern):
  *
@@ -25,9 +25,9 @@
  *   });
  *
  * Common_Dimensions automatically attached to every event:
- *   - vepay_txn_id       — internal VePay transaction ID
+ *   - payflow_txn_id       — internal PayFlow transaction ID
  *   - merchant_order_token — merchant's own reference number
- *   - merchant_id        — VePay merchant identifier (stable key for GA4 segmentation)
+ *   - merchant_id        — PayFlow merchant identifier (stable key for GA4 segmentation)
  *   - merchant_name      — merchant display name
  *   - payment_page       — which Host Page fired this event (for per-merchant page reporting)
  */
@@ -54,7 +54,7 @@ const GA4_EVENTS = Object.freeze({
 // ---------------------------------------------------------------------------
 // Session_Context — module-level variables (zero-values before initGA4Context)
 // ---------------------------------------------------------------------------
-let _vepay_txn_id = '';
+let _payflow_txn_id = '';
 let _merchant_order_token = '';
 let _merchant_id = '';
 let _merchant_name = '';
@@ -73,7 +73,7 @@ function initGA4Context(contextData) {
 	const order = ctx.order || {};
 	const merchant = ctx.merchant || {};
 
-	_vepay_txn_id = (order.trans_id || order._id || '').toString();
+	_payflow_txn_id = (order.trans_id || order._id || '').toString();
 	_merchant_order_token = (order.merchant_order_token || '').toString();
 	_merchant_id = merchant._id ? String(merchant._id) : '';
 	_merchant_name = (merchant.name || '').toString();
@@ -93,7 +93,7 @@ function initGA4Context(contextData) {
 // ---------------------------------------------------------------------------
 function getGA4Context() {
 	return {
-		vepay_txn_id: _vepay_txn_id,
+		payflow_txn_id: _payflow_txn_id,
 		merchant_order_token: _merchant_order_token,
 		merchant_id: _merchant_id,
 		merchant_name: _merchant_name,

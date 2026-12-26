@@ -64,7 +64,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			GA4.init(body, []);
 
 			const ctx = GA4.getContext();
-			expect(ctx.vepay_txn_id).toBe('TXN123');
+			expect(ctx.payflow_txn_id).toBe('TXN123');
 			expect(ctx.merchant_order_token).toBe('MOT789');
 			expect(ctx.merchant_id).toBe('MERCH001');
 			expect(ctx.merchant_name).toBe('Test Merchant');
@@ -88,7 +88,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			expect(ctx.page_load_timestamp).toBeGreaterThan(0);
 		});
 
-		test('should use order._id as vepay_txn_id fallback when trans_id is missing', () => {
+		test('should use order._id as payflow_txn_id fallback when trans_id is missing', () => {
 			const body = {
 				order: { _id: 'FALLBACK_ID' },
 				merchant: {},
@@ -96,7 +96,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			};
 
 			GA4.init(body, []);
-			expect(GA4.getContextValue('vepay_txn_id')).toBe('FALLBACK_ID');
+			expect(GA4.getContextValue('payflow_txn_id')).toBe('FALLBACK_ID');
 		});
 
 		test('should use order.curr_code as currency fallback when currency is missing', () => {
@@ -110,14 +110,14 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 			expect(GA4.getContextValue('currency')).toBe('USD');
 		});
 
-		test('should prefer order.trans_id over order._id for vepay_txn_id', () => {
+		test('should prefer order.trans_id over order._id for payflow_txn_id', () => {
 			const body = {
 				order: { trans_id: 'TRANS', _id: 'OBJECT_ID' },
 				merchant: {},
 			};
 
 			GA4.init(body, []);
-			expect(GA4.getContextValue('vepay_txn_id')).toBe('TRANS');
+			expect(GA4.getContextValue('payflow_txn_id')).toBe('TRANS');
 		});
 
 		test('should prefer order.currency over order.curr_code', () => {
@@ -152,7 +152,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 		test('should handle null input without throwing', () => {
 			expect(() => GA4.init(null, null)).not.toThrow();
 			const ctx = GA4.getContext();
-			expect(ctx.vepay_txn_id).toBe('');
+			expect(ctx.payflow_txn_id).toBe('');
 			expect(ctx.amount).toBe(0);
 			expect(ctx.points_multiplier).toBe(0);
 		});
@@ -173,7 +173,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 		test('should handle missing order sub-object', () => {
 			GA4.init({ merchant: { _id: 'M1', name: 'Test' } }, []);
 			const ctx = GA4.getContext();
-			expect(ctx.vepay_txn_id).toBe('');
+			expect(ctx.payflow_txn_id).toBe('');
 			expect(ctx.amount).toBe(0);
 			expect(ctx.merchant_id).toBe('M1');
 		});
@@ -181,7 +181,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 		test('should handle missing merchant sub-object', () => {
 			GA4.init({ order: { trans_id: 'T1', amount: 50 } }, []);
 			const ctx = GA4.getContext();
-			expect(ctx.vepay_txn_id).toBe('T1');
+			expect(ctx.payflow_txn_id).toBe('T1');
 			expect(ctx.amount).toBe(50);
 			expect(ctx.merchant_id).toBe('');
 			expect(ctx.merchant_name).toBe('');
@@ -196,7 +196,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 				[]
 			);
 
-			expect(GA4.getContextValue('vepay_txn_id')).toBe('12345');
+			expect(GA4.getContextValue('payflow_txn_id')).toBe('12345');
 			expect(GA4.getContextValue('email')).toBe('');
 			expect(GA4.getContextValue('phone')).toBe('');
 			expect(GA4.getContextValue('merchant_id')).toBe('67890');
@@ -226,17 +226,17 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 		test('should return a copy, not a reference to internal state', () => {
 			GA4.init({ order: { trans_id: 'X' }, merchant: {} }, []);
 			const ctx1 = GA4.getContext();
-			ctx1.vepay_txn_id = 'MODIFIED';
+			ctx1.payflow_txn_id = 'MODIFIED';
 
 			const ctx2 = GA4.getContext();
-			expect(ctx2.vepay_txn_id).toBe('X');
+			expect(ctx2.payflow_txn_id).toBe('X');
 		});
 
 		test('should contain all expected keys', () => {
 			GA4.init({ order: {}, merchant: {} }, []);
 			const ctx = GA4.getContext();
 			const expectedKeys = [
-				'vepay_txn_id',
+				'payflow_txn_id',
 				'merchant_order_token',
 				'merchant_id',
 				'merchant_name',
@@ -284,7 +284,7 @@ describe('GA4 Module - Context Management (Task 1.1)', () => {
 				[]
 			);
 
-			expect(GA4.getContextValue('vepay_txn_id')).toBe('TXN_TEST');
+			expect(GA4.getContextValue('payflow_txn_id')).toBe('TXN_TEST');
 			expect(GA4.getContextValue('amount')).toBe(250);
 			expect(GA4.getContextValue('merchant_id')).toBe('MID_TEST');
 			expect(GA4.getContextValue('payment_page')).toBe('test_page');
@@ -385,7 +385,7 @@ describe('GA4 Namespace Shape — Integration Smoke Tests (Task 5.3)', () => {
 		GA4.init(intentApiBody, []);
 		const ctx = GA4.getContext();
 
-		expect(ctx.vepay_txn_id).toBe('TXN_SMOKE_001');
+		expect(ctx.payflow_txn_id).toBe('TXN_SMOKE_001');
 		expect(ctx.merchant_order_token).toBe('MOT_SMOKE_001');
 		expect(ctx.merchant_id).toBe('MERCH_SMOKE_001');
 		expect(ctx.merchant_name).toBe('Smoke Test Merchant');

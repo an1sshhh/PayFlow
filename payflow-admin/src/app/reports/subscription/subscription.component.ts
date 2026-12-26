@@ -488,15 +488,15 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
   // Filter methods for different subscription types
   private subscriptionFilter(): string {
     const filterMap: Record<string, string> = {
-      'Created': 'Create Subscription Vepay',
-      'Fetched': 'Fetch Subscription Vepay',
-      'Cancelled': 'Cancel Subscription Vepay',
-      'Update': 'Update Subscription Vepay',
+      'Created': 'Create Subscription PayFlow',
+      'Fetched': 'Fetch Subscription PayFlow',
+      'Cancelled': 'Cancel Subscription PayFlow',
+      'Update': 'Update Subscription PayFlow',
       'Fetch Pending Update': 'Fetch Pending Update',
       'Cancelled Update': 'Cancel subscription update',
-      'Paused': 'Pause Subscription Vepay',
-      'Resumed': 'Resume Subscription Vepay',
-      'Subscription Invoice': 'Subscription Invoice Vepay',
+      'Paused': 'Pause Subscription PayFlow',
+      'Resumed': 'Resume Subscription PayFlow',
+      'Subscription Invoice': 'Subscription Invoice PayFlow',
       'Deleted Offer': 'Delete offer'
     };
     return filterMap[this.statusCode] || ''; // NOSONAR - OR operator needed for fallback empty string
@@ -504,8 +504,8 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
 
   private plansFilter(): string {
     const filterMap: Record<string, string> = {
-      'Created': 'Create Plan vepay',
-      'Fetched': 'Fetch Plan Vepay'
+      'Created': 'Create Plan payflow',
+      'Fetched': 'Fetch Plan PayFlow'
     };
     return filterMap[this.statusCode] || ''; // NOSONAR - OR operator needed for fallback empty string
   }

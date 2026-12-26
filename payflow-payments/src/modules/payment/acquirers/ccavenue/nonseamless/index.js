@@ -380,7 +380,7 @@ class CcavenueNonSeamlessClient extends IAcquirerClient {
 				status_code: final_status || statusResp.order_status,
 				// The API response carries `order_no`, not `order_id` (which is
 				// callback-only), so both are read before falling back to our own token.
-				payment_ref: this._resolvePaymentRef(statusResp, order),
+				payment_ref: this._resolpayflowmentRef(statusResp, order),
 				payment_id: trackingId,
 				// Lets the generic persistence layer pick the reference up too, for orders
 				// whose payment response never landed but whose status check found one.
@@ -823,7 +823,7 @@ class CcavenueNonSeamlessClient extends IAcquirerClient {
 	 * @param {object} order - Order document.
 	 * @returns {string} Merchant order reference.
 	 */
-	_resolvePaymentRef(statusResp = {}, order = {}) {
+	_resolpayflowmentRef(statusResp = {}, order = {}) {
 		return statusResp.order_id || statusResp.order_no || order.merchant_order_token || order.trans_id || '';
 	}
 

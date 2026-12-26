@@ -21,18 +21,18 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // *** ORCHESTRATOR — DOUBLE-ORCHESTRATION CAVEAT ***
 // HyperSwitch is itself a payment ORCHESTRATOR (it routes each payment to
-// downstream acquirers/connectors), exactly like VePay. Putting HyperSwitch
-// behind VePay means TWO orchestration layers: routing, retries, surcharge/fee
+// downstream acquirers/connectors), exactly like PayFlow. Putting HyperSwitch
+// behind PayFlow means TWO orchestration layers: routing, retries, surcharge/fee
 // math, and reconciliation happen on BOTH sides, and the downstream acquirer
-// of record is chosen by HyperSwitch, not VePay. Agree routing ownership,
+// of record is chosen by HyperSwitch, not PayFlow. Agree routing ownership,
 // settlement reporting, and which layer drives retries with the merchant
 // BEFORE go-live.
 //
-// Flow: card data is collected on the VePay host page and sent to HyperSwitch
+// Flow: card data is collected on the PayFlow host page and sent to HyperSwitch
 // with a single create-and-confirm `POST /payments` (`confirm: true`,
 // `payment_method_data.card`). `succeeded` / `requires_capture` hand control
 // back to our own response handler; `requires_customer_action` returns a
-// `next_action.redirect_to_url` 3DS redirect that VePay drives; `failed` /
+// `next_action.redirect_to_url` 3DS redirect that PayFlow drives; `failed` /
 // `cancelled` are synchronous declines. statusCheck re-reads the payment;
 // refund posts against the payment_id. Built from PUBLIC docs — NOT a live
 // merchant spec.
@@ -56,7 +56,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 const DEFAULT_BASE_URL = 'https://sandbox.hyperswitch.io';
 
 /**
- * Maps a Hyperswitch native refund status to a VePay internal status code.
+ * Maps a Hyperswitch native refund status to a PayFlow internal status code.
  * Hyperswitch refund statuses (from docs): succeeded, pending, review, failed.
  * @param {string} nativeStatus - Hyperswitch refund status
  * @param {boolean} isPartial - Whether total refunded < order amount
@@ -167,8 +167,8 @@ class HyperswitchSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create + confirm a HyperSwitch payment server-to-server (seamless).
-	 * Card data is collected on the VePay host page and sent to HyperSwitch
-	 * directly; VePay drives the 3DS redirect. Only CARD is supported.
+	 * Card data is collected on the PayFlow host page and sent to HyperSwitch
+	 * directly; PayFlow drives the 3DS redirect. Only CARD is supported.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
 		const pt = order.payment_method_details?.type;
@@ -398,7 +398,7 @@ class HyperswitchSeamlessClient extends IAcquirerClient {
 	 * (POST /refunds/list filtered by payment_id). Returns a normalized refund
 	 * status object — or null when Hyperswitch has no refunds for the payment or
 	 * the API errors (so statusCheck falls back to the payment status).
-	 * status_code is the mapped VePay internal code via mapHyperswitchRefundStatus().
+	 * status_code is the mapped PayFlow internal code via mapHyperswitchRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

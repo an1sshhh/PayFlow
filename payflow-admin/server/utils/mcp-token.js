@@ -46,7 +46,7 @@ function validateScopes(scopes, catalogue) {
         if (!name) return fail('Each scope must name a tool');
         const tool = byName.get(name);
         if (!tool) return fail(`Unknown or retired MCP tool: ${name}`);
-        if (tool.status !== 'ACTIVE') return fail(`The tool ${name} is disabled by VePay and cannot be a scope`);
+        if (tool.status !== 'ACTIVE') return fail(`The tool ${name} is disabled by PayFlow and cannot be a scope`);
         if (seen.has(name)) return fail(`Scope listed more than once: ${name}`);
         seen.add(name);
         chosen.push(name);

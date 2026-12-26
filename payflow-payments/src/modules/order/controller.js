@@ -211,9 +211,9 @@ const statusCheck = async (req, res, next) => {
 			if (
 				result.stepStatus === StepStatus.STATUS_CHECK_LIMIT_EXCEEDED &&
 				order.status_check_count > config.statusCheckLimit + 1 &&
-				res.locals.__vepayLog
+				res.locals.__payflowLog
 			) {
-				res.locals.__vepayLog.skip = true;
+				res.locals.__payflowLog.skip = true;
 			}
 			await enrichLogWithOrder(order, res, req.body, otherData, result.stepStatus, logType.error);
 			if (result.statusCode === HttpStatus.BAD_REQUEST) {

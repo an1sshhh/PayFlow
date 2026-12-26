@@ -16,8 +16,8 @@
 
     // Resolve per-user theme keys so each user sees their own preference.
     // The active user email is persisted by the auth service on login.
-    var uid = localStorage.getItem('vepay-active-user') || '';
-    var uPrefix = uid ? 'vepay-theme-' + uid + '-' : '';
+    var uid = localStorage.getItem('payflow-active-user') || '';
+    var uPrefix = uid ? 'payflow-theme-' + uid + '-' : '';
 
     // Read mode — only from user-scoped keys (no shared fallback)
     var mode = localStorage.getItem(uPrefix + 'theme-mode');

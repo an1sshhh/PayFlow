@@ -110,12 +110,12 @@ const CSV_HEADERS = {
  * Event name mappings for different subscription types
  */
 const EVENT_NAME_MAPPINGS = {
-    Plans: ["Create Plan vepay", "Fetch Plan Vepay"],
+    Plans: ["Create Plan payflow", "Fetch Plan PayFlow"],
     AddOns: ["Create AddOn", "Fetch AddOn", "Delete AddOn"],
     Subscriptions: [
-        "Create Subscription Vepay", "Fetch Subscription Vepay", "Cancel Subscription Vepay",
-        "Update Subscription Vepay", "Fetch Pending Update", "Cancel subscription update",
-        "Pause Subscription Vepay", "Resume Subscription Vepay", "Subscription Invoice Vepay", "Delete offer"
+        "Create Subscription PayFlow", "Fetch Subscription PayFlow", "Cancel Subscription PayFlow",
+        "Update Subscription PayFlow", "Fetch Pending Update", "Cancel subscription update",
+        "Pause Subscription PayFlow", "Resume Subscription PayFlow", "Subscription Invoice PayFlow", "Delete offer"
     ]
 };
 

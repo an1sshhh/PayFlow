@@ -15,7 +15,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Alma BNPL (France, "paiement en plusieurs fois") seamless (S2S) client.
 //
 // Flow (one-step S2S): create a payment (POST /v1/payments) → Alma returns
-// `{ id, url }` → VePay hands the hosted instalment-page `url` back to the
+// `{ id, url }` → PayFlow hands the hosted instalment-page `url` back to the
 // merchant through the seamless response envelope (the merchant/host page then
 // drives the customer to that url). Alma returns the customer to `return_url`
 // on success and `customer_cancel_url` on abandon, and posts an IPN to

@@ -15,7 +15,7 @@ Status: approved by the user on 2026-12-19: option B (both expire), no countdown
     failing, the payment is voided at the gateway, and an authorization the gateway holds is
     applied instead (the customer paid).
 
-## What the reference (VePay) does
+## What the reference (PayFlow) does
 
 - The acquirer credential's `session_timeout` (minutes) drives a countdown on the hosted checkout
   page. When the countdown ends, the page ends the session.

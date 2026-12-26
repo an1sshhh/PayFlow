@@ -31,7 +31,7 @@ const VALIDATION_ORDER = ['cardScheme', 'binRange', 'cardRestriction', 'binStora
 const validateCardTokenMonitoring = async (req, res, next) => {
 	const tokenDetails = req.body?.additional_info?.card_token_details;
 	const merchantRef = req.body?.merchant;
-	if (!tokenDetails?.card_token || !tokenDetails?.vepay_id || !merchantRef?.id) {
+	if (!tokenDetails?.card_token || !tokenDetails?.payflow_id || !merchantRef?.id) {
 		return next();
 	}
 
@@ -50,7 +50,7 @@ const validateCardTokenMonitoring = async (req, res, next) => {
 
 		const card = await processCardTokenPayment({
 			card_token: tokenDetails.card_token,
-			vepay_id: tokenDetails.vepay_id,
+			payflow_id: tokenDetails.payflow_id,
 			cust_id: req.body.additional_info?.cust_id,
 			merchant: { _id: merchantRef.id, mid: merchantRef.mid },
 		});
@@ -86,7 +86,7 @@ const validateCardTokenMonitoring = async (req, res, next) => {
 		const logData = {
 			rule: failed,
 			message,
-			vepay_id: tokenDetails.vepay_id,
+			payflow_id: tokenDetails.payflow_id,
 			cust_id: req.body.additional_info?.cust_id,
 			bin: card.cardNumber.slice(0, 6),
 		};

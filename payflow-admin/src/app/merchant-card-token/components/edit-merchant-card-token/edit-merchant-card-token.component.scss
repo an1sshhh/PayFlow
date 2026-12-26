@@ -31,10 +31,10 @@
     .general-error {
       margin-bottom: 24px;
       padding: 12px 16px;
-      background-color: #fee2e2;
-      border: 1px solid #fecaca;
+      background-color: #fcf4e3;
+      border: 1px solid #ebd39e;
       border-radius: 8px;
-      color: #E22727;
+      color: #9a6418;
       font-size: 14px;
       font-weight: 500;
     }
@@ -51,7 +51,7 @@
         
         .error-message {
           margin-top: 4px;
-          color: #E22727;
+          color: #9a6418;
           font-size: 12px;
           font-weight: 500;
         }
@@ -87,10 +87,10 @@
     }
     
     .error-state {
-      border-color: #E22727;
+      border-color: #9a6418;
       
       &:focus {
-        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+        box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.1);
       }
     }
   }
@@ -101,7 +101,7 @@
     }
     
     .error-state {
-      border-color: #E22727;
+      border-color: #9a6418;
     }
   }
   
@@ -175,7 +175,7 @@
     .vms-select {
       ::ng-deep label::after {
         content: ' *';
-        color: #E22727;
+        color: #9a6418;
       }
     }
   }

@@ -23,7 +23,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // to our response URL; statusCheck then reads the payment
 // (GET /api/v2/payments/{id}) to confirm the outcome. Tabby is BNPL — there is
 // NO raw card entry; "seamless" here means the S2S checkout create + web_url
-// handoff rather than a hosted redirect page owned by VePay.
+// handoff rather than a hosted redirect page owned by PayFlow.
 //
 // MONEY: Tabby uses DECIMAL-STRING amounts (major units, 2 dp — e.g. "499.00"),
 // NOT minor units. Never multiply by 100. Refund amounts go through

@@ -22,16 +22,16 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // *** ORCHESTRATOR — DOUBLE-ORCHESTRATION CAVEAT ***
 // Gr4vy is itself a payment ORCHESTRATOR: it routes each transaction to a
-// downstream acquirer/PSP configured in the merchant's Gr4vy dashboard. VePay
+// downstream acquirer/PSP configured in the merchant's Gr4vy dashboard. PayFlow
 // in front of Gr4vy is double orchestration — routing rules, retries, and
 // decline semantics exist on BOTH layers. A decline surfaced here is the
 // DOWNSTREAM acquirer's decline relayed through Gr4vy; reconcile routing/retry
 // config across both layers before go-live.
 //
-// Flow: card data is collected on the VePay host page and POSTed to Gr4vy's
+// Flow: card data is collected on the PayFlow host page and POSTed to Gr4vy's
 // /transactions API (raw PAN — both sides PCI DSS); Gr4vy routes to its
 // downstream acquirer. `buyer_approval_pending` + approval_url means 3DS —
-// VePay drives the redirect; success statuses hand control back to our own
+// PayFlow drives the redirect; success statuses hand control back to our own
 // response handler. Built from PUBLIC Gr4vy docs, NOT a live merchant spec.
 //
 // TODO(go-live) — verify against the merchant's Gr4vy account:
@@ -114,7 +114,7 @@ function buildBearerToken(credential = {}) {
 				options.keyid = credential.PRIVATE_KEY_ID;
 			}
 			return jwt.sign(
-				{ iss: 'VePay', nbf: now - 30, exp: now + 300, scopes: ['*.read', '*.write'] },
+				{ iss: 'PayFlow', nbf: now - 30, exp: now + 300, scopes: ['*.read', '*.write'] },
 				credential.PRIVATE_KEY_PEM,
 				options
 			);
@@ -184,7 +184,7 @@ class Gr4vySeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create a Gr4vy transaction server-to-server with the raw card collected
-	 * on the VePay host page; Gr4vy routes to its downstream acquirer and VePay
+	 * on the PayFlow host page; Gr4vy routes to its downstream acquirer and PayFlow
 	 * drives the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

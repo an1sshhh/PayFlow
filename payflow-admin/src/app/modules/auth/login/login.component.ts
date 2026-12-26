@@ -1,5 +1,5 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
-import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../shared/services/auth.service';
@@ -38,7 +38,7 @@ export class LoginComponent implements OnInit, OnDestroy {
     private readonly tempDataService: TempDataService
   ) {
     this.loginForm = this.fb.group({
-      email: ['', [Validators.required, Validators.email, LoginComponent.allowedDomainValidator]],
+      email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(12)]]
     });
   }
@@ -76,7 +76,7 @@ export class LoginComponent implements OnInit, OnDestroy {
   }
 
   onLogoError(event: any) {
-    event.target.src = '/assets/images/vepaylogo.svg';
+    event.target.src = '/brand/logo.svg';
   }
 
   onLogin(): void {
@@ -149,24 +149,8 @@ export class LoginComponent implements OnInit, OnDestroy {
     if (this.email?.hasError('email') && this.email?.touched) {
       return 'Please enter a valid email address';
     }
-    if (this.email?.hasError('domain') && this.email?.touched) {
-      return `Only ${LoginComponent.allowedDomains().map(d => '@' + d).join(' or ')} email addresses can sign in`;
-    }
+
     return '';
-  }
-
-  /** Allowed sign-in domains (environment.allowedLoginDomains); the server enforces the same. */
-  private static allowedDomains(): string[] {
-    const list = (environment as any).allowedLoginDomains;
-    return Array.isArray(list) && list.length ? list.map((d: string) => String(d).toLowerCase()) : ['vernost.com', 'vernost.in'];
-  }
-
-  /** Rejects emails whose domain (after the last "@") is not in the allowed list. */
-  static allowedDomainValidator(control: AbstractControl): ValidationErrors | null {
-    const value = String(control.value || '').trim().toLowerCase();
-    if (!value || !value.includes('@')) return null; // required/email validators report these
-    const domain = value.slice(value.lastIndexOf('@') + 1);
-    return LoginComponent.allowedDomains().includes(domain) ? null : { domain: true };
   }
 
   getPasswordErrorMessage(): string {

@@ -30,7 +30,7 @@ const { AUD, encryptCheckoutPayload } = require('../shared/utils/checkoutCrypto.
 const { enrichLogWithOrder, extraLogger } = require('../shared/utils/logger.js');
 
 const PAN = '4111111111111111';
-const TOKEN_INFO = { cust_id: 'CUST001', card_token_details: { vepay_id: 'v1', card_token: 'TOKEN-A' } };
+const TOKEN_INFO = { cust_id: 'CUST001', card_token_details: { payflow_id: 'v1', card_token: 'TOKEN-A' } };
 
 const makeReq = (additionalInfo = TOKEN_INFO) => ({
 	requestId: 'req-1',
@@ -113,7 +113,7 @@ describe('validateCardTokenMonitoring — when it runs', () => {
 
 		expect(processCardTokenPayment).toHaveBeenCalledWith({
 			card_token: 'TOKEN-A',
-			vepay_id: 'v1',
+			payflow_id: 'v1',
 			cust_id: 'CUST001',
 			merchant: { _id: 'm1', mid: 'MID1' },
 		});
@@ -166,7 +166,7 @@ describe('validateCardTokenMonitoring — blocking', () => {
 		expect(extraLogger).toHaveBeenCalledWith(
 			'req-1',
 			expect.objectContaining({ merchant_order_token: 'MOT-1' }),
-			{ rule: 'binRange', message: 'BIN not allowed', vepay_id: 'v1', cust_id: 'CUST001', bin: '411111' },
+			{ rule: 'binRange', message: 'BIN not allowed', payflow_id: 'v1', cust_id: 'CUST001', bin: '411111' },
 			'CARD_TOKEN_MONITORING_BLOCKED',
 			'ERROR'
 		);

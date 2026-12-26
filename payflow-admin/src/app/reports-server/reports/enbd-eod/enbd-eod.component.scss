@@ -3,10 +3,10 @@
 
 :host {
   --navy: #1a2b4a;
-  --primary: #7c3aed;
+  --primary: #32ab93;
   --success-green: #16a34a;
   --warning-amber: #d97706;
-  --danger-red: #dc2626;
+  --danger-red: #9a6418;
   --blue: #2563eb;
   --blue-light: #dbeafe;
   --gray-50: #f9fafb;
@@ -32,7 +32,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: #dc2626;
+    background: #9a6418;
     color: white;
     border: none;
     border-radius: 8px;
@@ -41,7 +41,7 @@
     font-weight: 600;
     cursor: pointer;
     transition: background 0.2s;
-    &:hover { background: #b91c1c; }
+    &:hover { background: #9a6418; }
     i { font-size: 13px; }
   }
 }
@@ -248,8 +248,8 @@
     &.grand-total-card {
       position: relative;
       background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 55%, #c7d2fe 100%);
-      border: 1.6px solid #6366f1;
-      border-left: 6px solid #4338ca;
+      border: 1.6px solid #4384de;
+      border-left: 6px solid #2161ba;
       box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.18), 0 4px 12px rgba(67, 56, 202, 0.28);
       overflow: hidden;
 
@@ -258,21 +258,21 @@
         position: absolute;
         top: 0; left: 0; right: 0;
         height: 3px;
-        background: linear-gradient(90deg, #4338ca 0%, #6366f1 50%, #818cf8 100%);
+        background: linear-gradient(90deg, #2161ba 0%, #4384de 50%, #818cf8 100%);
       }
 
-      .tc-name { color: #312e81; font-weight: 800; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
+      .tc-name { color: #16427e; font-weight: 800; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.6); }
       .tc-stat-label { color: #334155; }
-      .tc-stat-value { color: #312e81; }
-      .tc-stat-sub { color: #312e81; }
-      .atm-txn { color: #312e81 !important; }
+      .tc-stat-value { color: #16427e; }
+      .tc-stat-sub { color: #16427e; }
+      .atm-txn { color: #16427e !important; }
       .gt-val { color: #b45309 !important; }
       .gt-rate { color: var(--navy) !important; }
 
       // "TOTAL" badge next to the Grand Total label
       .gt-badge {
         display: inline-block;
-        background: linear-gradient(135deg, #4338ca 0%, #6366f1 100%);
+        background: linear-gradient(135deg, #2161ba 0%, #4384de 100%);
         color: #fff;
         font-size: 8px;
         font-weight: 800;
@@ -326,10 +326,10 @@
     .pm-sub { font-size: 11px; font-weight: 700; color: #0f172a; }
   }
   .emi-failure-alert {
-    margin: 0 18px 18px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 8px; padding: 12px 14px;
-    .emi-alert-title { font-size: 12px; font-weight: 700; color: #dc2626; margin-bottom: 6px; }
-    .emi-alert-body  { font-size: 12px; color: #7f1d1d; margin-bottom: 4px; }
-    .emi-alert-pct   { font-size: 11px; color: #991b1b; font-weight: 600; }
+    margin: 0 18px 18px; background: #fcf4e3; border: 1px solid #ebd39e; border-radius: 8px; padding: 12px 14px;
+    .emi-alert-title { font-size: 12px; font-weight: 700; color: #9a6418; margin-bottom: 6px; }
+    .emi-alert-body  { font-size: 12px; color: #8a5a12; margin-bottom: 4px; }
+    .emi-alert-pct   { font-size: 11px; color: #9a6418; font-weight: 600; }
   }
 }
 
@@ -342,7 +342,7 @@
 // Shared colour classes
 .success-high   { color: #16a34a !important; }
 .success-medium { color: #d97706 !important; }
-.success-low    { color: #dc2626 !important; }
+.success-low    { color: #9a6418 !important; }
 .dropped-value  { color: #d97706 !important; }
 .refund-value   { color: var(--color_primary) !important; }
 
@@ -378,8 +378,8 @@
   padding: 6px 8px 6px 10px;
   border-radius: 6px;
   background: #f8fafc;
-  border: 1px solid #6366f1;
-  border-left: 3px solid #6366f1;
+  border: 1px solid #4384de;
+  border-left: 3px solid #4384de;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
   transition: box-shadow 0.15s, transform 0.15s;
 
@@ -396,7 +396,7 @@
     height: 7px;
     border-radius: 50%;
     margin-right: 6px;
-    background: #6366f1;
+    background: #4384de;
   }
 
   // Uniform indigo side accent + dot for every method card
@@ -404,7 +404,7 @@
   &.pm-seg-cashpts,
   &.pm-seg-points,
   &.pm-seg-emi,
-  &.pm-seg-ptp { border-left-color: #6366f1; &::before { background: #6366f1; } }
+  &.pm-seg-ptp { border-left-color: #4384de; &::before { background: #4384de; } }
 
   .pm-seg-label {
     font-size: 13px;
@@ -441,9 +441,9 @@
   .pm-seg.pm-seg-emi,
   .pm-seg.pm-seg-ptp {
     background: #f8fafc !important;
-    border-color: #6366f1 !important;
-    border-left-color: #6366f1 !important;
-    &::before { background: #6366f1 !important; }
+    border-color: #4384de !important;
+    border-left-color: #4384de !important;
+    &::before { background: #4384de !important; }
 
     .pm-seg-label {
       color: #0f172a !important;

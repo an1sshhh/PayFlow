@@ -196,7 +196,7 @@ class TxnNotificationService {
             }
 
             const site = await SiteConfig.findOne({}, { name: 1 }).lean();
-            const appName = site ? site.name : 'VePay';
+            const appName = site ? site.name : 'PayFlow';
 
             const merchantDisplay = merchantData.name
                 ? `${merchantData.name} (${merchantData.mid})`

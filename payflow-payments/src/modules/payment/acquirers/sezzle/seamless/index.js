@@ -14,7 +14,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Sezzle (US/CA BNPL) seamless (S2S) client.
 //
-// BNPL has no raw-card entry, so "seamless" here means server-to-server: VePay
+// BNPL has no raw-card entry, so "seamless" here means server-to-server: PayFlow
 // creates the Sezzle checkout session S2S and returns the Sezzle `checkout_url`
 // to the merchant (rather than driving the redirect itself as the non-seamless
 // variant does). The authentication/token step and the statusCheck / refund /

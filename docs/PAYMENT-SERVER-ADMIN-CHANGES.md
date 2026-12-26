@@ -1,10 +1,10 @@
 **Internal**
 
-**Owner: Vernost Tech Ventures Pvt. Ltd.**
+**Owner: PayFlow**
 
 # Admin changes needed for the new payment server
 
-> **Not needed if `payflow-admin-panel` is used.** That copy of the VePay panel already works with `payflow-payments`. This
+> **Not needed if `payflow-admin-panel` is used.** That copy of the PayFlow panel already works with `payflow-payments`. This
 > list applies only if the earlier `payflow-admin` and `payflow-server` are to manage the new payment server instead.
 
 `payflow-payments` now takes payments with its own database. The panel (`payflow-admin`) and its API

@@ -1,5 +1,5 @@
 /* ==========================================================================
-	 VePay Interactive Checkout — interactive.js
+	 PayFlow Interactive Checkout — interactive.js
 	 Live 3D card preview layer for views/interactive.ejs.
 
 	 Depends on the shared nexus-checkout.js payment controller (loaded
@@ -200,7 +200,7 @@
 	var isDemoMode = !(orderData._id || orderData.trans_id || orderData.merchant_order_token);
 
 	// Brand logo per card scheme — same canonical paths used by the
-	// VePay checkouts (nexus/horizon METHOD_LOGOS). JAYWAN has no
+	// PayFlow checkouts (nexus/horizon METHOD_LOGOS). JAYWAN has no
 	// canonical logo asset in the repo, so the well stays empty for it.
 	var BRAND_LOGOS = {
 		MADA: '/images/png/cards-icons/mada.png',
@@ -218,7 +218,7 @@
 
 	// Extra BIN rules for schemes that brandFromBinDigits() doesn't cover
 	// (it stops at MADA/JAYWAN/VISAELECTRON/VISA/MASTER/AMEX/DISCOVER).
-	// Same prefixes the other VePay checkouts use (checkout_enbd.js):
+	// Same prefixes the other PayFlow checkouts use (checkout_enbd.js):
 	// Diners 30[0-5]/36/38, JCB 35/2131/1800, UnionPay 62. Preview-only —
 	// the shared payment logic in nexus-checkout.js is deliberately left
 	// untouched (its ACCEPTED_BRANDS gate would otherwise reject these

@@ -115,7 +115,7 @@ export class AnalyticsComponent implements OnInit {
 
   // Available keys for the parameter JSON textarea
   readonly availableParameterKeys: string[] = [
-    'vepay_txn_id',
+    'payflow_txn_id',
     'merchant_order_token',
     'merchant_id',
     'merchant_name',
@@ -303,7 +303,7 @@ export class AnalyticsComponent implements OnInit {
       const defaultParam: Ga4Parameter = {
         uuid: crypto.randomUUID(),
         name: 'Generic Page Load parameters',
-        parameter: '{\n    merchant_id,\n    merchant_name,\n    merchant_order_token,\n    vepay_txn_id,\n    amount\n}',
+        parameter: '{\n    merchant_id,\n    merchant_name,\n    merchant_order_token,\n    payflow_txn_id,\n    amount\n}',
         event: 'payment_page_view',
         isActive: true,
       };

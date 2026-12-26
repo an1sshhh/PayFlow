@@ -18,14 +18,14 @@ const STATUS_STACK: [string, string][] = [
   ['CAPTURED', '#16A34A'],
   ['AUTHORIZED', '#0D9488'], ['SENT_FOR_CAPTURE', '#06B6D4'], ['INPROGRESS', '#2563EB'],
   ['PENDING', '#F59E0B'],
-  ['CREATED', '#8B5CF6'], ['INIT', '#A78BFA'], ['INITIATED', '#C4B5FD'],
+  ['CREATED', '#39c4a9'], ['INIT', '#56ceb6'], ['INITIATED', '#cbf0e8'],
   ['REFUND_PENDING', '#1D4ED8'], ['SENT_FOR_REFUND', '#60A5FA'], ['PARTIAL_REFUNDED', '#3B82F6'], ['REFUNDED', '#1E3A8A'],
   ['CANCELLED', '#64748B'], ['CANCEL', '#475569'], ['CUSTOMER_CANCELLED', '#78716C'],
   ['DROPPED', '#B45309'], ['DROPED', '#D97706'], ['ABANDONED', '#A16207'], ['SESSION_EXPIRED', '#CA8A04'], ['TIMEOUT', '#EA580C'],
   ['UNKNOWN', '#94A3B8'],
-  ['DECLINED', '#9F1239'], ['ISSUER_DECLINE', '#E11D48'], ['FAILED', '#DC2626'], ['FAIL', '#F87171'],
+  ['DECLINED', '#21354d'], ['ISSUER_DECLINE', '#2f4d6e'], ['FAILED', '#304e70'], ['FAIL', '#436d9d'],
 ];
-const SPARE_COLORS = ['#DB2777', '#0891B2', '#65A30D', '#7C3AED', '#EA580C'];
+const SPARE_COLORS = ['#2c9681', '#0891B2', '#65A30D', '#32ab93', '#EA580C'];
 const STATUS_COLOR = new Map(STATUS_STACK);
 const STATUS_RANK = new Map(STATUS_STACK.map(([st], i) => [st, i]));
 

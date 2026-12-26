@@ -4,13 +4,13 @@ Date: 2026-12-12 · Status: approved (option 1; gateway data option A) · Scope:
 
 ## 1. Intent
 
-PayFlow is operated by Vernost staff, and clients (merchants) are onboarded by that staff. For example, Vernost onboards Parle.
+PayFlow is operated by PayFlow staff, and clients (merchants) are onboarded by that staff. For example, PayFlow onboards Parle.
 
 - **Onboarding a merchant** generates its server credentials: a unique **MID** and a **secret**. The merchant's server sends both in headers on every merchant-API call (today `/api/v1/payments`, `/api/v1/refunds`; later the client-facing `/intents`, status and refund endpoints). PayFlow uses them to know which merchant the call is for.
 - **Staff** (Super Admin, Admin) see every merchant's data in the panel.
 - **Merchant employees** (for example Ramesh at Parle) get panel logins, created by staff. They see only their own merchant's data and can act on it: refund, capture, cancel, create test payments.
 
-Why: to run PayFlow the way Vernost runs VePay. Vernost operates the platform, and each client gets credentials and logins limited to its own data.
+Why: to run PayFlow the way PayFlow runs PayFlow. PayFlow operates the platform, and each client gets credentials and logins limited to its own data.
 
 ## 2. Goals
 
@@ -22,7 +22,7 @@ Why: to run PayFlow the way Vernost runs VePay. Vernost operates the platform, a
 
 ## 3. Non-goals
 
-- Separate merchant panel (VePay's `vepay_new_merchant_panel` model). Everyone uses the one panel.
+- Separate merchant panel (PayFlow's `payflow_new_merchant_panel` model). Everyone uses the one panel.
 - Permission levels inside a merchant (viewer vs operator). All merchant users are equal.
 - Merchants creating their own users or regenerating their own secret.
 - The client-facing `/intents`, status and refund endpoints. They were proposed separately and will use the authentication defined here.
@@ -154,7 +154,7 @@ Route `requireRole(...)` calls must match this table. The panel reads the same m
 
 ### 6.7 Gateway data for merchant users (designer's call, option A)
 
-- Every existing `/core/gateways` endpoint becomes staff-only. That includes the list, detail, metrics and downtimes, because they hold Vernost's acquirer fees, limits, health, circuit state, and totals across all merchants.
+- Every existing `/core/gateways` endpoint becomes staff-only. That includes the list, detail, metrics and downtimes, because they hold PayFlow's acquirer fees, limits, health, circuit state, and totals across all merchants.
 - `/core/routing/*` becomes staff-only.
 - New endpoint `GET /core/gateways/options` (S A M) returns only `[{ code, name, enabled }]`. It needs its own OpenAPI entry and tests, including a test that the response holds no other fields.
 - Merchant users' Transactions view and Payment Configuration page use it for gateway names and the enabled-gateways picker.
@@ -191,11 +191,11 @@ Route `requireRole(...)` calls must match this table. The panel reads the same m
 
 ### 8.1 Intent
 
-Acquirer credentials (Razorpay key id, key secret, webhook secret) are no longer read from `.env`. Each merchant brings its **own** acquirer account. Staff enter that account's credentials on the merchant's page in Merchant Management ("Gateway credentials"), and PayFlow stores them in the database, the way VePay keeps acquirer credentials on each merchant. Why: a merchant's acquirer account can be onboarded from the panel without editing `.env` or redeploying, and each merchant's money moves through its own account.
+Acquirer credentials (Razorpay key id, key secret, webhook secret) are no longer read from `.env`. Each merchant brings its **own** acquirer account. Staff enter that account's credentials on the merchant's page in Merchant Management ("Gateway credentials"), and PayFlow stores them in the database, the way PayFlow keeps acquirer credentials on each merchant. Why: a merchant's acquirer account can be onboarded from the panel without editing `.env` or redeploying, and each merchant's money moves through its own account.
 
 Decided by the user:
 - every merchant brings its own account;
-- there is **no** platform or Vernost default account and no fallback.
+- there is **no** platform or PayFlow default account and no fallback.
 
 A merchant without active credentials for a gateway cannot use that gateway.
 
@@ -228,7 +228,7 @@ A merchant without active credentials for a gateway cannot use that gateway.
 1. **Separate `merchant_gateway_credentials` collection, one encrypted record per merchant and gateway; a per-merchant client built on demand.** Chosen.
    - Secrets never ride along on merchant reads or lists.
    - It gets a unique index on `(merchantId, gatewayCode)` and its own audit trail.
-2. **An `acquirers[]` array on the merchant document (VePay's shape).** Rejected. Every merchant read would carry ciphertext, and list or update paths would risk returning it. It also mixes routing priority, which PayFlow keeps in routing rules, with credentials.
+2. **An `acquirers[]` array on the merchant document (PayFlow's shape).** Rejected. Every merchant read would carry ciphertext, and list or update paths would risk returning it. It also mixes routing priority, which PayFlow keeps in routing rules, with credentials.
 3. **Keep one platform account in the DB (Gateways page) instead of per merchant.** Rejected by the user: each merchant brings its own account.
 
 ### 8.6 Design

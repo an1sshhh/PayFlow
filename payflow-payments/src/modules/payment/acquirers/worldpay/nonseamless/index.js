@@ -1,7 +1,7 @@
 // src/modules/payment/acquirers/worldpay/nonseamless/index.js
 //
 // Worldpay Access REST API non-seamless / hosted integration via Hosted Payment
-// Pages. VePay creates a hosted payment page and redirects the shopper to it;
+// Pages. PayFlow creates a hosted payment page and redirects the shopper to it;
 // the result returns via the configured resultURLs and the payment webhook.
 //
 // NB: Built against Worldpay Access REST public documentation. Endpoints,

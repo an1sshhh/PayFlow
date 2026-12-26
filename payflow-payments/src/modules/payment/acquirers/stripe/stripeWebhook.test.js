@@ -104,7 +104,7 @@ describe.each([
 	});
 });
 
-describe('webhook log enrichment (vepayTxnId in Kibana)', () => {
+describe('webhook log enrichment (payflowTxnId in Kibana)', () => {
 	const logOrder = {
 		_id: 'OID_9',
 		trans_id: 'drag3bcebefe',
@@ -123,7 +123,7 @@ describe('webhook log enrichment (vepayTxnId in Kibana)', () => {
 
 	beforeEach(() => Order.findOne.mockReset());
 
-	it('returns the projected order + acqName so the controller logs vepayTxnId', async () => {
+	it('returns the projected order + acqName so the controller logs payflowTxnId', async () => {
 		Order.findOne.mockReturnValueOnce({ lean: () => Promise.resolve(logOrder) });
 
 		const res = await new StripeNonSeamlessClient().webhook(envelope(event), { WEBHOOK_SECRET: SECRET });

@@ -1,5 +1,5 @@
 /**
- * Email-code sign-in for /docs: @vernost.com only, 6-digit code by email,
+ * Email-code sign-in for /docs: @payflow.local only, 6-digit code by email,
  * 10-minute expiry, single use, 5 guesses, 1-minute resend cooldown, signed
  * session cookie, no open redirect.
  *
@@ -103,7 +103,7 @@ const makeReq = ({ cookie, body, query, url = '/docs/intent' } = {}) => ({
 	secure: true,
 });
 
-const EMAIL = 'dev@vernost.com';
+const EMAIL = 'dev@payflow.local';
 const lastCode = () => /(\d{6})/.exec(emailService.sent.at(-1).text)[1];
 const cookieFrom = (res) => `${COOKIE_NAME}=${encodeURIComponent(res.cookies[COOKIE_NAME].value)}`;
 
@@ -150,7 +150,7 @@ describe('docsAuth (email code)', () => {
 		expect(res.headers['Cache-Control']).toBe('no-store');
 	});
 
-	it.each(['someone@gmail.com', 'dev@vernost.com.evil.io', 'dev@sub.vernost.com', 'not-an-email'])(
+	it.each(['someone@gmail.com', 'dev@payflow.local.evil.io', 'dev@sub.payflow.local', 'not-an-email'])(
 		'refuses to send a code to %s',
 		async (email) => {
 			const res = await send(email);
@@ -160,7 +160,7 @@ describe('docsAuth (email code)', () => {
 	);
 
 	it('emails a code to the address only, and stores just a hash', async () => {
-		const res = await send(' Dev@Vernost.com ');
+		const res = await send(' Dev@payflow.local ');
 		expect(res.data.step).toBe('code');
 		expect(res.data.email).toBe(EMAIL);
 		const [mail] = emailService.sent;
@@ -234,33 +234,33 @@ describe('docsAuth (email code)', () => {
 
 	it('keeps the code out of the subject, the page, the logs and the request', async () => {
 		const sendRes = makeRes();
-		sendRes.locals.__vepayLog = {};
+		sendRes.locals.__payflowLog = {};
 		const sendReq = makeReq({ body: { email: EMAIL } });
 		await sendCode(sendReq, sendRes, jest.fn());
 		const code = lastCode();
 		expect(emailService.sent[0].subject).not.toMatch(/\d{6}/);
 		expect(JSON.stringify(sendRes.data)).not.toContain(code);
-		expect(sendRes.locals.__vepayLog.skip).toBe(true);
+		expect(sendRes.locals.__payflowLog.skip).toBe(true);
 		expect(sendReq.rawBody).toBeUndefined();
 		expect(sendRes.headers['Referrer-Policy']).toBe('no-referrer');
 
 		const verifyRes = makeRes();
-		verifyRes.locals.__vepayLog = {};
+		verifyRes.locals.__payflowLog = {};
 		const verifyReq = makeReq({ body: { email: EMAIL, code } });
 		await verifyCode(verifyReq, verifyRes, jest.fn());
 		expect(verifyRes.statusCode).toBe(303);
 		expect(verifyReq.body).not.toHaveProperty('code');
 		expect(verifyReq.rawBody).toBeUndefined();
-		expect(verifyRes.locals.__vepayLog.skip).toBe(true);
+		expect(verifyRes.locals.__payflowLog.skip).toBe(true);
 		expect(verifyRes.location).not.toContain(code);
 	});
 
 	it('logs a mail failure with a masked address and no code or SMTP detail', async () => {
 		emailService.fail = true;
-		await send('sagar.ranpise@vernost.com');
+		await send('sagar.ranpise@payflow.local');
 		expect(AppLogger.error).toHaveBeenCalledTimes(1);
 		const logged = JSON.stringify(AppLogger.error.mock.calls[0]);
-		expect(logged).toContain('s***@vernost.com');
+		expect(logged).toContain('s***@payflow.local');
 		expect(logged).toContain('EAUTH');
 		expect(logged).not.toContain('sagar.ranpise');
 		expect(logged).not.toMatch(/\d{6}/);
@@ -271,7 +271,7 @@ describe('docsAuth (email code)', () => {
 		const ok = await verify(lastCode());
 		const [email, expiresAt, sig] = ok.cookies[COOKIE_NAME].value.split('.');
 		const forge = (value) => makeReq({ cookie: `${COOKIE_NAME}=${encodeURIComponent(value)}` });
-		const other = Buffer.from('boss@vernost.com').toString('base64url');
+		const other = Buffer.from('boss@payflow.local').toString('base64url');
 		expect(getSessionEmail(forge(`${other}.${expiresAt}.${sig}`))).toBeNull();
 		expect(getSessionEmail(forge(`${email}.${Number(expiresAt) + 1000}.${sig}`))).toBeNull();
 		expect(getSessionEmail(forge(`${email}.1.${sig}`))).toBeNull();

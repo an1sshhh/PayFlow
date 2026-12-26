@@ -284,7 +284,7 @@ class VnpayNonSeamlessClient extends IAcquirerClient {
 				vnp_OrderInfo: orderInfo,
 				vnp_TransactionNo: transactionNo,
 				vnp_TransactionDate: transactionDate,
-				vnp_CreateBy: 'VePay',
+				vnp_CreateBy: 'PayFlow',
 				vnp_CreateDate: createDate,
 				vnp_IpAddr: ipAddr,
 			};
@@ -299,7 +299,7 @@ class VnpayNonSeamlessClient extends IAcquirerClient {
 					vnpAmount,
 					transactionNo,
 					transactionDate,
-					'VePay',
+					'PayFlow',
 					createDate,
 					ipAddr,
 					orderInfo,

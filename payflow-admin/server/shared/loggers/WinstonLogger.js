@@ -22,7 +22,7 @@ class WinstonLogger {
     /**
      * Creates an instance of WinstonLogger.
      * @param {string} logpath - The path where log files will be stored.
-     * @param {string} [fileName='vepay_admin_panel_errors'] - The base name for log files.
+     * @param {string} [fileName='payflow_admin_panel_errors'] - The base name for log files.
      */
     constructor(logpath = './logs', fileName) { // NOSONAR
         this.logpath = logpath;

@@ -1,7 +1,7 @@
 // src/modules/payment/acquirers/afs/nonseamless/index.js
 //
 // Arab Financial Services (AFS, Bahrain) non-seamless / hosted integration.
-// VePay creates a hosted payment session and redirects the shopper to the AFS
+// PayFlow creates a hosted payment session and redirects the shopper to the AFS
 // hosted payment page; the result returns via the session's returnUrl and a
 // webhook notification.
 //

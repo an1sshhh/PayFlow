@@ -48,7 +48,7 @@ export class ForgotPasswordComponent {
   }
 
     onLogoError(event: any) {
-  event.target.src = '/assets/images/vepaylogo.svg';
+  event.target.src = '/brand/logo.svg';
 }
 
   onSubmit(): void {

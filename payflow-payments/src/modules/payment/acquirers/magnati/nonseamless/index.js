@@ -1,7 +1,7 @@
 // src/modules/payment/acquirers/magnati/nonseamless/index.js
 //
 // Magnati eCommerce Gateway (UAE / Abu Dhabi) non-seamless / hosted
-// integration. VePay creates a hosted payment session/order and redirects the
+// integration. PayFlow creates a hosted payment session/order and redirects the
 // shopper to Magnati's hosted payment page; the result returns via the
 // session's returnUrl and the payment webhook.
 //

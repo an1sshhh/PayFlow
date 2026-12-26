@@ -1,13 +1,13 @@
 <%- include('partials/doc_top', {
 	title: 'Tokenization',
-	summary: 'Store a customer card once in the VePay vault and charge it later with a card token, without holding card data yourself.'
+	summary: 'Store a customer card once in the PayFlow vault and charge it later with a card token, without holding card data yourself.'
 }) %>
 
 <section id="get-started">
 	<h2>Get Started</h2>
 	<p>
 		Tokenization lets you store a customer's card once and charge it again later without holding card data
-		yourself. VePay keeps the card in its vault and returns a <code>card_token</code> plus a <code>vepay_id</code>;
+		yourself. PayFlow keeps the card in its vault and returns a <code>card_token</code> plus a <code>payflow_id</code>;
 		you store only those two values and use them for subsequent payments.
 	</p>
 	<p>There are two ways to create a token:</p>
@@ -18,7 +18,7 @@
 		<tbody>
 			<tr>
 				<td>Hosted (recommended)</td>
-				<td>You do not want card data to touch your servers. VePay hosts the card-entry page and captures the card.</td>
+				<td>You do not want card data to touch your servers. PayFlow hosts the card-entry page and captures the card.</td>
 				<td><code>POST /api/intent/saveCard</code> &rarr; <code>GET /api/saveCard/html</code></td>
 			</tr>
 			<tr>
@@ -55,9 +55,9 @@
 			<tr><th>Key</th><th>Held by</th><th>Used for</th></tr>
 		</thead>
 		<tbody>
-			<tr><td><code>vepay_public_rsa</code></td><td>You</td><td>Encrypt the request payload you send in <code>encReq</code>.</td></tr>
-			<tr><td><code>vepay_private_rsa</code></td><td>VePay</td><td>Decrypt your <code>encReq</code>. Never shared.</td></tr>
-			<tr><td><code>client_public_rsa</code></td><td>VePay</td><td>Encrypt the response payload returned to you.</td></tr>
+			<tr><td><code>payflow_public_rsa</code></td><td>You</td><td>Encrypt the request payload you send in <code>encReq</code>.</td></tr>
+			<tr><td><code>payflow_private_rsa</code></td><td>PayFlow</td><td>Decrypt your <code>encReq</code>. Never shared.</td></tr>
+			<tr><td><code>client_public_rsa</code></td><td>PayFlow</td><td>Encrypt the response payload returned to you.</td></tr>
 			<tr><td><code>client_private_rsa</code></td><td>You</td><td>Decrypt the response payload / <code>card_token</code>. Never share this key.</td></tr>
 		</tbody>
 	</table>
@@ -68,7 +68,7 @@
 			<tr><th>Property</th><th>Value</th></tr>
 		</thead>
 		<tbody>
-			<tr><td>Algorithm</td><td>RSA (the keys VePay issues are 4096-bit)</td></tr>
+			<tr><td>Algorithm</td><td>RSA (the keys PayFlow issues are 4096-bit)</td></tr>
 			<tr><td>Padding</td><td><code>RSA_PKCS1_OAEP_PADDING</code></td></tr>
 			<tr><td>OAEP hash</td><td><code>SHA-256</code></td></tr>
 			<tr><td>Plaintext</td><td>A JSON string (<code>JSON.stringify</code> of the request object), UTF-8 encoded.</td></tr>
@@ -81,11 +81,11 @@
 	<h3>Request and response at a glance</h3>
 	<table>
 		<thead>
-			<tr><th>Step</th><th>Request (you to VePay)</th><th>Response (VePay to you)</th></tr>
+			<tr><th>Step</th><th>Request (you to PayFlow)</th><th>Response (PayFlow to you)</th></tr>
 		</thead>
 		<tbody>
 			<tr><td>1</td><td>Build the JSON payload shown for the API.</td><td>Take the Base64 value from <code>encRes</code>.</td></tr>
-			<tr><td>2</td><td>Encrypt it with your <code>vepay_public_rsa</code> key: RSA, OAEP padding, SHA-256.</td><td>Decrypt it with your <code>client_private_rsa</code> key: the same algorithm.</td></tr>
+			<tr><td>2</td><td>Encrypt it with your <code>payflow_public_rsa</code> key: RSA, OAEP padding, SHA-256.</td><td>Decrypt it with your <code>client_private_rsa</code> key: the same algorithm.</td></tr>
 			<tr><td>3</td><td>Convert the result to Base64 and send it as <code>encReq</code>.</td><td>Read the JSON payload.</td></tr>
 		</tbody>
 	</table>
@@ -102,11 +102,11 @@
 	<h3>Encrypting a request (Node.js)</h3>
 	<pre><code class="language-javascript">const crypto = require('crypto');
 
-function encryptRequest(vepayPublicKeyPem, payload) {
+function encryptRequest(payflowPublicKeyPem, payload) {
   return crypto
     .publicEncrypt(
       {
-        key: vepayPublicKeyPem,
+        key: payflowPublicKeyPem,
         padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
         oaepHash: 'sha256',
       },
@@ -130,7 +130,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 
 	<h3>Card data at rest</h3>
 	<p>
-		The PAN is stored in the vault encrypted with <strong>AES-256-GCM</strong> using a VePay-held key and your
+		The PAN is stored in the vault encrypted with <strong>AES-256-GCM</strong> using a PayFlow-held key and your
 		merchant-specific salt. A separate AES-256-GCM hash of the card number is kept so the same card is
 		de-duplicated across tokens. Only masked card details (<code>Nxx***xxe|4111**********1111|**/**</code>) are
 		ever returned to you. <strong>CVV is never vaulted</strong>, so it cannot be charged from the vault. A saved
@@ -158,9 +158,9 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 	<h2>Save Card Intent (Hosted)</h2>
 	<div class="endpoint"><span class="method method--post">POST</span><code>/api/intent/saveCard</code></div>
 	<p>
-		Starts the hosted save-card flow. VePay creates a low-value verification order and returns a
-		<code>redirection_url</code> — redirect the customer's browser to it. The customer enters the card on the VePay
-		hosted page, the card is verified against the acquirer and vaulted, and the customer is returned to the VePay
+		Starts the hosted save-card flow. PayFlow creates a low-value verification order and returns a
+		<code>redirection_url</code> — redirect the customer's browser to it. The customer enters the card on the PayFlow
+		hosted page, the card is verified against the acquirer and vaulted, and the customer is returned to the PayFlow
 		result page. Card data never reaches your servers, so <strong>this request body is plain JSON — no encryption
 		is required</strong>.
 	</p>
@@ -230,7 +230,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 	<div class="endpoint"><span class="method method--get">GET</span><code>/api/saveCard/html?data=&lt;encrypted&gt;</code></div>
 	<p>
 		This is the page the <code>redirection_url</code> points to — you do not call it directly. It renders the
-		card-entry form, encrypts the entered card with your <code>vepay_public_rsa</code> in the browser, vaults the
+		card-entry form, encrypts the entered card with your <code>payflow_public_rsa</code> in the browser, vaults the
 		card and charges the verification order in one step.
 	</p>
 	<table>
@@ -240,7 +240,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 		<tbody>
 			<tr>
 				<td>Rendering</td>
-				<td>The default VePay card page is used. If a white-label <code>save_card_html</code> template is configured for your MID, that template is rendered instead, with <code>{{url}}</code>, <code>{{mid}}</code>, <code>{{ref_id}}</code>, <code>{{cust_id}}</code>, <code>{{token_exp}}</code>, <code>{{vepay_public_key}}</code> and <code>{{order_id}}</code> substituted.</td>
+				<td>The default PayFlow card page is used. If a white-label <code>save_card_html</code> template is configured for your MID, that template is rendered instead, with <code>{{url}}</code>, <code>{{mid}}</code>, <code>{{ref_id}}</code>, <code>{{cust_id}}</code>, <code>{{token_exp}}</code>, <code>{{payflow_public_key}}</code> and <code>{{order_id}}</code> substituted.</td>
 			</tr>
 			<tr>
 				<td>Completion</td>
@@ -255,7 +255,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 	<div class="endpoint"><span class="method method--post">POST</span><code>/api/saveCardToken</code></div>
 	<p>
 		Vaults a card you have already collected. The request body carries a single <code>encReq</code> field: the
-		RSA-OAEP-SHA256, base64 encoded ciphertext of your payload, encrypted with <code>vepay_public_rsa</code>. The
+		RSA-OAEP-SHA256, base64 encoded ciphertext of your payload, encrypted with <code>payflow_public_rsa</code>. The
 		response is encrypted with your <code>client_public_rsa</code>; decrypt it with <code>client_private_rsa</code>.
 	</p>
 	<div class="callout callout--warning">
@@ -319,7 +319,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 }</code></pre>
 	<p>After decrypting <code>encRes</code> with your <code>client_private_rsa</code>:</p>
 	<pre><code class="language-json">{
-  "vepay_id": "650000000000000000000001",
+  "payflow_id": "650000000000000000000001",
   "ref_id": "REF0000000001",
   "cust_id": "CUST0000000001",
   "card_token": "TOKEN000000000000000000000000000001",
@@ -331,10 +331,10 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 			<tr><th>Parameter</th><th>Details</th></tr>
 		</thead>
 		<tbody>
-			<tr><td><code>vepay_id</code></td><td>VePay token identifier. Store it — it is required to charge or block the token.</td></tr>
+			<tr><td><code>payflow_id</code></td><td>PayFlow token identifier. Store it — it is required to charge or block the token.</td></tr>
 			<tr><td><code>ref_id</code></td><td>The reference you supplied.</td></tr>
 			<tr><td><code>cust_id</code></td><td>The customer identifier you supplied.</td></tr>
-			<tr><td><code>card_token</code></td><td>The card token. Store it alongside <code>vepay_id</code>; both are needed to charge the card.</td></tr>
+			<tr><td><code>card_token</code></td><td>The card token. Store it alongside <code>payflow_id</code>; both are needed to charge the card.</td></tr>
 			<tr><td><code>card_details</code></td><td>Masked card details. Safe to display and store.</td></tr>
 			<tr><td><code>token_exp</code></td><td>Token expiry, or an empty string if none was supplied.</td></tr>
 			<tr><td><code>existing</code></td><td>Present and <code>true</code> only when the card was already tokenised for this <code>cust_id</code>. The response then describes that existing token, and <code>ref_id</code> and <code>token_exp</code> are the values it was created with.</td></tr>
@@ -352,7 +352,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 	<div class="endpoint"><span class="method method--post">POST</span><code>/api/getCardToken</code></div>
 	<p>
 		Lists the stored, non-deleted tokens for a customer, a reference or a single token. As above, the request
-		payload is RSA encrypted with <code>vepay_public_rsa</code> and sent as <code>encReq</code>.
+		payload is RSA encrypted with <code>payflow_public_rsa</code> and sent as <code>encReq</code>.
 	</p>
 	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/getCardToken' \
   --header 'mid: YOUR_MID' \
@@ -363,7 +363,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
   }'</code></pre>
 
 	<h3>Payload to encrypt</h3>
-	<p>Send <strong>exactly one</strong> lookup key. They are evaluated in the order <code>cust_id</code>, <code>vepay_id</code>, <code>ref_id</code>.</p>
+	<p>Send <strong>exactly one</strong> lookup key. They are evaluated in the order <code>cust_id</code>, <code>payflow_id</code>, <code>ref_id</code>.</p>
 	<pre><code class="language-json">{ "cust_id": "CUST0000000001" }</code></pre>
 	<table>
 		<thead>
@@ -371,7 +371,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 		</thead>
 		<tbody>
 			<tr><td><code>cust_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns every stored token for that customer. One of the three.</td></tr>
-			<tr><td><code>vepay_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns the single token with that VePay identifier. One of the three.</td></tr>
+			<tr><td><code>payflow_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns the single token with that PayFlow identifier. One of the three.</td></tr>
 			<tr><td><code>ref_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Returns the token stored against that reference. One of the three.</td></tr>
 		</tbody>
 	</table>
@@ -390,7 +390,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
     "cust_id": "CUST0000000001",
     "cards": [
       {
-        "vepay_id": "650000000000000000000001",
+        "payflow_id": "650000000000000000000001",
         "ref_id": "REF0000000001",
         "card_token": "dyOyj6xQuWkbM/m4...OWm+2q00qX7cae8=",
         "token_exp": "12/30",
@@ -406,7 +406,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 		</thead>
 		<tbody>
 			<tr><td><code>cust_id</code></td><td>Customer identifier the returned tokens belong to.</td></tr>
-			<tr><td><code>cards[].vepay_id</code></td><td>VePay token identifier — pass this with the token when charging.</td></tr>
+			<tr><td><code>cards[].payflow_id</code></td><td>PayFlow token identifier — pass this with the token when charging.</td></tr>
 			<tr><td><code>cards[].ref_id</code></td><td>Your reference for the token.</td></tr>
 			<tr><td><code>cards[].card_token</code></td><td>RSA encrypted card token (base64). Decrypt with <code>client_private_rsa</code>.</td></tr>
 			<tr><td><code>cards[].token_exp</code></td><td>Token expiry recorded when the token was created.</td></tr>
@@ -421,7 +421,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 	<h2>Block / Delete Card Token</h2>
 	<div class="endpoint"><span class="method method--post">POST</span><code>/api/cardBlock</code></div>
 	<p>
-		Blocks or soft-deletes stored tokens. The request payload is RSA encrypted with <code>vepay_public_rsa</code>
+		Blocks or soft-deletes stored tokens. The request payload is RSA encrypted with <code>payflow_public_rsa</code>
 		and sent as <code>encReq</code>; the response is plain JSON.
 	</p>
 	<pre><code class="language-bash">curl --location --request POST 'https://{BASE_URL}/api/cardBlock' \
@@ -438,13 +438,13 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
   "is_blocked": true,
   "is_deleted": false
 }</code></pre>
-	<p>Send one of <code>vepay_id</code>, <code>ref_id</code> or <code>cust_id</code> to identify the token(s).</p>
+	<p>Send one of <code>payflow_id</code>, <code>ref_id</code> or <code>cust_id</code> to identify the token(s).</p>
 	<table>
 		<thead>
 			<tr><th>Parameter</th><th>Required</th><th>Details</th></tr>
 		</thead>
 		<tbody>
-			<tr><td><code>vepay_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target a single token by VePay identifier. One of the three.</td></tr>
+			<tr><td><code>payflow_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target a single token by PayFlow identifier. One of the three.</td></tr>
 			<tr><td><code>ref_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target the token stored against your reference. One of the three.</td></tr>
 			<tr><td><code>cust_id</code></td><td><span class="badge badge--conditional">Conditional</span></td><td>Target <strong>every</strong> token belonging to that customer. One of the three.</td></tr>
 			<tr><td><code>is_blocked</code></td><td><span class="badge badge--required">Required</span></td><td><code>true</code> to block the token from being charged, <code>false</code> to unblock.</td></tr>
@@ -464,17 +464,17 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 	<h2>Pay with a Saved Token</h2>
 	<div class="endpoint"><span class="method method--post">POST</span><code>/api/payment/intents/direct</code></div>
 	<p>
-		Charge a saved card with the <code>vepay_id</code> and <code>card_token</code> you received when the card was
+		Charge a saved card with the <code>payflow_id</code> and <code>card_token</code> you received when the card was
 		saved: from the decrypted <code>encRes</code> of Save Card Token, or from the decrypted <code>card_token</code>
 		of Get Card Token. Do not send them as they are. Encrypt them first, then send the encrypted value.
 	</p>
 	<ol class="steps">
-		<li>Make this JSON text: <code>{"vepay_id":"&lt;vepay_id&gt;","card_token":"&lt;card_token&gt;"}</code>.</li>
-		<li>Encrypt it with your <code>vepay_public_rsa</code> key: RSA, OAEP padding, SHA-256.</li>
+		<li>Make this JSON text: <code>{"payflow_id":"&lt;payflow_id&gt;","card_token":"&lt;card_token&gt;"}</code>.</li>
+		<li>Encrypt it with your <code>payflow_public_rsa</code> key: RSA, OAEP padding, SHA-256.</li>
 		<li>Convert the result to Base64 and send it as <code>additional_info.card_token_details.enc_card_token_details</code>.</li>
 	</ol>
 
-	<div class="code-block"><span class="code-block__label">Plain text</span><pre><code class="language-json">{"vepay_id":"650000000000000000000001","card_token":"TOKEN000000000000000000000000000001"}</code></pre></div>
+	<div class="code-block"><span class="code-block__label">Plain text</span><pre><code class="language-json">{"payflow_id":"650000000000000000000001","card_token":"TOKEN000000000000000000000000000001"}</code></pre></div>
 
 	<div class="code-block"><span class="code-block__label">Sent in the request</span><pre><code class="language-json">"additional_info": {
   "card_token_details": {
@@ -496,7 +496,7 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 <section id="error-responses">
 	<h2>Error Responses</h2>
 	<p>
-		Errors follow the standard VePay envelope. Business failures on the tokenization APIs are returned as HTTP 500
+		Errors follow the standard PayFlow envelope. Business failures on the tokenization APIs are returned as HTTP 500
 		with the reason in <code>message</code>.
 	</p>
 	<pre><code class="language-json">{
@@ -516,8 +516,8 @@ function decryptResponse(clientPrivateKeyPem, encrypted) {
 			<tr><td>No card token details found</td><td>No stored, non-deleted token matched the lookup key.</td></tr>
 			<tr><td>No card token found to block</td><td>The block/delete request matched no token for your MID.</td></tr>
 			<tr><td>Invalid or expired card token</td><td>The token supplied to the payment API could not be resolved in the vault.</td></tr>
-			<tr><td>additional_info.card_token_details.enc_card_token_details is required</td><td>The payment API was called with a plain <code>vepay_id</code> / <code>card_token</code>. Send them encrypted in <code>enc_card_token_details</code>.</td></tr>
-			<tr><td>Invalid additional_info.card_token_details.enc_card_token_details</td><td>The value could not be decrypted, or the decrypted JSON does not hold both <code>vepay_id</code> and <code>card_token</code>.</td></tr>
+			<tr><td>additional_info.card_token_details.enc_card_token_details is required</td><td>The payment API was called with a plain <code>payflow_id</code> / <code>card_token</code>. Send them encrypted in <code>enc_card_token_details</code>.</td></tr>
+			<tr><td>Invalid additional_info.card_token_details.enc_card_token_details</td><td>The value could not be decrypted, or the decrypted JSON does not hold both <code>payflow_id</code> and <code>card_token</code>.</td></tr>
 		</tbody>
 	</table>
 	<p>

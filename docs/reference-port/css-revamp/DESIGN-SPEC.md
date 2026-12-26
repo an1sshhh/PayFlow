@@ -1,17 +1,17 @@
 # PayFlow panel CSS revamp: design spec (source of truth for every agent)
 
-Panel: `/home/anish.sawant@vernost.com/an1sshhh/vpay1/vpay1` (Angular 21, SCSS). Read its CLAUDE.md
+Panel: `/home/anish.sawant@payflow.local/an1sshhh/vpay1/vpay1` (Angular 21, SCSS). Read its CLAUDE.md
 rules; they still apply. Audience: payment-operations staff and merchants who read money,
 statuses and IDs all day. The panel is a precise working tool, not a marketing page.
 
 ## Concept: "operations ledger"
 
-A navy shell frames a white, high-legibility workspace. Vernost Blue is reserved for action and
+A navy shell frames a white, high-legibility workspace. PayFlow Blue is reserved for action and
 selection (primary buttons, links, the active nav item, focus, selected tab/row). Numbers and
 IDs are the content: tabular figures, right-aligned amounts, monospace IDs. Everything else is
 quiet.
 
-The one signature element: the navy sidebar. The active item gets a 3px Vernost Blue rail on its
+The one signature element: the navy sidebar. The active item gets a 3px PayFlow Blue rail on its
 left edge plus a lifted navy background (`--nav_item_active_background`), white text, bold. No
 other place in the app gets decoration.
 
@@ -158,7 +158,7 @@ Topbar greeting: 16px/600, not 18px+.
 
 - Buttons (`pf-button`), height 36 (sm 30, lg 42), radius 6, 14px/600, padding 0 14px, icon gap
   6px, icon 16px:
-  - primary: Vernost Blue fill, white text; hover `--color_primary_dark`; active pressed.
+  - primary: PayFlow Blue fill, white text; hover `--color_primary_dark`; active pressed.
   - outline: white, 1px `--color_primary_border`, blue text; hover `--color_light_background`
     and border primary. For secondary actions that should still read as "blue" (e.g. "New test
     payment" next to nothing else).

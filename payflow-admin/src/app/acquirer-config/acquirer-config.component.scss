@@ -310,8 +310,8 @@
           }
 
           &.status-declined {
-            background: #fee2e2;
-            color: #E22727;
+            background: #fcf4e3;
+            color: #9a6418;
           }
         }
       }
@@ -377,10 +377,10 @@
               }
 
               &.delete {
-                color: #E22727;
+                color: #9a6418;
 
                 &:hover {
-                  background: #fef2f2;
+                  background: #fcf4e3;
                 }
               }
 

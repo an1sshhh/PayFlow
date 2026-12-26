@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This feature introduces a **GA4 Dynamic Masters** management system for the VePay admin panel. It has two parts:
+This feature introduces a **GA4 Dynamic Masters** management system for the PayFlow admin panel. It has two parts:
 
 1. **GA4 Masters Page** — A new management page (`ga4-pages` component, fully rewritten) where admins can create and maintain a master list of GA4 event types and parameter types. Records are stored in a new `ga4_master` MongoDB collection.
 

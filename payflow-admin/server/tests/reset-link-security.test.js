@@ -36,8 +36,8 @@ let SessionService;
 let AdminLogs;
 let axios;
 
-const STRONG = 'Vernost#Blue-Harbour-2026';
-const EMAIL = 'admin@vernost.com';
+const STRONG = 'PayFlow#Blue-Harbour-2026';
+const EMAIL = 'admin@payflow.local';
 const MERCHANT_EMAIL = 'merchant@example.com';
 
 // ── in-memory collections ───────────────────────────────────────────────────

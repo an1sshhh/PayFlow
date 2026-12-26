@@ -1,6 +1,6 @@
-# VePay — Transaction Status Flow (Full Lifecycle)
+# PayFlow — Transaction Status Flow (Full Lifecycle)
 
-This document traces the complete lifecycle of a payment transaction through VePay, from intent creation to final settlement or refund.
+This document traces the complete lifecycle of a payment transaction through PayFlow, from intent creation to final settlement or refund.
 
 ---
 
@@ -164,7 +164,7 @@ Rank 7 (Terminal ✗)   → FAIL | TIMEOUT | DECLINED | REJECT | CANCEL | DUPLIC
 {
   "status": true,
   "order_id": "667f...",
-  "payment_url": "https://vepay.com/core/capture/667f..."
+  "payment_url": "https://payflow.com/core/capture/667f..."
 }
 ```
 
@@ -183,7 +183,7 @@ Rank 7 (Terminal ✗)   → FAIL | TIMEOUT | DECLINED | REJECT | CANCEL | DUPLIC
 - Does NOT call acquirer yet
 - Renders EJS checkout page (e.g. `seamless.ejs`, `seamless_enbd.ejs`)
 - Passes `{ order, merchant, acquirer, dec_key }` to the view
-- Customer fills card on VePay's page
+- Customer fills card on PayFlow's page
 
 **For Non-Seamless mode:**
 - Calls `tryAcquirer()` → `acquirer.createOrder()`
@@ -291,7 +291,7 @@ Acquirer response code (e.g. "000")
 | **Route** | `src/modules/order/route.js` |
 | **Middleware** | `validateCheckStatus` + `simpleValidateMerchant` |
 | **Service** | `checkPaymentStatus()` in `src/modules/order/service.js` |
-| **What Happens** | Merchant queries VePay for transaction status |
+| **What Happens** | Merchant queries PayFlow for transaction status |
 
 **Process:**
 1. Find order by `identifier` (order_id, trans_id, or merchant_order_token)
@@ -361,7 +361,7 @@ Every significant event is recorded in `OrderJourney`:
 | Status check done | "{AcquirerType} Status Check Success/Failed" |
 | Status mapped | "{AcquirerType} status is X mapped with Y" |
 | Customer redirected | "User Redirected to Success/Failed URL" |
-| Webhook received | "Vepay Webhook Response" |
+| Webhook received | "PayFlow Webhook Response" |
 | Merchant webhook sent | "Merchant Webhook Request" |
 | Status updated via webhook | "Status Updated via Webhook" |
 | Refund processed | "Refund Request" |
@@ -454,7 +454,7 @@ Every significant event is recorded in `OrderJourney`:
 
 ## Merchant Webhook Payload
 
-When VePay notifies the merchant (after webhook from acquirer or status change):
+When PayFlow notifies the merchant (after webhook from acquirer or status change):
 
 ```json
 {
@@ -489,4 +489,4 @@ Every failure is tracked with a structured `failure_reason` on the order:
 }
 ```
 
-**Failover:** If `acquirer_down: true` is returned from createOrder, VePay tries the next acquirer in priority order (handled by `tryAcquirer()` in `util.js`).
+**Failover:** If `acquirer_down: true` is returned from createOrder, PayFlow tries the next acquirer in priority order (handled by `tryAcquirer()` in `util.js`).

@@ -53,7 +53,7 @@ const dbUrl =
 const corsUrl = process.env.CORS_URL;
 
 const logDirectory = process.env.LOG_DIR || path.resolve('./logs');
-const logFileName = process.env.LOG_FILE_NAME || 'vepay_host_page';
+const logFileName = process.env.LOG_FILE_NAME || 'payflow_host_page';
 
 const enabledLoggers = ['winston']; // if needed add 'db' to enable DbLogger
 
@@ -161,7 +161,7 @@ const encryptionAlgorithm = process.env.ENCRYPTION_ALGORITHM ?? 'aes-256-cbc';
 
 const isPII = process.env.IS_PII ? process.env.IS_PII.toLowerCase() === 'true' : false;
 
-const vepay_aes_key = process.env.VEPAY_AES_KEY;
+const payflow_aes_key = process.env.PAYFLOW_AES_KEY;
 const merchant_aes_key = process.env.MERCHANT_AES_KEY;
 const aes_secret = process.env.AES_SECRET;
 
@@ -253,7 +253,7 @@ module.exports = {
 	siteConfig, // Export the defaults
 	encrypt_password,
 	aes_secret,
-	vepay_aes_key,
+	payflow_aes_key,
 	merchant_aes_key,
 	ngeniusSdkUrl,
 	vac,

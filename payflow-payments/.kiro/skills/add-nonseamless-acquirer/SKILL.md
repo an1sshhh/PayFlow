@@ -2,7 +2,7 @@
 
 ## When to Use
 
-Use this skill when adding a new **non-seamless** (redirect-based) payment gateway integration. Non-seamless means the customer is redirected to the acquirer's hosted payment page, and VePay receives the result via callback URL or webhook.
+Use this skill when adding a new **non-seamless** (redirect-based) payment gateway integration. Non-seamless means the customer is redirected to the acquirer's hosted payment page, and PayFlow receives the result via callback URL or webhook.
 
 ## Prerequisites
 
@@ -14,17 +14,17 @@ Before starting, you need from the acquirer:
 ## Architecture Overview
 
 ```
-Customer → VePay checkout → REDIRECT to acquirer hosted page
+Customer → PayFlow checkout → REDIRECT to acquirer hosted page
                                      ↓
                             Customer pays on acquirer page
                                      ↓
-                            Acquirer redirects back to VePay callback URL
+                            Acquirer redirects back to PayFlow callback URL
                                      ↓
-                            VePay calls statusCheck() to confirm
+                            PayFlow calls statusCheck() to confirm
                                      ↓
                             Order status updated → merchant notified
                                      ↓ (async)
-                            Acquirer sends webhook → VePay processes
+                            Acquirer sends webhook → PayFlow processes
 ```
 
 ## Files You Will Create/Modify
@@ -625,7 +625,7 @@ jest.mock('../../../../../database/models/order.js', () => ({
 	updateOne: jest.fn(),
 	findOneAndUpdate: jest.fn(),
 }));
-jest.mock('../../../../../config.js', () => ({ appUrl: 'https://test.vepay.com' }));
+jest.mock('../../../../../config.js', () => ({ appUrl: 'https://test.payflow.com' }));
 jest.mock('../../../../../shared/axios/axiosLogger.js', () => ({ post: jest.fn(), get: jest.fn() }));
 jest.mock('../../../../../shared/utils/common.js', () => ({ convertRefundAmount: jest.fn((amt) => amt) }));
 
@@ -972,7 +972,7 @@ headers: { Authorization: `Bearer ${credential.API_KEY}` }
 ```
 
 ### Amount handling
-- VePay stores `order.amount` in **minor units** (×100). So 100.00 USD = `10000`.
+- PayFlow stores `order.amount` in **minor units** (×100). So 100.00 USD = `10000`.
 - Some acquirers expect major units (divide by 100): `Number(order.amount) / 100`
 - Some expect minor units as-is: `Number(order.amount)`
 - Some expect minor units ×100 again (Razorpay INR): `Number(order.amount) * 100`

@@ -1,8 +1,8 @@
 // src/modules/payment/acquirers/worldpay/seamless/index.js
 //
 // Worldpay Access REST API seamless / server-to-server card integration.
-// Card data is collected on the VePay host page and posted directly to
-// Worldpay's `/payments/authorizations` endpoint; VePay drives the 3DS
+// Card data is collected on the PayFlow host page and posted directly to
+// Worldpay's `/payments/authorizations` endpoint; PayFlow drives the 3DS
 // redirect. Only CARD is supported in seamless mode.
 //
 // NB: Built against Worldpay Access REST public documentation. Endpoints,

@@ -1,4 +1,4 @@
-# Stripe Flows in VePay (`nonseamless` vs `seamless`)
+# Stripe Flows in PayFlow (`nonseamless` vs `seamless`)
 
 This document explains how Stripe is integrated in this codebase for both flows:
 
@@ -12,12 +12,12 @@ This document explains how Stripe is integrated in this codebase for both flows:
 ### Nonseamless
 - Customer is redirected to a Stripe-hosted payment page (Checkout Session URL).
 - Stripe handles card UI and collection.
-- VePay stores Stripe Checkout Session ID in `temp_order_id`.
+- PayFlow stores Stripe Checkout Session ID in `temp_order_id`.
 
 ### Seamless
 - Payment is created and confirmed via Stripe PaymentIntent API from server-side code.
-- The UI sends raw card fields (`card_number`, `exp_date`, `card_cvv`, `card_holder_name`) to VePay, and VePay forwards them to Stripe.
-- VePay stores Stripe PaymentIntent ID in `temp_order_id`.
+- The UI sends raw card fields (`card_number`, `exp_date`, `card_cvv`, `card_holder_name`) to PayFlow, and PayFlow forwards them to Stripe.
+- PayFlow stores Stripe PaymentIntent ID in `temp_order_id`.
 
 ---
 
@@ -26,10 +26,10 @@ This document explains how Stripe is integrated in this codebase for both flows:
 | Area | Nonseamless | Seamless |
 |---|---|---|
 | Stripe API used for create | `POST /v1/checkout/sessions` | `POST /v1/payment_intents` |
-| Who hosts payment page | Stripe (Checkout URL) | VePay orchestrates; Stripe may require redirect action |
+| Who hosts payment page | Stripe (Checkout URL) | PayFlow orchestrates; Stripe may require redirect action |
 | Primary stored Stripe ID | Checkout Session ID (`cs_...`) | PaymentIntent ID (`pi_...`) |
 | Status check endpoint | Checkout Session endpoint | PaymentIntent endpoint |
-| Redirect behavior | Always redirect to Stripe Checkout URL | Redirect to `next_action.redirect_to_url` if required, else to VePay response URL |
+| Redirect behavior | Always redirect to Stripe Checkout URL | Redirect to `next_action.redirect_to_url` if required, else to PayFlow response URL |
 | Typical response object shape | `success + render_type/action_url` | `success + render_type/action_url` |
 | Refund basis | Resolve Checkout Session to PaymentIntent, then refund | Refund using stored PaymentIntent |
 
@@ -41,7 +41,7 @@ This document explains how Stripe is integrated in this codebase for both flows:
 1. Build Checkout Session payload:
    - mode: `payment`
    - line items (amount in minor units)
-   - success/cancel URLs back to VePay
+   - success/cancel URLs back to PayFlow
    - metadata with `trans_id`
 2. Call Stripe `checkout/sessions` API.
 3. Save session ID (`resp.id`) into order `temp_order_id`.
@@ -50,8 +50,8 @@ This document explains how Stripe is integrated in this codebase for both flows:
 ### Customer Journey
 1. Customer is redirected to Stripe-hosted Checkout page.
 2. Customer completes payment on Stripe UI.
-3. Stripe redirects back to VePay response URL.
-4. VePay reconciles final status via status-check/webhook path.
+3. Stripe redirects back to PayFlow response URL.
+4. PayFlow reconciles final status via status-check/webhook path.
 
 ### Status Check
 - Reads order `temp_order_id` as Checkout Session ID.
@@ -83,12 +83,12 @@ This document explains how Stripe is integrated in this codebase for both flows:
 4. Save PaymentIntent ID (`resp.id`) into order `temp_order_id`.
 5. Branch response:
    - If `requires_action` + redirect URL: return redirect to Stripe action URL.
-   - If terminal/in-progress state (`succeeded`, `processing`, `requires_capture`): redirect to VePay response URL.
+   - If terminal/in-progress state (`succeeded`, `processing`, `requires_capture`): redirect to PayFlow response URL.
    - Else return error render payload.
 
 ### Customer Journey
 - If authentication is required, customer is redirected to Stripe action URL.
-- Otherwise flow returns to VePay response handler directly.
+- Otherwise flow returns to PayFlow response handler directly.
 
 ### Status Check
 - Uses order `temp_order_id` as PaymentIntent ID.
@@ -101,7 +101,7 @@ This document explains how Stripe is integrated in this codebase for both flows:
 
 ---
 
-## 5. Execution Path in VePay
+## 5. Execution Path in PayFlow
 
 ### Nonseamless client
 - `src/modules/payment/acquirers/stripe/nonseamless/index.js`

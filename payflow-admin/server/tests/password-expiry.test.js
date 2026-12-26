@@ -136,7 +136,7 @@ describe('change password sets the policy expiry for admins too', () => {
     vi.spyOn(UserSession, 'findOne').mockResolvedValue(null);
     vi.spyOn(SessionService, 'revokeActiveSessions').mockResolvedValue(0);
 
-    const STRONG = 'Vernost#Blue-Harbour-2026';
+    const STRONG = 'PayFlow#Blue-Harbour-2026';
     const before = Date.now();
     const res = fakeRes();
     await users.changePasswordLink({ body: { currentPassword: 'x', password: STRONG, confirmpassword: STRONG }, user: { id: 'me' }, headers: {}, cookies: {}, signedCookies: {} }, res);

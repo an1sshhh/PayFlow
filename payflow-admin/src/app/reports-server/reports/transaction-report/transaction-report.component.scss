@@ -47,11 +47,11 @@
   }
 
   &.btn-primary {
-    background: var(--color_primary, #4f46e5);
+    background: var(--color_primary, #2670d8);
     color: #fff;
 
     &:hover:not(:disabled) {
-      background: var(--color_primary_dark, #4338ca);
+      background: var(--color_primary_dark, #2161ba);
     }
   }
 }
@@ -136,8 +136,8 @@
   }
 
   &.status-failed {
-    background: #fee2e2;
-    color: #dc2626;
+    background: #fcf4e3;
+    color: #9a6418;
   }
 }
 
@@ -151,14 +151,14 @@
   border: 1px solid var(--card_border_color, #e2e8f0);
   border-radius: 6px;
   background: var(--color_secondary, #fff);
-  color: var(--color_primary, #4f46e5);
+  color: var(--color_primary, #2670d8);
   cursor: pointer;
   font-size: 13px;
   transition: all 0.15s;
 
   &:hover:not(:disabled) {
-    background: var(--color_primary_ghost, #ede9fe);
-    border-color: color-mix(in srgb, var(--color_primary, #4f46e5) 40%, transparent);
+    background: var(--color_primary_ghost, #adc9f1);
+    border-color: color-mix(in srgb, var(--color_primary, #2670d8) 40%, transparent);
   }
 
   &:disabled {
@@ -216,14 +216,14 @@
   padding: 0 6px;
 
   &:hover:not(:disabled) {
-    background: var(--color_primary_ghost, #ede9fe);
-    border-color: color-mix(in srgb, var(--color_primary, #4f46e5) 40%, transparent);
-    color: var(--color_primary, #4f46e5);
+    background: var(--color_primary_ghost, #adc9f1);
+    border-color: color-mix(in srgb, var(--color_primary, #2670d8) 40%, transparent);
+    color: var(--color_primary, #2670d8);
   }
 
   &.active {
-    background: var(--color_primary, #4f46e5);
-    border-color: var(--color_primary, #4f46e5);
+    background: var(--color_primary, #2670d8);
+    border-color: var(--color_primary, #2670d8);
     color: #fff;
   }
 

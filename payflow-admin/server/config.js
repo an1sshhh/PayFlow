@@ -41,12 +41,12 @@ const config = {
     password_validation: process.env.PASSWORD_VALIDATION === 'true',
     // Logger configuration
     logDirectory: path.join(__dirname, 'logs'),
-    logFileName: 'vepay_admin_panel',
+    logFileName: 'payflow_admin_panel',
     rsa_private_key: process.env.RSA_PRIVATE_KEY,
     rsa_public_key: process.env.RSA_PUBLIC_KEY,
     encryption_enabled: process.env.ENCRYPTION_STATUS,
     // Email domains allowed to sign in to the admin panel (comma-separated).
-    allowed_login_domains: String(process.env.ALLOWED_LOGIN_DOMAINS || 'vernost.com,vernost.in')
+    allowed_login_domains: String(process.env.ALLOWED_LOGIN_DOMAINS || 'payflow.local,payflow.test')
         .split(',').map(d => d.trim().toLowerCase().replace(/^@/, '')).filter(Boolean),
     loginMaxAttempts: 6,
     loginLockTimeMinutes: 30,

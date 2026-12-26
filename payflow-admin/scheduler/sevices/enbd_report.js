@@ -162,19 +162,19 @@ class ENBDReportService {
      */
     async getCardIdFromMRT(transId, orderId) {
         try {
-            // First get vepay_id from xlsCardDetails
+            // First get payflow_id from xlsCardDetails
             const xlsCardDetail = await xlsCardDetailsModel.findOne({ 
                 trans_id: transId,
                 orderId: orderId
             }).lean();
 
-            if (!xlsCardDetail?.vepay_id) {
+            if (!xlsCardDetail?.payflow_id) {
                 return null;
             }
 
-            // Then get card_id from mrt_card_token_details using vepay_id
+            // Then get card_id from mrt_card_token_details using payflow_id
             const mrtRecord = await mrtCardTokenModel.findOne({ 
-                vepay_id: xlsCardDetail.vepay_id
+                payflow_id: xlsCardDetail.payflow_id
             }).lean();
 
             if (mrtRecord) {
@@ -461,10 +461,10 @@ class ENBDReportService {
      */
     async generateCSVReport(reportData, reportDate, mid, liabilityId, password = null) {
         try {
-            // Generate file path with format: RewardsHub_Daily_redemption_Report_ddmmyyyy_XXX_Vernost
+            // Generate file path with format: RewardsHub_Daily_redemption_Report_ddmmyyyy_XXX_PayFlow
             const [year, month, day] = reportDate.split('-');
             const formattedDate = `${day}${month}${year}`;
-            const fileName = `RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_Vernost.csv`;
+            const fileName = `RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_PayFlow.csv`;
             
             // Use separate folders for masked and unmasked reports
             const folderName = password ? 'reports_unmasked' : 'reports_masked';
@@ -622,11 +622,11 @@ class ENBDReportService {
 
             XLSX.utils.book_append_sheet(workbook, worksheet, 'ENBD Report');
 
-            // Generate file path with format: RewardsHub_Daily_redemption_Report_ddmmyyyy_XXX_Vernost
+            // Generate file path with format: RewardsHub_Daily_redemption_Report_ddmmyyyy_XXX_PayFlow
             // Convert reportDate from YYYY-MM-DD to ddmmyyyy
             const [year, month, day] = reportDate.split('-');
             const formattedDate = `${day}${month}${year}`;
-            const fileName = `RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_Vernost.xlsx`;
+            const fileName = `RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_PayFlow.xlsx`;
             
             // Use separate folders for masked and unmasked reports
             const folderName = password ? 'reports_unmasked' : 'reports_masked';

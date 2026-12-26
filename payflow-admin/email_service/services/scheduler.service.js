@@ -164,7 +164,7 @@ async function  sendScheduledEmail(config, frequencyType, tmpCode, emailFrequenc
         if (htmlContent) {
             mailOptions.html = htmlContent;
         } else {
-            mailOptions.text = `Dear User,\n\nPlease find attached the ${emailFrequency} Transaction Summary ${emailDate}.\n\nBest Regards,\nVePay`;
+            mailOptions.text = `Dear User,\n\nPlease find attached the ${emailFrequency} Transaction Summary ${emailDate}.\n\nBest Regards,\nPayFlow`;
         }
 
         // Send email

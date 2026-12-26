@@ -16,7 +16,7 @@ db.once('open', async function () {
     console.log('Connected!');
     new user({
         "name": "Nikhil",
-        "email": "nikhil.chiplunkar@vernost.in",
+        "email": "nikhil.chiplunkar@payflow.test",
         "phone_no": "8988987656",
         "role": "admin",
         "status": true,

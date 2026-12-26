@@ -8,7 +8,7 @@ See [Next steps](#next-steps) for open work.
 
 Give the PayFlow admin panel (`vpay1/`, Angular) the same project structure, menus, sub-menus,
 sub-routes and page functionality as the reference panel
-`~/Workspace/VePay/vepay_new_admin_panel` (design and CSS ignored). Scope is the payment core:
+`~/Workspace/PayFlow/payflow_new_admin_panel` (design and CSS ignored). Scope is the payment core:
 merchant management, acquirer configuration (status mapping, credentials, TDR, MOP, services),
 payments, status codes.
 
@@ -138,7 +138,7 @@ batch's report is in `agent-reports-payment-core.txt`.
 
 Plan and decisions: `docs/reference-port/PLAN-acquirers-and-status-mapping.md` (approved).
 The user chose: when no mapping is found, keep the outcome and log it; replace the old
-gateway-credentials endpoints with the VePay-style acquirer list.
+gateway-credentials endpoints with the PayFlow-style acquirer list.
 
 - **A. Status codes and mapping storage (done).**
   - Endpoints: `/core/status-codes` (CRUD without delete, plus options),
@@ -208,7 +208,7 @@ gateway-credentials endpoints with the VePay-style acquirer list.
 ## Session 3c (2026-12-18): acquirer services and payment methods (MOP)
 
 Plan and decisions: `PLAN-acquirer-services-and-payment-methods.md`. The user's decisions were
-"store only, like VePay" (payments are never refused because of a merchant's methods) and
+"store only, like PayFlow" (payments are never refused because of a merchant's methods) and
 "restrict checkout".
 
 - **Masters** (`/core/payment-methods/:kind`, where kind is cards, upi, banks or wallets):
@@ -544,7 +544,7 @@ of agents, each round followed by an independent screenshot review and a QA swee
 at 1440 and 390 px. Everything for continuing is in `docs/reference-port/css-revamp/`:
 
 - `DESIGN-SPEC.md`: the design spec every change follows ("operations ledger": navy shell,
-  white workspace, Vernost Blue only for action and selection). It covers the token values,
+  white workspace, PayFlow Blue only for action and selection). It covers the token values,
   type scale, radius by hierarchy, the layout standard, the component specs, the copy rules and
   the "Round 2 conventions". Read it before touching any style.
 - `shot.mjs`: the screenshot and bug probe. It signs in as the seeded admin through the API
@@ -557,7 +557,7 @@ at 1440 and 390 px. Everything for continuing is in `docs/reference-port/css-rev
   `round2-summary.txt`: the findings of rounds 1 and 2 and what was left open.
 
 How to run it (this matters):
-- **Port 4200 is NOT this panel.** It runs the reference panel (`vepay_new_admin_panel`). Serve
+- **Port 4200 is NOT this panel.** It runs the reference panel (`payflow_new_admin_panel`). Serve
   this panel with `npx ng serve --port 4300` from `vpay1/`. Start the API with
   `CORS_ORIGINS=http://localhost:4200,http://localhost:4300 npm start` from `vpay2/`; this only
   overrides the env for that run, `.env` stays unchanged. Dev login:

@@ -28,7 +28,7 @@ const HEADER_MEMBERS = ['alg', 'enc', 'kid'];
 const CHECKOUT_IAT_TOLERANCE_SECONDS = 300;
 const MAX_JWE_LENGTH = 32 * 1024;
 
-// Shared with public/js/vepay-checkout-crypto.js (a test keeps the two copies equal).
+// Shared with public/js/payflow-checkout-crypto.js (a test keeps the two copies equal).
 const AUD = Object.freeze({
 	PAYMENT_SEAMLESS: 'payment.seamless',
 	PAYMENT_VALIDATE_BIN: 'payment.validate-bin',

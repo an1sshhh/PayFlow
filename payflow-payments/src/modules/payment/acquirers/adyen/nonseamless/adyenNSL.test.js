@@ -24,7 +24,7 @@ describe('AdyenNonSeamlessClient', () => {
 
 	const credential = {
 		API_KEY: 'AQE_test_key',
-		MERCHANT_ACCOUNT: 'VernostTestECOM',
+		MERCHANT_ACCOUNT: 'PayFlowTestECOM',
 		ORDER_URL: 'https://checkout-test.adyen.com/v71/paymentLinks',
 		REFUND_BASE_URL: 'https://checkout-test.adyen.com/v71',
 	};

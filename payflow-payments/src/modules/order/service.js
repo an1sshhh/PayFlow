@@ -143,10 +143,10 @@ async function createPaymentIntent(payload) {
 		// page. Gated on card_tokenization exactly as captureOrder() is, so this
 		// rejects the intents that page would have rejected and no others.
 		const tokenDetails = body.additional_info?.card_token_details;
-		if (tokenDetails?.card_token && tokenDetails?.vepay_id) {
+		if (tokenDetails?.card_token && tokenDetails?.payflow_id) {
 			const merchantTokenConfig = await Merchant.findById(body.merchant.id, { card_tokenization: 1 }).lean();
 			if (merchantTokenConfig?.card_tokenization) {
-				// All of cust_id + vepay_id + card_token + merchant must match one saved card.
+				// All of cust_id + payflow_id + card_token + merchant must match one saved card.
 				const tokenCheck = await validate_token(tokenDetails, body.merchant.mid, body.additional_info?.cust_id);
 				if (!tokenCheck.status) {
 					return {
@@ -478,7 +478,7 @@ async function createPaymentIntent(payload) {
  */
 async function chargeScenario2Inline(order, reqId) {
 	const tokenDetails = order.additional_info?.card_token_details;
-	if (!tokenDetails?.card_token || !tokenDetails?.vepay_id) return null;
+	if (!tokenDetails?.card_token || !tokenDetails?.payflow_id) return null;
 	// The caller must explicitly ask for a direct debit; without option "direct" the intent stays on
 	// the normal redirect flow even for a scenario_2 merchant.
 	if (tokenDetails.option !== 'direct') return null;
@@ -503,11 +503,11 @@ async function chargeScenario2Inline(order, reqId) {
 		return null;
 	}
 
-	// Resolve the card behind the VePay token (PAN/expiry/holder). CVV is never vaulted and is not
+	// Resolve the card behind the PayFlow token (PAN/expiry/holder). CVV is never vaulted and is not
 	// collected in this flow — acquirers that require one will decline, which surfaces as an error.
 	const resolved = await processCardTokenPayment({
 		card_token: tokenDetails.card_token,
-		vepay_id: tokenDetails.vepay_id,
+		payflow_id: tokenDetails.payflow_id,
 		cust_id: order.additional_info?.cust_id,
 		merchant: { _id: order.merchant.id, mid: order.merchant.mid },
 	});
@@ -664,16 +664,16 @@ async function createDirectSeamlessIntent(payload) {
 	const initial_status = order.status;
 
 	// 2) Resolve the card to charge. If a saved card token was supplied via
-	//    additional_info.card_token_details (vepay_id + card_token), resolve the
+	//    additional_info.card_token_details (payflow_id + card_token), resolve the
 	//    real PAN/expiry/holder from the vault — same mechanism as the standard
 	//    intent flow (processCardTokenPayment). The CVV is never vaulted, so it
 	//    is taken from the request's card_details.
 	let effectiveCardDetails = card_details;
 	const tokenDetails = order.additional_info?.card_token_details;
-	if (tokenDetails?.card_token && tokenDetails?.vepay_id) {
+	if (tokenDetails?.card_token && tokenDetails?.payflow_id) {
 		const resolved = await processCardTokenPayment({
 			card_token: tokenDetails.card_token,
-			vepay_id: tokenDetails.vepay_id,
+			payflow_id: tokenDetails.payflow_id,
 			cust_id: order.additional_info?.cust_id,
 			merchant: { _id: order.merchant.id, mid: order.merchant.mid },
 		});
@@ -690,7 +690,7 @@ async function createDirectSeamlessIntent(payload) {
 					trans_id: order.trans_id,
 					customer_id: order.additional_info?.cust_id,
 					mid: order.merchant.mid,
-					vepay_id: tokenDetails.vepay_id,
+					payflow_id: tokenDetails.payflow_id,
 					reason: TOKEN_BLOCKED,
 				},
 				'BLOCKED_CARD_TOKEN_ATTEMPT',
@@ -878,7 +878,7 @@ async function createDirectSeamlessIntent(payload) {
 
 	// Persist the seamless order payload (mirrors the host-page flow's reshape
 	// for render-style 3DS acquirers).
-	let savePayload = acquirerResponse;
+	let sapayflowload = acquirerResponse;
 	if (
 		isRender &&
 		(acquirerResponse.render_data?.form_fields?.acquirer_type === 'myo.nonseamless' ||
@@ -891,7 +891,7 @@ async function createDirectSeamlessIntent(payload) {
 			acquirerResponse.acquirer_type === 'AIRWALLEX_SL' ||
 			acquirerResponse.acquirer_type === 'ccavenue.seamless')
 	) {
-		savePayload = {
+		sapayflowload = {
 			success: true,
 			render_type: viewTypes.RENDER,
 			type: acquirerResponse.render_data.view_name,
@@ -923,8 +923,8 @@ async function createDirectSeamlessIntent(payload) {
 	// terminal result there is no render page to read it, so skip that write.
 	const writes = [Order.findByIdAndUpdate(order._id, orderUpdate, { new: true, lean: true })];
 	if (!isTerminal) {
-		savePayload.order_id = order._id;
-		writes.push(new seamless_orders(savePayload).save());
+		sapayflowload.order_id = order._id;
+		writes.push(new seamless_orders(sapayflowload).save());
 	}
 	const [updatedOrder] = await Promise.all(writes);
 
@@ -1460,7 +1460,7 @@ async function checkPaymentStatus(payload) {
 async function writeVaultAudit({ order, mrtCard, maskCardDetails, action }) {
 	try {
 		await CardTokenAudit.create({
-			vepay_id: mrtCard.vepay_id || String(mrtCard._id),
+			payflow_id: mrtCard.payflow_id || String(mrtCard._id),
 			MID: order.merchant.mid,
 			customer_id: mrtCard.customer_id,
 			reference_id: order.trans_id,
@@ -1484,9 +1484,9 @@ async function writeVaultAudit({ order, mrtCard, maskCardDetails, action }) {
  * customer, or simply used to pay — so the field always answers "which token did
  * this transaction use?".
  *
- * The value is always mrt_card_token_details._id, never vepay_id. On the paths
+ * The value is always mrt_card_token_details._id, never payflow_id. On the paths
  * that pay with a saved token the id comes from the resolved document rather
- * than the caller-supplied vepay_id in additional_info, so it cannot be shaped
+ * than the caller-supplied payflow_id in additional_info, so it cannot be shaped
  * by request input.
  *
  * Never throws: a failed link must not fail an otherwise successful payment.
@@ -1516,7 +1516,7 @@ function getVaultCustomerId(order) {
 const TOKEN_CREATION_DISABLED = 'Card tokenization is disabled for this merchant';
 
 /**
- * Whether VePay may create card tokens for this merchant: only when
+ * Whether PayFlow may create card tokens for this merchant: only when
  * merchant.use_token_config is true.
  */
 function isTokenCreationEnabled(merchantInfo) {
@@ -1584,7 +1584,7 @@ async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, 
 		const configKeys = await config_settings.find();
 		const configCipher = crypto.createCipheriv(
 			'aes-256-gcm',
-			config.vepay_aes_key,
+			config.payflow_aes_key,
 			configKeys[0].Card_token_AES256_algo_salt
 		);
 		let cardHash = configCipher.update(cardNumber, 'utf8', 'hex');
@@ -1632,7 +1632,7 @@ async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, 
 			await xlsCardDetails({
 				orderId: order._id,
 				trans_id: order.trans_id,
-				vepay_id: existingForCustomer.vepay_id,
+				payflow_id: existingForCustomer.payflow_id,
 			}).save();
 			await linkTokenToOrder(order._id, existingForCustomer._id);
 			await writeVaultAudit({ order, mrtCard: existingForCustomer, maskCardDetails, action: 'TOKEN_REUSED' });
@@ -1645,7 +1645,7 @@ async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, 
 		// Tokens are customer-specific: a different customer on the same card and
 		// merchant gets its own token value, never a copy of another customer's.
 		// This is the customer-scoped option AC 14 allows, and it keeps both
-		// halves of the charging credential (vepay_id + card_token) unique per
+		// halves of the charging credential (payflow_id + card_token) unique per
 		// customer rather than only one. The card relationship is still shared —
 		// every row points at the same mstCard._id — so the fingerprint continues
 		// to identify the card across customers and merchants (AC 10).
@@ -1664,7 +1664,7 @@ async function vaultCardForOrder({ order, merchantInfo, cardHolder, cardNumber, 
 		await xlsCardDetails({
 			orderId: order._id,
 			trans_id: order.trans_id,
-			vepay_id: mrtCard.vepay_id,
+			payflow_id: mrtCard.payflow_id,
 		}).save();
 
 		const action = 'TOKEN_CREATED';
@@ -1919,7 +1919,7 @@ async function createSeamlessPayment(body, orderId, reqId, req) {
 		let cardToken = {
 			card_token: order.additional_info?.card_token_details?.card_token,
 			merchant: decryptedData.merchant,
-			vepay_id: order.additional_info?.card_token_details?.vepay_id,
+			payflow_id: order.additional_info?.card_token_details?.payflow_id,
 			cust_id: order.additional_info?.cust_id,
 		};
 		let cardDetails = await processCardTokenPayment(cardToken);
@@ -2000,7 +2000,7 @@ async function createSeamlessPayment(body, orderId, reqId, req) {
 			statusCode: HttpStatus.NOT_FOUND,
 			message: HttpStatusMessages[HttpStatus.NOT_FOUND],
 			data: {
-				message: 'The order has been created in Vepay but has not yet been processed by the core/capture system.',
+				message: 'The order has been created in PayFlow but has not yet been processed by the core/capture system.',
 			},
 			order: { ...order, initial_status },
 			stepStatus: StepStatus.ACQ_NOT_FOUND,
@@ -2391,7 +2391,7 @@ async function handleOrderBasedOffers(orderId) {
 				statusCode: HttpStatus.NOT_FOUND,
 				message: HttpStatusMessages[HttpStatus.NOT_FOUND],
 				data: {
-					message: 'The order has been created in Vepay but has not yet been processed by the core/capture system.',
+					message: 'The order has been created in PayFlow but has not yet been processed by the core/capture system.',
 				},
 				order: order,
 			},
@@ -2869,9 +2869,9 @@ async function createTestPaymentIntent() {
 			customer_last_name: lastName,
 			ord_title: 'deposit',
 			ord_image: '',
-			success_url: 'https://www.vernost.in',
-			fail_url: 'https://www.vernost.in',
-			pg_cancel_url: 'https://www.vernost.in',
+			success_url: appUrl,
+			fail_url: appUrl,
+			pg_cancel_url: appUrl,
 			api_key: process.env.TEST_API_KEY || '69a627e093c511eca2e27918f3e766f3',
 		};
 
@@ -2967,8 +2967,8 @@ async function saveToken(req) {
 			{
 				client_private_rsa: 1,
 				client_public_rsa: 1,
-				vepay_public_rsa: 1,
-				vepay_private_rsa: 1,
+				payflow_public_rsa: 1,
+				payflow_private_rsa: 1,
 				aes_salt: 1,
 				use_token_config: 1,
 			}
@@ -2988,8 +2988,8 @@ async function saveToken(req) {
 		if (
 			!merchantData.client_private_rsa ||
 			!merchantData.client_public_rsa ||
-			!merchantData.vepay_public_rsa ||
-			!merchantData.vepay_private_rsa ||
+			!merchantData.payflow_public_rsa ||
+			!merchantData.payflow_private_rsa ||
 			!merchantData.aes_salt
 		) {
 			return {
@@ -3003,22 +3003,22 @@ async function saveToken(req) {
 			};
 		}
 
-		let formatRsaResp = await formatRsaKeys(merchantData.vepay_private_rsa, 'private');
+		let formatRsaResp = await formatRsaKeys(merchantData.payflow_private_rsa, 'private');
 		if (!formatRsaResp.status) {
 			return {
 				error: {
 					success: false,
 					statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
 					message: HttpStatusMessages[HttpStatus.INTERNAL_SERVER_ERROR],
-					data: { message: 'Error in formatting vepay private RSA' },
+					data: { message: 'Error in formatting payflow private RSA' },
 					order: null,
 				},
 			};
 		}
 
-		let vepayPrivateRsa = formatRsaResp.key;
+		let payflowPrivateRsa = formatRsaResp.key;
 
-		let decReq = rsaDecryptWithPrivateKey(vepayPrivateRsa, req.body.encReq);
+		let decReq = rsaDecryptWithPrivateKey(payflowPrivateRsa, req.body.encReq);
 
 		let decReqObj = JSON.parse(decReq);
 
@@ -3110,7 +3110,7 @@ async function saveCardToken(req, res) {
 				message: checkCard.message,
 			};
 			await CardTokenAudit.create({
-				vepay_id: request.vepay_id,
+				payflow_id: request.payflow_id,
 				MID: req.headers.mid,
 				customer_id: request.cust_id,
 				reference_id: request.ref_id,
@@ -3129,7 +3129,7 @@ async function saveCardToken(req, res) {
 
 		let configCipher = crypto.createCipheriv(
 			'aes-256-gcm',
-			config.vepay_aes_key,
+			config.payflow_aes_key,
 			configKeys[0].Card_token_AES256_algo_salt
 		);
 
@@ -3147,7 +3147,7 @@ async function saveCardToken(req, res) {
 			};
 
 			await CardTokenAudit.create({
-				vepay_id: request.vepay_id,
+				payflow_id: request.payflow_id,
 				MID: req.headers.mid,
 				customer_id: request.cust_id,
 				reference_id: request.ref_id,
@@ -3199,7 +3199,7 @@ async function saveCardToken(req, res) {
 			);
 
 			let existingResp = {
-				vepay_id: String(existing._id),
+				payflow_id: String(existing._id),
 				ref_id: existing.reference_id,
 				cust_id: existing.customer_id,
 				card_token: existing.card_token,
@@ -3214,7 +3214,7 @@ async function saveCardToken(req, res) {
 
 			request.card_details = maskCardDetails;
 			await CardTokenAudit.create({
-				vepay_id: String(existing._id),
+				payflow_id: String(existing._id),
 				MID: req.headers.mid,
 				customer_id: request.cust_id,
 				reference_id: existing.reference_id,
@@ -3269,7 +3269,7 @@ async function saveCardToken(req, res) {
 		});
 
 		let resp = {
-			vepay_id: mrt_card_token_details.vepay_id,
+			payflow_id: mrt_card_token_details.payflow_id,
 			ref_id: request.ref_id,
 			cust_id: request.cust_id,
 			card_token: alphanumericKey,
@@ -3289,7 +3289,7 @@ async function saveCardToken(req, res) {
 		}
 
 		await CardTokenAudit.create({
-			vepay_id: mrt_card_token_details.vepay_id,
+			payflow_id: mrt_card_token_details.payflow_id,
 			MID: req.headers.mid,
 			customer_id: request.cust_id,
 			reference_id: request.ref_id,
@@ -3310,7 +3310,7 @@ async function saveCardToken(req, res) {
 			message: 'Error in save card token details: ' + error.message,
 		};
 		await CardTokenAudit.create({
-			vepay_id: request.vepay_id,
+			payflow_id: request.payflow_id,
 			MID: req.headers.mid,
 			customer_id: request.cust_id,
 			reference_id: request.ref_id,
@@ -3485,7 +3485,7 @@ async function checkDuplicateReq(req, mid, cardHash) {
 	if (checkDuplicateRef) {
 		return {
 			status: false,
-			vepay_id: checkDuplicateRef._id,
+			payflow_id: checkDuplicateRef._id,
 			ref_id: checkDuplicateRef.reference_id,
 			mst_card_token_details: checkCardHash || undefined,
 			message: 'Duplicate reference id found',
@@ -3521,15 +3521,15 @@ async function getCardToken(req) {
 	try {
 		let merchantData = await Merchant.findOne(
 			{ mid: req.headers.mid },
-			{ client_private_rsa: 1, client_public_rsa: 1, vepay_public_rsa: 1, vepay_private_rsa: 1, aes_salt: 1 }
+			{ client_private_rsa: 1, client_public_rsa: 1, payflow_public_rsa: 1, payflow_private_rsa: 1, aes_salt: 1 }
 		);
 
 		if (
 			!merchantData ||
 			!merchantData.client_private_rsa ||
 			!merchantData.client_public_rsa ||
-			!merchantData.vepay_public_rsa ||
-			!merchantData.vepay_private_rsa ||
+			!merchantData.payflow_public_rsa ||
+			!merchantData.payflow_private_rsa ||
 			!merchantData.aes_salt
 		) {
 			let response = {
@@ -3539,7 +3539,7 @@ async function getCardToken(req) {
 			return response;
 		}
 
-		let formatRsaResp = await formatRsaKeys(merchantData.vepay_private_rsa, 'private');
+		let formatRsaResp = await formatRsaKeys(merchantData.payflow_private_rsa, 'private');
 
 		if (!formatRsaResp.status) {
 			let response = {
@@ -3548,9 +3548,9 @@ async function getCardToken(req) {
 			};
 			return response;
 		}
-		let vepayPrivateRsa = formatRsaResp.key;
+		let payflowPrivateRsa = formatRsaResp.key;
 
-		let decReq = rsaDecryptWithPrivateKey(vepayPrivateRsa, req.body.encReq);
+		let decReq = rsaDecryptWithPrivateKey(payflowPrivateRsa, req.body.encReq);
 
 		let decReqObj = JSON.parse(decReq);
 
@@ -3585,9 +3585,9 @@ async function getToken(req) {
 				MID: req.headers.mid,
 				is_deleted: false,
 			});
-		} else if (request.vepay_id) {
+		} else if (request.payflow_id) {
 			getCardDetails = await MrtCardTokenDetails.find({
-				_id: request.vepay_id,
+				_id: request.payflow_id,
 				MID: req.headers.mid,
 				is_deleted: false,
 			});
@@ -3605,7 +3605,7 @@ async function getToken(req) {
 				message: 'No card token details found',
 			};
 			await CardTokenAudit.create({
-				vepay_id: request.vepay_id,
+				payflow_id: request.payflow_id,
 				MID: req.headers.mid,
 				customer_id: request.cust_id,
 				reference_id: request.ref_id,
@@ -3626,7 +3626,7 @@ async function getToken(req) {
 				message: 'Error in get card token details: ',
 			};
 			await CardTokenAudit.create({
-				vepay_id: request.vepay_id,
+				payflow_id: request.payflow_id,
 				MID: req.headers.mid,
 				customer_id: request.cust_id,
 				reference_id: request.ref_id,
@@ -3649,7 +3649,7 @@ async function getToken(req) {
 			}
 
 			let card = {
-				vepay_id: cardDetails._id,
+				payflow_id: cardDetails._id,
 				ref_id: cardDetails.reference_id,
 				card_token: enc_card_token,
 				token_exp: cardDetails.card_token_exp,
@@ -3671,7 +3671,7 @@ async function getToken(req) {
 			card_resp: cardResp,
 		};
 		await CardTokenAudit.create({
-			vepay_id: request.vepay_id ? request.vepay_id : cardResp.cards[0].vepay_id,
+			payflow_id: request.payflow_id ? request.payflow_id : cardResp.cards[0].payflow_id,
 			MID: req.headers.mid,
 			customer_id: request.cust_id,
 			reference_id: request.ref_id,
@@ -3688,7 +3688,7 @@ async function getToken(req) {
 			message: 'Error in get card token details: ' + err.message,
 		};
 		await CardTokenAudit.create({
-			vepay_id: request.vepay_id,
+			payflow_id: request.payflow_id,
 			MID: req.headers.mid,
 			customer_id: request.cust_id,
 			reference_id: request.ref_id,
@@ -3705,13 +3705,13 @@ async function rsaEncryption(req) {
 	try {
 		let merchantData = await Merchant.findOne(
 			{ mid: req.headers.mid },
-			{ client_private_rsa: 1, client_public_rsa: 1, vepay_public_rsa: 1, vepay_private_rsa: 1, aes_salt: 1 }
+			{ client_private_rsa: 1, client_public_rsa: 1, payflow_public_rsa: 1, payflow_private_rsa: 1, aes_salt: 1 }
 		);
 		if (
 			!merchantData?.client_private_rsa ||
 			!merchantData?.client_public_rsa ||
-			!merchantData?.vepay_public_rsa ||
-			!merchantData?.vepay_private_rsa ||
+			!merchantData?.payflow_public_rsa ||
+			!merchantData?.payflow_private_rsa ||
 			!merchantData?.aes_salt
 		) {
 			return {
@@ -3720,16 +3720,16 @@ async function rsaEncryption(req) {
 			};
 		}
 
-		let formatRsaResp = await formatRsaKeys(merchantData.vepay_public_rsa, 'public');
+		let formatRsaResp = await formatRsaKeys(merchantData.payflow_public_rsa, 'public');
 		if (!formatRsaResp.status) {
 			return {
 				status: false,
 				message: 'Error in formatting client public RSA',
 			};
 		}
-		let vepay_public_RSA = formatRsaResp.key;
+		let payflow_public_RSA = formatRsaResp.key;
 
-		let encReq = rsaEncryptWithPublicKey(vepay_public_RSA, JSON.stringify(req.body.enc_req));
+		let encReq = rsaEncryptWithPublicKey(payflow_public_RSA, JSON.stringify(req.body.enc_req));
 		return { status: true, encrypted_data: encReq.toString('base64') };
 	} catch (error) {
 		console.log('Error in get card token', error);
@@ -3744,14 +3744,14 @@ async function rsaDecryption(req) {
 	try {
 		let merchantData = await Merchant.findOne(
 			{ mid: req.headers.mid },
-			{ client_private_rsa: 1, client_public_rsa: 1, vepay_public_rsa: 1, vepay_private_rsa: 1, aes_salt: 1 }
+			{ client_private_rsa: 1, client_public_rsa: 1, payflow_public_rsa: 1, payflow_private_rsa: 1, aes_salt: 1 }
 		);
 		if (
 			!merchantData ||
 			!merchantData.client_private_rsa ||
 			!merchantData.client_public_rsa ||
-			!merchantData.vepay_public_rsa ||
-			!merchantData.vepay_private_rsa ||
+			!merchantData.payflow_public_rsa ||
+			!merchantData.payflow_private_rsa ||
 			!merchantData.aes_salt
 		) {
 			return {
@@ -3763,7 +3763,7 @@ async function rsaDecryption(req) {
 		if (!formatRsaResp.status) {
 			return {
 				status: false,
-				message: 'Error in formatting vepay private RSA',
+				message: 'Error in formatting payflow private RSA',
 			};
 		}
 		let client_private_RSA = formatRsaResp.key;
@@ -3789,13 +3789,13 @@ async function intentSaveCard(req, res) {
 	try {
 		let merchantData = await Merchant.findOne(
 			{ mid: req.headers.mid },
-			{ client_private_rsa: 1, client_public_rsa: 1, vepay_public_rsa: 1, vepay_private_rsa: 1, aes_salt: 1 }
+			{ client_private_rsa: 1, client_public_rsa: 1, payflow_public_rsa: 1, payflow_private_rsa: 1, aes_salt: 1 }
 		);
 		if (
 			!merchantData?.client_private_rsa ||
 			!merchantData?.client_public_rsa ||
-			!merchantData?.vepay_public_rsa ||
-			!merchantData?.vepay_private_rsa ||
+			!merchantData?.payflow_public_rsa ||
+			!merchantData?.payflow_private_rsa ||
 			!merchantData?.aes_salt
 		) {
 			let response = {
@@ -3817,7 +3817,7 @@ async function intentSaveCard(req, res) {
 		// Encrypt the data
 		const cipher = crypto.createCipheriv(
 			'aes-256-gcm',
-			Buffer.from(config.vepay_aes_key, 'utf8'),
+			Buffer.from(config.payflow_aes_key, 'utf8'),
 			Buffer.from(configKeys[0].Card_token_AES256_algo_salt, 'utf8')
 		);
 		let encrypted = cipher.update(JSON.stringify(reqData), 'utf8', 'hex');
@@ -3843,7 +3843,7 @@ async function saveCardWithHtml(req, res) {
 		let configKeys = await config_settings.find();
 		const decipher = crypto.createDecipheriv(
 			'aes-256-gcm',
-			Buffer.from(config.vepay_aes_key, 'utf8'),
+			Buffer.from(config.payflow_aes_key, 'utf8'),
 			Buffer.from(configKeys[0].Card_token_AES256_algo_salt, 'utf8')
 		);
 		let decrypted = decipher.update(req.query.data, 'hex', 'utf8');
@@ -3853,8 +3853,8 @@ async function saveCardWithHtml(req, res) {
 			{
 				client_private_rsa: 1,
 				client_public_rsa: 1,
-				vepay_public_rsa: 1,
-				vepay_private_rsa: 1,
+				payflow_public_rsa: 1,
+				payflow_private_rsa: 1,
 				aes_salt: 1,
 				name: 1,
 				save_card_html: 1,
@@ -3869,7 +3869,7 @@ async function saveCardWithHtml(req, res) {
 				.replace(/{{ref_id}}/g, data.ref_id)
 				.replace(/{{cust_id}}/g, data.cust_id)
 				.replace(/{{token_exp}}/g, data.token_exp)
-				.replace(/{{vepay_public_key}}/g, merchantData.vepay_public_rsa)
+				.replace(/{{payflow_public_key}}/g, merchantData.payflow_public_rsa)
 				.replace(/{{order_id}}/g, data.order_id);
 
 			// ...add more as needed
@@ -3904,14 +3904,14 @@ async function blockCard(req) {
 	try {
 		let merchantData = await Merchant.findOne(
 			{ mid: req.headers.mid },
-			{ client_private_rsa: 1, client_public_rsa: 1, vepay_public_rsa: 1, vepay_private_rsa: 1, aes_salt: 1 }
+			{ client_private_rsa: 1, client_public_rsa: 1, payflow_public_rsa: 1, payflow_private_rsa: 1, aes_salt: 1 }
 		);
 		if (
 			!merchantData ||
 			!merchantData.client_private_rsa ||
 			!merchantData.client_public_rsa ||
-			!merchantData.vepay_public_rsa ||
-			!merchantData.vepay_private_rsa ||
+			!merchantData.payflow_public_rsa ||
+			!merchantData.payflow_private_rsa ||
 			!merchantData.aes_salt
 		) {
 			let response = {
@@ -3920,7 +3920,7 @@ async function blockCard(req) {
 			};
 			return response;
 		}
-		let formatRsaResp = await formatRsaKeys(merchantData.vepay_private_rsa, 'private');
+		let formatRsaResp = await formatRsaKeys(merchantData.payflow_private_rsa, 'private');
 		if (!formatRsaResp.status) {
 			let response = {
 				status: false,
@@ -3929,8 +3929,8 @@ async function blockCard(req) {
 			return response;
 		}
 
-		let vepayPrivateRsa = formatRsaResp.key;
-		let decReq = rsaDecryptWithPrivateKey(vepayPrivateRsa, req.body.encReq);
+		let payflowPrivateRsa = formatRsaResp.key;
+		let decReq = rsaDecryptWithPrivateKey(payflowPrivateRsa, req.body.encReq);
 		let cardBlockReq = {
 			dec_request: JSON.parse(decReq),
 			headers: req.headers,
@@ -3951,9 +3951,9 @@ async function cardBlock(req) {
 	try {
 		let request = req.dec_request;
 		let cardBlock;
-		if (request.vepay_id) {
+		if (request.payflow_id) {
 			cardBlock = await MrtCardTokenDetails.updateOne(
-				{ vepay_id: request.vepay_id, MID: req.headers.mid },
+				{ payflow_id: request.payflow_id, MID: req.headers.mid },
 				{ $set: { is_blocked: request.is_blocked, is_deleted: request.is_deleted } }
 			);
 		}
@@ -3975,7 +3975,7 @@ async function cardBlock(req) {
 				message: 'No card token found to block',
 			};
 			await CardTokenAudit.create({
-				vepay_id: request.vepay_id,
+				payflow_id: request.payflow_id,
 				MID: req.headers.mid,
 				customer_id: request.cust_id,
 				reference_id: request.ref_id,
@@ -3991,7 +3991,7 @@ async function cardBlock(req) {
 			message: 'Card token blocked successfully',
 		};
 		await CardTokenAudit.create({
-			vepay_id: request.vepay_id,
+			payflow_id: request.payflow_id,
 			MID: req.headers.mid,
 			customer_id: request.cust_id,
 			reference_id: request.ref_id,
@@ -4033,8 +4033,8 @@ async function saveCardIntent(req) {
 			{
 				client_private_rsa: 1,
 				client_public_rsa: 1,
-				vepay_public_rsa: 1,
-				vepay_private_rsa: 1,
+				payflow_public_rsa: 1,
+				payflow_private_rsa: 1,
 				aes_salt: 1,
 				basecurrency: 1,
 				use_token_config: 1,
@@ -4044,8 +4044,8 @@ async function saveCardIntent(req) {
 			!merchantData ||
 			!merchantData.client_private_rsa ||
 			!merchantData.client_public_rsa ||
-			!merchantData.vepay_public_rsa ||
-			!merchantData.vepay_private_rsa ||
+			!merchantData.payflow_public_rsa ||
+			!merchantData.payflow_private_rsa ||
 			!merchantData.aes_salt
 		) {
 			let response = {
@@ -4155,7 +4155,7 @@ async function saveCardIntent(req) {
 		// Encrypt the data
 		const cipher = crypto.createCipheriv(
 			'aes-256-gcm',
-			Buffer.from(config.vepay_aes_key, 'utf8'),
+			Buffer.from(config.payflow_aes_key, 'utf8'),
 			Buffer.from(configKeys[0].Card_token_AES256_algo_salt, 'utf8')
 		);
 		let encrypted = cipher.update(JSON.stringify(reqData), 'utf8', 'hex');
@@ -4433,9 +4433,9 @@ async function createRetryIntent(order, merchant_info) {
 		customer_last_name: order.customer_last_name,
 		ord_title: order.ord_title,
 		ord_image: '',
-		success_url: 'https://www.vernost.in',
-		fail_url: 'https://www.vernost.in',
-		pg_cancel_url: 'https://www.vernost.in',
+		success_url: appUrl,
+		fail_url: appUrl,
+		pg_cancel_url: appUrl,
 		api_key: '62ff7ba99a079c6a616be2b3',
 		parent_token: order.parent_token ? order.parent_token : order._id,
 	};
@@ -6449,13 +6449,13 @@ const BLOCKED_TOKEN_API_ERROR = 'Transaction failed. The card token is blocked.'
 
 async function processCardTokenPayment(req) {
 	try {
-		const { card_token, vepay_id, cust_id, merchant } = req;
+		const { card_token, payflow_id, cust_id, merchant } = req;
 
 		// Only plain strings reach the lookup — an object like { "$ne": null } would match any token.
 		// cust_id is required: a token can only be charged for the customer it was saved for.
 		if (
 			typeof card_token !== 'string' ||
-			typeof vepay_id !== 'string' ||
+			typeof payflow_id !== 'string' ||
 			typeof cust_id !== 'string' ||
 			!cust_id.trim()
 		) {
@@ -6471,12 +6471,12 @@ async function processCardTokenPayment(req) {
 		// Validate card token
 		const cardTokenData = {
 			card_token: card_token,
-			vepay_id: vepay_id,
+			payflow_id: payflow_id,
 		};
 		let cardTokenDetails = await MrtCardTokenDetails.findOne({
 			customer_id: cust_id,
 			card_token: cardTokenData.card_token,
-			vepay_id: cardTokenData.vepay_id,
+			payflow_id: cardTokenData.payflow_id,
 			MID: merchant.mid,
 			is_deleted: false,
 		});
@@ -6533,7 +6533,7 @@ async function processCardTokenPayment(req) {
 			cardExpiry: cardExpiry,
 			// The mrt_card_token_details._id of the row this token resolved to.
 			// Taken from the document itself, never from the caller-supplied
-			// vepay_id, so the order always records the real _id.
+			// payflow_id, so the order always records the real _id.
 			mrtCardTokenId: String(cardTokenDetails._id),
 		};
 	} catch (error) {

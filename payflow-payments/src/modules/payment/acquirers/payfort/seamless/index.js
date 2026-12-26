@@ -17,8 +17,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Amazon Payment Services (PayFort / APS) — direct FortAPI, seamless (S2S raw
 // card + 3DS). NOTE: distinct from the `afs` acquirer (Arab Financial Services).
 //
-// Flow: card data is collected on the VePay host page and POSTed S2S as a
-// signed PURCHASE JSON to FortAPI. PayFort either returns a `3ds_url` (VePay
+// Flow: card data is collected on the PayFlow host page and POSTed S2S as a
+// signed PURCHASE JSON to FortAPI. PayFort either returns a `3ds_url` (PayFlow
 // redirects the customer, PayFort calls back our return_url with a signed
 // response), a terminal success status ('14' purchase success), or a decline.
 //
@@ -171,7 +171,7 @@ class PayfortSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Sends a signed PURCHASE with raw card data server-to-server to FortAPI
-	 * (direct/seamless). Card data is collected on the VePay host page; VePay
+	 * (direct/seamless). Card data is collected on the PayFlow host page; PayFlow
 	 * drives the 3DS redirect via the returned `3ds_url`. Only CARD is supported
 	 * in seamless mode.
 	 */

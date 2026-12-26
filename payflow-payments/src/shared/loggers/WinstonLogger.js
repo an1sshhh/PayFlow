@@ -39,9 +39,9 @@ class WinstonLogger {
 	/**
 	 * Creates an instance of WinstonLogger.
 	 * @param {string} logpath - The path where log files will be stored.
-	 * @param {string} [fileName='vepay_host_page'] - The base name for log files.
+	 * @param {string} [fileName='payflow_host_page'] - The base name for log files.
 	 */
-	constructor(logpath, fileName = 'vepay_host_page') {
+	constructor(logpath, fileName = 'payflow_host_page') {
 		if (!fs.existsSync(logpath)) {
 			fs.mkdirSync(logpath, { recursive: true });
 		}
@@ -49,7 +49,7 @@ class WinstonLogger {
 		const myFormat = format.printf((info) => {
 			return `[${info.message.timestamp}][${info.level.toUpperCase()}][${
 				info.message.step || ''
-			}][${info.message.reqId}][${info.message.merchantOrderToken || ''}][${info.message.vepayTxnId || ''}][${
+			}][${info.message.reqId}][${info.message.merchantOrderToken || ''}][${info.message.payflowTxnId || ''}][${
 				info.message.merchantId || ''
 			}][${info.message.amount || ''}][${info.message.currency || ''}][${info.message.status || ''}][${
 				info.message.appName || ''
@@ -133,12 +133,12 @@ class WinstonLogger {
 			reqId: data.reqId || '',
 			step: data.step || '',
 			merchantOrderToken: data.merchantOrderToken || '',
-			vepayTxnId: data.vepayTxnId || '',
+			payflowTxnId: data.payflowTxnId || '',
 			merchantId: data.merchantId || '',
 			amount: data.amount || '',
 			currency: data.currency || '',
 			status: data.status || '',
-			appName: data.appName || 'Vepay Host Page',
+			appName: data.appName || 'PayFlow Host Page',
 			apiEndPoint: data.apiEndPoint || '',
 			userAgent: userAgentValue,
 			extraData: extraDataValue,

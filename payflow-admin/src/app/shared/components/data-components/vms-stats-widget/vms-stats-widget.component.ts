@@ -208,7 +208,7 @@ export class VmsStatsWidgetComponent {
     if (color) return color;
     const trend = this.trend();
     if (trend !== null && trend !== undefined) {
-      return trend >= 0 ? '#10b981' : '#ef4444';
+      return trend >= 0 ? '#10b981' : '#395d85';
     }
     return '#1A5FBE';
   });

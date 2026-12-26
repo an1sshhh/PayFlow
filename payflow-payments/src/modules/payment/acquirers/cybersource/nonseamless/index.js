@@ -310,7 +310,7 @@ async function sendCybersourceRest(
  * left `refunded_amount` at 0, so the over-refund guard compared against the
  * wrong number. Only a real failure (below) is a failure.
  * @param {string} status - Cybersource `status` from the refunds response
- * @returns {string|null} A VePay refund status code, or null when unrecognised
+ * @returns {string|null} A PayFlow refund status code, or null when unrecognised
  */
 function mapCybersourceRefundStatus(status) {
 	switch (status) {
@@ -332,7 +332,7 @@ function mapCybersourceRefundStatus(status) {
 }
 
 /**
- * Maps a Transaction Details (TSS) record for a REFUND to a VePay refund status
+ * Maps a Transaction Details (TSS) record for a REFUND to a PayFlow refund status
  * code — the same codes the PayPal / Cashfree refund status checks emit, so the
  * same `status_mapping` rows apply.
  *
@@ -348,7 +348,7 @@ function mapCybersourceRefundStatus(status) {
  * the guard allows it) and re-block further refunds.
  * @param {object} tss - GET /tss/v2/transactions/{refundId} response body
  * @param {boolean} isPartial - Whether refunds so far total less than the capture
- * @returns {string|null} VePay refund status code, or the native status when unknown
+ * @returns {string|null} PayFlow refund status code, or the native status when unknown
  */
 function mapTssRefundStatus(tss = {}, isPartial = false) {
 	const info = tss.applicationInformation || {};
@@ -470,7 +470,7 @@ class CybersourceWebhookError extends Error {
 /**
  * A result handleAcquirerWebHook answers 200 without processing anything —
  * its `isTestWebhook` path, meant for notifications that carry no payment to
- * update. Used for verified notifications about transactions VePay does not
+ * update. Used for verified notifications about transactions PayFlow does not
  * have, so Cybersource does not retry them.
  * @param {string} acqName - Acquirer label for logging
  * @param {string} message - What was acknowledged
@@ -770,7 +770,7 @@ class CybersourceNonSeamlessClient extends IAcquirerClient {
 		// Never query with a missing value: Mongo drops `undefined` from a filter,
 		// which would match an arbitrary order.
 		// Also the fields the controller's enrichLogWithOrder needs, so the webhook's
-		// own log entries carry vepayTxnId / merchantId / amount instead of blanks.
+		// own log entries carry payflowTxnId / merchantId / amount instead of blanks.
 		// One query, not two.
 		const orderProjection = {
 			trans_id: 1,
@@ -783,7 +783,7 @@ class CybersourceNonSeamlessClient extends IAcquirerClient {
 		};
 		const order = reference ? await Order.findOne({ trans_id: reference }, orderProjection).lean() : null;
 		if (!order) {
-			return webhookAcknowledgement(acqName, 'No VePay order for this Secure Acceptance notification; acknowledged');
+			return webhookAcknowledgement(acqName, 'No PayFlow order for this Secure Acceptance notification; acknowledged');
 		}
 
 		await this._storeNotification(order, signed);

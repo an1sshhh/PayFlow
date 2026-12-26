@@ -1,6 +1,6 @@
 jest.mock('../utils/index.js', () => ({
 	formatTimestamp: () => 'ts',
-	enrichLogWithOrderAxios: jest.fn(() => ({ vepayTxnId: 'T1' })),
+	enrichLogWithOrderAxios: jest.fn(() => ({ payflowTxnId: 'T1' })),
 	logWithEnrichment: jest.fn(),
 }));
 

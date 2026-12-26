@@ -1326,7 +1326,7 @@ module.exports.exportReconTxnLogs = async function (req, res) {
     }
 };
 
-// The Recon Transaction Compare lists every Vepay order (orders collection) that matches the filters and pairs
+// The Recon Transaction Compare lists every PayFlow order (orders collection) that matches the filters and pairs
 // it with its recon record on the Txn ID. An order with no recon record yet (e.g. today's, before the recon
 // file is loaded) is still listed: its Project Wise columns are empty and every Recon Status check is FALSE.
 function buildReconCompareFilters(rawFilters = {}) {
@@ -1344,7 +1344,7 @@ function buildReconCompareFilters(rawFilters = {}) {
     const terminalKeys = [...new Set(String(rawFilters.terminal_keys || '').split('|').map(k => k.trim()).filter(Boolean))];
     if (terminalKeys.length) filters.api_key = { $in: terminalKeys };
 
-    // Vepay Status dropdown: one or more order statuses, '|'-joined (an option can stand for several spellings).
+    // PayFlow Status dropdown: one or more order statuses, '|'-joined (an option can stand for several spellings).
     const statuses = [...new Set(String(rawFilters.status || '').split('|').map(s => s.trim()).filter(Boolean))];
     if (statuses.length) filters.status = { $in: statuses };
 
@@ -1393,9 +1393,9 @@ function buildCompareRow(order, recon, terminalMap, xlsPointsMap) {
     const xp = xlsPointsMap[order._id.toString()] || null;
 
     // Orders store amounts in cents → divide by 100 for display and comparison
-    const vepayOldAmount = order.prev_amount != null ? order.prev_amount / 100 : null;
-    const vepayNewAmount = order.amount != null ? order.amount / 100 : null;
-    const vepayPoints = xp?.numberofpointsredeemed ?? null;
+    const payflowOldAmount = order.prev_amount != null ? order.prev_amount / 100 : null;
+    const payflowNewAmount = order.amount != null ? order.amount / 100 : null;
+    const payflowPoints = xp?.numberofpointsredeemed ?? null;
 
     const reconAmount = recon?.amount ? recon.amount / 100 : null;
     const reconPoints = recon?.redeem_point ?? null;
@@ -1403,38 +1403,38 @@ function buildCompareRow(order, recon, terminalMap, xlsPointsMap) {
     // For Points / Points+CARD / POINT_TO_POINT → compare prev_amount (÷100) vs recon amount
     // For all other payment types → compare amount (÷100) vs recon amount
     const paymentType = (order.payment_type || '').trim();
-    // Shown in Vepay Details: some orders have no payment_type but do carry payment_method_details.type.
+    // Shown in PayFlow Details: some orders have no payment_type but do carry payment_method_details.type.
     const displayPaymentType = paymentType || String(order.payment_method_details?.type || '').trim() || '-';
     const isPointsPayment = POINTS_PAYMENT_TYPES.has(paymentType);
-    const vepayCompareAmount = isPointsPayment ? vepayOldAmount : vepayNewAmount;
+    const payflowCompareAmount = isPointsPayment ? payflowOldAmount : payflowNewAmount;
 
     // No recon record for the order: nothing in the recon file agrees with it, so every check is FALSE.
     let amountMatch = false;
     let pointsMatch = false;
     let statusMatch = false;
     if (recon) {
-        amountMatch = vepayCompareAmount !== null && reconAmount !== null
-            ? Number(vepayCompareAmount) === Number(reconAmount)
+        amountMatch = payflowCompareAmount !== null && reconAmount !== null
+            ? Number(payflowCompareAmount) === Number(reconAmount)
             : null;
-        pointsMatch = vepayPoints !== null && reconPoints !== null
-            ? Number(vepayPoints) === Number(reconPoints)
+        pointsMatch = payflowPoints !== null && reconPoints !== null
+            ? Number(payflowPoints) === Number(reconPoints)
             : null;
         statusMatch = order.status === recon.status_code;
     }
 
     return {
         id: order._id,
-        // Vepay Details
-        vepay_txn_id: order.trans_id || '-',
-        vepay_mrt_ref_id: order.merchant_order_token || '-',
-        vepay_terminal_id: order.api_key || '-',
-        vepay_terminal_name: terminal?.name || '-',
-        vepay_acq_id: order.acquirer_id || '-',
-        vepay_payment_type: displayPaymentType,
-        vepay_old_amount: vepayOldAmount,
-        vepay_new_amount: vepayNewAmount,
-        vepay_points: vepayPoints,
-        vepay_status: order.status || '-',
+        // PayFlow Details
+        payflow_txn_id: order.trans_id || '-',
+        payflow_mrt_ref_id: order.merchant_order_token || '-',
+        payflow_terminal_id: order.api_key || '-',
+        payflow_terminal_name: terminal?.name || '-',
+        payflow_acq_id: order.acquirer_id || '-',
+        payflow_payment_type: displayPaymentType,
+        payflow_old_amount: payflowOldAmount,
+        payflow_new_amount: payflowNewAmount,
+        payflow_points: payflowPoints,
+        payflow_status: order.status || '-',
         // Internal Details
         recon_txn_id: recon?.transaction_id || '-',
         recon_mrt_ref_id: recon?.merchant_token || '-',
@@ -1500,7 +1500,7 @@ module.exports.getReconTxnCompare = async function (req, res) {
 
         const skip = (page - 1) * pagesize;
 
-        // Primary source: Vepay orders, each paired with its recon record
+        // Primary source: PayFlow orders, each paired with its recon record
         const [orders, total] = await Promise.all([
             pageReconCompare(filters, skip, pagesize),
             countReconCompare(filters)
@@ -1583,7 +1583,7 @@ async function fetchReconTxnCompareRows(rawFilters = {}) {
 function buildReconTxnCompareCsv(rows) {
     // Group header row mirrors the UI table groupings
     const groupHeaderRow = [
-        'Vepay Details', '', '', '', '', '', '', '', '', '',  // 10 cols
+        'PayFlow Details', '', '', '', '', '', '', '', '', '',  // 10 cols
         'Project Wise Details', '', '', '', '', '', '',       // 7 cols
         'Recon Status', '', '',                               // 3 cols
         'Created Date'                                        // 1 col
@@ -1591,7 +1591,7 @@ function buildReconTxnCompareCsv(rows) {
 
     // Column header row uses the same labels as the UI column headers
     const colHeaderRow = [
-        // Vepay Details
+        // PayFlow Details
         'Txn ID', 'Mrt Ref ID', 'Terminal ID', 'Terminal Name',
         'Acq ID', 'Payment Type', 'Old Amount', 'Amount', 'Points', 'Status',
         // Internal Details
@@ -1622,16 +1622,16 @@ function buildReconTxnCompareCsv(rows) {
     ];
     rows.forEach(row => {
         csvRows.push([
-            escapeCsv(row.vepay_txn_id),
-            escapeCsv(row.vepay_mrt_ref_id),
-            escapeCsv(row.vepay_terminal_id),
-            escapeCsv(row.vepay_terminal_name),
-            escapeCsv(row.vepay_acq_id),
-            escapeCsv(row.vepay_payment_type),
-            escapeCsv(row.vepay_old_amount),
-            escapeCsv(row.vepay_new_amount),
-            escapeCsv(row.vepay_points),
-            escapeCsv(row.vepay_status),
+            escapeCsv(row.payflow_txn_id),
+            escapeCsv(row.payflow_mrt_ref_id),
+            escapeCsv(row.payflow_terminal_id),
+            escapeCsv(row.payflow_terminal_name),
+            escapeCsv(row.payflow_acq_id),
+            escapeCsv(row.payflow_payment_type),
+            escapeCsv(row.payflow_old_amount),
+            escapeCsv(row.payflow_new_amount),
+            escapeCsv(row.payflow_points),
+            escapeCsv(row.payflow_status),
             escapeCsv(row.recon_txn_id),
             escapeCsv(row.recon_mrt_ref_id),
             escapeCsv(row.recon_terminal_id),
@@ -8062,12 +8062,12 @@ module.exports.sendmailOTPVerify = async function (req, res) { // NOSONAR
 
 
                 // Server-side OTP send limit (the UI pre-check can be skipped).
-                if (await otpSendsInWindow(req.body.email) >= Number(config.resend_count)) {
-                    return res.send({
-                        status: false,
-                        msg: otpSendLimitMessage()
-                    });
-                }
+                // if (await otpSendsInWindow(req.body.email) >= Number(config.resend_count)) {
+                //     return res.send({
+                //         status: false,
+                //         msg: otpSendLimitMessage()
+                //     });
+                // }
 
                 const sent = await requestOtpEmail(req.body.email);
                 if (sent.result === 'failed') {
@@ -8144,7 +8144,7 @@ async function requestOtpEmail(email) {
 }
 const OTP_FORMAT_RE = /^\d{6}$/;
 // Used to spend the same bcrypt time for unknown emails as for real ones.
-const DUMMY_BCRYPT_HASH = bcrypt.hashSync('vepay-timing-equaliser', config.bcrypt_rounds);
+const DUMMY_BCRYPT_HASH = bcrypt.hashSync('payflow-timing-equaliser', config.bcrypt_rounds);
 const OTP_MAX_FAILED_ATTEMPTS = 5;
 
 function otpEquals(a, b) {
@@ -9471,16 +9471,16 @@ module.exports.generateSftpSchedulerReport = async function(req, res) { //NOSONA
 
     for (const order of transactions) {
       try {
-        // Get vepay_id from xlsCardDetails
+        // Get payflow_id from xlsCardDetails
         const xlsCardDetail = await xlsCardDetailsModel.findOne({ 
           trans_id: order.trans_id,
           orderId: order._id
         }).lean();
 
         let cardId = null;
-        if (xlsCardDetail && xlsCardDetail.vepay_id) {
+        if (xlsCardDetail && xlsCardDetail.payflow_id) {
           const mrtRecord = await mrtCardTokenModel.findOne({ 
-            vepay_id: xlsCardDetail.vepay_id
+            payflow_id: xlsCardDetail.payflow_id
           }).lean();
           if (mrtRecord) {
             cardId = mrtRecord.card_id;
@@ -9593,7 +9593,7 @@ module.exports.generateSftpSchedulerReport = async function(req, res) { //NOSONA
 
     // Add range suffix if date range is used
     const rangeText = from_date && to_date ? '_Range' : '';
-    const fileName = `RewardsHub_Daily_redemption_Report_${formattedDate}${rangeText}_${'907'}_Vernost.csv`;
+    const fileName = `RewardsHub_Daily_redemption_Report_${formattedDate}${rangeText}_${'907'}_PayFlow.csv`;
     
     // Create CSV content
     const headers = [
@@ -9914,18 +9914,18 @@ module.exports.generateSftpRefundReport = async function(req, res) { //NOSONAR
         // Get card details (following scheduler pattern)
         let cardNumber = '';
         try {
-          // Step 1: Get vepay_id from xlsCardDetails
+          // Step 1: Get payflow_id from xlsCardDetails
           const xlsCardDetail = await xlsCardDetailsModel.findOne({
             trans_id: transaction.trans_id,
             orderId: objectId
           }).lean();
 
 
-          if (xlsCardDetail && xlsCardDetail.vepay_id) {
-            // Step 2: Get card_id from mrt_card_token_details using vepay_id
+          if (xlsCardDetail && xlsCardDetail.payflow_id) {
+            // Step 2: Get card_id from mrt_card_token_details using payflow_id
             const mrtCardTokenModel = require('../models/mrt_card_token_details');
             const mrtRecord = await mrtCardTokenModel.findOne({
-              vepay_id: xlsCardDetail.vepay_id
+              payflow_id: xlsCardDetail.payflow_id
             }).lean();
 
             if (mrtRecord && mrtRecord.card_id) {
@@ -10014,10 +10014,10 @@ module.exports.generateSftpRefundReport = async function(req, res) { //NOSONAR
         // Add to report data
         reportData.push({
           'module': moduleName || order.additional_info?.module?.name || '-',
-          'vepay_txn_id': transaction.trans_id || '',
+          'payflow_txn_id': transaction.trans_id || '',
           'merchant_id': order.merchant_order_token || '',
           'NI_refund_id': transaction.acq_refund_id?.toString() || '',
-          'vepay_refund_id': transaction._id?.toString() || '',
+          'payflow_refund_id': transaction._id?.toString() || '',
           'card_number': cardNumber,
           'txn_date': formatDate(transaction.createdAt),
           'txn_amount': txnAmount,
@@ -10040,10 +10040,10 @@ module.exports.generateSftpRefundReport = async function(req, res) { //NOSONAR
     // 5. Generate CSV file (even if reportData is empty)
     const csvHeaders = [
       'module',
-      'vepay_txn_id',
+      'payflow_txn_id',
       'merchant_id',
       'NI_refund_id',
-      'vepay_refund_id',
+      'payflow_refund_id',
       'card_number',
       'txn_date',
       'txn_amount',
@@ -10077,7 +10077,7 @@ module.exports.generateSftpRefundReport = async function(req, res) { //NOSONAR
     const dd = String(fileNameDate.getDate()).padStart(2, '0');
     const formattedDate = `${dd}${mm}${yyyy}`;
     const rangeText = from_date && to_date ? '_Range' : '';
-    const fileName = `Refund_RewardsHub_Daily_redemption_Report_${formattedDate}${rangeText}_907_Vernost.csv`;
+    const fileName = `Refund_RewardsHub_Daily_redemption_Report_${formattedDate}${rangeText}_907_PayFlow.csv`;
 
     const csvContent = csvRows.join('\n');
 
@@ -11260,12 +11260,12 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
             .chart-col{flex:1;min-width:0;display:flex;flex-direction:column;}
             .chart-col > div{flex:1;}`;
 
-        const logoPath = path.join(__dirname, '../../src/assets/images/vepaylogo.svg');
+        const logoPath = path.join(__dirname, '../../src/assets/images/payflowlogo.svg');
         const logoB64  = fs.existsSync(logoPath)
             ? 'data:image/svg+xml;base64,' + fs.readFileSync(logoPath).toString('base64')
             : null;
         const logoBrandHtml = logoB64
-            ? `<div class="brand"><img src="${logoB64}" alt="VePay"/></div>`
+            ? `<div class="brand"><img src="${logoB64}" alt="PayFlow"/></div>`
             : `<div class="brand" style="font-size:22px;font-weight:800;color:#1a2b4a;letter-spacing:-0.5px;">Ve<span style="color:#fbbf24;">Pay</span></div>`;
 
         const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>

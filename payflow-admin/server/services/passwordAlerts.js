@@ -52,7 +52,7 @@ async function sendPasswordChangedAlert(user, req, method) {
             device: escapeHtml(info.device),
             ipAddress: escapeHtml(info.ipAddress),
             resetLink: escapeHtml(`${config.location || ''}/auth/forgot-password`),
-            APPLICATION_NAME: 'Vepay Admin'
+            APPLICATION_NAME: 'PayFlow Admin'
         };
 
         await axios.post(config.email_location + '/api/sendmail',

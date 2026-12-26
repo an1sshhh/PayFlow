@@ -17,8 +17,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // *** ORCHESTRATOR / VAULT — DOUBLE-ORCHESTRATION CAVEAT ***
 // Spreedly is itself a payment ORCHESTRATOR and PCI card vault, NOT a direct
 // acquirer: every purchase is routed to a DOWNSTREAM gateway identified by
-// credential.GATEWAY_TOKEN. Running Spreedly behind VePay therefore stacks
-// TWO orchestration layers (VePay -> Spreedly -> downstream gateway) — fees,
+// credential.GATEWAY_TOKEN. Running Spreedly behind PayFlow therefore stacks
+// TWO orchestration layers (PayFlow -> Spreedly -> downstream gateway) — fees,
 // settlement, reconciliation, and decline semantics all come from the
 // downstream gateway, surfaced through Spreedly. A provisioned GATEWAY_TOKEN
 // for a working downstream gateway is REQUIRED before this client can take a

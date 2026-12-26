@@ -45,7 +45,7 @@ const DEFAULT_BASE_URL = 'https://api.paystack.co';
 const PAYSTACK_FAILURE_STATUSES = ['failed', 'abandoned', 'reversed'];
 
 /**
- * Maps a Paystack native refund status to a VePay internal status code.
+ * Maps a Paystack native refund status to a PayFlow internal status code.
  * Paystack refund statuses (from docs): pending, completed, failed.
  * @param {string} nativeStatus - Paystack refund status
  * @param {boolean} isPartial - Whether total refunded < order amount
@@ -286,7 +286,7 @@ class PaystackNonSeamlessClient extends IAcquirerClient {
 	 * and calling Paystack's GET /refund/{refund_id} for each one. Returns a
 	 * normalized refund status object — or null when no refunds exist or the API
 	 * fails (so statusCheck falls back to the payment status). status_code is
-	 * the mapped VePay internal code via mapPaystackRefundStatus().
+	 * the mapped PayFlow internal code via mapPaystackRefundStatus().
 	 * @param {string} reqId
 	 * @param {object} order       // must have trans_id
 	 * @param {object} credential  // must have SECRET_KEY, BASE_URL

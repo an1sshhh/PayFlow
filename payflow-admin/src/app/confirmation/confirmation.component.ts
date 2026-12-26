@@ -112,7 +112,7 @@ import { environment } from '../../environments/environment';
     }
 
     .icon-circle.error {
-      background: #FFE5E5;
+      background: #edf2f7;
     }
 
     .icon-circle.pending {
@@ -129,7 +129,7 @@ import { environment } from '../../environments/environment';
     }
 
     .icon-circle.error .icon {
-      color: #cc0000;
+      color: #263e59;
     }
 
     .icon-circle.pending .icon {
@@ -294,7 +294,7 @@ export class ConfirmationComponent implements OnInit {
     
     const status = this.orderData.status?.toUpperCase();
     if (status === 'CAPTURED') return '#88B04B';
-    if (status === 'FAILED' || status === 'FAIL') return '#cc0000';
+    if (status === 'FAILED' || status === 'FAIL') return '#263e59';
     return 'orange';
   }
 }

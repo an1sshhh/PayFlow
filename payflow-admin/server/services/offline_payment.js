@@ -23,8 +23,8 @@ exports.creatOffLineOrder = async function (data, model) {
                 "customer_mobile": data.mobile_number,
                 "customer_first_name": data.cust_name,
                 "customer_last_name": data.cust_name,
-                "success_url": `https://ccctravelstest.vernost.in/pg_process?booking_id=${data.booking_id}&flag=true`,
-                "fail_url": `https://ccctravelstest.vernost.in/pg_process?booking_id=${data.booking_id}&flag=false`,
+                "success_url": `https://ccctravelstest.payflow.test/pg_process?booking_id=${data.booking_id}&flag=true`,
+                "fail_url": `https://ccctravelstest.payflow.test/pg_process?booking_id=${data.booking_id}&flag=false`,
                 "order_id": booking_id,
                 "site_id": data.site_id
             }

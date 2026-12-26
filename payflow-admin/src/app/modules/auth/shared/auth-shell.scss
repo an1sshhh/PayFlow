@@ -1,5 +1,5 @@
 /* stylelint-disable */
-/* Shared shell + left-pane styles for VePay auth screens (login / otp / forgot). */
+/* Shared shell + left-pane styles for PayFlow auth screens (login / otp / forgot). */
 :host {
   --blue: var(--color_primary, #1A5FBE);
   --navy: #0D1B2A;
@@ -147,18 +147,18 @@ h1 {
 
 .field-error {
   display: block;
-  color: #E22727;
+  color: #9a6418;
   font-size: 12px;
   margin-top: 6px;
 }
 
 .error-message {
-  background: #fef2f2;
-  color: #E22727;
+  background: #fcf4e3;
+  color: #9a6418;
   padding: 0.6rem 0.75rem;
   border-radius: 8px;
   font-size: 13px;
-  border: 1px solid #fecaca;
+  border: 1px solid #ebd39e;
   margin-bottom: 12px;
 }
 
@@ -284,7 +284,7 @@ h1 {
   color: var(--muted);
 }
 
-.powered .vernost-logo {
+.powered .payflow-logo {
   height: 44px;
   width: auto;
   object-fit: contain;
@@ -303,3 +303,17 @@ h1 {
     padding: 32px 24px;
   }
 }
+
+/* PayFlow sign-in pages. Appended to auth-shell.scss. */
+.login-pane { width: 50%; padding: 28px max(24px, calc(25vw - 205px)); border-right: 0; }
+.shell { flex-direction: row-reverse; }
+.logo { margin-bottom: 32px; }
+.logo .logo-image { height: 40px; }
+.logo-tag, .powered { display: none; }
+h1 { font-size: 32px; font-weight: 700; letter-spacing: -0.045em; }
+.control input { background: #ffffff; border-color: #8593a3; border-radius: 12px; }
+.btn { border-radius: 12px; background: linear-gradient(175deg, #266fe0, var(--blue)); }
+.btn:hover:not(:disabled) { background: #154c98; }
+.version { color: #5b6878; }
+
+@media (max-width: 768px) { .login-pane { width: 100%; padding: 32px 24px; } }

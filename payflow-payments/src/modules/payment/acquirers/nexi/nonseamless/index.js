@@ -1,7 +1,7 @@
 // src/modules/payment/acquirers/nexi/nonseamless/index.js
 //
 // Nexi (XPay) hosted-payment-page (non-seamless) client — classic XPay
-// "Pagamento semplice" flow: VePay renders a MAC-signed form POST that sends
+// "Pagamento semplice" flow: PayFlow renders a MAC-signed form POST that sends
 // the customer to the Nexi hosted page; the outcome comes back MAC-signed on
 // the return URL (and via S2S notification).
 //

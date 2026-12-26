@@ -1,8 +1,8 @@
-# VePay Admin Panel — Project Architecture
+# PayFlow Admin Panel — Project Architecture
 
 **Ref:** VTL-ENG-ARCH-2026-001
-**Product:** VePay — loyalty-funded payment-orchestration rail (PCI DSS compliant)
-**Repository:** `vms-admin` (VePay Merchant/Management System — Admin Panel)
+**Product:** PayFlow — loyalty-funded payment-orchestration rail (PCI DSS compliant)
+**Repository:** `vms-admin` (PayFlow Merchant/Management System — Admin Panel)
 **Status:** Internal — Confidential
 **Last updated:** 2026-07-09
 
@@ -10,7 +10,7 @@
 
 ## 1. Overview
 
-The VePay Admin Panel is the internal operations and merchant-management console for the VePay payment-orchestration platform. It is a four-tier system:
+The PayFlow Admin Panel is the internal operations and merchant-management console for the PayFlow payment-orchestration platform. It is a four-tier system:
 
 1. **Frontend** — an Angular 19 single-page application (SSR-enabled) served to admin, reseller, and merchant operators.
 2. **API server** — a Node.js/Express backend exposing the `/api` surface, backed by MongoDB.
@@ -189,7 +189,7 @@ Supporting flows: OTP verification (`otp_store`, `golden_otp`), password reset (
 
 ## 5. Scheduler (`scheduler/`)
 
-Standalone Node.js cron workers (`vepay-scheduler`), each an independent entry point that connects to MongoDB, runs one controller to completion, and exits — designed to be driven by an external cron/orchestrator.
+Standalone Node.js cron workers (`payflow-scheduler`), each an independent entry point that connects to MongoDB, runs one controller to completion, and exits — designed to be driven by an external cron/orchestrator.
 
 | Entry point | npm script | Purpose |
 |-------------|-----------|---------|
@@ -279,4 +279,4 @@ Build orchestration also includes `build.sh`, `angular.json`, `webpack.config.js
 
 ---
 
-*Strictly Confidential — Vernost Tech Ventures Pvt. Ltd.*
+*Strictly Confidential — PayFlow*

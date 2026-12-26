@@ -85,7 +85,7 @@ const loadDocsSite = asyncHandler(async (req, res, next) => {
 		res.locals.docsSite = { name: wl.app_name };
 		res.locals.docsWhitelabel = true;
 	} else {
-		res.locals.docsSite = (await siteConfig.findOne({}, { name: 1, desc: 1 })) || { name: 'VePay' };
+		res.locals.docsSite = (await siteConfig.findOne({}, { name: 1, desc: 1 })) || { name: 'PayFlow' };
 	}
 	next();
 });
@@ -200,10 +200,10 @@ module.exports = {
 	docsNotFound: (req, res) =>
 		res.status(404).render('v4/not_found', { site: res.locals.docsSite, nav: DOCS_NAV, currentPath: '' }),
 
-	vepayPg: asyncHandler(async (req, res) => {
+	payflowPg: asyncHandler(async (req, res) => {
 		const site = await siteConfig.findOne({}, { name: 1, desc: 1 });
 		const site_data = await getWhitelabelData(req);
-		res.render(config.site + '/vepay-payment-gateway', {
+		res.render(config.site + '/payflow-payment-gateway', {
 			site: site_data.site || site,
 			image_path: site_data.image_path,
 		});
@@ -245,10 +245,10 @@ module.exports = {
 		});
 	}),
 
-	vepayOne: asyncHandler(async (req, res) => {
+	payflowOne: asyncHandler(async (req, res) => {
 		const site = await siteConfig.findOne({}, { name: 1, desc: 1 });
 		const site_data = await getWhitelabelData(req);
-		res.render(config.site + '/vepay-one', {
+		res.render(config.site + '/payflow-one', {
 			site: site_data.site || site,
 			image_path: site_data.image_path,
 		});

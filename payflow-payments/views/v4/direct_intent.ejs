@@ -168,7 +168,7 @@
 				<td><span class="badge badge--optional">Optional</span></td>
 				<td>
 					Charge a saved card instead of a raw card. Object holding <code>enc_card_token_details</code>: the saved
-					card's <code>vepay_id</code> + <code>card_token</code>, RSA encrypted. See
+					card's <code>payflow_id</code> + <code>card_token</code>, RSA encrypted. See
 					<a href="#pay-with-a-saved-card-token">Pay with a Saved Card Token</a> below.
 				</td>
 			</tr>
@@ -242,17 +242,17 @@
 	<p>
 		Instead of raw card details you can charge a card that was saved earlier with the
 		<a href="/docs/tokenization">Card Tokenization</a> APIs. When the card was saved you received a
-		<code>vepay_id</code> and a <code>card_token</code>. Do not send them as they are:
-		<strong>encrypt them with your VePay public key first</strong> and send the encrypted value.
+		<code>payflow_id</code> and a <code>card_token</code>. Do not send them as they are:
+		<strong>encrypt them with your PayFlow public key first</strong> and send the encrypted value.
 	</p>
 
 	<h3>Encrypt the token in 3 steps</h3>
 	<ol class="steps">
 		<li>
 			Make a JSON text from the two values you stored:
-			<code>{"vepay_id":"&lt;vepay_id&gt;","card_token":"&lt;card_token&gt;"}</code>. Use these two fields only.
+			<code>{"payflow_id":"&lt;payflow_id&gt;","card_token":"&lt;card_token&gt;"}</code>. Use these two fields only.
 		</li>
-		<li>Encrypt that text with your <code>vepay_public_rsa</code> key, using the algorithm in the table below.</li>
+		<li>Encrypt that text with your <code>payflow_public_rsa</code> key, using the algorithm in the table below.</li>
 		<li>
 			Convert the result to Base64 and send it as
 			<code>additional_info.card_token_details.enc_card_token_details</code>.
@@ -268,7 +268,7 @@
 			<tr>
 				<td>Key</td>
 				<td>
-					<code>vepay_public_rsa</code>. You receive it with your Integration kit. VePay keeps the matching private key
+					<code>payflow_public_rsa</code>. You receive it with your Integration kit. PayFlow keeps the matching private key
 					and uses it to read your request.
 				</td>
 			</tr>
@@ -276,14 +276,14 @@
 			<tr><td>Padding</td><td>OAEP (<code>RSA_PKCS1_OAEP_PADDING</code>)</td></tr>
 			<tr><td>OAEP hash</td><td>SHA-256</td></tr>
 			<tr><td>Input</td><td>The JSON text from step 1, UTF-8 encoded. It is about 90 bytes; the limit is 446 bytes.</td></tr>
-			<tr><td>Output</td><td>Base64 text. With the 4096-bit keys VePay issues, it is always 684 characters long.</td></tr>
+			<tr><td>Output</td><td>Base64 text. With the 4096-bit keys PayFlow issues, it is always 684 characters long.</td></tr>
 		</tbody>
 	</table>
 
 	<h3>Sample</h3>
 	<div class="code-block">
 		<span class="code-block__label">1. Plain text — what you encrypt</span>
-		<pre><code class="language-json">{"vepay_id":"650000000000000000000001","card_token":"TOK0000000000000000000000000000001"}</code></pre>
+		<pre><code class="language-json">{"payflow_id":"650000000000000000000001","card_token":"TOK0000000000000000000000000000001"}</code></pre>
 	</div>
 	<div class="code-block">
 		<span class="code-block__label">2. Encrypted value — what you send in enc_card_token_details</span>
@@ -316,7 +316,7 @@
 	<div class="callout callout--warning">
 		<span class="callout__title">Note</span>
 		<p>
-			The encrypted value is different every time you encrypt, even for the same token. That is normal; VePay can read
+			The encrypted value is different every time you encrypt, even for the same token. That is normal; PayFlow can read
 			each one. Encrypt a fresh value for every request, and never write the encrypted or the plain token to your logs.
 		</p>
 	</div>
@@ -324,12 +324,12 @@
 	<h3>Node.js</h3>
 	<pre><code class="language-javascript">const crypto = require('crypto');
 
-function encryptCardToken(vepayPublicKeyPem, vepayId, cardToken) {
-  const plainText = JSON.stringify({ vepay_id: vepayId, card_token: cardToken });
+function encryptCardToken(payflowPublicKeyPem, payflowId, cardToken) {
+  const plainText = JSON.stringify({ payflow_id: payflowId, card_token: cardToken });
   return crypto
     .publicEncrypt(
       {
-        key: vepayPublicKeyPem, // your vepay_public_rsa
+        key: payflowPublicKeyPem, // your payflow_public_rsa
         padding: crypto.constants.RSA_PKCS1_OAEP_PADDING,
         oaepHash: 'sha256',
       },
@@ -346,10 +346,10 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding
 
 
-def encrypt_card_token(public_key_pem, vepay_id, card_token):
+def encrypt_card_token(public_key_pem, payflow_id, card_token):
   key = serialization.load_pem_public_key(public_key_pem)
   plain_text = json.dumps(
-    {"vepay_id": vepay_id, "card_token": card_token},
+    {"payflow_id": payflow_id, "card_token": card_token},
     separators=(",", ":"),
   ).encode()
   cipher = key.encrypt(
@@ -371,10 +371,10 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 	<div class="callout">
 		<span class="callout__title">Token errors</span>
 		<p>
-			A plain <code>vepay_id</code> / <code>card_token</code> is not accepted: <code>card_token_details</code> without
+			A plain <code>payflow_id</code> / <code>card_token</code> is not accepted: <code>card_token_details</code> without
 			<code>enc_card_token_details</code> returns HTTP 400 with
 			<em>"additional_info.card_token_details.enc_card_token_details is required"</em>. A value that cannot be
-			decrypted, or whose decrypted JSON lacks <code>vepay_id</code> or <code>card_token</code>, returns HTTP 400 with
+			decrypted, or whose decrypted JSON lacks <code>payflow_id</code> or <code>card_token</code>, returns HTTP 400 with
 			<em>"Invalid additional_info.card_token_details.enc_card_token_details"</em>. A token that cannot be resolved —
 			unknown, blocked or expired — fails the order with HTTP 400 and <em>"Invalid or expired card token"</em>.
 		</p>
@@ -398,7 +398,7 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 		<tbody>
 			<tr>
 				<td>Direct token payments enabled</td>
-				<td>Switched on for your MID by VePay. If not: <em>"Direct token payments are not enabled for this merchant"</em>.</td>
+				<td>Switched on for your MID by PayFlow. If not: <em>"Direct token payments are not enabled for this merchant"</em>.</td>
 			</tr>
 			<tr>
 				<td>N-Genius acquirer</td>
@@ -457,7 +457,7 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 			<tr>
 				<td><code>points_balance</code></td>
 				<td><span class="badge badge--optional">Optional</span></td>
-				<td>The balance you showed the customer. Informational only: VePay always checks the real balance with ENBD.</td>
+				<td>The balance you showed the customer. Informational only: PayFlow always checks the real balance with ENBD.</td>
 			</tr>
 		</tbody>
 	</table>
@@ -575,7 +575,7 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 				<td>Saved-card token</td>
 				<td>
 					Always sent RSA encrypted: <strong>RSA</strong> with <strong>OAEP</strong> padding and
-					<strong>SHA-256</strong>, using your <code>vepay_public_rsa</code> key, as Base64. See
+					<strong>SHA-256</strong>, using your <code>payflow_public_rsa</code> key, as Base64. See
 					<a href="#pay-with-a-saved-card-token">Pay with a Saved Card Token</a>.
 				</td>
 			</tr>
@@ -605,7 +605,7 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 			<tr>
 				<td>Card data at rest (token mode)</td>
 				<td>
-					Vaulted cards are stored AES-256-GCM encrypted under a VePay-held key and your merchant-specific salt. Only
+					Vaulted cards are stored AES-256-GCM encrypted under a PayFlow-held key and your merchant-specific salt. Only
 					the masked card details are ever returned to you.
 				</td>
 			</tr>
@@ -665,8 +665,8 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 		</thead>
 		<tbody>
 			<tr><td><code>status</code></td><td><code>true</code> when the order was created and processed. <code>false</code> on an error.</td></tr>
-			<tr><td><code>data</code></td><td>VePay order ID.</td></tr>
-			<tr><td><code>transaction_id</code></td><td>VePay transaction ID. Quote it when you contact support.</td></tr>
+			<tr><td><code>data</code></td><td>PayFlow order ID.</td></tr>
+			<tr><td><code>transaction_id</code></td><td>PayFlow transaction ID. Quote it when you contact support.</td></tr>
 			<tr><td><code>message</code></td><td>Result in words, for example "Success" or "Points redeemed".</td></tr>
 			<tr><td><code>status_code</code></td><td>Always 200 in a successful call.</td></tr>
 			<tr>
@@ -691,7 +691,7 @@ def encrypt_card_token(public_key_pem, vepay_id, card_token):
 		<tbody>
 			<tr><td>Payment completed</td><td>200</td><td><code>CAPTURED</code></td><td><code>success_url</code></td><td>Card charged and/or points redeemed.</td></tr>
 			<tr><td>Card declined by the acquirer</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>Nothing was redeemed.</td></tr>
-			<tr><td>Points + CARD: redemption failed</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>VePay refunds the card payment and the order fails.</td></tr>
+			<tr><td>Points + CARD: redemption failed</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>PayFlow refunds the card payment and the order fails.</td></tr>
 			<tr><td>Points: ENBD refused the redemption</td><td>200</td><td><code>FAIL</code></td><td><code>fail_url</code></td><td>Returned with <code>error_code</code> <code>REDEEM_FAILED</code>. No points were taken.</td></tr>
 			<tr><td>Rejected before any charge</td><td>400</td><td><code>FAIL</code> (if an order was created)</td><td>none</td><td>Nothing was charged or redeemed. See <a href="#error-messages">Error Messages</a>.</td></tr>
 		</tbody>

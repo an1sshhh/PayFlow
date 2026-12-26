@@ -123,12 +123,12 @@ export function sumStatusCounts(rows: { statusCounts?: Record<string, number> }[
 // ── Payment methods ──────────────────────────────────────────────────────────
 
 const METHOD_COLORS: Record<string, string> = {
-  'CARD': '#1A5FBE', 'CARDS': '#0EA5E9', 'CREDIT_CARD': '#4F46E5', 'CREDIT': '#6366F1', 'DEBIT_CARD': '#2563EB', 'DEBIT': '#3B82F6',
-  'POINTS': '#6F5AD1', 'POINTS + CARD': '#3CB371', 'POINT_TO_POINT': '#0E8AA3',
-  'EMI': '#C77700', 'UPI': '#DB2777', 'NETBANKING': '#0D9488', 'WALLET': '#EA580C', 'CASH': '#65A30D',
+  'CARD': '#1A5FBE', 'CARDS': '#0EA5E9', 'CREDIT_CARD': '#2670d8', 'CREDIT': '#4384de', 'DEBIT_CARD': '#2563EB', 'DEBIT': '#3B82F6',
+  'POINTS': '#2670d8', 'POINTS + CARD': '#3CB371', 'POINT_TO_POINT': '#0E8AA3',
+  'EMI': '#C77700', 'UPI': '#2c9681', 'NETBANKING': '#0D9488', 'WALLET': '#EA580C', 'CASH': '#65A30D',
   'OTHER': '#64748B', 'UNKNOWN': '#94A3B8', 'UNSPECIFIED': '#94A3B8', 'DROPPED': '#94A3B8', 'N/A': '#94A3B8',
 };
-const METHOD_FALLBACK = ['#9333EA', '#DC2626', '#CA8A04', '#0891B2', '#7C3AED', '#B91C1C', '#15803D', '#A16207'];
+const METHOD_FALLBACK = ['#30a68e', '#304e70', '#CA8A04', '#0891B2', '#32ab93', '#28405c', '#15803D', '#A16207'];
 
 const methodKey = (type: string): string => String(type ?? '').trim().replace(/\s+/g, ' ').toUpperCase() || 'OTHER';
 

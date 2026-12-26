@@ -16,7 +16,7 @@ describe('AffirmNonSeamlessClient', () => {
 		PUBLIC_API_KEY: 'pub_key_123',
 		PRIVATE_API_KEY: 'priv_key_456',
 		BASE_URL: 'https://sandbox.affirm.com',
-		MERCHANT_NAME: 'VePay Store',
+		MERCHANT_NAME: 'PayFlow Store',
 	};
 	const order = {
 		_id: 'OID-1',

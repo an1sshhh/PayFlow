@@ -49,7 +49,7 @@ const FLW_SUCCESS_STATUSES = ['successful'];
 const FLW_FAILURE_STATUSES = ['failed', 'cancelled', 'canceled', 'aborted'];
 
 /**
- * Maps a Flutterwave native refund status to a VePay internal status code.
+ * Maps a Flutterwave native refund status to a PayFlow internal status code.
  * Flutterwave refund statuses (from docs): COMPLETED, PENDING, PROCESSING,
  * FAILED — the API surfaces them lower-cased (e.g. 'completed').
  * @param {string} nativeStatus - Flutterwave refund status
@@ -291,7 +291,7 @@ class FlutterwaveNonSeamlessClient extends IAcquirerClient {
 	 * refund model and calling Flutterwave's GET /refunds/{id} for each one.
 	 * Returns a normalized refund status object — or null when no refunds exist
 	 * or the API fails (so statusCheck falls back to the payment status).
-	 * status_code is the mapped VePay internal code via mapFlutterwaveRefundStatus().
+	 * status_code is the mapped PayFlow internal code via mapFlutterwaveRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

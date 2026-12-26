@@ -72,12 +72,12 @@ beforeAll(() => {
 
 afterEach(() => vi.restoreAllMocks());
 
-const EMAIL = 'admin@vernost.com';
+const EMAIL = 'admin@payflow.local';
 
 describe('OTP hashing', () => {
   it('server and email service compute the same hash', () => {
     expect(otpHash.hashOTP(EMAIL, '123456')).toBe(emailOtpHelper.hashOTP(EMAIL, '123456'));
-    expect(otpHash.hashOTP(' Admin@Vernost.com ', '123456')).toBe(otpHash.hashOTP(EMAIL, '123456'));
+    expect(otpHash.hashOTP(' Admin@payflow.local ', '123456')).toBe(otpHash.hashOTP(EMAIL, '123456'));
     expect(otpHash.hashOTP(EMAIL, '123456')).not.toBe(otpHash.hashOTP(EMAIL, '123457'));
     expect(otpHash.hashOTP(EMAIL, '123456')).not.toContain('123456');
   });
@@ -239,7 +239,7 @@ describe('sendOTPVerify enumeration + lockout', () => {
 
     find.mockResolvedValueOnce(null);
     let res = fakeRes();
-    await base.sendmailOTPVerify({ body: { email: 'nobody@vernost.com', password: 'pw' } }, res);
+    await base.sendmailOTPVerify({ body: { email: 'nobody@payflow.local', password: 'pw' } }, res);
     const unknown = res.body;
 
     find.mockResolvedValueOnce({ _id: 'u1', email: EMAIL, password: 'hash' });

@@ -16,7 +16,7 @@ const { jsPDF } = require('jspdf');
 const { PAGE_FORMAT, createReconAggregator, renderReconComparePdf } = require('./reconCompareReportPdf');
 
 const TZ = 'Asia/Kolkata';
-const LOGO_PATH = path.join(__dirname, '../assets/vepay-logo.png');
+const LOGO_PATH = path.join(__dirname, '../assets/payflow-logo.png');
 const TITLE = 'ENBD Recon Transaction Compare Report';
 
 // The PDF is the one summary page, so no exception or matched records are collected for listing.
@@ -31,7 +31,7 @@ function loadLogo() {
   try {
     return `data:image/png;base64,${fs.readFileSync(LOGO_PATH).toString('base64')}`;
   } catch {
-    return null; // renderer falls back to the "vepay" wordmark
+    return null; // renderer falls back to the "payflow" wordmark
   }
 }
 
@@ -48,7 +48,7 @@ function describeFilters(f = {}) {
   out.push({ label: 'Date range', value: range });
   const keys = String(f.terminal_keys || '').split('|').filter(Boolean);
   out.push({ label: 'Terminals', value: keys.length ? `${keys.length} selected` : 'All' });
-  if (f.status) out.push({ label: 'Vepay status', value: String(f.status) });
+  if (f.status) out.push({ label: 'PayFlow status', value: String(f.status) });
   if (f.transaction_id) out.push({ label: 'Transaction id', value: String(f.transaction_id) });
   if (f.merchant_order_token) out.push({ label: 'Merchant ref', value: String(f.merchant_order_token) });
   return out;

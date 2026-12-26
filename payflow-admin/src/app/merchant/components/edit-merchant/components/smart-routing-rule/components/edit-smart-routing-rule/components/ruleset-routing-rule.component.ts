@@ -1019,14 +1019,14 @@ export class RuleSetComponent {
 
   getRemoveButtonStyle(): Record<string, string> { // NOSONAR - Identical to getDeleteButtonStyle but kept separate for semantic clarity
     return {
-      'color': '#dc3545',
+      'color': '#335276',
       'font-weight': 'bold'
     };
   }
 
   getDeleteButtonStyle(): Record<string, string> { // NOSONAR - Identical to getRemoveButtonStyle but kept separate for semantic clarity
     return {
-      'color': '#dc3545',
+      'color': '#335276',
       'font-weight': 'bold'
     };
   }

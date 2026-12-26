@@ -201,7 +201,7 @@ Under `NODE_ENV=test` (set by `tests/helpers/jest.env.js`): a fixed public `GATE
 
 ### 4.1 Response envelope
 
-Exceptions: the success bodies of the merchant API's create payment, get payment and create refund (VePay's shape, section 13.15).
+Exceptions: the success bodies of the merchant API's create payment, get payment and create refund (PayFlow's shape, section 13.15).
 
 Every JSON response, success or error, has exactly this shape:
 
@@ -3770,12 +3770,12 @@ curl http://localhost:4000/api/v1/payments \
 
 | Method + path | Idem | Request | Success | Errors |
 |---|---|---|---|---|
-| `POST /api/v1/payments` | yes | CreatePaymentInput | `200` -> VePay intent response (below) | `403 MERCHANT_SUSPENDED`, `422 AMOUNT_OUT_OF_RANGE`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 IDEMPOTENCY_KEY_REUSED`, `503 GATEWAY_NOT_CONFIGURED` |
+| `POST /api/v1/payments` | yes | CreatePaymentInput | `200` -> PayFlow intent response (below) | `403 MERCHANT_SUSPENDED`, `422 AMOUNT_OUT_OF_RANGE`, `409 IDEMPOTENCY_IN_PROGRESS`, `422 IDEMPOTENCY_KEY_REUSED`, `503 GATEWAY_NOT_CONFIGURED` |
 | `GET /api/v1/payments` |  | filters `status` (csv), `method`, `orderId`, `from` / `to`; sort `createdAt`, `amount` | -> Payment[] | `403 STATUS_CHECK_NOT_ALLOWED` |
-| `GET /api/v1/payments/:paymentId` |  | - | -> VePay status check response (below) | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
+| `GET /api/v1/payments/:paymentId` |  | - | -> PayFlow status check response (below) | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
 | `POST /api/v1/payments/:paymentId/capture` | yes | `{ amount? }` | `200` -> Payment | `404`, `409 INVALID_PAYMENT_STATE` (also `details.reason: AUTHORIZATION_RELEASED`: the payment is now `CANCELLED`), `409 RESOURCE_LOCKED`, `422 CAPTURE_AMOUNT_INVALID`, `502 GATEWAY_ERROR` |
 | `POST /api/v1/payments/:paymentId/cancel` | yes | `{ reason? }` | `200` -> Payment | `404`, `409 INVALID_PAYMENT_STATE`, `409 RESOURCE_LOCKED`, `502 GATEWAY_ERROR` |
-| `POST /api/v1/payments/:paymentId/refunds` | yes | `{ amount?, reason?, merchantRefundId?, metadata?, simulate? }` | `200` -> VePay refund response (below) | `404`, `409 REFUND_NOT_ALLOWED` (status, `MERCHANT_REFUND_DISABLED`, `ACQUIRER_REFUND_DISABLED`), `409 DUPLICATE_MERCHANT_REFUND_ID`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `422 IDEMPOTENCY_KEY_REUSED` |
+| `POST /api/v1/payments/:paymentId/refunds` | yes | `{ amount?, reason?, merchantRefundId?, metadata?, simulate? }` | `200` -> PayFlow refund response (below) | `404`, `409 REFUND_NOT_ALLOWED` (status, `MERCHANT_REFUND_DISABLED`, `ACQUIRER_REFUND_DISABLED`), `409 DUPLICATE_MERCHANT_REFUND_ID`, `409 RESOURCE_LOCKED`, `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `422 IDEMPOTENCY_KEY_REUSED` |
 | `GET /api/v1/payments/:paymentId/refunds` | | - (not paginated) | -> Refund[] | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
 | `GET /api/v1/refunds` | | filters `status` (csv), `paymentId`, `merchantRefundId` (exact), `from` / `to` | -> Refund[] | `403 STATUS_CHECK_NOT_ALLOWED` |
 | `GET /api/v1/refunds/:refundId` | | - | -> Refund | `404`, `403 STATUS_CHECK_NOT_ALLOWED` |
@@ -3809,7 +3809,7 @@ CreatePaymentInput:
 | `returnUrl` | optional `http(s)` URL, max 2048: where the customer is sent afterwards (`?payflow_payment_id=...&payflow_order_id=...&status=...`; `payflow_order_id` when the payment has an `orderId`). These values are a **hint**: the customer can edit them. Confirm the payment with `GET /api/v1/payments/:paymentId` before you deliver anything |
 | `simulate` | optional `SimulateHint` (section 9.1), understood only by the test suite's fixture gateways; stored only when `config.simulator.allowHints` (default: under test). Real acquirers ignore it. |
 
-**Response bodies in VePay's shape** (`src/modules/payment/merchantResponse.js`). Create payment, get payment and create refund on `/api/v1` answer HTTP `200` with VePay's flat bodies, not the envelope of section 4.1. Their errors, and every other `/api/v1` endpoint (lists, capture, cancel, get refund), keep the envelope; so does all of `/core`.
+**Response bodies in PayFlow's shape** (`src/modules/payment/merchantResponse.js`). Create payment, get payment and create refund on `/api/v1` answer HTTP `200` with PayFlow's flat bodies, not the envelope of section 4.1. Their errors, and every other `/api/v1` endpoint (lists, capture, cancel, get refund), keep the envelope; so does all of `/core`.
 
 `POST /api/v1/payments` (`data` and `transaction_id` are both the payment id; `ref_link` is the hosted checkout link to send the customer to):
 
@@ -3835,7 +3835,7 @@ A payment that failed at once is also HTTP `200`: `status: false`, `message` = t
 
 Send an `Idempotency-Key` derived from your order (e.g. `order-1001-try-1`) with every create: `orderId` alone does not stop a second payment.
 
-`GET /api/v1/payments/:paymentId` (**`amount` is in major units, as in VePay**; `amount_captured`, `amount_refunded` and the `refund_items` amounts are minor units; customer data is masked):
+`GET /api/v1/payments/:paymentId` (**`amount` is in major units, as in PayFlow**; `amount_captured`, `amount_refunded` and the `refund_items` amounts are minor units; customer data is masked):
 
 ```json
 {
@@ -3922,7 +3922,7 @@ The fields after `tabSelection` are PayFlow's additions. `amount_refunded` count
 }
 ```
 
-`status_code`: `REFUNDED`, `PARTIAL_REFUNDED`, `REFUND_PENDING`, `REFUND_FAILED` (`status: false`, HTTP `200`, so the answer is replayed for the same `Idempotency-Key`; VePay uses `502`). Fields PayFlow has no data for are constant: `cancel_points` `0`, `remaining_cancel_points`, `tax_amount`, `surcharge_amount` `null`, `tabSelection` `""`. VePay's `raw_response` is not returned.
+`status_code`: `REFUNDED`, `PARTIAL_REFUNDED`, `REFUND_PENDING`, `REFUND_FAILED` (`status: false`, HTTP `200`, so the answer is replayed for the same `Idempotency-Key`; PayFlow uses `502`). Fields PayFlow has no data for are constant: `cancel_points` `0`, `remaining_cancel_points`, `tax_amount`, `surcharge_amount` `null`, `tabSelection` `""`. PayFlow's `raw_response` is not returned.
 
 `merchantRefundId` is the merchant's own reference of the refund: at most 80 characters of `A-Z a-z 0-9 _ . : / -`, trimmed, unique per merchant. It is returned as `mrt_refund_id` (`""` when none was sent) and as `merchantRefundId` on the Refund resource and in refund webhooks. A second refund with it answers `409 DUPLICATE_MERCHANT_REFUND_ID` with the existing refund in `details.refundId`, also when that refund `FAILED`: a new attempt needs a new reference. Only a repeat of the same request with the same `Idempotency-Key` returns the refund itself.
 
@@ -4224,7 +4224,7 @@ describe('refunds', () => {
 | `api()` | unauthenticated supertest agent of the app |
 | `asUser(user, { merchantId })` | client with the user's access token; `merchantId` sets `X-Merchant-Id` (admin selecting a merchant) |
 | `asMerchant(merchantId, secret, { headers }?)` | merchant API client: `X-Merchant-Id` + `X-Merchant-Secret` |
-| `asMerchantStored(merchantId, secret)` | the same client for tests of the stored result: `res.body.data` = the stored Payment / Refund, `res.wire` = the real VePay-shaped body |
+| `asMerchantStored(merchantId, secret)` | the same client for tests of the stored result: `res.body.data` = the stored Payment / Refund, `res.wire` = the real PayFlow-shaped body |
 | `installFakeGateways(codes?)` / `restoreGateways()` | replaces the registered clients by `FakeGatewayClient`s (default: the three fixture codes); `fake.script(method, ...results)` queues partial `GatewayResult`s per call (unscripted calls succeed), `fake.calls.<method>` records requests, `fake.reset()` |
 | `buildFakeCallback(event)` | `{ rawBody, signature }` for `POST /webhooks/gateways/:code` when fake gateways are installed (`event` = `NormalizedGatewayEvent` fields such as `{ type, gatewayRef, paymentId, amount, fee }`; `eventId` and `occurredAt` are generated when omitted; send `rawBody` as the body with `Content-Type: application/json` and `signature` in `X-Gateway-Signature`) |
 

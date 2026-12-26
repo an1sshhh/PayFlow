@@ -113,7 +113,7 @@ POST /api/db-migration/run
 	"filename": "tezpay_test_2025-11-11T17-22-12-477Z.json",
 	"query": {
 		"customer_email": {
-			"$contains": "vernost.in"
+			"$contains": "payflow.test"
 		}
 	},
 	"dryRun": true

@@ -387,7 +387,7 @@
                   
                   .amount-value {
                     margin: 0 0 0.5rem 0;
-                    // color: #E22727; // Different color for buy rate (red for cost)
+                    // color: #9a6418; // Different color for buy rate (red for cost)
                     font-weight: bold;
                     font-size: 1.5rem;
                   }
@@ -495,7 +495,7 @@
                 
                 td {
                   background-color: var(--surface-2);
-                  color: #E22727; // Red color for total TDR to indicate cost
+                  color: #9a6418; // Red color for total TDR to indicate cost
                 }
               }
             }
@@ -711,7 +711,7 @@ vms-select {
     tfoot td:last-child {
       // Highlight total cost
       font-size: 1.1rem;
-      color: #E22727 !important;
+      color: #9a6418 !important;
     }
   }
 }

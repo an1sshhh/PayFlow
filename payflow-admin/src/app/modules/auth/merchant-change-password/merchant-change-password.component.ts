@@ -125,7 +125,7 @@ export class MerchantChangePasswordComponent implements OnInit {
   }
 
     onLogoError(event: any) {
-  event.target.src = '/assets/images/vepaylogo.svg';
+  event.target.src = '/brand/logo.svg';
 }
 
   async getPasswordData(id: string): Promise<void> {

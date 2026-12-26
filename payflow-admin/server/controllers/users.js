@@ -1761,7 +1761,7 @@ async function sendSingleActiveSessionMail(email, req, userAgent, ownerName) {
                     previousSession: 'Logged out',
                     // The email service now uses this when provided, falling back
                     // to site_config.name only if omitted.
-                    APPLICATION_NAME: 'Vepay Admin'
+                    APPLICATION_NAME: 'PayFlow Admin'
                 }
             },
             {

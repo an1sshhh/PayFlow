@@ -124,13 +124,13 @@ Sub-routes live in the owner's `<feature>.routes.ts` (lazy `loadComponent` child
 
 ### 2.1 Theme: "operations ledger"
 
-The users are payment-operations staff and merchants who read money, statuses and IDs all day, so the panel is a precise working tool. A navy shell (sidebar) frames a white, high-legibility workspace. Vernost Blue is reserved for action and selection: primary buttons, links, the active menu item, focus, the selected tab or row. Numbers and IDs are the content: tabular figures, right-aligned amounts, monospace IDs. Everything else is quiet. The one decorated element is the sidebar's active item (section 9); no other place gets decoration.
+The users are payment-operations staff and merchants who read money, statuses and IDs all day, so the panel is a precise working tool. A navy shell (sidebar) frames a white, high-legibility workspace. PayFlow Blue is reserved for action and selection: primary buttons, links, the active menu item, focus, the selected tab or row. Numbers and IDs are the content: tabular figures, right-aligned amounts, monospace IDs. Everything else is quiet. The one decorated element is the sidebar's active item (section 9); no other place gets decoration.
 
 Colour roles (tokens in `src/styles.scss`; every older token name was kept, only values changed):
 
 | Role | Tokens |
 |---|---|
-| Action, selection, links (Vernost Blue `#1A5FBE`) | `--color_primary`, hover `--color_primary_dark`, active `--color_primary_pressed`; tints `--color_light_background` (50: hover, selected), `--color_primary_soft` (100: selected, info), `--color_primary_border` (200: outline buttons, info borders) |
+| Action, selection, links (PayFlow Blue `#1A5FBE`) | `--color_primary`, hover `--color_primary_dark`, active `--color_primary_pressed`; tints `--color_light_background` (50: hover, selected), `--color_primary_soft` (100: selected, info), `--color_primary_border` (200: outline buttons, info borders) |
 | Navy (`#0D1B2A`): shell, titles, failed badges | `--color_primary_navy`, `--color_navy_soft`, `--color_navy_muted`, `--color_navy_border`, `--color_navy_text_muted` |
 | Sidebar | `--nav_text`, `--nav_item_hover_background`, `--nav_item_active_background` |
 | Success (green `#3CB371` for the logo tick and dots only, never text) | `--color_accent_green` / `--color_success`, text `--color_success_dark`, `--color_success_background`, `--color_success_border` |
@@ -359,7 +359,7 @@ In a page:
 private readonly simpleAccess = inject(SimpleAccessService);
 protected readonly canEdit = computed(() => this.simpleAccess.can(MENU_PERMISSIONS.transactions, 'Edit'));
 protected readonly canExport = computed(() => this.simpleAccess.can(MENU_PERMISSIONS.transactions, 'Export'));
-// VePay style, also available:
+// PayFlow style, also available:
 this.simpleAccess.getData('Payments', 'Transactions').subscribe((child) => this.editAccess.set(child?.access.includes('Edit') ?? false));
 // API entries without a menu child:
 protected readonly canReplay = this.userService.canWritePage(PAGE_PERMISSIONS.webhookDeliveries);
@@ -552,7 +552,7 @@ All form controls work with `formControlName` / `[formControl]` **and** without 
 
 | Variant | Look | Use for |
 |---|---|---|
-| `primary` | Vernost Blue fill, white text; hover `--color_primary_dark`, active `--color_primary_pressed` | the one main action of a page, form, dialog or filter bar (Save, Search, Create) |
+| `primary` | PayFlow Blue fill, white text; hover `--color_primary_dark`, active `--color_primary_pressed` | the one main action of a page, form, dialog or filter bar (Save, Search, Create) |
 | `outline` | white, `--color_primary_border` border, blue text | a secondary action that should still read as blue, e.g. "New test payment" alone in a header |
 | `secondary` | white, neutral border (`--neutral_300`), navy text (no longer a navy fill) | secondary actions: Export, Advanced search, Download sample |
 | `ghost` | transparent, body text, neutral hover | Reset, Cancel, icon-only refresh |
@@ -718,7 +718,7 @@ Icons (`pf-icon.registry.ts`, `PF_ICON_NAMES`): dashboard, payments, refund, set
 - `src/app/shared/layout/layout.component.*` - route component of the protected area; loads the admin's merchant list; re-creates the page on merchant switch.
 - `src/app/layouts/main-layout.component.*` - sidebar + top bar + content, global progress bar, "Skip to content" link; a full-screen loader (logo + spinner) until the menu and the user are loaded (the page renders underneath, so charts and tables get their real size). Desktop: the sidebar is fixed and collapses to a 64px icon rail; the choice is remembered (`StorageKeys.SIDEBAR_COLLAPSED`) and applied on load without animating. Below 992px the sidebar is off-canvas (overlay click, Escape or a link tap close it; body scroll locked with `.pf-nav-locked`; while closed it is hidden, so its links cannot take keyboard focus).
 - `src/app/layouts/sidebar/` - `SIDE_MENU` (`side-access.config.ts`) filtered by SimpleAccessService: the reference admin panel's sidebar (same parents, children, order and access names) without Reports (except the two existing reports), Reports Server, card tokenization (Card Token, Merchant Card Token, Card Vaults), Ga4 Pages and Web Analytics, and the pages dropped on 2026-12-19 (Merchant Acquirer Copy, Automation > Risk Score Settings and Blocklists, Configurations > MIS and MCP Configuration) and on 2026-12-20 (Reseller Management, Whitelabel, Masters > Offers and Exchange Rates, Tickets), plus the PayFlow-only pages at the end of their parent: Dashboard (a direct link); Merchant Management (Merchant List); Payments (Transactions); Reports (Settlements, Profit and Loss); Configurations (Acquirer, KYC, SMTP, Email Template, Email Alert Configuration, Scheduler, + Webhook Configuration, Merchant Configuration); Status Codes; Masters (including Card Schema Registry). Pages whose API is not built call their planned endpoint and show `<pf-api-pending-banner />` on `404 ROUTE_NOT_FOUND` (`shared/utils/api-pending.util.ts`).
-  - Look: navy, 248px wide. Items use `--nav_text`, hover `--nav_item_hover_background`. The active item is the one decorated element of the app: a 3px Vernost Blue rail on its left edge, the lifted `--nav_item_active_background`, white bold text. On the collapsed rail the parent holding the current page carries that treatment.
+  - Look: navy, 248px wide. Items use `--nav_text`, hover `--nav_item_hover_background`. The active item is the one decorated element of the app: a 3px PayFlow Blue rail on its left edge, the lifted `--nav_item_active_background`, white bold text. On the collapsed rail the parent holding the current page carries that treatment.
   - Dashboard is a direct link: no chevron, submenu or flyout, also on the collapsed rail.
   - Every other entry is a two-level accordion (icon, label, chevron) with a 1px connector track under the parent icon down to the active child.
   - Collapse toggle in the sidebar footer: a chevron plus "Collapse" when expanded, chevron only on the rail; accessible name "Collapse sidebar" / "Expand sidebar". The choice is remembered.

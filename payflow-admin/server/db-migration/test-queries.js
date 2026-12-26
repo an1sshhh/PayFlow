@@ -12,7 +12,7 @@ const sampleData = [
 		curr_code: 'AED',
 		amount: 800,
 		trans_id: 'KP22823166392917521046',
-		customer_email: 'rohini.mandaokar@vernost.in',
+		customer_email: 'rohini.mandaokar@payflow.test',
 		customer_first_name: 'Rohiiii',
 		merchant: { id: { $oid: '6297347736c29b44bd6de9d2' }, name: 'PAYMENT' },
 		createdAt: { $date: '2022-09-23T10:32:55.210Z' },
@@ -38,7 +38,7 @@ const sampleData = [
 		curr_code: 'AED',
 		amount: 500,
 		trans_id: 'KP22823166392917521048',
-		customer_email: 'another@vernost.in',
+		customer_email: 'another@payflow.test',
 		customer_first_name: 'Jane',
 		merchant: { id: { $oid: '6297347736c29b44bd6de9d2' }, name: 'PAYMENT' },
 		createdAt: { $date: '2022-11-01T09:15:45.000Z' },
@@ -85,8 +85,8 @@ console.log(`Results: ${result4.length} records`);
 console.log(`Amounts: ${result4.map((r) => r.amount).join(', ')}\n`);
 
 // Test 5: Filter by email domain
-console.log('Test 5: Filter by email domain (vernost.in)');
-const query5 = QueryBuilder.create().customerEmail('vernost.in').build();
+console.log('Test 5: Filter by email domain (payflow.test)');
+const query5 = QueryBuilder.create().customerEmail('payflow.test').build();
 const result5 = queryEngine.applyFilters(sampleData, query5);
 console.log(`Query: ${JSON.stringify(query5)}`);
 console.log(`Results: ${result5.length} records`);

@@ -142,13 +142,13 @@
 <ng-template #encryptionKeysTpl>
   <vms-card title="Encryption Keys" class="settings-section">
     <div class="settings-grid">
-      <vms-field-group label="Vepay RSA Public Key">
-        <vms-input type="text" placeholder="Enter Vepay RSA Public Key" [(ngModel)]="customer.vepay_public_rsa">
+      <vms-field-group label="PayFlow RSA Public Key">
+        <vms-input type="text" placeholder="Enter PayFlow RSA Public Key" [(ngModel)]="customer.payflow_public_rsa">
         </vms-input>
       </vms-field-group>
 
-      <vms-field-group label="Vepay RSA Private Key">
-        <vms-input type="text" placeholder="Enter Vepay RSA Private Key" [(ngModel)]="customer.vepay_private_rsa">
+      <vms-field-group label="PayFlow RSA Private Key">
+        <vms-input type="text" placeholder="Enter PayFlow RSA Private Key" [(ngModel)]="customer.payflow_private_rsa">
         </vms-input>
       </vms-field-group>
 
@@ -556,14 +556,14 @@
 <ng-template #payoutEncryptionKeysTpl>
   <vms-card title="Pay-Out Encryption Keys" class="settings-section">
     <div class="settings-grid">
-      <vms-field-group label="Vepay RSA Public Key">
-        <vms-input type="text" placeholder="Enter Vepay RSA Public Key" [(ngModel)]="customer.payout_vepay_public_rsa">
+      <vms-field-group label="PayFlow RSA Public Key">
+        <vms-input type="text" placeholder="Enter PayFlow RSA Public Key" [(ngModel)]="customer.payout_payflow_public_rsa">
         </vms-input>
       </vms-field-group>
 
-      <vms-field-group label="Vepay RSA Private Key">
-        <vms-input type="text" placeholder="Enter Vepay RSA Private Key"
-          [(ngModel)]="customer.payout_vepay_private_rsa">
+      <vms-field-group label="PayFlow RSA Private Key">
+        <vms-input type="text" placeholder="Enter PayFlow RSA Private Key"
+          [(ngModel)]="customer.payout_payflow_private_rsa">
         </vms-input>
       </vms-field-group>
 

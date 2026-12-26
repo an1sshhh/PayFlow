@@ -130,7 +130,7 @@ function makeRes() {
     return res;
 }
 
-const makeReq = ({ id = MERCHANT_ID, body = {}, user = { id: 'u1', email: 'ops@vepay.test', role: 'admin' } } = {}) =>
+const makeReq = ({ id = MERCHANT_ID, body = {}, user = { id: 'u1', email: 'ops@payflow.test', role: 'admin' } } = {}) =>
     ({ params: { id }, body, user, headers: { 'x-activity-page': 'Edit Merchant' } });
 
 const call = async (handler, reqArgs) => {
@@ -236,7 +236,7 @@ describe('generate a token: name, then scopes, then generate', () => {
         const res = await issue();
         expect(res.out.ok).toBe(true);
         expect(calls.create).toHaveLength(1);
-        expect(calls.create[0]).toMatchObject({ mid: MID, enabled: true, key_name: 'Chatbot production', updated_by: 'ops@vepay.test' });
+        expect(calls.create[0]).toMatchObject({ mid: MID, enabled: true, key_name: 'Chatbot production', updated_by: 'ops@payflow.test' });
         expect(rows[0].enabled).toBe(true);
     });
 
@@ -260,7 +260,7 @@ describe('generate a token: name, then scopes, then generate', () => {
 
     it('records the signed-in admin as updated_by and sets key_issued_at', async () => {
         await issue();
-        expect(rows[0].updated_by).toBe('ops@vepay.test');
+        expect(rows[0].updated_by).toBe('ops@payflow.test');
         expect(rows[0].key_issued_at).toBeInstanceOf(Date);
     });
 
@@ -268,7 +268,7 @@ describe('generate a token: name, then scopes, then generate', () => {
         const res = await issue();
         const keyId = res.out.data.key_id;
         const entry = calls.audit[0];
-        expect(entry).toMatchObject({ action: 'Create', module_label: 'MCP Access', created_by: 'u1', created_by_name: 'ops@vepay.test' });
+        expect(entry).toMatchObject({ action: 'Create', module_label: 'MCP Access', created_by: 'u1', created_by_name: 'ops@payflow.test' });
         expect(entry.action_description).toBe(`Issued MCP key ${keyId} for merchant: Acme`);
         expect(entry.new_data).toMatchObject({ mid: MID, key_id: keyId, key_name: 'Chatbot production' });
         expect(JSON.stringify(entry)).not.toContain(rows[0].key_hash);
@@ -344,8 +344,8 @@ describe('generating needs a name and scopes, and refuses everything else', () =
         expectRefused(await issue(newToken({ scopes: ['drop_database'] })), 400, /drop_database/);
     });
 
-    it('refuses a tool VePay has globally disabled', async () => {
-        expectRefused(await issue(newToken({ scopes: ['legacy_report'] })), 400, /disabled by VePay/);
+    it('refuses a tool PayFlow has globally disabled', async () => {
+        expectRefused(await issue(newToken({ scopes: ['legacy_report'] })), 400, /disabled by PayFlow/);
     });
 
     it('refuses a duplicated scope', async () => {
@@ -594,7 +594,7 @@ describe('revoke', () => {
 describe('getMcpAccess token fields', () => {
     const KEY_HASH = sha256('a-secret-that-must-never-leave-the-server');
     const seeded = () => ({
-        mid: MID, enabled: true, tool_access: [], notes: '', updated_by: 'ops@vepay.test', updatedAt: new Date('2026-10-01T10:00:00Z'),
+        mid: MID, enabled: true, tool_access: [], notes: '', updated_by: 'ops@payflow.test', updatedAt: new Date('2026-10-01T10:00:00Z'),
         key_id: '3f9a1c07d2b84e55', key_hash: KEY_HASH, key_name: 'Chatbot production', key_issued_at: new Date('2026-10-01T09:00:00Z'),
     });
     const get = async () => (await call(controller.getMcpAccess, {})).out;
@@ -737,7 +737,7 @@ describe('show the token again (reveal)', () => {
         const key = await issued();
         await reveal({ expected_key_id: key.key_id });
         const entry = calls.audit[1];
-        expect(entry).toMatchObject({ action: 'View', module_label: 'MCP Access', created_by: 'u1', created_by_name: 'ops@vepay.test' });
+        expect(entry).toMatchObject({ action: 'View', module_label: 'MCP Access', created_by: 'u1', created_by_name: 'ops@payflow.test' });
         expect(entry.action_description).toBe(`Viewed MCP key ${key.key_id} for merchant: Acme`);
         const surface = leakSurface(consoleSpies);
         expect(surface).not.toContain(key.token);
@@ -858,7 +858,7 @@ describe('edit the scopes of the active token', () => {
         await edit(key, ['get_status', 'refund_payment']);
         const { filter, update } = calls.updateOne.at(-1);
         expect(Object.keys(update.$set).sort()).toEqual(['tool_access', 'updated_by']);
-        expect(update.$set.updated_by).toBe('ops@vepay.test');
+        expect(update.$set.updated_by).toBe('ops@payflow.test');
         expect(update.$unset).toBeUndefined();
         expect(filter).toMatchObject({ mid: MID, key_id: key.key_id, key_revoked_at: null, enabled: true });
         expect(filter.updatedAt).toBe(revision);

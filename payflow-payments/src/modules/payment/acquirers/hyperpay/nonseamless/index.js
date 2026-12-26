@@ -438,7 +438,7 @@ class HyperpayNonSeamlessClient extends IAcquirerClient {
 			if (!isSuccess && !isPending) {
 				failureDetails = toStatusFailureFields(classifyHyperpayFailure(resp.result));
 			}
-			// Build response in VePay standard format (matching other acquirers like Ngenius, Razorpay, etc.)
+			// Build response in PayFlow standard format (matching other acquirers like Ngenius, Razorpay, etc.)
 			const responseData = {
 				status_code: resultCode,
 				acquirer_transaction_id: resp.id,
@@ -722,7 +722,7 @@ class HyperpayNonSeamlessClient extends IAcquirerClient {
 				},
 				{
 					resolved: !!order,
-					vepay_trans_id: order?.trans_id || null,
+					payflow_trans_id: order?.trans_id || null,
 					hyperpay_merchantTransactionId: merchantTransactionId,
 					hyperpay_payment_id: paymentId,
 					mapped_status: status_code,

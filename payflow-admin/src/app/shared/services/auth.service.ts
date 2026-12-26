@@ -569,7 +569,7 @@ export class AuthService {
     localStorage.removeItem('breadcrumspreviousUrl');
     localStorage.removeItem('ROLE');
     localStorage.removeItem('isAuthenticated');
-    localStorage.removeItem('vepay-active-user');
+    localStorage.removeItem('payflow-active-user');
     
     // Make API call to clear httpOnly cookies on the server
     const done = new Promise<void>((resolve) => {
@@ -630,7 +630,7 @@ export class AuthService {
     // Persist active user email so the no-flash theme script in index.html
     // can apply per-user theme on the very next page load.
     if (isAuthenticated && email) {
-      localStorage.setItem('vepay-active-user', email);
+      localStorage.setItem('payflow-active-user', email);
     }
   }
 

@@ -1,10 +1,10 @@
 **Internal**
 
-**Owner: Vernost Tech Ventures Pvt. Ltd.**
+**Owner: PayFlow**
 
-# VePay and PayFlow: gap analysis
+# PayFlow and PayFlow: gap analysis
 
-This document compares how VePay and PayFlow implement the payment flow, lists the 67 gaps found in
+This document compares how PayFlow and PayFlow implement the payment flow, lists the 67 gaps found in
 PayFlow, and records what was done about each one. How PayFlow works now is described in
 [PAYMENT-LIFECYCLE.md](PAYMENT-LIFECYCLE.md). The API and data contract is
 [../CONTRACT.md](../CONTRACT.md).
@@ -12,10 +12,10 @@ PayFlow, and records what was done about each one. How PayFlow works now is desc
 - **Method.** Both codebases were read, not run. Each gap was checked a second time against the code
   and the contract, which changed several priorities. The fixes have automated tests on a local
   MongoDB with a Razorpay mock; none was run against real Razorpay.
-- **Scope.** The gaps are PayFlow's. A separate list of VePay findings was handed to the owner and is
+- **Scope.** The gaps are PayFlow's. A separate list of PayFlow findings was handed to the owner and is
   not repeated here.
-- **Paths.** PayFlow paths are relative to `payflow-server/src`. VePay paths marked `host:` are
-  relative to `vepay_new_hostpage/src`, those marked `admin:` to `vepay_new_admin_panel/server`.
+- **Paths.** PayFlow paths are relative to `payflow-server/src`. PayFlow paths marked `host:` are
+  relative to `payflow_new_hostpage/src`, those marked `admin:` to `payflow_new_admin_panel/server`.
 
 ## 1. Result
 
@@ -42,7 +42,7 @@ product decision first.
 
 ## 2. The two architectures in brief
 
-### VePay
+### PayFlow
 
 - Two servers. The host page server serves the merchant API, the payment page and the acquirer
   callbacks. The admin server handles onboarding, configuration and the scheduler.
@@ -71,7 +71,7 @@ product decision first.
 
 ## 3. Merchant credentials
 
-**VePay.** Approval of a registration creates the merchant, its MID, its API password and its panel
+**PayFlow.** Approval of a registration creates the merchant, its MID, its API password and its panel
 login (`admin:controllers/merchant_controller.js` `updateMerchantRequests`, `saveApprovedMerchant`,
 `approveMerchant`). The merchant's acquirers and their credentials are part of the merchant record. API
 calls send `mid` and `password` headers (`host:middleware/intent.js` `validateMerchant`), where the IP
@@ -104,7 +104,7 @@ must handle the new `409` answers.
 
 ## 4. Transaction ids
 
-**VePay.** An order has a database id, a `trans_id` built when it is saved
+**PayFlow.** An order has a database id, a `trans_id` built when it is saved
 (`host:database/models/order.js`), and the merchant's `merchant_order_token`, which must be unique per
 merchant. A second intent with the same token is refused with `406`.
 
@@ -129,7 +129,7 @@ after a disconnect. Reusing a key for a different amount, currency, method or or
 
 ## 5. Acquirer factory
 
-**VePay.** `RegisterAcquirers.js` registers one client per acquirer and mode, and
+**PayFlow.** `RegisterAcquirers.js` registers one client per acquirer and mode, and
 `AcquirerFactory.getClient(acquirer, mode)` returns it. The credential is passed with each call. Some
 shared code branches on the acquirer.
 
@@ -167,18 +167,18 @@ counts as another account, and there is no override.
 
 ## 6. Intents
 
-**VePay.** `POST /api/payment/intents` requires the amount, currency, order token, customer name, email
+**PayFlow.** `POST /api/payment/intents` requires the amount, currency, order token, customer name, email
 and mobile, and three result URLs (`host:schema/intent.js`). `createPaymentIntent` stores the order, and
 `host:modules/order/utils.js` `buildResponse` returns the link as `ref_link`. The payment method is not
 required.
 
 **PayFlow.** `POST /api/v1/payments` requires `amount` and `method` (`schema/payment.js`).
 `createPayment` checks limits and risk rules, stores the payment, routes it and calls the acquirer
-before it answers. `modules/payment/merchantResponse.js` `intentResponse` answers in VePay's shape. The
+before it answers. `modules/payment/merchantResponse.js` `intentResponse` answers in PayFlow's shape. The
 panel's `POST /core/payments` answers with the full payment and `nextAction.url`.
 
 **Gap.** The answer did not say what state the payment was in or when the link expires. Two differences
-from VePay are design choices.
+from PayFlow are design choices.
 
 | Gap id | Gap | Priority | Outcome |
 |---|---|---|---|
@@ -190,7 +190,7 @@ from VePay are design choices.
 
 ## 7. Status check
 
-**VePay.** `POST /api/intent/check/status` accepts the order id, `trans_id` or order token
+**PayFlow.** `POST /api/intent/check/status` accepts the order id, `trans_id` or order token
 (`checkPaymentStatus`). It asks the acquirer when the caller sets `verifySupplier` or the acquirer
 is on a fixed list. The number of checks per order is limited (50 by default).
 
@@ -223,7 +223,7 @@ dashboard.
 
 ## 8. Refunds
 
-**VePay.** `refundOrderService` (`host:modules/order/service.js`) checks the merchant and acquirer refund
+**PayFlow.** `refundOrderService` (`host:modules/order/service.js`) checks the merchant and acquirer refund
 flags, the order status and the refundable amount, calls the acquirer and stores the refund with the
 merchant's `mrt_refund_id`. Pending refunds are refreshed by a status check.
 
@@ -254,7 +254,7 @@ merchant's reference instead of always being empty. A second refund with a used 
 
 ## 9. Callbacks and redirects
 
-**VePay.** The merchant sends a success, a failure and a cancel URL. The acquirer returns the browser to
+**PayFlow.** The merchant sends a success, a failure and a cancel URL. The acquirer returns the browser to
 the host page (`processPaymentResponse`), and server callbacks arrive at one route per acquirer type
 (`handleAcquirerWebHook`). Merchants are notified through a list of endpoints
 (`processMerchantWebhook`).
@@ -285,7 +285,7 @@ JSON are HTML pages.
 
 ## 10. Cross-cutting
 
-**VePay.** Request logging masks fields by pattern and prints the transaction id and order token
+**PayFlow.** Request logging masks fields by pattern and prints the transaction id and order token
 (`host:middleware/logger.js`). The admin server limits requests per user and address
 (`admin:middleware/rateLimiter.js`).
 
@@ -337,4 +337,4 @@ other than the local `payflow`.
 
 ---
 
-Internal. Vernost Tech Ventures Pvt. Ltd.
+Internal. PayFlow

@@ -46,7 +46,7 @@ describe('validateDirectIntent', () => {
 	});
 
 	describe('card token mode', () => {
-		const token = { vepay_id: 'vp_1', card_token: 'tok_1' };
+		const token = { payflow_id: 'vp_1', card_token: 'tok_1' };
 
 		it('accepts card_token_details + cvv (no raw PAN required)', () => {
 			const res = validateDirectIntent({
@@ -64,14 +64,14 @@ describe('validateDirectIntent', () => {
 			expect(res.message).toMatch(/card_cvv/);
 		});
 
-		it('rejects card_token_details missing vepay_id', () => {
+		it('rejects card_token_details missing payflow_id', () => {
 			const res = validateDirectIntent({
 				additional_info: { card_token_details: { card_token: 'tok_1' } },
 				card_details: { card_cvv: '123' },
 			});
 			expect(res.success).toBe(false);
-			// vepay_id missing → token not recognised → falls back to raw-card requirements
-			expect(res.message).toMatch(/card_number|vepay_id/);
+			// payflow_id missing → token not recognised → falls back to raw-card requirements
+			expect(res.message).toMatch(/card_number|payflow_id/);
 		});
 	});
 });

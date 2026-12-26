@@ -4,11 +4,11 @@
 
 .vms-datetime-picker {
   --primary-color: #1A5FBE;
-  --primary-hover: #3A0185;
+  --primary-hover: #174e43;
   --border-color: #d1d5db;
   --border-radius: 8px;
   --focus-ring: 0 0 0 2px rgba(26, 95, 190, 0.2);
-  --error-color: #E22727;
+  --error-color: #9a6418;
   --success-color: #3CB371;
   --text-primary: #111827;
   --text-secondary: #6b7280;
@@ -136,7 +136,7 @@
       height: 24px;
       border-radius: 50%;
       border: none;
-      background: #E22727;
+      background: #9a6418;
       color: white;
       font-size: 12px;
       cursor: pointer;
@@ -147,13 +147,13 @@
       z-index: 2;
 
       &:hover {
-        background: #E22727;
+        background: #9a6418;
         transform: translateY(-50%) scale(1.1);
       }
 
       &:focus {
         outline: none;
-        box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+        box-shadow: 0 0 0 2px rgba(183, 121, 31, 0.2);
       }
     }
   }
@@ -243,7 +243,7 @@
         border-color: var(--error-color);
 
         &:focus {
-          box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+          box-shadow: 0 0 0 2px rgba(183, 121, 31, 0.2);
         }
       }
     }

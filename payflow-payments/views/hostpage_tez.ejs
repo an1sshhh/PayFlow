@@ -30,7 +30,7 @@
 	<link rel="icon" type="image/x-icon" href="/assets/images/fevicon.png">
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.9-1/crypto-js.js"></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/3.1.2/rollups/aes.js"></script>
-	<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+	<script src="/js/payflow-checkout-crypto.js?v=1"></script>
 	<script src="/js/tez_tab.js?v=2" type="text/javascript"></script>
 	<script src="https://unpkg.com/imask"></script>
 	<link rel="stylesheet" href="/css/loaders/credit-card.css" />
@@ -266,9 +266,9 @@ proceedToPayment(
 													<!-- <P>By placing your order, you agree to the <a href="/terms-of-use" target="_blank">terms and
                            conditions</a> and
                        acknowledge the <a href="/privacy-policy" target="_blank">privacy policy</a></P> -->
-													<div class="powerdbyrow powerdbyvepay">
+													<div class="powerdbyrow powerdbypayflow">
 														<span data-translatable>Powered by</span>
-														<img src="/images/png/vernost-logo/vepaylogo.svg" alt="logo">
+														<img src="/images/png/payflow-logo/payflowlogo.svg" alt="logo">
 													</div>
 
 
@@ -299,7 +299,7 @@ proceedToPayment(
 																alt="img" />
 															<img style="width: 100%; height: 40px;" src="/images/png/cards-icons/Visa.png"
 																alt="img" />
-															<img style="width: 100%; height: 40px;" src="/images/png/vernost-logo/pci@3x.png"
+															<img style="width: 100%; height: 40px;" src="/images/png/payflow-logo/pci@3x.png"
 																alt="img" />
 														</div>
 													</div> -->
@@ -319,7 +319,7 @@ proceedToPayment(
 																<img src="/images/png/cards-icons/Visa.png" alt="img" />
 															</div>
 															<div class="infoimgcolum">
-																<img src="/images/png/vernost-logo/pci@3x.png" alt="img" />
+																<img src="/images/png/payflow-logo/pci@3x.png" alt="img" />
 															</div>
 													</div>
 												</div>
@@ -385,8 +385,8 @@ function areAllFieldsFilled() {
     });
     
     // Get the currently active tab
-    const activePayLi = document.querySelector('ul#pay_method li.active');
-    const payType = activePayLi ? activePayLi.dataset.interest : null;
+    const actipayflowLi = document.querySelector('ul#pay_method li.active');
+    const payType = actipayflowLi ? actipayflowLi.dataset.interest : null;
     
     // Get the active wallet method if wallets tab is active
     const activeWalletLi = document.querySelector('ul#wallet_method li.active_wallet');

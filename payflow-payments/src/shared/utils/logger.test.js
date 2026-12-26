@@ -123,7 +123,7 @@ describe('summarizeAcquirerPriority', () => {
 
 describe('enrichLogWithOrder', () => {
 	it('stores a compacted render payload as the response raw message', async () => {
-		const res = { locals: { __vepayLog: { req: { step: 'Vepay_Merchant_Capture_Req' } } } };
+		const res = { locals: { __payflowLog: { req: { step: 'PayFlow_Merchant_Capture_Req' } } } };
 
 		await enrichLogWithOrder(
 			{ _id: 'order-1', merchant: { id: 'm1' } },
@@ -133,8 +133,8 @@ describe('enrichLogWithOrder', () => {
 			'SUCCESS'
 		);
 
-		expect(res.locals.__vepayLog.req.rawMessageForRes.render_data).toEqual({ view_name: 'nexus-checkout' });
-		expect(res.locals.__vepayLog.req.rawMessage).toEqual({ orderId: 'order-1' });
+		expect(res.locals.__payflowLog.req.rawMessageForRes.render_data).toEqual({ view_name: 'nexus-checkout' });
+		expect(res.locals.__payflowLog.req.rawMessage).toEqual({ orderId: 'order-1' });
 	});
 });
 
@@ -344,11 +344,11 @@ describe('log preparation helpers never throw', () => {
 	});
 
 	it('enrichLogWithOrder still completes when preparing the response message fails', async () => {
-		const res = { locals: { __vepayLog: { req: { step: 'S' } } } };
+		const res = { locals: { __payflowLog: { req: { step: 'S' } } } };
 		await expect(
 			enrichLogWithOrder({ _id: 'o1', merchant: { id: 'm1' } }, res, { orderId: 'o1' }, hostile(), 'SUCCESS')
 		).resolves.not.toThrow();
-		expect(res.locals.__vepayLog.req.merchantOrderToken).toBeUndefined();
-		expect(res.locals.__vepayLog.req.orderId).toBe('o1');
+		expect(res.locals.__payflowLog.req.merchantOrderToken).toBeUndefined();
+		expect(res.locals.__payflowLog.req.orderId).toBe('o1');
 	});
 });

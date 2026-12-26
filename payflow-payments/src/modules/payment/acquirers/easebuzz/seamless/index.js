@@ -118,8 +118,8 @@ class EasebuzzSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Seamless / direct card charge: initiate a payment link, then submit the
-	 * card data server-to-server. Card data is collected on the VePay host page
-	 * and sent to Easebuzz directly; VePay drives the resulting 3DS redirect.
+	 * card data server-to-server. Card data is collected on the PayFlow host page
+	 * and sent to Easebuzz directly; PayFlow drives the resulting 3DS redirect.
 	 * Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

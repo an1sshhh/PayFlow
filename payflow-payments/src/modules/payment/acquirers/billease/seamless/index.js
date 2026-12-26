@@ -15,7 +15,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // BillEase BNPL seamless (S2S) client (Philippines).
 //
 // Flow (single-step, server-to-server): create a checkout (POST /v1/checkout)
-// → BillEase returns a `checkout_url`. In seamless mode VePay does NOT redirect
+// → BillEase returns a `checkout_url`. In seamless mode PayFlow does NOT redirect
 // server-side; it hands the `checkout_url` back to the merchant through the
 // seamless response envelope so the merchant drives the customer to BillEase.
 // BillEase returns the customer to our response URL and (separately) POSTs a

@@ -1,8 +1,8 @@
 // src/modules/payment/acquirers/adyen/seamless/index.js
 //
 // Adyen Checkout API (v71) seamless / server-to-server card integration.
-// Card data is collected on the VePay host page and posted directly to Adyen's
-// `/payments` endpoint; VePay drives the 3DS redirect. Only CARD is supported
+// Card data is collected on the PayFlow host page and posted directly to Adyen's
+// `/payments` endpoint; PayFlow drives the 3DS redirect. Only CARD is supported
 // in seamless mode.
 //
 // NB: Built against Adyen's public Checkout API documentation. Endpoints,

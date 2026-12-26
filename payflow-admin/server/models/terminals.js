@@ -1,7 +1,7 @@
 const mongoose = require("mongoose");
 
 // Shared with the merchant panel (same "terminals" collection) — keep the
-// field names in sync with vepay_new_merchant_panel server/models/terminals.js.
+// field names in sync with payflow_new_merchant_panel server/models/terminals.js.
 const terminalSchema = new mongoose.Schema({
     merchant: { type: String},
     api_key: { type: String},

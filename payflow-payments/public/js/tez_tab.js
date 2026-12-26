@@ -268,8 +268,8 @@ async function proceedToPayment(orderid, key, is_points, order, merchant_info, a
 	let is_upi = false;
 	let is_netbank = false;
 
-	const activePayLi = document.querySelector('ul#pay_method li.active');
-	const pay_type = activePayLi && activePayLi.dataset.interest ? activePayLi.dataset.interest : is_points; //NOSONAR
+	const actipayflowLi = document.querySelector('ul#pay_method li.active');
+	const pay_type = actipayflowLi && actipayflowLi.dataset.interest ? actipayflowLi.dataset.interest : is_points; //NOSONAR
 
 
 	const activeWalletLi = document.querySelector('ul#wallet_method li.active_wallet');

@@ -2195,7 +2195,7 @@ async function validateCaptureRequest(order, req, originalText) {
 async function validate_token(cardTokenData, mid, custId) {
 	try {
 		// Only plain strings reach the lookup — an object like { "$ne": null } would match any token.
-		if (typeof cardTokenData?.card_token !== 'string' || typeof cardTokenData?.vepay_id !== 'string') {
+		if (typeof cardTokenData?.card_token !== 'string' || typeof cardTokenData?.payflow_id !== 'string') {
 			return {
 				status: false,
 				message: 'Card token not found',
@@ -2228,7 +2228,7 @@ async function validate_token(cardTokenData, mid, custId) {
 		let cardTokenDetails = await MrtCardTokenDetails.findOne({
 			customer_id: custId,
 			card_token: cardTokenData.card_token,
-			vepay_id: cardTokenData.vepay_id,
+			payflow_id: cardTokenData.payflow_id,
 			MID: merchantMid,
 			is_deleted: false,
 		});
@@ -2421,9 +2421,9 @@ async function get_acquirer_balance() {
 async function decryptCardDetails(order, aesAlt) {
 	// Get the xlsCardDetails document
 	const xlsCardDetailsDoc = await xlsCardDetails
-		.findOne({ orderId: new mongoose.Types.ObjectId(order._id), trans_id: order.trans_id }, { vepay_id: 1 })
+		.findOne({ orderId: new mongoose.Types.ObjectId(order._id), trans_id: order.trans_id }, { payflow_id: 1 })
 		.lean();
-	if (!xlsCardDetailsDoc || !xlsCardDetailsDoc.vepay_id) {
+	if (!xlsCardDetailsDoc || !xlsCardDetailsDoc.payflow_id) {
 		return {
 			success: false,
 			statusCode: '400',
@@ -2431,17 +2431,17 @@ async function decryptCardDetails(order, aesAlt) {
 		};
 	}
 
-	// Extract the vepay_id string value
-	const vepayIdValue = xlsCardDetailsDoc.vepay_id;
+	// Extract the payflow_id string value
+	const payflowIdValue = xlsCardDetailsDoc.payflow_id;
 
-	// Get the card_id from mrt_card_token_details using the vepay_id string
-	const mrtCardTokenDoc = await MrtCardTokenDetails.findOne({ vepay_id: vepayIdValue }, { card_id: 1 }).lean();
+	// Get the card_id from mrt_card_token_details using the payflow_id string
+	const mrtCardTokenDoc = await MrtCardTokenDetails.findOne({ payflow_id: payflowIdValue }, { card_id: 1 }).lean();
 
 	if (!mrtCardTokenDoc || !mrtCardTokenDoc.card_id) {
 		return {
 			success: false,
 			statusCode: '400',
-			message: 'Card token details not found for this vepay_id',
+			message: 'Card token details not found for this payflow_id',
 		};
 	}
 

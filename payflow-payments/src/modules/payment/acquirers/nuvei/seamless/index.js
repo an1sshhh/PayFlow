@@ -31,8 +31,8 @@ const {
 // Nuvei (ex-SafeCharge) seamless client — the REST Direct API.
 //
 // Flow: `getSessionToken.do` -> `initPayment.do` (3DS v2 data collection) ->
-// `payment.do` (authorization). Card data is collected on the VePay host page
-// and posted straight to Nuvei; VePay drives the 3DS step-up. Three outcomes
+// `payment.do` (authorization). Card data is collected on the PayFlow host page
+// and posted straight to Nuvei; PayFlow drives the 3DS step-up. Three outcomes
 // come back from `payment.do` and each is surfaced differently:
 //
 //   APPROVED  -> frictionless, hand control back to our response handler.
@@ -241,7 +241,7 @@ class NuveiSeamlessClient extends IAcquirerClient {
 				{ temp_order_id: sessionToken, acquirer_transaction_id: payment.transactionId || '' }
 			);
 
-			return await this.resolvePaymentOutcome(order, payment);
+			return await this.resolpayflowmentOutcome(order, payment);
 		} catch (error) {
 			const apiError = error.response?.data;
 			const message = apiError?.reason || apiError?.gwErrorReason || error.message || 'Nuvei payment failed';
@@ -339,7 +339,7 @@ class NuveiSeamlessClient extends IAcquirerClient {
 	 * @param {object} payment - The payment.do response body.
 	 * @returns {Promise<object>} the client response
 	 */
-	async resolvePaymentOutcome(order, payment) {
+	async resolpayflowmentOutcome(order, payment) {
 		const responseUrl = `${appUrl}/core/payment/response/${order._id}`;
 		const threeD = payment.paymentOption?.card?.threeD || {};
 		const status = String(payment.transactionStatus || '').toUpperCase();

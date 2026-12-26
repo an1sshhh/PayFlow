@@ -24,7 +24,7 @@
 //      re-create plain-text reset tokens / OTPs).
 //
 // ENVIRONMENT LOG (update when run):
-//   vepaydbrvp — otp_stores.otp_1 dropped manually 2026-10-31.
+//   payflowdbrvp — otp_stores.otp_1 dropped manually 2026-10-31.
 //   prod       — pending.
 //
 // BACKUP FIRST (run from a shell, not mongosh):

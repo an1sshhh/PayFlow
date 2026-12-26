@@ -18,9 +18,9 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // MontyPay Direct API (seamless) card client (MENA / Jordan PCI gateway).
 //
-// Flow: card data is collected on the VePay host page and posted
+// Flow: card data is collected on the PayFlow host page and posted
 // server-to-server to MontyPay's Direct API with a signed order hash. MontyPay
-// either settles synchronously (success), returns a 3DS redirect URL (VePay
+// either settles synchronously (success), returns a 3DS redirect URL (PayFlow
 // drives the redirect), or declines. statusCheck queries the payment; refund
 // posts a signed refund; webhooks carry the same order hash.
 //
@@ -166,7 +166,7 @@ class MontypaySeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Posts the raw card to MontyPay's Direct API server-to-server (seamless).
-	 * Card data is collected on the VePay host page; VePay drives the 3DS
+	 * Card data is collected on the PayFlow host page; PayFlow drives the 3DS
 	 * redirect when MontyPay returns one. Only CARD is supported.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

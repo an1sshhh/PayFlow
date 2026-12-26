@@ -1,4 +1,4 @@
-# VePay Card Vault & Tokenization — System Design
+# PayFlow Card Vault & Tokenization — System Design
 
 **Status:** Design proposal (nothing built yet)
 **Audience:** Engineers who know how to code but are new to payments and cryptography
@@ -21,7 +21,7 @@ This doc is written to teach, not just to specify. It goes in this order:
 | 7    | Network and deployment — the CDE                          | When you plan infrastructure          |
 | 8    | Data model                                                | When you write migrations             |
 | 9    | API contracts                                             | When you write the service            |
-| 10   | End-to-end flows                                          | When you wire it into VePay           |
+| 10   | End-to-end flows                                          | When you wire it into PayFlow           |
 | 11   | Collecting the card in the browser safely                 | When you rebuild the checkout page    |
 | 12   | Scale and performance                                     | When you size infrastructure          |
 | 13   | Audit, monitoring, alerting                               | Before your first audit               |
@@ -98,7 +98,7 @@ You need these five roles clear in your head, because the vault design depends o
 
 ```
    ┌──────────┐   card details    ┌──────────┐   auth request   ┌──────────┐
-   │ Customer │ ────────────────▶ │  VePay   │ ───────────────▶ │ Acquirer │
+   │ Customer │ ────────────────▶ │  PayFlow   │ ───────────────▶ │ Acquirer │
    │(cardholder)                  │(gateway) │                  │  (bank)  │
    └──────────┘                   └──────────┘                  └────┬─────┘
                                                                      │
@@ -120,13 +120,13 @@ You need these five roles clear in your head, because the vault design depends o
 | Role              | Who                                                | What they do                                       |
 | ----------------- | -------------------------------------------------- | -------------------------------------------------- |
 | **Cardholder**    | The customer                                       | Owns the card                                      |
-| **Merchant**      | VePay's client                                     | Sells something                                    |
-| **Gateway / PSP** | **VePay — this is us**                             | Collects card data, routes to an acquirer          |
+| **Merchant**      | PayFlow's client                                     | Sells something                                    |
+| **Gateway / PSP** | **PayFlow — this is us**                             | Collects card data, routes to an acquirer          |
 | **Acquirer**      | The merchant's bank (Ngenius, Razorpay, HyperPay…) | Submits the transaction to the network             |
 | **Card Network**  | Visa, Mastercard, Amex, RuPay                      | Routes between acquirer and issuer, sets the rules |
 | **Issuer**        | The customer's bank                                | Approves or declines, holds the money              |
 
-Because VePay touches raw PAN, VePay is in scope for PCI DSS as a **Service Provider**. That is a stricter category than a merchant. It means annual on-site assessment by a QSA, quarterly network scans, and segmentation testing every six months.
+Because PayFlow touches raw PAN, PayFlow is in scope for PCI DSS as a **Service Provider**. That is a stricter category than a merchant. It means annual on-site assessment by a QSA, quarterly network scans, and segmentation testing every six months.
 
 ### The CDE — the most important term in this doc
 
@@ -138,7 +138,7 @@ The entire architecture in this document exists to make the CDE **as small as hu
 
 ```
    ┌───────────────────────────────────────────────────────────┐
-   │  OUT OF SCOPE (most of VePay)                             │
+   │  OUT OF SCOPE (most of PayFlow)                             │
    │                                                           │
    │  Express app, order service, reporting, admin UI,         │
    │  merchant dashboard, MongoDB (orders)                     │
@@ -206,7 +206,7 @@ Visa (VTS), Mastercard (MDES) and Amex run **Token Service Providers**. You send
 - **Domain restriction.** A DPAN can be locked to one merchant. Stolen, it is useless elsewhere.
 - **Cryptogram per transaction.** Each use carries a one-time cryptogram (TAVV), so a replayed DPAN fails.
 
-**Regulatory point you must not miss:** in India, the RBI Card-on-File Tokenisation mandate means payment aggregators and gateways are **not permitted** to store customer card numbers at all. Only issuers and card networks may. If VePay processes Indian card-on-file transactions, network tokenisation is not an optional optimisation — it is the only lawful path, and your own vault cannot legally hold those PANs.
+**Regulatory point you must not miss:** in India, the RBI Card-on-File Tokenisation mandate means payment aggregators and gateways are **not permitted** to store customer card numbers at all. Only issuers and card networks may. If PayFlow processes Indian card-on-file transactions, network tokenisation is not an optional optimisation — it is the only lawful path, and your own vault cannot legally hold those PANs.
 
 So the honest architecture is a **hybrid**:
 
@@ -238,7 +238,7 @@ Design security by asking "what happens _when_ this fails," not "how do I stop i
 | T1  | External attacker with a stolen DB dump | Backup left in a public bucket, SQL injection, compromised replica      | PAN is encrypted with keys that are **not in the database**. A dump alone is worthless                                                              |
 | T2  | External attacker with app-server RCE   | Vulnerable dependency, deserialisation bug                              | App can only ask the vault for _operations_, never for keys. Vault rate-limits and logs every request. Detokenisation is denied to the app entirely |
 | T3  | **Malicious or compromised insider**    | A developer or DBA with production access                               | Split knowledge and dual control on keys. No single human can decrypt. Every access is logged to an append-only store the insider cannot edit       |
-| T4  | Attacker in the browser                 | XSS on the checkout page, malicious npm package, Magecart-style skimmer | Card fields live in a **cross-origin iframe** served by the vault. VePay's JavaScript cannot read them, so VePay's XSS cannot steal cards           |
+| T4  | Attacker in the browser                 | XSS on the checkout page, malicious npm package, Magecart-style skimmer | Card fields live in a **cross-origin iframe** served by the vault. PayFlow's JavaScript cannot read them, so PayFlow's XSS cannot steal cards           |
 | T5  | Network attacker                        | MITM, DNS hijack, rogue service in the VPC                              | mTLS everywhere. Vault verifies client certificates. No plaintext hop, ever                                                                         |
 | T6  | Compromised merchant credentials        | Leaked API key                                                          | Tokens are scoped to one merchant. Merchant A can never use Merchant B's token. Per-merchant rate limits and anomaly detection                      |
 | T7  | Accidental self-inflicted leak          | PAN in a log line, an APM trace, an error message, a Kibana index       | Structural: PAN never enters a loggable object. Enforced by code review, a redacting logger, and CI grep rules                                      |
@@ -283,7 +283,7 @@ AAD       ──────▶│              │
 - **auth tag**: 16 bytes that prove the ciphertext was not modified. **If you do not store it and pass it back on decrypt, you have unauthenticated encryption.** An attacker can flip bits in your ciphertext and you will never know.
 - **AAD** (Additional Authenticated Data): extra context that is authenticated but not encrypted. We bind each ciphertext to its own `card_id` and `merchant_id`. This stops an attacker from copying Merchant A's ciphertext row into Merchant B's row — the tag check fails because the AAD no longer matches.
 
-> **The two bugs in VePay's current card encryption.** `cipher.getAuthTag()` is never called, so the tag is thrown away — the ciphertext is unauthenticated. And `merchantInfo.aes_salt` is reused as the IV for every card belonging to that merchant — a fixed nonce, which is the one thing GCM absolutely forbids. Both are fixed by the design below.
+> **The two bugs in PayFlow's current card encryption.** `cipher.getAuthTag()` is never called, so the tag is thrown away — the ciphertext is unauthenticated. And `merchantInfo.aes_salt` is reused as the IV for every card belonging to that merchant — a fixed nonce, which is the one thing GCM absolutely forbids. Both are fixed by the design below.
 
 **2. HMAC-SHA256.** A _keyed_ hash. Same input plus same key always gives the same output, and you cannot reverse it. We use this for lookups (Part 5). The important word is _keyed_: a plain `SHA256(PAN)` is trivially brute-forced, because there are only about 10⁹ possible cards under a known BIN. A modern GPU chews through that in seconds. The key (we call it a **pepper**) is what makes it safe, and it must live somewhere an attacker with the database cannot reach.
 
@@ -425,7 +425,7 @@ But proper encryption is **randomised** — the same PAN encrypted twice gives c
 | Approach                                 | Why it fails                                                                                                                                                                                                     |
 | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Decrypt every row and compare            | 50 million decrypt operations per lookup. Absurd                                                                                                                                                                 |
-| Deterministic encryption (fixed IV)      | Works for lookups, but now identical cards produce identical ciphertext — an attacker learns the _structure_ of your data. And in GCM a fixed nonce is fatal. **This is the bug in VePay's current `card_hash`** |
+| Deterministic encryption (fixed IV)      | Works for lookups, but now identical cards produce identical ciphertext — an attacker learns the _structure_ of your data. And in GCM a fixed nonce is fatal. **This is the bug in PayFlow's current `card_hash`** |
 | `SHA256(PAN)`                            | Unkeyed. Only ~10⁹ candidate PANs under a known BIN. A GPU brute-forces the whole space in seconds                                                                                                               |
 | `SHA256(PAN + salt)` with salt in the DB | The salt is in the same dump as the hash. Attacker has both. No better than the line above                                                                                                                       |
 
@@ -450,7 +450,7 @@ The trade-off, stated honestly: the index _is_ deterministic, so an attacker who
 
 ### Storing BIN metadata separately
 
-VePay already needs BIN data for routing, card restrictions, EMI eligibility and scheme rules — look at `binLookup.js` and `validateCardRestriction`. Those checks must **not** require detokenisation.
+PayFlow already needs BIN data for routing, card restrictions, EMI eligibility and scheme rules — look at `binLookup.js` and `validateCardRestriction`. Those checks must **not** require detokenisation.
 
 So at tokenisation time, the vault extracts and returns non-sensitive metadata, and the main app stores it alongside the token:
 
@@ -483,22 +483,22 @@ Note `fingerprint`: a truncated, differently-peppered HMAC that is safe to expos
 ┌──────────────────────────────────────────────────────────────────────────────────┐
 │  BROWSER (customer's device)                                                     │
 │                                                                                  │
-│   VePay checkout page (vepay.com)                                                │
+│   PayFlow checkout page (payflow.com)                                                │
 │   ┌────────────────────────────────────────────────────────────┐                 │
-│   │  Amount, order summary, points UI  — VePay's own JS         │                 │
+│   │  Amount, order summary, points UI  — PayFlow's own JS         │                 │
 │   │                                                             │                 │
 │   │  ┌───────────────────────────────────────────────────┐     │                 │
-│   │  │ IFRAME — origin: vault.vepay.com                  │     │                 │
+│   │  │ IFRAME — origin: vault.payflow.com                  │     │                 │
 │   │  │                                                    │     │  ◀── card fields│
 │   │  │  [Card number] [MM/YY] [CVV] [Name]               │     │      live HERE,  │
 │   │  │                                                    │     │      cross-origin│
-│   │  │  VePay's JavaScript CANNOT read these fields.      │     │                 │
+│   │  │  PayFlow's JavaScript CANNOT read these fields.      │     │                 │
 │   │  │  Same-Origin Policy enforces it at browser level.  │     │                 │
 │   │  └──────────────────────┬────────────────────────────┘     │                 │
 │   └─────────────────────────┼──────────────────────────────────┘                 │
 └─────────────────────────────┼────────────────────────────────────────────────────┘
                               │ HTTPS/TLS 1.3 direct to vault
-                              │ (PAN never passes through VePay's app servers)
+                              │ (PAN never passes through PayFlow's app servers)
                               ▼
 ╔══════════════════════════════════════════════════════════════════════════════════╗
 ║  ██████  CDE — CARD VAULT ENVIRONMENT  ██████                                    ║
@@ -545,7 +545,7 @@ Note `fingerprint`: a truncated, differently-peppered HMAC that is safe to expos
                               │ mTLS, tokens only             │ TLS
                               │ (never PAN, never keys)       ▼
 ┌─────────────────────────────┴──────────────┐      ┌────────────────────────┐
-│  OUT OF SCOPE — VePay main application     │      │  Acquirer (Ngenius,    │
+│  OUT OF SCOPE — PayFlow main application     │      │  Acquirer (Ngenius,    │
 │                                            │      │  Razorpay, HyperPay…)  │
 │  Express app · order service · MongoDB     │      └────────────────────────┘
 │  Kibana · reporting · merchant dashboard   │
@@ -857,7 +857,7 @@ Two different callers, two different mechanisms.
 | Caller                 | Auth                                                                                                                                                                                        | Can do                                                      |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- |
 | **Browser** (iframe)   | Short-lived, single-use **session token** minted by the Vault API and handed to the main app, which embeds it in the iframe URL. Valid ~10 minutes, bound to one order, one origin, one use | Tokenise one card. Nothing else                             |
-| **VePay main app**     | **mTLS client certificate** + a scoped JWT. Certificate identifies the service; JWT carries scopes                                                                                          | Read metadata, proxy-charge, delete. **Not** raw detokenise |
+| **PayFlow main app**     | **mTLS client certificate** + a scoped JWT. Certificate identifies the service; JWT carries scopes                                                                                          | Read metadata, proxy-charge, delete. **Not** raw detokenise |
 | **Settlement/ops job** | mTLS with a _different_ certificate + `detokenize:raw` scope + dual approval                                                                                                                | Raw detokenise, with justification logged                   |
 
 Scopes are explicit and narrow:
@@ -947,7 +947,7 @@ Idempotency-Key: <uuid>
   "currency": "AED",
   "acquirer": { "name": "ngenius", "mode": "seamless", "credential_ref": "cred_ng_10023" },
   "cvv_session": "cvvs_7yH2...",
-  "three_ds": { "required": true, "return_url": "https://vepay.com/core/payment/response/667f..." },
+  "three_ds": { "required": true, "return_url": "https://payflow.com/core/payment/response/667f..." },
   "order_ref": "667f1a2b3c4d5e6f",
   "request_id": "b7e2c1a4-..."
 }
@@ -966,7 +966,7 @@ Idempotency-Key: <uuid>
 
 Two things to notice.
 
-**`credential_ref`, not credentials.** The main app sends a _reference_. Acquirer credentials are stored inside the CDE, so a compromise of the main app does not leak the keys to 42 acquirers. Today VePay writes `acquirer_info: acquirer.credential` onto the order document — that should move behind a reference too.
+**`credential_ref`, not credentials.** The main app sends a _reference_. Acquirer credentials are stored inside the CDE, so a compromise of the main app does not leak the keys to 42 acquirers. Today PayFlow writes `acquirer_info: acquirer.credential` onto the order document — that should move behind a reference too.
 
 **`cvv_session`, not `cvv`.** When a returning customer re-enters their CVV for a saved card, the CVV goes browser → vault directly, and the vault holds it in an encrypted in-memory store (Redis with TTL, or process memory) under a short-lived handle for 5–10 minutes. The main app receives only the handle. The CVV is never persisted and the handle dies on use or timeout.
 
@@ -1039,7 +1039,7 @@ And `HSM_UNAVAILABLE` must **fail closed**. If the HSM is down, refuse to proces
 ### Flow A — First payment, new card, no saved card
 
 ```
-Customer            VePay App           Collector/Vault         Acquirer
+Customer            PayFlow App           Collector/Vault         Acquirer
    │                    │                      │                   │
    │  opens checkout    │                      │                   │
    │───────────────────▶│                      │                   │
@@ -1050,9 +1050,9 @@ Customer            VePay App           Collector/Vault         Acquirer
    │◀───────────────────│                      │                   │
    │                    │                      │                   │
    │  types card into the iframe                │                   │
-   │  (VePay's JS cannot read these fields)     │                   │
+   │  (PayFlow's JS cannot read these fields)     │                   │
    │                                            │                   │
-   │  POST /v1/tokens  (card goes DIRECT to vault, skipping VePay)  │
+   │  POST /v1/tokens  (card goes DIRECT to vault, skipping PayFlow)  │
    │───────────────────────────────────────────▶│                   │
    │                                            │ encrypt, store    │
    │◀──── token + bin + last4 + fingerprint ────│                   │
@@ -1075,12 +1075,12 @@ Customer            VePay App           Collector/Vault         Acquirer
    │  … authenticate, return to /core/payment/response/:id …        │
 ```
 
-The single most important line: **the card goes from the browser straight to the vault.** It never transits VePay's Express app, load balancer logs, or Kibana.
+The single most important line: **the card goes from the browser straight to the vault.** It never transits PayFlow's Express app, load balancer logs, or Kibana.
 
 ### Flow B — Returning customer, saved card
 
 ```
-Customer            VePay App              Vault              Acquirer
+Customer            PayFlow App              Vault              Acquirer
    │  checkout          │                    │                   │
    │───────────────────▶│                    │                   │
    │                    │ GET tokens for customer_ref            │
@@ -1109,7 +1109,7 @@ Customer            VePay App              Vault              Acquirer
 No CVV at all. Merchant-initiated transactions do not require one, and since you never stored it, there is nothing to be tempted by.
 
 ```
-Scheduler ──▶ VePay App ──▶ POST /v1/proxy/charge
+Scheduler ──▶ PayFlow App ──▶ POST /v1/proxy/charge
                             { token, amount, usage_type: SUBSCRIPTION,
                               mit_reason: "RECURRING",
                               initial_txn_ref: "ngn_p_first_payment_id" }
@@ -1122,7 +1122,7 @@ Scheduler ──▶ VePay App ──▶ POST /v1/proxy/charge
 
 ### Flow D — Acquirer failover, and why the vault makes it work
 
-This is the payoff for owning your own vault. VePay's `tryAcquirer()` already fails over between acquirers. With acquirer-issued tokens, failover breaks — Razorpay's token is meaningless to Ngenius. With your own vault:
+This is the payoff for owning your own vault. PayFlow's `tryAcquirer()` already fails over between acquirers. With acquirer-issued tokens, failover breaks — Razorpay's token is meaningless to Ngenius. With your own vault:
 
 ```
 proxy/charge { token, acquirer: ngenius }
@@ -1141,19 +1141,19 @@ One decryption, N attempts, and the customer never re-enters anything. This is t
 
 ### The problem with the current approach
 
-Right now `captureOrder()` renders an EJS page and passes `dec_key` into the view. Card fields are plain inputs on `vepay.com`, VePay's own JavaScript reads them, encrypts them client-side, and POSTs the blob to `/api/payment/seamless/:orderId`.
+Right now `captureOrder()` renders an EJS page and passes `dec_key` into the view. Card fields are plain inputs on `payflow.com`, PayFlow's own JavaScript reads them, encrypts them client-side, and POSTs the blob to `/api/payment/seamless/:orderId`.
 
 The fatal weakness: **any script running on that page can read the card fields before your code encrypts them.** One XSS bug, one compromised npm dependency, one malicious tag manager script, and you have a Magecart skimmer. Client-side encryption does not help, because the attacker reads the input before encryption happens. And shipping a decryption-related key to the browser at all means the browser can be made to do things you did not intend.
 
 ### The fix: cross-origin iframe
 
 ```
-   Page origin:  https://vepay.com
+   Page origin:  https://payflow.com
    ┌────────────────────────────────────────────────────────┐
-   │  VePay's JS lives here. Can be XSS'd. Does not matter. │
+   │  PayFlow's JS lives here. Can be XSS'd. Does not matter. │
    │                                                        │
    │  ┌──────────────────────────────────────────────┐      │
-   │  │  iframe origin: https://vault.vepay.com      │      │
+   │  │  iframe origin: https://vault.payflow.com      │      │
    │  │                                              │      │
    │  │   <input name="card_number">                 │      │
    │  │   <input name="cvv">                         │      │
@@ -1177,7 +1177,7 @@ Always validate `event.origin` on both sides. A `postMessage` handler that does 
 
 ### Hardening the iframe page
 
-- **Strict CSP** on the vault origin: `default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors https://vepay.com https://*.merchant-domain.com;` — the `frame-ancestors` allowlist stops anyone else embedding your card form for a phishing page.
+- **Strict CSP** on the vault origin: `default-src 'none'; script-src 'self'; style-src 'self'; frame-ancestors https://payflow.com https://*.merchant-domain.com;` — the `frame-ancestors` allowlist stops anyone else embedding your card form for a phishing page.
 - **Subresource Integrity** on every script tag.
 - **Zero third-party scripts.** No analytics, no tag manager, no chat widget, no font CDN, no session recorder. Session recording tools capturing keystrokes on a card field is a well-known real-world breach pattern.
 - Own the whole dependency tree. Ideally the iframe ships with **no** runtime npm dependencies — plain JavaScript. Every dependency is a supply-chain path into your card form.
@@ -1186,7 +1186,7 @@ Always validate `event.origin` on both sides. A `postMessage` handler that does 
 
 ### PCI benefit
 
-This pattern — cross-origin iframe or hosted fields, card data never touching your page's DOM — is what lets a _merchant_ using VePay qualify for the lightest PCI questionnaire (SAQ A). It is a feature you can sell. VePay itself remains a service provider under full assessment, but every merchant on your platform gets an easier compliance life, and that is a real reason for them to choose you.
+This pattern — cross-origin iframe or hosted fields, card data never touching your page's DOM — is what lets a _merchant_ using PayFlow qualify for the lightest PCI questionnaire (SAQ A). It is a feature you can sell. PayFlow itself remains a service provider under full assessment, but every merchant on your platform gets an easier compliance life, and that is a real reason for them to choose you.
 
 ### Accessibility
 
@@ -1245,7 +1245,7 @@ Run at least three availability zones. An HSM cluster should span AZs with at le
 
 ### Multi-region
 
-If VePay needs UAE and India regions:
+If PayFlow needs UAE and India regions:
 
 - **Separate vault per region.** Separate KEK, separate database, separate HSM partition. Do not replicate card data across borders.
 - This is not only latency — it is data residency law. RBI requires Indian payment data to stay in India. UAE has its own requirements.
@@ -1273,7 +1273,7 @@ If VePay needs UAE and India regions:
 3. A CI check greps the diff for card field names appearing inside logger calls and fails the build.
 4. APM and error trackers are configured with explicit deny-lists for these fields, and the vault services do not ship request bodies to them at all.
 
-VePay already has `maskSensitiveData.js` — the vault should reuse that idea but be stricter, because inside the CDE the raw values genuinely exist.
+PayFlow already has `maskSensitiveData.js` — the vault should reuse that idea but be stricter, because inside the CDE the raw values genuinely exist.
 
 ### Alerts that page a human
 
@@ -1353,7 +1353,7 @@ Not a full assessment — a map from the big requirements to the design decision
 
 ## Part 16 — Migrating off the current card token tables
 
-VePay already has `mst_card_token_details`, `mrt_card_token_details` and `card_token_audit`. Here is how the current model maps, and what has to change.
+PayFlow already has `mst_card_token_details`, `mrt_card_token_details` and `card_token_audit`. Here is how the current model maps, and what has to change.
 
 | Today                                         | Problem                                                                                  | New home                                                             |
 | --------------------------------------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
@@ -1440,7 +1440,7 @@ Two suggestions on sequencing. First, start the QSA conversation during Phase 1,
 | **Nonce / IV**              | A number used once. In GCM, reusing one with the same key is catastrophic                           |
 | **PAN**                     | Primary Account Number. The card number itself                                                      |
 | **PAR**                     | Payment Account Reference. Links all tokens for the same underlying card                            |
-| **PCI DSS**                 | The card industry's security standard. VePay falls under it as a Service Provider                   |
+| **PCI DSS**                 | The card industry's security standard. PayFlow falls under it as a Service Provider                   |
 | **Pepper**                  | A secret key mixed into a hash, stored separately from the data (in our case, in the HSM)           |
 | **QSA**                     | Qualified Security Assessor. The auditor who signs off PCI compliance                               |
 | **ROC**                     | Report on Compliance. The full assessment report                                                    |
@@ -1465,7 +1465,7 @@ Kept together so you can defend each one in a review.
 | HMAC in the HSM for lookups         | Pepper never enters application memory, so app RCE does not enable brute force            | Deterministic encryption — leaks structure, and fixed nonces break GCM             |
 | Postgres for the vault              | Column grants, real constraints, append-only triggers, familiar to assessors              | MongoDB — fine for orders, weaker for this                                         |
 | Proxy-charge instead of detokenise  | Keeps the main app permanently out of PCI scope                                           | Return PAN to the app — undoes the entire benefit                                  |
-| Cross-origin iframe for card entry  | Browser-enforced isolation; VePay XSS cannot reach card fields                            | Same-page inputs with client-side encryption — skimmable before encryption         |
+| Cross-origin iframe for card entry  | Browser-enforced isolation; PayFlow XSS cannot reach card fields                            | Same-page inputs with client-side encryption — skimmable before encryption         |
 | Tokens scoped per merchant          | A leak at one merchant does not expose another's customers                                | Global tokens — one leak affects everybody                                         |
 | Fail closed when the HSM is down    | Refusing payments is bad; processing without proper key protection is worse               | Software crypto fallback — how keys end up in prod config                          |
 | Hybrid with network tokens          | Legally required in India; better auth rates and free lifecycle management elsewhere      | Own vault only — non-compliant in India, and you rebuild card-updater yourself     |

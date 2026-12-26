@@ -202,20 +202,20 @@ class RefundReportService {
      */
     async getCardIdFromMRT(transId, orderId) {
         try {
-            // First get vepay_id from xlsCardDetails
+            // First get payflow_id from xlsCardDetails
             const xlsCardDetail = await xlsCardDetailsModel.findOne({ 
                 trans_id: transId,
                 orderId: orderId
             }).lean();
 
-            if (!xlsCardDetail?.vepay_id) {
+            if (!xlsCardDetail?.payflow_id) {
                 return null;
             }
 
-            // Then get card_id from mrt_card_token_details using vepay_id
+            // Then get card_id from mrt_card_token_details using payflow_id
             const mrtModel = require('../models/mrt_card_token_details');
             const mrtRecord = await mrtModel.findOne({ 
-                vepay_id: xlsCardDetail.vepay_id
+                payflow_id: xlsCardDetail.payflow_id
             }).lean();
 
             if (mrtRecord) {
@@ -390,10 +390,10 @@ class RefundReportService {
                     'txn_type': this.getTransactionType(transaction),
                     'module': moduleName || order.additional_info?.module?.name || '-',
                     'txn_remaining_points': transaction.remaining_cancel_points || 0,
-                    "vepay_txn_id": transId,
+                    "payflow_txn_id": transId,
                     "merchant_id": order.merchant_order_token || '',
                     "NI_refund_id": transaction.acq_refund_id?.toString() || '',
-                    "vepay_refund_id": transaction._id.toString() || '',
+                    "payflow_refund_id": transaction._id.toString() || '',
                     "txn_refund_amount": transaction.amount || 0,
                     "txn_remaining_amount": transaction.remaining_amnt || 0
                 };
@@ -428,16 +428,16 @@ class RefundReportService {
             // Generate filename
             const [year, month, day] = reportDate.split('-');
             const formattedDate = `${day}${month}${year}`;
-            const fileName = `Refund_RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_Vernost.csv`;
+            const fileName = `Refund_RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_PayFlow.csv`;
             const filePath = path.join(reportsDir, fileName);
 
             // Create CSV headers (matching ENBD report format)
             const headers = [
                 'module',
-                'vepay_txn_id',
+                'payflow_txn_id',
                 'merchant_id',
                 'NI_refund_id',
-                'vepay_refund_id',
+                'payflow_refund_id',
                 'card_number',
                 'txn_date',
                 'txn_amount',
@@ -457,10 +457,10 @@ class RefundReportService {
                 reportData.forEach(row => {
                     const values = [
                         (row['module'] || '').toString(),
-                        (row['vepay_txn_id'] || '').toString(),
+                        (row['payflow_txn_id'] || '').toString(),
                         (row['merchant_id'] || '').toString(),
                         (row['NI_refund_id'] || '').toString(),
-                        (row['vepay_refund_id'] || '').toString(),
+                        (row['payflow_refund_id'] || '').toString(),
                         (row['card_number'] || '').toString(),
                         (row['txn_date'] || '').toString(),
                         (row['txn_amount'] || 0).toString(),
@@ -510,16 +510,16 @@ class RefundReportService {
             // Generate filename
             const [year, month, day] = reportDate.split('-');
             const formattedDate = `${day}${month}${year}`;
-            const fileName = `Refund_RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_Vernost.xlsx`;
+            const fileName = `Refund_RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId || 'XXX'}_PayFlow.xlsx`;
             const filePath = path.join(reportsDir, fileName);
 
             // Define headers for the report
             const headers = [
                 'module',
-                'vepay_txn_id',
+                'payflow_txn_id',
                 'merchant_id',
                 'NI_refund_id',
-                'vepay_refund_id',
+                'payflow_refund_id',
                 'card_number',
                 'txn_date',
                 'txn_amount',
@@ -544,10 +544,10 @@ class RefundReportService {
             // Set column widths for better readability (matching ENBD format)
             const columnWidths = [
                 { wch: 25 }, // module
-                { wch: 20 }, // vepay_txn_id
+                { wch: 20 }, // payflow_txn_id
                 { wch: 20 }, // merchant_id
                 { wch: 18 }, // NI_refund_id
-                { wch: 15 }, // vepay_refund_id
+                { wch: 15 }, // payflow_refund_id
                 { wch: 15 }, // card_number
                 { wch: 15 }, // txn_date
                 { wch: 20 }, // txn_amount

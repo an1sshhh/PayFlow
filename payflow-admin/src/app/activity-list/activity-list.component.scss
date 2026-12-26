@@ -279,7 +279,7 @@
   }
 
   // Only the parameters that actually changed are emphasised: accent the field
-  // name in Vernost blue. Unchanged rows stay neutral (no old/new highlight).
+  // name in PayFlow blue. Unchanged rows stay neutral (no old/new highlight).
   &__row--changed &__field {
     color: var(--primary-color);
   }

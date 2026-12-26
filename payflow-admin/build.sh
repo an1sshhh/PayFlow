@@ -3,11 +3,11 @@ cd server/
 npm run build
 
 mkdir -p build/dist
-cp -r ../dist/vms-admin/browser/* build/dist/
+cp -r dist/. build/dist/
 cp -rf views/ build/views/
 cp -rf public/ build/public/
-mv build/ vepay_new_admin_panel/
-zip -r vepay_new_admin_panel.zip vepay_new_admin_panel/
-mv vepay_new_admin_panel.zip ../
+mv build/ payflow_new_admin_panel/
+zip -r payflow_new_admin_panel.zip payflow_new_admin_panel/
+mv payflow_new_admin_panel.zip ../
 cd ../
-echo "vepay_new_admin_panel.zip"
+echo "payflow_new_admin_panel.zip"

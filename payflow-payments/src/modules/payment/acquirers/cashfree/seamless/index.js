@@ -19,7 +19,7 @@ const CASHFREE_FAILURE_STATUSES = ['FAILED', 'USER_DROPPED', 'CANCELLED', 'VOID'
 const CASHFREE_USER_STATUSES = ['USER_DROPPED', 'CANCELLED'];
 
 /**
- * Maps a Cashfree native refund_status to a VePay internal status code.
+ * Maps a Cashfree native refund_status to a PayFlow internal status code.
  * Cashfree docs refund_statuses: SUCCESS, PENDING, ONHOLD, CANCELLED, FAILED.
  * @param {string} nativeStatus - Cashfree refund_status
  * @param {boolean} isPartial - Whether total refunded < order amount

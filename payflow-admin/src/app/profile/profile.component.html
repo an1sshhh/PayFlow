@@ -1,7 +1,7 @@
 <div class="profile-container">
   @if (user?.deactivated) {
     <div class="deactivated-banner"
-      style="background:rgba(226,39,39,0.12);color:#E22727;padding:16px;text-align:center;font-weight:600;margin-bottom:16px;border-radius:6px;">
+      style="background:rgba(183, 121, 31,0.12);color:#9a6418;padding:16px;text-align:center;font-weight:600;margin-bottom:16px;border-radius:6px;">
       Your account has been deactivated. Please contact support to reactivate.
     </div>
   }
@@ -278,7 +278,7 @@
                       (inputKeydown)="onPasswordKeydown($event)"
                     (inputPaste)="onPasswordPaste($event)"></vms-input>
                     @if (passwordForm.get('currentPassword')?.errors?.['required'] && passwordForm.get('currentPassword')?.touched) {
-                      <div style="color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                      <div style="color: #9a6418; font-size: 12px; margin-bottom: 8px;"
                         >
                       Current Password is required.</div>
                     }
@@ -290,17 +290,17 @@
                       (inputKeydown)="onPasswordKeydown($event)"
                     (inputPaste)="onPasswordPaste($event)"></vms-input>
                     @if (passwordForm.get('password')?.errors?.['required'] && passwordForm.get('password')?.touched) {
-                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                      <div style="margin-left: 0; color: #9a6418; font-size: 12px; margin-bottom: 8px;"
                         >
                       Password is required.</div>
                     }
                     @if (passwordForm.get('password')?.errors?.['minlength'] && passwordForm.get('password')?.touched) {
-                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                      <div style="margin-left: 0; color: #9a6418; font-size: 12px; margin-bottom: 8px;"
                         >
                       Your Password must be at least 12 characters long.</div>
                     }
                     @if (passwordForm.get('password')?.errors?.['invalidPassword'] && passwordForm.get('password')?.touched) {
-                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                      <div style="margin-left: 0; color: #9a6418; font-size: 12px; margin-bottom: 8px;"
                         >
                         Password must contain at least one uppercase letter, one lowercase letter, one number, one special
                       character, and be between 12-16 characters long.</div>
@@ -316,7 +316,7 @@
                       (blur)="passwordForm.get('cPassword')?.markAsTouched()" (inputKeydown)="onPasswordKeydown($event)"
                     (inputPaste)="onPasswordPaste($event)"></vms-input>
                     @if (passwordForm.get('cPassword')?.touched && passwordForm.value.password !== passwordForm.value.cPassword) {
-                      <div style="margin-left: 0; color: #d32f2f; font-size: 12px; margin-bottom: 8px;"
+                      <div style="margin-left: 0; color: #9a6418; font-size: 12px; margin-bottom: 8px;"
                         >
                       Password and Confirm Password didn't match.</div>
                     }

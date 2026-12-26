@@ -20,7 +20,7 @@ export interface ExceptionItem {
   row: ReconCompareRow;
   flags: Flags;
   terminal: string;
-  /** |Vepay amount - Recon amount| when both exist, otherwise 0. */
+  /** |PayFlow amount - Recon amount| when both exist, otherwise 0. */
   variance: number;
   /** How many of the three checks (amount, points, status) differ. */
   failed: number;
@@ -40,13 +40,13 @@ export interface TerminalStat {
   matched: number;
   mismatched: number;
   notCompared: number;
-  /** Sum of |Vepay amount - Recon amount| over this terminal's records. */
+  /** Sum of |PayFlow amount - Recon amount| over this terminal's records. */
   variance: number;
-  /** Vepay and Recon amount totals over the records that have both (so they are comparable). */
-  vepay: number;
+  /** PayFlow and Recon amount totals over the records that have both (so they are comparable). */
+  payflow: number;
   recon: number;
-  /** Vepay and Recon points totals over the terminal's records that have that side (a side with no points counts as 0). */
-  vepayPoints: number;
+  /** PayFlow and Recon points totals over the terminal's records that have that side (a side with no points counts as 0). */
+  payflowPoints: number;
   reconPoints: number;
   /** Records where each check differs. */
   byField: { amount: number; points: number; status: number };
@@ -57,21 +57,21 @@ export interface Bucket { label: string; matched: number; mismatched: number; no
 export interface StatusMatrix {
   /** Same labels on both axes. */
   labels: string[];
-  /** cells[vepayStatus][reconStatus] */
+  /** cells[payflowStatus][reconStatus] */
   cells: number[][];
 }
 
-/** Transactions of one Vepay status, and the sum of their Vepay amounts. */
+/** Transactions of one PayFlow status, and the sum of their PayFlow amounts. */
 export interface StatusCell { count: number; amount: number; }
 
-/** Counts and amounts by terminal and by Vepay status (the summary page). */
+/** Counts and amounts by terminal and by PayFlow status (the summary page). */
 /** One side of the breakdown: records and amount, then the same under each status column. */
 export interface SideBreakdown { count: number; amount: number; cells: StatusCell[]; }
 
 export interface StatusSummary {
   /** Column order shared by every `cells` array: lifecycle order, "NO ORDER" / "NO RECON" and "OTHER" last. The union of both sides' statuses. */
   statuses: string[];
-  /** Busiest terminal first. `count`/`amount`/`cells` are the Vepay side (order status, Vepay amount); `recon` is the recon file's side (recon status, recon amount). */
+  /** Busiest terminal first. `count`/`amount`/`cells` are the PayFlow side (order status, PayFlow amount); `recon` is the recon file's side (recon status, recon amount). */
   terminals: { name: string; count: number; amount: number; cells: StatusCell[]; recon: SideBreakdown }[];
   totals: { count: number; amount: number; cells: StatusCell[]; recon: SideBreakdown };
 }
@@ -79,33 +79,33 @@ export interface StatusSummary {
 /** A status cell of the comparison: transactions, amount and redeemed points. */
 export interface CompareCell extends StatusCell { points: number; }
 
-/** Records that matched, need attention, or could not be compared (no Vepay order or nothing to check); the three add up to the records. */
+/** Records that matched, need attention, or could not be compared (no PayFlow order or nothing to check); the three add up to the records. */
 export interface MatchResult { matched: number; attention: number; notCompared: number; }
 
 /**
- * One status inside a terminal: what Vepay says (order status) against what the recon record says.
- * `result` is the match result of the records whose Vepay status this is (all records, not only those with amounts).
+ * One status inside a terminal: what PayFlow says (order status) against what the recon record says.
+ * `result` is the match result of the records whose PayFlow status this is (all records, not only those with amounts).
  */
-export interface StatusCompareRow { status: string; vepay: CompareCell; recon: CompareCell; result: MatchResult; /** This status within the terminal, split by payment type. */ payments: PaymentCompareRow[]; }
+export interface StatusCompareRow { status: string; payflow: CompareCell; recon: CompareCell; result: MatchResult; /** This status within the terminal, split by payment type. */ payments: PaymentCompareRow[]; }
 
 export interface StatusCompareGroup {
   name: string;
-  vepay: CompareCell;
+  payflow: CompareCell;
   recon: CompareCell;
   result: MatchResult;
   /** Statuses that occur on either side, in lifecycle order. */
   rows: StatusCompareRow[];
 }
 
-/** Vepay vs Recon grouped by terminal, then status. Vepay counts the records that have an order with an amount, Recon those that have a recon status and amount, each under its own status. */
+/** PayFlow vs Recon grouped by terminal, then status. PayFlow counts the records that have an order with an amount, Recon those that have a recon status and amount, each under its own status. */
 export interface StatusCompare {
   /** Busiest terminal first. */
   groups: StatusCompareGroup[];
-  totals: { vepay: CompareCell; recon: CompareCell; result: MatchResult };
+  totals: { payflow: CompareCell; recon: CompareCell; result: MatchResult };
 }
 
-/** One payment type: its orders on the Vepay side against the recon records paired with them on the Txn ID (the recon file has no payment type of its own); "NO ORDER" holds the recon records with no order. */
-export interface PaymentCompareRow { type: string; vepay: CompareCell; recon: CompareCell; result: MatchResult; }
+/** One payment type: its orders on the PayFlow side against the recon records paired with them on the Txn ID (the recon file has no payment type of its own); "NO ORDER" holds the recon records with no order. */
+export interface PaymentCompareRow { type: string; payflow: CompareCell; recon: CompareCell; result: MatchResult; }
 
 export interface ReconReportModel {
   total: number;
@@ -120,16 +120,16 @@ export interface ReconReportModel {
   /** Most exceptions first. */
   terminals: TerminalStat[];
   value: {
-    /** Records that have both a Vepay and a Recon amount. */
+    /** Records that have both a PayFlow and a Recon amount. */
     comparable: number;
-    vepay: number;
+    payflow: number;
     recon: number;
-    vepayHigher: { sum: number; n: number };
+    payflowHigher: { sum: number; n: number };
     reconHigher: { sum: number; n: number };
   };
   statusSummary: StatusSummary;
   statusCompare: StatusCompare;
-  /** Every status (lifecycle order) split by payment type: Vepay under its order status, Recon under its own status, the payment type being the paired order's. */
+  /** Every status (lifecycle order) split by payment type: PayFlow under its order status, Recon under its own status, the payment type being the paired order's. */
   statusPaymentCompare: { status: string; payments: PaymentCompareRow[] }[];
   /** Worst first, at most `limit`. */
   exceptions: ExceptionItem[];
@@ -143,7 +143,7 @@ export interface ReconReportModel {
 
 const POINTS_TYPES = new Set(['POINTS+CARD', 'POINTS', 'POINT_TO_POINT']);
 const normType = (t: string) => String(t || '').trim().toUpperCase().replace(/\s+/g, '');
-export const isPointsType = (r: ReconCompareRow) => POINTS_TYPES.has(normType(r.vepay_payment_type));
+export const isPointsType = (r: ReconCompareRow) => POINTS_TYPES.has(normType(r.payflow_payment_type));
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const HOUR_MS = 3600 * 1000;
@@ -167,14 +167,14 @@ export function judge(row: ReconCompareRow): { flags: Flags; verdict: Verdict } 
   return { flags, verdict };
 }
 
-/** The Vepay figure the amount check really compares (points payments use the gross amount). */
-export function vepayCompareAmount(row: ReconCompareRow): number | null {
-  const v = isPointsType(row) ? row.vepay_old_amount : row.vepay_new_amount;
+/** The PayFlow figure the amount check really compares (points payments use the gross amount). */
+export function payflowCompareAmount(row: ReconCompareRow): number | null {
+  const v = isPointsType(row) ? row.payflow_old_amount : row.payflow_new_amount;
   return v == null ? null : Number(v);
 }
 
 function terminalOf(row: ReconCompareRow): string {
-  return [row.vepay_terminal_name, row.recon_terminal_name].find((n) => n && n !== '-') || 'Unassigned';
+  return [row.payflow_terminal_name, row.recon_terminal_name].find((n) => n && n !== '-') || 'Unassigned';
 }
 
 /** Orders exceptions: bigger amount difference first, then more failed checks, then bigger amount. */
@@ -200,7 +200,7 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
   let notCompared = 0;
   const byField = { amount: 0, points: 0, status: 0 };
   const kinds = new Map<string, number>();
-  const terminals = new Map<string, TerminalStat & { varianceCents: number; vepayCents: number; reconCents: number; vepayPointsCents: number; reconPointsCents: number }>();
+  const terminals = new Map<string, TerminalStat & { varianceCents: number; payflowCents: number; reconCents: number; payflowPointsCents: number; reconPointsCents: number }>();
   const hours = new Map<number, [number, number, number]>();
   const pairs = new Map<string, number>();
   const statusFreq = new Map<string, number>();
@@ -210,7 +210,7 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
   /** terminal -> status -> payment type */
   const byTerminalStatusPayment = new Map<string, Map<string, Map<string, Cell9>>>();
   const byTerminalStatus = new Map<string, { count: number; cents: number; status: Map<string, [number, number]>; rcount: number; rcents: number; rstatus: Map<string, [number, number]> }>();
-  const value = { comparable: 0, vepay: 0, recon: 0, vepayHigher: { sum: 0, n: 0 }, reconHigher: { sum: 0, n: 0 } };
+  const value = { comparable: 0, payflow: 0, recon: 0, payflowHigher: { sum: 0, n: 0 }, reconHigher: { sum: 0, n: 0 } };
 
   // Min-heap of the `limit` most severe exceptions: the root is the least severe one kept.
   const heap: Ranked[] = [];
@@ -249,16 +249,16 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
 
     let t = terminals.get(terminal);
     if (!t) {
-      t = { name: terminal, records: 0, matched: 0, mismatched: 0, notCompared: 0, variance: 0, varianceCents: 0, vepay: 0, recon: 0, vepayCents: 0, reconCents: 0, vepayPoints: 0, reconPoints: 0, vepayPointsCents: 0, reconPointsCents: 0, byField: { amount: 0, points: 0, status: 0 } };
+      t = { name: terminal, records: 0, matched: 0, mismatched: 0, notCompared: 0, variance: 0, varianceCents: 0, payflow: 0, recon: 0, payflowCents: 0, reconCents: 0, payflowPoints: 0, reconPoints: 0, payflowPointsCents: 0, reconPointsCents: 0, byField: { amount: 0, points: 0, status: 0 } };
       terminals.set(terminal, t);
     }
     t.records++;
 
     // Amount difference (also feeds the value totals).
-    const v = vepayCompareAmount(row);
+    const v = payflowCompareAmount(row);
     const r = row.recon_new_amount == null ? null : Number(row.recon_new_amount);
     let diffCents = 0;
-    /** Vepay and Recon amounts in cents when the record has both (the value totals count only these). */
+    /** PayFlow and Recon amounts in cents when the record has both (the value totals count only these). */
     let pair: [number, number] | null = null;
     if (v !== null && r !== null && !Number.isNaN(v) && !Number.isNaN(r)) {
       const vc = cents(v);
@@ -266,20 +266,20 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
       diffCents = Math.abs(vc - rc);
       pair = [vc, rc];
       value.comparable++;
-      value.vepay += vc;
+      value.payflow += vc;
       value.recon += rc;
-      t.vepayCents += vc;
+      t.payflowCents += vc;
       t.reconCents += rc;
-      if (vc > rc) { value.vepayHigher.sum += vc - rc; value.vepayHigher.n++; }
+      if (vc > rc) { value.payflowHigher.sum += vc - rc; value.payflowHigher.n++; }
       else if (rc > vc) { value.reconHigher.sum += rc - vc; value.reconHigher.n++; }
     }
 
-    const vs = statusOf(row.vepay_status);
+    const vs = statusOf(row.payflow_status);
     const rs = statusOf(row.recon_status);
 
-    // Count and Vepay amount by terminal and Vepay status.
+    // Count and PayFlow amount by terminal and PayFlow status.
     const key = vs === MISSING ? NO_ORDER : vs.replace(/\s+/g, '_');
-    const amountCents = cents(Number(row.vepay_new_amount) || 0);
+    const amountCents = cents(Number(row.payflow_new_amount) || 0);
     let tally = byTerminalStatus.get(terminal);
     if (!tally) { tally = { count: 0, cents: 0, status: new Map(), rcount: 0, rcents: 0, rstatus: new Map() }; byTerminalStatus.set(terminal, tally); }
     tally.count++; tally.cents += amountCents;
@@ -295,16 +295,16 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
     rcell[0]++; rcell[1] += reconCents;
     tally.rstatus.set(reconStatus, rcell);
 
-    // Comparison by terminal and status. Each side is counted under its own status: Vepay under the order's status
+    // Comparison by terminal and status. Each side is counted under its own status: PayFlow under the order's status
     // ("NO ORDER" when there is none), Recon under the recon file's status. Every record counts, whether or not it
     // carries an amount (a failed transaction often has none); the amounts add up what each side has. So a status row's
     // Transactions difference is the records one side holds under that status and the other under another. The status
     // rows add up to the terminal row and the terminal rows to the total. The match result counts every record under
-    // its Vepay status.
-    // Points are a points-payment figure: the recon file can carry large values on CARD payments that have no Vepay
+    // its PayFlow status.
+    // Points are a points-payment figure: the recon file can carry large values on CARD payments that have no PayFlow
     // points (the web table's points check ignores them too), so they count only for Points, Points + CARD and POINT_TO_POINT.
     const pointsPay = vs !== MISSING && isPointsType(row);
-    const vepayPts = pointsPay ? cents(Number(row.vepay_points) || 0) : 0;
+    const payflowPts = pointsPay ? cents(Number(row.payflow_points) || 0) : 0;
     const reconPts = pointsPay ? cents(Number(row.recon_points) || 0) : 0;
     let cmp = byTerminalCompare.get(terminal);
     if (!cmp) { cmp = new Map(); byTerminalCompare.set(terminal, cmp); }
@@ -314,8 +314,8 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
     else if (verdict === 'mismatch') vCell[7]++;
     else vCell[8]++;
     if (vs !== MISSING) {
-      const vp = vepayPts;
-      t.vepayPointsCents += vp;
+      const vp = payflowPts;
+      t.payflowPointsCents += vp;
       vCell[4] += vp;
       vCell[0]++;
       if (v !== null && !Number.isNaN(v)) vCell[1] += cents(v);
@@ -332,9 +332,9 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
     }
 
     // Payment type is an attribute of the order; the recon record follows its order on the Txn ID.
-    const payType = String(row.vepay_payment_type ?? '').trim();
+    const payType = String(row.payflow_payment_type ?? '').trim();
     const ptKey = vs === MISSING ? NO_ORDER : payType && payType !== '-' ? payType : 'UNKNOWN';
-    // Status + payment type (all terminals, and within each terminal): Vepay's side under the order status, Recon's under the recon status.
+    // Status + payment type (all terminals, and within each terminal): PayFlow's side under the order status, Recon's under the recon status.
     let tsp = byTerminalStatusPayment.get(terminal);
     if (!tsp) { tsp = new Map(); byTerminalStatusPayment.set(terminal, tsp); }
     const spCells = (statusKey: string): Cell9[] => [byStatusPayment, tsp as Map<string, Map<string, Cell9>>].map((book) => {
@@ -350,7 +350,7 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
       else sv[8]++;
       if (vs !== MISSING) {
         sv[0]++;
-        sv[4] += vepayPts;
+        sv[4] += payflowPts;
         if (v !== null && !Number.isNaN(v)) sv[1] += cents(v);
       }
     }
@@ -402,9 +402,9 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
       .map(({ magnitude: _m, ...item }) => item);
 
     const terminalList: TerminalStat[] = [...terminals.values()]
-      .map(({ varianceCents, vepayCents, reconCents, vepayPointsCents, reconPointsCents, ...t }) => ({
-        ...t, variance: varianceCents / 100, vepay: vepayCents / 100, recon: reconCents / 100,
-        vepayPoints: vepayPointsCents / 100, reconPoints: reconPointsCents / 100,
+      .map(({ varianceCents, payflowCents, reconCents, payflowPointsCents, reconPointsCents, ...t }) => ({
+        ...t, variance: varianceCents / 100, payflow: payflowCents / 100, recon: reconCents / 100,
+        payflowPoints: payflowPointsCents / 100, reconPoints: reconPointsCents / 100,
       }))
       .sort((x, y) => y.mismatched - x.mismatched || y.records - x.records || x.name.localeCompare(y.name));
 
@@ -421,9 +421,9 @@ export function createReconAggregator(opts: { limit?: number; othersLimit?: numb
       terminals: terminalList,
       value: {
         comparable: value.comparable,
-        vepay: value.vepay / 100,
+        payflow: value.payflow / 100,
         recon: value.recon / 100,
-        vepayHigher: { sum: value.vepayHigher.sum / 100, n: value.vepayHigher.n },
+        payflowHigher: { sum: value.payflowHigher.sum / 100, n: value.payflowHigher.n },
         reconHigher: { sum: value.reconHigher.sum / 100, n: value.reconHigher.n },
       },
       exceptions,
@@ -449,7 +449,7 @@ function buildMatrix(pairs: Map<string, number>, freq: Map<string, number>): Sta
   let labels = ranked;
   if (ranked.length > MATRIX_SIZE) {
     const head = ranked.slice(0, MATRIX_SIZE - 1);
-    // A record with no Vepay order must stay visible on its own row.
+    // A record with no PayFlow order must stay visible on its own row.
     if (ranked.includes(MISSING) && !head.includes(MISSING)) head[head.length - 1] = MISSING;
     labels = [...head, 'OTHER'];
   }
@@ -472,7 +472,7 @@ function statusRank(s: string): number {
 }
 
 function buildStatusSummary(byTerminal: Map<string, { count: number; cents: number; status: Map<string, [number, number]>; rcount: number; rcents: number; rstatus: Map<string, [number, number]> }>): StatusSummary {
-  // Statuses are the union of both sides, so Vepay and Recon rows line up under the same columns.
+  // Statuses are the union of both sides, so PayFlow and Recon rows line up under the same columns.
   const freq = new Map<string, number>();
   for (const t of byTerminal.values()) {
     for (const [st, [n]] of t.status) freq.set(st, (freq.get(st) || 0) + n);
@@ -539,22 +539,22 @@ function buildStatusCompare(byTerminal: Map<string, Map<string, [number, number,
       .sort((a, b) => statusRank(a[0]) - statusRank(b[0]) || a[0].localeCompare(b[0]))
       .map(([status, [vn, vc, rn, rc, vp, rp, m, x, u]]) => {
         g.vn += vn; g.vc += vc; g.vp += vp; g.rn += rn; g.rc += rc; g.rp += rp; g.m += m; g.x += x; g.u += u;
-        return { status, vepay: cell(vn, vc, vp), recon: cell(rn, rc, rp), result: { matched: m, attention: x, notCompared: u }, payments: buildPaymentCompare(payments.get(name)?.get(status) ?? new Map()) };
+        return { status, payflow: cell(vn, vc, vp), recon: cell(rn, rc, rp), result: { matched: m, attention: x, notCompared: u }, payments: buildPaymentCompare(payments.get(name)?.get(status) ?? new Map()) };
       });
     totals.vn += g.vn; totals.vc += g.vc; totals.vp += g.vp; totals.rn += g.rn; totals.rc += g.rc; totals.rp += g.rp; totals.m += g.m; totals.x += g.x; totals.u += g.u;
-    return { name, vepay: cell(g.vn, g.vc, g.vp), recon: cell(g.rn, g.rc, g.rp), result: { matched: g.m, attention: g.x, notCompared: g.u }, rows };
-  }).sort((a, b) => b.vepay.count - a.vepay.count || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    return { name, payflow: cell(g.vn, g.vc, g.vp), recon: cell(g.rn, g.rc, g.rp), result: { matched: g.m, attention: g.x, notCompared: g.u }, rows };
+  }).sort((a, b) => b.payflow.count - a.payflow.count || a.name.localeCompare(b.name, undefined, { numeric: true }));
   return {
     groups,
-    totals: { vepay: cell(totals.vn, totals.vc, totals.vp), recon: cell(totals.rn, totals.rc, totals.rp), result: { matched: totals.m, attention: totals.x, notCompared: totals.u } },
+    totals: { payflow: cell(totals.vn, totals.vc, totals.vp), recon: cell(totals.rn, totals.rc, totals.rp), result: { matched: totals.m, attention: totals.x, notCompared: totals.u } },
   };
 }
 
 function buildPaymentCompare(byPayment: Map<string, [number, number, number, number, number, number, number, number, number]>): PaymentCompareRow[] {
   const cell = (n: number, c: number, p: number): CompareCell => ({ count: n, amount: c / 100, points: p / 100 });
   return [...byPayment.entries()]
-    .map(([type, [vn, vc, rn, rc, vp, rp, m, x, u]]) => ({ type, vepay: cell(vn, vc, vp), recon: cell(rn, rc, rp), result: { matched: m, attention: x, notCompared: u } }))
-    .sort((a, b) => Number(a.type === NO_ORDER) - Number(b.type === NO_ORDER) || b.vepay.count - a.vepay.count || a.type.localeCompare(b.type));
+    .map(([type, [vn, vc, rn, rc, vp, rp, m, x, u]]) => ({ type, payflow: cell(vn, vc, vp), recon: cell(rn, rc, rp), result: { matched: m, attention: x, notCompared: u } }))
+    .sort((a, b) => Number(a.type === NO_ORDER) - Number(b.type === NO_ORDER) || b.payflow.count - a.payflow.count || a.type.localeCompare(b.type));
 }
 
 // ── timeline (IST) ───────────────────────────────────────────

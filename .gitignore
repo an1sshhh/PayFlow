@@ -17,8 +17,6 @@ payflow-admin-panel/server/KEK.json
 payflow-admin-panel/db_migration_data/
 
 # Created locally by the admin panel copy
-payflow-admin-panel/local/client/view_service.local.ts
-payflow-admin-panel/local/.build/
 payflow-admin-panel/uploads/
 payflow-admin-panel/subReports/
 payflow-admin-panel/server/uploads/

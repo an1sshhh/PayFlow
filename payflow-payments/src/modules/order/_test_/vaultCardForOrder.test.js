@@ -26,7 +26,7 @@ jest.mock('../../../shared/loggers/types.js', () => ({ logType: { info: 'INFO', 
 // ── Dependencies pulled in transitively by order/service.js ─────────────────
 jest.mock('../../../config.js', () => ({
 	encryptionKey: 'test-key',
-	vepay_aes_key: '01234567890123456789012345678901',
+	payflow_aes_key: '01234567890123456789012345678901',
 	merchant_aes_key: '00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff',
 	currencyConfig: { code: 'AED' },
 	appUrl: 'http://localhost:3000',
@@ -188,7 +188,7 @@ const createdRow = () => MrtCardTokenDetails.create.mock.calls[0][0];
 beforeEach(() => {
 	jest.clearAllMocks();
 	config_settings.find.mockResolvedValue([{ Card_token_AES256_algo_salt: '0123456789abcdef' }]);
-	MrtCardTokenDetails.create.mockImplementation(async (doc) => ({ ...doc, _id: 'new_mrt', vepay_id: 'new_mrt' }));
+	MrtCardTokenDetails.create.mockImplementation(async (doc) => ({ ...doc, _id: 'new_mrt', payflow_id: 'new_mrt' }));
 	MstCardTokenDetails.create.mockImplementation(async (doc) => ({ ...doc, _id: 'new_mst', is_blocked: false }));
 	CardTokenAudit.create.mockResolvedValue({});
 	Merchant.findById.mockReturnValue({
@@ -236,7 +236,7 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 			MstCardTokenDetails.findOne.mockResolvedValue(MST_CARD_X);
 			MrtCardTokenDetails.findOne.mockResolvedValue({
 				_id: 'mrt_a',
-				vepay_id: 'mrt_a',
+				payflow_id: 'mrt_a',
 				card_token: 'TOKEN-A',
 				customer_id: 'CUST001',
 			});
@@ -259,7 +259,7 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 			MstCardTokenDetails.findOne.mockResolvedValue(MST_CARD_X);
 			MrtCardTokenDetails.findOne.mockResolvedValue({
 				_id: 'mrt_a',
-				vepay_id: 'mrt_a',
+				payflow_id: 'mrt_a',
 				card_token: 'TOKEN-A',
 				customer_id: 'CUST001',
 				reference_id: 'ORIGINAL-REF',
@@ -273,11 +273,11 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 
 		it('still records the per-transaction link via xlsCardDetails', async () => {
 			MstCardTokenDetails.findOne.mockResolvedValue(MST_CARD_X);
-			MrtCardTokenDetails.findOne.mockResolvedValue({ _id: 'mrt_a', vepay_id: 'mrt_a', card_token: 'TOKEN-A' });
+			MrtCardTokenDetails.findOne.mockResolvedValue({ _id: 'mrt_a', payflow_id: 'mrt_a', card_token: 'TOKEN-A' });
 
 			await vaultCardForOrder({ order: makeOrder('CUST001', 'MERCHANT_A', 'txn2'), merchantInfo, ...CARD_X });
 
-			expect(xlsCardDetails).toHaveBeenCalledWith(expect.objectContaining({ trans_id: 'txn2', vepay_id: 'mrt_a' }));
+			expect(xlsCardDetails).toHaveBeenCalledWith(expect.objectContaining({ trans_id: 'txn2', payflow_id: 'mrt_a' }));
 		});
 	});
 
@@ -429,7 +429,7 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 			MstCardTokenDetails.findOne.mockResolvedValue(null);
 			MrtCardTokenDetails.findOne.mockResolvedValue(null);
 			MstCardTokenDetails.create.mockResolvedValue({ _id: 'new_mst', is_blocked: false });
-			MrtCardTokenDetails.create.mockResolvedValue({ _id: 'm', vepay_id: 'm' });
+			MrtCardTokenDetails.create.mockResolvedValue({ _id: 'm', payflow_id: 'm' });
 
 			await vaultCardForOrder({ order: makeOrder('CUST002', 'MERCHANT_A', 'b'), merchantInfo, ...CARD_X });
 			const hashTwo = MstCardTokenDetails.findOne.mock.calls[0][0].card_hash;
@@ -476,26 +476,26 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 
 		it('stores it on reuse too, so every order resolves to its token', async () => {
 			MstCardTokenDetails.findOne.mockResolvedValue(MST_CARD_X);
-			MrtCardTokenDetails.findOne.mockResolvedValue({ _id: 'mrt_a', vepay_id: 'mrt_a', card_token: 'TOKEN-A' });
+			MrtCardTokenDetails.findOne.mockResolvedValue({ _id: 'mrt_a', payflow_id: 'mrt_a', card_token: 'TOKEN-A' });
 
 			await vaultCardForOrder({ order: makeOrder('CUST001', 'MERCHANT_A', 'txn2'), merchantInfo, ...CARD_X });
 
 			expect(Order.updateOne).toHaveBeenCalledWith({ _id: 'order_txn2' }, { $set: { mrt_card_token_id: 'mrt_a' } });
 		});
 
-		it('stores _id, not vepay_id, so a row created before the post-save hook still links', async () => {
+		it('stores _id, not payflow_id, so a row created before the post-save hook still links', async () => {
 			MstCardTokenDetails.findOne.mockResolvedValue(MST_CARD_X);
 			MrtCardTokenDetails.findOne.mockResolvedValue(null);
-			// vepay_id is populated by a post-save hook and may not be set yet.
-			MrtCardTokenDetails.create.mockResolvedValue({ _id: 'REAL_ID', vepay_id: undefined });
+			// payflow_id is populated by a post-save hook and may not be set yet.
+			MrtCardTokenDetails.create.mockResolvedValue({ _id: 'REAL_ID', payflow_id: undefined });
 
 			await vaultCardForOrder({ order: makeOrder('CUST001', 'MERCHANT_A', 'txn9'), merchantInfo, ...CARD_X });
 
 			expect(Order.updateOne).toHaveBeenCalledWith({ _id: 'order_txn9' }, { $set: { mrt_card_token_id: 'REAL_ID' } });
 		});
 
-		it('resolves the id from the vault document, never from the request vepay_id', async () => {
-			// A token payment supplies vepay_id in additional_info. The order must
+		it('resolves the id from the vault document, never from the request payflow_id', async () => {
+			// A token payment supplies payflow_id in additional_info. The order must
 			// record the _id of the row it actually resolved to, not that input.
 			MrtCardTokenDetails.findOne.mockResolvedValue({
 				_id: 'REAL_MRT_ID',
@@ -506,7 +506,7 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 
 			const resolved = await processCardTokenPayment({
 				card_token: 'TOKEN-A',
-				vepay_id: 'ATTACKER_SUPPLIED_VALUE',
+				payflow_id: 'ATTACKER_SUPPLIED_VALUE',
 				cust_id: 'CUST001',
 				merchant: { _id: 'm1', mid: 'MERCHANT_A' },
 			});
@@ -520,13 +520,13 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 
 			const resolved = await processCardTokenPayment({
 				card_token: 'TOKEN-A',
-				vepay_id: 'VP_1',
+				payflow_id: 'VP_1',
 				cust_id: 'CUST_NEW',
 				merchant: { _id: 'm1', mid: 'MERCHANT_A' },
 			});
 
 			expect(MrtCardTokenDetails.findOne).toHaveBeenCalledWith(
-				expect.objectContaining({ customer_id: 'CUST_NEW', card_token: 'TOKEN-A', vepay_id: 'VP_1', MID: 'MERCHANT_A' })
+				expect.objectContaining({ customer_id: 'CUST_NEW', card_token: 'TOKEN-A', payflow_id: 'VP_1', MID: 'MERCHANT_A' })
 			);
 			expect(resolved.cardNumber).toBe('');
 		});
@@ -534,7 +534,7 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 		it('refuses to resolve a token without cust_id, without querying', async () => {
 			const resolved = await processCardTokenPayment({
 				card_token: 'TOKEN-A',
-				vepay_id: 'VP_1',
+				payflow_id: 'VP_1',
 				merchant: { _id: 'm1', mid: 'MERCHANT_A' },
 			});
 
@@ -545,7 +545,7 @@ describe('VP-3320 vaultCardForOrder — customer / card / merchant / token scena
 		it('skips the write when there is no token id to link', async () => {
 			MstCardTokenDetails.findOne.mockResolvedValue(MST_CARD_X);
 			MrtCardTokenDetails.findOne.mockResolvedValue(null);
-			MrtCardTokenDetails.create.mockResolvedValue({ _id: undefined, vepay_id: undefined });
+			MrtCardTokenDetails.create.mockResolvedValue({ _id: undefined, payflow_id: undefined });
 
 			await vaultCardForOrder({ order: makeOrder('CUST001', 'MERCHANT_A', 'txn1'), merchantInfo, ...CARD_X });
 
@@ -701,7 +701,7 @@ describe('SaveCard flow — Scenario 2 (same customer + same card + same merchan
 	const MST_WITH_MASK = { ...MST_CARD_X, mask_card_details: 'JAN**DOE|4242**********4242|**/**' };
 	const EXISTING_ROW = {
 		_id: 'mrt_existing',
-		vepay_id: 'mrt_existing',
+		payflow_id: 'mrt_existing',
 		customer_id: 'CUST001',
 		reference_id: 'ORIGINAL-REF',
 		card_token: 'TOKEN-A',
@@ -802,7 +802,7 @@ describe('SaveCard flow — Scenario 2 (same customer + same card + same merchan
 
 			const resp = decryptResp(result.enc_resp);
 			expect(resp.card_token).toBe('TOKEN-A');
-			expect(resp.vepay_id).toBe('mrt_existing');
+			expect(resp.payflow_id).toBe('mrt_existing');
 			expect(resp.existing).toBe(true);
 		});
 
@@ -892,7 +892,7 @@ describe('SaveCard flow — Scenario 2 (same customer + same card + same merchan
 		describe('saveToken — merchant read from the DB', () => {
 			const { saveToken } = require('../service.js');
 
-			// saveToken decrypts encReq with the merchant's vepay_private_rsa; the test
+			// saveToken decrypts encReq with the merchant's payflow_private_rsa; the test
 			// pair doubles as both halves so the full request path runs.
 			const encryptReq = (body) =>
 				crypto
@@ -905,8 +905,8 @@ describe('SaveCard flow — Scenario 2 (same customer + same card + same merchan
 			const merchantDoc = (extra) => ({
 				client_private_rsa: clientPrivatePem,
 				client_public_rsa: clientPublicPem,
-				vepay_public_rsa: clientPublicPem,
-				vepay_private_rsa: clientPrivatePem,
+				payflow_public_rsa: clientPublicPem,
+				payflow_private_rsa: clientPrivatePem,
 				aes_salt: '00112233445566778899aabbccddeeff',
 				...extra,
 			});
@@ -1019,7 +1019,7 @@ describe('createPaymentIntent — card_token_details validation', () => {
 	const { validate_token } = require('../../payment/util.js');
 	const { createPaymentIntent } = require('../service.js');
 
-	const TOKEN = { vepay_id: '6ab37dfac313e814e4aeb1a1', card_token: '0hlg7u5M7matMRIlsL2KXsJAdJN6SGg5umX1' };
+	const TOKEN = { payflow_id: '6ab37dfac313e814e4aeb1a1', card_token: '0hlg7u5M7matMRIlsL2KXsJAdJN6SGg5umX1' };
 
 	const intentBody = (additional_info) => ({
 		curr_code: 'USD',
@@ -1105,7 +1105,7 @@ describe('createPaymentIntent — card_token_details validation', () => {
 	});
 
 	it('skips the check when only one half of the token pair was sent', async () => {
-		await runIntent({ card_token_details: { vepay_id: TOKEN.vepay_id } });
+		await runIntent({ card_token_details: { payflow_id: TOKEN.payflow_id } });
 
 		expect(validate_token).not.toHaveBeenCalled();
 	});
@@ -1122,8 +1122,8 @@ describe('saveCardIntent — merchant.use_token_config', () => {
 	const KEYS = {
 		client_private_rsa: 'k',
 		client_public_rsa: 'k',
-		vepay_public_rsa: 'k',
-		vepay_private_rsa: 'k',
+		payflow_public_rsa: 'k',
+		payflow_private_rsa: 'k',
 		aes_salt: '00112233445566778899aabbccddeeff',
 		basecurrency: 'AED',
 	};

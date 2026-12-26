@@ -1,4 +1,8 @@
-# Node Version
+# PayFlow payments
+
+See the [setup and service guide](scripts/README.md) for database setup, seeding and startup.
+
+## Node Version
 
 - node version = 22.16.0
 - npm version = 11.4.1

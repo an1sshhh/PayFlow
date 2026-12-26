@@ -291,7 +291,7 @@ async function createSubscription(reqId, reqBody, merchantId) {
 		const checkToken = await SubscriptionLogs.findOne(
 			{
 				ref_no: reqBody.merchant_order_token,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 			},
 			{ ref_no: 1 }
 		);
@@ -420,7 +420,7 @@ async function cancelSubscription(reqId, req, merchantId) {
 			{
 				ref_no: cancelSubscriptionMerchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -605,7 +605,7 @@ async function updateSubscription(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -915,7 +915,7 @@ async function pauseSubscription(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -1097,7 +1097,7 @@ async function resumeSubscription(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -1281,7 +1281,7 @@ async function subscriptionInvoice(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -1464,7 +1464,7 @@ async function fetchPendingUpdate(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -1642,7 +1642,7 @@ async function cancelUpdate(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -1826,7 +1826,7 @@ async function deleteOffer(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{
@@ -2024,7 +2024,7 @@ async function createAddOn(reqId, req, merchantId) {
 			{
 				ref_no: merchantToken,
 				subscription_id: subscriptionId,
-				event_name: 'Create Subscription Vepay',
+				event_name: 'Create Subscription PayFlow',
 				status: 'true',
 			},
 			{

@@ -128,7 +128,7 @@ class NmiNonSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Initiates an NMI three-step-redirect sale (step 1) and redirects the
-	 * customer to the returned <form-url>. No card data touches VePay in this
+	 * customer to the returned <form-url>. No card data touches PayFlow in this
 	 * mode. The token at the tail of the form-url is stored as temp_order_id
 	 * for correlation until step 3 yields the real transaction id.
 	 */

@@ -1,8 +1,8 @@
 // src/modules/payment/acquirers/magnati/seamless/index.js
 //
 // Magnati eCommerce Gateway (UAE / Abu Dhabi) seamless / server-to-server card
-// integration. Card data is collected on the VePay host page and posted
-// directly to Magnati's payment endpoint; VePay drives the 3DS redirect. Only
+// integration. Card data is collected on the PayFlow host page and posted
+// directly to Magnati's payment endpoint; PayFlow drives the 3DS redirect. Only
 // CARD is supported in seamless mode.
 //
 // NB: Built against Magnati's public eCommerce Gateway API documentation.

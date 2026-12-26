@@ -139,7 +139,7 @@ curl -X POST http://your-api/api/db-migration/run \
 
 ### 7. **Email Filters**
 
-- Contains text: `"customer_email": {"$contains": "vernost.in"}`
+- Contains text: `"customer_email": {"$contains": "payflow.test"}`
 
 ### 8. **OR Conditions**
 

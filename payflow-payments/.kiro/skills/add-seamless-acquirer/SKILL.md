@@ -2,7 +2,7 @@
 
 ## When to Use
 
-Use this skill when adding a new **seamless** (server-to-server) payment gateway integration. Seamless means VePay collects the card data on its own checkout page, encrypts it, sends it S2S to the acquirer, and handles 3DS/redirect flows.
+Use this skill when adding a new **seamless** (server-to-server) payment gateway integration. Seamless means PayFlow collects the card data on its own checkout page, encrypts it, sends it S2S to the acquirer, and handles 3DS/redirect flows.
 
 ## Prerequisites
 
@@ -17,9 +17,9 @@ Before starting, you need from the acquirer:
 ```
 1. GET /core/capture/:orderId
    → captureOrder() detects SEAMLESS mode
-   → Renders VePay checkout page (seamless.ejs)
+   → Renders PayFlow checkout page (seamless.ejs)
 
-2. Customer fills card on VePay's page
+2. Customer fills card on PayFlow's page
    → checkout.js encrypts payload (AES-CBC via CryptoUtils)
    → POST /api/payment/seamless/:orderId with { payload: encrypted }
 
@@ -33,7 +33,7 @@ Before starting, you need from the acquirer:
    → Response includes { action_url } or { view_name: 'ngenius_3ds', ... }
    → Customer completes 3DS authentication
    → Acquirer redirects to /core/payment/response/:id
-   → VePay calls statusCheck() to confirm
+   → PayFlow calls statusCheck() to confirm
 
 5. Final redirect to merchant success_url or fail_url
 ```
@@ -550,7 +550,7 @@ jest.mock('../../../../../database/models/order.js', () => ({
 	updateOne: jest.fn(),
 	findOneAndUpdate: jest.fn(),
 }));
-jest.mock('../../../../../config.js', () => ({ appUrl: 'https://test.vepay.com' }));
+jest.mock('../../../../../config.js', () => ({ appUrl: 'https://test.payflow.com' }));
 jest.mock('../../../../../shared/axios/axiosLogger.js', () => ({ post: jest.fn(), get: jest.fn() }));
 jest.mock('../../../../../shared/utils/common.js', () => ({ convertRefundAmount: jest.fn((amt) => amt) }));
 
@@ -608,7 +608,7 @@ describe('YournameSeamlessClient', () => {
 			const res = await client.createOrder(reqId, order, null, credential);
 
 			expect(res.status).toBe(true);
-			expect(res.action_url).toBe('https://test.vepay.com/core/payment/response/ORDER-001');
+			expect(res.action_url).toBe('https://test.payflow.com/core/payment/response/ORDER-001');
 			expect(Order.updateOne).toHaveBeenCalledWith(
 				{ _id: order._id },
 				{ temp_order_id: 'PAY-001' }
@@ -771,10 +771,10 @@ npm run lintfix && npm run lint
 
 | Aspect | Non-Seamless | Seamless |
 |--------|-------------|----------|
-| Card collection | On acquirer's hosted page | On VePay's checkout page |
+| Card collection | On acquirer's hosted page | On PayFlow's checkout page |
 | `createOrder` receives | Order details only | Order + `payment_method_details.card_details` |
 | `createOrder` returns | Redirect URL or POST form | 3DS redirect URL or direct success |
-| 3DS handling | Handled by acquirer page | VePay must parse + redirect to ACS URL |
+| 3DS handling | Handled by acquirer page | PayFlow must parse + redirect to ACS URL |
 | Return shape | `{ success, render_type, render_data }` | `{ status, type, action_url }` or `{ status, type, render_data }` |
 | Registry key suffix | `_NONSEAMLESS` | `_SEAMLESS` |
 | Type enum | `Type.nonseamless` ("NSL") | `Type.seamless` ("SL") |
@@ -782,7 +782,7 @@ npm run lintfix && npm run lint
 ### createOrder Return Shape (Seamless-specific)
 
 ```js
-// Direct success → redirect to VePay's response handler
+// Direct success → redirect to PayFlow's response handler
 {
     status: true,
     type: viewTypes.POST_FORM,
@@ -945,7 +945,7 @@ async getAccessToken(credential) {
 ```
 
 ### Amount handling
-- VePay stores `order.amount` in **minor units** (×100). So 100.00 USD = `10000`.
+- PayFlow stores `order.amount` in **minor units** (×100). So 100.00 USD = `10000`.
 - Some acquirers expect major units: `Number(order.amount) / 100`
 - Some expect minor units as-is: `Number(order.amount)`
 - Some expect cents (×100 of minor): `Number(order.amount) * 100`

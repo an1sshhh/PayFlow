@@ -41,7 +41,7 @@ const safely = (fn, fallback) => {
 // covers both the body captured here and any body a controller handed to enrichLogWithOrder. The
 // merchant's identity moves to the structured slot, which is all a failed request has to find it by.
 const finalizeRequestLog = (req, res) => {
-	const requestLog = res.locals.__vepayLog.req;
+	const requestLog = res.locals.__payflowLog.req;
 	if (!requestLog.merchantId && req.body?.merchant?.mid) {
 		requestLog.merchantId = req.body.merchant.mid;
 	}
@@ -74,7 +74,7 @@ exports.centralizedLogger = (req, res, next) => {
 	const step = getStep(apiEndPoint, 'req');
 
 	// Start logging with only request data
-	res.locals.__vepayLog = {
+	res.locals.__payflowLog = {
 		req: {
 			step,
 			reqId: req.requestId,
@@ -101,7 +101,7 @@ exports.centralizedLogger = (req, res, next) => {
 	// never turn into a failed response, so it is contained.
 	const logResponse = (buildResponseLog) => {
 		try {
-			const log = res.locals.__vepayLog;
+			const log = res.locals.__payflowLog;
 			// Logged already: send() calls itself again for an object body
 			if (log.res || log.skip) return;
 			finalizeRequestLog(req, res);
@@ -127,7 +127,7 @@ exports.centralizedLogger = (req, res, next) => {
 
 	res.send = function (body) {
 		// Skip Kibana req/res logging when explicitly suppressed (e.g. status check limit exceeded)
-		if (res.locals.__vepayLog?.skip) {
+		if (res.locals.__payflowLog?.skip) {
 			return originalSend(body);
 		}
 
@@ -136,7 +136,7 @@ exports.centralizedLogger = (req, res, next) => {
 		} finally {
 			logResponse((resTimestamp) => {
 				const stepRes = getStep(apiEndPoint, 'res');
-				const { rawMessageForRes } = res.locals.__vepayLog.req;
+				const { rawMessageForRes } = res.locals.__payflowLog.req;
 				return {
 					step: stepRes,
 					title: `${stepRes}: ${formatTimestamp(resTimestamp)}`,

@@ -1754,17 +1754,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Cards
     'CARD': '#1A5FBE',
     'CARDS': '#0EA5E9',
-    'CREDIT_CARD': '#4F46E5',
-    'CREDIT': '#6366F1',
+    'CREDIT_CARD': '#2670d8',
+    'CREDIT': '#4384de',
     'DEBIT_CARD': '#2563EB',
     'DEBIT': '#3B82F6',
     // Loyalty
-    'POINTS': '#6F5AD1',
+    'POINTS': '#2670d8',
     'POINTS + CARD': '#3CB371',
     'POINT_TO_POINT': '#0E8AA3',
     // Instalments and alternatives
     'EMI': '#C77700',
-    'UPI': '#DB2777',
+    'UPI': '#2c9681',
     'NETBANKING': '#0D9488',
     'WALLET': '#EA580C',
     'CASH': '#65A30D',
@@ -1779,7 +1779,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** For method names not in the table. Hue comes from the name itself, so an
    * unlisted method is still stable forever rather than stable per response. */
   private readonly METHOD_FALLBACK_RAMP = [
-    '#9333EA', '#DC2626', '#CA8A04', '#0891B2', '#7C3AED', '#B91C1C', '#15803D', '#A16207',
+    '#30a68e', '#304e70', '#CA8A04', '#0891B2', '#32ab93', '#28405c', '#15803D', '#A16207',
   ];
 
   private methodKey(type: string): string {
@@ -1840,7 +1840,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       outcomes: [
         { label: 'Paid first time', detail: 'Captured, never failed', count: paying - recovered, color: '#16A34A' },
         { label: 'Paid after a FAIL', detail: 'FAIL at least once, then captured', count: recovered, color: '#65A30D' },
-        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: '#DC2626' },
+        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: '#304e70' },
         { label: 'No final result', detail: 'Only created, pending or cancelled', count: Math.max(0, total - paying - lost), color: '#94A3B8' },
       ].map(o => ({ ...o, pct: share(o.count) })),
       bands: [

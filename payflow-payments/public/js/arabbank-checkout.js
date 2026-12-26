@@ -1040,7 +1040,7 @@ async function initiateSamsungPay() {
 	const serviceId = pd?.acquirer?.SAMSUNG_PAY_SERVICE_ID || '';
 	const currCode = (order.currency || order.curr_code || 'AED').toUpperCase();
 	const amount = parseFloat(order.amount || '0').toFixed(2);
-	const merchantNm = pd.merchant?.name || 'VePay';
+	const merchantNm = pd.merchant?.name || 'PayFlow';
 	if (!serviceId) { console.error('Samsung Pay: SAMSUNG_PAY_SERVICE_ID not configured'); return; }
 	const transactionDetails = {
 		orderNumber: order._id ? String(order._id) : String(Date.now()),

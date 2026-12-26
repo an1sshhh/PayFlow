@@ -123,10 +123,10 @@ const merchantSchema = new mongoose.Schema(
 		client_private_rsa: {
 			type: String,
 		},
-		vepay_public_rsa: {
+		payflow_public_rsa: {
 			type: String,
 		},
-		vepay_private_rsa: {
+		payflow_private_rsa: {
 			type: String,
 		},
 		// aes_key: {
@@ -227,7 +227,7 @@ const merchantSchema = new mongoose.Schema(
 		// Per-merchant, temporary: skips the per-transaction status-check limit (STATUS_CHECK_LIMIT) for this
 		// merchant's transactions while it is true. Only a strict true skips it; absent means the limit applies.
 		skip_status_check_rate_limit: { type: Boolean, default: false },
-		// Card token creation: VePay creates new card tokens for this merchant (checkout auto-vault,
+		// Card token creation: PayFlow creates new card tokens for this merchant (checkout auto-vault,
 		// /saveCardToken, /intent/saveCard) only when this is true. Paying with an existing token
 		// is unaffected.
 		use_token_config: { type: Boolean, default: true },

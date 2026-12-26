@@ -130,7 +130,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const EMAIL = 'admin@vernost.com';
+const EMAIL = 'admin@payflow.local';
 const issueOtp = (otp = '123456', issuedAt = new Date()) =>
   docs.push({ email: EMAIL, otp, expiresAt: issuedAt });
 

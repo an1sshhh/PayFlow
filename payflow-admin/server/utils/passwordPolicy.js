@@ -23,9 +23,9 @@ const DISALLOWED_PATTERNS = ['admin', 'password', 'qwerty', 'letmein', 'welcome'
 
 const SEQUENCE_RE = /(123456|234567|345678|456789|567890|abcdef|qwerty|asdfgh|zxcvbn|qazwsx|1qaz|2wsx)/i;
 
-// Fine inside a longer passphrase, but not as the only word ("Vernost@2026").
+// Fine inside a longer passphrase, but not as the only word ("PayFlow@2026").
 const PREDICTABLE_WORDS = [
-    'vernost', 'vepay', 'clubclass',
+    'payflow', 'clubclass',
     'summer', 'winter', 'spring', 'autumn', 'monsoon',
     'january', 'february', 'march', 'april', 'june', 'july', 'august',
     'september', 'october', 'november', 'december',

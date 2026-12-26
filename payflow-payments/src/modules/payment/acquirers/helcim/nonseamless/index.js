@@ -32,7 +32,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //     checkoutToken — Helcim does not publicly document a standalone hosted
 //     redirect URL. DEFAULT_HOSTED_PAY_URL below is an assumption; confirm the
 //     merchant's hosted redirect mechanism (credential.HOSTED_PAY_URL) or
-//     switch to serving HelcimPay.js on a VePay-hosted page.
+//     switch to serving HelcimPay.js on a PayFlow-hosted page.
 //   - statusCheck lookup: GET /card-transactions/{id} needs a card TRANSACTION
 //     id — the checkoutToken is NOT one. We prefer acquirer_transaction_id /
 //     callbackdata.transactionId and only fall back to temp_order_id; confirm

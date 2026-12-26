@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const mstCardTokenDetailsSchema = new mongoose.Schema({
-	// vepay_id: { type: String },
+	// payflow_id: { type: String },
 	// customer_id: { type: String, maxlength: 50 },
 	// reference_id: { type: String, maxlength: 50 },
 	// MID: { type: String, maxlength: 50 },

@@ -273,7 +273,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     this.cd.detectChanges();
   }
 
-  /** Email shown on the page with the local part masked, e.g. "sa****e@vernost.com". */
+  /** Email shown on the page with the local part masked, e.g. "sa****e@payflow.local". */
   get maskedEmail(): string {
     const email = this.email || '';
     const at = email.lastIndexOf('@');
@@ -498,7 +498,7 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   }
 
   onLogoError(event: any) {
-    event.target.src = '/assets/images/vepaylogo.svg';
+    event.target.src = '/brand/logo.svg';
   }
   onBackToLogin(): void {
     this.router.navigate(['/auth/login']);

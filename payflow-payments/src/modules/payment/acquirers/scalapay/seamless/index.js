@@ -15,7 +15,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Scalapay BNPL seamless (S2S) client.
 //
 // BNPL has NO raw-card entry, so "seamless" here does NOT mean card data on the
-// VePay host page. The only difference from the non-seamless sibling is the
+// PayFlow host page. The only difference from the non-seamless sibling is the
 // createOrder response contract: instead of driving a browser redirect, this
 // client creates the Scalapay order server-to-server and returns Scalapay's
 // `checkoutUrl` to the merchant via the seamless envelope. statusCheck / refund

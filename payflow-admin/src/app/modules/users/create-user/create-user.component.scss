@@ -70,7 +70,7 @@
 }
 
 .required {
-  color: #E22727;
+  color: #9a6418;
 }
 
 .form-input {
@@ -88,11 +88,11 @@
   }
   
   &.error {
-    border-color: #E22727;
+    border-color: #9a6418;
     
     &:focus {
-      border-color: #E22727;
-      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
+      border-color: #9a6418;
+      box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.1);
     }
   }
   
@@ -102,7 +102,7 @@
 }
 
 .error-message {
-  color: #E22727;
+  color: #9a6418;
   font-size: 12px;
   margin-top: 4px;
 }
@@ -190,7 +190,7 @@
   }
   
   &:disabled {
-    background: #a78bfa;
+    background: #56ceb6;
   }
 }
 

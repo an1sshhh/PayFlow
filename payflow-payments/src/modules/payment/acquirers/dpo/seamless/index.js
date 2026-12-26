@@ -17,8 +17,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // DPO Pay (DPO Group / 3G Direct Pay) server-to-server (seamless) card client.
 //
 // Flow: `createToken` (XML POST to /API/v6/) -> `chargeTokenCreditCard` with
-// the raw card collected on the VePay host page. DPO either returns a 3DS /
-// ACS redirect URL (VePay drives the redirect) or a terminal `Result` —
+// the raw card collected on the PayFlow host page. DPO either returns a 3DS /
+// ACS redirect URL (PayFlow drives the redirect) or a terminal `Result` —
 // '000' hands control back to our own response handler; anything else is a
 // decline persisted as `failure_reason`. statusCheck verifies via
 // `verifyToken`; refunds via `refundToken`; webhooks (DPO PUSH) are
@@ -126,8 +126,8 @@ class DpoSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * createToken + chargeTokenCreditCard server-to-server (direct/seamless).
-	 * Card data is collected on the VePay host page and sent to DPO directly;
-	 * VePay drives the 3DS redirect. Only CARD is supported in seamless mode.
+	 * Card data is collected on the PayFlow host page and sent to DPO directly;
+	 * PayFlow drives the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
 		const pt = order.payment_method_details?.type;

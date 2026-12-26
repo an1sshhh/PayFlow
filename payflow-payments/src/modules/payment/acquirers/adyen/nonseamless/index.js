@@ -1,7 +1,7 @@
 // src/modules/payment/acquirers/adyen/nonseamless/index.js
 //
 // Adyen Checkout API (v71) non-seamless / hosted integration via Payment Links.
-// VePay creates a Payment Link and redirects the shopper to Adyen's hosted
+// PayFlow creates a Payment Link and redirects the shopper to Adyen's hosted
 // payment page; the result returns via the link's returnUrl and the
 // AUTHORISATION webhook.
 //
@@ -260,7 +260,7 @@ class AdyenNonSeamlessClient extends IAcquirerClient {
 
 			const event = String(item?.eventCode || '').toUpperCase();
 
-			// Resolve the VePay order trans_id. merchantReference mirrors the
+			// Resolve the PayFlow order trans_id. merchantReference mirrors the
 			// `reference` we sent with the API request: order.trans_id for payments /
 			// payment links, but `refund_${order.trans_id}` for refunds — strip the
 			// prefix so refund notifications resolve to the original order.

@@ -19,9 +19,9 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // *** ORCHESTRATOR — DOUBLE-ORCHESTRATION CAVEAT ***
 // Primer is itself a payment ORCHESTRATOR: it routes each payment to a
 // downstream acquirer/processor based on the merchant's Primer workflow
-// configuration. VePay routing to Primer means DOUBLE orchestration — the
+// configuration. PayFlow routing to Primer means DOUBLE orchestration — the
 // actual acquirer, routing rules, retries, and 3DS behaviour are governed by
-// the merchant's Primer dashboard workflows, not by VePay. Decline codes and
+// the merchant's Primer dashboard workflows, not by PayFlow. Decline codes and
 // processor data in Primer responses originate from whichever downstream
 // processor Primer selected.
 //
@@ -37,10 +37,10 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //   (credential.API_KEY / credential.API_VERSION).
 // - HOSTED MECHANISM (UNVERIFIED): Primer's Universal Checkout is a FRONTEND
 //   SDK (Primer.js), not a Primer-hosted redirect page. This client redirects
-//   to `credential.HOSTED_URL` (or a VePay-served checkout page) carrying the
+//   to `credential.HOSTED_URL` (or a PayFlow-served checkout page) carrying the
 //   clientToken, and that page must load Primer.js and call
 //   `Primer.showUniversalCheckout(clientToken)`. Confirm at go-live whether a
-//   Primer-hosted page exists or the VePay-served page must be built.
+//   Primer-hosted page exists or the PayFlow-served page must be built.
 // - Amounts are MINOR units everywhere (client-session, refunds).
 // - Payment statuses: SETTLED / AUTHORIZED → success; SETTLING / PENDING →
 //   pending; DECLINED / FAILED / CANCELLED → failure.

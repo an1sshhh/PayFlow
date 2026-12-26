@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 
 /**
- * Per-merchant MCP access, set by VePay when the merchant's contract covers
+ * Per-merchant MCP access, set by PayFlow when the merchant's contract covers
  * agentic payments.
  *
  * Lives in the SHARED database: the admin panel writes it, the MCP server only

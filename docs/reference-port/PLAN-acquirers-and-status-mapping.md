@@ -1,4 +1,4 @@
-# Plan: VePay-style merchant acquirers and runtime status mapping
+# Plan: PayFlow-style merchant acquirers and runtime status mapping
 
 Status: approved on 2026-12-18. Parts A, B and C are done and verified (see PROGRESS.md, session 3).
 
@@ -16,14 +16,14 @@ Decisions:
   - Each row: acquirer code (unique), transaction code, PayFlow status code (must exist and be
     active), description. Writes are super-admin only.
 - **Integration info:** `GET /core/gateways/integrations` returns each acquirer's credential
-  fields and the raw status codes its adapter can report. It replaces VePay's `base/acqinfo`.
+  fields and the raw status codes its adapter can report. It replaces PayFlow's `base/acqinfo`.
 - **Resolver:** `resolveStatusCode(gatewayCode, acquirerCode)`.
 - **Panel:** the Status Codes page and the Acquirer Configuration > Status Coding Mapping tab
   use these endpoints.
 
-## B. Runtime status mapping, as VePay does it
+## B. Runtime status mapping, as PayFlow does it
 
-How VePay works (host-page payment service): after each acquirer response it looks up the
+How PayFlow works (host-page payment service): after each acquirer response it looks up the
 acquirer's mapping by the raw `status_code` (`aqcode`).
 
 - The mapped Status Code's `abbreviation` **becomes the order status**.
@@ -41,7 +41,7 @@ PayFlow equivalent:
    authorize, capture, the status poll, the webhook, the checkout completion, refunds and the
    refund status poll. The raw code is `gatewayStatus` or the acquirer error code.
    - The payment or refund moves to the mapped status, but only if the existing state machine
-     allows the transition (VePay's `isValidStatusUpdate`).
+     allows the transition (PayFlow's `isValidStatusUpdate`).
    - It stores `statusCode`, `statusMessage` (the code's message) and `supplierMessage` (the
      acquirer's text).
    - The payment API and webhooks expose `statusCode` and `statusMessage`.
@@ -50,15 +50,15 @@ PayFlow equivalent:
    rows. This reproduces today's outcomes exactly, so nothing changes until someone edits a
    mapping.
 4. **No mapping found. This is the decision needed:**
-   - VePay fails the payment.
+   - PayFlow fails the payment.
    - Risk: an authorized or captured payment with an unmapped code would be marked failed while
      the money moved.
    - **Recommended:** keep the adapter's own outcome, record a `STATUS_MAPPING_FAILED` payment
      event and an activity warning, and do not fail the payment.
 
-## C. Merchant acquirers, as VePay does it (one store, others discarded)
+## C. Merchant acquirers, as PayFlow does it (one store, others discarded)
 
-How VePay works: each merchant has an `acquirers` list. Each entry has a title, acquirer,
+How PayFlow works: each merchant has an `acquirers` list. Each entry has a title, acquirer,
 priority, status, credentials (secrets redacted on read), session timeout and permissions
 (Allow Refund). The list is saved whole, and payments are routed by that priority.
 
@@ -79,11 +79,11 @@ from that store, so it stays.
    `sessionTimeout`. The secret encryption is unchanged.
 3. **Routing:** a merchant's payments go only to its active acquirers that have verified
    credentials, in priority order. This replaces today's "use for routing" switch. Smart routing
-   rules still apply on top, as in VePay.
+   rules still apply on top, as in PayFlow.
 4. **Allow Refund:** a refund on a payment whose acquirer entry has Allow Refund off is refused
    with `409 REFUND_NOT_ALLOWED`.
 5. **Discarded:** the current `/core/merchants/:id/gateway-credentials` endpoints and the
-   PayFlow-only credentials table on the merchant Acquirers tab. The ported VePay block becomes
+   PayFlow-only credentials table on the merchant Acquirers tab. The ported PayFlow block becomes
    the only UI.
 
 ## Tests and docs

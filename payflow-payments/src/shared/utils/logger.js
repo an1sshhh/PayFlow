@@ -221,26 +221,26 @@ const safeRequestHeadersForLog = neverThrow(requestHeadersForLog, () => ({}));
 const safeResponseHeadersForLog = neverThrow(responseHeadersForLog, () => ({}));
 
 async function enrichLogWithOrder(order, res, rawMessageFromReq, rawMessageFromRes, stepStatus, info = logType.info) {
-	if (!order || !res?.locals?.__vepayLog?.req) return;
+	if (!order || !res?.locals?.__payflowLog?.req) return;
 	const { timezone, formattedTime } = await getTimezoneAdjustedTime(order.merchant?.id);
 
 	const isRawMessageObject = (value) => typeof value === 'object' && value !== null;
 
 	if (rawMessageFromReq && isRawMessageObject(rawMessageFromReq)) {
-		Object.assign(res.locals.__vepayLog.req, {
+		Object.assign(res.locals.__payflowLog.req, {
 			rawMessage: rawMessageFromReq,
 		});
 	}
 
 	if (rawMessageFromRes && isRawMessageObject(rawMessageFromRes)) {
-		Object.assign(res.locals.__vepayLog.req, {
+		Object.assign(res.locals.__payflowLog.req, {
 			rawMessageForRes: safeCompactRenderData(rawMessageFromRes),
 		});
 	}
 
-	Object.assign(res.locals.__vepayLog.req, {
+	Object.assign(res.locals.__payflowLog.req, {
 		merchantOrderToken: order.merchant_order_token,
-		vepayTxnId: order.trans_id,
+		payflowTxnId: order.trans_id,
 		merchantId: order.merchant?.mid,
 		merchantName: order.merchant?.name ?? 'UNKOWN',
 		amount: order.amount,
@@ -251,7 +251,7 @@ async function enrichLogWithOrder(order, res, rawMessageFromReq, rawMessageFromR
 		event: order.event || undefined,
 		logType: info,
 		timezone,
-		title: `${res.locals.__vepayLog.req.step}: ${formattedTime}`,
+		title: `${res.locals.__payflowLog.req.step}: ${formattedTime}`,
 	});
 }
 
@@ -260,7 +260,7 @@ function enrichLogWithOrderAxios(order) {
 
 	return {
 		merchantOrderToken: order.merchant_order_token,
-		vepayTxnId: order.trans_id,
+		payflowTxnId: order.trans_id,
 		merchantId: order.merchant?.mid,
 		merchantName: order.merchant?.name || '',
 		amount: order.amount,
@@ -331,26 +331,26 @@ function getStep(endpoint, type) {
 	// Extract only the path part, ignoring query parameters
 	const pathOnly = endpoint.split('?')[0];
 	const steps = [
-		{ keyword: 'cancel/byuser', label: 'Vepay_Merchant_Cancel_ByUser' },
-		{ keyword: 'status', label: 'Vepay_Merchant_Status' },
-		{ keyword: 'intent', label: 'Vepay_Merchant_Create' },
-		{ keyword: 'authcapture', label: 'Vepay_Merchant_AuthCapture' },
-		{ keyword: 'api/payment/capture', label: 'Vepay_Zenith_Capture' },
-		{ keyword: 'core/process/payment', label: 'Vepay_Merchant_Process-Payment' },
-		{ keyword: 'capture', label: 'Vepay_Merchant_Capture' },
-		{ keyword: 'payment', subkeyword: 'response', label: 'Vepay_Merchant_Payment' },
-		{ keyword: 'refund', label: 'Vepay_Merchant_Refund' },
-		{ keyword: 'charge', label: 'Vepay_Merchant_Charge' },
-		{ keyword: 'acquirer_webhook', label: 'Vepay_Merchant_AcquirerWebhook' },
+		{ keyword: 'cancel/byuser', label: 'PayFlow_Merchant_Cancel_ByUser' },
+		{ keyword: 'status', label: 'PayFlow_Merchant_Status' },
+		{ keyword: 'intent', label: 'PayFlow_Merchant_Create' },
+		{ keyword: 'authcapture', label: 'PayFlow_Merchant_AuthCapture' },
+		{ keyword: 'api/payment/capture', label: 'PayFlow_Zenith_Capture' },
+		{ keyword: 'core/process/payment', label: 'PayFlow_Merchant_Process-Payment' },
+		{ keyword: 'capture', label: 'PayFlow_Merchant_Capture' },
+		{ keyword: 'payment', subkeyword: 'response', label: 'PayFlow_Merchant_Payment' },
+		{ keyword: 'refund', label: 'PayFlow_Merchant_Refund' },
+		{ keyword: 'charge', label: 'PayFlow_Merchant_Charge' },
+		{ keyword: 'acquirer_webhook', label: 'PayFlow_Merchant_AcquirerWebhook' },
 		{ keyword: 'quick/link/view', label: 'QuickLink_View' },
 		{ keyword: 'quick/link/submit', label: 'QuickLink_Submit' },
 		{ keyword: 'quick/link/confirmation', label: 'QuickLink_Confirm' },
 		{ keyword: 'utr/link/pending', label: 'QuickLink_UTR_Pending' },
-		{ keyword: 'ENBD/balance-inquiry', label: 'Vepay_Merchant_Balance_Inquiry' },
-		{ keyword: 'ENBD/points-redeem', label: 'Vepay_Merchant_Points_Redeem' },
-		{ keyword: 'ENBD/cancel-redeem', label: 'Vepay_Merchant_Cancel_Redeem' },
-		{ keyword: 'ENBD/oauth/token', label: 'Vepay_Merchant_ENBD_Token' },
-		{ keyword: 'payout/transfer', label: 'Vepay_Merchant_Payout_Transfer' },
+		{ keyword: 'ENBD/balance-inquiry', label: 'PayFlow_Merchant_Balance_Inquiry' },
+		{ keyword: 'ENBD/points-redeem', label: 'PayFlow_Merchant_Points_Redeem' },
+		{ keyword: 'ENBD/cancel-redeem', label: 'PayFlow_Merchant_Cancel_Redeem' },
+		{ keyword: 'ENBD/oauth/token', label: 'PayFlow_Merchant_ENBD_Token' },
+		{ keyword: 'payout/transfer', label: 'PayFlow_Merchant_Payout_Transfer' },
 	];
 
 	for (const step of steps) {
@@ -382,7 +382,7 @@ async function extraLogger(reqId, order, rawMessage, step, type = logType.info) 
 
 	order = {
 		merchantOrderToken: order.merchant_order_token || '',
-		vepayTxnId: order.trans_id || '',
+		payflowTxnId: order.trans_id || '',
 		merchantId: order.merchant?.mid || '',
 		merchantName: order.merchant?.name ?? 'UNKOWN',
 		amount: order.amount || '',

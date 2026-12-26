@@ -19,7 +19,7 @@
   text-align: center;
 
   .error-message {
-    color: #d32f2f;
+    color: #9a6418;
     font-size: 14px;
     margin: 0;
   }
@@ -141,7 +141,7 @@
   &__id {
     flex: 3;
     font-size: 13px;
-    color: #5046e5;
+    color: #2670d8;
     font-family: 'SF Mono', 'Fira Code', monospace;
     white-space: nowrap;
     letter-spacing: 0.3px;
@@ -169,7 +169,7 @@
   transition: background-color 0.2s;
 
   &:hover {
-    background-color: #fee2e2;
+    background-color: #fcf4e3;
   }
 
   img {
@@ -277,8 +277,8 @@
   }
 
   &.inactive {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: #fcf4e3;
+    color: #9a6418;
   }
 }
 
@@ -305,8 +305,8 @@
   }
 
   &.view-btn:hover {
-    background-color: #ede9fe;
-    color: #5b21b6;
+    background-color: #adc9f1;
+    color: #247d6b;
   }
 
   &.edit-btn:hover {
@@ -315,8 +315,8 @@
   }
 
   &.delete-btn:hover {
-    background-color: #fee2e2;
-    color: #991b1b;
+    background-color: #fcf4e3;
+    color: #9a6418;
   }
 }
 
@@ -375,7 +375,7 @@
 
 .field-error {
   display: block;
-  color: #d32f2f;
+  color: #9a6418;
   font-size: 12px;
   margin-top: 4px;
 }
@@ -505,7 +505,7 @@
   box-sizing: border-box;
 
   &:focus {
-    border-color: #5046e5;
+    border-color: #2670d8;
     box-shadow: 0 0 0 2px rgba(80, 70, 229, 0.15);
   }
 

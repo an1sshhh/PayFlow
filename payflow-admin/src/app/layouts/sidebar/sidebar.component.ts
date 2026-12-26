@@ -125,7 +125,7 @@ export class SidebarComponent implements OnInit {
   }
 
    onLogoError(event: any) {
-  event.target.src = '/assets/images/vepaylogo.svg';
+  event.target.src = event.target.classList.contains('collapsed-logo') ? '/brand/favicon.svg' : '/brand/logo-on-dark.svg';
 }
 
   toggle(item: MenuItem, event?: Event) {

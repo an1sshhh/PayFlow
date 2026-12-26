@@ -19,7 +19,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Flow: create a payment link (POST /links) → redirect the customer to
 // `payment_url` on Mamo's hosted page. Mamo redirects back to our response URL;
 // statusCheck reads the charges created against the link. Card data never
-// touches VePay — Mamo is hosted/tokenisation only, so a seamless (SL) client
+// touches PayFlow — Mamo is hosted/tokenisation only, so a seamless (SL) client
 // is not applicable.
 //
 // TODO(go-live): verify against the merchant's Mamo account —

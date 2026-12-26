@@ -51,7 +51,7 @@ curl --location 'http://localhost:8000/db-migrations?folderName=orders' \
 --header 'x-migration-id: sandesh-db-role' \
 --header 'x-migration-password: Admin@123' \
 --header 'Accept: application/json' \
---form 'migrationFile=@"/home/ankit-gaikwad/Desktop/Vepay DB migration (2)/data_files_tez/tezpay-dev-records.json"' \
+--form 'migrationFile=@"/home/ankit-gaikwad/Desktop/PayFlow DB migration (2)/data_files_tez/tezpay-dev-records.json"' \
 --form 'description="Test migration upload"'
 
 # Upload file to refunds folder
@@ -59,7 +59,7 @@ curl --location 'http://localhost:8000/db-migrations?folderName=refunds' \
 --header 'x-migration-id: sandesh-db-role' \
 --header 'x-migration-password: Admin@123' \
 --header 'Accept: application/json' \
---form 'migrationFile=@"/home/sandesh-ghone/work/vernost/vepay/Vepay DB Migration/data_files/tezpay_test.json"' \
+--form 'migrationFile=@"/home/sandesh-ghone/work/payflow/payflow/PayFlow DB Migration/data_files/tezpay_test.json"' \
 --form 'description="Test migration upload"'
 ```
 
@@ -294,7 +294,7 @@ curl --location 'http://localhost:8000/db-migrations?folderName=orders' \
 --header 'x-migration-id: sandesh-db-role' \
 --header 'x-migration-password: Admin@123' \
 --header 'Accept: application/json' \
---form 'migrationFile=@"/home/ankit-gaikwad/Desktop/Vepay DB migration (2)/data_files_tez/tezpay-dev-records.json"' \
+--form 'migrationFile=@"/home/ankit-gaikwad/Desktop/PayFlow DB migration (2)/data_files_tez/tezpay-dev-records.json"' \
 --form 'description="Test migration upload"'
 ```
 

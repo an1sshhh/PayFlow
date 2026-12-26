@@ -38,10 +38,10 @@ describe('WinstonLogger.processLogData — raw message size cap', () => {
 	});
 
 	it('does not touch the structured fields', () => {
-		const data = { reqId: 'r1', step: 'S', vepayTxnId: 'T1', merchantOrderToken: 'M1' };
+		const data = { reqId: 'r1', step: 'S', payflowTxnId: 'T1', merchantOrderToken: 'M1' };
 		const processed = logger.processLogData(data, 'x'.repeat(MAX_RAW_MESSAGE_LENGTH + 1));
 
-		expect(processed).toMatchObject({ reqId: 'r1', step: 'S', vepayTxnId: 'T1', merchantOrderToken: 'M1' });
+		expect(processed).toMatchObject({ reqId: 'r1', step: 'S', payflowTxnId: 'T1', merchantOrderToken: 'M1' });
 	});
 });
 

@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The GA4 Event Standardization Refactor consolidates the fragmented, ad-hoc Google Analytics 4 (GA4) event names used across the two VePay host pages (`hostpage_curacao` and `seamless_enbd`) into a single, consistent, 6-event taxonomy. The shared `public/js/ga4.js` module exposes the `window.GA4` namespace; its core `_dispatchEvent` engine is retained while its public API is replaced with six new standardized handler functions. Both page-specific JS files (`curacao.js`, `checkout_enbd.js`) are updated to call only these new handlers at the correct trigger points. No EJS template structure, GA4.init() call signatures, or the `views/partials/ga4_tracking.ejs` partial are modified.
+The GA4 Event Standardization Refactor consolidates the fragmented, ad-hoc Google Analytics 4 (GA4) event names used across the two PayFlow host pages (`hostpage_curacao` and `seamless_enbd`) into a single, consistent, 6-event taxonomy. The shared `public/js/ga4.js` module exposes the `window.GA4` namespace; its core `_dispatchEvent` engine is retained while its public API is replaced with six new standardized handler functions. Both page-specific JS files (`curacao.js`, `checkout_enbd.js`) are updated to call only these new handlers at the correct trigger points. No EJS template structure, GA4.init() call signatures, or the `views/partials/ga4_tracking.ejs` partial are modified.
 
 ## Glossary
 
@@ -139,11 +139,11 @@ The GA4 Event Standardization Refactor consolidates the fragmented, ad-hoc Googl
 
 ### Requirement 9: GA4 Context Propagation
 
-**User Story:** As a merchant analytics administrator, I want every event to automatically carry the transaction and merchant identifiers set at init time, so that I can correlate GA4 events with VePay transactions without custom tagging on each call.
+**User Story:** As a merchant analytics administrator, I want every event to automatically carry the transaction and merchant identifiers set at init time, so that I can correlate GA4 events with PayFlow transactions without custom tagging on each call.
 
 #### Acceptance Criteria
 
-1. WHEN `GA4.init()` is called with a non-null object that contains `order` and `merchant` sub-objects, THE GA4_Module SHALL populate the GA4_Context with at minimum the following keys: `vepay_txn_id` (string, default `''`), `merchant_order_token` (string, default `''`), `merchant_id` (string, default `''`), `merchant_name` (string, default `''`), `payment_page` (string, default `''`), `currency` (string, default `''`), and `amount` (number, default `0`).
+1. WHEN `GA4.init()` is called with a non-null object that contains `order` and `merchant` sub-objects, THE GA4_Module SHALL populate the GA4_Context with at minimum the following keys: `payflow_txn_id` (string, default `''`), `merchant_order_token` (string, default `''`), `merchant_id` (string, default `''`), `merchant_name` (string, default `''`), `payment_page` (string, default `''`), `currency` (string, default `''`), and `amount` (number, default `0`).
 2. WHEN `_dispatchEvent` is called, THE GA4_Module SHALL merge the GA4_Context with the event-specific `params` before filtering; event-specific `params` values SHALL take precedence over GA4_Context values for the same key.
 3. IF `GA4.init()` is called with `null`, `undefined`, or a non-object value as `intentApiBody`, THEN THE GA4_Module SHALL populate all GA4_Context keys with their defined safe defaults and SHALL NOT throw a synchronous exception.
 4. WHEN `GA4.init()` is called a second time (re-initialization), THE GA4_Module SHALL fully replace the previous GA4_Context with a new context derived from the new `intentApiBody`; no keys from the previous context SHALL persist.

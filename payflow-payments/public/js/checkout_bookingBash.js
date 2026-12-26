@@ -217,7 +217,7 @@ const I18N = {
 		'sidebar.reference': 'Reference',
 		'sidebar.description': 'Description',
 		'sidebar.accepted': 'Accepted Cards',
-		'sidebar.ssl': 'Secured by Vernost',
+		'sidebar.ssl': 'Secured by PayFlow',
 	},
 	ar: {
 		'header.title': 'الدفع الآمن',
@@ -282,7 +282,7 @@ const I18N = {
 		'sidebar.reference': 'المرجع',
 		'sidebar.description': 'الوصف',
 		'sidebar.accepted': 'البطاقات المقبولة',
-		'sidebar.ssl': 'مؤمَّن بواسطة Vernost',
+		'sidebar.ssl': 'مؤمَّن بواسطة PayFlow',
 	},
 };
 
@@ -1399,7 +1399,7 @@ async function initiateApplePay() {
 	const order = pd.order;
 	const currCode = (order.currency || order.curr_code || 'AED').toUpperCase();
 	const amount = parseFloat(order.amount || '0').toFixed(2);
-	const merchantName = pd.merchant?.name || 'VePay';
+	const merchantName = pd.merchant?.name || 'PayFlow';
 
 	// mada (Saudi network) requires Apple Pay JS API version ≥ 5 (per Apple docs).
 	// Use version 5 for SAR, version 3 for all other currencies.
@@ -1661,7 +1661,7 @@ async function initiateSamsungPay() {
 	const serviceId = pd?.acquirer?.SAMSUNG_PAY_SERVICE_ID || '';
 	const currCode = (order.currency || order.curr_code || 'AED').toUpperCase();
 	const amount = parseFloat(order.amount || '0').toFixed(2);
-	const merchantName = pd.merchant?.name || 'VePay';
+	const merchantName = pd.merchant?.name || 'PayFlow';
 
 	if (!serviceId) {
 		console.error('Samsung Pay: SAMSUNG_PAY_SERVICE_ID not configured in acquirer credentials');

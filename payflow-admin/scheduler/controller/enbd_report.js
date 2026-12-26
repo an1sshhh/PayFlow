@@ -673,7 +673,7 @@ module.exports.execute = async () => { // NOSONAR
             const year = reportDateObj.getFullYear();
             const formattedDate = `${day}${month}${year}`;
             
-            const passwordEncryptedFileName_temp = `RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId}_Vernost.zip`;
+            const passwordEncryptedFileName_temp = `RewardsHub_Daily_redemption_Report_${formattedDate}_${liabilityId}_PayFlow.zip`;
             const passwordEncryptedFilePath_temp = path.join(encryptedReportsDir, passwordEncryptedFileName_temp);
 
             // Try to register the zip-encrypted format

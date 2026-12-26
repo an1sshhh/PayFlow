@@ -336,7 +336,7 @@ The same four substitutions apply to both the standard NGENIUS payment path (aro
 
 | Key                               | Type   | Source                                | Default |
 | --------------------------------- | ------ | ------------------------------------- | ------- |
-| `vepay_txn_id`                    | string | `order.trans_id \|\| order._id`       | `''`    |
+| `payflow_txn_id`                    | string | `order.trans_id \|\| order._id`       | `''`    |
 | `merchant_order_token`            | string | `order.merchant_order_token`          | `''`    |
 | `merchant_id`                     | string | `merchant._id`                        | `''`    |
 | `merchant_name`                   | string | `merchant.name`                       | `''`    |

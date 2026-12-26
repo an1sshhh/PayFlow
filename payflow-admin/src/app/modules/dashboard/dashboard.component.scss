@@ -1,6 +1,6 @@
 /* stylelint-disable */
 /* ============================================================
-   VePay Dashboard — redesigned analytics overview
+   PayFlow Dashboard — redesigned analytics overview
    ============================================================ */
 
 :host { display: block; }
@@ -167,7 +167,7 @@
     color: var(--font_color_secondary, #64748b);
     cursor: pointer;
 
-    &:hover { background: var(--grey-1-color, #eef1f5); color: #dc2626; }
+    &:hover { background: var(--grey-1-color, #eef1f5); color: #9a6418; }
     &:focus-visible { outline: 2px solid var(--color_primary, #1a5fbe); }
   }
 }
@@ -366,7 +366,7 @@
 
     /* Total, in-flight and abandoned states */
     &.accent-sky { border-top-color: #0ea5e9; }
-    &.accent-violet { border-top-color: #9333ea; }
+    &.accent-violet { border-top-color: #30a68e; }
     &.accent-teal { border-top-color: #0d9488; }
     &.accent-amber { border-top-color: #d97706; }
     &.accent-clay { border-top-color: #a8531b; }
@@ -397,7 +397,7 @@
     font-variant-numeric: tabular-nums;
 
     &--good { color: #16a34a; }
-    &--bad { color: #dc2626; }
+    &--bad { color: #9a6418; }
   }
 
   /* Change vs previous period: arrow + text, so it never relies on color alone.
@@ -416,7 +416,7 @@
     i { font-size: 9px; }
 
     &--good { color: #15803d; }
-    &--bad { color: #b91c1c; }
+    &--bad { color: #9a6418; }
     &--neutral { color: var(--font_color_secondary, #64748b); }
   }
 
@@ -601,8 +601,8 @@
   i { font-size: 18px; opacity: 0.6; }
 
   &--error {
-    border-color: rgba(220, 38, 38, 0.3);
-    i { color: #dc2626; opacity: 1; }
+    border-color: rgba(183, 121, 31, 0.3);
+    i { color: #9a6418; opacity: 1; }
   }
 
   vms-button { margin-left: auto; }
@@ -699,7 +699,7 @@
   .cur-code { font-weight: 700; }
   .cur-strong { font-weight: 700; }
   .cur-good { color: #16a34a; font-weight: 600; }
-  .cur-bad { color: #dc2626; }
+  .cur-bad { color: #9a6418; }
 
   /* Secondary figure under the main one (amount under a count, etc.). */
   .cur-sub {
@@ -831,7 +831,7 @@
   &:focus-visible { outline: 2px solid var(--color_primary, #1a5fbe); outline-offset: 1px; }
 
   &--good { --insight-accent: #16a34a; }
-  &--bad { --insight-accent: #dc2626; }
+  &--bad { --insight-accent: #9a6418; }
   &--warn { --insight-accent: #d97706; }
   &--info { --insight-accent: var(--color_primary, #1a5fbe); }
 
@@ -1000,7 +1000,7 @@
   background: var(--surface-1, #fff);
 
   &--good { --tile-accent: #16a34a; }
-  &--bad { --tile-accent: #dc2626; }
+  &--bad { --tile-accent: #9a6418; }
   &--warn { --tile-accent: #d97706; }
 
   &__label {
@@ -1066,7 +1066,7 @@
   background: var(--surface-1, #fff);
 
   &--good { --kpi-accent: #16a34a; --kpi-tint: rgba(22, 163, 74, 0.1); }
-  &--bad { --kpi-accent: #dc2626; --kpi-tint: rgba(220, 38, 38, 0.1); }
+  &--bad { --kpi-accent: #9a6418; --kpi-tint: rgba(183, 121, 31, 0.1); }
 
   &__icon {
     display: inline-flex;
@@ -1362,7 +1362,7 @@
 
   &--good { background: rgba(22, 163, 74, 0.12); color: #15803d; }
   &--mid { background: rgba(26, 95, 190, 0.12); color: #1a5fbe; }
-  &--bad { background: rgba(220, 38, 38, 0.12); color: #b91c1c; }
+  &--bad { background: rgba(183, 121, 31, 0.12); color: #9a6418; }
   &--sm { padding: 1px 6px; font-size: 11px; }
 }
 
@@ -1462,7 +1462,7 @@
   color: var(--font_color_secondary, #64748b);
 }
 
-.net-share__fill--bad { background: #dc2626; }
+.net-share__fill--bad { background: #9a6418; }
 .net-share__fill--muted { background: #94a3b8; }
 
 /* Final-status tag tinted with the status colour (set via --tag). */

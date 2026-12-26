@@ -1,4 +1,4 @@
-**Vernost Tech Ventures Pvt. Ltd. — Internal / Confidential**
+**PayFlow — Internal / Confidential**
 
 # Environment Keys & Secrets — What Each One Is and How to Generate It
 
@@ -6,7 +6,7 @@
 |---|---|
 | Ref | VTL-ENG-ENVKEYS-2026-01 (provisional — confirm SEQ) |
 | Date | 2026-11-12 |
-| Applies to | `.env` of `vepay_hostpage_js` (local, SIT, UAT, PROD) |
+| Applies to | `.env` of `payflow_hostpage_js` (local, SIT, UAT, PROD) |
 | Companion | [`.env.example`](../.env.example) — the same variables with placeholders |
 
 This document contains **no real keys**. Every command prints or writes a *new* value; run it yourself and keep the result out of git, chat and tickets.
@@ -32,7 +32,7 @@ This document contains **no real keys**. Every command prints or writes a *new* 
 | `ENCRYPTION_ALGORITHM` | config | `aes-256-cbc` | — (keep the default) | — | Anything else breaks `shared/utils/encrypt.js` |
 | `SECRET_KEY` | `[DATA]` | exactly **32** characters | `openssl rand -hex 16` | This service | Values made by `keystore.encrypt()` become unreadable; the cipher throws if the length is wrong |
 | `IV` | `[DATA]` | exactly **16** characters | `openssl rand -hex 8` | This service | Same as `SECRET_KEY` — they are a pair |
-| `VEPAY_AES_KEY` | `[DATA]` | exactly **32** characters (used as the raw AES-256 key) | `openssl rand -hex 16` | This service | Card hashes used for duplicate-card detection stop matching the existing records |
+| `PAYFLOW_AES_KEY` | `[DATA]` | exactly **32** characters (used as the raw AES-256 key) | `openssl rand -hex 16` | This service | Card hashes used for duplicate-card detection stop matching the existing records |
 | `MERCHANT_AES_KEY` | `[DATA]` | 64 hex chars (32 bytes) | `openssl rand -hex 32` | This service | Stored card details for every merchant become unreadable |
 | `AES_SECRET` | `[DATA]` | any string — **must equal the merchant dashboard's Cryptr secret** | *issued by the dashboard owner* | Merchant dashboard | "Block Card Number" entries stop matching |
 | `ENCRYPT_PASSWORD` | config | any passphrase | any strong string | **Sent to the browser** as `dec_key` | Pages on the CryptoJS flows stop decrypting; it is *not secret from the user's browser* |
@@ -56,11 +56,11 @@ All commands use OpenSSL (already required by the checkout key setup). Run them 
 ```bash
 openssl rand -hex 32     # ENCRYPTION_KEY       (64 hex chars)
 openssl rand -hex 32     # MERCHANT_AES_KEY     (64 hex chars)
-openssl rand -hex 16     # SECRET_KEY, VEPAY_AES_KEY   (32 chars each — use a separate run per key)
+openssl rand -hex 16     # SECRET_KEY, PAYFLOW_AES_KEY   (32 chars each — use a separate run per key)
 openssl rand -hex 8      # IV                   (16 chars)
 ```
 
-`SECRET_KEY`, `VEPAY_AES_KEY` and `IV` are used as raw character strings, so the **length must be exact**; `openssl rand -hex 16` yields exactly 32 characters and `-hex 8` exactly 16.
+`SECRET_KEY`, `PAYFLOW_AES_KEY` and `IV` are used as raw character strings, so the **length must be exact**; `openssl rand -hex 16` yields exactly 32 characters and `-hex 8` exactly 16.
 
 ### 3.2 `JWT_SECRET`
 
@@ -136,7 +136,7 @@ const hex = (n) => (v) => new RegExp(`^[0-9a-fA-F]{${n}}$`).test(v || "");
 const len = (n) => (v) => (v || "").length === n;
 const rsa = (min) => (v) => { try { const k = c.createPrivateKey(v.replace(/\\n/g, "\n")); return k.asymmetricKeyType === "rsa" && k.asymmetricKeyDetails.modulusLength >= min; } catch { return false; } };
 const checks = {
-  ENCRYPTION_KEY: hex(64), SECRET_KEY: len(32), IV: len(16), VEPAY_AES_KEY: len(32), MERCHANT_AES_KEY: hex(64),
+  ENCRYPTION_KEY: hex(64), SECRET_KEY: len(32), IV: len(16), PAYFLOW_AES_KEY: len(32), MERCHANT_AES_KEY: hex(64),
   JWT_SECRET: (v) => (v || "").length >= 32 && v !== "your_jwt_secret_key",
   CHECKOUT_RSA_PRIVATE_KEY: rsa(3072), RSA_PRIVATE_KEY: rsa(2048), RSA_PRIVATE_KEY_PAYOUT: rsa(2048),
 };
@@ -166,12 +166,12 @@ Before the checkout public-key change, every checkout page shipped one AES key i
 ## 7. Things found while checking the env files
 
 - `.env.example` had wrong sizes for `SECRET_KEY` (24 chars) and `IV` (34 chars); the code needs exactly 32 and 16. Fixed.
-- `.env.example` did not list `AES_SECRET`, `JWT_SECRET`, `VEPAY_AES_KEY`, `MERCHANT_AES_KEY`, the `RSA_*` keys, the `JUSPAY_VAC_*` keys, `HYPERPAY_WEBHOOK_SECRET` or the `PROD_DB_*` settings. Added.
+- `.env.example` did not list `AES_SECRET`, `JWT_SECRET`, `PAYFLOW_AES_KEY`, `MERCHANT_AES_KEY`, the `RSA_*` keys, the `JUSPAY_VAC_*` keys, `HYPERPAY_WEBHOOK_SECRET` or the `PROD_DB_*` settings. Added.
 - Some `.env` files define `JUSPAY_VAC_PRIVATE_KEY_PATH` / `JUSPAY_VAC_PUBLIC_KEY_PATH`, but **nothing reads them**. The code reads the inline `JUSPAY_VAC_PRIVATE_KEY` / `JUSPAY_VAC_PUBLIC_KEY`, so Juspay VAC stays "not configured" until those are set.
-- `VEPAY_AES_IV` and `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` appear in some `.env` files, but no code reads them.
+- `PAYFLOW_AES_IV` and `REDIS_HOST` / `REDIS_PORT` / `REDIS_PASSWORD` appear in some `.env` files, but no code reads them.
 - `payment/service.js` calls `keystore.decrypt(config.encrypt_admin_password)`, but `config.js` never defines `encrypt_admin_password`.
 - The code falls back to hard-coded strings for `JWT_SECRET` (and a test API key, `TEST_API_KEY`). Set both explicitly wherever they matter.
 
 ---
 
-**Vernost Tech Ventures Pvt. Ltd. — Internal / Confidential**
+**PayFlow — Internal / Confidential**

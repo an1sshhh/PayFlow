@@ -652,7 +652,7 @@ export class AcquirerMerchantComponent implements OnInit {
 
   }
 
-  removePayoutAcquirer(acquirerToRemove: any): void {
+  remopayflowoutAcquirer(acquirerToRemove: any): void {
     if (confirm('Are you sure you want to remove this payout acquirer?')) {
       const index = this.customer.payout_acquirers.findIndex((acq: any) => acq === acquirerToRemove);
       if (index > -1) {

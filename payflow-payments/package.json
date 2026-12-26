@@ -1,5 +1,5 @@
 {
-	"name": "vepay_hostpage_js",
+	"name": "payflow_hostpage_js",
 	"version": "1.0.0",
 	"main": "src/index.js",
 	"type": "commonjs",

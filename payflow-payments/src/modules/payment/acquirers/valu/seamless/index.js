@@ -17,12 +17,12 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // ValU BNPL seamless (S2S) client (Egypt). Same acquirer API as the non-seamless
 // sibling: create a payment (POST /api/v1/payments) → ValU returns a
 // `redirectUrl`. The ONLY difference from non-seamless is the createOrder return
-// contract: instead of VePay driving the hosted redirect view, the S2S seamless
+// contract: instead of PayFlow driving the hosted redirect view, the S2S seamless
 // flow hands the ValU `redirectUrl` back to the merchant via the seamless
 // envelope (the merchant redirects the customer). statusCheck / refund / webhook
 // / the HMAC helpers / the failure classifier are IDENTICAL to the non-seamless
 // sibling. ValU is BNPL — there is NO raw card entry, so no card is collected on
-// the VePay host page even in this seamless variant.
+// the PayFlow host page even in this seamless variant.
 //
 // !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 // TODO(go-live) — ValU's public developer documentation is VERY limited. EVERY

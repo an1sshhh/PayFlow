@@ -1,6 +1,6 @@
 /* ============================================================
-   VePay Interactive Checkout — Single Column + Live Card Preview
-   Theme tokens identical to the VePay Nexus checkout
+   PayFlow Interactive Checkout — Single Column + Live Card Preview
+   Theme tokens identical to the PayFlow Nexus checkout
    90% White · 10% Blue · Max 580px · 16px radius
    ============================================================ */
 
@@ -489,7 +489,7 @@ span.aed {
 	transform: translateZ(0);
 	-webkit-font-smoothing: subpixel-antialiased;
 	overflow: hidden;
-	/* VePay brand blue gradient — deeper stops for higher contrast */
+	/* PayFlow brand blue gradient — deeper stops for higher contrast */
 	background: linear-gradient(135deg, #2b6cf0 0%, #1d4ed8 48%, #163a9e 100%);
 	color: #ffffff;
 	/* Crisp edge definition: tight, darker drop shadow + inset hairline */
@@ -1253,7 +1253,7 @@ span.aed {
 	flex-shrink: 0;
 }
 
-/* The VePay mark's artwork sits slightly bottom-heavy within its own
+/* The PayFlow mark's artwork sits slightly bottom-heavy within its own
    viewBox, so centering the box alone still reads as sitting a touch
    low next to the "Powered by" text — nudge it up to true-align. */
 .vp-footer-logo {

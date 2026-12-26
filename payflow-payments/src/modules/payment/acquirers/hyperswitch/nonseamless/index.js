@@ -21,10 +21,10 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // *** ORCHESTRATOR — DOUBLE-ORCHESTRATION CAVEAT ***
 // HyperSwitch is itself a payment ORCHESTRATOR (it routes each payment to
-// downstream acquirers/connectors), exactly like VePay. Putting HyperSwitch
-// behind VePay means TWO orchestration layers: routing, retries, surcharge/fee
+// downstream acquirers/connectors), exactly like PayFlow. Putting HyperSwitch
+// behind PayFlow means TWO orchestration layers: routing, retries, surcharge/fee
 // math, and reconciliation happen on BOTH sides, and the downstream acquirer
-// of record is chosen by HyperSwitch, not VePay. Agree routing ownership,
+// of record is chosen by HyperSwitch, not PayFlow. Agree routing ownership,
 // settlement reporting, and which layer drives retries with the merchant
 // BEFORE go-live.
 //
@@ -62,7 +62,7 @@ const HYPERSWITCH_SUCCESS_STATUSES = ['succeeded', 'requires_capture', 'partiall
 const HYPERSWITCH_FAILURE_STATUSES = ['failed', 'cancelled'];
 
 /**
- * Maps a Hyperswitch native refund status to a VePay internal status code.
+ * Maps a Hyperswitch native refund status to a PayFlow internal status code.
  * Hyperswitch refund statuses (from docs): succeeded, pending, review, failed.
  * @param {string} nativeStatus - Hyperswitch refund status
  * @param {boolean} isPartial - Whether total refunded < order amount
@@ -326,7 +326,7 @@ class HyperswitchNonSeamlessClient extends IAcquirerClient {
 	 * (POST /refunds/list filtered by payment_id). Returns a normalized refund
 	 * status object — or null when Hyperswitch has no refunds for the payment or
 	 * the API errors (so statusCheck falls back to the payment status).
-	 * status_code is the mapped VePay internal code via mapHyperswitchRefundStatus().
+	 * status_code is the mapped PayFlow internal code via mapHyperswitchRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

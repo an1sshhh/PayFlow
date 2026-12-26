@@ -67,7 +67,7 @@
     font-size: 12px;
     font-weight: 500;
     text-transform: uppercase;
-    background-color: #E22727;
+    background-color: #9a6418;
     color: white;
 
     &.enabled {
@@ -78,22 +78,22 @@
 }
 
 .error-message {
-  color: #E22727;
+  color: #9a6418;
   font-size: 12px;
   margin-top: 4px;
   margin-left: 4px;
 }
 
 .error {
-  border-color: #E22727 !important;
+  border-color: #9a6418 !important;
 }
 
 vms-input.error input {
-  border-color: #E22727 !important;
+  border-color: #9a6418 !important;
 }
 
 vms-select.error select {
-  border-color: #E22727 !important;
+  border-color: #9a6418 !important;
 }
 .save-button {
   display: flex;

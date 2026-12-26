@@ -974,7 +974,7 @@ class NgeniusSeamlessClient extends IAcquirerClient {
 				browserJavaEnabled: true,
 				browserLanguage: 'en',
 				browserTZ: '0',
-				browserUserAgent: order.userAgent || 'Mozilla/5.0 (compatible; VePay/1.0)',
+				browserUserAgent: order.userAgent || 'Mozilla/5.0 (compatible; PayFlow/1.0)',
 				browserColorDepth: '30',
 				browserScreenHeight: '1055',
 				browserScreenWidth: '1680',
@@ -1473,7 +1473,7 @@ class NgeniusSeamlessClient extends IAcquirerClient {
 
 			// Bypass mode - override FAILED state to PURCHASED for processing
 			let actualPaymentState = payment.state;
-			// const effectivePaymentState =
+			// const effectipayflowmentState =
 			// 	order.additional_info?.isByPass === true && actualPaymentState === 'FAILED' ? 'PURCHASED' : actualPaymentState;
 			const xlsPointsData = order.xlsPointsData;
 			if (

@@ -604,7 +604,7 @@
 }
 
 
-// Password-expiry reminder under the header (Vernost Blue, not an error style).
+// Password-expiry reminder under the header (PayFlow Blue, not an error style).
 .password-expiry-banner {
   display: flex;
   align-items: center;
@@ -647,3 +647,7 @@
     flex-wrap: wrap;
   }
 }
+
+/* PayFlow pages are white; cards carry their own border. Appended to main-layout.component.scss. */
+.layout_main_wrapper_router_main { background-color: #ffffff; }
+.layout_header_wrapper { box-shadow: none; }

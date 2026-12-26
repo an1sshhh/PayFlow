@@ -118,7 +118,7 @@ describe('centralizedLogger — response body', () => {
 	it('prefers the raw message the controller attached', () => {
 		const res = buildRes();
 		centralizedLogger(buildReq(), res, jest.fn());
-		res.locals.__vepayLog.req.rawMessageForRes = { success: true };
+		res.locals.__payflowLog.req.rawMessageForRes = { success: true };
 
 		expect(sendAndGetLoggedRes(res, '<html></html>').rawMessage).toEqual({ success: true });
 	});
@@ -168,7 +168,7 @@ describe('centralizedLogger — request body', () => {
 		const res = buildRes();
 		centralizedLogger(req, res, jest.fn());
 		attachMerchant(req);
-		res.locals.__vepayLog.req.merchantId = 'from-order';
+		res.locals.__payflowLog.req.merchantId = 'from-order';
 
 		expect(sendAndGetLoggedReq(req, res).merchantId).toBe('from-order');
 	});
@@ -182,7 +182,7 @@ describe('centralizedLogger — request body', () => {
 		const res = buildRes();
 		centralizedLogger(req, res, jest.fn());
 		attachMerchant(req);
-		res.locals.__vepayLog.req.rawMessage = wrap(req);
+		res.locals.__payflowLog.req.rawMessage = wrap(req);
 
 		const logged = sendAndGetLoggedReq(req, res);
 
@@ -323,7 +323,7 @@ describe('centralizedLogger — logging safety', () => {
 	it('writes nothing when the controller suppressed logging', () => {
 		const res = buildRes();
 		centralizedLogger(buildReq(), res, jest.fn());
-		res.locals.__vepayLog.skip = true;
+		res.locals.__payflowLog.skip = true;
 
 		res.send('{}');
 		res.redirect(302, 'https://merchant.test/done');
@@ -367,7 +367,7 @@ describe('centralizedLogger — a logging fault never reaches the request', () =
 	it('still sends the response when the log state has gone missing', () => {
 		const res = buildRes();
 		centralizedLogger(buildReq(), res, jest.fn());
-		delete res.locals.__vepayLog;
+		delete res.locals.__payflowLog;
 
 		expect(res.send('{"ok":true}')).toBe('{"ok":true}');
 	});

@@ -15,9 +15,18 @@
       "prefix": "app",
       "architect": {
         "build": {
-          "builder": "@angular/build:application",
+          "builder": "@ngx-env/builder:application",
           "options": {
-            "outputPath": "dist/vms-admin",
+            "ngxEnv": {
+              "root": ".",
+              "files": ["server/.env"],
+              "prefix": "^(ENCRYPTION_STATUS|AES_SECRET|RSA_PUBLIC_KEY)$",
+              "verbose": false
+            },
+            "outputPath": {
+              "base": "server/dist",
+              "browser": ""
+            },
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": [
@@ -79,7 +88,10 @@
           "defaultConfiguration": "production"
         },
         "serve": {
-          "builder": "@angular/build:dev-server",
+          "builder": "@ngx-env/builder:dev-server",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "VMS-admin:build:production"
@@ -94,7 +106,7 @@
           "builder": "@angular/build:extract-i18n"
         },
         "test": {
-          "builder": "@angular/build:unit-test",
+          "builder": "@ngx-env/builder:unit-test",
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "runner": "vitest",

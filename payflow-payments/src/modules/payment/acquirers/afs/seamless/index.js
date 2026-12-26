@@ -1,8 +1,8 @@
 // src/modules/payment/acquirers/afs/seamless/index.js
 //
 // Arab Financial Services (AFS, Bahrain) seamless / server-to-server card
-// integration. Card data is collected on the VePay host page and posted
-// directly to the AFS gateway; VePay drives the 3DS redirect. Only CARD is
+// integration. Card data is collected on the PayFlow host page and posted
+// directly to the AFS gateway; PayFlow drives the 3DS redirect. Only CARD is
 // supported in seamless mode.
 //
 // AFS returns standard ISO 8583 bank response codes (e.g. '00' approved, '05'

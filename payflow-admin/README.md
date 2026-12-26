@@ -1,16 +1,25 @@
-# VMSAdmin
+# PayFlow admin
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.1.
+Follow the [setup and service guide](scripts/README.md) for the API, email service and database.
 
-## Development server
+## Start the API and Angular
 
-To start a local development server, run:
+With dependencies and environment files in place, open two terminals in `payflow-admin`.
+Run the API in the first terminal.
 
 ```bash
-ng serve
+cd server
+npm start
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+Run Angular in the second terminal.
+
+```bash
+npm start
+```
+
+Open `http://localhost:4200/`. The Angular dev server proxies `/api` to port 3001.
+OTP delivery uses the separately configured email service and SMTP mailbox.
 
 ## Code scaffolding
 
@@ -31,17 +40,17 @@ ng generate --help
 To build the project run:
 
 ```bash
-ng build
+npm run build
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+The API serves the compiled panel from `server/dist/`. Angular reads its encryption settings directly from the API environment.
 
 ## Running unit tests
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+Run the Angular tests with the API environment configured.
 
 ```bash
-ng test
+npm test
 ```
 
 ## Running end-to-end tests

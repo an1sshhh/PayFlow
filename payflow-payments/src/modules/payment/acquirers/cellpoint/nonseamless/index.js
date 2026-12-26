@@ -7,7 +7,7 @@
 //
 // ORCHESTRATOR CAVEAT: CellPoint Digital (Velocity) is itself a payment
 // ORCHESTRATOR that routes to downstream acquirers — routing through it from
-// VePay is DOUBLE ORCHESTRATION. Confirm with the merchant that this routing
+// PayFlow is DOUBLE ORCHESTRATION. Confirm with the merchant that this routing
 // topology (fees, reconciliation, downstream-acquirer visibility, dispute
 // flow) is intended before go-live.
 //

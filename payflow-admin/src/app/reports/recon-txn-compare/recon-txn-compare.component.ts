@@ -20,17 +20,17 @@ import { DATE_PRESETS, DatePreset, istToday, presetRange, toApiDay, toDateOrNull
 
 export interface ReconCompareRow {
   id: string;
-  // Vepay Details
-  vepay_txn_id: string;
-  vepay_mrt_ref_id: string;
-  vepay_terminal_id: string;
-  vepay_terminal_name: string;
-  vepay_acq_id: string;
-  vepay_payment_type: string;
-  vepay_old_amount: number;
-  vepay_new_amount: number;
-  vepay_points: number | null;
-  vepay_status: string;
+  // PayFlow Details
+  payflow_txn_id: string;
+  payflow_mrt_ref_id: string;
+  payflow_terminal_id: string;
+  payflow_terminal_name: string;
+  payflow_acq_id: string;
+  payflow_payment_type: string;
+  payflow_old_amount: number;
+  payflow_new_amount: number;
+  payflow_points: number | null;
+  payflow_status: string;
   // Internal Details
   recon_txn_id: string;
   recon_mrt_ref_id: string;
@@ -106,7 +106,7 @@ export class ReconTxnCompareComponent implements OnInit, OnDestroy {
    * field or date never reaches the API until Search is clicked. */
   private applied = { from_date: toApiDay(istToday()), to_date: toApiDay(istToday()), terminal_keys: '', status: '', ...this.filters };
 
-  /** Filters the Vepay side: the status of the Vepay order, not the recon record. */
+  /** Filters the PayFlow side: the status of the PayFlow order, not the recon record. */
   statusOptions: VmsSelectOption[] = [];
   selectedStatuses: VmsSelectOption[] = [];
 
@@ -372,16 +372,16 @@ export class ReconTxnCompareComponent implements OnInit, OnDestroy {
 
           this.tableData = items.map((item: any) => ({
             id: item.id || item._id,
-            vepay_txn_id: item.vepay_txn_id || '-',
-            vepay_mrt_ref_id: item.vepay_mrt_ref_id || '-',
-            vepay_terminal_id: item.vepay_terminal_id || '-',
-            vepay_terminal_name: item.vepay_terminal_name || '-',
-            vepay_acq_id: item.vepay_acq_id || '-',
-            vepay_payment_type: item.vepay_payment_type || '-',
-            vepay_old_amount: item.vepay_old_amount ?? 0,
-            vepay_new_amount: item.vepay_new_amount ?? 0,
-            vepay_points: item.vepay_points,
-            vepay_status: item.vepay_status || '-',
+            payflow_txn_id: item.payflow_txn_id || '-',
+            payflow_mrt_ref_id: item.payflow_mrt_ref_id || '-',
+            payflow_terminal_id: item.payflow_terminal_id || '-',
+            payflow_terminal_name: item.payflow_terminal_name || '-',
+            payflow_acq_id: item.payflow_acq_id || '-',
+            payflow_payment_type: item.payflow_payment_type || '-',
+            payflow_old_amount: item.payflow_old_amount ?? 0,
+            payflow_new_amount: item.payflow_new_amount ?? 0,
+            payflow_points: item.payflow_points,
+            payflow_status: item.payflow_status || '-',
             recon_txn_id: item.recon_txn_id || '-',
             recon_mrt_ref_id: item.recon_mrt_ref_id || '-',
             recon_terminal_id: item.recon_terminal_id || '-',

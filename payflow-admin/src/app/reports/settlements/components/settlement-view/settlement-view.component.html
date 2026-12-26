@@ -100,7 +100,7 @@
             <div class="actions-form" style="display: flex; gap: 15px; flex-wrap: wrap;">
               <!-- Settlement Type -->
               <div class="form-group" style="flex: 1; min-width: 200px;">
-                <label class="form-label" for="settlement-type-select">Settlement Type <span style="color: #E22727;">*</span></label>
+                <label class="form-label" for="settlement-type-select">Settlement Type <span style="color: #9a6418;">*</span></label>
                 <vms-select
                   id="settlement-type-select"
                   [options]="settlementTypeOptions"
@@ -113,7 +113,7 @@
               <!-- Bank Account (only shown when BANK is selected) -->
               @if (is_bank_selected) {
                 <div class="form-group" style="flex: 1; min-width: 200px;">
-                  <label class="form-label" for="bank-account-select">Bank Account <span style="color: #E22727;">*</span></label>
+                  <label class="form-label" for="bank-account-select">Bank Account <span style="color: #9a6418;">*</span></label>
                   <vms-select
                     id="bank-account-select"
                     [options]="bankAccountOptions"

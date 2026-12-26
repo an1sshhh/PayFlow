@@ -14,10 +14,10 @@
 
 
   @if (!isCollapsed) {
-    <img src="{{API_URL}}/base/site/image/logo" alt="Vernost" class="vepay-logo" (error)="onLogoError($event)">
+    <img src="{{API_URL}}/base/site/image/logo" alt="PayFlow" class="payflow-logo" (error)="onLogoError($event)">
   }
   @if (isCollapsed) {
-    <img src="{{API_URL}}/base/site/image/logo" alt="Vernost" class="collapsed-logo" (error)="onLogoError($event)">
+    <img src="{{API_URL}}/base/site/image/logo" alt="PayFlow" class="collapsed-logo" (error)="onLogoError($event)">
   }
   <ul class="menu">
     @for (item of menu; track item) {

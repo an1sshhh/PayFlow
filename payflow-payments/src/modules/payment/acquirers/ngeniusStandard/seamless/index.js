@@ -681,7 +681,7 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 				skip_3ds: order.additional_info?.skip3DS || false,
 			};
 
-			// If this charge references a previously saved VePay token (additional_info.card_token_details)
+			// If this charge references a previously saved PayFlow token (additional_info.card_token_details)
 			// and we already hold an N-Genius-native token for that same card (persisted in statusCheck the
 			// first time this card was successfully charged through N-Genius), charge via N-Genius's
 			// saved-card endpoint instead of resubmitting the raw PAN.
@@ -697,7 +697,7 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 			// is_step_direct turns a "direct" request back into the redirect flow (the intent hands the
 			// merchant a capture link instead of charging), so it decides the label just as much as the
 			// requested option does — see chargeScenario2Inline in modules/order/service.js.
-			if (tokenDetails?.vepay_id) {
+			if (tokenDetails?.payflow_id) {
 				const requestedOption = tokenDetails.option || 'NOT_SENT';
 				const isStepDirect = Boolean(merchantInfo?.is_step_direct);
 				const isDirectFlow = requestedOption === 'direct' && Boolean(merchantInfo?.scenario_2) && !isStepDirect;
@@ -748,14 +748,14 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 			// Declared here because the later path-decision and failure logs quote it too.
 			let lookupResult;
 			let decryptOutcome = 'NOT_ATTEMPTED';
-			if (tokenDetails?.vepay_id && tokenDetails?.card_token) {
+			if (tokenDetails?.payflow_id && tokenDetails?.card_token) {
 				const mrtRecord = await MrtCardTokenDetails.findOne({
-					vepay_id: tokenDetails.vepay_id,
+					payflow_id: tokenDetails.payflow_id,
 					card_token: tokenDetails.card_token,
 					is_deleted: false,
 				});
 				// N-Genius Max Token Amount: above the merchant's limit the stored token (no CVV) isn't
-				// used — the charge falls through to the VePay token + CVV path instead. 0 = no limit.
+				// used — the charge falls through to the PayFlow token + CVV path instead. 0 = no limit.
 				const maxTokenLimit = Number(merchantInfo?.max_token_limit) || 0;
 				const withinTokenLimit = !maxTokenLimit || Number(order.amount) <= maxTokenLimit;
 				// The stored token is only charged for a merchant on scenario_1 or scenario_2. With both off
@@ -805,7 +805,7 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 					reqId,
 					order,
 					{
-						vepay_id: tokenDetails.vepay_id,
+						payflow_id: tokenDetails.payflow_id,
 						result: lookupResult,
 						stored_reference: decryptOutcome,
 						amount_minor: Number(order.amount),
@@ -823,7 +823,7 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 			// The checkout page hides the CVV field when a saved N-Genius token exists, so a raw-card
 			// charge here would go out with an empty CVV and be declined by the issuer with an opaque
 			// error. Fail with something the customer can act on instead.
-			if (!ngeniusSavedCard && tokenDetails?.vepay_id && !orderData.cvv) {
+			if (!ngeniusSavedCard && tokenDetails?.payflow_id && !orderData.cvv) {
 				const cvvMissingMsg = 'This saved card cannot be charged right now. Please pay with your card details again.';
 				console.error(
 					`NGenius SL: saved-card token unusable and no CVV collected for order ${order._id} — refusing raw-card charge`
@@ -1955,7 +1955,7 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 				browserJavaEnabled: true,
 				browserLanguage: 'en',
 				browserTZ: '0',
-				browserUserAgent: order.userAgent || 'Mozilla/5.0 (compatible; VePay/1.0)',
+				browserUserAgent: order.userAgent || 'Mozilla/5.0 (compatible; PayFlow/1.0)',
 				browserColorDepth: '30',
 				browserScreenHeight: '1055',
 				browserScreenWidth: '1680',
@@ -2357,14 +2357,14 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 				const encryptedNiToken = await encryptCardTokenNi(payment.savedCard.cardToken);
 				if (encryptedNiToken) {
 					const tokenDetails = order.additional_info?.card_token_details;
-					// If this charge itself used a previously saved VePay token, attach the N-Genius token
-					// to that same row (identified by vepay_id + card_token) so future charges can reuse it.
+					// If this charge itself used a previously saved PayFlow token, attach the N-Genius token
+					// to that same row (identified by payflow_id + card_token) so future charges can reuse it.
 					// Otherwise this is a first-time card entry: the auto-vault step in createSeamlessPayment
 					// (order/service.js) already created/updated a MrtCardTokenDetails row keyed by this
 					// order's trans_id — attach the N-Genius token there.
 					const matchQuery =
-						tokenDetails?.vepay_id && tokenDetails?.card_token
-							? { vepay_id: tokenDetails.vepay_id, card_token: tokenDetails.card_token, is_deleted: false }
+						tokenDetails?.payflow_id && tokenDetails?.card_token
+							? { payflow_id: tokenDetails.payflow_id, card_token: tokenDetails.card_token, is_deleted: false }
 							: { reference_id: order.trans_id };
 					const persistResult = await MrtCardTokenDetails.updateOne(matchQuery, {
 						$set: { card_token_ni: encryptedNiToken },
@@ -2383,7 +2383,7 @@ class NgeniusstandardSeamlessClient extends IAcquirerClient {
 							result: persistResult.matchedCount ? 'STORED' : 'NO_MATCHING_VAULT_ROW',
 							// Which row was updated: the one this payment charged (saved-card flow), or the row
 							// the auto-vault step created for a first-time card entry (matched on trans_id).
-							matched_by: tokenDetails?.vepay_id && tokenDetails?.card_token ? 'VAULT_ID' : 'ORDER_REFERENCE',
+							matched_by: tokenDetails?.payflow_id && tokenDetails?.card_token ? 'VAULT_ID' : 'ORDER_REFERENCE',
 							rows_matched: persistResult.matchedCount,
 							rows_updated: persistResult.modifiedCount,
 							stored_format: storedFormat,

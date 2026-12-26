@@ -423,7 +423,7 @@ color:var(--black-color)
 }
 
 .range-date .mat-calendar-body-cell-content {
-  background-color: #673ab7;
+  background-color: #298c78;
   /* purple highlight */
   color: white;
   border-radius: 50%;

@@ -17,8 +17,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // *** ORCHESTRATOR / VAULT — DOUBLE-ORCHESTRATION CAVEAT ***
 // Spreedly is itself a payment ORCHESTRATOR and PCI card vault, NOT a direct
 // acquirer: every purchase is routed to a DOWNSTREAM gateway identified by
-// credential.GATEWAY_TOKEN. Running Spreedly behind VePay therefore stacks
-// TWO orchestration layers (VePay -> Spreedly -> downstream gateway) — fees,
+// credential.GATEWAY_TOKEN. Running Spreedly behind PayFlow therefore stacks
+// TWO orchestration layers (PayFlow -> Spreedly -> downstream gateway) — fees,
 // settlement, reconciliation, and decline semantics all come from the
 // downstream gateway, surfaced through Spreedly. A provisioned GATEWAY_TOKEN
 // for a working downstream gateway is REQUIRED before this client can take a
@@ -126,8 +126,8 @@ class SpreedlySeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Vault the raw card into Spreedly (step 1), then purchase against the
-	 * downstream gateway (step 2). Card data is collected on the VePay host
-	 * page and sent to the Spreedly PCI vault S2S; VePay drives the 3DS/SCA
+	 * downstream gateway (step 2). Card data is collected on the PayFlow host
+	 * page and sent to the Spreedly PCI vault S2S; PayFlow drives the 3DS/SCA
 	 * redirect when the downstream gateway requires one. Only CARD is
 	 * supported in seamless mode.
 	 */

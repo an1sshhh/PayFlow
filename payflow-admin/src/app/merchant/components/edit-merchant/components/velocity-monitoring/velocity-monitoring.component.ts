@@ -732,7 +732,7 @@ export class VelocityMonitoringComponent implements OnInit {
   }
 
   // Save Payout Velocity Settings
-  savePayoutVelocitySettings(): void {
+  sapayflowoutVelocitySettings(): void {
     // Validate all velocity mappings before saving
     this.velocityMappings.forEach(mapping => {
       this.validatePayoutVelocityMapping(mapping);
@@ -825,7 +825,7 @@ export class VelocityMonitoringComponent implements OnInit {
     this.getPayoutCount();
   }
 
-  onSavePayoutEditModal(event: any) {
+  onSapayflowoutEditModal(event: any) {
     if (event.status === true) {
       this.showSuccessToast(event.message);
       this.getPayoutCount();
@@ -835,7 +835,7 @@ export class VelocityMonitoringComponent implements OnInit {
   }
 
   // Save payout is_active toggle - use existing update-by-merchant endpoint
-  savePayoutIsActive(): void {
+  sapayflowoutIsActive(): void {
     const payoutData = {
       is_active: this.payoutCustomer.is_active
     };
@@ -857,7 +857,7 @@ export class VelocityMonitoringComponent implements OnInit {
   }
 
   // Save payin is_active toggle - use existing update-by-merchant endpoint
-  savePayinIsActive(): void {
+  sapayflowinIsActive(): void {
     const payinData = {
       is_active: this.customer.is_active
     };

@@ -14,14 +14,14 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Affirm BNPL seamless (S2S) client (US/Canada).
 //
-// BNPL has no raw-card entry, so "seamless" here is server-to-server: VePay
+// BNPL has no raw-card entry, so "seamless" here is server-to-server: PayFlow
 // creates the Affirm checkout S2S and returns the Affirm `redirect_url` to the
 // MERCHANT via the seamless envelope (the merchant sends the customer to Affirm)
-// instead of VePay rendering a hosted redirect page. Everything else matches the
+// instead of PayFlow rendering a hosted redirect page. Everything else matches the
 // Affirm non-seamless sibling.
 //
 // Flow (S2S): 1) create a checkout (POST /api/v2/checkout/store) — Affirm returns
-// a `redirect_url` and a `checkout_token`; VePay stores the token and hands the
+// a `redirect_url` and a `checkout_token`; PayFlow stores the token and hands the
 // `redirect_url` back to the merchant. On approval Affirm returns the customer to
 // our confirmation URL carrying the substituted `checkout_token`, which
 // statusCheck exchanges for an Affirm transaction (POST /api/v1/transactions with
@@ -383,7 +383,7 @@ class AffirmSeamlessClient extends IAcquirerClient {
 			merchant: {
 				user_confirmation_url: `${responseUrl}?checkout_token={CHECKOUT_TOKEN}`,
 				user_cancel_url: `${responseUrl}?affirm_status=cancel`,
-				name: credential.MERCHANT_NAME || billing.name || 'VePay',
+				name: credential.MERCHANT_NAME || billing.name || 'PayFlow',
 			},
 			order_id: order.trans_id,
 			shipping: { name, address },

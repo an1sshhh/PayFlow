@@ -93,7 +93,7 @@
                     <p>Merchant Fee {{pandl.curr_code}} {{(pandl.fees_details?.total_tdr || 0).toFixed(2)}}</p>
                     <p>Acquirer Fee {{pandl.curr_code}} {{(pandl.acq_fees_details?.total_tdr || 0).toFixed(2)}}</p>
                     @if ((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0) < 0) {
-                      <p style="font-weight: bold;color: #E22727;">
+                      <p style="font-weight: bold;color: #9a6418;">
                         Loss {{pandl.curr_code}} {{Math.abs((pandl.fees_details?.total_tdr || 0) - (pandl.acq_fees_details?.total_tdr || 0)).toFixed(2)}}
                       </p>
                     }

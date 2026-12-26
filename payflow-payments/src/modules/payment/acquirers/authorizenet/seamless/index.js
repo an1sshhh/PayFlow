@@ -16,7 +16,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Authorize.Net SEAMLESS (server-to-server card) client.
 //
-// Flow: card data is collected on the VePay host page and POSTed directly to
+// Flow: card data is collected on the PayFlow host page and POSTed directly to
 // Authorize.Net's transaction API (`createTransactionRequest`,
 // transactionType `authCaptureTransaction`). This is a synchronous auth+capture
 // — the API returns the outcome inline (no hosted page, no redirect). On
@@ -213,7 +213,7 @@ class AuthorizenetSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create + capture an Authorize.Net transaction server-to-server (seamless).
-	 * Card data is collected on the VePay host page and sent to Authorize.Net
+	 * Card data is collected on the PayFlow host page and sent to Authorize.Net
 	 * directly. Only CARD is supported in seamless mode. Auth+capture is
 	 * synchronous — approval hands control back to our response handler; a
 	 * decline/error renders the error view and persists failure_reason.

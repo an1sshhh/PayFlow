@@ -98,7 +98,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     /** Dismissal lasts for the browser session only, so the warning returns next login. */
     private isPasswordBannerDismissed(): boolean {
         try {
-            return sessionStorage.getItem('vepay-pwd-expiry-dismissed') === '1';
+            return sessionStorage.getItem('payflow-pwd-expiry-dismissed') === '1';
         } catch {
             return false;
         }
@@ -107,7 +107,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     dismissPasswordExpiryBanner(): void {
         this.showPasswordExpiryBanner = false;
         try {
-            sessionStorage.setItem('vepay-pwd-expiry-dismissed', '1');
+            sessionStorage.setItem('payflow-pwd-expiry-dismissed', '1');
         } catch {
             // storage unavailable: banner just hides for this page view
         }
@@ -204,7 +204,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
             // Persist the active user id so the no-flash script can namespace
             // its temporary theme cache on the next page load.
             const userId = this.getUserId();
-            if (userId) { localStorage.setItem('vepay-active-user', userId); }
+            if (userId) { localStorage.setItem('payflow-active-user', userId); }
         } catch (e) { //NOSONAR
             /* storage unavailable */
         }
@@ -328,7 +328,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
                 try {
                     const userId = this.getUserId();
                     if (userId) {
-                        localStorage.setItem('vepay-active-user', userId);
+                        localStorage.setItem('payflow-active-user', userId);
                     }
                 } catch (_e) { /* storage unavailable */ }
                 // Now that we know the user, load their saved theme from the
@@ -392,7 +392,7 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     }
 
       onLogoError(event: any) {
-  event.target.src = '/assets/images/vepaylogo.svg';
+  event.target.src = '/brand/logo.svg';
 }
 
     getCurrentUserInitials(): string {

@@ -43,13 +43,13 @@ function fakeRes() {
 
 describe('password policy', () => {
   it.each([
-    'Test@1234567', 'Vernost@2026', 'Vepay@202620', 'V3rnost@2026', 'Summer@20262', 'December@2026', 'Welcome@2026',
+    'Test@1234567', 'PayFlow@2026', 'PayFlow@202620', 'P4yflow@2026', 'Summer@20262', 'December@2026', 'Welcome@2026',
     'P@ssw0rd#9471', 'Admin@1234567', 'Sunshine@2026', 'Football@2026', 'Short@1a', '', undefined, 123456789012,
     'Changeme@2026', 'Cricket@20262', 'Payment@20262', 'Ch4ngeme#2026', 'Cr1cket@20262', '2026@Bangalore', 'Qazwsx@123edc',
     { length: 20 }, 'Aa1@'.repeat(30), 'Lantern&Orbit42'.repeat(4),
   ])('rejects %s', (pw) => expect(validatePassword(pw).valid).toBe(false));
 
-  it.each(['Vernost#Blue-Harbour-2026', 'kT7#vQ9!mZ2@', 'Lantern&Orbit42', 'RiverQuartz$81', 'River!Stone#48', 'Compass#Lattice7'])(
+  it.each(['PayFlow#Blue-Harbour-2026', 'kT7#vQ9!mZ2@', 'Lantern&Orbit42', 'RiverQuartz$81', 'River!Stone#48', 'Compass#Lattice7'])(
     'accepts %s', (pw) => expect(validatePassword(pw)).toEqual({ valid: true }));
 
   it('rejects the account name and email, but not the shared email domain', () => {
@@ -72,7 +72,7 @@ describe('client copy of the pattern rules', () => {
 });
 
 describe('merchant and admin user writes', () => {
-  const user = { name: 'Asha', last_name: 'Rao', email: 'a@example.com', password: 'Vernost@2026' };
+  const user = { name: 'Asha', last_name: 'Rao', email: 'a@example.com', password: 'PayFlow@2026' };
   // Superuser, so the model write policy passes and only the password check can refuse.
   const asSuperuser = () => vi.spyOn(Users, 'findById').mockReturnValue(
     { lean: async () => ({ _id: 'u1', role: 'admin', status: true }), select: () => ({ lean: async () => ({ _id: 'u1', role: 'admin', status: true }) }) });
@@ -102,7 +102,7 @@ describe('/site/config images', () => {
     vi.spyOn(SiteConfig, 'findOne').mockResolvedValue({ _id: 's1' });
     const update = vi.spyOn(SiteConfig, 'updateOne').mockResolvedValue({});
     const res = fakeRes();
-    await site.save_config({ body: { name: 'VePay', desc: 'd' }, files: { logo: file } }, res);
+    await site.save_config({ body: { name: 'PayFlow', desc: 'd' }, files: { logo: file } }, res);
     return { res, update };
   };
 

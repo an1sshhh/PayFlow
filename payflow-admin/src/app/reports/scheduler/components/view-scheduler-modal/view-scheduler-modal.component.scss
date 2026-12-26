@@ -108,7 +108,7 @@
 
 // Required Field Indicator
 .required {
-  color: var(--vms-error-color, #E22727);
+  color: var(--vms-error-color, #9a6418);
   margin-left: 0.25rem;
 }
 
@@ -301,7 +301,7 @@
 }
 
 .error-message {
-  color: var(--vms-error-color, #E22727);
+  color: var(--vms-error-color, #9a6418);
   font-size: 0.75rem;
   margin-top: 0.25rem;
 }
@@ -378,14 +378,14 @@
       .remove-btn {
         background: none;
         border: none;
-        color: var(--vms-error-color, #E22727);
+        color: var(--vms-error-color, #9a6418);
         cursor: pointer;
         font-size: 0.75rem;
         padding: 0.25rem;
         border-radius: 0.25rem;
 
         &:hover {
-          background: var(--vms-error-bg, #fee2e2);
+          background: var(--vms-error-bg, #fcf4e3);
         }
       }
     }

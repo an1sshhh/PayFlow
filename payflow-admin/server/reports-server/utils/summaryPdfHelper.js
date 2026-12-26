@@ -347,10 +347,10 @@ async function generateSummaryPDF(data, filePath) {
   // ── Load logo ─────────────────────────────────────────────────────────────
   // Try multiple path options to handle different deployment scenarios
   const possibleLogoPaths = [
-    path.join(__dirname, '../../../src/assets/images/vepaylogo.svg'),
-    path.join(process.cwd(), 'src/assets/images/vepaylogo.svg'),
-    path.join(process.cwd(), '../src/assets/images/vepaylogo.svg'),
-    path.join(process.cwd(), '../../src/assets/images/vepaylogo.svg'),
+    path.join(__dirname, '../../../src/assets/images/payflowlogo.svg'),
+    path.join(process.cwd(), 'src/assets/images/payflowlogo.svg'),
+    path.join(process.cwd(), '../src/assets/images/payflowlogo.svg'),
+    path.join(process.cwd(), '../../src/assets/images/payflowlogo.svg'),
   ];
 
   let logoB64 = null;
@@ -362,7 +362,7 @@ async function generateSummaryPDF(data, filePath) {
   }
 
   const logoBrandHtml = logoB64
-    ? `<div class="brand"><img src="${logoB64}" alt="VePay" style="height:40px;"/></div>`
+    ? `<div class="brand"><img src="${logoB64}" alt="PayFlow" style="height:40px;"/></div>`
     : `<div class="brand" style="font-size:20px;font-weight:800;color:#1a2b4a;letter-spacing:-0.5px;">Ve<span style="color:#fbbf24;">Pay</span></div>`;
 
   // ── Assemble HTML ─────────────────────────────────────────────────────────

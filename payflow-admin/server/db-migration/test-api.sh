@@ -14,7 +14,7 @@ if curl -s "$API_BASE/files" > /dev/null 2>&1; then
     echo "✅ Server is running"
 else
     echo "❌ Server is not running. Please start the server first:"
-    echo "   cd /home/sandesh-ghone/work/vernost/vepay/vepay_new_hostpage"
+    echo "   cd /home/sandesh-ghone/work/payflow/payflow/payflow_new_hostpage"
     echo "   npm start"
     exit 1
 fi

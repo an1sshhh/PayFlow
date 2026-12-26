@@ -47,7 +47,7 @@ const PAYPAL_FAILURE_STATUSES = ['VOIDED', 'DECLINED', 'FAILED'];
 const PAYPAL_NOT_APPROVED_STATUSES = ['CREATED', 'SAVED', 'PAYER_ACTION_REQUIRED'];
 
 /**
- * Maps a PayPal native refund status to a VePay internal status code.
+ * Maps a PayPal native refund status to a PayFlow internal status code.
  * PayPal refund statuses (from docs): CANCELLED, COMPLETED, FAILED, PENDING.
  * @param {string} nativeStatus - PayPal refund status
  * @param {boolean} isPartial - Whether total refunded < order amount
@@ -152,7 +152,7 @@ class PaypalNonSeamlessClient extends IAcquirerClient {
 					return_url: returnUrl,
 					cancel_url: returnUrl,
 					user_action: 'PAY_NOW',
-					brand_name: merchantInfo?.name || 'VePay',
+					brand_name: merchantInfo?.name || 'PayFlow',
 				},
 			};
 			const response = await axios.post(`${baseUrl}/v2/checkout/orders`, payload, {
@@ -305,7 +305,7 @@ class PaypalNonSeamlessClient extends IAcquirerClient {
 	 * one (PayPal has no list-refunds-for-order endpoint). Returns a normalized
 	 * refund status object — or null when no refunds exist or the API fails (so
 	 * statusCheck falls back to the payment status). status_code is the mapped
-	 * VePay internal code via mapPaypalRefundStatus().
+	 * PayFlow internal code via mapPaypalRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

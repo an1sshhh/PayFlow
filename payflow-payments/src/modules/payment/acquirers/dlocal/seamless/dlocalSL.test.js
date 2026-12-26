@@ -365,7 +365,7 @@ describe('DlocalSeamlessClient', () => {
 				);
 			});
 
-			it('maps each dLocal refund status to the correct VePay internal code', async () => {
+			it('maps each dLocal refund status to the correct PayFlow internal code', async () => {
 				Refund.find.mockReturnValue({
 					lean: jest
 						.fn()

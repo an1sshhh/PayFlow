@@ -706,7 +706,7 @@ export class ReportSectionsComponent {
       outcomes: [
         { label: 'Paid first time', detail: 'Captured, never had a FAIL', count: paying - recovered, color: '#16A34A' },
         { label: 'Paid after a FAIL', detail: 'FAIL at least once, then captured', count: recovered, color: '#65A30D' },
-        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: '#DC2626' },
+        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: '#304e70' },
         { label: 'No final result', detail: 'Only created, pending or cancelled', count: Math.max(0, total - paying - lost), color: '#94A3B8' },
       ].map(o => ({ ...o, pct: share(o.count) })),
       bands: [

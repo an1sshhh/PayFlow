@@ -232,10 +232,10 @@ export class SftpSchedulerReportComponent implements OnInit, OnDestroy {
           // Fallback: Generate filename based on filter if Content-Disposition is not available
           if (hasDateRange && this.search_filter.from_date && this.search_filter.to_date) {
             const endDate = moment(this.search_filter.to_date).add(1, 'day');
-            filename = `RewardsHub_Daily_redemption_Report_${endDate.format('DDMMYYYY')}_Range_907_Vernost.csv`;
+            filename = `RewardsHub_Daily_redemption_Report_${endDate.format('DDMMYYYY')}_Range_907_PayFlow.csv`;
           } else if (this.selectedDate) {
             const fileDate = moment(this.selectedDate).add(1, 'day');
-            filename = `RewardsHub_Daily_redemption_Report_${fileDate.format('DDMMYYYY')}_907_Vernost.csv`;
+            filename = `RewardsHub_Daily_redemption_Report_${fileDate.format('DDMMYYYY')}_907_PayFlow.csv`;
           }
         }
 

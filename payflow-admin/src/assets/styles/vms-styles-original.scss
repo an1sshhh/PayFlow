@@ -124,7 +124,7 @@ p.lms_main_para {
 }
 
 .lms_input_label span {
-  color: red;
+  color: #8a5a12;
 }
 
 .form-control.lms_form_input {
@@ -151,7 +151,7 @@ p.lms_main_para {
 }
 
 .lms_form_input_wrapper .alert-danger {
-  color: #ff0119;
+  color: #9a6418;
   background-color: transparent;
   position: absolute;
   bottom: -18px;
@@ -186,7 +186,7 @@ textarea.lms_form_input_textarea {
 }
 
 .btn_save_next:hover {
-  background-color: #3a0285;
+  background-color: #174e43;
 }
 
 .btn_back {
@@ -237,7 +237,7 @@ textarea.lms_form_input_textarea {
 }
 
 .lms_custom_checkbox input[type="checkbox"]:checked {
-  background-color: #4B00B4;
+  background-color: #1e695a;
 }
 
 .lms_custom_checkbox input[type="checkbox"]::after {
@@ -417,7 +417,7 @@ textarea.lms_form_input_textarea {
 
 
 .required {
-  color: #ef4444;
+  color: #9a6418;
 }
 
 .forgot-password {
@@ -434,7 +434,7 @@ textarea.lms_form_input_textarea {
 }
 
 .forgot-link:hover {
-  color: #3a0285;
+  color: #174e43;
 }
 
 .back-to-login {
@@ -483,19 +483,19 @@ textarea.lms_form_input_textarea {
   color: #9ca3af;
 }
 
-.vernost-link {
+.payflow-link {
   display: flex;
   align-items: center;
   gap: 4px;
   text-decoration: none;
-  color: #6366f1;
+  color: #4384de;
   font-weight: 500;
 }
 
-.vernost-logo {
+.payflow-logo {
   width: 16px;
   height: 16px;
-  background: #6366f1;
+  background: #4384de;
   color: white;
   border-radius: 2px;
   display: flex;
@@ -506,7 +506,7 @@ textarea.lms_form_input_textarea {
 
 .login-right {
   flex: 1;
-  background: linear-gradient(135deg, #e0e7ff 0%, #f3e8ff 50%, #fce7f3 100%);
+  background: linear-gradient(135deg, #e0e7ff 0%, #eaf9f6 50%, #e7f8f5 100%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -785,7 +785,7 @@ textarea.lms_form_input_textarea {
 }
 
 .vms-required-star {
-  color: #e74c3c;
+  color: #9a6418;
   margin-left: 2px;
   font-weight: bold;
 }
@@ -860,13 +860,13 @@ textarea.lms_form_input_textarea {
 }
 
 .vms-input-error {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1) !important;
+  border-color: #9a6418 !important;
+  box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.1) !important;
 }
 
 .vms-input-error:focus {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2) !important;
+  border-color: #9a6418 !important;
+  box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.2) !important;
 }
 
 .vms-error-container {
@@ -878,7 +878,7 @@ textarea.lms_form_input_textarea {
 
 .vms-error-message {
   font-size: var(--font_size_12);
-  color: #e74c3c;
+  color: #9a6418;
   font-weight: var(--font_weight_400);
   line-height: 1.4;
 }
@@ -1017,7 +1017,7 @@ textarea.lms_form_input_textarea {
 }
 
 .required-asterisk {
-  color: #dc3545;
+  color: #9a6418;
   margin-left: 2px;
   font-weight: bold;
 }
@@ -1319,7 +1319,7 @@ textarea.lms_form_input_textarea {
 }
 .lms_mainheadrsubtext{
     text-align: center;
-    font-family: Inter, sans-serif;
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
     font-size: 14px;
     font-style: normal;
     font-weight: 400;
@@ -1596,7 +1596,7 @@ width: 330px;
   }
 
   .error-message {
-    color: #ef4444;
+    color: #9a6418;
     font-size: 0.875rem;
     margin-top: 0.25rem;
     font-family: var(--font_family);
@@ -1693,7 +1693,7 @@ width: 330px;
     top: 0;
     bottom: 0;
     width: 4px;
-    background: linear-gradient(to bottom, var(--color_primary), #764ba2);
+    background: linear-gradient(to bottom, var(--color_primary), #288a76);
     border-radius: 2px;
   }
 }

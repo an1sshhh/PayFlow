@@ -23,12 +23,12 @@ const evaluateStatusCheckLimit = ({ count, limit, skipRateLimit }) => {
  * Marks the Kibana request line of a call that got past the limit only because of the skip. A logging fault must never
  * reach the request, so every failure here is swallowed.
  *
- * @param {object} res Express response; the request log lives on `res.locals.__vepayLog.req`.
+ * @param {object} res Express response; the request log lives on `res.locals.__payflowLog.req`.
  * @param {number} count The transaction's status-check count for this call.
  */
 const recordLimitSkip = (res, count) => {
 	try {
-		const requestLog = res?.locals?.__vepayLog?.req;
+		const requestLog = res?.locals?.__payflowLog?.req;
 		if (!requestLog) return;
 		requestLog.extraData = {
 			...requestLog.extraData,

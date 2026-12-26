@@ -15,7 +15,7 @@ const { AcqName, Type, Steps } = require('../../acqNames.js');
 const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // NMI Direct Post (Payment API) seamless client — card data is collected on the
-// VePay host page and sent server-to-server to NMI's form-urlencoded query API.
+// PayFlow host page and sent server-to-server to NMI's form-urlencoded query API.
 //
 // TODO(go-live) — built from PUBLIC NMI docs, verify against the merchant's
 // NMI onboarding pack before enabling live traffic:
@@ -126,7 +126,7 @@ class NmiSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Runs an NMI Direct Post `sale` server-to-server (seamless). Card data is
-	 * collected on the VePay host page and sent to NMI directly. Only CARD is
+	 * collected on the PayFlow host page and sent to NMI directly. Only CARD is
 	 * supported in seamless mode. NMI Direct Post is typically frictionless —
 	 * if the gateway returns a 3DS/ACS redirect URL we drive it, otherwise the
 	 * sale settles synchronously.

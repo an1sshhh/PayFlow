@@ -96,7 +96,7 @@
 }
 
 .dropdown-header-text {
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 600;
@@ -108,7 +108,7 @@
 .expanded-sidebar {
   width: 300px;
 
-  .vepay-logo{
+  .payflow-logo{
     max-height: 63px;
     padding-top: 10px;
     display: flex;
@@ -146,7 +146,7 @@
 .sidebar-label {
   border: none;
   color: #505050;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 500;
@@ -224,7 +224,7 @@
   box-sizing: border-box;
   padding: 8px 4px 8px 36px;
   color: #505050;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 400;
@@ -417,7 +417,7 @@
   background-color: var(--color_primary);
 border-radius: 8px;
 color:#FFF;
-font-family: Inter;
+font-family: 'Inter', Arial, Helvetica, sans-serif;
 font-size: 14px;
 font-style: normal;
 font-weight: 500;
@@ -428,7 +428,7 @@ line-height: normal;
     background-color: var(--color_primary);
 border-radius: 8px;
 color:#FFF;
-font-family: Inter;
+font-family: 'Inter', Arial, Helvetica, sans-serif;
 font-size: 14px;
 font-style: normal;
 font-weight: 500;
@@ -646,7 +646,7 @@ justify-content: center;
   box-sizing: border-box;
   padding: 8px 4px 8px 36px;
   color: #505050;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 400;
@@ -664,7 +664,7 @@ justify-content: center;
 .dropdown-sidebar-label {
   border: none;
   color: #505050;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 400;
@@ -731,7 +731,7 @@ justify-content: center;
   background-color: var(--color_primary);
   border-radius: 8px;
   color: #FFF;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 500;
@@ -885,7 +885,7 @@ justify-content: center;
   box-sizing: border-box;
   padding: 8px 4px 8px 36px;
   color: #505050;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 400;
@@ -904,7 +904,7 @@ justify-content: center;
   background-color: var(--color_primary);
   border-radius: 8px;
   color: #FFF;
-  font-family: Inter;
+  font-family: 'Inter', Arial, Helvetica, sans-serif;
   font-size: 14px;
   font-style: normal;
   font-weight: 500;
@@ -1076,7 +1076,7 @@ justify-content: center;
 
 span.small-label {
     color: #505050;
-    font-family: Inter;
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
     font-size: 12px;
     font-style: normal;
     font-weight: 400;
@@ -1130,3 +1130,53 @@ span.line-gray {
     -ms-overflow-style: none;  /* IE and Edge */
     scrollbar-width: none;     /* Firefox */
 }
+
+/* PayFlow sidebar: navy surface, mint rail on the current page. Appended to sidebar.component.css. */
+.sidebar { padding: 0 12px; background: linear-gradient(155deg, #10294d, #0d1b2a 75%); border-right: 0; }
+.collapsed-sidebar { padding: 0 32px; }
+.sidebar .submenu, .sidebar-version { background: transparent; }
+
+.expanded-sidebar .payflow-logo,
+.collapsed-logo {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 68px;
+  max-height: none;
+  padding: 16px 6px;
+  object-fit: contain;
+  object-position: left center;
+}
+.collapsed-logo { width: 46px; padding: 18px 0; object-position: center; }
+
+.sidebar .sidebar-label, .sidebar .submenu a, .sidebar .small-label { color: #c9d4e1; }
+.sidebar .sidebar-label .icon img, .sidebar .arrow img { filter: brightness(0) invert(0.85); }
+.sidebar .line-gray { background: #22364d; }
+.sidebar .sidebar-label:hover, .sidebar .submenu a:hover { background: #16273a; color: #ffffff; }
+.sidebar .sidebar-label:focus { outline: none; }
+.sidebar .sidebar-label:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: -2px; }
+
+.sidebar .submenu li.submenu_main_menu .submenu-toggle-fchild::before,
+.sidebar .submenu li.submenu_main_menu .submenu-toggle-child::before,
+.sidebar .submenu-toggle-child li.submenu_main_menu_menu::before { background-color: #22364d; }
+.sidebar .submenu-arrow { opacity: 0.35; }
+
+.sidebar .submenu a.selected, .sidebar .submenu a.selected:hover {
+  background: #204474;
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 #65edcb;
+  border-radius: 0 8px 8px 0;
+}
+
+/* Flyout of the collapsed sidebar: a card in the page colours. The original clips it at the edge of the menu. */
+.collapsed-sidebar:has(.dropdown-menu), .collapsed-sidebar:has(.dropdown-menu) .menu { overflow: visible; }
+.sidebar .submenu-toggle.dropdown-active > .sidebar-label { background: #204474; }
+.sidebar .dropdown-menu .dropdown-sidebar-label, .sidebar .dropdown-menu a { color: var(--font_color_tertiary); }
+.sidebar .dropdown-menu a:hover, .sidebar .dropdown-menu .dropdown-sidebar-label:hover { background: var(--color_light_background); color: var(--font_color_tertiary); }
+.sidebar .dropdown-menu a.selected, .sidebar .dropdown-menu a.selected:hover { background: #e3edfa; color: #1a5fbe; }
+
+/* Long groups scroll, except while a nested group is open beside the card. */
+.sidebar .dropdown-submenu:not(:has(.nested-dropdown-menu)) { max-height: 350px; overflow-y: auto; }
+
+.collasiable-barmenu { border: 1px solid #c3d7f3; background: #ffffff; }

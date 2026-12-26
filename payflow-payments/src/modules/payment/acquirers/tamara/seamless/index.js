@@ -17,7 +17,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Tamara BNPL seamless (S2S) client (KSA / Gulf hosted checkout).
 //
 // Tamara is BNPL — there is NO raw card entry, so the "seamless" variant does
-// not collect card data on the VePay host page. It differs from the non-seamless
+// not collect card data on the PayFlow host page. It differs from the non-seamless
 // sibling only in the createOrder RETURN: instead of driving a server-side
 // redirect, it hands the Tamara `checkout_url` back to the merchant via the
 // seamless response envelope (mirroring the shipped paypal/seamless client), so

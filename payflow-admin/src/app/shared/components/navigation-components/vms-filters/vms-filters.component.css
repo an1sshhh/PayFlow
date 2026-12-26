@@ -14,7 +14,7 @@
   --grey-3-color: #AAA;
   --grey-4-color: #A9A9A9;
   --grey-5-color: #505050;
-  --error-color: #E22727;
+  --error-color: #9a6418;
   --success-color: #10B943;
 
   /* Font Sizes */
@@ -159,8 +159,8 @@ filter: brightness(0) saturate(100%) invert(93%) sepia(93%) saturate(0%) hue-rot
 }
 
 .quick-filters button.active {
-  background: #ece4ff;
-  color: #6b2fbd;
+  background: #e7f8f5;
+  color: #288976;
   font-weight: var(--fw-600);
 } */
 
@@ -204,12 +204,12 @@ filter: brightness(0) saturate(100%) invert(93%) sepia(93%) saturate(0%) hue-rot
 }
 
 .calendar-date:hover {
-  background: #ece4ff;
+  background: #e7f8f5;
   cursor: pointer;
 }
 
 .calendar-date.selected {
-  background: #6b2fbd;
+  background: #288976;
   color: var(--white-color);
 } */
 
@@ -234,7 +234,7 @@ filter: brightness(0) saturate(100%) invert(93%) sepia(93%) saturate(0%) hue-rot
 }
 
 .buttons .apply {
-  background: #6b2fbd;
+  background: #288976;
   color: var(--white-color);
 } */
 

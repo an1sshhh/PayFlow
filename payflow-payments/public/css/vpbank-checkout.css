@@ -1,7 +1,7 @@
 /* ============================================================
    VP Bank Checkout — vpbank-checkout.css  (VP-3528)
    Layout per Figma "VP Bank Marketplace › Payment · Card details".
-   Self-contained: no dependency on vepay-shared.css.
+   Self-contained: no dependency on payflow-shared.css.
    ============================================================ */
 
 :root {

@@ -123,10 +123,10 @@ const merchantSchema = new mongoose.Schema(
 		client_private_rsa: {
 			type: String,
 		},
-		vepay_public_rsa: {
+		payflow_public_rsa: {
 			type: String,
 		},
-		vepay_private_rsa: {
+		payflow_private_rsa: {
 			type: String,
 		},
 		// aes_key: {

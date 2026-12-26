@@ -1,5 +1,5 @@
 /**
- * ga4.js — Unified GA4 Tracking Module for VePay Host Pages
+ * ga4.js — Unified GA4 Tracking Module for PayFlow Host Pages
  *
  * Exposes window.GA4 namespace with configuration-driven event dispatching.
  * Reads merchant ga4Tags configuration at runtime, filters parameters per tag
@@ -59,11 +59,11 @@
 	//
 	//   Two formats are supported:
 	//     1. Multi-key object format (NEW):
-	//          "{ merchant_id, merchant_name, vepay_txn_id, amount }"
+	//          "{ merchant_id, merchant_name, payflow_txn_id, amount }"
 	//        → Extracts identifiers between { } separated by comma / newline.
 	//
 	//     2. Single-key string format (legacy backward compat):
-	//          "vepay_txn_id"
+	//          "payflow_txn_id"
 	//        → Returns the string itself as a single-element array.
 	//
 	//   Returns an empty array for null/undefined/non-string input.
@@ -88,7 +88,7 @@
 			return keys;
 		}
 
-		// Single-key format (legacy): "vepay_txn_id"
+		// Single-key format (legacy): "payflow_txn_id"
 		return [trimmed];
 	}
 
@@ -422,7 +422,7 @@
 			}
 
 			// Apply well-known aliases on top (these override raw keys for consistency)
-			_context.vepay_txn_id = _safeString(order.trans_id || order._id);
+			_context.payflow_txn_id = _safeString(order.trans_id || order._id);
 			_context.merchant_order_token = _safeString(order.merchant_order_token);
 			_context.merchant_id = _safeString(merchant._id);
 			_context.merchant_name = _safeString(merchant.name);
@@ -471,7 +471,7 @@
 	// -------------------------------------------------------------------------
 	function _buildDefaultContext() {
 		return {
-			vepay_txn_id: '',
+			payflow_txn_id: '',
 			merchant_order_token: '',
 			merchant_id: '',
 			merchant_name: '',

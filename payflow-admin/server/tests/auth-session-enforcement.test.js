@@ -112,7 +112,7 @@ describe('validateSession on /api/auth', () => {
 });
 
 describe('changePasswordLink', () => {
-  const STRONG = 'Vernost#Blue-Harbour-2026';
+  const STRONG = 'PayFlow#Blue-Harbour-2026';
   let findById;
   let updateOne;
   let revoke;

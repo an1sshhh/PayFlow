@@ -10,7 +10,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // UrbanLedger statuses that mean the payment was captured and then (fully or
 // partially) refunded — reachable when a refund is done directly on the UL
-// panel, bypassing VePay's own refund API, and the merchant/webhook later
+// panel, bypassing PayFlow's own refund API, and the merchant/webhook later
 // calls statusCheck. These are refund outcomes, not payment failures, and
 // must NEVER fall into the catch-all `else` branch below, which calls
 // voidPayment() — voiding an already-refunded transaction.
@@ -212,7 +212,7 @@ class UrbanledgerSeamlessClient extends IAcquirerClient {
 				};
 			} else if (UL_REFUND_STATUSES.includes(urbanledgerResponse.status)) {
 				// Reachable when a refund is done directly on the UrbanLedger panel
-				// (bypassing VePay's refund API) and the order/webhook status check
+				// (bypassing PayFlow's refund API) and the order/webhook status check
 				// later polls UL directly. This must be handled BEFORE the catch-all
 				// `else` below — that branch calls voidPayment(), which would attempt
 				// to void a transaction that has already been refunded.

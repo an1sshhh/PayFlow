@@ -14,7 +14,7 @@ describe('PaidySeamlessClient', () => {
 	const reqId = 'REQ-PAIDY-SL';
 	const credential = {
 		SECRET_KEY: 'sk_test_paidy_123',
-		STORE_NAME: 'VePay Store',
+		STORE_NAME: 'PayFlow Store',
 		BASE_URL: 'https://api.paidy.com',
 	};
 	const order = {
@@ -55,7 +55,7 @@ describe('PaidySeamlessClient', () => {
 			// MONEY: JPY is zero-decimal — amount must be the integer 499, NOT 49900.
 			expect(payload.amount).toBe(499);
 			expect(payload.currency).toBe('JPY');
-			expect(payload.store_name).toBe('VePay Store');
+			expect(payload.store_name).toBe('PayFlow Store');
 			expect(payload.order.items).toHaveLength(1);
 			expect(payload.order.items[0].unit_price).toBe(499);
 			expect(payload.order.order_ref).toBe('TXN-1');

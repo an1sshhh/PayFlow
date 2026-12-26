@@ -401,7 +401,7 @@ const STATUS_CODES = {
   // Nuvei (ex-SafeCharge) — one set shared by the Cashier hosted page
   // (non-seamless) and the REST Direct API (seamless). Both flows sit on the same
   // gateway and share one transaction vocabulary, so one set covers both; see
-  // acquirers/nuvei/utils/nuveiProtocol.js in vepay_new_hostpage.
+  // acquirers/nuvei/utils/nuveiProtocol.js in payflow_new_hostpage.
   //
   // Codes are grouped by the plane they arrive on, in the same precedence
   // classifyNuveiFailure() reads them:
@@ -3654,7 +3654,7 @@ module.exports = {
   },
 
   // ---------------------------------------------------------------------------
-  // Acquirers synced from vepay_new_hostpage (branch feature/acquirer-failure-reason).
+  // Acquirers synced from payflow_new_hostpage (branch feature/acquirer-failure-reason).
   // credentials[] = merchant-config fields each host-page client reads (via
   // credential.X, credential['x'], destructuring, or getCredentialValue()).
   // statusCodes[] = raw acquirer status/result/error codes each client recognises,

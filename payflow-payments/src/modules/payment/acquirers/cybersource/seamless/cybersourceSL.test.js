@@ -709,7 +709,7 @@ describe('CybersourceSeamlessClient', () => {
 		// Digital signature key as Cybersource returns it: base64.
 		const WEBHOOK_KEY = Buffer.from('webhook-digital-signature-key').toString('base64');
 		const KEY_ID = 'bf44c857-b182-bb05-e053-34b8d30a7a72';
-		const ORG = 'vernost_1788504182';
+		const ORG = 'payflow_1788504182';
 		const webhookCredential = {
 			...credential,
 			MERCHANT_ID: ORG,
@@ -1011,7 +1011,7 @@ describe('CybersourceSeamlessClient', () => {
 			);
 		});
 
-		it('acknowledges a verified notification for a transaction VePay does not know', async () => {
+		it('acknowledges a verified notification for a transaction PayFlow does not know', async () => {
 			merchantsWith(webhookCredential);
 
 			const res = await client.webhook('REQ-W13', signedEnvelope(notification({ id: 'tx_elsewhere' })));
@@ -1049,7 +1049,7 @@ describe('CybersourceSeamlessClient', () => {
 		const tokenised = { tokenInformation: { paymentInstrument: { id: 'PI-123' }, customer: { id: 'CU-9' } } };
 		const tokenOrder = {
 			...baseOrder,
-			additional_info: { card_token_details: { vepay_id: 'VID-1', card_token: 'TOK-1' } },
+			additional_info: { card_token_details: { payflow_id: 'VID-1', card_token: 'TOK-1' } },
 		};
 
 		// Drives the client's own writer to produce a real stored ciphertext, so the
@@ -1161,7 +1161,7 @@ describe('CybersourceSeamlessClient', () => {
 			await client.createOrder('REQ', tokenOrder, { card_tokenization: true }, credential);
 
 			expect(MrtCardTokenDetails.updateOne.mock.calls[0][0]).toEqual({
-				vepay_id: 'VID-1',
+				payflow_id: 'VID-1',
 				card_token: 'TOK-1',
 				is_deleted: false,
 			});

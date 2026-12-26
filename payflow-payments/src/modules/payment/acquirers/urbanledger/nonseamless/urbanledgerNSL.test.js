@@ -372,7 +372,7 @@ describe('UrbanledgerNonSeamlessClient', () => {
 		it('refund.partial_refunded event (UL panel-initiated refund) → PARTIAL_REFUNDED, not FAIL', async () => {
 			// Regression test for production incident: UrbanLedger sends
 			// event "refund.partial_refunded" when a refund is done directly on
-			// the UL panel (bypassing VePay's refund API). This event was
+			// the UL panel (bypassing PayFlow's refund API). This event was
 			// previously unhandled and fell into `default: status_code = 'FAIL'`,
 			// incorrectly flipping a CAPTURED order to FAIL.
 			const hook = {

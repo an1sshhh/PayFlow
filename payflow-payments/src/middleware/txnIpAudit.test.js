@@ -18,7 +18,7 @@ const buildRes = ({ loggedReq } = {}) => {
 	const res = new EventEmitter();
 	res.writableEnded = true; // a normal, completed response unless a test says otherwise
 	res.closed = false;
-	res.locals = loggedReq ? { __vepayLog: { req: loggedReq } } : {};
+	res.locals = loggedReq ? { __payflowLog: { req: loggedReq } } : {};
 	return res;
 };
 
@@ -63,14 +63,14 @@ describe('startTxnIpAudit', () => {
 		const res = buildRes();
 		startTxnIpAudit({ headers: {}, body: { merchant_order_token: 'mot-1' } }, res, 'intent', 'MID001');
 		// enrichLogWithOrder runs in the controller after validateMerchant.
-		res.locals.__vepayLog = { req: { merchantOrderToken: 'mot-1', vepayTxnId: 'vp123' } };
+		res.locals.__payflowLog = { req: { merchantOrderToken: 'mot-1', payflowTxnId: 'vp123' } };
 		res.emit('finish');
 
 		expect(recordTxnIpAudit.mock.calls[0][0].order).toMatchObject({ trans_id: 'vp123', merchant_order_token: 'mot-1' });
 	});
 
 	it('falls back to the refund transaction_id and drops a token that is only a copy of it', () => {
-		const res = buildRes({ loggedReq: { merchantOrderToken: 'vp999', vepayTxnId: 'vp999' } });
+		const res = buildRes({ loggedReq: { merchantOrderToken: 'vp999', payflowTxnId: 'vp999' } });
 		startTxnIpAudit({ headers: {}, body: { transaction_id: 'vp999' } }, res, 'refund', 'MID001');
 		res.emit('finish');
 
@@ -101,7 +101,7 @@ describe('startTxnIpAudit', () => {
 		res.emit('close'); // client gone, controller still creating the order
 		expect(recordTxnIpAudit).not.toHaveBeenCalled();
 
-		res.locals.__vepayLog = { req: { vepayTxnId: 'vp123' } };
+		res.locals.__payflowLog = { req: { payflowTxnId: 'vp123' } };
 		res.end('body');
 		expect(originalEnd).toHaveBeenCalledWith('body');
 		expect(recordTxnIpAudit).toHaveBeenCalledTimes(1);
@@ -155,7 +155,7 @@ describe('startTxnIpAudit', () => {
 		});
 
 		it('ignores the log context, where validateMerchant puts the :txnId param in both fields', () => {
-			const res = buildRes({ loggedReq: { vepayTxnId: 'req-123', merchantOrderToken: 'req-123' } });
+			const res = buildRes({ loggedReq: { payflowTxnId: 'req-123', merchantOrderToken: 'req-123' } });
 			startTxnIpAudit({ params: { txnId: 'req-123' }, body: { cardnumber: '4111' } }, res, 'balance_inquiry', 'M');
 			res.emit('finish');
 

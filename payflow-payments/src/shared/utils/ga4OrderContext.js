@@ -86,7 +86,7 @@ const EXCLUDED_FIELDS = new Set([
  * 2. Skip excluded fields and any values that are objects or arrays
  *    (keeps the context flat — GA4 params must be scalar).
  * 3. Apply well-known aliases / coercions for fields that need normalisation
- *    (e.g. currency fallback, vepay_txn_id alias).
+ *    (e.g. currency fallback, payflow_txn_id alias).
  *
  * The resulting object is safe to JSON.stringify() directly into an EJS template.
  *

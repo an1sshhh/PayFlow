@@ -16,8 +16,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Pine Labs (Plural) seamless (raw-card S2S) client.
 //
-// Card data is collected on the VePay host page and sent server-to-server to
-// Plural's Create Payment API; VePay drives the 3DS/OTP challenge redirect.
+// Card data is collected on the PayFlow host page and sent server-to-server to
+// Plural's Create Payment API; PayFlow drives the 3DS/OTP challenge redirect.
 // Plural's custom-checkout (S2S) flow requires the MERCHANT to hold a PCI DSS
 // compliance certificate — confirm the merchant's PCI AOC covers this before
 // enabling. Flow: OAuth2 token → create order (`/api/pay/v1/orders`) → create

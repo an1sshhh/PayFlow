@@ -22,12 +22,12 @@ const asIdentifier = (value) => {
 /**
  * Picks the identifiers once the response is out. The order context that the
  * controller (or a rejecting middleware) passed to enrichLogWithOrder lives in
- * res.locals.__vepayLog.req, which is how a created intent gets its trans_id.
+ * res.locals.__payflowLog.req, which is how a created intent gets its trans_id.
  * The request body is the fallback for requests that never reached an order.
  */
 const resolveIdentifiers = (req, res) => {
-	const logged = res.locals?.__vepayLog?.req || {};
-	const transId = asIdentifier(logged.vepayTxnId) ?? asIdentifier(req.body?.transaction_id);
+	const logged = res.locals?.__payflowLog?.req || {};
+	const transId = asIdentifier(logged.payflowTxnId) ?? asIdentifier(req.body?.transaction_id);
 	let merchantOrderToken = asIdentifier(logged.merchantOrderToken) ?? asIdentifier(req.body?.merchant_order_token);
 	// validateMerchant logs a refund with merchant_order_token = transaction_id when the body has no token.
 	if (merchantOrderToken && merchantOrderToken === transId) merchantOrderToken = undefined;

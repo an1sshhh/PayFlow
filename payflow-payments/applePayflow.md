@@ -37,8 +37,8 @@ Intent → Page Loads (Apple SDK) → mTLS Merchant Validation → User Auth
   - Makes a **mTLS HTTPS call** to Apple's gateway using:
     - `APPLE_PAY_CERT_PATH` — Merchant Identity Certificate
     - `APPLE_PAY_KEY_PATH` — Private key
-    - `APPLE_PAY_MERCHANT_ID` — e.g. `merchant.com.vepay`
-    - `APPLE_PAY_DOMAIN` — e.g. `checkout.vepay.com`
+    - `APPLE_PAY_MERCHANT_ID` — e.g. `merchant.com.payflow`
+    - `APPLE_PAY_DOMAIN` — e.g. `checkout.payflow.com`
   - Returns a **Merchant Session** object to the browser
 - JS calls `session.completeMerchantValidation(merchantSession)`
 
@@ -156,11 +156,11 @@ Intent → Page Loads (Apple SDK) → mTLS Merchant Validation → User Auth
 
 | Variable              | Description                                 |
 |-----------------------|---------------------------------------------|
-| `APPLE_PAY_MERCHANT_ID` | Apple Merchant ID (e.g. `merchant.com.vepay`) |
-| `APPLE_PAY_DOMAIN`      | Registered domain (e.g. `checkout.vepay.com`) |
+| `APPLE_PAY_MERCHANT_ID` | Apple Merchant ID (e.g. `merchant.com.payflow`) |
+| `APPLE_PAY_DOMAIN`      | Registered domain (e.g. `checkout.payflow.com`) |
 | `APPLE_PAY_CERT_PATH`   | Absolute path to Merchant Identity Cert (.pem) |
 | `APPLE_PAY_KEY_PATH`    | Absolute path to private key (.key)            |
-| `APPLE_PAY_DISPLAY_NAME` | Display name shown in the Apple Pay sheet (default: `VePay`) |
+| `APPLE_PAY_DISPLAY_NAME` | Display name shown in the Apple Pay sheet (default: `PayFlow`) |
 
 ---
 

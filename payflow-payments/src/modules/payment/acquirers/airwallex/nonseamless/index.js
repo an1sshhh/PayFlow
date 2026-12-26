@@ -37,7 +37,7 @@ const DEFAULT_SDK_URL = 'https://static.airwallex.com/components/sdk/v1/index.js
 // Airwallex Components SDK environment keys.
 const SDK_ENV_DEMO = 'demo';
 const SDK_ENV_PROD = 'prod';
-// Vernost Blue — overridable per merchant for white-labelled checkouts.
+// PayFlow Blue — overridable per merchant for white-labelled checkouts.
 const DEFAULT_COLOR_BRAND = '#1A5FBE';
 
 /**
@@ -610,7 +610,7 @@ class AirwallexNonSeamlessClient extends IAcquirerClient {
 
 			const intent = body.data?.object || body;
 
-			// Read-only lookup purely for Kibana log enrichment (vepayTxnId,
+			// Read-only lookup purely for Kibana log enrichment (payflowTxnId,
 			// merchantOrderToken, merchantId, amount, currency) — the controller's
 			// enrichLogWithOrder call needs `order` + `acqName` on this return, the same
 			// shape Razorpay/PayGlocal's webhook() already provide. This does not drive

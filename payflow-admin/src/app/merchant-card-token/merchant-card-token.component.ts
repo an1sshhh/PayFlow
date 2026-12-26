@@ -29,7 +29,7 @@ import { Subject, takeUntil } from 'rxjs';
 // TypeScript interfaces
 interface CardToken extends TableRow {
   _id: string;
-  vepay_id: string;
+  payflow_id: string;
   customer_id: string;
   reference_id: string;
   MID: string;
@@ -43,7 +43,7 @@ interface CardToken extends TableRow {
 }
 
 interface CardTokenFilters {
-  vepay_id: string;
+  payflow_id: string;
   customer_id: string;
   reference_id: string;
   MID: string;
@@ -57,7 +57,7 @@ interface StatusOption {
 }
 
 interface LogFilters {
-  vepay_id: string;
+  payflow_id: string;
   customer_id: string;
   reference_id: string;
   MID: string;
@@ -144,12 +144,12 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     pagesize: 10,
     sortdirection: -1,
     search: "",
-    fields: ["vepay_id", "customer_id", "reference_id", "MID", "card_token", "card_token_exp", "card_id", "is_blocked", "created_at"]
+    fields: ["payflow_id", "customer_id", "reference_id", "MID", "card_token", "card_token_exp", "card_id", "is_blocked", "created_at"]
   };
 
   // Filters
   filters: CardTokenFilters = {
-    vepay_id: "",
+    payflow_id: "",
     customer_id: "",
     reference_id: "",
     MID: "",
@@ -159,7 +159,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
   // Log filters
   logsFilter: LogFilters = {
-    vepay_id: "",
+    payflow_id: "",
     customer_id: "",
     reference_id: "",
     MID: "",
@@ -176,14 +176,14 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     pagesize: 10,
     sortdirection: -1,
     search: "",
-    fields: ["vepay_id", "customer_id", "reference_id", "MID", "card_token", "card_id", "action", "old_data", "new_data", "created_at", "created_by"]
+    fields: ["payflow_id", "customer_id", "reference_id", "MID", "card_token", "card_id", "action", "old_data", "new_data", "created_at", "created_by"]
   };
 
   // Export functionality
   get filterreport(): string {
     const params = new URLSearchParams();
 
-    if (this.filters.vepay_id) params.append('vepay_id', this.filters.vepay_id);
+    if (this.filters.payflow_id) params.append('payflow_id', this.filters.payflow_id);
     if (this.filters.customer_id) params.append('customer_id', this.filters.customer_id);
     if (this.filters.reference_id) params.append('reference_id', this.filters.reference_id);
     if (this.filters.MID) params.append('MID', this.filters.MID);
@@ -199,7 +199,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
   get logReport(): string {
     const params = new URLSearchParams();
 
-    if (this.logsFilter.vepay_id) params.append('vepay_id', this.logsFilter.vepay_id);
+    if (this.logsFilter.payflow_id) params.append('payflow_id', this.logsFilter.payflow_id);
     if (this.logsFilter.customer_id) params.append('customer_id', this.logsFilter.customer_id);
     if (this.logsFilter.reference_id) params.append('reference_id', this.logsFilter.reference_id);
     if (this.logsFilter.MID) params.append('MID', this.logsFilter.MID);
@@ -217,7 +217,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
   // Table configuration
   columns: TableColumn[] = [
-    { key: 'vepay_id', label: 'Vepay ID' },
+    { key: 'payflow_id', label: 'PayFlow ID' },
     { key: 'customer_id', label: 'Customer ID' },
     { key: 'reference_id', label: 'Reference ID' },
     { key: 'MID', label: 'MID' },
@@ -237,7 +237,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
   // Log table configuration
   logColumns: TableColumn[] = [
-    { key: 'vepay_id', label: 'Vepay ID' },
+    { key: 'payflow_id', label: 'PayFlow ID' },
     { key: 'MID', label: 'MID' },
     { key: 'customer_id', label: 'Customer ID' },
     { key: 'reference_id', label: 'Reference ID' },
@@ -312,8 +312,8 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
     // Build filter object
     this.filtermodel.filters = {};
-    if (this.filters.vepay_id !== "") {
-      this.filtermodel.filters["vepay_id"] = "/" + this.filters.vepay_id + "/";
+    if (this.filters.payflow_id !== "") {
+      this.filtermodel.filters["payflow_id"] = "/" + this.filters.payflow_id + "/";
     }
     if (this.filters.customer_id !== "") {
       this.filtermodel.filters["customer_id"] = "/" + this.filters.customer_id + "/";
@@ -334,7 +334,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     // Add search filter
     if (this.filtermodel.search) {
       this.filtermodel.filters["$or"] = [
-        { vepay_id: { $regex: this.filtermodel.search, $options: "i" } },
+        { payflow_id: { $regex: this.filtermodel.search, $options: "i" } },
         { customer_id: { $regex: this.filtermodel.search, $options: "i" } },
         { reference_id: { $regex: this.filtermodel.search, $options: "i" } },
         { MID: { $regex: this.filtermodel.search, $options: "i" } },
@@ -519,7 +519,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
   reset_filters(): void {
     this.filters = {
-      vepay_id: "",
+      payflow_id: "",
       customer_id: "",
       reference_id: "",
       MID: "",
@@ -581,8 +581,8 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
     // Build log filter object
     this.logFilterModel.filters = {};
-    if (this.logsFilter.vepay_id !== "") {
-      this.logFilterModel.filters["vepay_id"] = "/" + this.logsFilter.vepay_id + "/";
+    if (this.logsFilter.payflow_id !== "") {
+      this.logFilterModel.filters["payflow_id"] = "/" + this.logsFilter.payflow_id + "/";
     }
     if (this.logsFilter.customer_id !== "") {
       this.logFilterModel.filters["customer_id"] = "/" + this.logsFilter.customer_id + "/";
@@ -643,7 +643,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
   reset_logs_filters(): void {
     this.logsFilter = {
-      vepay_id: "",
+      payflow_id: "",
       customer_id: "",
       reference_id: "",
       MID: "",

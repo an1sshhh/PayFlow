@@ -41,7 +41,7 @@
       transition: all 0.3s ease;
 
       &:hover {
-        background-color: #3A019F;
+        background-color: #1b5d50;
       }
 
       .chevron {
@@ -77,7 +77,7 @@
         gap: 8px;
 
         i.fa-file-csv { color: #3CB371; }
-        i.fa-file-pdf { color: #E22727; }
+        i.fa-file-pdf { color: #9a6418; }
 
         &:hover {
           background-color: var(--surface-2);
@@ -153,7 +153,7 @@
         border-bottom: 2px solid rgba(0, 0, 0, 0.12);
       }
 
-      .vepay-group {
+      .payflow-group {
         background-color: #dbeafe;
         color: var(--color_primary_darker);
       }
@@ -188,7 +188,7 @@
     }
 
     // Column group backgrounds (subtle tinting)
-    .vepay-col {
+    .payflow-col {
       background-color: #f8fbff;
     }
 
@@ -207,14 +207,14 @@
     text-transform: uppercase;
 
     &.status-captured   { background: #d1fae5; color: #3CB371; }
-    &.status-fail       { background: #fee2e2; color: #E22727; }
+    &.status-fail       { background: #fcf4e3; color: #9a6418; }
     &.status-pending    { background: #fef9c3; color: #713f12; }
-    &.status-inprogress       { background: #e0e7ff; color: #3730a3; }
-    &.status-refunded   { background: #e0e7ff; color: #3730a3; }
+    &.status-inprogress       { background: #e0e7ff; color: #1b4f98; }
+    &.status-refunded   { background: #e0e7ff; color: #1b4f98; }
     &.status-partial_refunded { background: #fef3c7; color: #92400e; }
-    &.status-chargeback { background: #fee2e2; color: #E22727; }
+    &.status-chargeback { background: #fcf4e3; color: #9a6418; }
     &.status-created    { background: var(--surface-2); color: #6b7280; }
-    &.status-fail      { background: #fee2e2; color: #E22727; }
+    &.status-fail      { background: #fcf4e3; color: #9a6418; }
   }
 
   // ─── Match Badges ────────────────────────────────────────
@@ -226,7 +226,7 @@
     font-weight: 700;
 
     &.match-true  { background: #d1fae5; color: #3CB371; }
-    &.match-false { background: #fee2e2; color: #E22727; }
+    &.match-false { background: #fcf4e3; color: #9a6418; }
     &.match-na    { background: var(--surface-2); color: #6b7280; }
   }
 }

@@ -18,7 +18,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // Flow (S2S): 1) charge init (POST /grabpay/partner/v2/charge/init) →
 // { request, transactionID }; 2) return the Grab checkout / authorize URL to the
-// merchant through the seamless response envelope so VePay can drive the redirect
+// merchant through the seamless response envelope so PayFlow can drive the redirect
 // (Grab PayLater is BNPL — there is NO raw card entry; "seamless" here means the
 // charge is initiated server-to-server and the redirect URL is handed back to the
 // caller rather than rendered from a hosted-page template). Grab returns the

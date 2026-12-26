@@ -42,7 +42,7 @@
 				font-family: sans-serif;
 				background: #f5f5f5;
 			}
-			.vepay-loader {
+			.payflow-loader {
 				display: flex;
 				flex-direction: column;
 				align-items: center;
@@ -51,21 +51,21 @@
 				color: #555;
 				text-align: center;
 			}
-			.vepay-spinner {
+			.payflow-spinner {
 				width: 48px;
 				height: 48px;
 				border: 5px solid #ddd;
 				border-top-color: #333;
 				border-radius: 50%;
-				animation: vepay-spin 0.8s linear infinite;
+				animation: payflow-spin 0.8s linear infinite;
 				margin-bottom: 16px;
 			}
-			@keyframes vepay-spin {
+			@keyframes payflow-spin {
 				to {
 					transform: rotate(360deg);
 				}
 			}
-			.vepay-fallback {
+			.payflow-fallback {
 				margin-top: 20px;
 				font-size: 0.9em;
 			}
@@ -100,11 +100,11 @@
 		</script>
 		<% } %>
 		<% } else if (redirectUrl) { %>
-		<div class="vepay-loader">
-			<div class="vepay-spinner"></div>
+		<div class="payflow-loader">
+			<div class="payflow-spinner"></div>
 			<p>Please wait, you are being redirected to verify your payment&hellip;</p>
 			<noscript>
-				<div class="vepay-fallback">
+				<div class="payflow-fallback">
 					<p>JavaScript is disabled. Select continue to verify your payment.</p>
 					<button type="submit" form="ccavenue-3ds-form">Continue</button>
 				</div>
@@ -119,11 +119,11 @@
 		<% } else { %>
 		<!-- Nothing to relay. Send the shopper to our own callback, which resolves the
 		     payment through statusCheck against CCAvenue. -->
-		<div class="vepay-loader">
-			<div class="vepay-spinner"></div>
+		<div class="payflow-loader">
+			<div class="payflow-spinner"></div>
 			<p>Please wait, we are confirming your payment&hellip;</p>
 			<% if (returnUrl) { %>
-			<div class="vepay-fallback">
+			<div class="payflow-fallback">
 				<a href="<%= returnUrl %>">Continue</a>
 			</div>
 			<% } %>

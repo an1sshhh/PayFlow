@@ -165,7 +165,7 @@ class StatusCheckService {
                             mid: get_merchant.mid,
                             password: get_merchant.password,
                             'Content-Type': 'application/json',
-                            'x-source-app': 'Vepay Schedule'
+                            'x-source-app': 'PayFlow Schedule'
                         }
                     }
                 );

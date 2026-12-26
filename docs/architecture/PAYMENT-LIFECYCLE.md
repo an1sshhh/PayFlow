@@ -1,6 +1,6 @@
 **Internal**
 
-**Owner: Vernost Tech Ventures Pvt. Ltd.**
+**Owner: PayFlow**
 
 # Payment lifecycle in PayFlow
 
@@ -14,7 +14,7 @@ mode is the only acquirer with an integration, so the examples use it.
 **Rules that hold everywhere**
 
 - Money is an integer in minor units. The one exception is `amount` in the merchant's status answer,
-  which is in major units, as in VePay.
+  which is in major units, as in PayFlow.
 - One operation at a time works on a payment: it holds the lock `payment:<id>`.
 - `stateMachine.transition` is the only function that changes the status or amounts of an existing
   payment. It writes the status, timeline, ledger posting, jobs and merchant notifications in one
@@ -85,7 +85,7 @@ and verified before the merchant can be routed to it. The merchant secret cannot
 | Retryable failure | Next candidate; `FAILED` when none is left |
 | Timeout, exception or unusable answer | Next candidate, and `payment.resolve_timeout` finds out whether the first acquirer holds a charge and voids it |
 
-`POST /api/v1/payments` answers `200` in VePay's shape, also for a failed payment (`status: false`).
+`POST /api/v1/payments` answers `200` in PayFlow's shape, also for a failed payment (`status: false`).
 The customer link is `ref_link`. The panel's `POST /core/payments` answers `201` with the payment, and
 the same link is `nextAction.url`.
 
@@ -133,7 +133,7 @@ full amount only. The capture posts the amount and the fees to the ledger.
 | Idempotency key | `Idempotency-Key` header, 1 to 255 characters | Caller, optional on every POST | Per merchant | Safe retry of one request. Kept 24 hours |
 | Event id | `X-PayFlow-Event-Id`, `evt_...` | PayFlow | Yes | Drop repeated notifications |
 
-In the refund answer `txn_detail.order_id` is the payment id, as in VePay, not the merchant's order id.
+In the refund answer `txn_detail.order_id` is the payment id, as in PayFlow, not the merchant's order id.
 
 Derive the idempotency key from the order, for example `order-1001-attempt-1`. `orderId` alone does not
 stop a second payment.
@@ -166,7 +166,7 @@ stateDiagram-v2
 ```
 
 The allowed transitions are in `types/paymentStatus.js` (`PaymentTransitions`). The merchant API spells
-three of them as VePay does: `FAIL`, `CANCEL`, `PARTIAL_REFUNDED`. Notifications and the `returnUrl` use
+three of them as PayFlow does: `FAIL`, `CANCEL`, `PARTIAL_REFUNDED`. Notifications and the `returnUrl` use
 the names in the diagram.
 
 ### 3.2 Refund
@@ -329,7 +329,7 @@ API reads and has no way to confirm URLs 3 and 5, so leave the setting on.
 | Applying an answer or callback, late charges | `modules/payment/gatewayEvents.js` |
 | Refunds | `modules/refund/service.js`, `modules/refund/jobs.js` |
 | Acquirer codes to PayFlow statuses | `modules/payment/statusResolution.js`, `modules/gateway/statusMapping.js` |
-| Answers in VePay's shape | `modules/payment/merchantResponse.js` |
+| Answers in PayFlow's shape | `modules/payment/merchantResponse.js` |
 | Customer pages, tokens | `modules/checkout/service.js`, `modules/checkout/token.js`, `../views/checkout` |
 | Acquirer interface and registration | `modules/payment/gateways/IGatewayClient.js`, `GatewayFactory.js` |
 | Which account a call uses | `modules/payment/gateways/merchantClients.js`, `modules/payment/merchantAccount.js` |
@@ -350,4 +350,4 @@ log for its id. The timeline shows every status change, attempt and acquirer ans
 
 ---
 
-Internal. Vernost Tech Ventures Pvt. Ltd.
+Internal. PayFlow

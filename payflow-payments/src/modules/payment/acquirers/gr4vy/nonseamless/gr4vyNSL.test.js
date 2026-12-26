@@ -11,7 +11,7 @@ describe('Gr4vyNonSeamlessClient', () => {
 	let client;
 	const reqId = 'REQ-G4-NSL';
 	const credential = {
-		GR4VY_ID: 'vernost',
+		GR4VY_ID: 'payflow',
 		API_TOKEN: 'tok_test_123',
 		WEBHOOK_SECRET: 'whsec_123',
 	};
@@ -32,19 +32,19 @@ describe('Gr4vyNonSeamlessClient', () => {
 	describe('createOrder', () => {
 		it('creates a checkout session (minor units) and redirects to the returned hosted url', async () => {
 			axios.post.mockResolvedValueOnce({
-				data: { id: 'cs_1', url: 'https://checkout.vernost.gr4vy.app/session/cs_1' },
+				data: { id: 'cs_1', url: 'https://checkout.payflow.gr4vy.app/session/cs_1' },
 			});
 
 			const res = await client.createOrder(reqId, order, null, credential);
 
 			expect(res.success).toBe(true);
 			expect(res.render_type).toBe(viewTypes.REDIRECT);
-			expect(res.render_data.action_url).toBe('https://checkout.vernost.gr4vy.app/session/cs_1');
+			expect(res.render_data.action_url).toBe('https://checkout.payflow.gr4vy.app/session/cs_1');
 			expect(res.render_data.method).toBe('GET');
 			expect(res.acquirer_type).toBe('GR4VY_NSL');
 			// Multi-tenant base URL derived from GR4VY_ID; amount in MINOR units.
 			expect(axios.post).toHaveBeenCalledWith(
-				'https://api.vernost.gr4vy.app/checkout/sessions',
+				'https://api.payflow.gr4vy.app/checkout/sessions',
 				expect.objectContaining({ amount: 25050, currency: 'USD', external_identifier: 'TXN-G4-1' }),
 				expect.objectContaining({ headers: expect.objectContaining({ Authorization: 'Bearer tok_test_123' }) })
 			);
@@ -118,7 +118,7 @@ describe('Gr4vyNonSeamlessClient', () => {
 			expect(res.data.payment_id).toBe('tr_1');
 			expect(res.data.payment_ref).toBe('TXN-G4-1');
 			expect(res.data.failure_source).toBeUndefined();
-			expect(axios.get).toHaveBeenCalledWith('https://api.vernost.gr4vy.app/transactions/tr_1', expect.any(Object));
+			expect(axios.get).toHaveBeenCalledWith('https://api.payflow.gr4vy.app/transactions/tr_1', expect.any(Object));
 			expect(Order.updateOne).toHaveBeenCalledWith({ _id: ord._id }, { acquirer_transaction_id: 'tr_1' });
 		});
 
@@ -174,7 +174,7 @@ describe('Gr4vyNonSeamlessClient', () => {
 			expect(res.success).toBe(true);
 			expect(res.refundid).toBe('rf_1');
 			expect(axios.post).toHaveBeenCalledWith(
-				'https://api.vernost.gr4vy.app/transactions/tr_1/refunds',
+				'https://api.payflow.gr4vy.app/transactions/tr_1/refunds',
 				expect.objectContaining({ amount: expect.any(Number) }),
 				expect.any(Object)
 			);

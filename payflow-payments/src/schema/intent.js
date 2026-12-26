@@ -51,7 +51,7 @@ createIntentSchema = z
 		api_key: z.string().nonempty(),
 		recurring: z.boolean().optional(),
 		recurring_date: z.string().optional(),
-		// Saved-card token: cust_id, card_token and vepay_id go straight into a DB lookup, so they
+		// Saved-card token: cust_id, card_token and payflow_id go straight into a DB lookup, so they
 		// must be plain strings. An object like { "$ne": null } would otherwise match any saved card.
 		// cust_id is required: a token can only be used by the customer it was saved for.
 		additional_info: z
@@ -66,7 +66,7 @@ createIntentSchema = z
 						message: 'cust_id is required when paying with card_token_details',
 					});
 				}
-				for (const field of ['card_token', 'vepay_id']) {
+				for (const field of ['card_token', 'payflow_id']) {
 					if (typeof tokenDetails?.[field] !== 'string' || !tokenDetails[field].trim()) {
 						ctx.addIssue({
 							path: ['card_token_details', field],

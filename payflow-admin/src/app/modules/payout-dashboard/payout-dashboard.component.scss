@@ -1,6 +1,6 @@
 /* stylelint-disable */
 /* ============================================================
-   VePay Payout Dashboard (Vernost brand) — mirrors main Dashboard
+   PayFlow Payout Dashboard (PayFlow brand) — mirrors main Dashboard
    ============================================================ */
 
 :host { display: block; }
@@ -214,7 +214,7 @@
   margin-left: 2px;
 }
 .kpi-trend--up { background: rgba(60, 179, 113, 0.12); color: var(--color_accent_green); }
-.kpi-trend--down { background: rgba(226, 39, 39, 0.10); color: #E22727; }
+.kpi-trend--down { background: rgba(183, 121, 31, 0.10); color: #9a6418; }
 .kpi-trend--muted { background: var(--surface-2); color: var(--font_color_secondary); }
 
 /* Accent hero KPI */
@@ -240,8 +240,8 @@
 .kpi-card--green::before { background: var(--color_accent_green); }
 .kpi-card--green .kpi-icon { background: rgba(60, 179, 113, 0.12); color: var(--color_accent_green); }
 .kpi-card--rate::before { background: var(--color_primary); }
-.kpi-card--tax::before { background: #E22727; }
-.kpi-card--tax .kpi-icon { background: rgba(226, 39, 39, 0.10); color: #E22727; }
+.kpi-card--tax::before { background: #9a6418; }
+.kpi-card--tax .kpi-icon { background: rgba(183, 121, 31, 0.10); color: #9a6418; }
 
 /* ============================================================
    PRIMARY ROW
@@ -297,7 +297,7 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 0.7rem; color: #fff;
   &.bg-success { background: var(--color_accent_green); }
-  &.bg-danger { background: #E22727; }
+  &.bg-danger { background: #9a6418; }
   i { color: #fff; }
 }
 
@@ -514,11 +514,11 @@ vms-chart-card, vms-dashboard-filters { display: block; width: 100%; }
   gap: 12px;
   flex-wrap: wrap;
   padding: 14px 18px;
-  border-left: 3px solid #dc2626;
+  border-left: 3px solid #9a6418;
   font-size: 14px;
   color: var(--font_color_tertiary, #0d1b2a);
 
-  > i { color: #dc2626; }
+  > i { color: #9a6418; }
 
   &__btn {
     display: inline-flex;

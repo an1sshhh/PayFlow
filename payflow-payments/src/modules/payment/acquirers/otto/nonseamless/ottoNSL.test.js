@@ -9,6 +9,14 @@ jest.mock('axios');
 jest.mock('../../../../../database/models/order.js');
 
 describe('OttoNonSeamlessClient (NSL)', () => {
+	const originalAppUrl = process.env.APP_URL;
+	beforeAll(() => {
+		process.env.APP_URL = 'https://checkout.example';
+	});
+	afterAll(() => {
+		if (originalAppUrl === undefined) delete process.env.APP_URL;
+		else process.env.APP_URL = originalAppUrl;
+	});
 	let client;
 	const reqId = 'REQ-OTTO-1';
 
@@ -63,7 +71,8 @@ describe('OttoNonSeamlessClient (NSL)', () => {
 					full_name: `${baseOrder.customer_first_name} ${baseOrder.customer_last_name}`,
 					policy_no: baseOrder.trans_id,
 					customer_phone: baseOrder.customer_mobile,
-					redirect_url: `https://secure.vernostpay.com/core/payment/response/${baseOrder._id}`,
+					redirect_url: `https://checkout.example/core/payment/response/${baseOrder._id}`,
+					webhook_url: 'https://checkout.example/core/acquirer_webhook/otto',
 				}),
 				expect.objectContaining({
 					headers: expect.objectContaining({

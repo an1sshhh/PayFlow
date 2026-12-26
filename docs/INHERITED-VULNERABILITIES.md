@@ -1,8 +1,8 @@
 **Internal**
 
-**Owner: Vernost Tech Ventures Pvt. Ltd.**
+**Owner: PayFlow**
 
-# Vulnerabilities inherited from the VePay copies
+# Vulnerabilities inherited from the PayFlow copies
 
 `payflow-payments` and `payflow-admin-panel` are exact copies, so they have the weaknesses of the originals. Nothing here
 has been fixed, by decision of the owner. **Do not put either project on a public address before the critical items are fixed.**

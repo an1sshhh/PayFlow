@@ -54,8 +54,8 @@
   border: none;
   transition: background 0.2s;
 
-  &.btn-primary   { background: var(--color_primary_dark); color: #fff; &:hover { background: #6d28d9; } }
-  &.btn-secondary { background: var(--surface-1); color: var(--color_primary_dark); border: 1px solid var(--color_primary_dark); &:hover { background: #f5f3ff; } }
+  &.btn-primary   { background: var(--color_primary_dark); color: #fff; &:hover { background: #2b9580; } }
+  &.btn-secondary { background: var(--surface-1); color: var(--color_primary_dark); border: 1px solid var(--color_primary_dark); &:hover { background: #b5cff2; } }
   &.btn-sm        { padding: 6px 12px; font-size: 12px; }
   &:disabled      { opacity: 0.55; cursor: not-allowed; }
 }
@@ -120,7 +120,7 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   &.active    { background: #dcfce7; color: #15803d; }
-  &.suspended { background: #fee2e2; color: #E22727; }
+  &.suspended { background: #fcf4e3; color: #9a6418; }
 }
 
 // ── Action Buttons ─────────────────────────────────────────────────────────────
@@ -137,7 +137,7 @@
   font-size: 14px;
   transition: background 0.15s, color 0.15s;
   &:hover { background: var(--surface-2); color: #1e293b; }
-  &.icon-btn-danger:hover { background: #fee2e2; color: #E22727; }
+  &.icon-btn-danger:hover { background: #fcf4e3; color: #9a6418; }
 }
 
 // ── Pagination ─────────────────────────────────────────────────────────────────
@@ -241,11 +241,11 @@
   margin-bottom: 1px;
 }
 
-.req { color: #E22727; }
+.req { color: #9a6418; }
 
 .field-error.cron-error {
   margin-top: 4px;
-  color: #E22727;
+  color: #9a6418;
   font-size: 12px;
   line-height: 1.3;
   font-weight: 600;
@@ -282,7 +282,7 @@
   flex-shrink: 0;
   height: 40px;
   min-width: 72px;
-  &:hover { background: #6d28d9; }
+  &:hover { background: #2b9580; }
 }
 
 // ── Email chips ───────────────────────────────────────────────────────────────
@@ -299,8 +299,8 @@
   align-items: center;
   gap: 5px;
   padding: 4px 12px;
-  background: #ede9fe;
-  color: #6d28d9;
+  background: #adc9f1;
+  color: #2b9580;
   border-radius: 20px;
   font-size: 12px;
   font-weight: 500;
@@ -310,7 +310,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: #6d28d9;
+  color: #2b9580;
   padding: 0;
   font-size: 15px;
   line-height: 1;
@@ -374,7 +374,7 @@
   font-weight: 500;
   cursor: pointer;
   min-width: 86px;
-  &:hover { background: #f5f3ff; }
+  &:hover { background: #b5cff2; }
 }
 
 } // end :host ::ng-deep

@@ -19,11 +19,11 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Flutterwave Direct card charge (seamless) client.
 //
-// Flow: card data is collected on the VePay host page -> the card payload is
+// Flow: card data is collected on the PayFlow host page -> the card payload is
 // 3DES-encrypted with the merchant's ENCRYPTION_KEY -> `POST /charges?type=card`
 // with `{ client: <encrypted> }` (Bearer secret key). When Flutterwave requires
 // 3DS it returns `meta.authorization.mode === 'redirect'` with a redirect URL
-// (VePay drives the redirect); a straight-through success hands control back to
+// (PayFlow drives the redirect); a straight-through success hands control back to
 // our own response handler. statusCheck verifies by transaction id / tx_ref;
 // refund posts against the transaction id; webhooks carry a `verif-hash`
 // header that must equal the merchant's configured secret hash.
@@ -41,7 +41,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //   - Charge payload field names (card_number/cvv/expiry_month/expiry_year,
 //     2-digit expiry) and the `meta.authorization.mode` values
 //     ('redirect' | 'pin' | 'otp' | 'avs_noauth'). Only 'redirect' (3DS) is
-//     supported here — pin/otp flows are NOT hosted by VePay and fail closed.
+//     supported here — pin/otp flows are NOT hosted by PayFlow and fail closed.
 //   - Verify endpoints: GET /transactions/{id}/verify and
 //     GET /transactions/verify_by_reference?tx_ref=... ; data.status is
 //     'successful' | 'failed' | 'pending'.
@@ -58,7 +58,7 @@ const FLW_FAILURE_STATUSES = ['failed', 'cancelled', 'canceled', 'aborted'];
 const FLW_REDIRECT_MODES = ['redirect'];
 
 /**
- * Maps a Flutterwave native refund status to a VePay internal status code.
+ * Maps a Flutterwave native refund status to a PayFlow internal status code.
  * Flutterwave refund statuses (from docs): COMPLETED, PENDING, PROCESSING,
  * FAILED — the API surfaces them lower-cased (e.g. 'completed').
  * @param {string} nativeStatus - Flutterwave refund status
@@ -138,8 +138,8 @@ class FlutterwaveSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Charges the card server-to-server (Direct card charge). Card data is
-	 * collected on the VePay host page, 3DES-encrypted, and sent to Flutterwave
-	 * directly; VePay drives the 3DS redirect. Only CARD is supported.
+	 * collected on the PayFlow host page, 3DES-encrypted, and sent to Flutterwave
+	 * directly; PayFlow drives the 3DS redirect. Only CARD is supported.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
 		const pt = order.payment_method_details?.type;
@@ -217,7 +217,7 @@ class FlutterwaveSeamlessClient extends IAcquirerClient {
 				return this._renderError('Payment processing error');
 			}
 			if (mode && mode !== 'noauth') {
-				// pin / otp / avs_noauth — interactive flows VePay does not host.
+				// pin / otp / avs_noauth — interactive flows PayFlow does not host.
 				await this._persistCreateOrderFailure(
 					order,
 					'UNSUPPORTED_AUTH_MODE',
@@ -372,7 +372,7 @@ class FlutterwaveSeamlessClient extends IAcquirerClient {
 	 * refund model and calling Flutterwave's GET /refunds/{id} for each one.
 	 * Returns a normalized refund status object — or null when no refunds exist
 	 * or the API fails (so statusCheck falls back to the payment status).
-	 * status_code is the mapped VePay internal code via mapFlutterwaveRefundStatus().
+	 * status_code is the mapped PayFlow internal code via mapFlutterwaveRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

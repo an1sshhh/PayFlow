@@ -48,10 +48,10 @@
 
   .error-message {
     padding: 15px;
-    background-color: #fee;
-    border: 1px solid #fcc;
+    background-color: #fcf4e3;
+    border: 1px solid #ebd39e;
     border-radius: 6px;
-    color: #c33;
+    color: #9a6418;
     margin-bottom: 20px;
 
     p {
@@ -108,8 +108,8 @@
         }
 
         &.badge-danger {
-          background-color: #E22727;
-          box-shadow: 0 0 0 4px rgba(231, 76, 60, 0.1);
+          background-color: #9a6418;
+          box-shadow: 0 0 0 4px rgba(183, 121, 31, 0.1);
         }
 
         &.badge-warning {
@@ -158,8 +158,8 @@
             }
 
             &.badge-danger {
-              background-color: #f8d7da;
-              color: #E22727;
+              background-color: #fcf4e3;
+              color: #9a6418;
             }
 
             &.badge-warning {
@@ -251,10 +251,10 @@
 
           .error-section {
             flex-direction: column;
-            background-color: #fef5f5;
+            background-color: #fcf4e3;
             padding: 10px;
             border-radius: 4px;
-            border-left: 3px solid #E22727;
+            border-left: 3px solid #9a6418;
 
             label {
               margin-bottom: 8px;
@@ -266,10 +266,10 @@
               gap: 8px;
 
               .error-message {
-                background-color: #fee;
+                background-color: #fcf4e3;
                 padding: 8px;
                 border-radius: 3px;
-                color: #c33;
+                color: #9a6418;
                 font-family: 'Courier New', monospace;
                 font-size: 12px;
                 margin: 0;
@@ -360,7 +360,7 @@
         }
 
         &.danger {
-          color: #E22727;
+          color: #9a6418;
         }
       }
     }

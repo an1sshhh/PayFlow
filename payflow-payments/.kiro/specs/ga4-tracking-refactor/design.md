@@ -199,7 +199,7 @@ The context is built from the Intent API body and flattened for direct key looku
 
 | Key                    | Source                                | Type   | Default |
 | ---------------------- | ------------------------------------- | ------ | ------- |
-| `vepay_txn_id`         | `order.trans_id` or `order._id`       | string | `''`    |
+| `payflow_txn_id`         | `order.trans_id` or `order._id`       | string | `''`    |
 | `merchant_order_token` | `order.merchant_order_token`          | string | `''`    |
 | `merchant_id`          | `merchant._id`                        | string | `''`    |
 | `merchant_name`        | `merchant.name`                       | string | `''`    |
@@ -244,7 +244,7 @@ The context is built from the Intent API body and flattened for direct key looku
 
 When `GA4.trackEvent('checkout_opened', { currency: 'AED', value: 100 })` is called:
 
-1. Merge event params with base context → `{ vepay_txn_id: '...', merchant_id: '...', currency: 'AED', value: 100, ... }`
+1. Merge event params with base context → `{ payflow_txn_id: '...', merchant_id: '...', currency: 'AED', value: 100, ... }`
 2. For each active tag:
    - Find `tag.parameters` where `isActive === true` AND `event === 'checkout_opened'`
    - For each matching param, lookup `_context[param.parameter]` — include if value exists
@@ -256,7 +256,7 @@ _A property is a characteristic or behavior that should hold true across all val
 
 ### Property 1: Context initialization round-trip
 
-_For any_ valid Intent API body object containing order and merchant sub-objects, initializing the GA4 context and then retrieving each expected key SHALL return the corresponding value from the original input (with proper aliasing: `order._id` → `vepay_txn_id`, `merchant._id` → `merchant_id`, `merchant.name` → `merchant_name`).
+_For any_ valid Intent API body object containing order and merchant sub-objects, initializing the GA4 context and then retrieving each expected key SHALL return the corresponding value from the original input (with proper aliasing: `order._id` → `payflow_txn_id`, `merchant._id` → `merchant_id`, `merchant.name` → `merchant_name`).
 
 **Validates: Requirements 2.1, 2.2, 2.3, 2.4**
 
@@ -292,7 +292,7 @@ _For any_ GA4 context state and event-specific parameter object, the merged payl
 
 ### Property 7: Embedded data excludes sensitive fields
 
-_For any_ merchant object passed to the EJS partial, the embedded `ga4Tags` JSON SHALL NOT contain any fields from the merchant object outside of the ga4Tags array itself (specifically: no `password`, `client_private_rsa`, `client_public_rsa`, `vepay_private_rsa`, `vepay_public_rsa`, `aes_salt`, `hash_secret`, or acquirer credentials).
+_For any_ merchant object passed to the EJS partial, the embedded `ga4Tags` JSON SHALL NOT contain any fields from the merchant object outside of the ga4Tags array itself (specifically: no `password`, `client_private_rsa`, `client_public_rsa`, `payflow_private_rsa`, `payflow_public_rsa`, `aes_salt`, `hash_secret`, or acquirer credentials).
 
 **Validates: Requirements 10.3**
 

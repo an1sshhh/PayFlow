@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Date** | 2026-10-30 |
-| **Scope** | `vepay_new_admin_panel` (Angular 21 frontend + Express 5 API in `server/`) |
+| **Scope** | `payflow_new_admin_panel` (Angular 21 frontend + Express 5 API in `server/`) |
 | **Server runtime** | Node v24.22.2 (as reported) |
 | **Code inspected** | branch `feature/open-pr-merging` (`develop` = commit `dc9686ca`, the Node-upgrade merge) |
 | **Method** | Static code and build review, a local rebuild of the server bundle, and micro-benchmarks. **No access to UAT/SIT servers, ELB or CloudWatch.** |

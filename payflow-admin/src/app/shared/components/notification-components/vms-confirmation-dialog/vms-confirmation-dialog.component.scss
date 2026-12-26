@@ -59,8 +59,8 @@
     }
 
     &.icon-error {
-      background: var(--vms-color-error-light, #fee2e2);
-      color: var(--vms-color-error, #E22727);
+      background: var(--vms-color-error-light, #fcf4e3);
+      color: var(--vms-color-error, #9a6418);
     }
 
     &.icon-success {
@@ -150,11 +150,11 @@
       }
 
       &.dialog--error {
-        background: var(--vms-color-error, #E22727);
-        border-color: var(--vms-color-error, #E22727);
+        background: var(--vms-color-error, #9a6418);
+        border-color: var(--vms-color-error, #9a6418);
 
         &:hover:not(:disabled) {
-          background: var(--vms-color-error-dark, #E22727);
+          background: var(--vms-color-error-dark, #9a6418);
         }
       }
 

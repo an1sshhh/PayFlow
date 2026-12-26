@@ -69,7 +69,7 @@ Likely to bite, most likely first. Each has a test in the task named in brackets
     - `count: 5, skipRateLimit: true` → `{ blocked: false, skipped: false }` (under the limit: nothing to log)
     - `count: 6` with `skipRateLimit` each of `undefined`, `null`, `'true'`, `1`, `'yes'` → `{ blocked: true, skipped: false }` (use `it.each`)
   - `recordLimitSkip`:
-    - with `res = { locals: { __vepayLog: { req: { extraData: { method: 'POST', headers: { a: 'b' } } } } } }` and `count 7` → `extraData` equals `{ method: 'POST', headers: { a: 'b' }, statusCheckRateLimitSkipped: true, statusCheckCount: 7 }` (existing keys kept)
+    - with `res = { locals: { __payflowLog: { req: { extraData: { method: 'POST', headers: { a: 'b' } } } } } }` and `count 7` → `extraData` equals `{ method: 'POST', headers: { a: 'b' }, statusCheckRateLimitSkipped: true, statusCheckCount: 7 }` (existing keys kept)
     - with `req` present but no `extraData` → `extraData` becomes `{ statusCheckRateLimitSkipped: true, statusCheckCount: 7 }`
     - with `res = {}`, `res = { locals: {} }`, and `res = undefined` → does not throw (`expect(() => ...).not.toThrow()`)
 
@@ -80,7 +80,7 @@ Expected: FAIL, "Cannot find module './statusCheckLimit.js'".
 
 - [ ] **Step 3: Implement both functions in `src/modules/order/statusCheckLimit.js`.**
   `evaluateStatusCheckLimit`: `over = count > limit`; `blocked = over && skipRateLimit !== true`; `skipped = over && skipRateLimit === true`.
-  `recordLimitSkip`: wrap the whole body in `try/catch` that swallows errors; write the two keys into `res.locals.__vepayLog.req.extraData` (create it if missing), spreading existing keys; do nothing when `res.locals.__vepayLog.req` is absent. Add a header comment saying why the strict `=== true` matters.
+  `recordLimitSkip`: wrap the whole body in `try/catch` that swallows errors; write the two keys into `res.locals.__payflowLog.req.extraData` (create it if missing), spreading existing keys; do nothing when `res.locals.__payflowLog.req` is absent. Add a header comment saying why the strict `=== true` matters.
 
 - [ ] **Step 4: Run it and see it pass**
 
@@ -136,7 +136,7 @@ Expected: PASS for both files (the second proves nothing else in `simpleValidate
 - [ ] **Step 1: Write the failing controller tests.** Copy the `jest.mock` header from `src/modules/order/intentClientIp.controller.test.js`, change the mocked `./service.js` to export `checkPaymentStatus: jest.fn()`, and add a `../../config.js` mock with `statusCheckLimit: 5` plus whatever else `controller.js` needs at load time. `checkPaymentStatus` resolves `{ success: true, data: { status: 'ok' }, order: { _id: 'order-1' }, stepStatus: 'CHECK_DONE' }`. Request is `{ query: {}, requestId: 'req-1', headers: { mid: 'M1' }, body: { identifier: 'T1', merchant: { id: 'm-id', skip_status_check_rate_limit: true } } }`. Tests:
   - `passes skipRateLimit true when the merchant flag is true` → `checkPaymentStatus` called with `expect.objectContaining({ skipRateLimit: true })`
   - `it.each` merchant flag `false`, `undefined`, `'true'` → called with `skipRateLimit: false`
-  - `the callback records the skip on the request log` → take `onLimitSkipped` from the call's payload, call it with `7` on a `res` whose `locals.__vepayLog.req.extraData` is `{ method: 'POST' }`; expect `extraData` to equal `{ method: 'POST', statusCheckRateLimitSkipped: true, statusCheckCount: 7 }`
+  - `the callback records the skip on the request log` → take `onLimitSkipped` from the call's payload, call it with `7` on a `res` whose `locals.__payflowLog.req.extraData` is `{ method: 'POST' }`; expect `extraData` to equal `{ method: 'POST', statusCheckRateLimitSkipped: true, statusCheckCount: 7 }`
   - `the response to the merchant is unchanged` → `ApiResponse.success` called with the same `data` as before the change (no new keys)
 
 - [ ] **Step 2: Run it and see it fail**

@@ -214,7 +214,7 @@ const reportConfigs = [
     reportId: 'RPT-RECON-TXN-COMPARE-001',
     reportType: 'recon-txn-compare',
     reportName: 'ENBD Recon Transaction Compare Report',
-    description: 'Compares recon transactions against Vepay orders (amount, points, status) with CSV export',
+    description: 'Compares recon transactions against PayFlow orders (amount, points, status) with CSV export',
     view: true,
     schedule: true,
     status: 'active',

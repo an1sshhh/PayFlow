@@ -33,7 +33,7 @@ export class TdrSettingComponent implements OnInit {
 
   ngOnInit() {
     this.loadDefaultConfig();
-    this.activePayinTabIndex = 1;
+    this.actipayflowinTabIndex = 1;
     this.activeTabIndex = 1;
   }
   PayinTabsList = [
@@ -63,8 +63,8 @@ export class TdrSettingComponent implements OnInit {
     'payout_netbanking'
   ];
   activeTabIndex = 0;
-  activePayinTabIndex = 1;
-  activePayoutTabIndex = 0;
+  actipayflowinTabIndex = 1;
+  actipayflowoutTabIndex = 0;
   tdrSettings: { [key: string]: any } = {
     creditcard: { percentage: 0, fixedFee: 0, taxPercentage: 0 },
     debitcard: { percentage: 0, fixedFee: 0, taxPercentage: 0 },
@@ -218,8 +218,8 @@ export class TdrSettingComponent implements OnInit {
     // Prevent clicking on label tabs
     if (this.PayinTabsList[index] && this.PayinTabsList[index].isLabel) return; // NOSONAR
     
-    this.activePayinTabIndex = index;
-    this.activePayoutTabIndex = 0; // Reset to first tab (PAY-OUT label)
+    this.actipayflowinTabIndex = index;
+    this.actipayflowoutTabIndex = 0; // Reset to first tab (PAY-OUT label)
     this.updateActiveTabIndex();
   }
 
@@ -227,20 +227,20 @@ export class TdrSettingComponent implements OnInit {
     // Prevent clicking on label tabs
     if (this.PayoutTabsList[index] && this.PayoutTabsList[index].isLabel) return; // NOSONAR
     
-    this.activePayoutTabIndex = index;
-    this.activePayinTabIndex = 0; // Reset to first tab (PAY-IN label)
+    this.actipayflowoutTabIndex = index;
+    this.actipayflowinTabIndex = 0; // Reset to first tab (PAY-IN label)
     this.updateActiveTabIndex();
   }
 
   private updateActiveTabIndex() {
     // Calculate the global active tab index for content display
-    if (this.activePayinTabIndex > 0) {
-      this.activeTabIndex = this.activePayinTabIndex;
-    } else if (this.activePayoutTabIndex > 0) {
+    if (this.actipayflowinTabIndex > 0) {
+      this.activeTabIndex = this.actipayflowinTabIndex;
+    } else if (this.actipayflowoutTabIndex > 0) {
       // Map payout tab indices to global indices
       // PayoutTabsList: [PAY-OUT(0), UPI(1), Wallet(2), Net Banking(3)]
       // Global indices: UPI(7), Wallet(8), Net Banking(9)
-      this.activeTabIndex = this.activePayoutTabIndex + 6;
+      this.activeTabIndex = this.actipayflowoutTabIndex + 6;
     } else {
       this.activeTabIndex = 1; // Default to first payin tab
     }

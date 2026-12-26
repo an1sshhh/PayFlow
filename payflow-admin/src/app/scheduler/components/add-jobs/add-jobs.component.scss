@@ -4,9 +4,9 @@
   .form-error-banner {
     margin-bottom: 16px;
     padding: 10px 14px;
-    border: 1px solid #fca5a5;
-    background-color: #fef2f2;
-    color: #b91c1c;
+    border: 1px solid #ebd39e;
+    background-color: #fcf4e3;
+    color: #9a6418;
     border-radius: 6px;
     font-size: 0.875rem;
   }
@@ -31,7 +31,7 @@
       color: #1f2937;
 
       .required {
-        color: #dc2626;
+        color: #9a6418;
         margin-left: 2px;
       }
     }
@@ -173,7 +173,7 @@
       font-size: 0.75rem;
 
       &.error {
-        color: #dc2626;
+        color: #9a6418;
       }
     }
 

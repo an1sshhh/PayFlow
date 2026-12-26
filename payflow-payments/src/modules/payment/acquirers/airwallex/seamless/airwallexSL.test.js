@@ -232,7 +232,7 @@ describe('AirwallexSeamlessClient', () => {
 	});
 
 	// Regression guard: the acquirerWebHook controller's enrichLogWithOrder (which
-	// populates vepayTxnId/merchantOrderToken/merchantId/amount/currency on the
+	// populates payflowTxnId/merchantOrderToken/merchantId/amount/currency on the
 	// Kibana log for ACQ_AIRWALLEX_..._WEBHOOK_RES) reads `order` and `acqName` off
 	// this return — the same shape Razorpay/PayGlocal's webhook() already provide.
 	// Without them the fields were blank on every Airwallex webhook log line even

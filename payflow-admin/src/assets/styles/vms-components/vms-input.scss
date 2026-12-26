@@ -23,7 +23,7 @@
 }
 
 .vms-required-star {
-  color: #e74c3c;
+  color: #9a6418;
   margin-left: 2px;
   font-weight: bold;
 }
@@ -82,13 +82,13 @@
 
 /* Error States */
 .vms-input-error {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1) !important;
+  border-color: #9a6418 !important;
+  box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.1) !important;
 }
 
 .vms-input-error:focus {
-  border-color: #e74c3c !important;
-  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.2) !important;
+  border-color: #9a6418 !important;
+  box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.2) !important;
 }
 
 .vms-error-container {
@@ -100,7 +100,7 @@
 
 .vms-error-message {
   font-size: var(--font_size_12);
-  color: #e74c3c;
+  color: #9a6418;
   font-weight: var(--font_weight_400);
   line-height: 1.4;
 }

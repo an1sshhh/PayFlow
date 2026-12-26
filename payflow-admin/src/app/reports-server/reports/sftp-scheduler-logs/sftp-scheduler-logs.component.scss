@@ -30,7 +30,7 @@
 
 .modal-loading {
   display: flex; align-items: center; gap: 12px; padding: 40px 24px; color: var(--font_color_secondary, #64748b);
-  .spinner { width: 20px; height: 20px; border: 2px solid var(--card_border_color, #e2e8f0); border-top-color: var(--color_primary, #4f46e5);
+  .spinner { width: 20px; height: 20px; border: 2px solid var(--card_border_color, #e2e8f0); border-top-color: var(--color_primary, #2670d8);
     border-radius: 50%; animation: spin .7s linear infinite; }
 }
 
@@ -52,7 +52,7 @@
     width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
     font-size: 11px; flex-shrink: 0;
     &.check-success { background: #16a34a; color: white; }
-    &.check-failed  { background: #dc2626; color: white; }
+    &.check-failed  { background: #9a6418; color: white; }
     &.check-pending { background: #d97706; color: white; }
   }
 
@@ -61,7 +61,7 @@
   .step-badge {
     font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase; letter-spacing: .5px;
     &.badge-success { background: #dcfce7; color: #16a34a; }
-    &.badge-failed  { background: #fee2e2; color: #dc2626; }
+    &.badge-failed  { background: #fcf4e3; color: #9a6418; }
     &.badge-pending { background: #fef3c7; color: #d97706; }
   }
 }
@@ -74,7 +74,7 @@
   display: flex; gap: 10px; align-items: baseline;
   .detail-label { font-size: 12px; font-weight: 600; color: var(--font_color_secondary, #64748b); min-width: 80px; flex-shrink: 0; }
   .detail-value { font-size: 12px; color: var(--font_color_tertiary, #334155); word-break: break-all; }
-  .file-name { font-family: monospace; font-size: 11px; color: var(--color_primary, #4f46e5); }
+  .file-name { font-family: monospace; font-size: 11px; color: var(--color_primary, #2670d8); }
   .file-path { font-family: monospace; font-size: 11px; color: var(--font_color_secondary, #64748b); }
 }
 
@@ -86,11 +86,11 @@
 
   .footer-sep { color: var(--card_border_color, #cbd5e1); }
   .footer-success { color: #16a34a; }
-  .footer-failed  { color: #dc2626; }
+  .footer-failed  { color: #9a6418; }
 
   .btn-close-modal {
-    margin-left: auto; background: var(--color_primary, #4f46e5); color: white; border: none;
+    margin-left: auto; background: var(--color_primary, #2670d8); color: white; border: none;
     border-radius: 6px; padding: 7px 18px; font-size: 13px; font-weight: 600; cursor: pointer;
-    &:hover { background: var(--color_primary_dark, #4338ca); }
+    &:hover { background: var(--color_primary_dark, #2161ba); }
   }
 }

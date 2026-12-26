@@ -185,15 +185,15 @@
 }
 
 .status-inactive {
-  background-color: #f8d7da;
-  color: #E22727;
-  border: 1px solid #f5c6cb;
+  background-color: #fcf4e3;
+  color: #9a6418;
+  border: 1px solid #ebd39e;
 }
 
 .status-rejected {
-  background-color: #f8d7da;
-  color: #E22727;
-  border: 1px solid #f5c6cb;
+  background-color: #fcf4e3;
+  color: #9a6418;
+  border: 1px solid #ebd39e;
 }
 
 .status-premium {
@@ -215,9 +215,9 @@
 }
 
 .status-red {
-  background-color: #f8d7da;
-  color: #E22727;
-  border: 1px solid #E22727;
+  background-color: #fcf4e3;
+  color: #9a6418;
+  border: 1px solid #9a6418;
 }
 
 .status-blue {
@@ -233,9 +233,9 @@
 }
 
 .status-purple {
-  background-color: #d0c9e9;
+  background-color: #cbf0e8;
   color: #10033f;
-  border: 1px solid #7564b3;
+  border: 1px solid #2fa28b;
 }
 
 .status-default {
@@ -635,8 +635,8 @@
 }
 
 .event-data-cell .status-badge.status-inactive {
-  background-color: #f8d7da;
-  color: #E22727;
+  background-color: #fcf4e3;
+  color: #9a6418;
 }
 
 .event-data-cell .status-badge.status-premium {
@@ -650,8 +650,8 @@
 }
 
 .event-data-cell .status-badge.status-red {
-  background-color: #f8d7da;
-  color: #E22727;
+  background-color: #fcf4e3;
+  color: #9a6418;
 }
 
 .event-data-cell .status-badge.status-blue {
@@ -665,7 +665,7 @@
 }
 
 .event-data-cell .status-badge.status-purple {
-  background-color: #f8d7da;
+  background-color: #fcf4e3;
   color: #10033f;
 }
 
@@ -675,8 +675,8 @@
 }
 
 .event-data-cell .status-badge.status-debit {
-  background-color: #f8d7da;
-  color: #E22727;
+  background-color: #fcf4e3;
+  color: #9a6418;
 } */
 /* Event-style expanded rows - Table mimic structure for perfect alignment and animation */
 .event-details {

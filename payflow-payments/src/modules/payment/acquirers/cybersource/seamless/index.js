@@ -24,9 +24,9 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Cybersource REST Payments API — seamless (server-to-server card).
 //
-// Card data is collected on the VePay host page and sent directly to Cybersource
+// Card data is collected on the PayFlow host page and sent directly to Cybersource
 // via the REST Payments API (POST /pts/v2/payments). Auth is Cybersource's
-// HTTP-Signature scheme (HMAC-SHA256 over a canonical signing string). VePay
+// HTTP-Signature scheme (HMAC-SHA256 over a canonical signing string). PayFlow
 // drives the 3DS step-up redirect. Only CARD is supported in seamless mode.
 //
 // TODO(go-live) — verify against the merchant's Cybersource REST profile:
@@ -108,7 +108,7 @@ function omitEmpty(obj) {
 	);
 }
 
-// Tokenization (TMS). Same shape as the N-Genius Standard saved-card flow: VePay
+// Tokenization (TMS). Same shape as the N-Genius Standard saved-card flow: PayFlow
 // vaults the PAN itself, and the acquirer's own token for that card is kept
 // alongside it on mrt_card_token_details — card_token_ni there, card_token_cybs
 // here. A later charge sends the token instead of the PAN and falls back to the
@@ -212,7 +212,7 @@ function parseExpiry(expDate) {
  * left `refunded_amount` at 0, so the over-refund guard compared against the
  * wrong number. Only a real failure (below) is a failure.
  * @param {string} status - Cybersource `status` from the refunds response
- * @returns {string|null} A VePay refund status code, or null when unrecognised
+ * @returns {string|null} A PayFlow refund status code, or null when unrecognised
  */
 function mapCybersourceRefundStatus(status) {
 	switch (status) {
@@ -271,7 +271,7 @@ function resolveTssStatus(record = {}) {
 }
 
 /**
- * Maps a Transaction Details (TSS) record for a REFUND to a VePay refund status
+ * Maps a Transaction Details (TSS) record for a REFUND to a PayFlow refund status
  * code — the same codes the PayPal / Cashfree refund status checks emit, so the
  * same `status_mapping` rows apply.
  *
@@ -287,7 +287,7 @@ function resolveTssStatus(record = {}) {
  * the guard allows it) and re-block further refunds.
  * @param {object} tss - GET /tss/v2/transactions/{refundId} response body
  * @param {boolean} isPartial - Whether refunds so far total less than the capture
- * @returns {string|null} VePay refund status code, or the native status when unknown
+ * @returns {string|null} PayFlow refund status code, or the native status when unknown
  */
 function mapTssRefundStatus(tss = {}, isPartial = false) {
 	const info = tss.applicationInformation || {};
@@ -559,7 +559,7 @@ class CybersourceWebhookError extends Error {
 /**
  * A result handleAcquirerWebHook answers 200 without processing anything —
  * its `isTestWebhook` path, meant for notifications that carry no payment to
- * update. Used for verified notifications about transactions VePay does not
+ * update. Used for verified notifications about transactions PayFlow does not
  * have, so Cybersource does not retry them.
  * @param {string} acqName - Acquirer label for logging
  * @param {string} message - What was acknowledged
@@ -577,8 +577,8 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create + capture a payment server-to-server via the REST Payments API.
-	 * Card data is collected on the VePay host page and sent to Cybersource
-	 * directly; VePay drives the (simplified) 3DS step-up redirect. Only CARD is
+	 * Card data is collected on the PayFlow host page and sent to Cybersource
+	 * directly; PayFlow drives the (simplified) 3DS step-up redirect. Only CARD is
 	 * supported in seamless mode.
 	 *
 	 * Every result carries `success`: the host-page checkout
@@ -610,14 +610,14 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 			const billingAddress = billing.address || {};
 
 			// Saved card: charge the TMS token instead of the PAN when we hold one for
-			// this VePay token. Any miss falls through to the raw card below.
+			// this PayFlow token. Any miss falls through to the raw card below.
 			const savedToken = await this._savedCybsToken(order);
 
 			// The saved-card page hides the CVV field when a card_token_cybs exists (see
 			// skip_cvv in payment/util.js). If that token then turns out unusable here,
 			// falling back to the raw card would send a PAN with no CVV. Fail with a
 			// message the customer can act on instead — the N-Genius Standard rule.
-			if (!savedToken && order.additional_info?.card_token_details?.vepay_id && !cd.card_cvv) {
+			if (!savedToken && order.additional_info?.card_token_details?.payflow_id && !cd.card_cvv) {
 				const message = 'This saved card cannot be charged right now. Please pay with your card details again.';
 				await Order.updateOne(
 					{ _id: order._id },
@@ -945,7 +945,7 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 	 * 1. Verifies the `v-c-signature` against the digital signature key of the
 	 *    organization in the notification (or the order's own credential).
 	 * 2. Decrypts a message-level-encrypted payload (payment events).
-	 * 3. Resolves the VePay order by our reference or Cybersource's id; for an
+	 * 3. Resolves the PayFlow order by our reference or Cybersource's id; for an
 	 *    authorization event it records Cybersource's id on an order that lacks
 	 *    one (e.g. createOrder timed out after Cybersource authorized).
 	 *
@@ -1020,7 +1020,7 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 		if (!order) {
 			return webhookAcknowledgement(
 				WEBHOOK_ACQ_NAME,
-				`No VePay order for Cybersource ${eventType || 'notification'}; acknowledged`,
+				`No PayFlow order for Cybersource ${eventType || 'notification'}; acknowledged`,
 				{ event: eventType }
 			);
 		}
@@ -1118,7 +1118,7 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 	}
 
 	/**
-	 * The VePay order a (verified, decrypted) notification concerns: by our
+	 * The PayFlow order a (verified, decrypted) notification concerns: by our
 	 * reference (clientReferenceInformation.code = trans_id), else by
 	 * Cybersource's id, else — for a refund event, which carries the refund's own
 	 * id — through the refund record.
@@ -1319,7 +1319,7 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * The TMS token for the card this charge uses, when one is on file and usable.
-	 * Mirrors the N-Genius Standard lookup: the charge must reference a VePay token,
+	 * Mirrors the N-Genius Standard lookup: the charge must reference a PayFlow token,
 	 * that row must hold a card_token_cybs, and it must not be blocked.
 	 * @param {object} order - Order document
 	 * @returns {Promise<{type: string, id: string}|null>}
@@ -1327,11 +1327,11 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 	async _savedCybsToken(order) {
 		try {
 			const details = order?.additional_info?.card_token_details;
-			if (!details?.vepay_id || !details?.card_token) {
+			if (!details?.payflow_id || !details?.card_token) {
 				return null;
 			}
 			const row = await MrtCardTokenDetails.findOne({
-				vepay_id: details.vepay_id,
+				payflow_id: details.payflow_id,
 				card_token: details.card_token,
 				is_deleted: false,
 			});
@@ -1347,7 +1347,7 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 	 * mrt_card_token_details row.
 	 *
 	 * Which row, exactly as the N-Genius client picks it: when the charge itself
-	 * used a saved VePay token, that row (vepay_id + card_token); otherwise the row
+	 * used a saved PayFlow token, that row (payflow_id + card_token); otherwise the row
 	 * the auto-vault step in createSeamlessPayment created for this trans_id. The
 	 * row may still be pending — processPaymentResponse commits it on CAPTURED and
 	 * the token rides along.
@@ -1372,8 +1372,8 @@ class CybersourceSeamlessClient extends IAcquirerClient {
 			}
 			const details = order.additional_info?.card_token_details;
 			const filter =
-				details?.vepay_id && details?.card_token
-					? { vepay_id: details.vepay_id, card_token: details.card_token, is_deleted: false }
+				details?.payflow_id && details?.card_token
+					? { payflow_id: details.payflow_id, card_token: details.card_token, is_deleted: false }
 					: { reference_id: order.trans_id };
 			await MrtCardTokenDetails.updateOne(filter, { $set: { card_token_cybs: encrypted, updated_at: new Date() } });
 		} catch (error) {

@@ -24,7 +24,7 @@ describe('NeopaySeamlessClient', () => {
 
 	const credential = {
 		API_KEY: 'neo_test_key',
-		MERCHANT_ID: 'VERNOST_UAE',
+		MERCHANT_ID: 'PAYFLOW_UAE',
 		ORDER_URL: 'https://api-uat.neopay.ae/v1/payments',
 		STATUS_URL: 'https://api-uat.neopay.ae/v1/payments',
 		REFUND_URL: 'https://api-uat.neopay.ae/v1/refunds',

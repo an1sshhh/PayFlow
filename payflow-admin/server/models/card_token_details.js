@@ -1,6 +1,6 @@
 const mongoose = require("mongoose");
 const cardTokenDetailsSchema = new mongoose.Schema({
-    vepay_id: { type: String },
+    payflow_id: { type: String },
     customer_id: { type: String, maxlength: 50 },
     reference_id: { type: String, maxlength: 50 },
     MID: { type: String, maxlength: 50 },
@@ -15,12 +15,12 @@ const cardTokenDetailsSchema = new mongoose.Schema({
     
 });
 
-// Post-save hook to copy _id to vepay_id if not already set
+// Post-save hook to copy _id to payflow_id if not already set
 
 cardTokenDetailsSchema.post("save", async function (doc) {
-    if (!doc.vepay_id) {
-        doc.vepay_id = doc._id.toString();
-        await doc.save(); // Save again to persist vepay_id
+    if (!doc.payflow_id) {
+        doc.payflow_id = doc._id.toString();
+        await doc.save(); // Save again to persist payflow_id
     }
 });
 

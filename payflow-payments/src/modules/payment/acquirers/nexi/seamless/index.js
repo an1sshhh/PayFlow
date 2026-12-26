@@ -1,8 +1,8 @@
 // src/modules/payment/acquirers/nexi/seamless/index.js
 //
 // Nexi (XPay) seamless (raw-card S2S) client — classic XPay
-// "Pagamento server-to-server 3DS" flow: card data collected on the VePay
-// host page is posted server-to-server to XPay; VePay drives the 3DS
+// "Pagamento server-to-server 3DS" flow: card data collected on the PayFlow
+// host page is posted server-to-server to XPay; PayFlow drives the 3DS
 // redirect and the MAC-signed outcome comes back on the return URL.
 //
 // GO-LIVE (verify against the live Nexi/XPay account — region/account-specific):
@@ -125,7 +125,7 @@ class NexiSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Authorise a card server-to-server (direct/seamless). Card data is
-	 * collected on the VePay host page and posted to XPay directly; VePay
+	 * collected on the PayFlow host page and posted to XPay directly; PayFlow
 	 * drives the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

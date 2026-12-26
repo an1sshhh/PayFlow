@@ -282,8 +282,8 @@ module.exports.otherDetails = async function (req, res) {
         acquirer_switch: 1,
         client_public_rsa: 1,
         client_private_rsa: 1,
-        vepay_public_rsa: 1,
-        vepay_private_rsa: 1,
+        payflow_public_rsa: 1,
+        payflow_private_rsa: 1,
 
         aes_salt: 1,
         webhook: 1,
@@ -357,8 +357,8 @@ module.exports.otherDetails = async function (req, res) {
         payout_allow_acq_mail: 1,
         payout_client_public_rsa: 1,
         payout_client_private_rsa: 1,
-        payout_vepay_public_rsa: 1,
-        payout_vepay_private_rsa: 1,
+        payout_payflow_public_rsa: 1,
+        payout_payflow_private_rsa: 1,
         payout_rsa_public_key: 1,
         payout_rsa_private_key: 1,
         payout_aes_salt: 1,
@@ -1430,7 +1430,7 @@ module.exports.getTestBookingDefaultPayload = async function (req, res) {
             amount: "1000",
             desc: "",
             merchant_order_token: merchantOrderToken,
-            customer_email: "testbooking@vernost.com",
+            customer_email: "testbooking@payflow.local",
             customer_mobile: "9999999999",
             customer_first_name: "test",
             customer_last_name: "booking",
@@ -3547,7 +3547,7 @@ module.exports.fetchTerminalLogo = async function (req, res) {
 // Stored on the merchant document like every other velocity rule:
 //   merchant.monitoring.restrictterminalrefund = [{ value: <terminal api_key>, blocked_at }]
 // A terminal whose api_key is in that list has refunds blocked. The hosted page reads the
-// same list on every refund (vepay_new_hostpage src/middleware/refundAccess.js).
+// same list on every refund (payflow_new_hostpage src/middleware/refundAccess.js).
 // The terminals collection is only read here, never written.
 const TERMINAL_REFUND_RULE_KEY = 'restrictterminalrefund';
 const TERMINAL_REFUND_RULE_PATH = `monitoring.${TERMINAL_REFUND_RULE_KEY}`;

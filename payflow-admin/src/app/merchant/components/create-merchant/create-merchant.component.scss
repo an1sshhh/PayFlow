@@ -74,7 +74,7 @@
 }
 
 .vms-error {
-  color: #E22727;
+  color: #9a6418;
   font-size: 13px;
   margin-top: 4px;
 }
@@ -87,7 +87,7 @@
 
 .vms-field-label[required]::after {
   content: '*';
-  color: #E22727;
+  color: #9a6418;
   margin-left: 2px;
 }
 
@@ -792,7 +792,7 @@
               transition: background-color 0.3s ease;
 
               &:hover {
-                background: rgba(231, 76, 60, 0.1);
+                background: rgba(183, 121, 31, 0.1);
               }
             }
           }
@@ -867,9 +867,9 @@
           color: var(--font_color_white);
 
           &:hover:not(:disabled) {
-            background: #E22727;
+            background: #9a6418;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+            box-shadow: 0 4px 12px rgba(183, 121, 31, 0.3);
           }
 
           &:active {
@@ -959,7 +959,7 @@
     border-color: var(--color_required_star);
     
     &:focus {
-      box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+      box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.1);
     }
   }
 }
@@ -1249,7 +1249,7 @@
           // encapsulated to that child component and doesn't reach markup
           // rendered directly in this parent template.
           .vms-required-star {
-            color: #e74c3c;
+            color: #9a6418;
             margin-left: 2px;
           }
         }
@@ -1300,7 +1300,7 @@
                 }
 
                 &.error {
-                  border-color: #E22727;
+                  border-color: #9a6418;
                 }
 
                 &:disabled {
@@ -1318,7 +1318,7 @@
             
             .error-message {
               font-size: 12px;
-              color: #E22727;
+              color: #9a6418;
               margin-top: 4px;
               min-height: 16px;
               display: block;

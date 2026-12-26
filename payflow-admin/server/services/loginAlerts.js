@@ -110,7 +110,7 @@ async function sendLoginInitiatedAlert(user, req, deviceId) {
             os: escapeHtml(info.os),
             device: escapeHtml(info.device),
             ipAddress: escapeHtml(info.ipAddress),
-            APPLICATION_NAME: 'Vepay Admin'
+            APPLICATION_NAME: 'PayFlow Admin'
         };
 
         await axios.post(config.email_location + '/api/sendmail',

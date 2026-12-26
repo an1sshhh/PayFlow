@@ -325,7 +325,7 @@ describe('McpAccessComponent: steps 2 and 3, name the token and choose its scope
     expect(component.selected().size).toBe(0);
   });
 
-  it('a tool VePay has disabled cannot be selected', () => {
+  it('a tool PayFlow has disabled cannot be selected', () => {
     const { component } = unlocked();
     expect(component.isSelectable(tool('legacy_report'))).toBe(false);
     component.toggleScope(tool('legacy_report'), true);

@@ -49,8 +49,8 @@ interface Customer {
   is_random_customer: boolean;
   email_trigger: EmailTriggerValue;
   allow_acq_mail: string | VmsSelectOption;
-  vepay_public_rsa: string;
-  vepay_private_rsa: string;
+  payflow_public_rsa: string;
+  payflow_private_rsa: string;
   client_public_rsa: string;
   client_private_rsa: string;
   aes_salt: string;
@@ -124,8 +124,8 @@ interface Customer {
   payout_webhook_header?: string;
   payout_client_public_rsa?: string;
   payout_client_private_rsa?: string;
-  payout_vepay_public_rsa?: string;
-  payout_vepay_private_rsa?: string;
+  payout_payflow_public_rsa?: string;
+  payout_payflow_private_rsa?: string;
   payout_rsa_public_key?: string;
   payout_rsa_private_key?: string;
   payout_aes_salt?: string;
@@ -300,8 +300,8 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     is_random_customer: false,
     email_trigger: '',
     allow_acq_mail: '',
-    vepay_public_rsa: '',
-    vepay_private_rsa: '',
+    payflow_public_rsa: '',
+    payflow_private_rsa: '',
     client_public_rsa: '',
     client_private_rsa: '',
     aes_salt: '',
@@ -374,8 +374,8 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     payout_webhook_header: '',
     payout_client_public_rsa: '',
     payout_client_private_rsa: '',
-    payout_vepay_public_rsa: '',
-    payout_vepay_private_rsa: '',
+    payout_payflow_public_rsa: '',
+    payout_payflow_private_rsa: '',
     payout_rsa_public_key: '',
     payout_rsa_private_key: '',
     payout_aes_salt: '',

@@ -19,12 +19,12 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // Flow (server-to-server initiate → redirect): 1) create a payment
 // (POST /v1/payments) server-to-server → Atome returns a `paymentId` +
-// `redirectUrl`; VePay hands the `redirectUrl` back to the merchant through the
+// `redirectUrl`; PayFlow hands the `redirectUrl` back to the merchant through the
 // seamless response envelope so the customer is sent to the Atome hosted
 // checkout. 2) Atome returns the customer to our response URL and
 // (asynchronously) posts a webhook. statusCheck reads the payment
 // (GET /v1/payments/{paymentId}) to confirm the final status. BNPL has NO raw
-// card entry, so "seamless" here means VePay initiates the payment S2S and
+// card entry, so "seamless" here means PayFlow initiates the payment S2S and
 // drives the redirect rather than POSTing a hosted-page form.
 //
 // ============================================================================

@@ -112,7 +112,7 @@
   .btn-clear {
     background: none;
     border: none;
-    color: var(--vms-color-error, #E22727);
+    color: var(--vms-color-error, #9a6418);
     font-size: 0.875rem;
     cursor: pointer;
     padding: 0.25rem 0.5rem;
@@ -120,7 +120,7 @@
     transition: background-color 0.2s ease;
 
     &:hover {
-      background: var(--vms-color-error-light, #fee2e2);
+      background: var(--vms-color-error-light, #fcf4e3);
     }
   }
 }
@@ -147,8 +147,8 @@
   }
 
   &.file-item--error {
-    border-color: var(--vms-color-error, #E22727);
-    background: var(--vms-color-error-light, #fef2f2);
+    border-color: var(--vms-color-error, #9a6418);
+    background: var(--vms-color-error-light, #fcf4e3);
   }
 
   &.file-item--success {
@@ -222,8 +222,8 @@
     }
 
     &.status-error {
-      background: var(--vms-color-error-light, #fee2e2);
-      color: var(--vms-color-error, #E22727);
+      background: var(--vms-color-error-light, #fcf4e3);
+      color: var(--vms-color-error, #9a6418);
     }
   }
 }
@@ -258,7 +258,7 @@
 .file-error {
   margin-top: 0.5rem;
   font-size: 0.75rem;
-  color: var(--vms-color-error, #E22727);
+  color: var(--vms-color-error, #9a6418);
 }
 
 .file-actions {
@@ -279,8 +279,8 @@
     }
 
     &:hover {
-      background: var(--vms-color-error-light, #fee2e2);
-      color: var(--vms-color-error, #E22727);
+      background: var(--vms-color-error-light, #fcf4e3);
+      color: var(--vms-color-error, #9a6418);
     }
   }
 }

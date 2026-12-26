@@ -23,7 +23,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // customer is returned to our response URL; status is confirmed
 // server-to-server via POST /v2/payment/status. Kredivo is BNPL — there is NO
 // raw card entry; "seamless" here means the merchant receives the redirect_url
-// directly rather than VePay hosting the redirect page.
+// directly rather than PayFlow hosting the redirect page.
 //
 // ============================================================================
 // TODO(go-live) — Kredivo's PUBLIC API docs are LIMITED. Everything below is a

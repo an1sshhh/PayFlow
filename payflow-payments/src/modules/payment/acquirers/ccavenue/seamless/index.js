@@ -40,8 +40,8 @@ const {
 // ---------------------------------------------------------------------------
 // CCAvenue SEAMLESS ("Direct" / non-hosted) client.
 //
-// Card data is collected on the VePay host page and posted server-to-server to
-// CCAvenue's transaction servlet, so VePay — not CCAvenue — drives the shopper's
+// Card data is collected on the PayFlow host page and posted server-to-server to
+// CCAvenue's transaction servlet, so PayFlow — not CCAvenue — drives the shopper's
 // browser. CCAvenue's reply to that S2S post is normally the 3DS/ACS auto-submit
 // HTML document, which this client relays to the browser through its own view.
 //
@@ -429,7 +429,7 @@ class CcavenueSeamlessClient extends IAcquirerClient {
 					// Same family of bug as tracking_id: the browser callback carries
 					// `order_id`, but the orderLookup API carries `order_no` instead, so
 					// reading only `order_id` left payment_ref undefined on the API path.
-					payment_ref: this._resolvePaymentRef(statusResp, order),
+					payment_ref: this._resolpayflowmentRef(statusResp, order),
 					payment_id: trackingId,
 					...(trackingId ? { acquirer_transaction_id: trackingId } : {}),
 					// Always the authoritative orderLookup payload: seamless has no
@@ -767,7 +767,7 @@ class CcavenueSeamlessClient extends IAcquirerClient {
 					status_code: statusResp.order_status,
 					// `order_id` is the callback field and is the expected one here, but a
 					// webhook that speaks the API vocabulary would send `order_no` instead.
-					payment_ref: this._resolvePaymentRef(statusResp, {}),
+					payment_ref: this._resolpayflowmentRef(statusResp, {}),
 					payment_id: trackingId,
 					raw_response: statusResp,
 					...(!isCcavenuePaymentSuccess(statusResp) &&
@@ -1263,7 +1263,7 @@ class CcavenueSeamlessClient extends IAcquirerClient {
 	 * @param {object} order - Order document (may be empty on the webhook path).
 	 * @returns {string} Merchant order reference.
 	 */
-	_resolvePaymentRef(statusResp = {}, order = {}) {
+	_resolpayflowmentRef(statusResp = {}, order = {}) {
 		return statusResp.order_id || statusResp.order_no || order.merchant_order_token || order.trans_id || '';
 	}
 

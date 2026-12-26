@@ -240,11 +240,11 @@
         }
 
         &.trend-down {
-          background: rgba(239, 68, 68, 0.1);
-          color: #E22727;
+          background: rgba(183, 121, 31, 0.1);
+          color: #9a6418;
 
           .trend-icon {
-            color: #E22727;
+            color: #9a6418;
           }
         }
 
@@ -410,7 +410,7 @@
   }
 
   &.trend-down {
-    --widget-color: #E22727;
+    --widget-color: #9a6418;
   }
 
   &.trend-neutral {

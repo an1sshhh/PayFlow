@@ -59,11 +59,11 @@
 
   /* Status semantics (functional colours) */
   .captured        { color: var(--color_accent_green); }
-  .fail            { color: #E22727; }
+  .fail            { color: #9a6418; }
   .inprogress      { color: #E8830C; animation: vms-spin 1.1s linear infinite; }
   .pending         { color: var(--color_primary); }
-  .created         { color: #6B4FD8; }
-  .partial-refunded{ color: #8A2BE2; }
+  .created         { color: #32ab93; }
+  .partial-refunded{ color: #2d9c86; }
   .refund-pending  { color: #0E9594; }
   .refunded        { color: #E8830C; }
   .droped          { color: #7F8C8D; }

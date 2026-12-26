@@ -1,13 +1,13 @@
 /* stylelint-disable */
 /* sonar-exclude-start */
 /* ============================================================
-   Transaction View modal — modern, responsive (Vernost brand)
+   Transaction View modal — modern, responsive (PayFlow brand)
    ============================================================ */
 
 /* ---- Local text-colour utilities (timeline badges, ticket #) ---- */
 .text-primary   { color: var(--color_primary) !important; }
 .text-success   { color: #3CB371 !important; }
-.text-danger    { color: #E22727 !important; }
+.text-danger    { color: #9a6418 !important; }
 .text-warning   { color: #E8830C !important; }
 .text-secondary { color: #6B7280 !important; }
 .text-info      { color: #0E9594 !important; }
@@ -262,8 +262,8 @@
         /* Cycle through 7 distinct colors based on step index */
         i.journey-dot[data-index="0"] { color: #F59E0B; }
         i.journey-dot[data-index="1"] { color: var(--color_primary); }
-        i.journey-dot[data-index="2"] { color: #8B5CF6; }
-        i.journey-dot[data-index="3"] { color: #E22727; }
+        i.journey-dot[data-index="2"] { color: #39c4a9; }
+        i.journey-dot[data-index="3"] { color: #9a6418; }
         i.journey-dot[data-index="4"] { color: #3CB371; }
         i.journey-dot[data-index="5"] { color: #06B6D4; }
         i.journey-dot[data-index="6"] { color: #F97316; }
@@ -308,8 +308,8 @@
       .journey-failure-reason {
         margin: 6px 0 0 12px;
         padding: 8px 12px;
-        background: rgba(226, 39, 39, 0.06);
-        border-left: 3px solid #E22727;
+        background: rgba(183, 121, 31, 0.06);
+        border-left: 3px solid #9a6418;
         border-radius: 0 6px 6px 0;
         display: flex;
         flex-wrap: wrap;
@@ -319,7 +319,7 @@
         .failure-tag {
           font-size: 11px;
           font-weight: 700;
-          background: #E22727;
+          background: #9a6418;
           color: #fff;
           padding: 1px 7px;
           border-radius: 999px;
@@ -330,9 +330,9 @@
         .failure-code {
           font-size: 12px;
           font-weight: 600;
-          color: #E22727;
+          color: #9a6418;
           font-family: monospace;
-          background: rgba(226, 39, 39, 0.1);
+          background: rgba(183, 121, 31, 0.1);
           padding: 1px 6px;
           border-radius: 4px;
         }
@@ -450,7 +450,7 @@
   white-space: nowrap;
 
   &.badge-success { background-color: rgba(60, 179, 113, 0.14); color: #3CB371; }
-  &.badge-danger  { background-color: rgba(226, 39, 39, 0.12);  color: #E22727; }
+  &.badge-danger  { background-color: rgba(183, 121, 31, 0.12);  color: #9a6418; }
   &.badge-warning { background-color: rgba(232, 131, 12, 0.14); color: #B5650A; }
   &.badge-info    { background-color: var(--color_light_background); color: var(--color_primary); }
   &.badge-secondary { background-color: var(--grey-1-color); color: var(--font_color_secondary); }
@@ -549,10 +549,10 @@
   }
 
   &.notif-stat--danger {
-    background: rgba(226, 39, 39, 0.1);
-    border-color: rgba(226, 39, 39, 0.35);
-    .notif-stat-value { color: #E22727; }
-    .notif-stat-label { color: #E22727; }
+    background: rgba(183, 121, 31, 0.1);
+    border-color: rgba(183, 121, 31, 0.35);
+    .notif-stat-value { color: #9a6418; }
+    .notif-stat-label { color: #9a6418; }
   }
 }
 

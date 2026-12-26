@@ -1,13 +1,13 @@
-# VePay Host Page — Architecture & Flow
+# PayFlow Host Page — Architecture & Flow
 
-> A guide to the structure, conventions, and runtime flow of the VePay host-page
+> A guide to the structure, conventions, and runtime flow of the PayFlow host-page
 > service. Start here if you are new to the codebase.
 
 ---
 
 ## 1. What this service is
 
-`vepay_hostpage_js` is the **VePay** payment host-page and checkout backend. It does three jobs:
+`payflow_hostpage_js` is the **PayFlow** payment host-page and checkout backend. It does three jobs:
 
 1. **Serves the public marketing website and developer docs** (EJS-rendered pages under `/`, `/docs/*`).
 2. **Hosts the checkout / payment pages** that customers land on (EJS host pages such as the card-token, seamless, and 3DS pages).
@@ -143,7 +143,7 @@ Mounted in `app.js`:
 - `POST /api/payment/intents` — create a payment intent (chain: `validateMerchant` → `validateIntent` → `validateMerchantHash` → `createIntent`).
 - `POST /api/intent/check/status` — status check.
 - `POST /api/payment/capture` — capture / process an order.
-- `POST /api/payment/refund`, `/refundv1.0`, `/v1.1/refund`, `/refundStatus` — refund variants per client (vepay / indigo / SBIC), gated by `validateRefund` + `validateMerchant` + `checkRefundAccess`.
+- `POST /api/payment/refund`, `/refundv1.0`, `/v1.1/refund`, `/refundStatus` — refund variants per client (payflow / indigo / SBIC), gated by `validateRefund` + `validateMerchant` + `checkRefundAccess`.
 - `POST /api/payment/seamless/:orderId`, `GET /api/payment/seamless-render/:id` — seamless payment.
 - Save-card / tokenisation, BIN validation, offers/coupons, wallets/netbanking lists, subscriptions, and **ENBD XLS Rewards** points endpoints (`/api/ENBD/*`).
 
@@ -177,7 +177,7 @@ Other middleware:
 
 ## 8. Payment acquirer architecture
 
-This is the heart of the system. VePay integrates **40+ acquirers** (Razorpay, N-Genius, PayGlocal, Juspay, HyperPay, PayU, Checkout, Paytm, Tap, Telr, CCAvenue, Worldline, Cashfree, MyFatoorah, ICICI, …) behind a uniform interface.
+This is the heart of the system. PayFlow integrates **40+ acquirers** (Razorpay, N-Genius, PayGlocal, Juspay, HyperPay, PayU, Checkout, Paytm, Tap, Telr, CCAvenue, Worldline, Cashfree, MyFatoorah, ICICI, …) behind a uniform interface.
 
 ### The contract — `IAcquirerClient`
 
@@ -214,8 +214,8 @@ acquirers/
   ...
 ```
 
-- **Seamless** — the card/payment data is collected on the VePay host page and sent server-to-server (S2S) to the acquirer; VePay drives the 3DS / redirect flow.
-- **Non-seamless** — the customer is redirected to (or a form is POSTed to) the acquirer's hosted page; VePay receives the result via return URL / webhook.
+- **Seamless** — the card/payment data is collected on the PayFlow host page and sent server-to-server (S2S) to the acquirer; PayFlow drives the 3DS / redirect flow.
+- **Non-seamless** — the customer is redirected to (or a form is POSTed to) the acquirer's hosted page; PayFlow receives the result via return URL / webhook.
 
 The mode chosen for a transaction is driven by the merchant's acquirer configuration (`acquirer_type` on the order / acquirer model).
 
@@ -300,7 +300,7 @@ Shared date validation lives in `src/schema/customReport.js`. The developer-faci
 
 - **Environment** — `NODE_ENV` selects `SIT` / `UAT` / `PROD`; each has its own DB block (`*_DB_HOST`, `*_DB_USER`, pool sizes, …). The Mongo URL is assembled from the selected block.
 - **Security** — CORS allow-list and CSP directives parsed from env (or optionally loaded from DB when `LOAD_SECURITY_CONFIG_FROM_DB=true`), with safe fallbacks.
-- **Crypto keys** — `ENCRYPTION_KEY`/`ALGORITHM`, `VEPAY_AES_KEY`, `MERCHANT_AES_KEY`, RSA key pairs (and separate payout RSA keys), Juspay VAC keys. Format, generation and rotation of every key: [`ENVIRONMENT_KEYS.md`](ENVIRONMENT_KEYS.md).
+- **Crypto keys** — `ENCRYPTION_KEY`/`ALGORITHM`, `PAYFLOW_AES_KEY`, `MERCHANT_AES_KEY`, RSA key pairs (and separate payout RSA keys), Juspay VAC keys. Format, generation and rotation of every key: [`ENVIRONMENT_KEYS.md`](ENVIRONMENT_KEYS.md).
 - **Misc** — currency config, N-Genius SDK URL (sandbox vs prod), status-check limit, site/whitelabel config, an `enabledEndpoints` allow-list for sensitive routes.
 
 ---
@@ -310,7 +310,7 @@ Shared date validation lives in `src/schema/customReport.js`. The developer-faci
 - **Logging** — pluggable via `config.enabledLoggers` (default `winston`; `db` available). `WinstonLogger` writes daily-rotated files to `LOG_DIR`. axios calls are logged through `shared/axios/axiosLogger*.js`. Sensitive data is masked (`shared/utils/maskSensitiveData.js`).
 - **Caching** — `src/cache/` wraps `node-cache`; `preloadCache()` warms it at boot (e.g. merchant/config lookups).
 - **Crypto** — `shared/utils/crypt.js`, `crypto.js`, `hash.js`, `keystore.js`, `node-jose` for JWE/JWS; RSA Express middleware for encrypted request/response bodies.
-- **Checkout payload encryption** — the checkout pages encrypt request bodies to the server's public key as a compact JWE (`RSA-OAEP-256` + `A256GCM`) via `public/js/vepay-checkout-crypto.js`; `shared/utils/checkoutCrypto.js` decrypts and verifies the `aud` / `tid` / `iat` binding. The private key is `CHECKOUT_RSA_PRIVATE_KEY` (RSA >= 3072 bits); the server refuses to start without it. Server-internal callers of the same endpoints use `encryptCheckoutPayload`. Every checkout page-script tag and the shared module tag carry a `?v=` cache-buster; bump it in `views/` whenever one of those files changes.
+- **Checkout payload encryption** — the checkout pages encrypt request bodies to the server's public key as a compact JWE (`RSA-OAEP-256` + `A256GCM`) via `public/js/payflow-checkout-crypto.js`; `shared/utils/checkoutCrypto.js` decrypts and verifies the `aud` / `tid` / `iat` binding. The private key is `CHECKOUT_RSA_PRIVATE_KEY` (RSA >= 3072 bits); the server refuses to start without it. Server-internal callers of the same endpoints use `encryptCheckoutPayload`. Every checkout page-script tag and the shared module tag carry a `?v=` cache-buster; bump it in `views/` whenever one of those files changes.
 - **Email** — `shared/EmailService.js` (nodemailer) for payment confirmations.
 - **Fraud / restrictions** — many `restrict*` models (BIN range, card, country, email, IP, mobile, UPI, domain) plus `fraud_detection.js` and a `velocity_score` on orders.
 

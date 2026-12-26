@@ -1,7 +1,7 @@
 /**
  * Sign-in policy
  *
- * 1. Only allowed email domains (default vernost.com, vernost.in) can sign in;
+ * 1. Only allowed email domains (default payflow.local, payflow.test) can sign in;
  *    lookalike domains are rejected before any DB lookup.
  * 2. Sign-in initiated sends LOGIN_INITIATED for a known device and
  *    NEW_DEVICE_LOGIN for a new one, with client-supplied values HTML-escaped.
@@ -52,22 +52,22 @@ const req = (body, ua = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Chrome/
 
 describe('allowed sign-in domains', () => {
   it.each([
-    ['a.b@vernost.com', true],
-    ['A.B@VERNOST.IN', true],
-    [' user@vernost.com ', true],
+    ['a.b@payflow.local', true],
+    ['A.B@payflow.test', true],
+    [' user@payflow.local ', true],
     ['user@gmail.com', false],
-    ['user@evil-vernost.com', false],
-    ['user@vernost.com.attacker.io', false],
-    ['user@sub.vernost.com', false],
-    ['vernost.com', false],
-    ['@vernost.com', false],
+    ['user@evil-payflow.local', false],
+    ['user@payflow.local.attacker.io', false],
+    ['user@sub.payflow.local', false],
+    ['payflow.local', false],
+    ['@payflow.local', false],
     [{ $ne: null }, false],
   ])('%s -> %s', (email, ok) => {
     expect(loginDomain.isAllowedLoginEmail(email)).toBe(ok);
   });
 
   it('message names both domains', () => {
-    expect(loginDomain.loginDomainMessage()).toBe('Only @vernost.com or @vernost.in email addresses can sign in.');
+    expect(loginDomain.loginDomainMessage()).toBe('Only @payflow.local or @payflow.test email addresses can sign in.');
   });
 
   it('sendOTPVerify rejects other domains without looking the user up', async () => {
@@ -81,14 +81,14 @@ describe('allowed sign-in domains', () => {
   it('/auth/login rejects other domains', async () => {
     const find = vi.spyOn(Users, 'findOne');
     const res = mockRes();
-    await users.login(req({ email: 'x@vernost.com.evil.io', password: 'whatever1' }), res);
+    await users.login(req({ email: 'x@payflow.local.evil.io', password: 'whatever1' }), res);
     expect(res.body.msg).toBe(loginDomain.loginDomainMessage());
     expect(find).not.toHaveBeenCalled();
   });
 });
 
 describe('sign-in alert emails', () => {
-  const user = { email: 'priya.k@vernost.com', name: 'Priya K' };
+  const user = { email: 'priya.k@payflow.local', name: 'Priya K' };
 
   it('known device -> LOGIN_INITIATED', async () => {
     vi.spyOn(KnownDevice, 'exists').mockResolvedValue({ _id: 'x' });
@@ -136,7 +136,7 @@ describe('sign-in alert emails', () => {
 });
 
 describe('suspended users', () => {
-  const suspended = { _id: 'u1', email: 'sam@vernost.com', password: 'hash', status: false };
+  const suspended = { _id: 'u1', email: 'sam@payflow.local', password: 'hash', status: false };
 
   it('sendOTPVerify: no OTP for a suspended user with the right password', async () => {
     vi.spyOn(Users, 'findOne').mockResolvedValue(suspended);
@@ -163,7 +163,7 @@ describe('suspended users', () => {
 
 describe('deleted users', () => {
   // Status set back to true on a soft-deleted record must not let them in.
-  const deleted = { _id: 'u2', email: 'del@vernost.com', password: 'hash', status: true, is_deleted: true };
+  const deleted = { _id: 'u2', email: 'del@payflow.local', password: 'hash', status: true, is_deleted: true };
 
   it('sendOTPVerify: no OTP for a deleted user, even with status true', async () => {
     vi.spyOn(Users, 'findOne').mockResolvedValue(deleted);
@@ -237,7 +237,7 @@ describe('user management edits', () => {
     vi.spyOn(Users, 'exists').mockResolvedValue({ _id: 'other' });
     const upd = vi.spyOn(Users, 'findByIdAndUpdate');
     const res = mockRes();
-    await umc.updateById(put('u2', { email: 'taken@vernost.com' }), res);
+    await umc.updateById(put('u2', { email: 'taken@payflow.local' }), res);
     expect(res.body).toEqual({ status: false, message: 'Email already exists' });
     expect(upd).not.toHaveBeenCalled();
   });

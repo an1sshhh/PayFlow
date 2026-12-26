@@ -1,4 +1,4 @@
-/* VePay developer docs — progressive enhancement for views/v4 pages. */
+/* PayFlow developer docs — progressive enhancement for views/v4 pages. */
 (function () {
 	'use strict';
 

@@ -73,8 +73,8 @@ class OttoNonSeamlessClient extends IAcquirerClient {
 				policy_no: order.trans_id,
 				period: 'Taking',
 				customer_phone: order.customer_mobile,
-				webhook_url: 'https://secure.vernostpay.com/core/acquirer_webhook/otto',
-				redirect_url: 'https://secure.vernostpay.com/core/payment/response/' + order._id,
+				webhook_url: process.env.APP_URL + '/core/acquirer_webhook/otto',
+				redirect_url: process.env.APP_URL + '/core/payment/response/' + order._id,
 			};
 
 			const response = await axios.post(credential.URL, orderRequest, {

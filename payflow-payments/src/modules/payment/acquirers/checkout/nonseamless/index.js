@@ -1,7 +1,7 @@
 // src/modules/payment/acquirers/checkout/nonseamless/index.js
 //
 // Checkout.com non-seamless / hosted integration via the Hosted Payments Page.
-// VePay creates a Hosted Payments session and redirects the shopper to
+// PayFlow creates a Hosted Payments session and redirects the shopper to
 // Checkout's hosted page; the result returns via the success/failure/cancel
 // URLs and the payment webhook.
 //

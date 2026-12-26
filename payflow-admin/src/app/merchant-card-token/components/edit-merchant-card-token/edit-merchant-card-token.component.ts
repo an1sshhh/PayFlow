@@ -24,7 +24,7 @@ import { VmsToastComponent } from '../../../shared/components/notification-compo
 interface CardTokenData {
   _id?: string;
   id?: string;
-  vepay_id: string;
+  payflow_id: string;
   customer_id: string;
   reference_id: string;
   card_token: string;
@@ -64,7 +64,7 @@ export class EditMerchantCardTokenComponent implements OnInit, OnDestroy, OnChan
   isLoading = false;
   isSaving = false;
   cardTokenData: CardTokenData = {
-    vepay_id: '',
+    payflow_id: '',
     customer_id: '',
     reference_id: '',
     card_token: '',
@@ -153,7 +153,7 @@ export class EditMerchantCardTokenComponent implements OnInit, OnDestroy, OnChan
 
     const requestData = {
       id: this.entityId(),
-      fields: ['vepay_id', 'customer_id', 'reference_id', 'card_token', 'MID', 'mask_card_details', 'card_token_exp', 'is_blocked'],
+      fields: ['payflow_id', 'customer_id', 'reference_id', 'card_token', 'MID', 'mask_card_details', 'card_token_exp', 'is_blocked'],
       model: 'mrt_card_token_details'
     };
 
@@ -189,7 +189,7 @@ export class EditMerchantCardTokenComponent implements OnInit, OnDestroy, OnChan
 
   private initializeEmptyData(): void {
     this.cardTokenData = {
-      vepay_id: '',
+      payflow_id: '',
       customer_id: '',
       reference_id: '',
       card_token: '',

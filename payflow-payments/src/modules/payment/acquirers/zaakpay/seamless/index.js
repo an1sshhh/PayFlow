@@ -49,7 +49,7 @@ class ZaakpaySeamlessClient extends IAcquirerClient {
 						merchantIdentifier: credential.IDENTIFIER,
 						showMobile: true,
 						mode: 0,
-						returnUrl: `${process.env.APP_URL || 'https://secure.vernostpayuat.com'}/core/payment/response/${order._id}`,
+						returnUrl: `${process.env.APP_URL}/core/payment/response/${order._id}`,
 						orderDetail: {
 							orderId: order.trans_id,
 							amount: Number(order.amount),
@@ -167,7 +167,7 @@ class ZaakpaySeamlessClient extends IAcquirerClient {
 				acquirer_transaction_id: response?.transactionId || '',
 				action_url:
 					response?.paymentUrl ||
-					`${process.env.APP_URL || 'https://secure.vernostpayuat.com'}/core/payment/response/${order._id}`,
+					`${process.env.APP_URL}/core/payment/response/${order._id}`,
 				raw_response: response,
 			};
 		} catch (error) {
@@ -257,7 +257,7 @@ class ZaakpaySeamlessClient extends IAcquirerClient {
 				merchantIdentifier: credential.IDENTIFIER,
 				showMobile: true,
 				mode: 0,
-				returnUrl: `${process.env.APP_URL || 'https://secure.vernostpayuat.com'}/core/payment/response/${order._id}`,
+				returnUrl: `${process.env.APP_URL}/core/payment/response/${order._id}`,
 				orderDetail: {
 					orderId: order.trans_id,
 					amount: Number(order.amount),
@@ -306,7 +306,7 @@ class ZaakpaySeamlessClient extends IAcquirerClient {
 				acquirer_transaction_id: response?.transactionId || '',
 				action_url:
 					response?.paymentUrl ||
-					`${process.env.APP_URL || 'https://secure.vernostpayuat.com'}/core/payment/response/${order._id}`,
+					`${process.env.APP_URL}/core/payment/response/${order._id}`,
 				raw_response: response,
 			};
 		} catch (err) {

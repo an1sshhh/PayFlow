@@ -22,7 +22,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // *** ORCHESTRATOR — DOUBLE-ORCHESTRATION CAVEAT ***
 // Gr4vy is itself a payment ORCHESTRATOR: it routes each transaction to a
-// downstream acquirer/PSP configured in the merchant's Gr4vy dashboard. VePay
+// downstream acquirer/PSP configured in the merchant's Gr4vy dashboard. PayFlow
 // in front of Gr4vy is double orchestration — routing rules, retries, and
 // decline semantics exist on BOTH layers. A decline surfaced here is the
 // DOWNSTREAM acquirer's decline relayed through Gr4vy; reconcile routing/retry
@@ -48,7 +48,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //     JS drop-in, not a Gr4vy-hosted redirect page. Best-effort here: POST
 //     /checkout/sessions, then REDIRECT to a URL returned on the session
 //     (url/checkout_url/redirect_url) or, failing that, to
-//     credential.HOSTED_URL?session_id=... (a merchant/VePay-served page that
+//     credential.HOSTED_URL?session_id=... (a merchant/PayFlow-served page that
 //     mounts Gr4vy Embed with the session). Confirm the actual hosted
 //     mechanism and endpoint (/checkout/sessions vs /checkout-sessions).
 //   - The checkout SESSION id (temp_order_id) is NOT the transaction id —
@@ -116,7 +116,7 @@ function buildBearerToken(credential = {}) {
 				options.keyid = credential.PRIVATE_KEY_ID;
 			}
 			return jwt.sign(
-				{ iss: 'VePay', nbf: now - 30, exp: now + 300, scopes: ['*.read', '*.write'] },
+				{ iss: 'PayFlow', nbf: now - 30, exp: now + 300, scopes: ['*.read', '*.write'] },
 				credential.PRIVATE_KEY_PEM,
 				options
 			);

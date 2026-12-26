@@ -16,8 +16,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Fiuu (formerly Razer Merchant Services / MOLPay) seamless (Direct) client.
 //
-// Flow: card data is collected on the VePay host page and posted
-// server-to-server to Fiuu's Direct API; VePay drives the 3DS redirect when
+// Flow: card data is collected on the PayFlow host page and posted
+// server-to-server to Fiuu's Direct API; PayFlow drives the 3DS redirect when
 // Fiuu returns an ACS/redirect URL. Only CARD is supported in seamless mode.
 // StatCode '00' = success, '11' = failed, '22' = pending.
 //
@@ -107,7 +107,7 @@ class FiuuSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Posts the card server-to-server to Fiuu's Direct API (direct/seamless).
-	 * Card data is collected on the VePay host page; VePay drives the 3DS
+	 * Card data is collected on the PayFlow host page; PayFlow drives the 3DS
 	 * redirect when Fiuu returns one. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

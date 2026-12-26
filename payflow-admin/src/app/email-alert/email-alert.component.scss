@@ -232,7 +232,7 @@ vms-card {
     
     &:hover {
       background-color: rgba(255, 255, 255, 0.2);
-      color: #ff4444;
+      color: #9a6418;
     }
   }
 }
@@ -427,9 +427,9 @@ vms-card {
     }
 
     &.badge-danger {
-      background-color: #f8d7da;
-      color: #E22727;
-      border: 1px solid #f5c6cb;
+      background-color: #fcf4e3;
+      color: #9a6418;
+      border: 1px solid #ebd39e;
     }
   }
 
@@ -597,8 +597,8 @@ vms-card {
 
   .delete-rule-btn {
     background: transparent;
-    border: 1px solid #E22727;
-    color: #E22727;
+    border: 1px solid #9a6418;
+    color: #9a6418;
     font-size: 20px;
     font-weight: bold;
     width: 32px;
@@ -614,7 +614,7 @@ vms-card {
     line-height: 1;
 
     &:hover {
-      background: #E22727;
+      background: #9a6418;
       color: white;
     }
   }

@@ -6,7 +6,7 @@ const { z } = require('zod');
  * The merchant either:
  *  - sends raw card details (`card_details`), OR
  *  - references a saved card via `additional_info.card_token_details`
- *    (`vepay_id` + `card_token`) — same mechanism as the standard intent flow.
+ *    (`payflow_id` + `card_token`) — same mechanism as the standard intent flow.
  *    In token mode the PAN/expiry/holder are resolved server-side from the
  *    vault; only the CVV is supplied per request (tokens never store the CVV).
  *
@@ -32,7 +32,7 @@ const cardDetailsSchema = z
 	.passthrough();
 
 const cardTokenDetailsSchema = z.object({
-	vepay_id: z.string().trim().nonempty({ message: 'vepay_id is required' }),
+	payflow_id: z.string().trim().nonempty({ message: 'payflow_id is required' }),
 	card_token: z.string().trim().nonempty({ message: 'card_token is required' }),
 });
 
@@ -44,7 +44,7 @@ const directIntentSchema = z
 	.passthrough()
 	.superRefine((val, ctx) => {
 		const token = val.additional_info?.card_token_details;
-		const hasToken = !!(token && token.vepay_id && token.card_token);
+		const hasToken = !!(token && token.payflow_id && token.card_token);
 		const card = val.card_details || {};
 
 		if (hasToken) {

@@ -41,7 +41,7 @@ const DLOCAL_USER_FAILURE_STATUSES = ['CANCELLED', 'EXPIRED'];
 const DLOCAL_FAILURE_STATUSES = ['REJECTED', ...DLOCAL_USER_FAILURE_STATUSES];
 
 /**
- * Maps a dLocal native refund status to a VePay internal status code.
+ * Maps a dLocal native refund status to a PayFlow internal status code.
  * dLocal refund statuses (from docs): SUCCESS (200), PENDING (100),
  * REJECTED (300), CANCELLED (400).
  * @param {string} nativeStatus - dLocal refund status (uppercased)
@@ -255,7 +255,7 @@ class DlocalNonSeamlessClient extends IAcquirerClient {
 	 * refund model and calling dLocal's GET /refunds/{id} for each one.
 	 * Returns a normalized refund status object — or null when no refunds exist
 	 * or the API fails (so statusCheck falls back to the payment status).
-	 * status_code is the mapped VePay internal code via mapDlocalRefundStatus().
+	 * status_code is the mapped PayFlow internal code via mapDlocalRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

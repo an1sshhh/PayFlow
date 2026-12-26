@@ -44,7 +44,7 @@ describe('browser cutover', () => {
 	const PUBLIC = path.join(ROOT, 'public');
 	const PUBLIC_JS = path.join(PUBLIC, 'js');
 	const VIEWS = path.join(ROOT, 'views');
-	const SHARED_SCRIPT = 'vepay-checkout-crypto.js';
+	const SHARED_SCRIPT = 'payflow-checkout-crypto.js';
 
 	// Browser scripts that used the shared key, with the number of encryptJSON call sites each has.
 	const CALL_SITES = {

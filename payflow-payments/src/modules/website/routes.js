@@ -21,14 +21,14 @@ router.get('/services', ctrl.services);
 router.get('/features', ctrl.features);
 router.get('/contact', ctrl.contact);
 
-router.get('/vepay-payment-gateway', ctrl.vepayPg);
+router.get('/payflow-payment-gateway', ctrl.payflowPg);
 router.get('/checkout-apis', ctrl.checkoutApis);
 router.get('/hosted-checkout-page', ctrl.hostedCheckoutPage);
 router.get('/payment-link', ctrl.paymentLink);
 router.get('/support', ctrl.support);
-router.get('/vepay-one', ctrl.vepayOne);
+router.get('/payflow-one', ctrl.payflowOne);
 
-// Docs — email-code sign-in for @vernost.com, see middleware/docsAuth.js
+// Docs — email-code sign-in for @payflow.local, see middleware/docsAuth.js
 router.use('/docs', ctrl.loadDocsSite);
 router.get('/docs/login', showLogin);
 router.post('/docs/login/send', docsLoginRateLimiter, sendCode);

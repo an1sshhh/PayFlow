@@ -4,9 +4,9 @@ const config = require('../config');
 
 /**
  * Admin panel sign-in is limited to company email domains
- * (config.allowed_login_domains, env ALLOWED_LOGIN_DOMAINS, default "vernost.com,vernost.in").
+ * (config.allowed_login_domains, env ALLOWED_LOGIN_DOMAINS, default "payflow.local,payflow.test").
  * Matching is exact on the part after the last "@", case-insensitive, so
- * "user@evil-vernost.com" or "user@vernost.com.attacker.io" are rejected.
+ * "user@evil-payflow.local" or "user@payflow.local.attacker.io" are rejected.
  */
 function allowedLoginDomains() {
     return config.allowed_login_domains;
@@ -17,7 +17,8 @@ function isAllowedLoginEmail(email) {
     const value = email.trim().toLowerCase();
     const at = value.lastIndexOf('@');
     if (at <= 0 || at === value.length - 1) return false;
-    return allowedLoginDomains().includes(value.slice(at + 1));
+    const addresses = (process.env.ALLOWED_LOGIN_EMAILS || '').split(',').map(item => item.trim().toLowerCase());
+    return addresses.includes(value) || allowedLoginDomains().includes(value.slice(at + 1));
 }
 
 function loginDomainMessage() {

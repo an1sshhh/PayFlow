@@ -135,13 +135,13 @@ export class VmsSwitchComponent implements ControlValueAccessor {
     if (colorMode === 'status') {
       // Green when checked (active/enabled), red when unchecked (inactive/disabled)
       checkedColor = '#4CAF50';
-      uncheckedColor = '#f44336';
+      uncheckedColor = '#375a81';
     } else if (colorMode === 'downtime') {
       // For downtime mode: 
       // - checked = true = UP/operational = GREEN
       // - checked = false = DOWN/in downtime = RED
       checkedColor = '#4CAF50';
-      uncheckedColor = '#f44336';
+      uncheckedColor = '#375a81';
     }
 
     const baseStyles: Record<string, string> = {};

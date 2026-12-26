@@ -22,7 +22,7 @@ Full `payout_*` mirror of every Pay-In field:
 - `payout_settlement_cycle`
 - `payout_webhook` / `payout_webhook_header`
 - `payout_prefix` / `payout_template` / `payout_is_random_customer` / `payout_email_trigger` / `payout_allow_acq_mail`
-- `payout_vepay_public_rsa` / `payout_vepay_private_rsa`
+- `payout_payflow_public_rsa` / `payout_payflow_private_rsa`
 - `payout_client_public_rsa` / `payout_client_private_rsa`
 - `payout_rsa_public_key` / `payout_rsa_private_key`
 - `payout_aes_salt`

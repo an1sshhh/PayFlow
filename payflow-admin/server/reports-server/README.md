@@ -1,6 +1,6 @@
 # Reports Server
 
-Generic reporting system for all reports in the VePay Admin Panel.
+Generic reporting system for all reports in the PayFlow Admin Panel.
 
 ## 🚀 Quick Start
 

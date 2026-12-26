@@ -1,7 +1,7 @@
 import type { jsPDF } from 'jspdf';
 
 import type { CompareCell, ExceptionItem, ListedRecord, ReconReportModel, TerminalStat } from './recon-aggregate';
-import { isPointsType, vepayCompareAmount } from './recon-aggregate';
+import { isPointsType, payflowCompareAmount } from './recon-aggregate';
 
 type RGB = [number, number, number];
 type Align = 'left' | 'right' | 'center';
@@ -39,9 +39,9 @@ const FAINT: RGB = [148, 163, 184];
 const LINE: RGB = [226, 232, 240];
 const SOFT: RGB = [248, 250, 252];
 const GREEN: RGB = [22, 140, 90];
-const RED: RGB = [200, 30, 30];
+const RED: RGB = [138, 90, 18];
 const BLUE: RGB = [29, 95, 191];
-const VIOLET: RGB = [99, 72, 200];
+const VIOLET: RGB = [31, 138, 112];
 const AMBER: RGB = [196, 105, 8];
 const WHITE: RGB = [255, 255, 255];
 const TINT_RED: RGB = [253, 226, 226];
@@ -49,7 +49,7 @@ const BG_RED: RGB = [255, 247, 247];
 const BG_GREEN: RGB = [236, 248, 242];
 const TINT_BLUE: RGB = [225, 236, 252];
 const TINT_VIOLET: RGB = [236, 232, 251];
-const VEPAY_TAG = BLUE;
+const PAYFLOW_TAG = BLUE;
 const RECON_TAG = VIOLET;
 
 // ── formatting ───────────────────────────────────────────────
@@ -162,7 +162,7 @@ function niceMax(v: number): number {
 }
 
 /** The brand SVG rasterised once so jsPDF can embed it; null when it cannot be loaded (always null in Node). */
-export async function loadLogoPng(url = '/assets/images/vepaylogo.svg'): Promise<string | null> {
+export async function loadLogoPng(url = '/assets/images/payflowlogo.svg'): Promise<string | null> {
   if (typeof document === 'undefined') return null;
   try {
     const img = new Image();
@@ -190,7 +190,7 @@ function pageHeader(doc: jsPDF, meta: ReportMeta, title: string, sub: string, wi
   }
   if (withLogo) {
     if (meta.logo) doc.addImage(meta.logo, 'PNG', M, 8, 22, 12);
-    else label(doc, 'vepay', M, 17, 17, BLUE, { bold: true });
+    else label(doc, 'PayFlow', M, 17, 17, BLUE, { bold: true });
   }
   const tx = withLogo ? M + 28 : M;
   label(doc, title, tx, sub ? 14.5 : 17.5, 17, NAVY, { bold: true });
@@ -242,10 +242,10 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
   doc.setFillColor(...WHITE);
   doc.roundedRect(M + 4, hy + 4, 30, 16, 1.5, 1.5, 'F');
   if (meta.logo) doc.addImage(meta.logo, 'PNG', M + 6, hy + 5.5, 26, 13);
-  else label(doc, 'vepay', M + 19, hy + 15, 14, BLUE, { bold: true, align: 'center' });
+  else label(doc, 'PayFlow', M + 19, hy + 15, 14, BLUE, { bold: true, align: 'center' });
   const rx = M + LCW - 5;
   label(doc, meta.title, rx, hy + 9.5, 15, WHITE, { bold: true, align: 'right' });
-  label(doc, `Vepay vs Project Wise (Recon)  -  ${periodText(meta)}`, rx, hy + 15, 8, [203, 213, 225], { align: 'right' });
+  label(doc, `PayFlow vs Project Wise (Recon)  -  ${periodText(meta)}`, rx, hy + 15, 8, [203, 213, 225], { align: 'right' });
   label(doc, `Currency AED   |   Generated ${meta.generatedAt}`, rx, hy + 20, 7, FAINT, { align: 'right' });
   for (let i = 0; i < 60; i++) {                          // blue -> green rule under the band
     doc.setFillColor(...mix(BLUE, GREEN, i / 59));
@@ -260,13 +260,13 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
     doc.setFillColor(...BLUE);
     doc.rect(M, ey + 6, 1.4, eh - 12, 'F');
     label(doc, 'No transactions in this period', M + LCW / 2, ey + 20, 14, NAVY, { bold: true, align: 'center' });
-    label(doc, `No Vepay transactions were found for ${periodText(meta)}.`, M + LCW / 2, ey + 29, 9, MUTED, { align: 'center' });
+    label(doc, `No PayFlow transactions were found for ${periodText(meta)}.`, M + LCW / 2, ey + 29, 9, MUTED, { align: 'center' });
     label(doc, 'Change the filters or the date range and download again.', M + LCW / 2, ey + 35, 8, FAINT, { align: 'center' });
     return;
   }
 
   // The page opens on the findings, then one table: every terminal (alphabetical) with its performance
-  // figures, and under it, per Vepay status, the Vepay and Recon data side by side with the difference.
+  // figures, and under it, per PayFlow status, the PayFlow and Recon data side by side with the difference.
   const top = 38;
   const bottom = L_BOTTOM + 2;
   const titleH = 9;
@@ -277,19 +277,19 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
   const { compact: compactRow, page: pageRow, max: maxRow, total: totalH, head: headH } = { compact: 7.5, page: 9, max: 10.5, total: 10, head: 12 };
 
   // Performance: how each terminal did. Capture and fail rates are shares of all its transactions, the match
-  // rate is the matched records of all records, and the net difference is Vepay minus Recon.
+  // rate is the matched records of all records, and the net difference is PayFlow minus Recon.
   const capturedAt = ss.statuses.indexOf('CAPTURED');
   const termStat = new Map(a.terminals.map((t) => [t.name, t]));
   type Perf = { name: string; total: number; captured: number; capturedAmount: number; failed: number; matched: number; attention: number; net: number };
   const ratio = (n: number, d: number): number | null => (d > 0 ? (n / d) * 100 : null);
   const pctText = (r: number | null) => (r === null ? '-' : `${r.toFixed(1)}%`);
-  // Net difference: Vepay minus Recon amount, as in the comparison table.
+  // Net difference: PayFlow minus Recon amount, as in the comparison table.
   // Failed transactions come from the comparison, whose statuses are never folded into OTHER.
-  const failedOf = new Map(a.statusCompare.groups.map((g) => [g.name, g.rows.find((r) => r.status === 'FAIL')?.vepay.count ?? 0]));
-  // Captured amount on the table's basis (the Vepay amount the CSV's amount check uses), so Key findings and the table agree.
-  const capturedAmountOf = new Map(a.statusCompare.groups.map((g) => [g.name, g.rows.find((r) => r.status === 'CAPTURED')?.vepay.amount ?? 0]));
-  const attemptedAmount = a.statusCompare.totals.vepay.amount;
-  const netOf = new Map(a.statusCompare.groups.map((g) => [g.name, g.vepay.amount - g.recon.amount]));
+  const failedOf = new Map(a.statusCompare.groups.map((g) => [g.name, g.rows.find((r) => r.status === 'FAIL')?.payflow.count ?? 0]));
+  // Captured amount on the table's basis (the PayFlow amount the CSV's amount check uses), so Key findings and the table agree.
+  const capturedAmountOf = new Map(a.statusCompare.groups.map((g) => [g.name, g.rows.find((r) => r.status === 'CAPTURED')?.payflow.amount ?? 0]));
+  const attemptedAmount = a.statusCompare.totals.payflow.amount;
+  const netOf = new Map(a.statusCompare.groups.map((g) => [g.name, g.payflow.amount - g.recon.amount]));
   const perfRows: Perf[] = ss.terminals.map((t) => {
     const m = termStat.get(t.name);
     return {
@@ -303,7 +303,7 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
     name: 'Overall', total: ss.totals.count,
     captured: capturedAt >= 0 ? ss.totals.cells[capturedAt].count : 0, capturedAmount: [...capturedAmountOf.values()].reduce((n, c) => n + c, 0),
     failed: [...failedOf.values()].reduce((n, c) => n + c, 0),
-    matched: a.matched, attention: a.mismatched, net: a.statusCompare.totals.vepay.amount - a.statusCompare.totals.recon.amount,
+    matched: a.matched, attention: a.mismatched, net: a.statusCompare.totals.payflow.amount - a.statusCompare.totals.recon.amount,
   };
   // Findings: a few plain sentences drawn from the figures above.
   const findings = (() => {
@@ -311,23 +311,23 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
     if (perfTotals.total === 0) return ['No transactions in this period.'];
     const label = (st: string) => statusLabel(st);
     const cr = ratio(perfTotals.captured, perfTotals.total);
-    out.push(`${num(perfTotals.captured)} of ${num(perfTotals.total)} transactions were captured at Vepay (${pctText(cr)}), worth AED ${money(perfTotals.capturedAmount)} of AED ${money(attemptedAmount)} attempted (${pctText(ratio(perfTotals.capturedAmount, attemptedAmount))} by value).`);
+    out.push(`${num(perfTotals.captured)} of ${num(perfTotals.total)} transactions were captured at PayFlow (${pctText(cr)}), worth AED ${money(perfTotals.capturedAmount)} of AED ${money(attemptedAmount)} attempted (${pctText(ratio(perfTotals.capturedAmount, attemptedAmount))} by value).`);
     if (perfTotals.failed > 0) {
       const reconFailed = a.statusCompare.groups.reduce((n, g) => n + (g.rows.find((r) => r.status === 'FAIL')?.recon.count ?? 0), 0);
-      out.push(`${num(perfTotals.failed)} transactions failed at Vepay (${pctText(ratio(perfTotals.failed, perfTotals.total))}); the Project Wise file has ${num(reconFailed)} as FAIL.`);
+      out.push(`${num(perfTotals.failed)} transactions failed at PayFlow (${pctText(ratio(perfTotals.failed, perfTotals.total))}); the Project Wise file has ${num(reconFailed)} as FAIL.`);
     }
     const checked = a.matched + a.mismatched + a.notCompared;
     out.push(checked > 0
       ? `Match rate is ${pctText(ratio(a.matched, checked))}: ${num(a.matched)} of ${num(checked)} records matched, ${num(a.mismatched)} need attention${a.notCompared > 0 ? `, ${num(a.notCompared)} could not be compared` : ''}.`
-      : 'Nothing could be compared between Vepay and Project Wise.');
+      : 'Nothing could be compared between PayFlow and Project Wise.');
     // Total amount on each side.
-    const tv = a.statusCompare.totals.vepay.amount;
+    const tv = a.statusCompare.totals.payflow.amount;
     const tr = a.statusCompare.totals.recon.amount;
     const gap = Math.round((tv - tr) * 100) / 100;
     out.push(gap === 0
-      ? `Amount: Vepay and Project Wise both total AED ${money(tv)}.`
-      : `Amount: Vepay AED ${money(tv)} against Project Wise AED ${money(tr)}, ${gap > 0 ? 'Vepay' : 'Project Wise'} is higher by AED ${money(Math.abs(gap))}.`);
-    // Status disagreements: the most common pair (Vepay status, Project Wise status) that differ.
+      ? `Amount: PayFlow and Project Wise both total AED ${money(tv)}.`
+      : `Amount: PayFlow AED ${money(tv)} against Project Wise AED ${money(tr)}, ${gap > 0 ? 'PayFlow' : 'Project Wise'} is higher by AED ${money(Math.abs(gap))}.`);
+    // Status disagreements: the most common pair (PayFlow status, Project Wise status) that differ.
     if (a.byField.status > 0) {
       const { labels, cells } = a.statusMatrix;
       let top: { v: string; r: string; n: number } | null = null;
@@ -335,7 +335,7 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
         if (i !== j && v !== 'MISSING' && r !== 'MISSING' && (!top || cells[i][j] > top.n)) top = { v, r, n: cells[i][j] };
       }));
       const t = top as { v: string; r: string; n: number } | null;
-      out.push(`${num(a.byField.status)} records have a different status at Vepay and Project Wise${t && t.n > 0 ? `, most often ${label(t.v)} at Vepay and ${label(t.r)} at Project Wise (${num(t.n)})` : ''}.`);
+      out.push(`${num(a.byField.status)} records have a different status at PayFlow and Project Wise${t && t.n > 0 ? `, most often ${label(t.v)} at PayFlow and ${label(t.r)} at Project Wise (${num(t.n)})` : ''}.`);
     }
     // Match rate by payment type (orders only).
     const byType = new Map<string, { m: number; all: number }>();
@@ -359,7 +359,7 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
     }
     const widest = [...perfRows].sort((x, y) => Math.abs(y.net) - Math.abs(x.net))[0];
     if (widest && Math.round(widest.net * 100) !== 0) {
-      out.push(`Largest amount difference is at ${widest.name}: ${widest.net > 0 ? 'Vepay' : 'Project Wise'} is higher by AED ${money(Math.abs(widest.net))}.`);
+      out.push(`Largest amount difference is at ${widest.name}: ${widest.net > 0 ? 'PayFlow' : 'Project Wise'} is higher by AED ${money(Math.abs(widest.net))}.`);
     }
     if (a.mismatched > 0) {
       // Why records need attention: which of the three checks differ (a record can fail more than one).
@@ -371,9 +371,9 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
   })();
   const findingsH = titleH + 5 + findings.length * 5.4;
 
-  // Comparison: a terminal row followed by its statuses. Vepay and Recon sit side by side for transactions,
+  // Comparison: a terminal row followed by its statuses. PayFlow and Recon sit side by side for transactions,
   // amount and points, each with the difference; the match result is on the terminal row. Each side is
-  // counted under its own status: Vepay for the records that have an order with an amount, Recon for those that have
+  // counted under its own status: PayFlow for the records that have an order with an amount, Recon for those that have
   // a recon amount, so the difference shows what one side lacks. The status rows add up to the terminal row and the terminal
   // rows to the Grand Total.
   const points = (v: number) => v.toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -384,19 +384,19 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
 
   const sc = a.statusCompare;
   // `perf` is the terminal's (or the total's) performance; a status row has `own`: its transactions and their share of the terminal's.
-  type Cmp = { vepay: CompareCell; recon: CompareCell; result: { matched: number; attention: number; notCompared: number }; perf?: Perf; own?: { status: string; count: number; share: number | null } };
+  type Cmp = { payflow: CompareCell; recon: CompareCell; result: { matched: number; attention: number; notCompared: number }; perf?: Perf; own?: { status: string; count: number; share: number | null } };
   type Item = { kind: 'head'; name: string; status?: string } & Cmp | { kind: 'row'; status: string; payType?: boolean; deep?: boolean } & Cmp;
   const flat: Item[] = [];
   /** The same statuses added up over every terminal, drawn as a table of their own. */
   const overall: Item[] = [];
   const perfOf = new Map(perfRows.map((p) => [p.name, p]));
   [...sc.groups].sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true, sensitivity: 'base' })).forEach((g) => {
-    flat.push({ kind: 'head', name: g.name, vepay: g.vepay, recon: g.recon, result: g.result, perf: perfOf.get(g.name) });
+    flat.push({ kind: 'head', name: g.name, payflow: g.payflow, recon: g.recon, result: g.result, perf: perfOf.get(g.name) });
     const all = perfOf.get(g.name)?.total ?? 0;
     g.rows.forEach((r) => {
-      const count = r.result.matched + r.result.attention + r.result.notCompared;   // all the records with this Vepay status, including "NO ORDER"
-      flat.push({ kind: 'row', status: r.status, vepay: r.vepay, recon: r.recon, result: r.result, own: { status: r.status, count, share: ratio(count, all) } });
-      r.payments.forEach((p) => flat.push({ kind: 'row', status: p.type, payType: true, deep: true, vepay: p.vepay, recon: p.recon, result: p.result }));
+      const count = r.result.matched + r.result.attention + r.result.notCompared;   // all the records with this PayFlow status, including "NO ORDER"
+      flat.push({ kind: 'row', status: r.status, payflow: r.payflow, recon: r.recon, result: r.result, own: { status: r.status, count, share: ratio(count, all) } });
+      r.payments.forEach((p) => flat.push({ kind: 'row', status: p.type, payType: true, deep: true, payflow: p.payflow, recon: p.recon, result: p.result }));
     });
   });
   // Each status (all terminals added up) as a heading, then its payment types.
@@ -404,15 +404,15 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
     const cell = (): CompareCell => ({ count: 0, amount: 0, points: 0 });
     const round = (c: CompareCell): CompareCell => ({ count: c.count, amount: Math.round(c.amount * 100) / 100, points: Math.round(c.points * 100) / 100 });
     a.statusPaymentCompare.forEach(({ status, payments }) => {
-      const vepay = cell();
+      const payflow = cell();
       const recon = cell();
       const result = { matched: 0, attention: 0, notCompared: 0 };
       payments.forEach((p) => {
-        for (const k of ['count', 'amount', 'points'] as const) { vepay[k] += p.vepay[k]; recon[k] += p.recon[k]; }
+        for (const k of ['count', 'amount', 'points'] as const) { payflow[k] += p.payflow[k]; recon[k] += p.recon[k]; }
         result.matched += p.result.matched; result.attention += p.result.attention; result.notCompared += p.result.notCompared;
       });
-      overall.push({ kind: 'head', name: statusLabel(status), status, vepay: round(vepay), recon: round(recon), result });
-      payments.forEach((p) => overall.push({ kind: 'row', status: p.type, payType: true, vepay: p.vepay, recon: p.recon, result: p.result }));
+      overall.push({ kind: 'head', name: statusLabel(status), status, payflow: round(payflow), recon: round(recon), result });
+      payments.forEach((p) => overall.push({ kind: 'row', status: p.type, payType: true, payflow: p.payflow, recon: p.recon, result: p.result }));
     });
   }
   const colorOfStatus = (name: string): RGB => {
@@ -426,15 +426,15 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
   const rateOf = (r: Result) => (r.matched + r.attention + r.notCompared > 0 ? pct(r.matched, r.matched + r.attention + r.notCompared) : null);
 
   const cmpCols: { group: string; head: string; w: number; gap?: number; text: (c: Cmp, w: number) => string; color: (c: Cmp) => RGB }[] = [
-    { group: 'VEPAY', head: 'TXNS', w: 10, text: (c) => num(c.vepay.count), color: () => BLUE },
-    { group: 'VEPAY', head: 'AMOUNT', w: 25, text: (c, w) => moneyFit(doc, c.vepay.amount, w, 8), color: () => BLUE },
-    { group: 'VEPAY', head: 'POINTS', w: 17, text: (c) => points(c.vepay.points), color: () => BLUE },
+    { group: 'PAYFLOW', head: 'TXNS', w: 10, text: (c) => num(c.payflow.count), color: () => BLUE },
+    { group: 'PAYFLOW', head: 'AMOUNT', w: 25, text: (c, w) => moneyFit(doc, c.payflow.amount, w, 8), color: () => BLUE },
+    { group: 'PAYFLOW', head: 'POINTS', w: 17, text: (c) => points(c.payflow.points), color: () => BLUE },
     { group: 'RECON', head: 'TXNS', w: 10, gap: 3, text: (c) => num(c.recon.count), color: () => VIOLET },
     { group: 'RECON', head: 'AMOUNT', w: 25, text: (c, w) => moneyFit(doc, c.recon.amount, w, 8), color: () => VIOLET },
     { group: 'RECON', head: 'POINTS', w: 17, text: (c) => points(c.recon.points), color: () => VIOLET },
-    { group: 'DIFFERENCE', head: 'TXNS', w: 11, gap: 3, text: (c) => signedCount(c.vepay.count - c.recon.count), color: (c) => zeroGreen(c.vepay.count - c.recon.count) },
-    { group: 'DIFFERENCE', head: 'AMOUNT', w: 25, text: (c, w) => signedMoney(c.vepay.amount - c.recon.amount, w), color: (c) => zeroGreen(c.vepay.amount - c.recon.amount, 100) },
-    { group: 'DIFFERENCE', head: 'POINTS', w: 17, text: (c) => signedPoints(c.vepay.points - c.recon.points), color: (c) => zeroGreen(c.vepay.points - c.recon.points, 100) },
+    { group: 'DIFFERENCE', head: 'TXNS', w: 11, gap: 3, text: (c) => signedCount(c.payflow.count - c.recon.count), color: (c) => zeroGreen(c.payflow.count - c.recon.count) },
+    { group: 'DIFFERENCE', head: 'AMOUNT', w: 25, text: (c, w) => signedMoney(c.payflow.amount - c.recon.amount, w), color: (c) => zeroGreen(c.payflow.amount - c.recon.amount, 100) },
+    { group: 'DIFFERENCE', head: 'POINTS', w: 17, text: (c) => signedPoints(c.payflow.points - c.recon.points), color: (c) => zeroGreen(c.payflow.points - c.recon.points, 100) },
     { group: 'MATCH RESULT', head: 'MATCHED', w: 12, gap: 3, text: (c) => resultText(c.result, num(c.result.matched)), color: (c) => (c.result.matched > 0 ? GREEN : FAINT) },
     { group: 'MATCH RESULT', head: 'ATTENTION', w: 17, text: (c) => resultText(c.result, num(c.result.attention)), color: (c) => (c.result.attention > 0 ? RED : FAINT) },
     { group: 'MATCH RESULT', head: 'UNCOMPARED', w: 19, text: (c) => resultText(c.result, num(c.result.notCompared)), color: (c) => (c.result.notCompared > 0 ? AMBER : FAINT) },
@@ -444,18 +444,18 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
   const cmpLeft = M + tw - 3 - cmpWidth;
   /** Right edge of column i. */
   const cmpR = (i: number) => M + tw - 3 - cmpCols.slice(i + 1).reduce((x, c) => x + c.w + (c.gap ?? 0), 0) - 1;
-  const cmpTotals: Cmp = { vepay: sc.totals.vepay, recon: sc.totals.recon, result: sc.totals.result, perf: perfTotals };
+  const cmpTotals: Cmp = { payflow: sc.totals.payflow, recon: sc.totals.recon, result: sc.totals.result, perf: perfTotals };
   // Lighter shade of a table colour so it reads on the navy Grand Total band.
   const brighten = (c: RGB): RGB => mix(c, WHITE, 0.55);
 
   const GROUP_TONE: Record<string, { fill: RGB; ink: RGB }> = {
-    VEPAY: { fill: TINT_BLUE, ink: BLUE },
+    PAYFLOW: { fill: TINT_BLUE, ink: BLUE },
     RECON: { fill: TINT_VIOLET, ink: VIOLET },
     DIFFERENCE: { fill: mix(AMBER, WHITE, 0.82), ink: INK },
     'MATCH RESULT': { fill: mix(GREEN, WHITE, 0.85), ink: INK },
   };
 
-  const terminalNote = `Vepay: by order status  |  Recon: by recon file status  |  square = payment type  |  DIFFERENCE = Vepay - Recon  |  Vepay amount: Old Amount for Points payments, else Amount  |  Points: points payments only`;
+  const terminalNote = `PayFlow: by order status  |  Recon: by recon file status  |  square = payment type  |  DIFFERENCE = PayFlow - Recon  |  PayFlow amount: Old Amount for Points payments, else Amount  |  Points: points payments only`;
 
   const tableHead = (y: number, h: number, title: string, continued: boolean, note: string, colHead: string): number => {
     card(doc, M, y, tw, h);
@@ -466,7 +466,7 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
     if (!continued) label(doc, note, M + tw - 4, y + 6, 6.5, FAINT, { align: 'right' });
     const hy = y + titleH;
     label(doc, colHead, nameX + 4, hy + 9.4, 6.5, MUTED, { bold: true, charSpace: 0.2 });
-    // Column groups (Vepay, Recon, Difference, Match result), each on its own coloured band, as in the web table.
+    // Column groups (PayFlow, Recon, Difference, Match result), each on its own coloured band, as in the web table.
     [...new Set(cmpCols.map((c) => c.group))].forEach((g) => {
       const at = cmpCols.map((c, i) => (c.group === g ? i : -1)).filter((i) => i >= 0);
       const x0 = cmpR(at[0]) + 1 - cmpCols[at[0]].w;
@@ -503,9 +503,9 @@ function drawSummary(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): void {
         doc.setFillColor(...colorOfStatus(it.status));
         doc.circle(nameX + 7, gy - 1, 1.1, 'F');
       }
-      // Recon records whose Txn ID has no Vepay order sit under a payment type of their own.
+      // Recon records whose Txn ID has no PayFlow order sit under a payment type of their own.
       const recOnly = it.payType && it.status === 'NO ORDER';
-      labelFit(doc, recOnly ? 'No Vepay order (Recon only)' : statusLabel(it.status), nameX + (it.deep ? 15.5 : 9.5), gy, cmpLeft - nameX - (it.deep ? 18 : 12), it.deep ? 7 : 7.5, 5.5, recOnly ? MUTED : INK, !recOnly, 'left');
+      labelFit(doc, recOnly ? 'No PayFlow order (Recon only)' : statusLabel(it.status), nameX + (it.deep ? 15.5 : 9.5), gy, cmpLeft - nameX - (it.deep ? 18 : 12), it.deep ? 7 : 7.5, 5.5, recOnly ? MUTED : INK, !recOnly, 'left');
     }
     cmpCols.forEach((c, k) => {
       const text = c.text(it, c.w - 1.5);
@@ -599,7 +599,7 @@ function periodText(meta: ReportMeta): string {
 function headline(m: ReportMeta, a: ReconReportModel): { big: string; small: string } {
   const sh = shares(a);
   if (a.total === 0) return { big: 'No transactions in this period', small: 'Change the filters or the date range and download again.' };
-  if (sh.compared === 0) return { big: 'Nothing could be compared', small: `${num(a.total)} transactions have no Vepay order and recon record pair to check.` };
+  if (sh.compared === 0) return { big: 'Nothing could be compared', small: `${num(a.total)} transactions have no PayFlow order and recon record pair to check.` };
   if (a.mismatched === 0) return { big: 'Every compared transaction agrees', small: `${num(a.matched)} matched. ${a.notCompared > 0 ? `${num(a.notCompared)} could not be compared.` : 'Nothing needs attention.'}` };
   return {
     big: `${sh.matched} of compared transactions agree`,
@@ -616,7 +616,7 @@ function insights(a: ReconReportModel): string[] {
   }
   const top = a.exceptions[0];
   if (top && top.variance > 0) {
-    out.push(`Largest single difference: ${money(top.variance)} on ${top.terminal} (transaction ${dash(top.row.vepay_txn_id !== '-' ? top.row.vepay_txn_id : top.row.recon_txn_id)}).`);
+    out.push(`Largest single difference: ${money(top.variance)} on ${top.terminal} (transaction ${dash(top.row.payflow_txn_id !== '-' ? top.row.payflow_txn_id : top.row.recon_txn_id)}).`);
   }
   if (a.kinds[0]) {
     out.push(`Most common issue: ${a.kinds[0].label} differs on ${num(a.kinds[0].n)} record${a.kinds[0].n === 1 ? '' : 's'}.`);
@@ -628,9 +628,9 @@ function insights(a: ReconReportModel): string[] {
     }
   }
   const { value } = a;
-  if (value.comparable > 0 && (value.vepayHigher.n > 0 || value.reconHigher.n > 0)) {
-    const net = value.vepay - value.recon;
-    out.push(`Net value gap is ${money(Math.abs(net))} (${net === 0 ? 'balanced' : net > 0 ? 'Vepay higher' : 'Recon higher'}) across ${num(value.comparable)} amount-checked records.`);
+  if (value.comparable > 0 && (value.payflowHigher.n > 0 || value.reconHigher.n > 0)) {
+    const net = value.payflow - value.recon;
+    out.push(`Net value gap is ${money(Math.abs(net))} (${net === 0 ? 'balanced' : net > 0 ? 'PayFlow higher' : 'Recon higher'}) across ${num(value.comparable)} amount-checked records.`);
   }
   return out;
 }
@@ -709,11 +709,11 @@ function drawPosition(doc: jsPDF, a: ReconReportModel, meta: ReportMeta, pages: 
   const v = a.value;
   card(doc, sideX, topY, sideW, rowH);
   cardTitle(doc, sideX, topY, sideW, 'Value position', v.comparable > 0 ? `${num(v.comparable)} records` : '');
-  const net = v.vepay - v.recon;
+  const net = v.payflow - v.recon;
   const figures: { title: string; value: string; color: RGB }[] = [
-    { title: 'Vepay total', value: money(v.vepay), color: BLUE },
+    { title: 'PayFlow total', value: money(v.payflow), color: BLUE },
     { title: 'Recon total', value: money(v.recon), color: VIOLET },
-    { title: 'Net variance (Vepay - Recon)', value: `${net > 0 ? '+' : net < 0 ? '-' : ''}${money(Math.abs(net))}`, color: net === 0 ? GREEN : RED },
+    { title: 'Net variance (PayFlow - Recon)', value: `${net > 0 ? '+' : net < 0 ? '-' : ''}${money(Math.abs(net))}`, color: net === 0 ? GREEN : RED },
   ];
   figures.forEach((f, i) => {
     const fy = topY + 17 + i * 7.5;
@@ -727,9 +727,9 @@ function drawPosition(doc: jsPDF, a: ReconReportModel, meta: ReportMeta, pages: 
   const by = topY + 42;
   doc.setFillColor(...SOFT);
   doc.rect(bx, by, bw, 4, 'F');
-  const maxSide = Math.max(v.vepayHigher.sum, v.reconHigher.sum);
+  const maxSide = Math.max(v.payflowHigher.sum, v.reconHigher.sum);
   if (maxSide > 0) {
-    const lw = (v.vepayHigher.sum / maxSide) * (bw / 2);
+    const lw = (v.payflowHigher.sum / maxSide) * (bw / 2);
     const rw2 = (v.reconHigher.sum / maxSide) * (bw / 2);
     doc.setFillColor(...BLUE);
     doc.rect(mid - lw, by, lw, 4, 'F');
@@ -744,7 +744,7 @@ function drawPosition(doc: jsPDF, a: ReconReportModel, meta: ReportMeta, pages: 
   } else if (maxSide === 0) {
     label(doc, 'Every amount agrees to the cent.', mid, by + 12, 8, GREEN, { bold: true, align: 'center' });
   } else {
-    label(doc, `Vepay higher: ${money(v.vepayHigher.sum)}  (${num(v.vepayHigher.n)} records)`, bx, by + 11, 7.5, BLUE, { bold: true });
+    label(doc, `PayFlow higher: ${money(v.payflowHigher.sum)}  (${num(v.payflowHigher.n)} records)`, bx, by + 11, 7.5, BLUE, { bold: true });
     label(doc, `Recon higher: ${money(v.reconHigher.sum)}  (${num(v.reconHigher.n)} records)`, bx + bw, by + 16.5, 7.5, VIOLET, { bold: true, align: 'right' });
   }
 
@@ -771,7 +771,7 @@ function drawPosition(doc: jsPDF, a: ReconReportModel, meta: ReportMeta, pages: 
 
   // In this report
   const rows: [string, string, string][] = [
-    ['Terminal & status summary', 'Count and amount by terminal and Vepay status', 'p. 1'],
+    ['Terminal & status summary', 'Count and amount by terminal and PayFlow status', 'p. 1'],
     ['Where it breaks', 'Exception types, trend, status matrix', `p. ${pages.where}`],
     ['Terminal scorecard', 'Volume, match rate, value at stake', `p. ${pages.scorecard}`],
   ];
@@ -796,7 +796,7 @@ function drawKinds(doc: jsPDF, a: ReconReportModel, x: number, y: number, w: num
   card(doc, x, y, w, h);
   cardTitle(doc, x, y, w, 'What differs', a.mismatched > 0 ? `${num(a.mismatched)} records need attention` : '');
   if (a.mismatched === 0) {
-    label(doc, 'Nothing differs between Vepay and the recon file.', x + 6, y + 22, 9, GREEN, { bold: true });
+    label(doc, 'Nothing differs between PayFlow and the recon file.', x + 6, y + 22, 9, GREEN, { bold: true });
     return;
   }
   const rows = a.kinds.slice(0, 5);
@@ -904,7 +904,7 @@ function drawTrend(doc: jsPDF, a: ReconReportModel, x: number, y: number, w: num
 
 function drawMatrix(doc: jsPDF, a: ReconReportModel, x: number, y: number, w: number, h: number): void {
   card(doc, x, y, w, h);
-  cardTitle(doc, x, y, w, 'Status pairs', 'Vepay status (down) against Recon status (across)');
+  cardTitle(doc, x, y, w, 'Status pairs', 'PayFlow status (down) against Recon status (across)');
   const { labels, cells } = a.statusMatrix;
   if (labels.length === 0) {
     label(doc, 'No status data.', x + 6, y + 24, 9, FAINT);
@@ -1039,7 +1039,7 @@ async function drawScorecard(doc: jsPDF, a: ReconReportModel, meta: ReportMeta):
 }
 
 // ── exception register (landscape) ───────────────────────────
-// Ranked list of exceptions as "twin rows": the Vepay row over the recon-file row, every field.
+// Ranked list of exceptions as "twin rows": the PayFlow row over the recon-file row, every field.
 const COLS = [
   { key: 'txn', label: 'TXN ID' },
   { key: 'mrt', label: 'MRT REF ID' },
@@ -1109,15 +1109,15 @@ function fitColumns(
   return { font, x, w };
 }
 
-function twinValues(it: ExceptionItem): { vepay: Record<ColKey, string>; recon: Record<ColKey, string> } {
+function twinValues(it: ExceptionItem): { payflow: Record<ColKey, string>; recon: Record<ColKey, string> } {
   const r = it.row;
-  const vepayTerminal = r.vepay_terminal_name !== '-' ? r.vepay_terminal_name : r.recon_terminal_name;
+  const payflowTerminal = r.payflow_terminal_name !== '-' ? r.payflow_terminal_name : r.recon_terminal_name;
   return {
-    vepay: {
-      txn: dash(r.vepay_txn_id), mrt: dash(r.vepay_mrt_ref_id), tid: dash(r.vepay_terminal_id), tname: dash(vepayTerminal),
-      acq: dash(r.vepay_acq_id), pay: dash(r.vepay_payment_type), old: plain(r.vepay_old_amount), amt: plain(r.vepay_new_amount),
+    payflow: {
+      txn: dash(r.payflow_txn_id), mrt: dash(r.payflow_mrt_ref_id), tid: dash(r.payflow_terminal_id), tname: dash(payflowTerminal),
+      acq: dash(r.payflow_acq_id), pay: dash(r.payflow_payment_type), old: plain(r.payflow_old_amount), amt: plain(r.payflow_new_amount),
       diff: it.flags.amount === false && it.variance > 0 ? plain(it.variance) : '',
-      pts: dash(r.vepay_points), status: dash(r.vepay_status),
+      pts: dash(r.payflow_points), status: dash(r.payflow_status),
     },
     recon: {
       txn: dash(r.recon_txn_id), mrt: dash(r.recon_mrt_ref_id), tid: dash(r.recon_terminal_id), tname: dash(r.recon_terminal_name),
@@ -1131,7 +1131,7 @@ function computeLayout(doc: jsPDF, items: ExceptionItem[]): TableLayout {
   for (const c of COLS) samples[c.key] = [];
   for (const it of items) {
     const v = twinValues(it);
-    for (const c of COLS) { keepLongest(samples[c.key], v.vepay[c.key]); keepLongest(samples[c.key], v.recon[c.key]); }
+    for (const c of COLS) { keepLongest(samples[c.key], v.payflow[c.key]); keepLongest(samples[c.key], v.recon[c.key]); }
   }
   return fitColumns(doc, COLS, samples, FIELDS_X, FIELDS_W, TWIN_FONT, 6);
 }
@@ -1154,26 +1154,26 @@ function drawRecord(doc: jsPDF, it: ExceptionItem, y: number, T: TableLayout): v
   doc.setFillColor(...RED);
   doc.rect(M, y - 0.4, 1.3, REC_H - 0.8, 'F');
 
-  // Which figure the amount check really compared on the Vepay side (points payments use the gross amount).
+  // Which figure the amount check really compared on the PayFlow side (points payments use the gross amount).
   const amtKey: ColKey = isPointsType(r) ? 'old' : 'amt';
-  const { vepay, recon } = twinValues(it);
+  const { payflow, recon } = twinValues(it);
 
-  const hot = (side: 'vepay' | 'recon', key: ColKey): boolean => {
-    if (it.flags.amount === false && (key === 'diff' || key === (side === 'vepay' ? amtKey : 'amt'))) return true;
+  const hot = (side: 'payflow' | 'recon', key: ColKey): boolean => {
+    if (it.flags.amount === false && (key === 'diff' || key === (side === 'payflow' ? amtKey : 'amt'))) return true;
     if (it.flags.points === false && key === 'pts') return true;
     if (it.flags.status === false && key === 'status') return true;
     return false;
   };
 
-  const lines: { side: 'vepay' | 'recon'; data: Record<ColKey, string>; ly: number }[] = [
-    { side: 'vepay', data: vepay, ly: y },
+  const lines: { side: 'payflow' | 'recon'; data: Record<ColKey, string>; ly: number }[] = [
+    { side: 'payflow', data: payflow, ly: y },
     { side: 'recon', data: recon, ly: y + LINE_H },
   ];
 
   for (const ln of lines) {
-    doc.setFillColor(...(ln.side === 'vepay' ? VEPAY_TAG : RECON_TAG));
+    doc.setFillColor(...(ln.side === 'payflow' ? PAYFLOW_TAG : RECON_TAG));
     doc.roundedRect(M + 4, ln.ly + 0.5, TAG_W, 3.6, 1, 1, 'F');
-    label(doc, ln.side === 'vepay' ? 'VEPAY' : 'RECON', M + 4 + TAG_W / 2, ln.ly + 3, 5.2, WHITE, { bold: true, align: 'center', charSpace: 0.2 });
+    label(doc, ln.side === 'payflow' ? 'PAYFLOW' : 'RECON', M + 4 + TAG_W / 2, ln.ly + 3, 5.2, WHITE, { bold: true, align: 'center', charSpace: 0.2 });
 
     for (const c of COLS) {
       const text = ln.data[c.key];
@@ -1194,7 +1194,7 @@ function drawRecord(doc: jsPDF, it: ExceptionItem, y: number, T: TableLayout): v
     }
   }
 
-  // Result: verdict chip on the Vepay line, A / P / S check dots on the recon line.
+  // Result: verdict chip on the PayFlow line, A / P / S check dots on the recon line.
   const rx = LW - M - RESULT_W;
   doc.setFillColor(...TINT_RED);
   doc.roundedRect(rx + 2, y + 0.4, RESULT_W - 4, 3.8, 1.2, 1.2, 'F');
@@ -1255,11 +1255,11 @@ const CCOLS = [
   { key: 'mrt', label: 'MERCHANT REF' },
   { key: 'tname', label: 'TERMINAL' },
   { key: 'pay', label: 'PAYMENT TYPE' },
-  { key: 'amtV', label: 'AMOUNT VEPAY', num: true },
+  { key: 'amtV', label: 'AMOUNT PAYFLOW', num: true },
   { key: 'amtR', label: 'AMOUNT RECON', num: true },
-  { key: 'ptsV', label: 'PTS VEPAY', num: true },
+  { key: 'ptsV', label: 'PTS PAYFLOW', num: true },
   { key: 'ptsR', label: 'PTS RECON', num: true },
-  { key: 'stV', label: 'STATUS VEPAY' },
+  { key: 'stV', label: 'STATUS PAYFLOW' },
   { key: 'stR', label: 'STATUS RECON' },
 ] as const;
 
@@ -1270,14 +1270,14 @@ const CFIELDS_W = LW - M - RESULT_W - CFIELDS_X;
 
 function compactValues(it: ListedRecord): Record<string, string> {
   const r = it.row;
-  const v = vepayCompareAmount(r);
+  const v = payflowCompareAmount(r);
   return {
-    txn: dash(r.vepay_txn_id !== '-' ? r.vepay_txn_id : r.recon_txn_id),
-    mrt: dash(r.vepay_mrt_ref_id !== '-' ? r.vepay_mrt_ref_id : r.recon_mrt_ref_id),
-    tname: dash(it.terminal), pay: dash(r.vepay_payment_type),
+    txn: dash(r.payflow_txn_id !== '-' ? r.payflow_txn_id : r.recon_txn_id),
+    mrt: dash(r.payflow_mrt_ref_id !== '-' ? r.payflow_mrt_ref_id : r.recon_mrt_ref_id),
+    tname: dash(it.terminal), pay: dash(r.payflow_payment_type),
     amtV: plain(v), amtR: plain(r.recon_new_amount),
-    ptsV: dash(r.vepay_points), ptsR: dash(r.recon_points),
-    stV: dash(r.vepay_status), stR: dash(r.recon_status),
+    ptsV: dash(r.payflow_points), ptsR: dash(r.recon_points),
+    stV: dash(r.payflow_status), stR: dash(r.recon_status),
   };
 }
 
@@ -1371,19 +1371,19 @@ function drawMethod(doc: jsPDF, a: ReconReportModel, meta: ReportMeta): number {
   };
 
   section(0, 'What is compared', [
-    'Each transaction in the recon file is paired with the Vepay order that has the same transaction id. Three checks run on every pair.',
-    'Amount: the recon amount against the Vepay amount. For points payments (Points, Points + Card, Point to Point) the Vepay figure used is the gross (old) amount; for every other payment type it is the final amount.',
-    'Points: points redeemed on the Vepay side against points in the recon file.',
-    'Status: the Vepay order status against the status code in the recon file.',
+    'Each transaction in the recon file is paired with the PayFlow order that has the same transaction id. Three checks run on every pair.',
+    'Amount: the recon amount against the PayFlow amount. For points payments (Points, Points + Card, Point to Point) the PayFlow figure used is the gross (old) amount; for every other payment type it is the final amount.',
+    'Points: points redeemed on the PayFlow side against points in the recon file.',
+    'Status: the PayFlow order status against the status code in the recon file.',
   ]);
   section(0, 'Result of a transaction', [
     'Matched: at least one check could be made and none of them differs.',
-    'Needs attention (mismatch): at least one check differs. A Vepay transaction with no recon record yet counts here, with every check FALSE.',
+    'Needs attention (mismatch): at least one check differs. A PayFlow transaction with no recon record yet counts here, with every check FALSE.',
     'Not compared: no check could be made.',
     'Match rate = matched / (matched + needs attention). Transactions that were not compared are left out of the rate and shown separately.',
   ]);
   section(1, 'Value position and difference', [
-    'Only records with an amount on both sides are counted. Net variance is the Vepay total minus the Recon total. "Vepay higher" and "Recon higher" add up the size of each difference separately, so offsetting differences are not hidden by the net figure.',
+    'Only records with an amount on both sides are counted. Net variance is the PayFlow total minus the Recon total. "PayFlow higher" and "Recon higher" add up the size of each difference separately, so offsetting differences are not hidden by the net figure.',
     'Difference in the register is the absolute gap between the two amounts, in the same units as the amounts.',
   ]);
   section(1, 'Ranking and what is listed', [
@@ -1416,7 +1416,7 @@ function drawFooters(doc: jsPDF, meta: ReportMeta): void {
     doc.setDrawColor(...LINE);
     doc.setLineWidth(0.2);
     doc.line(M, h - 11, w - M, h - 11);
-    label(doc, 'Strictly Confidential - Vernost Tech Ventures Pvt. Ltd.', M, h - 6.5, 7.5, FAINT, { bold: true });
+    label(doc, 'Strictly Confidential - PayFlow', M, h - 6.5, 7.5, FAINT, { bold: true });
     label(doc, `${meta.title}  -  Generated ${meta.generatedAt}  -  Page ${p} of ${total}`, w - M, h - 6.5, 7.5, FAINT, { bold: true, align: 'right' });
   }
 }
@@ -1427,7 +1427,7 @@ function drawFooters(doc: jsPDF, meta: ReportMeta): void {
  * loop regularly so a long register does not block it.
  */
 export async function renderReconComparePdf(doc: jsPDF, model: ReconReportModel, meta: ReportMeta): Promise<void> {
-  doc.setProperties({ title: `${meta.title} - ${periodText(meta)}`, subject: 'Recon Transaction Compare', author: 'Vepay Admin Panel', creator: 'Vepay Admin Panel' });
+  doc.setProperties({ title: `${meta.title} - ${periodText(meta)}`, subject: 'Recon Transaction Compare', author: 'PayFlow Admin Panel', creator: 'PayFlow Admin Panel' });
   (doc as any).outline?.add?.(null, 'Terminal & status summary', { pageNumber: 1 });
   drawSummary(doc, model, meta);
   if (!meta.detail) {

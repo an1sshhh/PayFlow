@@ -457,7 +457,7 @@ export class VmsTimelineComponent implements OnInit, OnDestroy {
       'pending': '#fbbf24',
       'in-progress': '#3b82f6',
       'completed': '#10b981',
-      'cancelled': '#ef4444',
+      'cancelled': '#395d85',
       'warning': '#f59e0b'
     };
 

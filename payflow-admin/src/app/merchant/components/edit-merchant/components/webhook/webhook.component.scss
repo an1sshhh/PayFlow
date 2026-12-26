@@ -291,7 +291,7 @@
 /* red trash icon for delete action */
 ::ng-deep vms-table {
   button.action-icon-button[title='Delete'] img.action-icon {
-    /* converts any SVG color to red (#E22727) */
+    /* converts any SVG color to red (#9a6418) */
     filter: invert(27%) sepia(99%) saturate(2141%) hue-rotate(337deg) brightness(101%) contrast(97%);
   }
 }

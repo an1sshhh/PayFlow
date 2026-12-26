@@ -2,7 +2,7 @@
 	"info": {
 		"_postman_id": "b6c1f3a2-6f0e-4d7e-9a51-3e2b7c9d4f10",
 		"name": "PayFlow Merchant API",
-		"description": "Set `baseUrl`, `merchantId` and `merchantSecret` in the Variables tab. Keep your credentials private.\n\n1. Send **Create Payment**. It saves `paymentId` and `checkoutUrl`.\n2. Open `checkoutUrl` in a browser and pay.\n3. Send **Status Check**. Wait for `CAPTURED` before refunding.\n4. Set `refundAmount` in minor units and send **Refund**. Use **Status Check** again to see the refund.\n\nFor INR, 100 paise equals ?1. Status Check reports `amount` in rupees and the captured and refunded amounts in paise.\n\nStrictly Confidential — Vernost Tech Ventures Pvt. Ltd.",
+		"description": "Set `baseUrl`, `merchantId` and `merchantSecret` in the Variables tab. Keep your credentials private.\n\n1. Send **Create Payment**. It saves `paymentId` and `checkoutUrl`.\n2. Open `checkoutUrl` in a browser and pay.\n3. Send **Status Check**. Wait for `CAPTURED` before refunding.\n4. Set `refundAmount` in minor units and send **Refund**. Use **Status Check** again to see the refund.\n\nFor INR, 100 paise equals ?1. Status Check reports `amount` in rupees and the captured and refunded amounts in paise.\n\nStrictly Confidential — PayFlow",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"item": [

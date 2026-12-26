@@ -287,7 +287,7 @@
     <div class="settings-row">
       <div class="setting-item">
         <label class="setting-label">Enable Velocity Monitoring</label>
-        <vms-switch [checked]="customer.is_active" (change)="customer.is_active = $event; savePayinIsActive()"></vms-switch>
+        <vms-switch [checked]="customer.is_active" (change)="customer.is_active = $event; sapayflowinIsActive()"></vms-switch>
       </div>
       <span>  </span>
     </div>
@@ -584,7 +584,7 @@
   <div class="settings-row">
     <div class="setting-item">
       <label class="setting-label">Enable Velocity Monitoring</label>
-      <vms-switch [checked]="payoutCustomer.is_active" (change)="payoutCustomer.is_active = $event; savePayoutIsActive()"></vms-switch>
+      <vms-switch [checked]="payoutCustomer.is_active" (change)="payoutCustomer.is_active = $event; sapayflowoutIsActive()"></vms-switch>
     </div>
   </div>
 </vms-card>
@@ -614,7 +614,7 @@
   <vms-modal [isOpen]="isPayoutEditModalOpen" [title]="this.currentPayoutRuleTitle" [size]="'medium'" [closable]="true"
     [backdrop]="true" (close)="onClosePayoutEditModal()" (backdropClick)="onClosePayoutEditModal()">
     <app-add-rule [id]="id" [type]="currentPayoutRuleType" [title]="currentPayoutRuleTitle" [isPayout]="true"
-    (onCancel)="onClosePayoutEditModal()" (onSave)="onSavePayoutEditModal($event)"></app-add-rule>
+    (onCancel)="onClosePayoutEditModal()" (onSave)="onSapayflowoutEditModal($event)"></app-add-rule>
   </vms-modal>
 }
 
@@ -622,7 +622,7 @@
   <vms-modal [isOpen]="isPayoutViewModalOpen" [title]="this.currentPayoutRuleTitle" [size]="'medium'" [closable]="true"
     [backdrop]="true" (close)="onClosePayoutViewModal()" (backdropClick)="onClosePayoutViewModal()">
     <app-view-rules [id]="id" [type]="this.currentPayoutRuleType" [title]="this.currentPayoutRuleTitle" [isPayout]="true" [merchantName]="merchantName"
-    (onCancel)="onClosePayoutViewModal()" (onSave)="onSavePayoutEditModal($event)"></app-view-rules>
+    (onCancel)="onClosePayoutViewModal()" (onSave)="onSapayflowoutEditModal($event)"></app-view-rules>
   </vms-modal>
 }
 

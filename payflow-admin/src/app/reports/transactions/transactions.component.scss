@@ -461,8 +461,8 @@
   }
 
   &.status-failed {
-    background: #fee2e2;
-    color: #E22727;
+    background: #fcf4e3;
+    color: #9a6418;
   }
 }
 
@@ -493,7 +493,7 @@
 
 .error-icon {
   font-size: 1.25rem;
-  color: #E22727;
+  color: #9a6418;
 }
 
 .empty-state {
@@ -726,8 +726,8 @@
       }
       
       &.no-permission {
-        background-color: #f8d7da;
-        color: #E22727;
+        background-color: #fcf4e3;
+        color: #9a6418;
       }
     }
   }

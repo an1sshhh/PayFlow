@@ -30,7 +30,7 @@ const makeReq = (merchant) => ({
 	body: { identifier: 'T1', merchant: { id: 'm-id', ...merchant } },
 });
 
-const makeRes = () => ({ locals: { __vepayLog: { req: { extraData: { method: 'POST' } } } } });
+const makeRes = () => ({ locals: { __payflowLog: { req: { extraData: { method: 'POST' } } } } });
 
 beforeEach(() => {
 	jest.clearAllMocks();
@@ -62,7 +62,7 @@ describe('statusCheck: skip of the rate limit', () => {
 		const { onLimitSkipped } = checkPaymentStatus.mock.calls[0][0];
 		onLimitSkipped(7);
 
-		expect(res.locals.__vepayLog.req.extraData).toEqual({
+		expect(res.locals.__payflowLog.req.extraData).toEqual({
 			method: 'POST',
 			statusCheckRateLimitSkipped: true,
 			statusCheckCount: 7,

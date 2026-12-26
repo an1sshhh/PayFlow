@@ -18,7 +18,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Helcim server-to-server (seamless) raw-card client — Helcim Payment API v2.
 //
-// Flow: card data is collected on the VePay host page and sent S2S via
+// Flow: card data is collected on the PayFlow host page and sent S2S via
 // POST /payment/purchase with `cardData` -> Helcim responds synchronously with
 // { transactionId, status: 'APPROVED' | 'DECLINED' }. Helcim direct card
 // purchases normally do NOT involve a 3DS redirect (documented below); if a
@@ -146,7 +146,7 @@ class HelcimSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Run a Helcim card purchase server-to-server (seamless). Card data is
-	 * collected on the VePay host page and sent to Helcim directly; the
+	 * collected on the PayFlow host page and sent to Helcim directly; the
 	 * response is synchronous (APPROVED / DECLINED — 3DS is normally not part
 	 * of Helcim's direct card API). Only CARD is supported.
 	 */

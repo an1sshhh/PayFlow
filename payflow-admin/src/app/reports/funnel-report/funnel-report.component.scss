@@ -309,7 +309,7 @@
   &:hover { box-shadow: 0 4px 12px rgba(0,0,0,.1); }
   &.card-total   { border-left-color: #4c6ef5; }
   &.card-success { border-left-color: #22c55e; }
-  &.card-failed  { border-left-color: #E22727; }
+  &.card-failed  { border-left-color: #9a6418; }
   &.card-refunded{ border-left-color: #f59e0b; }
 }
 
@@ -324,7 +324,7 @@
 
   .card-total &   { background: #eff2fe; color: #4c6ef5; }
   .card-success & { background: #dcfce7; color: #22c55e; }
-  .card-failed &  { background: #fee2e2; color: #E22727; }
+  .card-failed &  { background: #fcf4e3; color: #9a6418; }
   .card-refunded &{ background: #fef3c7; color: #f59e0b; }
 }
 
@@ -348,8 +348,8 @@
 
   &.rate-good  { color: #22c55e; }
   &.rate-warn  { color: #f59e0b; }
-  &.rate-bad   { color: #E22727; }
-  &.dropped-value { color: #E22727; }
+  &.rate-bad   { color: #9a6418; }
+  &.dropped-value { color: #9a6418; }
   &.refund-value  { color: #f59e0b; }
 }
 
@@ -406,7 +406,7 @@
   &.neutral { color: #1a1d2e; }
   &.success { color: #22c55e; }
   &.warn    { color: #f59e0b; }
-  &.danger  { color: #E22727; }
+  &.danger  { color: #9a6418; }
 }
 
 .rate-stat-count {
@@ -484,14 +484,14 @@
   background: var(--surface-2);
   color: #374151;
 
-  &.status-created { background: #e0e7ff; color: #3730a3; }
+  &.status-created { background: #e0e7ff; color: #1b4f98; }
   &.status-captured { background: #dcfce7; color: #3CB371; }
   &.status-pending { background: #fef9c3; color: #854d0e; }
-  &.status-fail { background: #fee2e2; color: #E22727; }
-  &.status-failed { background: #fee2e2; color: #E22727; }
-  &.status-droped { background: #fce7f3; color: #9d174d; }
-  &.status-refunded { background: #ffedd5; color: #9a3412; }
-  &.status-partial_refunded { background: #fae8ff; color: #86198f; }
+  &.status-fail { background: #fcf4e3; color: #9a6418; }
+  &.status-failed { background: #fcf4e3; color: #9a6418; }
+  &.status-droped { background: #e7f8f5; color: #1e695a; }
+  &.status-refunded { background: #ffedd5; color: #9a6418; }
+  &.status-partial_refunded { background: #eaf9f6; color: #1c6254; }
   &.status-issettled { background: #cffafe; color: #155e75; }
 }
 
@@ -556,7 +556,7 @@
 
   &.stage-s6 { background: #dcfce7; color: #3CB371; }
   &.stage-s7 { background: #fef3c7; color: #d97706; }
-  &.stage-s5 { background: #ede9fe; color: var(--color_primary_dark); }
+  &.stage-s5 { background: #adc9f1; color: var(--color_primary_dark); }
 }
 
 /* Funnel bar */
@@ -576,7 +576,7 @@
 
   &.conv-high   { background: linear-gradient(90deg, #22c55e, #3CB371); }
   &.conv-medium { background: linear-gradient(90deg, #f59e0b, #d97706); }
-  &.conv-low    { background: linear-gradient(90deg, #E22727, #E22727); }
+  &.conv-low    { background: linear-gradient(90deg, #9a6418, #9a6418); }
 }
 
 /* Conversion badge */
@@ -589,7 +589,7 @@
 
   &.conv-high   { background: #dcfce7; color: #3CB371; }
   &.conv-medium { background: #fef3c7; color: #d97706; }
-  &.conv-low    { background: #fee2e2; color: #E22727; }
+  &.conv-low    { background: #fcf4e3; color: #9a6418; }
 }
 
 /* N/A badge for invalid conv-from-prev */
@@ -601,7 +601,7 @@
 
 /* Drop-off */
 .dropoff-val {
-  color: #E22727;
+  color: #9a6418;
   font-weight: 600;
   font-size: 0.82rem;
 }
@@ -625,13 +625,13 @@
   font-weight: 700;
   text-transform: uppercase;
 
-  &.source-acquirer { background: #fee2e2; color: #E22727; }
+  &.source-acquirer { background: #fcf4e3; color: #9a6418; }
   &.source-user     { background: #fef3c7; color: #d97706; }
   &.source-system   { background: #e8ecff; color: #4c6ef5; }
 }
 
 .payment-type-badge {
-  background: #ede9fe;
+  background: #adc9f1;
   color: #14488F;
   padding: 3px 10px;
   border-radius: 12px;
@@ -654,8 +654,8 @@
   border-radius: 4px;
   transition: width 0.4s ease;
 
-  &.bar-fail    { background: linear-gradient(90deg, #E22727, #E22727); }
-  &.bar-payment { background: linear-gradient(90deg, var(--color_primary_dark), #6d28d9); }
+  &.bar-fail    { background: linear-gradient(90deg, #9a6418, #9a6418); }
+  &.bar-payment { background: linear-gradient(90deg, var(--color_primary_dark), #2b9580); }
 }
 
 /* Col widths for funnel table */

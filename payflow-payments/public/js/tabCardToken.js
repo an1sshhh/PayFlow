@@ -1,4 +1,4 @@
-async function saveCard(vepayPublicRsa, mid, password, refId, custId, tokenExp, url, orderId) { //NOSONAR
+async function saveCard(payflowPublicRsa, mid, password, refId, custId, tokenExp, url, orderId) { //NOSONAR
 	try {
 		// Use JSEncrypt for RSA encryption
 		let cardNumber = document.getElementById('cardNumber').value.replace(/\s+/g, ''); // Remove spaces
@@ -35,14 +35,14 @@ async function saveCard(vepayPublicRsa, mid, password, refId, custId, tokenExp, 
 			return;
 		}
 
-		let formattedVepayPublicRsa = await fomattedRsaKeys(vepayPublicRsa, 'public');
+		let formattedPayFlowPublicRsa = await fomattedRsaKeys(payflowPublicRsa, 'public');
 
-		if (!formattedVepayPublicRsa.status) {
-			alert('Error in formattedClientPublicRsa: ' + formattedVepayPublicRsa.message);
+		if (!formattedPayFlowPublicRsa.status) {
+			alert('Error in formattedClientPublicRsa: ' + formattedPayFlowPublicRsa.message);
 			return;
 		}
 
-		let formattedVepayPublicRsaKey = formattedVepayPublicRsa.key;
+		let formattedPayFlowPublicRsaKey = formattedPayFlowPublicRsa.key;
 
 		let cardDetails = cardName + ' | ' + cardNumber + ' | ' + expDate;
 
@@ -60,7 +60,7 @@ async function saveCard(vepayPublicRsa, mid, password, refId, custId, tokenExp, 
 			saveCardHtml: true
 		};
 
-		let encReq = await encryptWithPublicKey(formattedVepayPublicRsaKey, JSON.stringify(cardReq));
+		let encReq = await encryptWithPublicKey(formattedPayFlowPublicRsaKey, JSON.stringify(cardReq));
 
 		await callSaveCardTokenAPI(encReq, mid, password, url);
 

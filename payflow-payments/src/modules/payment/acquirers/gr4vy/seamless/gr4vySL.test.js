@@ -13,7 +13,7 @@ describe('Gr4vySeamlessClient', () => {
 	let client;
 	const reqId = 'REQ-G4-SL';
 	const credential = {
-		GR4VY_ID: 'vernost',
+		GR4VY_ID: 'payflow',
 		API_TOKEN: 'tok_test_123',
 	};
 	const order = {
@@ -64,7 +64,7 @@ describe('Gr4vySeamlessClient', () => {
 			expect(res.action_url).toBe('https://merchant.example.com/core/payment/response/OID-G4-SL-1');
 			// Raw card sent S2S with amount in MINOR units, expiry 'MM/YY'.
 			expect(axios.post).toHaveBeenCalledWith(
-				'https://api.vernost.gr4vy.app/transactions',
+				'https://api.payflow.gr4vy.app/transactions',
 				expect.objectContaining({
 					amount: 4999,
 					currency: 'USD',
@@ -86,7 +86,7 @@ describe('Gr4vySeamlessClient', () => {
 				data: {
 					id: 'tr_2',
 					status: 'buyer_approval_pending',
-					payment_method: { approval_url: 'https://api.vernost.gr4vy.app/redirect/3ds/tr_2' },
+					payment_method: { approval_url: 'https://api.payflow.gr4vy.app/redirect/3ds/tr_2' },
 				},
 			});
 
@@ -94,7 +94,7 @@ describe('Gr4vySeamlessClient', () => {
 
 			expect(res.status).toBe(true);
 			expect(res.method).toBe('get');
-			expect(res.action_url).toBe('https://api.vernost.gr4vy.app/redirect/3ds/tr_2');
+			expect(res.action_url).toBe('https://api.payflow.gr4vy.app/redirect/3ds/tr_2');
 		});
 
 		it('persists an ACQUIRER failure_reason on a synchronous decline', async () => {
@@ -208,7 +208,7 @@ describe('Gr4vySeamlessClient', () => {
 			expect(res.status_code).toBe('succeeded');
 			expect(convertRefundAmount).toHaveBeenCalledWith(4999, 'GR4VY', 'SL');
 			expect(axios.post).toHaveBeenCalledWith(
-				'https://api.vernost.gr4vy.app/transactions/tr_1/refunds',
+				'https://api.payflow.gr4vy.app/transactions/tr_1/refunds',
 				{ amount: 1000 },
 				expect.any(Object)
 			);

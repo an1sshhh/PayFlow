@@ -11,7 +11,7 @@ const {
 	initCheckoutKeys,
 	resetCheckoutKeys,
 } = require('./checkoutCrypto.js');
-const { CheckoutCrypto } = require('../../../public/js/vepay-checkout-crypto.js');
+const { CheckoutCrypto } = require('../../../public/js/payflow-checkout-crypto.js');
 
 jest.setTimeout(60000);
 
@@ -161,7 +161,7 @@ describe('CheckoutCrypto', () => {
 });
 
 describe('browser global wiring (classic <script>, no CommonJS)', () => {
-	const source = fs.readFileSync(path.join(__dirname, '../../../public/js/vepay-checkout-crypto.js'), 'utf8');
+	const source = fs.readFileSync(path.join(__dirname, '../../../public/js/payflow-checkout-crypto.js'), 'utf8');
 
 	const loadAsClassicScript = () => {
 		const sandbox = { window: {}, TextEncoder, crypto: globalThis.crypto, console };

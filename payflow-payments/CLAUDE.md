@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Guidance for working in `vepay_hostpage_js` — the **VePay** payment host-page &
+Guidance for working in `payflow_hostpage_js` — the **PayFlow** payment host-page &
 checkout backend. Read `docs/ARCHITECTURE.md` for the full map; this file is the
 quick reference loaded every session.
 

@@ -1,8 +1,8 @@
 // src/modules/payment/acquirers/neopay/seamless/index.js
 //
 // NEOPAY (by Mashreq, UAE) seamless / server-to-server card integration.
-// Card data is collected on the VePay host page and posted directly to NEOPAY's
-// payments endpoint; VePay drives the 3DS redirect. Only CARD is supported in
+// Card data is collected on the PayFlow host page and posted directly to NEOPAY's
+// payments endpoint; PayFlow drives the 3DS redirect. Only CARD is supported in
 // seamless mode.
 //
 // NB: Built against the public NEOPAY (Mashreq, UAE) API documentation.

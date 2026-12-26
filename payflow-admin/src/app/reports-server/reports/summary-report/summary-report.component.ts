@@ -91,10 +91,10 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
   private readonly STATUS_COLORS: Record<string, string> = {
     CAPTURED:         '#22c55e',
     ISSETTLED:        '#10b981',
-    FAIL:             '#ef4444',
+    FAIL:             '#395d85',
     PENDING:          '#f59e0b',
-    DROPED:           '#8b5cf6',
-    DROPPED:          '#8b5cf6',
+    DROPED:           '#39c4a9',
+    DROPPED:          '#39c4a9',
     REFUNDED:         '#3b82f6',
     PARTIAL_REFUNDED: '#60a5fa',
     CREATED:          '#94a3b8',

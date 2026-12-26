@@ -172,8 +172,8 @@ function getStripePaymentMethod(cardNumber) {
 class StripeSeamlessClient extends IAcquirerClient {
 	/**
 	 * Create + confirm a Stripe PaymentIntent server-to-server (direct/seamless).
-	 * Card data is collected on the VePay host page and sent to Stripe directly;
-	 * VePay drives the 3DS redirect. Only CARD is supported in seamless mode.
+	 * Card data is collected on the PayFlow host page and sent to Stripe directly;
+	 * PayFlow drives the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
 		try {
@@ -437,7 +437,7 @@ class StripeSeamlessClient extends IAcquirerClient {
 		assertStripeSignature(webhookData, credential);
 		const event = webhookData?.body || webhookData || {};
 		// `order` + `acqName` on the result are what the webhook controller logs, so
-		// Kibana gets vepayTxnId / merchant / amount instead of blanks.
+		// Kibana gets payflowTxnId / merchant / amount instead of blanks.
 		const logContext = { order: await findOrderForLog(event.data?.object), acqName: 'STRIPE_SEAMLESS' };
 		if (!SL_EVENTS.has(event.type)) {
 			return ignoredEventResponse(event.type, logContext);

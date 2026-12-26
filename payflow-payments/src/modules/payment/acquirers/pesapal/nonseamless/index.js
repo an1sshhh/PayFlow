@@ -271,7 +271,7 @@ class PesapalNonSeamlessClient extends IAcquirerClient {
 			const refundRequest = {
 				confirmation_code: confirmationCode,
 				amount: convertRefundAmount(refundAmount, AcqName.pesapal, Type.nonseamless),
-				username: credential.REFUND_USERNAME || 'VePay',
+				username: credential.REFUND_USERNAME || 'PayFlow',
 				remarks: `Refund for ${order.trans_id}`,
 			};
 

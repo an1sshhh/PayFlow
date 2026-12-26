@@ -222,7 +222,7 @@ export class PayoutDashboardComponent implements OnInit, OnDestroy {
   private mapStatusColor(id: string): string {
     const s = (id || '').toUpperCase();
     if (s === 'SUCCESS') return '#3CB371';
-    if (['FAIL', 'FAILED', 'REJECTED', 'REJECT'].includes(s)) return '#E22727';
+    if (['FAIL', 'FAILED', 'REJECTED', 'REJECT'].includes(s)) return '#315073';
     if (['PENDING', 'INPROGRESS', 'ACCEPTED'].includes(s)) return 'rgba(26, 95, 190, 0.6)';
     if (s === 'CREATED') return this.BRAND_BLUE;
     return '#A9A9A9';
@@ -345,7 +345,7 @@ export class PayoutDashboardComponent implements OnInit, OnDestroy {
   private getSuccessGaugeColor(rate: number): string {
     if (rate >= 90) return '#3CB371';
     if (rate >= 75) return this.BRAND_BLUE;
-    return '#E22727';
+    return '#315073';
   }
 
   private buildSuccessGauge(rate: number): EChartsOption {

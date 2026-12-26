@@ -361,7 +361,7 @@ describe('CybersourceNonSeamlessClient', () => {
 		describe('without a POST-back (merchant-initiated status check)', () => {
 			const restCredential = {
 				...credential,
-				REST_MERCHANT_ID: 'vernost_test',
+				REST_MERCHANT_ID: 'payflow_test',
 				REST_API_KEY_ID: 'rest-key-id',
 				REST_SECRET_KEY: Buffer.from('rest-secret').toString('base64'),
 			};
@@ -399,7 +399,7 @@ describe('CybersourceNonSeamlessClient', () => {
 					config,
 					'get',
 					'/tss/v2/transactions/7894452381076160503007',
-					'vernost_test',
+					'payflow_test',
 					'rest-key-id',
 					restCredential.REST_SECRET_KEY
 				);
@@ -701,7 +701,7 @@ describe('CybersourceNonSeamlessClient', () => {
 	describe('refund', () => {
 		const restCredential = {
 			...credential,
-			REST_MERCHANT_ID: 'vernost_test',
+			REST_MERCHANT_ID: 'payflow_test',
 			REST_API_KEY_ID: 'rest-key-id',
 			REST_SECRET_KEY: Buffer.from('rest-secret').toString('base64'),
 		};
@@ -740,7 +740,7 @@ describe('CybersourceNonSeamlessClient', () => {
 				config,
 				'post',
 				'/pts/v2/payments/7894496726776124503012/refunds',
-				'vernost_test',
+				'payflow_test',
 				'rest-key-id',
 				restCredential.REST_SECRET_KEY
 			);
@@ -821,7 +821,7 @@ describe('CybersourceNonSeamlessClient', () => {
 		const orderFound = (o) => Order.findOne.mockReturnValueOnce({ lean: () => Promise.resolve(o) });
 
 		it('returns the order so the webhook is logged against the transaction', async () => {
-			// The controller reads `data.order` for enrichLogWithOrder (vepayTxnId,
+			// The controller reads `data.order` for enrichLogWithOrder (payflowTxnId,
 			// merchantId, amount, ...) and strips it from the body sent back to
 			// Cybersource. Without it those log fields are blank.
 			const found = {
@@ -938,7 +938,7 @@ describe('CybersourceNonSeamlessClient', () => {
 			expect(res.data).toEqual(expect.objectContaining({ failure_source: 'ACQUIRER', failure_code: '203' }));
 		});
 
-		it('acknowledges a verified POST for an order VePay does not have', async () => {
+		it('acknowledges a verified POST for an order PayFlow does not have', async () => {
 			const res = await client.webhook(reqId, envelope(signedPost()), credential);
 
 			// handleAcquirerWebHook answers isTestWebhook with 200 and no processing.

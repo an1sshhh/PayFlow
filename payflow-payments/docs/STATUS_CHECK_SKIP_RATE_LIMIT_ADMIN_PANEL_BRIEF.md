@@ -1,4 +1,4 @@
-**Vernost Tech Ventures Pvt. Ltd. — Internal / Confidential**
+**PayFlow — Internal / Confidential**
 
 # Admin panel brief: skip the status-check rate limit (per merchant)
 

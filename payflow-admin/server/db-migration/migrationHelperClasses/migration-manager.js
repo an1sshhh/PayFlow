@@ -57,7 +57,7 @@ class MigrationManager {
 	 */
 	async runMigration() {
 		try {
-			this.logger.info('🚀 Starting VePay Database Migration');
+			this.logger.info('🚀 Starting PayFlow Database Migration');
 			this.logger.info(`Dry Run Mode: ${this.config.DRY_RUN ? 'ON' : 'OFF'}`);
 
 			// Step 1: Setup

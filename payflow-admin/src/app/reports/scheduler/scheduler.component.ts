@@ -22,8 +22,6 @@ import { VmsPaginationComponent } from '../../shared/components/navigation-compo
 import { ViewSchedulerModalComponent } from './components/view-scheduler-modal/view-scheduler-modal.component';
 import { ViewLogsComponent } from './components/view-logs/view-logs.component';
 import { InstantComponent } from './components/instant/instant.component';
-import { LogsComponent } from './components/logs/logs.component';
-
 // Services
 import { ApiService } from '../../shared/services/api.service';
 import { AuthService } from '../../shared/services/auth.service';
@@ -65,7 +63,6 @@ interface UserModel {
     ViewSchedulerModalComponent,
     ViewLogsComponent,
     InstantComponent,
-    LogsComponent,
     VmsSpinnerComponent,
     VmsToastComponent
 ],

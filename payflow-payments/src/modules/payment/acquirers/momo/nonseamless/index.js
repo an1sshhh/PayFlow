@@ -16,7 +16,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // MoMo wallet (Vietnam) non-seamless client — hosted-wallet redirect/QR flow
 // (v2 gateway "captureWallet"). SL is not applicable: MoMo is a wallet, no card
-// data ever touches the VePay host page.
+// data ever touches the PayFlow host page.
 //
 // Flow: createOrder POSTs a signed JSON request to `/v2/gateway/api/create` and
 // redirects the customer to the returned `payUrl` (web) — MoMo also returns a

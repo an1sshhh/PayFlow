@@ -5,7 +5,7 @@ const { convertRefundAmount } = require('../../../../../shared/utils/common.js')
 const { viewTypes } = require('../../../types.js');
 
 jest.mock('../../../../../database/models/order.js', () => ({ updateOne: jest.fn() }));
-jest.mock('../../../../../config.js', () => ({ appUrl: 'https://secure.vernostpay.com' }));
+jest.mock('../../../../../config.js', () => ({ appUrl: 'https://secure.payflow.com' }));
 jest.mock('../../../../../shared/axios/axiosLogger.js', () => ({ post: jest.fn(), get: jest.fn() }));
 jest.mock('../../../../../shared/utils/common.js', () => ({ convertRefundAmount: jest.fn(() => 100.0) }));
 
@@ -53,8 +53,8 @@ describe('CellpointNonSeamlessClient', () => {
 			expect(initPayload.order_id).toBe('TXN-1');
 			expect(initPayload.amount).toBe(499.0);
 			expect(initPayload.currency).toBe('USD');
-			expect(initPayload.return_url).toBe('https://secure.vernostpay.com/core/payment/response/OID-1');
-			expect(initPayload.callback_url).toBe('https://secure.vernostpay.com/core/acquirer_webhook/cellpoint');
+			expect(initPayload.return_url).toBe('https://secure.payflow.com/core/payment/response/OID-1');
+			expect(initPayload.callback_url).toBe('https://secure.payflow.com/core/acquirer_webhook/cellpoint');
 		});
 
 		it('fails with OUR_END failure_reason when credentials are missing', async () => {

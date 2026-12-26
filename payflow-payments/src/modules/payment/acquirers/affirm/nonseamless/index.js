@@ -380,7 +380,7 @@ class AffirmNonSeamlessClient extends IAcquirerClient {
 			merchant: {
 				user_confirmation_url: `${responseUrl}?checkout_token={CHECKOUT_TOKEN}`,
 				user_cancel_url: `${responseUrl}?affirm_status=cancel`,
-				name: credential.MERCHANT_NAME || billing.name || 'VePay',
+				name: credential.MERCHANT_NAME || billing.name || 'PayFlow',
 			},
 			order_id: order.trans_id,
 			shipping: { name, address },

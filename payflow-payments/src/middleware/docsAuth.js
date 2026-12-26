@@ -5,7 +5,7 @@ const docsLogin = require('../modules/website/docsLoginService.js');
 
 // Email-code sign-in for the developer docs under /docs.
 //
-//   1. GET  /docs/login         enter your @vernost.com email
+//   1. GET  /docs/login         enter your @payflow.local email
 //   2. POST /docs/login/send    a 6-digit code is emailed (10 min, single use)
 //   3. POST /docs/login/verify  enter the code => signed session cookie
 //
@@ -89,7 +89,7 @@ const noStore = (res) => {
 	res.setHeader('Referrer-Policy', 'no-referrer');
 };
 
-const siteOf = (res) => res.locals.docsSite || { name: 'VePay' };
+const siteOf = (res) => res.locals.docsSite || { name: 'PayFlow' };
 
 const renderLogin = (
 	req,
@@ -138,8 +138,8 @@ const SEND_ERRORS = {
 // request logger (it holds req.body by reference and would record it if /docs
 // were ever added to enabledEndpoints) and drop the raw form body.
 const keepOutOfLogs = (req, res) => {
-	if (res.locals.__vepayLog) {
-		res.locals.__vepayLog.skip = true;
+	if (res.locals.__payflowLog) {
+		res.locals.__payflowLog.skip = true;
 	}
 	req.rawBody = undefined;
 };

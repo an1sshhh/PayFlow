@@ -9,10 +9,10 @@ const tokenIssues = (additional_info) => {
 		.map((issue) => `${issue.path.slice(1).join('.')}: ${issue.message}`);
 };
 
-const TOKEN = { card_token: 'tok_1', vepay_id: 'vp_1' };
+const TOKEN = { card_token: 'tok_1', payflow_id: 'vp_1' };
 
 describe('createIntentSchema — card_token_details', () => {
-	it('accepts cust_id + card_token + vepay_id', () => {
+	it('accepts cust_id + card_token + payflow_id', () => {
 		expect(tokenIssues({ cust_id: 'CUST001', card_token_details: TOKEN })).toEqual([]);
 	});
 
@@ -26,9 +26,9 @@ describe('createIntentSchema — card_token_details', () => {
 		expect(tokenIssues({ cust_id: '  ', card_token_details: TOKEN })).toHaveLength(1);
 	});
 
-	it('rejects a missing card_token or vepay_id', () => {
+	it('rejects a missing card_token or payflow_id', () => {
 		expect(tokenIssues({ cust_id: 'CUST001', card_token_details: { card_token: 'tok_1' } })).toEqual([
-			'card_token_details.vepay_id: vepay_id must be a non-empty string',
+			'card_token_details.payflow_id: payflow_id must be a non-empty string',
 		]);
 	});
 
@@ -36,7 +36,7 @@ describe('createIntentSchema — card_token_details', () => {
 		expect(
 			tokenIssues({
 				cust_id: { $ne: null },
-				card_token_details: { card_token: { $ne: null }, vepay_id: { $ne: null } },
+				card_token_details: { card_token: { $ne: null }, payflow_id: { $ne: null } },
 			})
 		).toHaveLength(3);
 	});

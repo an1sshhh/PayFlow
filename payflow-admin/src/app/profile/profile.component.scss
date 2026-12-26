@@ -157,7 +157,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   ::ng-deep .vms-input[type="password"] {
-    font-family: Inter;
+    font-family: 'Inter', Arial, Helvetica, sans-serif;
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
@@ -381,7 +381,7 @@
 
 
 .error-message{
-  color: #E22727 !important;
+  color: #9a6418 !important;
   font-size: var(--fs-12);
   margin-top: 4px;
 }

@@ -15,7 +15,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Lipa Later BNPL seamless (S2S) client (Kenya).
 //
 // BNPL has NO raw card entry, so "seamless" here does NOT mean card data on the
-// VePay host page. It means VePay creates the order server-to-server (POST
+// PayFlow host page. It means PayFlow creates the order server-to-server (POST
 // /api/v2/orders) and hands the returned Lipa Later `checkout_url` straight back
 // to the merchant via the seamless response envelope, instead of driving the
 // browser redirect itself (the non-seamless flow). statusCheck / refund /

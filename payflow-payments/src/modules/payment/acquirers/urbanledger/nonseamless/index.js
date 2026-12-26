@@ -9,7 +9,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // UrbanLedger statuses that mean the payment was captured and then (fully or
 // partially) refunded — reachable when a refund is done directly on the UL
-// panel, bypassing VePay's own refund API, and the merchant/webhook later
+// panel, bypassing PayFlow's own refund API, and the merchant/webhook later
 // calls statusCheck. These are refund outcomes, not payment failures.
 const UL_REFUND_STATUSES = ['Refunded', 'Partially Refunded'];
 
@@ -187,7 +187,7 @@ class UrbanledgerNonSeamlessClient extends IAcquirerClient {
 							};
 						} else if (UL_REFUND_STATUSES.includes(responseData.status)) {
 							// 'Refunded' / 'Partially Refunded' are legitimate outcomes (typically
-							// a refund done directly on the UL panel, bypassing VePay's refund API)
+							// a refund done directly on the UL panel, bypassing PayFlow's refund API)
 							// — not a payment failure. Logging these as STATUS_FAIL misrepresented
 							// a partial refund as a create-order failure in Kibana.
 							return {
@@ -264,7 +264,7 @@ class UrbanledgerNonSeamlessClient extends IAcquirerClient {
 				};
 			} else if (UL_REFUND_STATUSES.includes(resp.status)) {
 				// Reachable when a refund is done directly on the UrbanLedger panel
-				// (bypassing VePay's refund API) and the order/webhook status check
+				// (bypassing PayFlow's refund API) and the order/webhook status check
 				// later polls UL directly. Map to the same app-level codes the
 				// refund() and webhook() methods already produce ('REFUNDED' /
 				// 'PARTIAL_REFUNDED') so the shared acquirer.status_mapping lookup in

@@ -45,7 +45,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					uuid: '1',
 					tag: 'G-TEST',
 					isActive: true,
-					parameters: [{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'test_event', isActive: true }],
+					parameters: [{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'test_event', isActive: true }],
 				},
 			]);
 			expect(() => GA4.trackEvent('test_event', {})).not.toThrow();
@@ -72,7 +72,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					tag: 'G-AAAA',
 					isActive: true,
 					parameters: [
-						{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_checkout_click', isActive: true },
+						{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_checkout_click', isActive: true },
 						{ uuid: 'p2', parameter: 'amount', event: 'payment_checkout_click', isActive: true },
 					],
 				},
@@ -85,7 +85,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			expect(gtagCalls.length).toBe(1);
 			expect(gtagCalls[0][0]).toBe('event');
 			expect(gtagCalls[0][1]).toBe('payment_checkout_click');
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'TXN1', amount: 50 });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'TXN1', amount: 50 });
 		});
 	});
 
@@ -103,7 +103,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					tag: 'G-AAAA',
 					isActive: true,
 					parameters: [
-						{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_page_view', isActive: true },
+						{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_page_view', isActive: true },
 						{ uuid: 'p2', parameter: 'amount', event: 'payment_page_view', isActive: false },
 					],
 				},
@@ -114,7 +114,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			GA4.trackEvent('payment_page_view', {});
 
 			expect(gtagCalls.length).toBe(1);
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1' });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1' });
 			expect(gtagCalls[0][2]).not.toHaveProperty('amount');
 		});
 
@@ -131,7 +131,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					tag: 'G-AAAA',
 					isActive: true,
 					parameters: [
-						{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_checkout_click', isActive: true },
+						{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_checkout_click', isActive: true },
 						{ uuid: 'p2', parameter: 'amount', event: 'payment_method_selected', isActive: true },
 					],
 				},
@@ -142,7 +142,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			GA4.trackEvent('payment_checkout_click', {});
 
 			expect(gtagCalls.length).toBe(1);
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1' });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1' });
 			expect(gtagCalls[0][2]).not.toHaveProperty('amount');
 		});
 
@@ -159,7 +159,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					tag: 'G-AAAA',
 					isActive: true,
 					parameters: [
-						{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_page_view', isActive: true },
+						{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_page_view', isActive: true },
 						{ uuid: 'p2', parameter: 'nonexistent_key', event: 'payment_page_view', isActive: true },
 					],
 				},
@@ -170,7 +170,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			GA4.trackEvent('payment_page_view', {});
 
 			expect(gtagCalls.length).toBe(1);
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1' });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1' });
 			expect(gtagCalls[0][2]).not.toHaveProperty('nonexistent_key');
 		});
 
@@ -187,7 +187,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					tag: 'G-AAAA',
 					isActive: true,
 					parameters: [
-						{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_checkout_click', isActive: true },
+						{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_checkout_click', isActive: true },
 						{ uuid: 'p2', parameter: 'amount', event: 'Payment_Checkout_Click', isActive: true }, // wrong case — excluded
 					],
 				},
@@ -198,7 +198,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			GA4.trackEvent('payment_checkout_click', {});
 
 			// Only p1 should match (case-sensitive)
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1' });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1' });
 		});
 	});
 
@@ -215,13 +215,13 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					uuid: 'tag1',
 					tag: 'G-ACTIVE',
 					isActive: true,
-					parameters: [{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_page_view', isActive: true }],
+					parameters: [{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_page_view', isActive: true }],
 				},
 				{
 					uuid: 'tag2',
 					tag: 'G-INACTIVE',
 					isActive: false,
-					parameters: [{ uuid: 'p2', parameter: 'vepay_txn_id', event: 'payment_page_view', isActive: true }],
+					parameters: [{ uuid: 'p2', parameter: 'payflow_txn_id', event: 'payment_page_view', isActive: true }],
 				},
 			];
 
@@ -245,7 +245,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					uuid: 'tag1',
 					tag: 'G-FIRST',
 					isActive: true,
-					parameters: [{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_method_selected', isActive: true }],
+					parameters: [{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_method_selected', isActive: true }],
 				},
 				{
 					uuid: 'tag2',
@@ -260,8 +260,8 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			GA4.trackEvent('payment_method_selected', {});
 
 			expect(gtagCalls.length).toBe(2);
-			// First tag gets vepay_txn_id
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1' });
+			// First tag gets payflow_txn_id
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1' });
 			// Second tag gets amount
 			expect(gtagCalls[1][2]).toEqual({ amount: 75 });
 		});
@@ -278,7 +278,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					uuid: 'tag1',
 					tag: 'G-ONE',
 					isActive: false,
-					parameters: [{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_page_view', isActive: true }],
+					parameters: [{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_page_view', isActive: true }],
 				},
 			];
 
@@ -303,7 +303,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					tag: 'G-TEST',
 					isActive: true,
 					parameters: [
-						{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_method_selected', isActive: true },
+						{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_method_selected', isActive: true },
 						{ uuid: 'p2', parameter: 'custom_field', event: 'payment_method_selected', isActive: true },
 					],
 				},
@@ -313,7 +313,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			gtagCalls.length = 0; // Clear page_view dispatch from init
 			GA4.trackEvent('payment_method_selected', { custom_field: 'custom_value' });
 
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1', custom_field: 'custom_value' });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1', custom_field: 'custom_value' });
 		});
 
 		test('should let event params take precedence over context on conflict', () => {
@@ -357,7 +357,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 				{ isActive: true, parameters: 'not-an-array' },
 				{
 					isActive: true,
-					parameters: [null, undefined, { parameter: 'vepay_txn_id', event: 'payment_user_cancel', isActive: true }],
+					parameters: [null, undefined, { parameter: 'payflow_txn_id', event: 'payment_user_cancel', isActive: true }],
 				},
 			];
 
@@ -370,7 +370,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 			// have no matching params, so they are skipped too.
 			// Only the last tag has a valid active param matching 'payment_user_cancel'.
 			expect(gtagCalls.length).toBe(1);
-			expect(gtagCalls[0][2]).toEqual({ vepay_txn_id: 'T1' });
+			expect(gtagCalls[0][2]).toEqual({ payflow_txn_id: 'T1' });
 		});
 
 		test('should NOT dispatch event when all params are for a different event', () => {
@@ -385,7 +385,7 @@ describe('GA4 Module - Parameter Filtering & Event Dispatch (Task 1.2)', () => {
 					uuid: 'tag1',
 					tag: 'G-TEST',
 					isActive: true,
-					parameters: [{ uuid: 'p1', parameter: 'vepay_txn_id', event: 'payment_page_view', isActive: true }],
+					parameters: [{ uuid: 'p1', parameter: 'payflow_txn_id', event: 'payment_page_view', isActive: true }],
 				},
 			];
 

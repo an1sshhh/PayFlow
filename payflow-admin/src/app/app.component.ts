@@ -122,7 +122,9 @@ export class AppComponent implements OnInit {
   private setDynamicFavicon(): void {
     const link = document.querySelector("link[rel*='icon']") as HTMLLinkElement;
     if (link) {
-      link.href = `${environment.apiUrl}/base/site/image/fevicon.png`;
+      const uploaded = new Image();
+      uploaded.onload = () => { link.type = ''; link.href = uploaded.src; };
+      uploaded.src = `${environment.apiUrl}/base/site/image/fevicon.png`;
     }
   }
 

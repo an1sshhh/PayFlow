@@ -18,7 +18,7 @@ four parts, on the Pay-In side (and an unreachable MCP scope):
 3. **Card Scheme Blocking** (`merchant-card-scheme-config`, using `card-schema-regex/active`).
 4. **Block Terminal Refund** (`merchant/terminals/refund-block`).
 
-## What the reference (VePay) does
+## What the reference (PayFlow) does
 
 - It stores all of these and **enforces** them on the host page before the payment:
   - **Period limits:** sum of CAPTURED and PENDING orders in each window, computed in the

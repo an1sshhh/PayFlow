@@ -496,8 +496,8 @@ export class VmsChartComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private getDefaultColor(index: number): string {
     const colors = [
-      '#1A5FBE', '#48bb78', '#ed8936', '#667eea', '#f56565',
-      '#38b2ac', '#9f7aea', '#ec407a', '#26a69a', '#ffa726'
+      '#1A5FBE', '#48bb78', '#ed8936', '#667eea', '#406896',
+      '#38b2ac', '#43c8ae', '#385b82', '#26a69a', '#ffa726'
     ];
     return colors[index % colors.length];
   }

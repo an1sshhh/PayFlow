@@ -277,7 +277,7 @@ class StripeNonSeamlessClient extends IAcquirerClient {
 	 */
 	async refund(reqId, order, credential, refundAmount) {
 		try {
-			const paymentIntentId = await this.resolvePaymentIntent(order, credential, reqId);
+			const paymentIntentId = await this.resolpayflowmentIntent(order, credential, reqId);
 			if (!paymentIntentId) {
 				throw new Error('Unable to resolve PaymentIntent for refund');
 			}
@@ -316,7 +316,7 @@ class StripeNonSeamlessClient extends IAcquirerClient {
 		assertStripeSignature(webhookData, credential);
 		const event = webhookData?.body || webhookData || {};
 		// `order` + `acqName` on the result are what the webhook controller logs, so
-		// Kibana gets vepayTxnId / merchant / amount instead of blanks.
+		// Kibana gets payflowTxnId / merchant / amount instead of blanks.
 		const logContext = { order: await findOrderForLog(event.data?.object), acqName: 'STRIPE_NONSEAMLESS' };
 		if (!NSL_EVENTS.has(event.type)) {
 			return ignoredEventResponse(event.type, logContext);
@@ -379,7 +379,7 @@ class StripeNonSeamlessClient extends IAcquirerClient {
 	}
 
 	/** Resolve a Checkout Session id (temp_order_id) to its PaymentIntent id. */
-	async resolvePaymentIntent(order, credential, reqId) {
+	async resolpayflowmentIntent(order, credential, reqId) {
 		const baseUrl = credential.STATUS_URL || credential.CHECKOUT_URL || CHECKOUT_SESSIONS_URL;
 		const url = `${baseUrl.replace(/\/$/, '')}/${order.temp_order_id}`;
 		const resp = await axios.get(url, {

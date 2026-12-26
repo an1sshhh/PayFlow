@@ -1,5 +1,9 @@
 # PayFlow - Payment Orchestration & Smart Routing Platform
 
+Use the [payments guide](payflow-payments/scripts/README.md) and [admin guide](payflow-admin/scripts/README.md)
+for the current checkout. Run `npm start` in `payflow-admin` for Angular development and `npm run build`
+to build the panel served by the admin API. The sections below describe the earlier PayFlow stack.
+
 A merchant integrates once with PayFlow. For every payment PayFlow decides which payment gateway
 processes it (smart routing), falls back to the next gateway when one fails, records every
 movement of money in a double-entry ledger, notifies the merchant through webhooks, and
@@ -22,7 +26,7 @@ routing, fallback and circuit-breaker tests; the application cannot register the
 | `docs/FRONTEND.md` | Panel guide: page standard, shared services, every `pf-` component. | |
 | `docs/ACQUIRERS.md` | How to onboard an acquirer (gateway client contract, Razorpay as the example). | |
 | `docs/architecture/PAYMENT-LIFECYCLE.md` | One payment from onboarding to refund: identifiers, states, URLs, failure cases. | |
-| `docs/architecture/GAP-ANALYSIS.md` | Comparison with VePay: every gap, its outcome and the breaking changes. | |
+| `docs/architecture/GAP-ANALYSIS.md` | Comparison with PayFlow: every gap, its outcome and the breaking changes. | |
 
 ---
 
@@ -370,7 +374,7 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
 ```
 
 - `amount` is in minor units: `125000` = INR 1,250.00.
-- The response (`200`) has VePay's shape: `{ "status": true, "data": "pay_...", "transaction_id": "pay_...",
+- The response (`200`) has PayFlow's shape: `{ "status": true, "data": "pay_...", "transaction_id": "pay_...",
   "message": "Order created", "status_code": 200, "ref_link": "<PUBLIC_BASE_URL>/checkout/pay_...?token=...",
   "payment_status": "PENDING", "order_id": "order-1001", "amount_minor": 125000, "currency": "INR", "expires_at": "..." }`.
   Send the customer to `ref_link` (valid 15 minutes by default, `CHECKOUT_TOKEN_TTL_SEC`, or the acquirer entry's Session Timeout from payment creation): Razorpay Checkout
@@ -394,7 +398,7 @@ curl -s -X POST http://localhost:4000/api/v1/payments \
   `POST /api/v1/payments/:id/cancel`, `POST /api/v1/payments/:id/refunds`,
   `GET /api/v1/refunds`, `GET /api/v1/refunds/:id`.
 
-Create payment, get payment and create refund answer with VePay's flat bodies (docs/CONTRACT.md
+Create payment, get payment and create refund answer with PayFlow's flat bodies (docs/CONTRACT.md
 13.15). Every other response, and every error, uses the same envelope:
 
 ```json

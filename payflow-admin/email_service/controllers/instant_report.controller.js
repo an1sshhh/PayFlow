@@ -192,7 +192,7 @@ async function prepareEmailOptions({ tmp_code, startDate, endDate, email_ids, at
     if (htmlContent) {
         mailOptions.html = htmlContent;
     } else {
-        mailOptions.text = `Dear User,\n\nPlease find attached the Manual Transaction Summary ${emailDate}.\n\nBest Regards,\nVePay`;
+        mailOptions.text = `Dear User,\n\nPlease find attached the Manual Transaction Summary ${emailDate}.\n\nBest Regards,\nPayFlow`;
     }
 
     return { mailOptions, smtpSettings };

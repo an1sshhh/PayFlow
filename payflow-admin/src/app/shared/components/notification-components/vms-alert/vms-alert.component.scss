@@ -101,19 +101,19 @@
   
   // Error variant
   &--error {
-    background-color: #fef2f2;
-    border-color: #E22727;
-    color: #E22727;
+    background-color: #fcf4e3;
+    border-color: #9a6418;
+    color: #9a6418;
     
     &.vms-alert--filled {
-      background-color: #E22727;
+      background-color: #9a6418;
       color: white;
     }
     
     &.vms-alert--outlined {
       background-color: transparent;
-      border-color: #E22727;
-      color: #E22727;
+      border-color: #9a6418;
+      color: #9a6418;
     }
   }
   

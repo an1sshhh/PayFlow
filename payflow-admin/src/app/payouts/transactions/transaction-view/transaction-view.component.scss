@@ -190,8 +190,8 @@
         }
         
         &:contains("No") {
-          background: #f8d7da;
-          color: #E22727;
+          background: #fcf4e3;
+          color: #9a6418;
         }
       }
     }
@@ -389,7 +389,7 @@
       }
       
       &.status-failed {
-        background-color: rgba(220, 53, 69, 0.8);
+        background-color: rgba(183, 121, 31, 0.8);
         color: white;
       }
     }

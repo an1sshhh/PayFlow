@@ -16,8 +16,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // PayPal Advanced Card Payments (ACDC) seamless client.
 //
-// Card data is collected on the VePay host page and sent server-to-server to
-// PayPal via the Orders v2 `payment_source.card` field; VePay drives the 3DS
+// Card data is collected on the PayFlow host page and sent server-to-server to
+// PayPal via the Orders v2 `payment_source.card` field; PayFlow drives the 3DS
 // redirect (the `payer-action` link returned when the issuer requires SCA).
 //
 // Flow: authenticate (client_credentials → Bearer access_token) → create a
@@ -60,7 +60,7 @@ const PAYPAL_FAILURE_STATUSES = ['VOIDED', 'DECLINED', 'FAILED'];
 const PAYPAL_NOT_APPROVED_STATUSES = ['CREATED', 'SAVED', 'PAYER_ACTION_REQUIRED'];
 
 /**
- * Maps a PayPal native refund status to a VePay internal status code.
+ * Maps a PayPal native refund status to a PayFlow internal status code.
  * PayPal refund statuses (from docs): CANCELLED, COMPLETED, FAILED, PENDING.
  * @param {string} nativeStatus - PayPal refund status
  * @param {boolean} isPartial - Whether total refunded < order amount
@@ -154,8 +154,8 @@ class PaypalSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create + capture a PayPal Order server-to-server with card details
-	 * (Advanced Card Payments / ACDC). Card data is collected on the VePay host
-	 * page; VePay drives the 3DS redirect via the `payer-action` link. Only CARD
+	 * (Advanced Card Payments / ACDC). Card data is collected on the PayFlow host
+	 * page; PayFlow drives the 3DS redirect via the `payer-action` link. Only CARD
 	 * is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
@@ -429,7 +429,7 @@ class PaypalSeamlessClient extends IAcquirerClient {
 	 * one (PayPal has no list-refunds-for-order endpoint). Returns a normalized
 	 * refund status object — or null when no refunds exist or the API fails (so
 	 * statusCheck falls back to the payment status). status_code is the mapped
-	 * VePay internal code via mapPaypalRefundStatus().
+	 * PayFlow internal code via mapPaypalRefundStatus().
 	 */
 	async fetchRefundStatus(reqId, order, credential) {
 		try {

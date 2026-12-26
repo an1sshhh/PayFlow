@@ -432,7 +432,7 @@ export class McpAccessComponent implements OnInit {
   }
 
   /**
-   * A tool can be picked while a token is being created or its scopes are being edited, and never when VePay has
+   * A tool can be picked while a token is being created or its scopes are being edited, and never when PayFlow has
    * switched it off globally. Otherwise the scopes are only shown.
    */
   isSelectable(tool: McpTool): boolean {

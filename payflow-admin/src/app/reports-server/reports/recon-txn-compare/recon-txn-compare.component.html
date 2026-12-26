@@ -25,7 +25,7 @@
         <table class="compare-table">
           <thead>
             <tr class="group-header-row">
-              <th colspan="10" class="group-header vepay-group">Vepay Details</th>
+              <th colspan="10" class="group-header payflow-group">PayFlow Details</th>
               <th colspan="7" class="group-header recon-group">Project Wise Details</th>
               <th class="group-header status-group">Result</th>
             </tr>
@@ -53,17 +53,17 @@
           <tbody>
             @for (row of tableData; track row.id) {
               <tr>
-                <td class="vepay-col">{{ row.vepay_txn_id }}</td>
-                <td class="vepay-col">{{ row.vepay_mrt_ref_id }}</td>
-                <td class="vepay-col">{{ row.vepay_terminal_id }}</td>
-                <td class="vepay-col">{{ row.vepay_terminal_name }}</td>
-                <td class="vepay-col">{{ row.vepay_acq_id }}</td>
-                <td class="vepay-col">{{ row.vepay_payment_type }}</td>
-                <td class="vepay-col">{{ show(row.vepay_old_amount) }}</td>
-                <td class="vepay-col">{{ show(row.vepay_new_amount) }}</td>
-                <td class="vepay-col">{{ row.vepay_points ?? '-' }}</td>
-                <td class="vepay-col">
-                  <span class="status-badge" [class]="'status-' + (row.vepay_status | lowercase)">{{ row.vepay_status }}</span>
+                <td class="payflow-col">{{ row.payflow_txn_id }}</td>
+                <td class="payflow-col">{{ row.payflow_mrt_ref_id }}</td>
+                <td class="payflow-col">{{ row.payflow_terminal_id }}</td>
+                <td class="payflow-col">{{ row.payflow_terminal_name }}</td>
+                <td class="payflow-col">{{ row.payflow_acq_id }}</td>
+                <td class="payflow-col">{{ row.payflow_payment_type }}</td>
+                <td class="payflow-col">{{ show(row.payflow_old_amount) }}</td>
+                <td class="payflow-col">{{ show(row.payflow_new_amount) }}</td>
+                <td class="payflow-col">{{ row.payflow_points ?? '-' }}</td>
+                <td class="payflow-col">
+                  <span class="status-badge" [class]="'status-' + (row.payflow_status | lowercase)">{{ row.payflow_status }}</span>
                 </td>
                 <td class="recon-col">{{ row.recon_txn_id }}</td>
                 <td class="recon-col">{{ row.recon_mrt_ref_id }}</td>

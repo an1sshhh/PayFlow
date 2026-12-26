@@ -92,12 +92,12 @@ print("known_devices indexes:");
 printjson(db.known_devices.getIndexes().map(i => i.name));
 
 // Pre-check for the email-domain restriction (ALLOWED_LOGIN_DOMAINS, default
-// vernost.com,vernost.in): these admin users will no longer be able to sign in.
+// payflow.local,payflow.test): these admin users will no longer be able to sign in.
 const blocked = db.mst_users.find(
-  { email: { $not: /@(vernost\.com|vernost\.in)$/i } },
+  { email: { $not: /@(payflow\.local|payflow\.test)$/i } },
   { email: 1, status: 1 }
 ).toArray();
-print(`Admin users outside @vernost.com / @vernost.in (will be blocked): ${blocked.length}`);
+print(`Admin users outside @payflow.local / @payflow.test (will be blocked): ${blocked.length}`);
 blocked.forEach(u => print(`  ${u.email}`));
 
 // ----- STEP 4b: CHECK ONLY — suspended users ---------------------------------

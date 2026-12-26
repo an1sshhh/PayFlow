@@ -19,10 +19,10 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Paystack server-to-server (seamless) card client — Kenya / Africa.
 //
-// Flow: POST /charge with the raw card collected on the VePay host page
+// Flow: POST /charge with the raw card collected on the PayFlow host page
 // (Bearer secret key). Paystack returns `data.status`:
 //   - 'success'                      → payment done, reconcile via our handler
-//   - 'open_url' (+ `data.url`)      → 3DS / bank page, VePay drives redirect
+//   - 'open_url' (+ `data.url`)      → 3DS / bank page, PayFlow drives redirect
 //   - 'send_otp' / 'send_pin' /
 //     'send_phone' / 'send_birthday' → further customer input required
 //   - 'failed'                       → synchronous decline
@@ -56,7 +56,7 @@ const DEFAULT_BASE_URL = 'https://api.paystack.co';
 const PAYSTACK_FAILURE_STATUSES = ['failed', 'abandoned', 'reversed'];
 
 /**
- * Maps a Paystack native refund status to a VePay internal status code.
+ * Maps a Paystack native refund status to a PayFlow internal status code.
  * Paystack refund statuses (from docs): pending, completed, failed.
  * @param {string} nativeStatus - Paystack refund status
  * @param {boolean} isPartial - Whether total refunded < order amount
@@ -164,7 +164,7 @@ class PaystackSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Charge a card server-to-server (seamless). Card data is collected on the
-	 * VePay host page and sent to Paystack directly; VePay drives the 3DS /
+	 * PayFlow host page and sent to Paystack directly; PayFlow drives the 3DS /
 	 * bank-page redirect ('open_url'). Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {
@@ -393,7 +393,7 @@ class PaystackSeamlessClient extends IAcquirerClient {
 	 * and calling Paystack's GET /refund/{refund_id} for each one. Returns a
 	 * normalized refund status object — or null when no refunds exist or the API
 	 * fails (so statusCheck falls back to the payment status). status_code is
-	 * the mapped VePay internal code via mapPaystackRefundStatus().
+	 * the mapped PayFlow internal code via mapPaystackRefundStatus().
 	 * @param {string} reqId
 	 * @param {object} order       // must have trans_id
 	 * @param {object} credential  // must have SECRET_KEY, BASE_URL

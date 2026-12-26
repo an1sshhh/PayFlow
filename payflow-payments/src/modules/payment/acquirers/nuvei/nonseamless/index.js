@@ -157,7 +157,7 @@ class NuveiNonSeamlessClient extends IAcquirerClient {
 	 * previous status check or DMN, then the DMN payload itself. With an id and
 	 * a reachable lookup endpoint the live status wins; otherwise the DMN values
 	 * already on the order are reported, because for a hosted page the DMN is the
-	 * authoritative record VePay holds.
+	 * authoritative record PayFlow holds.
 	 * @param {string} reqId - Request id for logging.
 	 * @param {object} order - Should carry acquirer_transaction_id or callbackdata.
 	 * @param {object} credential - Contains { MERCHANT_ID, MERCHANT_SITE_ID, SECRET_KEY, BASE_URL }.
@@ -531,7 +531,7 @@ class NuveiNonSeamlessClient extends IAcquirerClient {
 	/**
 	 * Builds a status payload from the DMN already persisted on the order. Used
 	 * when no live lookup is available — for a hosted page the DMN is the
-	 * authoritative record VePay holds.
+	 * authoritative record PayFlow holds.
 	 * @param {object} order - The order document.
 	 * @returns {object|null} a payload shaped like a Nuvei response, or null
 	 */

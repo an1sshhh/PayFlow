@@ -140,8 +140,8 @@
   }
 
   &.error {
-    background-color: rgba(226, 39, 39, 0.1);
-    border-left: 4px solid #E22727;
+    background-color: rgba(183, 121, 31, 0.1);
+    border-left: 4px solid #9a6418;
   }
 }
 
@@ -166,7 +166,7 @@
   }
 
   .error & {
-    color: #E22727;
+    color: #9a6418;
   }
 }
 
@@ -196,13 +196,13 @@
 .error-details {
   margin-top: 12px;
   padding-top: 12px;
-  border-top: 1px solid rgba(226, 39, 39, 0.2);
+  border-top: 1px solid rgba(183, 121, 31, 0.2);
 }
 
 .error-details-title {
   font-size: var(--font_size_13);
   font-weight: 600;
-  color: #E22727;
+  color: #9a6418;
   margin: 0 0 8px 0;
 }
 
@@ -220,7 +220,7 @@
 
 .more-errors {
   font-weight: 500;
-  color: #E22727;
+  color: #9a6418;
 }
 
 /* Action Buttons */

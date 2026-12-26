@@ -36,7 +36,7 @@
 }
 
 .radio-required-asterisk {
-  color: #e74c3c;
+  color: #9a6418;
   margin-left: 2px;
   font-weight: bold;
 }
@@ -225,12 +225,12 @@
 
 /* Error State */
 .radio-group-error .radio-custom {
-  border-color: #e74c3c;
+  border-color: #9a6418;
 }
 
 .error-message {
   font-size: var(--font_size_12);
-  color: #e74c3c;
+  color: #9a6418;
   font-weight: var(--font_weight_400);
   line-height: 1.4;
   margin-top: 4px;

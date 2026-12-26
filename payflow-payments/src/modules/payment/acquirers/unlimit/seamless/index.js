@@ -20,8 +20,8 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 //
 // Flow: authenticate (OAuth password grant, terminal_code + password ->
 // Bearer access_token) -> create a payment with the raw card collected on the
-// VePay host page (`card_account.card`). Unlimit returns a `redirect_url` when
-// 3DS is required (VePay drives the redirect); COMPLETED / AUTHORIZED hand
+// PayFlow host page (`card_account.card`). Unlimit returns a `redirect_url` when
+// 3DS is required (PayFlow drives the redirect); COMPLETED / AUTHORIZED hand
 // control back to our own response handler. statusCheck re-reads the payment;
 // refund posts against the payment id; callbacks are signed with a SHA-512
 // digest of `rawBody + callback secret`.
@@ -105,7 +105,7 @@ class UnlimitSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create an Unlimit payment server-to-server (seamless). Card data is
-	 * collected on the VePay host page and sent to Unlimit directly; VePay
+	 * collected on the PayFlow host page and sent to Unlimit directly; PayFlow
 	 * drives the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

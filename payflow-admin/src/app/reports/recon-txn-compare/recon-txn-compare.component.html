@@ -33,7 +33,7 @@
       </div>
 
       <div class="vms-filter-field">
-        <vms-select label="Vepay Status" [options]="statusOptions" [multiple]="true" [showSearch]="true"
+        <vms-select label="PayFlow Status" [options]="statusOptions" [multiple]="true" [showSearch]="true"
           [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedStatuses"
           placeholder="All Statuses" width="100%" (selectionChange)="onStatusChange($event)">
         </vms-select>
@@ -93,13 +93,13 @@
           <thead>
             <!-- Group header row -->
             <tr class="group-header-row">
-              <th colspan="10" class="group-header vepay-group">Vepay Details</th>
+              <th colspan="10" class="group-header payflow-group">PayFlow Details</th>
               <th colspan="7" class="group-header recon-group">Project Wise Details</th>
               <th colspan="3" class="group-header status-group">Recon Status</th>
             </tr>
             <!-- Column header row -->
             <tr class="col-header-row">
-              <!-- Vepay Details -->
+              <!-- PayFlow Details -->
               <th>Txn ID</th>
               <th>Mrt Ref ID</th>
               <th>Terminal ID</th>
@@ -127,19 +127,19 @@
           <tbody>
             @for (row of tableData; track row) {
               <tr>
-                <!-- Vepay Details -->
-                <td class="vepay-col">{{ row.vepay_txn_id }}</td>
-                <td class="vepay-col">{{ row.vepay_mrt_ref_id }}</td>
-                <td class="vepay-col">{{ row.vepay_terminal_id }}</td>
-                <td class="vepay-col">{{ row.vepay_terminal_name }}</td>
-                <td class="vepay-col">{{ row.vepay_acq_id }}</td>
-                <td class="vepay-col">{{ row.vepay_payment_type }}</td>
-                <td class="vepay-col">{{ row.vepay_old_amount }}</td>
-                <td class="vepay-col">{{ row.vepay_new_amount }}</td>
-                <td class="vepay-col">{{ row.vepay_points ?? '-' }}</td>
-                <td class="vepay-col">
-                  <span class="status-badge" [class]="'status-' + (row.vepay_status | lowercase)">
-                    {{ row.vepay_status }}
+                <!-- PayFlow Details -->
+                <td class="payflow-col">{{ row.payflow_txn_id }}</td>
+                <td class="payflow-col">{{ row.payflow_mrt_ref_id }}</td>
+                <td class="payflow-col">{{ row.payflow_terminal_id }}</td>
+                <td class="payflow-col">{{ row.payflow_terminal_name }}</td>
+                <td class="payflow-col">{{ row.payflow_acq_id }}</td>
+                <td class="payflow-col">{{ row.payflow_payment_type }}</td>
+                <td class="payflow-col">{{ row.payflow_old_amount }}</td>
+                <td class="payflow-col">{{ row.payflow_new_amount }}</td>
+                <td class="payflow-col">{{ row.payflow_points ?? '-' }}</td>
+                <td class="payflow-col">
+                  <span class="status-badge" [class]="'status-' + (row.payflow_status | lowercase)">
+                    {{ row.payflow_status }}
                   </span>
                 </td>
                 <!-- Internal Details -->

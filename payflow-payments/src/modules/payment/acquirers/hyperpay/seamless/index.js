@@ -1503,7 +1503,7 @@ class HyperpaySeamlessClient extends IAcquirerClient {
 				},
 				{
 					resolved: !!order,
-					vepay_trans_id: order?.trans_id || null,
+					payflow_trans_id: order?.trans_id || null,
 					hyperpay_merchantTransactionId: merchantTransactionId,
 					hyperpay_payment_id: paymentId,
 					mapped_status: status_code,

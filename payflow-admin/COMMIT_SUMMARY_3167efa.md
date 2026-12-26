@@ -5,10 +5,10 @@
 | Field | Value |
 |---|---|
 | **Commit** | `3167efa24939988102383f564255796a2404d2bd` |
-| **Author / Committer** | Ankit Gaikwad `<ankit.gaikwad@vernost.com>` |
+| **Author / Committer** | Ankit Gaikwad `<ankit.gaikwad@payflow.local>` |
 | **Date** | Mon, 8 Jun 2026, 15:25:54 +0530 |
-| **Type** | True 2-parent merge (`10c15b9a` feature/payout_implmentation + `c5f7118f` feature/VP-2506-vepay-icici-payout) |
-| **Message** | `Merge branch 'feature/VP-2506-vepay-icici-payout' ... into feature/payout_implmentation` |
+| **Type** | True 2-parent merge (`10c15b9a` feature/payout_implmentation + `c5f7118f` feature/VP-2506-payflow-icici-payout) |
+| **Message** | `Merge branch 'feature/VP-2506-payflow-icici-payout' ... into feature/payout_implmentation` |
 | **Files changed** | 70 |
 | **Lines** | +8621 / −3057 |
 
@@ -95,14 +95,14 @@ Bank service config renamed `upi`→`upis` and added `neft`/`imps`/`rtgs`; on lo
 The commit that **first introduced** the full Payout mirror of every Pay-In "Other Settings" card (settlement, encryption keys, hash config with multi-select payload keys, webhook, headers, VAC-adjacent fields) as parallel `payout_*`-bound sections. *(This area was reimplemented from scratch in the current branch in a follow-up session — see below.)*
 
 ### `components/velocity-monitoring/` (12 files)
-- `velocity-monitoring.component.{ts,html,scss}` — added `activeTab` (payin/payout), a full parallel `payoutCustomer`/`payoutCountData` state, and `savePayoutVelocitySettings()`/`getPayoutCount()`/`addPayoutRule()`/`viewPayoutRule()` methods.
+- `velocity-monitoring.component.{ts,html,scss}` — added `activeTab` (payin/payout), a full parallel `payoutCustomer`/`payoutCountData` state, and `sapayflowoutVelocitySettings()`/`getPayoutCount()`/`addPayoutRule()`/`viewPayoutRule()` methods.
 - `add-rule/add-rule.component.{ts,html,scss}` — added `isPayout` input; branches between `monitoring` and `payout_monitoring` merchant fields.
 - `view-rules/view-rules.component.{ts,html}` — same `isPayout` branching for viewing/deleting rules.
 - `view-rules/edit-bin-rule/edit-bin-rule.component.ts` — `isPayout` support for BIN-range edits.
 - `view-rules/edit-ip-rule/` **(new folder, 3 files)** — dedicated IP allow/deny rule editor (single IP or range, Allow/Reject) with an `isPayout` flag.
 
 ### `edit-merchant.component.ts` (1 file)
-Save-step logic (velocity monitoring step) now branches on `velocityMonitoringComponent.activeTab` to call `savePayoutVelocitySettings()` vs `saveVelocitySettings()`.
+Save-step logic (velocity monitoring step) now branches on `velocityMonitoringComponent.activeTab` to call `sapayflowoutVelocitySettings()` vs `saveVelocitySettings()`.
 
 ---
 

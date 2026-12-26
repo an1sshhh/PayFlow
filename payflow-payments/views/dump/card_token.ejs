@@ -54,11 +54,11 @@
 			<div class="secure-label">
 				<div class="d-flex align-items-center gap-2">
 					<img src="https://img.icons8.com/color/48/lock.png" alt="PCI Logo" />
-					<span class="secure-text">Vepay Save Card</span>
+					<span class="secure-text">PayFlow Save Card</span>
 				</div>
 				<span>
 					<i class="fas fa-lock"></i>
-					Vepay secure
+					PayFlow secure
 				</span>
 			</div>
 
@@ -108,7 +108,7 @@
 			<button
 				class="btn btn-primary btn-generate"
 				id="submit"
-				onclick="saveCard('<%= {merchant_info.vepay_private_rsa, merchant_info.vepay_public_rsa, mid, password, ref_id, cust_id, token_exp, url} %>')">
+				onclick="saveCard('<%= {merchant_info.payflow_private_rsa, merchant_info.payflow_public_rsa, mid, password, ref_id, cust_id, token_exp, url} %>')">
 				Submit
 			</button>
 		</div>

@@ -30,7 +30,7 @@ const DEFAULT_LIVE_URL = 'https://api.cashfree.com';
 const CASHFREE_SDK_URL = 'https://sdk.cashfree.com/js/v3/cashfree.js';
 
 /**
- * Maps a Cashfree native refund_status to a VePay internal status code.
+ * Maps a Cashfree native refund_status to a PayFlow internal status code.
  * Cashfree docs refund_statuses: SUCCESS, PENDING, ONHOLD, CANCELLED, FAILED.
  * @param {string} nativeStatus - Cashfree refund_status
  * @param {boolean} isPartial - Whether total refunded < order amount

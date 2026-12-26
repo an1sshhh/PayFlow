@@ -58,7 +58,7 @@ const validateJwtToken = async (req, res, next) => {
 			decoded = jwt.verify(token, jwtSecret, {
 				algorithms: ['HS256'],
 				audience: 'xls_rewards_api',
-				issuer: 'vepay_xls_rewards',
+				issuer: 'payflow_xls_rewards',
 			});
 		} catch (jwtError) {
 			let errorType = 'invalid_token';

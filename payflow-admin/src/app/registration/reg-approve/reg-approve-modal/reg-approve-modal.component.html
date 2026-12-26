@@ -51,7 +51,7 @@
                         }
                         @if (item.key === 'Email Id' && !showEmailVerified) {
                           <i class="fas fa-window-close"
-                          style="color: #E22727; margin-left: 10px;"></i>
+                          style="color: #9a6418; margin-left: 10px;"></i>
                         }
                         @if (item.key === 'Phone Number' && phoneVerified) {
                           <i class="fas fa-check-circle"
@@ -59,7 +59,7 @@
                         }
                         @if (item.key === 'Phone Number' && !phoneVerified) {
                           <i class="fas fa-window-close"
-                          style="color: #E22727; margin-left: 10px;"></i>
+                          style="color: #9a6418; margin-left: 10px;"></i>
                         }
                         @if (item.key === 'Website' && websiteVerified) {
                           <i class="fas fa-check-circle"
@@ -67,7 +67,7 @@
                         }
                         @if (item.key === 'Website' && !websiteVerified) {
                           <i class="fas fa-window-close"
-                          style="color: #E22727; margin-left: 10px;"></i>
+                          style="color: #9a6418; margin-left: 10px;"></i>
                         }
                       </span>
                     }
@@ -82,7 +82,7 @@
                       </vms-checkbox>
                       <!-- Reject Checkbox -->
                       <vms-checkbox [checked]="item.is_reject" [disabled]="item.is_approve" [value]="item.value"
-                        [color]="'#dc3545'" (onValueChange)="onRejectChange(item, $event, index)" labelPosition="right"
+                        [color]="'#9a6418'" (onValueChange)="onRejectChange(item, $event, index)" labelPosition="right"
                         size="small">
                       </vms-checkbox>
                     </div>

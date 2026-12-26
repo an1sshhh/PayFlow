@@ -140,7 +140,7 @@ function ignoredEventResponse(eventType, logContext = {}) {
 }
 
 /**
- * Read-only order lookup purely for Kibana enrichment (vepayTxnId, merchant,
+ * Read-only order lookup purely for Kibana enrichment (payflowTxnId, merchant,
  * amount...): the webhook controller logs `result.data.order`. It does not drive
  * the status transition (webhookCallAndUpdate re-verifies), so a miss or DB
  * error returns null rather than failing the webhook.

@@ -585,7 +585,7 @@ async function captureOrder(params) {
 /**
  * Persists acquirer-side reward redemption (Juspay + Capillary) into xlsPoints.
  *
- * Unlike the NGenius flow — where VePay collects the points selection and creates
+ * Unlike the NGenius flow — where PayFlow collects the points selection and creates
  * the xlsPoints record at seamless-payment time — Capillary burns the points on
  * Juspay's hosted page. So the only place we learn how many points were redeemed
  * is the callback status check, via `reward_details`.
@@ -881,22 +881,22 @@ async function processPaymentResponse(orderId, req, reqId) {
 
 		merchant = await Merchant.findById(order.merchant.id).lean();
 
-		let formatRsaResp = await formatRsaKeys(merchant.vepay_private_rsa, 'private');
+		let formatRsaResp = await formatRsaKeys(merchant.payflow_private_rsa, 'private');
 		if (!formatRsaResp.status) {
 			return {
 				error: {
 					success: false,
 					statusCode: HttpStatus.INTERNAL_SERVER_ERROR,
 					message: HttpStatusMessages[HttpStatus.INTERNAL_SERVER_ERROR],
-					data: { message: 'Error in formatting vepay private RSA' },
+					data: { message: 'Error in formatting payflow private RSA' },
 					order: null,
 				},
 			};
 		}
 
-		let vepayPrivateRsa = formatRsaResp.key;
+		let payflowPrivateRsa = formatRsaResp.key;
 
-		decReq = await rsaDecryptWithPrivateKey(vepayPrivateRsa, encCardDetails);
+		decReq = await rsaDecryptWithPrivateKey(payflowPrivateRsa, encCardDetails);
 		saveCardFlag = true;
 	}
 
@@ -2397,7 +2397,7 @@ async function webhookCallAndUpdate(reqId, orderId, webhookData) {
 		});
 
 		// Log webhook response
-		await saveJourny(order._id, 'Vepay Webhook Response', {
+		await saveJourny(order._id, 'PayFlow Webhook Response', {
 			body: webhookData,
 			statusCheckResponse: statusResponse.data,
 		});
@@ -4171,7 +4171,7 @@ async function capturePayoutOrderService(orderId) {
 		if (!integration_response.integration || integration_response.integration.status !== true) {
 			console.orderlog(
 				orderId,
-				'Vepay Acquirers are not configured properly ' + new Date().toISOString(),
+				'PayFlow Acquirers are not configured properly ' + new Date().toISOString(),
 				integration_response.integration
 			);
 			return {
@@ -4225,7 +4225,7 @@ async function capturePayoutOrderService(orderId) {
 		}
 	} catch (e) {
 		console.log('Error:', e);
-		console.orderlog(orderId, 'Vepay Error in Order Creation ' + new Date().toISOString(), e);
+		console.orderlog(orderId, 'PayFlow Error in Order Creation ' + new Date().toISOString(), e);
 		return {
 			success: false,
 			statusCode: HttpStatus.NOT_FOUND,
@@ -4677,7 +4677,7 @@ async function saveCard(request, merchant, transactionId) {
 
 		let configCipher = crypto.createCipheriv(
 			'aes-256-gcm',
-			config.vepay_aes_key,
+			config.payflow_aes_key,
 			configKeys[0].Card_token_AES256_algo_salt
 		);
 
@@ -4699,7 +4699,7 @@ async function saveCard(request, merchant, transactionId) {
 			await MrtCardTokenDetails.updateOne({ _id: existing._id }, { $set: { updated_at: new Date() } });
 
 			let existingResp = {
-				vepay_id: String(existing._id),
+				payflow_id: String(existing._id),
 				ref_id: existing.reference_id,
 				cust_id: existing.customer_id,
 				card_token: existing.card_token,
@@ -4742,7 +4742,7 @@ async function saveCard(request, merchant, transactionId) {
 		});
 
 		let resp = {
-			vepay_id: mrt_card_token_details.vepay_id,
+			payflow_id: mrt_card_token_details.payflow_id,
 			ref_id: parsedRequest.ref_id,
 			cust_id: parsedRequest.cust_id,
 			card_token: alphanumericKey,
@@ -4812,7 +4812,7 @@ async function checkDuplicateReq(req, mid, cardHash) {
 	if (checkDuplicateRef) {
 		return {
 			status: false,
-			vepay_id: checkDuplicateRef._id,
+			payflow_id: checkDuplicateRef._id,
 			ref_id: checkDuplicateRef.reference_id,
 			mst_card_token_details: checkCardHash || undefined,
 			message: 'Duplicate reference id found',

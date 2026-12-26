@@ -205,7 +205,7 @@ Replace the fragmented 20+ handler GA4 public API with a lean 6-handler taxonomy
 
   - [x] 5.3 Verify `window.GA4` namespace shape in integration smoke test
     - After loading `ga4.js` in a headless JS environment (or test harness), assert `Object.keys(window.GA4).length === 10` and each expected key is present.
-    - Assert `GA4.init()` with a realistic `intentApiBody` populates at minimum: `vepay_txn_id`, `merchant_order_token`, `merchant_id`, `merchant_name`, `payment_page`, `currency`, `amount`.
+    - Assert `GA4.init()` with a realistic `intentApiBody` populates at minimum: `payflow_txn_id`, `merchant_order_token`, `merchant_id`, `merchant_name`, `payment_page`, `currency`, `amount`.
     - Assert `GA4.init()` with empty `ga4Tags` array: subsequent handler calls return normally without errors.
     - _Requirements: 1.3, 9.1, 10.3_
 

@@ -1,6 +1,6 @@
 // src/modules/payment/acquirers/neopay/nonseamless/index.js
 //
-// NEOPAY (by Mashreq, UAE) non-seamless / hosted integration. VePay creates a
+// NEOPAY (by Mashreq, UAE) non-seamless / hosted integration. PayFlow creates a
 // hosted payment session and redirects the shopper to NEOPAY's hosted payment
 // page; the result returns via the session's returnUrl and the webhook.
 //

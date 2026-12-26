@@ -15,13 +15,13 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 // Pace BNPL seamless (S2S) client (Singapore / SEA hosted checkout).
 //
 // Flow (single-step): server-to-server create a checkout (POST /v1/checkouts) →
-// Pace returns a `checkoutUrl` → VePay hands that URL back to the merchant via
+// Pace returns a `checkoutUrl` → PayFlow hands that URL back to the merchant via
 // the seamless response envelope so the merchant drives the redirect. Pace
 // returns the customer to our response URL carrying a status marker
 // (`pace_status`). statusCheck reads the checkout by id (GET /v1/checkouts/{id})
 // to confirm the outcome. Pace is BNPL — there is NO raw card entry; "seamless"
 // here means the S2S createOrder returns the checkout redirect URL rather than
-// VePay rendering a redirect page itself.
+// PayFlow rendering a redirect page itself.
 //
 // TODO(go-live) — built from public Pace docs, verify against the live merchant
 // account before enabling:

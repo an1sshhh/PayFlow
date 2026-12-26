@@ -137,11 +137,11 @@ router.post('/createAddOn', validateMerchant, subscriptionController.createAddOn
 router.post('/fetchAddOn', validateMerchant, subscriptionController.fetchAddOn);
 router.post('/deleteAddOn', validateMerchant, subscriptionController.deleteAddOn);
 
-router.post('/payment/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment); // vepay
+router.post('/payment/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment); // payflow
 router.post('/payment/refundv1.0', validateRefundV1, validateMerchant, checkRefundAccess, refundOrderv1); //indigo
 router.post('/payment/refundv12', validateRefund, validateMerchant, checkRefundAccess, refundOrderv12); // no use as of now
 router.post('/payment/v1.1/refund', validateRefund, validateMerchant, checkRefundAccess, refundPayment); // SBIC
-router.post('/payment/refundStatus', validateRefundStatus, validateMerchant, checkRefundAccess, refundStatus); // vepay
+router.post('/payment/refundStatus', validateRefundStatus, validateMerchant, checkRefundAccess, refundStatus); // payflow
 
 // XLS Rewards API routes
 router.post('/ENBD/oauth/token', generateToken);

@@ -18,21 +18,21 @@
       }
       <!-- Form Fields -->
       <div class="form-grid">
-        <!-- Vepay ID -->
+        <!-- PayFlow ID -->
         <div class="form-field">
           <vms-input
-            label="Vepay ID"
-            placeholder="Enter Vepay ID"
+            label="PayFlow ID"
+            placeholder="Enter PayFlow ID"
             [enableValidation]="true"
             [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-            [(ngModel)]="cardTokenData.vepay_id"
+            [(ngModel)]="cardTokenData.payflow_id"
             [disabled]="isEditMode"
             [required]="true"
             >
           </vms-input>
-          @if (errors['vepay_id']) {
+          @if (errors['payflow_id']) {
             <div class="error-message">
-              {{ errors["vepay_id"] }}
+              {{ errors["payflow_id"] }}
             </div>
           }
         </div>

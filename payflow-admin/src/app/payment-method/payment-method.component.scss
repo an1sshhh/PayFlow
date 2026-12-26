@@ -649,7 +649,7 @@
               transition: background-color 0.3s ease;
 
               &:hover {
-                background: rgba(231, 76, 60, 0.1);
+                background: rgba(183, 121, 31, 0.1);
               }
             }
           }
@@ -724,9 +724,9 @@
           color: var(--font_color_white);
 
           &:hover:not(:disabled) {
-            background: #E22727;
+            background: #9a6418;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(231, 76, 60, 0.3);
+            box-shadow: 0 4px 12px rgba(183, 121, 31, 0.3);
           }
 
           &:active {
@@ -816,7 +816,7 @@
     border-color: var(--color_required_star);
 
     &:focus {
-      box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1);
+      box-shadow: 0 0 0 3px rgba(183, 121, 31, 0.1);
     }
   }
 }

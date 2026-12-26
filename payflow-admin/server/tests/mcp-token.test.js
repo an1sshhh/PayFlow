@@ -73,10 +73,10 @@ describe('validateScopes', () => {
         expect(result.error).toMatch(/drop_database/);
     });
 
-    it('rejects a tool that VePay has globally disabled', () => {
+    it('rejects a tool that PayFlow has globally disabled', () => {
         const result = validateScopes(['legacy_report'], CATALOGUE);
         expect(result.valid).toBe(false);
-        expect(result.error).toMatch(/disabled by VePay/);
+        expect(result.error).toMatch(/disabled by PayFlow/);
     });
 
     it('rejects a tool listed twice', () => {

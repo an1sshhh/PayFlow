@@ -1,5 +1,5 @@
 /*
- * VePay Admin — Service Worker
+ * PayFlow Admin — Service Worker
  *
  * Conservative caching for a PCI-compliant financial admin panel:
  *   - Static build assets (JS/CSS/fonts/images/icons): cache-first, fast repeat loads.
@@ -8,9 +8,9 @@
  *
  * Bump CACHE_VERSION on each release to invalidate stale shells.
  */
-const CACHE_VERSION = 'v2';
-const SHELL_CACHE = `vepay-shell-${CACHE_VERSION}`;
-const ASSET_CACHE = `vepay-assets-${CACHE_VERSION}`;
+const CACHE_VERSION = 'payflow-3';
+const SHELL_CACHE = `payflow-shell-${CACHE_VERSION}`;
+const ASSET_CACHE = `payflow-assets-${CACHE_VERSION}`;
 
 // Minimal shell precached at install. Hashed JS/CSS are picked up at runtime.
 const SHELL_ASSETS = [

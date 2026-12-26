@@ -14,7 +14,7 @@
     gap: 0.5rem;
     
     .red {
-      color: var(--color_error, #E22727);
+      color: var(--color_error, #9a6418);
       font-weight: 600;
       flex: 1;
       min-width: 200px;
@@ -58,7 +58,7 @@
       }
       
       &.error-row {
-        background-color: rgba(226, 39, 39, 0.05);
+        background-color: rgba(183, 121, 31, 0.05);
       }
     }
     
@@ -139,12 +139,12 @@
       }
       
       &.icon-btn-danger {
-        color: var(--color_error, #E22727);
-        border-color: rgba(226, 39, 39, 0.3);
+        color: var(--color_error, #9a6418);
+        border-color: rgba(183, 121, 31, 0.3);
         
         &:hover:not(:disabled) {
-          background-color: rgba(226, 39, 39, 0.1);
-          border-color: var(--color_error, #E22727);
+          background-color: rgba(183, 121, 31, 0.1);
+          border-color: var(--color_error, #9a6418);
         }
       }
       
@@ -181,11 +181,11 @@
       }
       
       &.input-error {
-        border-color: var(--color_error, #E22727);
-        background-color: rgba(226, 39, 39, 0.05);
+        border-color: var(--color_error, #9a6418);
+        background-color: rgba(183, 121, 31, 0.05);
         
         &:focus {
-          box-shadow: 0 0 0 0.2rem rgba(226, 39, 39, 0.25);
+          box-shadow: 0 0 0 0.2rem rgba(183, 121, 31, 0.25);
         }
       }
     }
@@ -373,12 +373,12 @@
 // Target the delete button in the confirmation dialog for this component
 ::ng-deep vms-confirmation-dialog {
   button[type="button"]:last-of-type {
-    background-color: var(--color_error, #E22727) !important;
-    border-color: var(--color_error, #E22727) !important;
+    background-color: var(--color_error, #9a6418) !important;
+    border-color: var(--color_error, #9a6418) !important;
     color: var(--color_secondary, #ffffff) !important;
     
     &:hover {
-      background-color: var(--color_error, #E22727) !important;
+      background-color: var(--color_error, #9a6418) !important;
       opacity: 0.9;
     }
   }

@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="description" content="Interactive card payment checkout with a live 3D credit card preview" />
-  <title>Secure Checkout — VePay</title>
+  <title>Secure Checkout — PayFlow</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/css/vepay-shared.css" />
+  <link rel="stylesheet" href="/css/payflow-shared.css" />
   <link rel="stylesheet" href="/css/loaders/credit-card.css" />
   <link rel="stylesheet" href="/css/interactive.css" />
   <script src="/js/loaders/credit-card.js"></script>
@@ -44,7 +44,7 @@
   };
   const currSymbol = getCurrencySymbol(currCode) || currCode;
   const refNo         = safeOrder.merchant_order_token || safeOrder._id || (isDemoMode ? 'DEMO-0001' : 'N/A');
-  const merchantName  = safeMerchant.name || (isDemoMode ? 'VePay Demo Store' : 'Merchant');
+  const merchantName  = safeMerchant.name || (isDemoMode ? 'PayFlow Demo Store' : 'Merchant');
 
   const isVacMode    = safeOrder.additional_info?.card_token?.flag === true && !!safeOrder.vac_card_details?.card_number;
   const prefillFName = isVacMode ? (safeOrder.additional_info.card_token.card_fname || '').trim() : '';
@@ -72,7 +72,7 @@
 </div>
 
 <!-- ════════════════════════════════════════════════════════════
-     MAIN CHECKOUT — VePay Interactive
+     MAIN CHECKOUT — PayFlow Interactive
      Two-column partition: card form on the left, live 3D card
      preview on the right (stacks on mobile).
      ════════════════════════════════════════════════════════════ -->
@@ -282,7 +282,7 @@
 
             <!-- ── Trust Row Below Button ───────────────────── -->
             <div class="vp-trust-row">
-              <img src="/images/png/vernost-logo/pci@3x.png" alt="PCI DSS Compliant" class="vp-trust-pci" />
+              <img src="/images/png/payflow-logo/pci@3x.png" alt="PCI DSS Compliant" class="vp-trust-pci" />
               <span class="vp-trust-divider" aria-hidden="true"></span>
               <div class="vp-accepted-cards" aria-label="Accepted cards: Visa, Mastercard, American Express">
                 <img src="/images/template_icons/visa-logo.svg" alt="Visa" />
@@ -397,7 +397,7 @@
     <div class="vp-footer">
       <div class="vp-footer-powered">
         <span class="vp-footer-powered-label">Powered by</span>
-        <img src="/images/png/vernost-logo/VernostLog001.png" alt="Vernost" class="vp-footer-logo" />
+        <img src="/images/png/payflow-logo/PayFlowLog001.png" alt="PayFlow" class="vp-footer-logo" />
       </div>
     </div>
 
@@ -481,7 +481,7 @@
 <!-- ════════════════════════════════════════════════════════════
      EXTERNAL JS — shared payment controller + interactive layer
      ════════════════════════════════════════════════════════════ -->
-<script src="/js/vepay-checkout-crypto.js?v=1"></script>
+<script src="/js/payflow-checkout-crypto.js?v=1"></script>
 <script src="/js/nexus-checkout.js?v=2"></script>
 <script src="/js/interactive.js"></script>
 

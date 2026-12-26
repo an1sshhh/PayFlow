@@ -221,8 +221,8 @@ export class EditMerchantComponent implements OnInit {
             // Check which tab is active in velocity monitoring
             if (velocityMonitoringComponent.activeTab === 'payout') {
               // Save payout velocity settings
-              if (velocityMonitoringComponent.savePayoutVelocitySettings) {
-                velocityMonitoringComponent.savePayoutVelocitySettings();
+              if (velocityMonitoringComponent.sapayflowoutVelocitySettings) {
+                velocityMonitoringComponent.sapayflowoutVelocitySettings();
               }
             } else {
               // Save payin velocity settings

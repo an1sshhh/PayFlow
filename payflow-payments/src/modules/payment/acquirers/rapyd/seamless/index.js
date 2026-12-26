@@ -18,7 +18,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Rapyd server-to-server (seamless) card client.
 //
-// Flow: card data is collected on the VePay host page and sent to Rapyd
+// Flow: card data is collected on the PayFlow host page and sent to Rapyd
 // directly (POST /v1/payments). Rapyd either settles synchronously (status
 // `CLO`, `paid: true`) or returns a 3DS `redirect_url` (status `ACT`) that the
 // customer must be redirected to. On 3DS completion Rapyd redirects back to our
@@ -151,7 +151,7 @@ class RapydSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create a Rapyd payment server-to-server (direct/seamless). Card data is
-	 * collected on the VePay host page and sent to Rapyd directly; VePay drives
+	 * collected on the PayFlow host page and sent to Rapyd directly; PayFlow drives
 	 * the 3DS redirect. Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

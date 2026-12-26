@@ -93,7 +93,7 @@ describe('createPaymentIntent', () => {
 				amount: 80000,
 				desc: 'Payment for Flight',
 				merchant_order_token: 'TE0103072530000078',
-				customer_email: 'rohit.nimbalkar@vernost.com',
+				customer_email: 'rohit.nimbalkar@payflow.local',
 				customer_mobile: '9137146097',
 				customer_first_name: 'Sherwyn',
 				customer_last_name: 'Cardozo',
@@ -111,7 +111,7 @@ describe('createPaymentIntent', () => {
 				velocity_score: 100,
 				base_currency: 80000,
 				platform_currency: 80000,
-				mask_email: 'r***r@vernost.com',
+				mask_email: 'r***r@payflow.local',
 				mask_mobile: '********97',
 				is_pii: 'N',
 			},
@@ -147,7 +147,7 @@ describe('createPaymentIntent', () => {
 			expect(Order).toHaveBeenCalledWith({ encrypted: 'mock-encrypted-data' });
 			expect(Customer.updateOne).toHaveBeenCalledWith(
 				{
-					email: 'rohit.nimbalkar@vernost.com',
+					email: 'rohit.nimbalkar@payflow.local',
 					phone: '9137146097',
 					first_name: 'Sherwyn',
 					last_name: 'Cardozo',
@@ -224,7 +224,7 @@ describe('createPaymentIntent', () => {
 			// Assert
 			expect(Customer.updateOne).toHaveBeenCalledWith(
 				{
-					email: 'rohit.nimbalkar@vernost.com',
+					email: 'rohit.nimbalkar@payflow.local',
 					phone: '9137146097',
 					first_name: 'Sherwyn',
 					last_name: 'Cardozo',
@@ -374,7 +374,7 @@ describe('createPaymentIntent', () => {
 					amount: 80000,
 					desc: 'Payment for Flight',
 					merchant_order_token: 'TE0103072530000078',
-					customer_email: 'rohit.nimbalkar@vernost.com',
+					customer_email: 'rohit.nimbalkar@payflow.local',
 					customer_mobile: '9137146097',
 					customer_first_name: 'Sherwyn',
 					ord_title: 'Payment for Flight',
@@ -383,7 +383,7 @@ describe('createPaymentIntent', () => {
 					pg_cancel_url: expect.any(String),
 					api_key: '6f181156eeddafaab552ff87',
 					velocity_score: 100,
-					mask_email: 'r***r@vernost.com',
+					mask_email: 'r***r@payflow.local',
 					mask_mobile: '********97',
 					is_pii: 'N',
 					whitelabel_name: 'Test Whitelabel',

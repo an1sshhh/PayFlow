@@ -18,7 +18,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Fiserv (Commerce Hub) server-to-server (seamless) card client.
 //
-// Flow: raw card collected on the VePay host page is sent to Commerce Hub as a
+// Flow: raw card collected on the PayFlow host page is sent to Commerce Hub as a
 // `source.sourceType: 'PaymentCard'` charge (capture on auth). AUTHORIZED /
 // CAPTURED hand control back to our own response handler; a 3DS challenge (if
 // the account returns one) redirects the customer; declines persist an
@@ -123,7 +123,7 @@ class FiservSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Charge a card server-to-server (seamless). Card data is collected on the
-	 * VePay host page and sent to Commerce Hub directly; VePay drives the 3DS
+	 * PayFlow host page and sent to Commerce Hub directly; PayFlow drives the 3DS
 	 * redirect when one is returned. Only CARD is supported.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

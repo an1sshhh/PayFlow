@@ -14,7 +14,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // Afterpay / Clearpay BNPL seamless (S2S) client.
 //
-// Afterpay is BNPL — there is NO raw card entry. In seamless (S2S) mode VePay
+// Afterpay is BNPL — there is NO raw card entry. In seamless (S2S) mode PayFlow
 // creates the checkout server-to-server (POST /v2/checkouts) and hands the
 // resulting `redirectCheckoutUrl` back to the merchant flow via the seamless
 // response envelope (method:'get'); the customer is then sent to the Afterpay

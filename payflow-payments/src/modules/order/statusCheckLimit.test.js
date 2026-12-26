@@ -58,11 +58,11 @@ describe('evaluateStatusCheckLimit', () => {
 
 describe('recordLimitSkip', () => {
 	it('adds the skip to the request log and keeps the keys already there', () => {
-		const res = { locals: { __vepayLog: { req: { extraData: { method: 'POST', headers: { a: 'b' } } } } } };
+		const res = { locals: { __payflowLog: { req: { extraData: { method: 'POST', headers: { a: 'b' } } } } } };
 
 		recordLimitSkip(res, 7);
 
-		expect(res.locals.__vepayLog.req.extraData).toEqual({
+		expect(res.locals.__payflowLog.req.extraData).toEqual({
 			method: 'POST',
 			headers: { a: 'b' },
 			statusCheckRateLimitSkipped: true,
@@ -71,11 +71,11 @@ describe('recordLimitSkip', () => {
 	});
 
 	it('creates extraData when the request log has none', () => {
-		const res = { locals: { __vepayLog: { req: {} } } };
+		const res = { locals: { __payflowLog: { req: {} } } };
 
 		recordLimitSkip(res, 7);
 
-		expect(res.locals.__vepayLog.req.extraData).toEqual({
+		expect(res.locals.__payflowLog.req.extraData).toEqual({
 			statusCheckRateLimitSkipped: true,
 			statusCheckCount: 7,
 		});

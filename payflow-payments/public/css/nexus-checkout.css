@@ -1,5 +1,5 @@
 /* ============================================================
-   VePay Nexus Checkout — Single Column
+   PayFlow Nexus Checkout — Single Column
    Inspired by: Stripe, Checkout.com, Adyen, Apple Wallet
    90% White · 10% Blue · Max 580px · 16px radius
    ============================================================ */
@@ -866,7 +866,7 @@ span.aed {
 	flex-shrink: 0;
 }
 
-/* The VePay mark's artwork sits slightly bottom-heavy within its own
+/* The PayFlow mark's artwork sits slightly bottom-heavy within its own
    viewBox, so centering the box alone still reads as sitting a touch
    low next to the "Powered by" text — nudge it up to true-align. */
 .vp-footer-logo {

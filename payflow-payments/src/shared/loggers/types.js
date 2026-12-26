@@ -11,7 +11,7 @@
  * @typedef {object} LogData
  * @property {string} [step] - The step in the process where the log occurred.
  * @property {string} [merchantOrderToken] - Merchant's order token.
- * @property {string} [vepayTxnId] - Vepay transaction ID.
+ * @property {string} [payflowTxnId] - PayFlow transaction ID.
  * @property {string} [merchantId] - Merchant's ID.
  * @property {CustInfo} [custInfo] - Customer information.
  * @property {string|number} [amount] - Transaction amount.

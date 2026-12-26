@@ -267,7 +267,7 @@ class RapydNonSeamlessClient extends IAcquirerClient {
 			});
 
 			const refundData = response.data?.data || {};
-			// Map Rapyd refund status codes to VePay standard codes
+			// Map Rapyd refund status codes to PayFlow standard codes
 			// Rapyd status: COM=completed/success, REJ=rejected, PENDING=pending, CLO=closed
 			let mappedStatus = 'REFUND_PENDING';
 			if (refundData.status === 'COM' || refundData.status === 'Completed') {

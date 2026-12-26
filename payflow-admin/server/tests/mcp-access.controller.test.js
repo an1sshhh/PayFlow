@@ -62,7 +62,7 @@ function makeRes() {
     return res;
 }
 
-const makeReq = ({ id = MERCHANT_ID, body = {}, user = { id: 'u1', email: 'ops@vepay.test', role: 'admin' } } = {}) =>
+const makeReq = ({ id = MERCHANT_ID, body = {}, user = { id: 'u1', email: 'ops@payflow.test', role: 'admin' } } = {}) =>
     ({ params: { id }, body, user, headers: { 'x-activity-page': 'Edit Merchant' } });
 
 const put = async (reqArgs) => {
@@ -154,7 +154,7 @@ describe('updateMcpAccess', () => {
         expect(out.ok).toBe(true);
         expect(McpMerchantAccess.create).toHaveBeenCalledTimes(1);
         expect(McpMerchantAccess.create.mock.calls[0][0]).toEqual({
-            mid: MID, enabled: true, notes: 'VP-1', updated_by: 'ops@vepay.test',
+            mid: MID, enabled: true, notes: 'VP-1', updated_by: 'ops@payflow.test',
             tool_access: [{ tool: 'get_status', access: 'ALLOW' }],
         });
     });
@@ -201,7 +201,7 @@ describe('updateMcpAccess', () => {
         const [filter, update] = McpMerchantAccess.findOneAndUpdate.mock.calls[0];
         expect(filter).toEqual({ mid: MID, updatedAt: UPDATED_AT });
         expect(update.$set).toEqual({
-            enabled: true, notes: 'VP-1', updated_by: 'ops@vepay.test',
+            enabled: true, notes: 'VP-1', updated_by: 'ops@payflow.test',
             tool_access: [{ tool: 'get_status', access: 'ALLOW' }],
         });
         const entry = AdminLogs.addLogs.mock.calls[0][0];

@@ -42,15 +42,15 @@ describe('login rate limits', () => {
     try {
       // 10 attempts for one account are allowed, the 11th is limited...
       for (let i = 0; i < 10; i++) {
-        expect((await post(server, 'A@vernost.com')).status).toBe(200);
+        expect((await post(server, 'A@payflow.local')).status).toBe(200);
       }
-      const limited = await post(server, ' a@vernost.com ');
+      const limited = await post(server, ' a@payflow.local ');
       expect(limited.status).toBe(429);
       expect(limited.body).toMatchObject({ status: false, error: 'RATE_LIMIT_EXCEEDED' });
       expect(limited.body.msg).toMatch(/for this account\. Please try again in \d+ minutes?\./);
 
       // ...while a colleague on the same IP can still sign in.
-      expect((await post(server, 'b@vernost.com')).status).toBe(200);
+      expect((await post(server, 'b@payflow.local')).status).toBe(200);
     } finally {
       server.close();
     }

@@ -16,7 +16,7 @@ const IAcquirerClient = require('../../IAcquirerClient.js');
 
 // 2C2P PGW (Payment Gateway) v4.3 SEAMLESS (server-to-server) card + 3DS client.
 //
-// Flow (card data collected on the VePay host page, S2S to 2C2P, VePay drives 3DS):
+// Flow (card data collected on the PayFlow host page, S2S to 2C2P, PayFlow drives 3DS):
 //   1. Build a JWT-signed request (HS256) → POST /payment/4.3/paymentToken to
 //      obtain a `paymentToken`.
 //   2. JWE-encrypt the card details with the merchant's 2C2P public certificate
@@ -142,7 +142,7 @@ class Twoc2pSeamlessClient extends IAcquirerClient {
 
 	/**
 	 * Create a 2C2P payment token, JWE-encrypt the card, and submit it S2S. Card
-	 * data is collected on the VePay host page; VePay drives the 3DS redirect.
+	 * data is collected on the PayFlow host page; PayFlow drives the 3DS redirect.
 	 * Only CARD is supported in seamless mode.
 	 */
 	async createOrder(reqId, order, merchantInfo, credential) {

@@ -28,7 +28,7 @@ export interface UserThemePreferences {
 
 /** Standard accent presets — the id is what gets stored in the database. */
 export const ACCENT_COLORS: AccentColorOption[] = [
-  { id: 'blue', name: 'Vernost Blue', value: '#1A5FBE' },
+  { id: 'blue', name: 'PayFlow Blue', value: '#1A5FBE' },
   { id: 'indigo', name: 'Indigo', value: '#4F46E5' },
   { id: 'violet', name: 'Violet', value: '#7C3AED' },
   { id: 'teal', name: 'Teal', value: '#0E9594' },
@@ -170,9 +170,9 @@ export class ThemePreferenceService {
       localStorage.removeItem(this.cacheKey('theme-mode'));
       localStorage.removeItem(this.cacheKey('dark-variant'));
       localStorage.removeItem(this.cacheKey('accent'));
-      localStorage.removeItem('vepay-theme');
-      localStorage.removeItem('vepay-dark-variant');
-      localStorage.removeItem('vepay-accent');
+      localStorage.removeItem('payflow-theme');
+      localStorage.removeItem('payflow-dark-variant');
+      localStorage.removeItem('payflow-accent');
     } catch {
       /* storage unavailable */
     }
@@ -222,12 +222,12 @@ export class ThemePreferenceService {
    */
   private cacheKey(base: string): string {
     const userId = this.getActiveUserId();
-    return userId ? `vepay-theme-${userId}-${base}` : `vepay-${base}`;
+    return userId ? `payflow-theme-${userId}-${base}` : `payflow-${base}`;
   }
 
   private getActiveUserId(): string {
     try {
-      return localStorage.getItem('vepay-active-user') || '';
+      return localStorage.getItem('payflow-active-user') || '';
     } catch {
       return '';
     }

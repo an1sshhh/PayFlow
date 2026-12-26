@@ -2,7 +2,7 @@
 
 ## Introduction
 
-This document specifies the requirements for a complete refactor of the GA4 (Google Analytics 4) tracking system in the VePay Host Page application. The current implementation uses three separate schema fields (`ga4MeasurementId`, `enableGaMeasurement`, `ga4Properties`) and duplicates tracking code inline across multiple page-specific JavaScript files (`checkout_enbd.js`, `curacao.js`). The refactored system consolidates tracking configuration into a unified `ga4Tags` array on the Merchant model and centralizes all client-side GA4 logic into a single shared JavaScript module. Each GA4 tag and each individual parameter within a tag can be independently deactivated by the merchant from the dashboard, halting tracking immediately without code changes.
+This document specifies the requirements for a complete refactor of the GA4 (Google Analytics 4) tracking system in the PayFlow Host Page application. The current implementation uses three separate schema fields (`ga4MeasurementId`, `enableGaMeasurement`, `ga4Properties`) and duplicates tracking code inline across multiple page-specific JavaScript files (`checkout_enbd.js`, `curacao.js`). The refactored system consolidates tracking configuration into a unified `ga4Tags` array on the Merchant model and centralizes all client-side GA4 logic into a single shared JavaScript module. Each GA4 tag and each individual parameter within a tag can be independently deactivated by the merchant from the dashboard, halting tracking immediately without code changes.
 
 ## Glossary
 
@@ -11,7 +11,7 @@ This document specifies the requirements for a complete refactor of the GA4 (Goo
 - **Parameter**: A tracking parameter entry within a GA4_Tag's `parameters` array. Each parameter specifies a key name, an associated event type, and its own `isActive` flag for independent deactivation.
 - **Intent_API_Context**: The body data provided by the Intent API when `hostpage_curacao` or `seamless_enbd` pages are opened. This data includes order details (transaction ID, amount, currency, merchant order token) and merchant details (ID, name) that are stored in a GA4 context object for use during event tracking.
 - **Event_Handler**: A function within the GA4_Module responsible for dispatching a specific category of GA4 event (e.g., page_load, button_click, cancel, tab_click).
-- **Host_Page**: A payment page rendered by the VePay system. Currently `hostpage_curacao` and `seamless_enbd` are the two primary host pages that use GA4 tracking.
+- **Host_Page**: A payment page rendered by the PayFlow system. Currently `hostpage_curacao` and `seamless_enbd` are the two primary host pages that use GA4 tracking.
 - **Merchant_Model**: The Mongoose schema/model representing a merchant in the database, which includes the `ga4Tags` configuration array.
 - **Tag_Script_Loader**: The EJS partial (or equivalent mechanism) responsible for injecting the Google gtag.js script tag and configuring each active measurement ID into the page's `<head>`.
 
@@ -45,7 +45,7 @@ This document specifies the requirements for a complete refactor of the GA4 (Goo
 
 1. WHEN `hostpage_curacao` or `seamless_enbd` pages open, THE GA4_Module SHALL receive the Intent_API_Context data containing order details (trans_id, amount, currency, merchant_order_token) and merchant details (\_id, name)
 2. THE GA4_Module SHALL store the Intent_API_Context data in an internal context object accessible by all Event_Handlers
-3. WHEN an event is dispatched, THE GA4_Module SHALL automatically merge the stored Intent_API_Context fields (vepay_txn_id, merchant_order_token, merchant_id, merchant_name, payment_page) into the event parameters
+3. WHEN an event is dispatched, THE GA4_Module SHALL automatically merge the stored Intent_API_Context fields (payflow_txn_id, merchant_order_token, merchant_id, merchant_name, payment_page) into the event parameters
 
 ### Requirement 4: GA4 Tag Script Loading
 
