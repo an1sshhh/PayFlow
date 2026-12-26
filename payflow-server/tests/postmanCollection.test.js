@@ -1,31 +1,18 @@
 /**
- * The Postman collection and environment merchants receive (docs/postman) against the real API:
+ * The Postman collection merchants receive (docs) against the real API:
  * every request is sent in order, its scripts run on a small `pm` stand-in, and the saved example
  * responses must have the keys of the real answers.
  */
-const fs = require('fs');
-const path = require('path');
 const { isDeepStrictEqual } = require('util');
 const vm = require('vm');
 
 const { registerRazorpayMock } = require('./fixtures/razorpayMock');
-const {
-	useTestDb,
-	api,
-	asUser,
-	createMerchantWithTeam,
-	createRazorpayGateway,
-	restoreGateways,
-	startWebhookReceiver,
-} = require('./helpers');
-const WebhookDelivery = require('../src/database/models/webhookDelivery.js');
+const { useTestDb, api, createMerchantWithTeam, createRazorpayGateway, restoreGateways } = require('./helpers');
+const collection = require('../../docs/PayFlow-Merchant-API.postman_collection.json');
 const { intentResponse, refundResponse } = require('../src/modules/payment/merchantResponse.js');
 const { ErrorCodes } = require('../src/types/errorCodes.js');
 
-const read = (file) => JSON.parse(fs.readFileSync(path.join(__dirname, '../../docs/postman', file), 'utf8'));
-const collection = read('PayFlow-Merchant-API.postman_collection.json');
-const environment = read('PayFlow-Local.postman_environment.json');
-const items = collection.item.flatMap((folder) => folder.item);
+const items = collection.item;
 
 const toMap = (list) => new Map(list.map(({ key, value }) => [key, value]));
 const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -33,7 +20,7 @@ const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stri
 /** Variables as Postman resolves them: the environment first, then the collection. */
 function createScopes(withEnvironment) {
 	const scopes = {
-		environment: toMap(withEnvironment ? environment.values : []),
+		environment: toMap(withEnvironment ? collection.variable : []),
 		collection: toMap(collection.variable),
 	};
 	const get = (key) => (scopes.environment.has(key) ? scopes.environment : scopes.collection).get(key);
@@ -124,7 +111,7 @@ describe('Postman collection of the merchant API', () => {
 		const target = withEnvironment ? scopes.environment : scopes.collection;
 		target.set('merchantId', team.merchant._id);
 		target.set('merchantSecret', team.apiKeySecret);
-		return { team, mock, scopes };
+		return { mock, scopes };
 	}
 
 	/** The customer opens checkoutUrl and pays. */
@@ -143,12 +130,9 @@ describe('Postman collection of the merchant API', () => {
 		['with the environment', true],
 		['with the collection variables only', false],
 	])('every request passes its own tests and matches its examples, %s', async (_name, withEnvironment) => {
-		const { team, mock, scopes } = await setUp(withEnvironment);
-		const hook = { url: 'http://127.0.0.1:9/hook', events: ['payment.captured', 'refund.processed'] };
-		expect((await asUser(team.user).post('/core/webhooks/endpoints').send(hook)).status).toBe(201);
-
-		for (const item of items.filter((entry) => !entry.request.url.raw.includes('webhookUrl'))) {
-			if (['Status Check - After Payment', 'Capture Payment'].includes(item.name)) await customerPays(mock, scopes);
+		const { mock, scopes } = await setUp(withEnvironment);
+		for (const item of items) {
+			if (item.name === 'Status Check') await customerPays(mock, scopes);
 			expect({ item: item.name, skipped: runScripts('prerequest', item, scopes).skipped }).toEqual({
 				item: item.name,
 				skipped: false,
@@ -165,49 +149,26 @@ describe('Postman collection of the merchant API', () => {
 				}
 			);
 		}
-
-		for (const item of items.filter((entry) => entry.request.url.raw.includes('webhookUrl'))) {
-			const sample = JSON.parse(item.request.body.raw);
-			const { payload } = await WebhookDelivery.findOne({ eventType: sample.type }).lean();
-			expect(keysOf(sample)).toEqual(keysOf(plain(payload)));
-			const header = toMap(item.request.header);
-			expect([header.get('X-PayFlow-Event-Id'), header.get('X-PayFlow-Event-Type')]).toEqual([sample.id, sample.type]);
-		}
 	});
 
-	it('without the customer step the refunds are left out and the dependent error requests are skipped', async () => {
+	it('stops the collection run before a refund while the payment is pending', async () => {
 		const { scopes } = await setUp(true);
-		const byName = (name) => items.find((item) => item.name === name);
-		const run = async (name) => {
-			runScripts('prerequest', byName(name), scopes);
-			return runScripts('test', byName(name), scopes, await send(byName(name).request, scopes));
-		};
-		expect((await run('Create Payment')).failures).toEqual([]);
-		const unpaid = await run('Status Check - After Payment');
-		expect(unpaid.next).toBe('Create Payment - Manual Capture');
-		expect(byName(unpaid.next)).toBeDefined();
-		expect(unpaid.failures[0]).toContain('The customer has paid');
-		for (const name of ['Duplicate Merchant Refund Reference', 'Refund Above the Available Amount']) {
-			expect(runScripts('prerequest', byName(name), scopes).skipped).toBe(true);
-		}
+		const [payment, status] = items;
+		runScripts('prerequest', payment, scopes);
+		runScripts('test', payment, scopes, await send(payment.request, scopes));
+		const response = await send(status.request, scopes);
+		expect(response.body.status).toBe('PENDING');
+		const outcome = runScripts('test', status, scopes, response);
+		expect(outcome.failures).toEqual([]);
+		expect(outcome.next).toBeNull();
 	});
 
-	it('covers every operation of the merchant API', () => {
-		const served = [
-			['/api/v1/payments', '../src/modules/payment/apiRoute.js'],
-			['/api/v1/refunds', '../src/modules/refund/apiRoute.js'],
-		].flatMap(([mount, file]) =>
-			require(file)
-				.stack.filter((layer) => layer.route)
-				.map(({ route }) => `${Object.keys(route.methods)[0].toUpperCase()} ${mount}${route.path}`)
-		);
-		const sent = items.map(({ request }) => {
-			const [route] = request.url.raw.replace('{{baseUrl}}', '').split('?');
-			return `${request.method} ${route.replace('{{refundId}}', ':refundId').replace(/{{\w*[pP]aymentId}}/, ':paymentId')}`;
-		});
-		const missing = served.filter((route) => !sent.includes(route.replace(/\/$/, '')));
-		expect(served).toHaveLength(9);
-		expect(missing).toEqual([]);
+	it('contains only the three merchant requests in order', () => {
+		expect(items.map(({ name, request }) => [name, request.method, request.url.raw])).toEqual([
+			['Create Payment', 'POST', '{{baseUrl}}/api/v1/payments'],
+			['Status Check', 'GET', '{{baseUrl}}/api/v1/payments/{{paymentId}}'],
+			['Refund', 'POST', '{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds'],
+		]);
 	});
 
 	it('the other examples have the shape the API answers with', () => {
@@ -237,33 +198,10 @@ describe('Postman collection of the merchant API', () => {
 		expect(scopes.environment).toEqual(before);
 	});
 
-	it('the example notifications reach the merchant endpoint, and are skipped without one', async () => {
-		const receiver = await startWebhookReceiver();
-		try {
-			for (const item of items.filter((entry) => entry.request.url.raw === '{{webhookUrl}}')) {
-				const scopes = createScopes(true);
-				expect(runScripts('prerequest', item, scopes).skipped).toBe(true);
-				scopes.environment.set('webhookUrl', receiver.url);
-				expect(runScripts('prerequest', item, scopes).skipped).toBe(false);
-				const { status } = await fetch(receiver.url, {
-					method: item.request.method,
-					headers: Object.fromEntries(toMap(item.request.header)),
-					body: item.request.body.raw,
-				});
-				expect(runScripts('test', item, scopes, { status, text: '', headers: {} }).failures).toEqual([]);
-			}
-			expect(receiver.requests.map((request) => request.body.type)).toEqual(['payment.captured', 'refund.processed']);
-		} finally {
-			await receiver.close();
-		}
-	});
-
 	it('ships no credentials and no claim about a webhook signature', () => {
-		for (const list of [environment.values, collection.variable]) {
-			expect([toMap(list).get('merchantId'), toMap(list).get('merchantSecret')]).toEqual(['', '']);
-		}
-		expect(environment.values.find((entry) => entry.key === 'merchantSecret').type).toBe('secret');
-		const text = JSON.stringify([collection, environment]);
+		const variables = toMap(collection.variable);
+		expect([variables.get('merchantId'), variables.get('merchantSecret')]).toEqual(['', '']);
+		const text = JSON.stringify(collection);
 		expect(text).not.toMatch(/X-PayFlow-Signature|HMAC|signing secret/i);
 		expect(text).not.toMatch(/pf_sk_(?!\.\.\.|invalid)/);
 	});

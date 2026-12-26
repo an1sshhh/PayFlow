@@ -1,0 +1,772 @@
+{
+	"info": {
+		"_postman_id": "b6c1f3a2-6f0e-4d7e-9a51-3e2b7c9d4f10",
+		"name": "PayFlow Merchant API",
+		"description": "Set `baseUrl`, `merchantId` and `merchantSecret` in the Variables tab. Keep your credentials private.\n\n1. Send **Create Payment**. It saves `paymentId` and `checkoutUrl`.\n2. Open `checkoutUrl` in a browser and pay.\n3. Send **Status Check**. Wait for `CAPTURED` before refunding.\n4. Set `refundAmount` in minor units and send **Refund**. Use **Status Check** again to see the refund.\n\nFor INR, 100 paise equals ?1. Status Check reports `amount` in rupees and the captured and refunded amounts in paise.\n\nStrictly Confidential — Vernost Tech Ventures Pvt. Ltd.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"item": [
+		{
+			"name": "Create Payment",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"const store = (key, value) => (pm.environment.has(key) ? pm.environment : pm.collectionVariables).set(key, value);",
+							"store('orderId', `order-${Date.now()}`);",
+							"store('paymentId', '');",
+							"store('checkoutUrl', '');",
+							"store('refundId', '');"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+							"let body = {};",
+							"try {",
+							"\tbody = pm.response.json() || {};",
+							"} catch (error) {",
+							"\tconsole.warn('The response is not JSON.');",
+							"}",
+							"const store = (key, value) => (pm.environment.has(key) ? pm.environment : pm.collectionVariables).set(key, value);",
+							"pm.test('The order was created', () => pm.expect(body.status).to.eql(true));",
+							"pm.test('transaction_id is a payment ID', () => pm.expect(body.transaction_id).to.match(/^pay_/));",
+							"pm.test('data repeats transaction_id', () => pm.expect(body.data).to.eql(body.transaction_id));",
+							"pm.test('The payment is PENDING', () => pm.expect(body.payment_status).to.eql('PENDING'));",
+							"pm.test('amount_minor and currency are those requested', () => pm.expect([body.amount_minor, body.currency]).to.eql([Number(pm.variables.get('amount')), pm.variables.get('currency')]));",
+							"pm.test('ref_link is the checkout link', () => pm.expect(body.ref_link).to.match(/^https?:/));",
+							"pm.test('expires_at is present', () => pm.expect(body).to.have.property('expires_at'));",
+							"if (body.transaction_id) store('paymentId', body.transaction_id);",
+							"if (body.ref_link) {",
+							"\tstore('checkoutUrl', body.ref_link);",
+							"\tconsole.log('Customer step - open this link in a browser and pay:', body.ref_link);",
+							"}",
+							"pm.test('order_id is your reference', () => pm.expect(body.order_id).to.eql(pm.variables.get('orderId')));"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Merchant-Id",
+						"value": "{{merchantId}}",
+						"description": "Your merchant ID (mer_...)."
+					},
+					{
+						"key": "X-Merchant-Secret",
+						"value": "{{merchantSecret}}",
+						"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Idempotency-Key",
+						"value": "{{orderId}}-try-1",
+						"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"amount\": {{amount}},\n  \"currency\": \"{{currency}}\",\n  \"method\": \"{{method}}\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"{{cardNetwork}}\",\n    \"cardLast4\": \"{{cardLast4}}\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"{{orderId}}\",\n  \"customer\": {\n    \"name\": \"{{customerName}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"phone\": \"{{customerPhone}}\"\n  },\n  \"description\": \"{{description}}\",\n  \"metadata\": {\n    \"cartId\": \"{{cartId}}\"\n  },\n  \"returnUrl\": \"{{returnUrl}}\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/v1/payments",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"payments"
+					]
+				},
+				"description": "Creates a payment and returns the link of the hosted checkout page.\n\n**Outcome.** A payment that fails at once is not an HTTP error. The answer is HTTP `200` in both cases:\n\n- `status: true`: the order was created. Send the customer to `ref_link` before `expires_at`.\n- `status: false`: the payment failed. `message` gives the reason and `error_code` its code. There is no `ref_link`.\n\n**Units.** `amount` in the request and `amount_minor` in the response are integers in **minor** units: `500000` is INR 5,000.00.\n\n**Idempotency.** `orderId` does not prevent a second payment. Derive the `Idempotency-Key` from your order and attempt, as this request does (`{{orderId}}-try-1`), and repeat it when you retry.\n\n| Field | Rule |\n|---|---|\n| `amount` | Required. Integer in minor units, 1 to 100000000000, within the limits of your account |\n| `currency` | `INR`, `USD` or `AED`. Default: the currency of your account |\n| `method` | Required. `card`, `upi`, `netbanking` or `wallet` |\n| `methodDetails` | Optional. `cardNetwork` (`visa`, `mastercard`, `rupay`, `amex`), `cardLast4` (4 digits), `upiVpa` (max 100), `bankCode` (max 20), `walletProvider` (max 40). Never send a full card number |\n| `captureMode` | `auto` (authorize and capture) or `manual` (authorize now, capture later). Default: the setting of your account |\n| `orderId` | Your order reference, max 80 characters. It does not have to be unique |\n| `customer` | Optional. `name` (max 120), `email`, `phone` (max 20) |\n| `description` | Optional, max 500 characters |\n| `metadata` | Optional. Up to 20 string values (key max 40, value max 500 characters) |\n| `returnUrl` | Optional `http` or `https` URL, max 2048 characters. The browser is sent here after checkout |\n\nUnknown fields are refused with `400 VALIDATION_ERROR`.\n\n**Variables.** The pre-request script generates a new `orderId`. To use your own reference, change the script or the body. The test script stores `transaction_id` in `paymentId` and `ref_link` in `checkoutUrl`.\n\n**Errors:** `400 VALIDATION_ERROR`, `400 IDEMPOTENCY_KEY_INVALID`, `401 UNAUTHENTICATED`, `401 INVALID_CREDENTIALS`, `403 MERCHANT_SUSPENDED`, `429 RATE_LIMITED`, `409 IDEMPOTENCY_IN_PROGRESS`, `409 RESOURCE_LOCKED`, `422 AMOUNT_OUT_OF_RANGE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 GATEWAY_NOT_CONFIGURED`."
+			},
+			"response": [
+				{
+					"name": "200 OK - order created",
+					"originalRequest": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your merchant ID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{orderId}}-try-1",
+								"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": {{amount}},\n  \"currency\": \"{{currency}}\",\n  \"method\": \"{{method}}\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"{{cardNetwork}}\",\n    \"cardLast4\": \"{{cardLast4}}\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"{{orderId}}\",\n  \"customer\": {\n    \"name\": \"{{customerName}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"phone\": \"{{customerPhone}}\"\n  },\n  \"description\": \"{{description}}\",\n  \"metadata\": {\n    \"cartId\": \"{{cartId}}\"\n  },\n  \"returnUrl\": \"{{returnUrl}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments"
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "X-Request-Id",
+							"value": "2251560f-62af-4108-9366-e93c9fd627fc"
+						}
+					],
+					"cookie": [],
+					"body": "{\n  \"status\": true,\n  \"data\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n  \"transaction_id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n  \"message\": \"Order created\",\n  \"status_code\": 200,\n  \"payment_status\": \"PENDING\",\n  \"order_id\": \"order-1001\",\n  \"amount_minor\": 500000,\n  \"currency\": \"INR\",\n  \"ref_link\": \"http://localhost:4000/checkout/pay_8fK2mQ0vXc1LrT5yB9nHaZ?token=1797414299.4f1c...\",\n  \"expires_at\": \"2026-12-16T09:44:59.000Z\"\n}"
+				},
+				{
+					"name": "200 OK - payment failed at once",
+					"originalRequest": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your merchant ID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{orderId}}-try-1",
+								"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": {{amount}},\n  \"currency\": \"{{currency}}\",\n  \"method\": \"{{method}}\",\n  \"methodDetails\": {\n    \"cardNetwork\": \"{{cardNetwork}}\",\n    \"cardLast4\": \"{{cardLast4}}\"\n  },\n  \"captureMode\": \"auto\",\n  \"orderId\": \"{{orderId}}\",\n  \"customer\": {\n    \"name\": \"{{customerName}}\",\n    \"email\": \"{{customerEmail}}\",\n    \"phone\": \"{{customerPhone}}\"\n  },\n  \"description\": \"{{description}}\",\n  \"metadata\": {\n    \"cartId\": \"{{cartId}}\"\n  },\n  \"returnUrl\": \"{{returnUrl}}\"\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments"
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "X-Request-Id",
+							"value": "2251560f-62af-4108-9366-e93c9fd627fc"
+						}
+					],
+					"cookie": [],
+					"body": "{\n  \"status\": false,\n  \"data\": \"pay_Z6sKP41j8mJ7tEkFy5yF4u\",\n  \"transaction_id\": \"pay_Z6sKP41j8mJ7tEkFy5yF4u\",\n  \"message\": \"No payment gateway is available for this payment\",\n  \"status_code\": 200,\n  \"payment_status\": \"FAIL\",\n  \"order_id\": \"order-1001\",\n  \"amount_minor\": 500000,\n  \"currency\": \"INR\",\n  \"error_code\": \"NO_GATEWAY_AVAILABLE\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Status Check",
+			"event": [
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+							"let body = {};",
+							"try {",
+							"\tbody = pm.response.json() || {};",
+							"} catch (error) {",
+							"\tconsole.warn('The response is not JSON.');",
+							"}",
+							"pm.test('The same payment is returned', () => pm.expect(body.transactionId).to.eql(pm.variables.get('paymentId')));",
+							"pm.test('amount is in major units', () => pm.expect(body.amount).to.eql(Number(pm.variables.get('amount')) / 100));",
+							"pm.test('amount_captured and amount_refunded are integers in minor units', () => pm.expect([body.amount_captured, body.amount_refunded].every(Number.isInteger)).to.eql(true));",
+							"pm.test('refund_items is a list', () => pm.expect(Array.isArray(body.refund_items)).to.eql(true));",
+							"pm.test('Payment status', () => pm.expect(body.status).to.be.oneOf(['CREATED', 'PENDING', 'AUTHORIZED', 'CAPTURED', 'FAIL', 'CANCEL', 'PARTIAL_REFUNDED', 'REFUNDED']));",
+							"if (!['CAPTURED', 'PARTIAL_REFUNDED'].includes(body.status)) pm.execution.setNextRequest(null);"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "GET",
+				"header": [
+					{
+						"key": "X-Merchant-Id",
+						"value": "{{merchantId}}",
+						"description": "Your merchant ID (mer_...)."
+					},
+					{
+						"key": "X-Merchant-Secret",
+						"value": "{{merchantSecret}}",
+						"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+					}
+				],
+				"url": {
+					"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"payments",
+						"{{paymentId}}"
+					]
+				},
+				"description": "Returns the current state of one payment. This request is the authoritative way to confirm a payment: use it after the browser return, before you deliver anything.\n\n**Units per field**\n\n| Field | Unit |\n|---|---|\n| `amount` | **major** units: `5000` is INR 5,000.00 |\n| `amount_captured`, `amount_refunded` | minor units |\n| `refund_items[].amount`, `total_amount`, `remaining_amnt` | minor units |\n\n**`status`:** `CREATED`, `PENDING`, `AUTHORIZED`, `CAPTURED`, `FAIL`, `CANCEL`, `PARTIAL_REFUNDED`, `REFUNDED`.\n\n- `ref_link` and `expires_at` are present only while the payment is `PENDING` and the customer can still use the link.\n- `failure_code` is empty unless the payment failed; `message` then gives the reason.\n- `amount_refunded` counts completed refunds only.\n- Customer e-mail and phone are masked.\n- `payment_details` depends on the method: `CARD` (`card_details`), `UPI` (`upi.vpa`, masked), `NETBANKING` (`bank_code`) or `WL` (`provider`).\n\n**Errors:** `401 UNAUTHENTICATED`, `401 INVALID_CREDENTIALS`, `403 MERCHANT_SUSPENDED`, `429 RATE_LIMITED`, `403 STATUS_CHECK_NOT_ALLOWED` (read access is turned off for your account), `404 NOT_FOUND`."
+			},
+			"response": [
+				{
+					"name": "200 OK - captured",
+					"originalRequest": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your merchant ID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}"
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "X-Request-Id",
+							"value": "2251560f-62af-4108-9366-e93c9fd627fc"
+						}
+					],
+					"cookie": [],
+					"body": "{\n  \"amount\": 5000,\n  \"currency\": \"INR\",\n  \"transactionId\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n  \"orderId\": \"order-1001\",\n  \"refund_items\": [],\n  \"customer_details\": {\n    \"email\": \"a***a@example.com\",\n    \"mobile\": \"***********00\"\n  },\n  \"payment_details\": {\n    \"type\": \"CARD\",\n    \"card_details\": {\n      \"card_type\": \"VISA\",\n      \"card_number\": \"************4242\"\n    },\n    \"payment_reference_id\": \"order_Mk3a9QzT2pL0xB\"\n  },\n  \"status\": \"CAPTURED\",\n  \"message\": \"The payment was successful.\",\n  \"payment_method_type\": \"CARD\",\n  \"tabSelection\": \"\",\n  \"amount_captured\": 500000,\n  \"amount_refunded\": 0,\n  \"failure_code\": \"\",\n  \"created_at\": \"2026-12-16T09:29:59.708Z\"\n}"
+				}
+			]
+		},
+		{
+			"name": "Refund",
+			"event": [
+				{
+					"listen": "prerequest",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"const store = (key, value) => (pm.environment.has(key) ? pm.environment : pm.collectionVariables).set(key, value);",
+							"store('merchantRefundId', `rma-${Date.now()}`);"
+						]
+					}
+				},
+				{
+					"listen": "test",
+					"script": {
+						"type": "text/javascript",
+						"exec": [
+							"pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+							"let body = {};",
+							"try {",
+							"\tbody = pm.response.json() || {};",
+							"} catch (error) {",
+							"\tconsole.warn('The response is not JSON.');",
+							"}",
+							"const store = (key, value) => (pm.environment.has(key) ? pm.environment : pm.collectionVariables).set(key, value);",
+							"const detail = body.txn_detail || {};",
+							"pm.test('The refund was accepted', () => pm.expect(body.status).to.eql(true));",
+							"pm.test('id is a refund ID', () => pm.expect(body.id).to.match(/^ref_/));",
+							"pm.test('Refund status', () => pm.expect(body.status_code).to.be.oneOf(['PARTIAL_REFUNDED', 'REFUNDED', 'REFUND_PENDING']));",
+							"pm.test('The refund belongs to the payment', () => pm.expect(detail.txn_id).to.eql(pm.variables.get('paymentId')));",
+							"pm.test('The amount is the one requested', () => pm.expect(detail.amount).to.eql(Number(pm.variables.get('refundAmount'))));",
+							"pm.test('Your refund reference is returned', () => pm.expect(detail.mrt_refund_id).to.eql(pm.variables.get('merchantRefundId')));",
+							"if (body.id) store('refundId', body.id);"
+						]
+					}
+				}
+			],
+			"request": {
+				"method": "POST",
+				"header": [
+					{
+						"key": "X-Merchant-Id",
+						"value": "{{merchantId}}",
+						"description": "Your merchant ID (mer_...)."
+					},
+					{
+						"key": "X-Merchant-Secret",
+						"value": "{{merchantSecret}}",
+						"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+					},
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					},
+					{
+						"key": "Idempotency-Key",
+						"value": "{{$guid}}",
+						"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"amount\": {{refundAmount}},\n  \"reason\": \"{{refundReason}}\",\n  \"merchantRefundId\": \"{{merchantRefundId}}\",\n  \"metadata\": {\n    \"rma\": \"{{rmaNumber}}\"\n  }\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": {
+					"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+					"host": [
+						"{{baseUrl}}"
+					],
+					"path": [
+						"api",
+						"v1",
+						"payments",
+						"{{paymentId}}",
+						"refunds"
+					]
+				},
+				"description": "Refunds a part of a captured payment. Several partial refunds are allowed, up to the captured amount.\n\nThe pre-request script generates a new `merchantRefundId`; the test script stores `id` in `refundId`.\n\n**Customer step.** Only a captured payment can be refunded. Before the customer has paid at `checkoutUrl`, the answer is `409 REFUND_NOT_ALLOWED`.\n\n**Outcome.** HTTP `200` in every case below; read `status_code`:\n\n| `status_code` | Meaning |\n|---|---|\n| `PARTIAL_REFUNDED` | Refunded; part of the captured amount remains |\n| `REFUNDED` | Refunded; the whole captured amount is now refunded |\n| `REFUND_PENDING` | Being processed. Follow it with **Status Check**. Do not send it again as a new refund |\n| `REFUND_FAILED` | Not refunded. `status` is `false`; the reason is in `txn_detail.error_message` and `txn_detail.error_code` |\n\n**Units.** All amounts of the request and the response are in **minor** units. `txn_detail.remaining_amnt` is what can still be refunded, or an empty string when nothing is left. `refund_createdAt` is `DD/MM/YYYY HH:mm:ss` in UTC. `txn_detail.order_id` is the payment ID, not your order reference.\n\n| Field | Rule |\n|---|---|\n| `amount` | Optional integer in minor units. Leave it out to refund everything that remains |\n| `reason` | Optional, max 200 characters |\n| `merchantRefundId` | Optional. Your own reference, max 80 characters of `A-Z a-z 0-9 _ . : / -`, unique for your account. Returned as `mrt_refund_id` |\n| `metadata` | Optional. Up to 20 string values |\n\n**Errors:** `400 VALIDATION_ERROR`, `401 UNAUTHENTICATED`, `401 INVALID_CREDENTIALS`, `403 MERCHANT_SUSPENDED`, `429 RATE_LIMITED`, `404 NOT_FOUND`, `409 REFUND_NOT_ALLOWED`, `409 DUPLICATE_MERCHANT_REFUND_ID`, `409 RESOURCE_LOCKED` (retry), `422 REFUND_AMOUNT_EXCEEDS_AVAILABLE`, `422 IDEMPOTENCY_KEY_REUSED`, `503 GATEWAY_UNAVAILABLE`."
+			},
+			"response": [
+				{
+					"name": "200 OK - partially refunded",
+					"originalRequest": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your merchant ID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": {{refundAmount}},\n  \"reason\": \"{{refundReason}}\",\n  \"merchantRefundId\": \"{{merchantRefundId}}\",\n  \"metadata\": {\n    \"rma\": \"{{rmaNumber}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"refunds"
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "X-Request-Id",
+							"value": "2251560f-62af-4108-9366-e93c9fd627fc"
+						}
+					],
+					"cookie": [],
+					"body": "{\n  \"id\": \"ref_3kP9sLq2WxV7mN0bT4yHcA\",\n  \"status\": true,\n  \"status_code\": \"PARTIAL_REFUNDED\",\n  \"acquirer_status_code\": \"processed\",\n  \"txn_detail\": {\n    \"txn_id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"refund_id\": \"rfnd_Nq4b2RzU8kM1yC\",\n    \"mrt_refund_id\": \"rma-2231\",\n    \"cancel_points\": 0,\n    \"remaining_cancel_points\": null,\n    \"txn_amount\": 500000,\n    \"tax_amount\": null,\n    \"amount\": 100000,\n    \"surcharge_amount\": null,\n    \"status\": \"PARTIAL_REFUNDED\",\n    \"order_id\": \"pay_8fK2mQ0vXc1LrT5yB9nHaZ\",\n    \"net_amount\": 500000,\n    \"remaining_amnt\": 400000,\n    \"gateway\": \"razorpay\",\n    \"error_message\": \"\",\n    \"error_code\": \"\",\n    \"currency\": \"INR\",\n    \"created\": \"2026-12-16T09:29:59.708Z\"\n  },\n  \"refund_createdAt\": \"16/12/2026 09:30:00\",\n  \"message\": \"Transaction has been partially refunded\"\n}"
+				},
+				{
+					"name": "200 OK - refund pending",
+					"originalRequest": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your merchant ID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": {{refundAmount}},\n  \"reason\": \"{{refundReason}}\",\n  \"merchantRefundId\": \"{{merchantRefundId}}\",\n  \"metadata\": {\n    \"rma\": \"{{rmaNumber}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"refunds"
+							]
+						}
+					},
+					"status": "OK",
+					"code": 200,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "X-Request-Id",
+							"value": "2251560f-62af-4108-9366-e93c9fd627fc"
+						}
+					],
+					"cookie": [],
+					"body": "{\n  \"id\": \"ref_IlhxKVyzhRwjBMWrPUYpjR\",\n  \"status\": true,\n  \"status_code\": \"REFUND_PENDING\",\n  \"acquirer_status_code\": \"pending\",\n  \"txn_detail\": {\n    \"txn_id\": \"pay_qkWAsNxrjmgpcnN8iBkAxC\",\n    \"refund_id\": \"rfnd_0y5RQibXKXjTxh\",\n    \"mrt_refund_id\": \"rma-2231\",\n    \"cancel_points\": 0,\n    \"remaining_cancel_points\": null,\n    \"txn_amount\": 500000,\n    \"tax_amount\": null,\n    \"amount\": 100000,\n    \"surcharge_amount\": null,\n    \"status\": \"REFUND_PENDING\",\n    \"order_id\": \"pay_qkWAsNxrjmgpcnN8iBkAxC\",\n    \"net_amount\": 500000,\n    \"remaining_amnt\": 400000,\n    \"gateway\": \"razorpay\",\n    \"error_message\": \"\",\n    \"error_code\": \"\",\n    \"currency\": \"INR\",\n    \"created\": \"2026-12-16T09:30:00.821Z\"\n  },\n  \"refund_createdAt\": \"16/12/2026 09:30:01\",\n  \"message\": \"Refund is being processed and will be updated shortly\"\n}"
+				},
+				{
+					"name": "409 Conflict - payment not captured",
+					"originalRequest": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "X-Merchant-Id",
+								"value": "{{merchantId}}",
+								"description": "Your merchant ID (mer_...)."
+							},
+							{
+								"key": "X-Merchant-Secret",
+								"value": "{{merchantSecret}}",
+								"description": "Your merchant secret (pf_sk_...). Use it on your server only."
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Idempotency-Key",
+								"value": "{{$guid}}",
+								"description": "Optional but strongly recommended. 1 to 255 printable ASCII characters without spaces. Send the same key again when you retry the same request."
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"amount\": {{refundAmount}},\n  \"reason\": \"{{refundReason}}\",\n  \"merchantRefundId\": \"{{merchantRefundId}}\",\n  \"metadata\": {\n    \"rma\": \"{{rmaNumber}}\"\n  }\n}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/payments/{{paymentId}}/refunds",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"payments",
+								"{{paymentId}}",
+								"refunds"
+							]
+						}
+					},
+					"status": "Conflict",
+					"code": 409,
+					"_postman_previewlanguage": "json",
+					"header": [
+						{
+							"key": "Content-Type",
+							"value": "application/json; charset=utf-8"
+						},
+						{
+							"key": "X-Request-Id",
+							"value": "2251560f-62af-4108-9366-e93c9fd627fc"
+						}
+					],
+					"cookie": [],
+					"body": "{\n  \"status\": false,\n  \"message\": \"Only a captured payment can be refunded (status is PENDING)\",\n  \"data\": null,\n  \"error\": {\n    \"code\": \"REFUND_NOT_ALLOWED\",\n    \"type\": \"CONFLICT\",\n    \"details\": {\n      \"status\": \"PENDING\"\n    }\n  }\n}"
+				}
+			]
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"const missing = ['baseUrl', 'merchantId', 'merchantSecret'].filter((name) => !pm.variables.get(name));",
+					"if (missing.length) console.warn('PayFlow: set these variables first:', missing.join(', '));"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"if (pm.response.code >= 400) {",
+					"\tlet failure = {};",
+					"\ttry {",
+					"\t\tfailure = pm.response.json() || {};",
+					"\t} catch (error) {",
+					"\t\tfailure = { message: 'the response is not JSON' };",
+					"\t}",
+					"\tconsole.warn('PayFlow error', pm.response.code, failure.error && failure.error.code, '-', failure.message, '| X-Request-Id:', pm.response.headers.get('X-Request-Id'));",
+					"}"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "http://localhost:4000",
+			"type": "string",
+			"description": "Base URL of the PayFlow API, without a trailing slash."
+		},
+		{
+			"key": "merchantId",
+			"value": "",
+			"type": "string",
+			"description": "Your merchant ID (mer_...). Set it before the first request."
+		},
+		{
+			"key": "merchantSecret",
+			"value": "",
+			"type": "string",
+			"description": "Your merchant secret (pf_sk_...). Set it before the first request and never export it."
+		},
+		{
+			"key": "orderId",
+			"value": "order-1001",
+			"type": "string",
+			"description": "Your order reference. Create Payment generates a new one."
+		},
+		{
+			"key": "paymentId",
+			"value": "",
+			"type": "string",
+			"description": "The transaction_id of the payment. Set by Create Payment."
+		},
+		{
+			"key": "checkoutUrl",
+			"value": "",
+			"type": "string",
+			"description": "The checkout link (ref_link). Open it in a browser to pay. Set by Create Payment."
+		},
+		{
+			"key": "refundId",
+			"value": "",
+			"type": "string",
+			"description": "The refund ID. Set by Refund."
+		},
+		{
+			"key": "merchantRefundId",
+			"value": "",
+			"type": "string",
+			"description": "Your refund reference. Refund generates a new one."
+		},
+		{
+			"key": "amount",
+			"value": "500000",
+			"type": "string",
+			"description": "Payment amount in minor units: 500000 is INR 5,000.00."
+		},
+		{
+			"key": "currency",
+			"value": "INR",
+			"type": "string",
+			"description": "INR, USD or AED."
+		},
+		{
+			"key": "method",
+			"value": "card",
+			"type": "string",
+			"description": "card, upi, netbanking or wallet."
+		},
+		{
+			"key": "cardNetwork",
+			"value": "visa",
+			"type": "string",
+			"description": "visa, mastercard, rupay or amex."
+		},
+		{
+			"key": "cardLast4",
+			"value": "4242",
+			"type": "string",
+			"description": "Last 4 digits only. Never send a full card number."
+		},
+		{
+			"key": "customerName",
+			"value": "Asha Rao",
+			"type": "string",
+			"description": "Customer name."
+		},
+		{
+			"key": "customerEmail",
+			"value": "asha@example.com",
+			"type": "string",
+			"description": "Customer e-mail."
+		},
+		{
+			"key": "customerPhone",
+			"value": "+919800000000",
+			"type": "string",
+			"description": "Customer phone."
+		},
+		{
+			"key": "description",
+			"value": "Order #1001",
+			"type": "string",
+			"description": "Payment description, max 500 characters."
+		},
+		{
+			"key": "cartId",
+			"value": "c_77",
+			"type": "string",
+			"description": "Example metadata value."
+		},
+		{
+			"key": "returnUrl",
+			"value": "https://merchant.example/orders/1001/done",
+			"type": "string",
+			"description": "Where the browser goes after checkout."
+		},
+		{
+			"key": "refundAmount",
+			"value": "100000",
+			"type": "string",
+			"description": "Partial refund amount in minor units: 100000 is INR 1,000.00. Use up to the remaining captured amount."
+		},
+		{
+			"key": "refundReason",
+			"value": "Customer returned the item",
+			"type": "string",
+			"description": "Refund reason, max 200 characters."
+		},
+		{
+			"key": "rmaNumber",
+			"value": "RMA-2231",
+			"type": "string",
+			"description": "Example refund metadata value."
+		}
+	]
+}

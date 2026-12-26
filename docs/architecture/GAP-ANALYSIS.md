@@ -295,10 +295,10 @@ JSON are HTML pages.
 | Gap id | Gap | Priority | Outcome |
 |---|---|---|---|
 | `crosscut-checkout-token-in-logs` | Checkout links were written to the logs in full | P1 | Fixed: `maskString` masks `token=`; log lines use the path without its query |
-| `crosscut-postman-webhook-signature` | The Postman collection describes a webhook signature that is never sent | P1 | Fixed: the collection in `docs/postman` says that notifications are unsigned, with the real headers and retry schedule (CONTRACT 12.4) |
+| `crosscut-postman-webhook-signature` | The Postman collection describes a webhook signature that is never sent | P1 | Fixed: the collection omits webhook examples. CONTRACT 12.4 describes unsigned notifications, headers and retries. |
 | `crosscut-winston-error-listener` | A log write failure could stop the process | P1 | Fixed: error listeners in `shared/loggers/WinstonLogger.js` |
 | `crosscut-rate-limit-key` | Merchants could share one rate limit behind a load balancer | P1 | Fixed: `TRUST_PROXY`, `merchantRateLimiter` (`RATE_LIMIT_MERCHANT_MAX`) |
-| `crosscut-postman-coverage` | The Postman collection covers 3 of 9 merchant operations | P3 | Fixed: the collection covers all nine merchant operations, the error cases and idempotency |
+| `crosscut-postman-coverage` | The Postman collection covers 3 of 9 merchant operations | P3 | The collection covers Create Payment, Status Check and Refund. CONTRACT 13.15 lists all nine operations. |
 | `crosscut-unparseable-body-untraced` | Unreadable bodies had no request id, CORS headers or limit | P2 | Fixed: `assignRequestId`, CORS and the limiter run before the parsers |
 | `crosscut-log-correlation` | Gateway log lines could not be tied to a payment | P2 | Fixed: `callGateway` logs gateway, merchant, payment and refund ids. `WEBHOOK_DISPATCHED` lines still have no request id |
 | `crosscut-pii-masking` | Some personal data was logged in full | P2 | Fixed for emails, phone numbers and VPAs, including block lists. Customer names are still logged |
