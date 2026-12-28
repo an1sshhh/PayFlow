@@ -63,3 +63,4 @@ secrets/
 .scannerwork/
 
 /graphify-out/*
+.vercel

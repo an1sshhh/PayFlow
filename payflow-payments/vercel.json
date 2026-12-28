@@ -1,0 +1,15 @@
+{
+  "framework": null,
+  "installCommand": "npm ci --engine-strict=false",
+  "buildCommand": "node -e \"if (process.env.VERCEL_ENV !== 'preview' || !process.env.DB_URL || !process.env.CHECKOUT_RSA_PRIVATE_KEY) throw new Error('Expected a configured SIT preview')\"",
+  "outputDirectory": "public",
+  "functions": {
+    "api/index.js": {
+      "includeFiles": "{geoip/data,views,public}/**"
+    }
+  },
+  "routes": [
+    { "handle": "filesystem" },
+    { "src": "/(.*)", "dest": "/api/index.js" }
+  ]
+}

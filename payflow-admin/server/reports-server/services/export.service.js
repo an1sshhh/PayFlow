@@ -10,7 +10,7 @@ const { Parser } = require('json2csv');
 class ExportService {
   constructor() {
     // Ensure export directory exists
-    this.exportDir = path.join(__dirname, '../../../public/exports');
+    this.exportDir = process.env.VERCEL === '1' ? '/tmp/payflow-exports' : path.join(__dirname, '../../../public/exports');
     if (!fs.existsSync(this.exportDir)) {
       fs.mkdirSync(this.exportDir, { recursive: true });
     }
@@ -53,7 +53,7 @@ class ExportService {
 
   /** @deprecated placeholder — kept so old callers don't crash */
   async _generateSummaryPDF_REMOVED(data, filePath) {
-    const puppeteer = require('puppeteer');
+    const { default: puppeteer } = await import('puppeteer');
 
     const fmt = (n) => (n ?? 0).toLocaleString('en-US');
     const fmtAmt = (a) => (a ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

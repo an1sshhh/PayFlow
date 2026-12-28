@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const config = require("../config.js");
 const merchant = require('../models/merchant');
-mongoose.connect(config.mongoDB);
+if (process.env.VERCEL !== '1') mongoose.connect(config.mongoDB);
 
 module.exports.getMerchnatCount = async function (req, res) {
     try {

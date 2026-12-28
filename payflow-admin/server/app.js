@@ -98,7 +98,7 @@ app.use(centralizedLogger);
 
 const mongoDB = config.mongoDB;
 const helmet = require("helmet")
-mongoose.connect(mongoDB);
+const connection = mongoose.connect(mongoDB);
 mongoose.Promise = global.Promise;
 
 
@@ -516,6 +516,19 @@ app.use((err, req, res, next) => {
 
 const port = config.port;
 let server; // captured so shutdown signals can close it and free the port
+if (process.env.VERCEL === '1' && require.main !== module) {
+    // Vercel owns the listener. Only the standalone process runs startup jobs.
+    module.exports = async (req, res) => {
+        try {
+            await connection;
+        } catch {
+            res.statusCode = 503;
+            return res.end('Database unavailable');
+        }
+        return app(req, res);
+    };
+    return;
+}
 db.once('open', async function () {
     // Auto-seed permission_master on startup (idempotent — safe to run every time).
     // This ensures UAT/PROD always have the latest pages without manual steps.

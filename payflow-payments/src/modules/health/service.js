@@ -135,8 +135,9 @@ class HealthCheckService {
 	}
 
 	checkEnvironmentVariables() {
-		const requiredVars = ['NODE_ENV', 'PORT', 'APP_URL', 'ENCRYPTION_KEY', 'ENCRYPTION_ALGORITHM'];
-
+		const vercelPreview = process.env.VERCEL === '1' && process.env.VERCEL_ENV === 'preview';
+		// Vercel owns the listener and MongoDB uses the full connection URI.
+		const requiredVars = ['NODE_ENV', vercelPreview ? 'DB_URL' : 'PORT', 'APP_URL', 'ENCRYPTION_KEY', 'ENCRYPTION_ALGORITHM'];
 		const dbSuffixes = [
 			'DB_NAME',
 			'DB_MIN_POOL_SIZE',
@@ -154,7 +155,7 @@ class HealthCheckService {
 			}
 		}
 		const allKeys = Object.keys(process.env);
-		for (const suffix of dbSuffixes) {
+		for (const suffix of vercelPreview ? [] : dbSuffixes) {
 			const hasAny = allKeys.some((key) => key.endsWith(`_${suffix}`));
 			if (!hasAny) {
 				missing.push(`*_${suffix}`);

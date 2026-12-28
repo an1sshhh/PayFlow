@@ -64,3 +64,5 @@ graphify-out/
 
 
 .omo/
+.vercel
+.env*

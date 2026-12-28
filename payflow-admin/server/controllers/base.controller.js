@@ -7200,7 +7200,7 @@ module.exports.exportFunnelReport = async function (req, res) {
 module.exports.exportFunnelReportPdf = async function (req, res) {
     let browser;
     try {
-        const puppeteer = require('puppeteer');
+        const { default: puppeteer } = await import('puppeteer');
         const { baseMatch, from_date, to_date } = buildFunnelBaseMatch(req.query);
         const curr_code  = req.query.curr_code || '';
         const currLabel  = curr_code || 'All Currencies';

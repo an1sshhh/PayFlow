@@ -18,7 +18,6 @@
 
 const { once } = require('events');
 const moment = require('moment-timezone');
-const puppeteer = require('puppeteer');
 
 const catalog = require('./reportColumnCatalog');
 const reportTemplateService = require('./reportTemplate.service');
@@ -299,6 +298,7 @@ async function buildPdf(bodyFilters, templates, sortby = 'createdAt', sortdirect
         const html = pdfHtml({ blocks, total, truncated, range: dateRangeLabel(txCreatedAt(bodyFilters)), sectionsHtml });
         const wide = templates.some((t) => t.columns.length > 20);
 
+        const { default: puppeteer } = await import('puppeteer');
         const browser = await puppeteer.launch({
             headless: true,
             executablePath: process.env.CHROMIUM_PATH || '/usr/bin/google-chrome',

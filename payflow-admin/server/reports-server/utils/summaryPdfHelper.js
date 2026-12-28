@@ -6,7 +6,6 @@
  * Funnel bars, Failure reasons, Terminal table.
  */
 
-const puppeteer = require('puppeteer');
 const path      = require('path');
 const fs        = require('fs');
 
@@ -251,6 +250,7 @@ table.dt tr:nth-child(even) td { background:#f9fafb; }
 
 // ── Main export function ───────────────────────────────────────────────────────
 async function generateSummaryPDF(data, filePath) {
+  const { default: puppeteer } = await import('puppeteer');
   const kpi            = data.kpi            || [];
   const statusSummary  = data.statusSummary  || [];
   const cotSeries      = data.collectionsOverTime || [];

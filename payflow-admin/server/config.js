@@ -40,7 +40,7 @@ const config = {
     diskpath: process.env.DISKPATH,
     password_validation: process.env.PASSWORD_VALIDATION === 'true',
     // Logger configuration
-    logDirectory: path.join(__dirname, 'logs'),
+    logDirectory: process.env.VERCEL === '1' ? '/tmp/payflow-logs' : path.join(__dirname, 'logs'),
     logFileName: 'payflow_admin_panel',
     rsa_private_key: process.env.RSA_PRIVATE_KEY,
     rsa_public_key: process.env.RSA_PUBLIC_KEY,
