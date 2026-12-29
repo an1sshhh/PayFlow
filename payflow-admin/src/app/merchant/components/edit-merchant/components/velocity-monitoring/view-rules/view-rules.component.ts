@@ -9,45 +9,37 @@ import {
   output
 } from "@angular/core";
 
-import { VmsInputComponent } from "../../../../../../shared/components/forms-components/vms-input/vms-input.component";
-import {
-  TableColumn,
-  VmsTableComponent,
-} from "../../../../../../shared/components/data-components/vms-table/vms-table.component";
-import { VmsButtonComponent } from "../../../../../../shared/components/forms-components/vms-button/vms-button.component";
 import { ApiService } from "../../../../../../shared/services/api.service";
 import { BackendService } from "../../../../../../shared/services/backend.service";
 import { ActivityLogService } from "../../../../../../shared/services/activity-log.service";
 import { ActivatedRoute } from "@angular/router";
-import { VmsPaginationComponent } from "../../../../../../shared/components/navigation-components/vms-pagination/vms-pagination.component";
 import { countryToName } from "../country-utils";
-import { VmsSpinnerComponent } from "../../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
-import { VmsModalComponent } from "../../../../../../shared/components/layout-components/vms-modal/vms-modal.component";
+import { RULE_WORDS, type RuleWords } from "../rule-words";
 import { AddRuleComponent } from "../add-rule/add-rule.component";
 import { EditBinRuleComponent } from "./edit-bin-rule/edit-bin-rule.component";
 import { EditIpRuleComponent } from "./edit-ip-rule/edit-ip-rule.component";
-import {
-  VmsConfirmationDialogComponent,
-  ConfirmationConfig,
-} from "../../../../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component";
+import { PfButtonComponent, PfConfirmationDialogComponent, PfModalActionsComponent, PfModalComponent, PfSpinnerComponent, type ConfirmationConfig } from '../../../../../../ui/layout';
+import { PfSearchBarComponent } from '../../../../../../ui/forms';
+import { PfPaginationComponent, PfTableComponent, type TableColumn } from '../../../../../../ui/data';
 
 
 @Component({
   selector: "app-view-rules",
   imports: [
-    VmsInputComponent,
-    VmsTableComponent,
-    VmsButtonComponent,
-    VmsPaginationComponent,
-    VmsSpinnerComponent,
-    VmsModalComponent,
     AddRuleComponent,
     EditBinRuleComponent,
     EditIpRuleComponent,
-    VmsConfirmationDialogComponent
-],
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfSearchBarComponent,
+    PfModalActionsComponent,
+    PfModalComponent,
+    PfPaginationComponent,
+    PfSpinnerComponent,
+    PfTableComponent,
+  ],
   templateUrl: "./view-rules.component.html",
-  styleUrl: "./view-rules.component.scss",
+  styleUrls: ['./view-rules.component.scss', '../dialog.scss'],
 })
 
 export class ViewRulesComponent implements OnChanges {
@@ -91,13 +83,24 @@ export class ViewRulesComponent implements OnChanges {
   // Delete confirmation dialog (replaces the native browser confirm)
   showDeleteConfirm = false;
   deleteConfirmConfig: ConfirmationConfig = {
-    title: 'Delete Rule',
-    message: 'Are you sure you want to delete this rule?',
+    title: 'Delete entry',
+    message: 'Are you sure you want to delete this entry?',
     confirmText: 'Delete',
     cancelText: 'Cancel',
     type: 'warning',
     showIcon: true,
   };
+
+  /** What this list does, above it. */
+  protected get words(): RuleWords | undefined {
+    return RULE_WORDS[this.type];
+  }
+
+  /** What the search looks at, per rule type. */
+  get searchHint(): string {
+    if (this.type === 'whitelistipaddress') return 'Search by IP address or range end';
+    return this.type === 'restrictbinrange' ? 'Search by first digits' : 'Search this list';
+  }
   private pendingDeleteId: number | null = null;
 
   // Currency code → name, used to label Allowed Currencies (allowed_currencies) rows
@@ -184,9 +187,6 @@ export class ViewRulesComponent implements OnChanges {
           this.columns = [
             { key: "from", label: "From" },
             { key: "to", label: "To" },
-            { key: "cardType", label: "Card Type" },
-            { key: "scheme", label: "Scheme" },
-            { key: "type", label: "Type" },
             {
               key: "status",
               label: "Status",
@@ -195,12 +195,15 @@ export class ViewRulesComponent implements OnChanges {
                 colors: {
                   "Allow": "active",
                   "Block": "rejected",
-                  "Inactive": "orange"
+                  "Inactive": "neutral"
                 }
               }
             },
+            { key: "scheme", label: "Scheme" },
+            { key: "type", label: "Type" },
+            { key: "cardType", label: "Card type" },
             { key: "description", label: "Description" },
-            { key: "dynamicDescriptorSupport", label: "Dynamic Descriptor" },
+            { key: "dynamicDescriptorSupport", label: "Dynamic descriptor" },
           ];
 
           this.originalDataList = rawData.map((item: any, idx: number) => ({
@@ -223,20 +226,20 @@ export class ViewRulesComponent implements OnChanges {
             fullData: item
           }));
         } else {
-          this.columns = [{ key: "name", label: "Name" }];
+          this.columns = [{ key: "name", label: RULE_WORDS[type]?.column ?? "Name" }];
 
           if (type === "allowed_currencies") {
             this.columns = [
-              { key: "name", label: "Currency Code" },
-              { key: "currency_name", label: "Currency Name" }
+              { key: "name", label: "Currency code" },
+              { key: "currency_name", label: "Currency name" }
             ];
           }
 
           if (type === "whitelistipaddress") {
             this.columns = [
-              { key: "name", label: "IP Address" },
-              { key: "range_end", label: "Range End" },
-              { key: "status", label: "Status", type: "badge", badgeMapping: { colors: { "Active": "active", "Inactive": "rejected" } } }
+              { key: "name", label: "IP address" },
+              { key: "range_end", label: "Range end" },
+              { key: "status", label: "Status", type: "badge", badgeMapping: { colors: { "Active": "active", "Inactive": "neutral" } } }
             ];
           }
 
@@ -315,7 +318,7 @@ export class ViewRulesComponent implements OnChanges {
       ...this.deleteConfirmConfig,
       message: label
         ? `Are you sure you want to delete "${label}"? This action cannot be undone.`
-        : 'Are you sure you want to delete this rule?',
+        : 'Are you sure you want to delete this entry?',
     };
     this.showDeleteConfirm = true;
     this.cdr.detectChanges();

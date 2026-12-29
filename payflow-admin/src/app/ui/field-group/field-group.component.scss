@@ -1,0 +1,76 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+@include pf.phone {
+  :host(.default-width) {
+    width: 100% !important; // the inline width is for wider screens
+  }
+}
+
+.label {
+  margin-bottom: var(--pf-space-1);
+  @include field.label;
+}
+
+.star {
+  @include field.star;
+}
+
+.error {
+  @include field.error;
+}
+
+.content {
+  display: flex;
+  gap: var(--pf-space-2);
+
+  // Controls side by side share the width.
+  ::ng-deep > * {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  // Plain controls that pages put straight into a group
+  ::ng-deep > :is(input:not([type='checkbox'], [type='radio']), textarea, select) {
+    @include field.box;
+    @include field.text;
+
+    padding: 5px 12px;
+    outline: none;
+
+    &::placeholder {
+      color: var(--pf-text-subtle);
+      opacity: 1;
+    }
+
+    &:hover {
+      @include field.box-hover;
+    }
+
+    &:focus {
+      @include field.box-focus;
+    }
+
+    &:disabled {
+      @include field.box-disabled;
+    }
+  }
+
+  @include pf.phone {
+    flex-direction: column;
+
+    ::ng-deep > * {
+      flex-basis: auto;
+    }
+  }
+}
+
+:host(.invalid) .content ::ng-deep > :is(input, textarea, select):not(:focus) {
+  @include field.box-invalid;
+}

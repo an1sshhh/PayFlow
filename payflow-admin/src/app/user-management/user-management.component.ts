@@ -6,27 +6,12 @@ import {
   OnDestroy,
   viewChild
 } from "@angular/core";
-import { VmsCardComponent } from "../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  ActionOption,
-  VmsTableComponent,
-  TableColumn,
-} from "../shared/components/data-components/vms-table/vms-table.component";
-import {
-  FilterList,
-  VmsFiltersComponent,
-} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
+  PfButtonComponent, PfConfirmationDialogComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type ConfirmationConfig, type TableColumn,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from "../shared/services/api.service";
-import { VmsSearchBarComponent } from "../shared/components/forms-components/vms-search-bar/vms-search-bar.component";
 import { AddUserComponent } from "./components/add-user/add-user.component";
-import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
-import {
-  ConfirmationConfig,
-  VmsConfirmationDialogComponent,
-} from "../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component";
 
 import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 import { Subject, takeUntil } from "rxjs";
@@ -46,29 +31,13 @@ interface UserApiResponse {
 
 @Component({
   selector: "app-user-management",
-  imports: [
-    VmsCardComponent,
-    VmsFiltersComponent,
-    VmsTableComponent,
-    VmsPaginationComponent,
-    VmsButtonComponent,
-    VmsSearchBarComponent,
-    AddUserComponent,
-    VmsModalComponent,
-    VmsToastComponent,
-    VmsConfirmationDialogComponent
-],
+  imports: [PfFilterPillsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfConfirmationDialogComponent, AddUserComponent],
   templateUrl: "./user-management.component.html",
   styleUrl: "./user-management.component.scss",
 })
 export class UserManagementComponent implements OnInit, OnDestroy {
   readonly addUserComponent = viewChild.required<AddUserComponent>('addUserComponent');
-  readonly vmsFilters = viewChild(VmsFiltersComponent);
-  readonly nameSearchBar = viewChild('nameSearch', { read: VmsSearchBarComponent });
-  readonly emailSearchBar = viewChild('emailSearch', { read: VmsSearchBarComponent });
-  readonly tableRef = viewChild(VmsTableComponent);
-  
-  title = "User Management";
+  readonly tableRef = viewChild(PfTableComponent);
 
   // Access control properties
   canEdit = false;
@@ -137,7 +106,7 @@ export class UserManagementComponent implements OnInit, OnDestroy {
 
   private readonly baseColumns: TableColumn[] = [
     { key: "name", label: "Name", width: "150px" },
-    { key: "email", label: "Email", width: "200px" },
+    { key: "email", label: "Email", width: "200px", card: "summary" },
     {
       key: "status",
       label: "Status",
@@ -154,7 +123,7 @@ export class UserManagementComponent implements OnInit, OnDestroy {
   ];
   private readonly deletedColumns: TableColumn[] = [
     ...this.baseColumns,
-    { key: "deleted_at", label: "Deleted On", type: "date", filterFormat: "dd MMM, yyyy HH:mm", width: "160px" },
+    { key: "deleted_at", label: "Deleted on", card: "summary", type: "date", filterFormat: "dd MMM, yyyy HH:mm", width: "160px" },
   ];
 
   /** True while the Status filter is "Deleted". */
@@ -179,20 +148,24 @@ export class UserManagementComponent implements OnInit, OnDestroy {
     }
     return options;
   }
-  filterList: FilterList[] = [
+  /** Option ids are the values `filters.status` holds. */
+  readonly filterFields: PfPillFilter[] = [
+    { key: "name", label: "Name" },
+    { key: "email", label: "Email" },
     {
-      label: "Status",
       key: "status",
-      data: [
-        { id: 1, itemName: "Active" },
-        { id: 2, itemName: "Suspended" },
-        { id: 3, itemName: "Deleted" },
+      label: "Status",
+      options: [
+        { id: "true", itemName: "Active" },
+        { id: "false", itemName: "Suspended" },
+        { id: "deleted", itemName: "Deleted" },
       ],
-      config: {
-        type: "select",
-      },
     },
   ];
+
+  get hasFilters(): boolean {
+    return !!(this.filters.name || this.filters.email || this.filters.status);
+  }
 
   ngOnInit(): void {
     this.initializeAccessControl();
@@ -243,10 +216,13 @@ export class UserManagementComponent implements OnInit, OnDestroy {
     this.destroy$.complete();
   }
 
-  onApplyFilter(event: {
-    status?: { id: number; itemName: string };
-    value?: string;
-  }) {
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    if (key === "name") this.onNameSearch(String(value));
+    else if (key === "email") this.onEmailSearch(String(value));
+    else this.onApplyFilter({ status: typeof value === "object" ? value : null });
+  }
+
+  onApplyFilter(event: { status?: { itemName: string } | null }) {
     this.isLoading = true;
     this.filtermodel.page = 1;
     if (event.status) {
@@ -334,10 +310,7 @@ export class UserManagementComponent implements OnInit, OnDestroy {
     this.filtermodel.page = 1;
     this.filtermodel.pagesize = 10;
 
-    this.vmsFilters()?.resetFilters();
-    this.nameSearchBar()?.clearSearch();
-    this.emailSearchBar()?.clearSearch();
-
+    this.isLoading = true;
     this.filterData();
   }
 
@@ -366,7 +339,7 @@ export class UserManagementComponent implements OnInit, OnDestroy {
     this.filterData(); // Refresh user list after add/edit
   }
 
-  addUser(event: Event) {
+  addUser() {
     // Check create access before allowing new user creation
     if (!this.canCreate) {
       this.showErrorToast(
@@ -496,12 +469,12 @@ export class UserManagementComponent implements OnInit, OnDestroy {
     const plural = users.length > 1;
     const isDelete = action === "delete";
     return {
-      title: isDelete ? (plural ? "Delete Users" : "Delete User") : (plural ? "Restore Users" : "Restore User"),
+      title: isDelete ? (plural ? "Delete users" : "Delete user") : (plural ? "Restore users" : "Restore user"),
       message: isDelete
         ? `Are you sure you want to delete ${who}? They will no longer be able to sign in.`
         : `Are you sure you want to restore ${who}? They will be able to sign in again with their previous status.`,
-      confirmText: "Yes",
-      cancelText: "No",
+      confirmText: isDelete ? "Delete" : "Restore",
+      cancelText: "Cancel",
       type: isDelete ? "warning" : "info",
       showIcon: true,
       preventClose: false,

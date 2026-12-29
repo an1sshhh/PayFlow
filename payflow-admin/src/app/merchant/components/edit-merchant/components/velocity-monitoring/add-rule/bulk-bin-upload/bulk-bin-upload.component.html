@@ -1,151 +1,73 @@
-<div class="bulk-upload-container">
-  <!-- Step 1: Download Template -->
-  <div class="upload-section">
-    <h3>Step 1: Download Template</h3>
-    <p class="section-description">
-      Download the CSV template with sample data to see the correct format
-    </p>
-    <vms-button
-      label="Download CSV Template"
-      [type]="'secondary'"
-      [size]="'medium'"
-      (click)="downloadTemplate()"
-      [disabled]="isUploading">
-      <span slot="left">
-        <img src="/assets/vms_images/filedownload.svg" alt="Download" class="button-icon" />
-      </span>
-    </vms-button>
-  </div>
-
-  <!-- Divider -->
-  <div class="section-divider"></div>
-
-  <!-- Step 2: Upload File -->
-  <div class="upload-section">
-    <h3>Step 2: Upload Your CSV</h3>
-    <p class="section-description">
-      Select your completed CSV file (max 5MB)
-    </p>
-
-    <div class="file-input-wrapper">
-      <input
-        type="file"
-        #fileInput
-        accept=".csv"
-        (change)="onFileSelected($event)"
-        [disabled]="isUploading"
-        class="file-input" />
-
-      <button
-        class="file-select-button"
-        (click)="fileInput.click()"
-        [disabled]="isUploading">
-        <img src="/assets/vms_images/document.svg" alt="Select file" class="button-icon" />
-        <span *ngIf="!fileName">Select CSV File</span>
-        <span *ngIf="fileName">{{ fileName }}</span>
-      </button>
-    </div>
-
-    <!-- File Info -->
-    <div *ngIf="fileName" class="file-info">
-      <img src="/assets/vms_images/checkmark-circle.svg" alt="Selected" class="check-icon" />
-      <strong>File selected: {{ fileName }}</strong>
-    </div>
-  </div>
-
-  <!-- Divider -->
-  <div class="section-divider"></div>
-
-  <!-- Step 3: Upload Status & Progress -->
-  <div class="upload-section" *ngIf="uploadStatus !== 'idle' || fileName">
-    <h3>Step 3: Upload Status</h3>
-
-    <!-- Upload Progress Bar -->
-    <div *ngIf="uploadStatus === 'uploading'" class="progress-section">
-      <div class="progress-bar-container">
-        <div class="progress-bar" [style.width.%]="uploadProgress"></div>
+<p class="intro">Add many card number ranges at once. They are added to the ranges that are already there.</p>
+<ol class="steps">
+  <li class="step">
+    <h3 class="pf-subtitle">1. Download the template</h3>
+    <p class="hint">A CSV file with a sample row. Put one range in each row.</p>
+    <pf-button label="Download template" icon="download" type="secondary" size="medium" [disabled]="isUploading" (onClick)="downloadTemplate()" />
+    <details class="optional">
+      <summary><pf-icon name="chevron-right" [size]="16" />What goes in each column</summary>
+      <div class="frame">
+        <table>
+          <thead>
+            <tr><th scope="col">Column</th><th scope="col">Format</th><th scope="col">Example</th></tr>
+          </thead>
+          <tbody>
+            @for (col of config.referenceColumns; track col.header) {
+              <tr><th scope="row">{{ col.header }}</th><td>{{ col.format }}</td><td>{{ col.example }}</td></tr>
+            }
+          </tbody>
+        </table>
       </div>
-      <p class="progress-text">{{ uploadProgress }}% - {{ uploadMessage }}</p>
-    </div>
+      <p class="hint">* Required</p>
+    </details>
+  </li>
 
-    <!-- Success Message -->
-    <div *ngIf="uploadStatus === 'success'" class="status-message success">
-      <img src="/assets/vms_images/checkmark-circle.svg" alt="Success" class="status-icon" />
-      <div class="status-content">
-        <p class="status-title">Upload Successful</p>
-        <p class="status-text">{{ uploadMessage }}</p>
-        <p class="results-note">
-          <img src="/assets/vms_images/document.svg" alt="Results" class="inline-icon" />
-          Please check the downloaded results file for detailed information
-        </p>
+  <li class="step">
+    <h3 class="pf-subtitle">2. Choose your file</h3>
+    <p class="hint">CSV, up to 5 MB. If a row has a mistake, nothing is uploaded and the row is named here.</p>
+    <input #fileInput class="pf-visually-hidden" type="file" accept=".csv" tabindex="-1" aria-label="CSV file" [disabled]="isUploading"
+      (change)="onFileSelected($event)" />
+    <div class="pf-row">
+      <pf-button [label]="fileName ? 'Choose another file' : 'Choose CSV file'" icon="file" type="secondary" size="medium"
+        [disabled]="isUploading" (onClick)="fileInput.click()" />
+      @if (fileName) {
+        <span class="file"><pf-icon name="check" [size]="16" label="Selected" />{{ fileName }}</span>
+      }
+    </div>
+  </li>
+</ol>
+
+<div class="result" aria-live="polite">
+  @if (uploadStatus === 'uploading') {
+    <div class="bar" role="progressbar" aria-label="Upload progress" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="uploadProgress">
+      <span [style.width.%]="uploadProgress"></span>
+    </div>
+    <p class="hint">{{ uploadProgress }}% - {{ uploadMessage }}</p>
+  }
+  @if (uploadStatus === 'success') {
+    <pf-alert type="success" title="Upload successful" [message]="uploadMessage" [dismissible]="false" />
+    <p class="hint">See the downloaded results file for the details of each row.</p>
+  }
+  @if (uploadStatus === 'error') {
+    <pf-alert type="error" title="Upload failed" [message]="uploadMessage" [dismissible]="false" />
+    @if (uploadErrorDetails.length > 0) {
+      <div class="issues">
+        <p>Issues found:</p>
+        <ul>
+          @for (error of uploadErrorDetails.slice(0, 5); track $index) {
+            <li>{{ error }}</li>
+          }
+          @if (uploadErrorDetails.length > 5) {
+            <li>... and {{ uploadErrorDetails.length - 5 }} more issues</li>
+          }
+        </ul>
       </div>
-    </div>
-
-    <!-- Error Message -->
-    <div *ngIf="uploadStatus === 'error'" class="status-message error">
-      <img src="/assets/vms_images/close-circle-red.svg" alt="Error" class="status-icon" />
-      <div class="status-content">
-        <p class="status-title">Upload Failed</p>
-        <p class="status-text">{{ uploadMessage }}</p>
-
-        <!-- Error Details -->
-        <div *ngIf="uploadErrorDetails.length > 0" class="error-details">
-          <p class="error-details-title">Issues found:</p>
-          <ul class="error-list">
-            <li *ngFor="let error of uploadErrorDetails.slice(0, 5)">
-              {{ error }}
-            </li>
-            <li *ngIf="uploadErrorDetails.length > 5" class="more-errors">
-              ... and {{ uploadErrorDetails.length - 5 }} more issues
-            </li>
-          </ul>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Action Buttons -->
-  <div class="action-buttons">
-    <vms-button
-      label="Reset"
-      [type]="'secondary'"
-      [size]="'medium'"
-      (click)="resetUpload()"
-      [disabled]="isUploading">
-    </vms-button>
-
-    <vms-button
-      [label]="config.uploadButtonLabel"
-      [type]="'primary'"
-      [size]="'medium'"
-      (click)="uploadBulkData()"
-      [disabled]="!fileName || isUploading"
-      [loading]="isUploading">
-    </vms-button>
-  </div>
-
-  <!-- CSV Template Reference -->
-  <div class="template-reference">
-    <h4>CSV Format Reference</h4>
-    <div class="table-scroll-wrapper">
-      <div class="reference-table horizontal">
-        <div class="ref-row header-row">
-          <div class="ref-col" *ngFor="let col of config.referenceColumns">
-            <strong>{{ col.header }}</strong>
-          </div>
-        </div>
-        <div class="ref-row format-row">
-          <div class="ref-col" *ngFor="let col of config.referenceColumns">
-            {{ col.format }}
-          </div>
-        </div>
-        <div class="ref-row example-row">
-          <div class="ref-col" *ngFor="let col of config.referenceColumns">
-            {{ col.example }}
-          </div>
-        </div>
-      </div>
-    </div>
-    <p class="required-note">* = Required fields</p>
-  </div>
+    }
+  }
 </div>
+
+<pf-modal-actions>
+  <pf-button label="Reset" type="secondary" size="medium" [disabled]="isUploading" (onClick)="resetUpload()" />
+  <pf-button [label]="config.uploadButtonLabel" size="medium" [disabled]="!fileName || isUploading" [loading]="isUploading"
+    (onClick)="uploadBulkData()" />
+</pf-modal-actions>

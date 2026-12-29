@@ -1,0 +1,137 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-space-2) var(--pf-space-5);
+  padding: var(--pf-space-3) 0;
+  font-size: var(--pf-text-14);
+  color: var(--pf-text-muted);
+}
+
+.range {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    font-weight: var(--pf-weight-regular);
+  }
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-2);
+}
+
+.size__field {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+
+  select {
+    height: var(--pf-control-height-small);
+    padding: 0 26px 0 8px;
+    font-size: var(--pf-text-13);
+    color: var(--pf-text);
+    cursor: pointer;
+    appearance: none;
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border-control);
+    border-radius: var(--pf-radius-control);
+
+    @include pf.phone {
+      font-size: var(--pf-control-text); // no zoom on focus
+    }
+
+    &:hover {
+      border-color: var(--pf-border-hover);
+    }
+  }
+
+  pf-icon {
+    position: absolute;
+    right: 6px;
+    pointer-events: none;
+  }
+}
+
+.pages {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.page {
+  display: grid;
+  place-items: center;
+  min-width: var(--pf-control-height-small);
+  height: var(--pf-control-height-small);
+  padding: 0 6px;
+  font-size: var(--pf-text-13);
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+  transition: background-color var(--pf-duration-fast);
+
+  &:hover:not(:disabled) {
+    background: var(--pf-hover);
+  }
+
+  &:disabled {
+    color: var(--pf-line-strong);
+    cursor: default;
+  }
+}
+
+.page--current,
+.page--current:hover:not(:disabled) {
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-sidebar-current-text);
+  background: var(--pf-sidebar-current);
+}
+
+.gap {
+  width: 20px;
+  text-align: center;
+}
+
+.position {
+  display: none;
+  padding: 0 var(--pf-space-2);
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-text);
+}
+
+// Narrow container, whatever the screen: numbers give way to "Page 2 of 40".
+@container (max-width: 760px) {
+  .page--number,
+  .gap {
+    display: none;
+  }
+
+  .position {
+    display: block;
+  }
+
+  .page {
+    border: 1px solid var(--pf-border-control);
+  }
+}
+
+@container (max-width: 520px) {
+  .pages {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+}

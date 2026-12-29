@@ -1,0 +1,74 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+@use '../popup/popup';
+@use '../date-picker/date-picker';
+
+@include field.host;
+@include popup.keyframes;
+@include date-picker.control;
+@include date-picker.panel;
+
+.body {
+  width: 248px;
+
+  @include pf.phone {
+    width: 100%;
+  }
+}
+
+.year {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--pf-space-2);
+  font-weight: var(--pf-weight-bold);
+}
+
+.turn {
+  @include field.inner-button(28px);
+}
+
+.months {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--pf-space-1);
+}
+
+.month {
+  height: 32px;
+  font-size: var(--pf-text-13);
+  color: var(--pf-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--pf-hover);
+  }
+
+  &.between {
+    background: var(--pf-selected);
+  }
+
+  &.edge {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-white);
+    background: var(--pf-primary);
+  }
+
+  @include pf.touch {
+    height: 44px;
+  }
+
+  @include pf.phone {
+    font-size: var(--pf-text-16);
+  }
+}
+
+.hint {
+  margin-top: var(--pf-space-2);
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+  text-align: center;
+}

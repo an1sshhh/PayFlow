@@ -1,123 +1,70 @@
-<div class="terminals-container">
-  <vms-card title="Terminals">
-    <div class="header-actions">
-      <vms-button
-        label="Add New Terminal"
-        type="primary"
-        size="medium"
-        (onClick)="openCreate()">
-      </vms-button>
-    </div>
+<pf-section plain title="Terminals" subtitle="The websites, apps or counters this merchant takes payments with. Each has its own API key. Changes are stored at once.">
+  <pf-button slot="actions" size="medium" icon="plus" label="Add terminal" (onClick)="openCreate()" />
 
-    <vms-table
-      [columns]="columns"
-      [data]="items()"
-      [options]="[{ label: 'Edit', icon: 'edit' }]"
-      [loading]="isLoading()"
-      emptyMessage="No terminals found"
-      (actionClicked)="onTableAction($event)">
-    </vms-table>
+  <pf-table label="Terminals" [columns]="columns" [data]="items()" [options]="[{ label: 'Edit', icon: 'edit' }]" [loading]="isLoading()"
+    emptyMessage="No terminals found" emptyHint="Terminals you add appear here." (actionClicked)="onTableAction($event)" />
 
-    @if (!isLoading() && items().length > 0) {
-      <div class="pagination-container">
-        <vms-pagination
-          [total_records]="totalRecords"
-          [pageSize]="pageSize"
-          [currentPage]="currentPage"
-          (onPageClick)="onPageChange($event)">
-        </vms-pagination>
-      </div>
-    }
-  </vms-card>
-</div>
+  @if (!isLoading() && items().length > 0) {
+    <pf-pagination class="pages" [total_records]="totalRecords" [pageSize]="pageSize" [currentPage]="currentPage"
+      (onPageClick)="onPageChange($event)" />
+  }
+</pf-section>
 
-<div class="terminal-modal">
-  <vms-modal
-    [isOpen]="isModalOpen"
-    [title]="form._id ? 'Edit Terminal' : 'Create New Terminal'"
-    size="medium"
-    [closable]="true"
-    (close)="closeModal()">
-    @if (isModalOpen) {
-      <form class="terminal-form" (ngSubmit)="save()">
-        <div class="form-grid">
-          <div class="form-group">
-            <label for="terminal-name">Name</label>
-            <vms-input id="terminal-name" name="name" width="100%" placeholder="Name"
-              [(ngModel)]="form.name" [maxLength]="NAME_MAX"></vms-input>
-            @if (form.name && nameError) {
-              <div class="error-message">{{ nameError }}</div>
-            }
-          </div>
-          <div class="form-group">
-            <label for="terminal-website">Website</label>
-            <vms-input id="terminal-website" name="website" width="100%" placeholder="https://yourwebsite.com"
-              [(ngModel)]="form.website"></vms-input>
-            @if (form.website && websiteError) {
-              <div class="error-message">{{ websiteError }}</div>
-            }
-          </div>
-          @if (form._id) {
-            <div class="form-group">
-              <label for="terminal-key">API Key</label>
-              <vms-input id="terminal-key" name="api_key" width="100%" [ngModel]="form.api_key" [readonly]="true"></vms-input>
-            </div>
-          }
-          <div class="form-group">
-            <label for="terminal-color">Color</label>
-            <input id="terminal-color" class="color-input" type="color" name="color" [(ngModel)]="form.color" />
-          </div>
-          <div class="form-group">
-            <label for="terminal-status">Status</label>
-            <vms-select id="terminal-status" name="status" width="100%" placeholder="Select Status"
-              [options]="statusOptions" [ngModel]="form.status" (ngModelChange)="onStatusChange($event)">
-            </vms-select>
-          </div>
-          <div class="form-group">
-            <label for="terminal-narration">Narration</label>
-            <vms-input id="terminal-narration" name="narration" width="100%" placeholder="Narration"
-              [(ngModel)]="form.narration" [maxLength]="NARRATION_MAX"></vms-input>
-          </div>
-          <div class="form-group">
-            <label for="terminal-description">Description</label>
-            <vms-input id="terminal-description" name="description" width="100%" placeholder="Description"
-              [(ngModel)]="form.description" [maxLength]="DESCRIPTION_MAX"></vms-input>
-          </div>
-          <div class="form-group">
-            <label for="terminal-logo">Logo</label>
-            <div class="logo-picker" [class.has-error]="logoError">
-              <img class="logo-picker__thumb" [src]="logoPreview || currentLogo || DEFAULT_LOGO" alt="Terminal logo" (error)="onLogoError($event)" />
-              <div class="logo-picker__body">
-                <div class="logo-picker__actions">
-                  <button type="button" class="logo-picker__btn" (click)="logoInput.click()">
-                    {{ logoFile || currentLogo ? 'Change' : 'Upload logo' }}
-                  </button>
-                  @if (logoFile) {
-                    <span class="logo-picker__file" [title]="logoFile.name">{{ logoFile.name }}</span>
-                  }
-                </div>
-                @if (logoError) {
-                  <span class="logo-picker__error">{{ logoError }}</span>
-                } @else {
-                  <span class="logo-picker__hint">JPEG, PNG or GIF · max 2MB</span>
+<pf-modal size="medium" [isOpen]="isModalOpen" [title]="form._id ? 'Edit terminal' : 'Add terminal'" (close)="closeModal()">
+  @if (isModalOpen) {
+    <form>
+      <div class="pf-form-grid pf-form-grid--2">
+        <pf-input label="Name" name="name" placeholder="For example Mobile app" width="100%" [maxLength]="NAME_MAX" [errorMessage]="form.name ? nameError : ''"
+          [(ngModel)]="form.name" />
+        <pf-input label="Website" name="website" placeholder="https://yourwebsite.com" width="100%"
+          [errorMessage]="form.website ? websiteError : ''" [(ngModel)]="form.website" />
+        @if (form._id) {
+          <pf-input class="pf-form-grid__full" label="API key" name="api_key" width="100%" [readonly]="true" [ngModel]="form.api_key" />
+        }
+        <pf-select label="Status" name="status" placeholder="Select status" width="100%" [options]="statusOptions" [ngModel]="form.status"
+          (ngModelChange)="onStatusChange($event)" />
+        <div>
+          <label class="label" for="terminal-color">Color</label>
+          <input id="terminal-color" class="color" type="color" name="color" [(ngModel)]="form.color">
+        </div>
+        <pf-input label="Narration" name="narration" placeholder="Optional" width="100%" [maxLength]="NARRATION_MAX"
+          [(ngModel)]="form.narration" />
+        <pf-input label="Description" name="description" placeholder="Optional" width="100%" [maxLength]="DESCRIPTION_MAX"
+          [(ngModel)]="form.description" />
+        <div class="pf-form-grid__full" role="group" aria-label="Logo">
+          <span class="label">Logo</span>
+          <div class="logo">
+            <img [src]="logoPreview || currentLogo || DEFAULT_LOGO" alt="Terminal logo" (error)="onLogoError($event)">
+            <div class="logo__text">
+              <div class="logo__pick">
+                <pf-button size="medium" type="secondary" [label]="logoFile || currentLogo ? 'Change' : 'Upload logo'"
+                  (onClick)="logoInput.click()" />
+                @if (logoFile) {
+                  <span class="pf-truncate" [title]="logoFile.name">{{ logoFile.name }}</span>
                 }
               </div>
-              <input #logoInput id="terminal-logo" class="logo-picker__input" type="file"
-                accept="image/png,image/jpeg,image/gif" (change)="onLogoInput($event)" />
+              @if (logoError) {
+                <p class="logo__error" role="alert">{{ logoError }}</p>
+              } @else {
+                <p class="logo__hint">JPEG, PNG or GIF, up to 2MB</p>
+              }
             </div>
+            <input #logoInput type="file" accept="image/png,image/jpeg,image/gif" (change)="onLogoInput($event)" aria-hidden="true"
+              tabindex="-1" hidden>
           </div>
         </div>
+      </div>
 
-        <div class="modal-actions">
-          <vms-button size="medium" label="Cancel" type="secondary" [disabled]="isSaving()" (onClick)="closeModal()"></vms-button>
-          <vms-button size="medium" [label]="isSaving() ? 'Saving...' : 'Save'" type="primary"
-            [disabled]="isSaving() || !isFormValid" (onClick)="save()"></vms-button>
-        </div>
-      </form>
-    }
-  </vms-modal>
-</div>
+      <pf-modal-actions>
+        <pf-button size="medium" type="secondary" label="Cancel" [disabled]="isSaving()" (onClick)="closeModal()" />
+        <!-- Not a submit button: Enter in a field must not save the terminal. -->
+        <pf-button size="medium" [label]="isSaving() ? 'Saving…' : 'Save'" [loading]="isSaving()" [disabled]="isSaving() || !isFormValid"
+          (onClick)="save()" />
+      </pf-modal-actions>
+    </form>
+  }
+</pf-modal>
 
 @if (toast(); as t) {
-  <vms-toast [message]="t.message" [type]="t.type" position="top-right" [duration]="3000" (closed)="onToastClosed()"></vms-toast>
+  <pf-toast [message]="t.message" [type]="t.type" [duration]="3000" (closed)="onToastClosed()" />
 }

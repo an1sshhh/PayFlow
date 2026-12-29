@@ -4,12 +4,12 @@ import { Router, ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../shared/services/auth.service';
 import { ApiService } from '../../../shared/services/api.service';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { PasswordStrengthComponent } from '../../../profile/password-strength/password-strength.component';
-import { AuthShowcaseComponent } from '../shared/auth-showcase.component';
 import { environment } from '../../../../environments/environment';
-import *as data from "../../../../version.json";
+import { PfInputComponent } from '../../../ui/forms';
+import { PfAlertComponent, PfButtonComponent, PfToastComponent } from '../../../ui/layout';
+import { AuthLayoutComponent } from '../shared/auth-layout.component';
+
 interface ResetPasswordResponse {
   status?: boolean;
   success?: boolean;
@@ -22,13 +22,15 @@ interface ResetPasswordResponse {
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    VmsInputComponent,
-    VmsToastComponent,
+    AuthLayoutComponent,
     PasswordStrengthComponent,
-    AuthShowcaseComponent
-],
+    PfAlertComponent,
+    PfButtonComponent,
+    PfInputComponent,
+    PfToastComponent
+  ],
   templateUrl: './reset-password.component.html',
-  styleUrls: ['../shared/auth-shell.scss', './reset-password.component.scss']
+  styleUrls: ['../shared/auth-form.scss']
 })
 export class ResetPasswordComponent implements OnInit {
   resetPasswordForm: FormGroup;
@@ -39,13 +41,11 @@ export class ResetPasswordComponent implements OnInit {
   otp = '';
   request: { id?: string; password?: string; confirmpassword?: string } = {};
   isLinkUsed = false;
-  API_URL = environment.apiUrl;
   isPasswordStrong = false;
   // Toast properties
   showToast = false;
   toastMessage = '';
   toastType: 'success' | 'error' = 'success';
-  version = (data as any).version;
 
   // Constants
   private readonly USED_LINKS_KEY = 'usedResetLinks';
@@ -127,10 +127,6 @@ export class ResetPasswordComponent implements OnInit {
     }
 
     return null;
-  }
-
-  onLogoError(event: any) {
-    event.target.src = '/brand/logo.svg';
   }
 
   onSubmit(): void {

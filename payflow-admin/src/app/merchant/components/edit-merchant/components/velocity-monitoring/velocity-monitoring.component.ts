@@ -1,22 +1,22 @@
-import { ChangeDetectorRef, Component, inject, OnInit, input } from "@angular/core";
+import { ChangeDetectorRef, Component, computed, inject, OnInit, input } from "@angular/core";
 
 import { ReactiveFormsModule, FormGroup, FormsModule } from "@angular/forms";
-import { VmsCardComponent } from "../../../../../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsButtonComponent } from "../../../../../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsFieldGroupComponent } from "../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component";
-import { VmsInputComponent } from "../../../../../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsSwitchComponent } from "../../../../../shared/components/forms-components/vms-switch/vms-switch.component";
 import { ApiService } from "../../../../../shared/services/api.service";
 import { ActivatedRoute } from "@angular/router";
 import { AddRuleComponent } from "./add-rule/add-rule.component";
-import { VmsModalComponent } from "../../../../../shared/components/layout-components/vms-modal/vms-modal.component";
 import { ViewRulesComponent } from "./view-rules/view-rules.component";
 import { SimpleAccessService } from "../../../../../shared/services/simpleaccess.service";
+import { sectionEdits } from "../../merchant-edits";
+import { hasNoLimits, money } from "../../merchant-facts";
 import { Subject, takeUntil } from "rxjs";
-import { VmsSpinnerComponent } from "../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
-import { VmsToastComponent } from "../../../../../shared/components/notification-components/vms-toast/vms-toast.component";
+import { SettingRowComponent } from "../developers/setting-row.component";
+import { InlineFieldComponent, SIGN_ROOM } from "../fees-safety/inline-field.component";
+import { currencySign, merchantCurrency } from "../fees-safety/merchant-currency";
+import { RULE_WORDS, type RuleWords } from "./rule-words";
 import { CardSchemeBlockingComponent } from "./card-scheme-blocking/card-scheme-blocking.component";
 import { TerminalRefundBlockComponent } from "./terminal-refund-block/terminal-refund-block.component";
+import { PfButtonComponent, PfModalComponent, PfSectionComponent, PfSpinnerComponent, PfToastComponent } from '../../../../../ui/layout';
+import { PfInputComponent, PfSwitchComponent } from '../../../../../ui/forms';
 
 interface CountData {
   whitelistipaddress?: number;
@@ -31,7 +31,33 @@ interface CountData {
   allowed_currencies?: number;
 }
 
+/** One list on the page. `counts` is null when it could not be loaded. */
+interface RuleLine {
+  type: string;
+  words: RuleWords;
+  counts: { value: number; label: string }[] | null;
+  add: (event: Event) => void;
+  view: (event: Event) => void;
+}
+
+/** Goes to the dialogs and from there into the activity log, so these keep their original wording. */
+const TITLES: Record<keyof CountData, string> = {
+  whitelistipaddress: 'Whitelist IP Address',
+  restrictissuercountry: 'Block Issuer Country',
+  restrictbinrange: 'Manage Bin Range',
+  restrictcard: 'Block Card Number',
+  restrictusercountry: 'Block User Country',
+  restrictemail: 'Block Email Address',
+  restrictmobilenumber: 'Block Mobile Number',
+  restrictdomain: 'Block Domains',
+  restrictupi: 'Block UPI / VPA',
+  allowed_currencies: 'Allowed Currencies',
+};
+
 interface VelocityMappingItem {
+  /** Plain name, and when the period starts and ends. `limitType` is the technical name. */
+  name: string;
+  when?: string;
   limitType: string;
   threshold: string;
   limit: string;
@@ -44,26 +70,29 @@ interface VelocityMappingItem {
 @Component({
   selector: "app-velocity-monitoring",
   imports: [
-    ReactiveFormsModule,
-    VmsCardComponent,
-    VmsButtonComponent,
-    VmsFieldGroupComponent,
-    VmsInputComponent,
-    VmsSwitchComponent,
-    FormsModule,
     AddRuleComponent,
-    VmsModalComponent,
-    ViewRulesComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent,
     CardSchemeBlockingComponent,
-    TerminalRefundBlockComponent
+    FormsModule,
+    InlineFieldComponent,
+    ReactiveFormsModule,
+    SettingRowComponent,
+    TerminalRefundBlockComponent,
+    ViewRulesComponent,
+    PfButtonComponent,
+    PfInputComponent,
+    PfModalComponent,
+    PfSectionComponent,
+    PfSpinnerComponent,
+    PfSwitchComponent,
+    PfToastComponent,
   ],
   templateUrl: "./velocity-monitoring.component.html",
   styleUrl: "./velocity-monitoring.component.scss",
 })
 export class VelocityMonitoringComponent implements OnInit {
   readonly merchantId = input("");
+  /** One half of this section at a time: the lists of who may pay, or the limits. */
+  readonly view = input<'lists' | 'limits'>('lists');
   id: string | null = null;
   merchant: any[] = [];
   isEditModalOpen = false;
@@ -73,19 +102,23 @@ export class VelocityMonitoringComponent implements OnInit {
 
   private readonly cdr = inject(ChangeDetectorRef);
 
+  private readonly currency = merchantCurrency(() => (this.view() === 'limits' ? this.merchantId() : null));
+  protected readonly sign = computed(() => currencySign(this.currency()));
+  protected readonly signRoom = SIGN_ROOM;
+
   // Velocity mapping configuration
   velocityMappings: VelocityMappingItem[] = [
-    { limitType: 'Daily Transaction Limit', threshold: "dailyThresholdAmount", limit: "dailyLimitAmount", maxLimit: 100000000 },
-    { limitType: 'Weekly Transaction Limit', threshold: "weeklyThresholdAmount", limit: "weeklyLimitAmount", maxLimit: 700000000 },
-    { limitType: 'Monthly Transaction Limit', threshold: "monthlyThresholdAmount", limit: "monthlyLimitAmount", maxLimit: 3000000000 },
-    { limitType: 'Quarterly Transaction Limit', threshold: "quarterlyThresholdAmount", limit: "quarterlyLimitAmount", maxLimit: 9000000000 },
-    { limitType: 'Half Yearly Transaction Limit', threshold: "halfYearlyThresholdAmount", limit: "halfYearlyLimitAmount", maxLimit: 18000000000 },
-    { limitType: 'Yearly Transaction Limit', threshold: "yearlyThresholdAmount", limit: "yearlyLimitAmount", maxLimit: 36500000000 },
-    { limitType: 'Per Transaction Amount Limit for Debit Card', threshold: "debitCardThresholdAmount", limit: "debitCardLimitAmount" },
-    { limitType: 'Per Transaction Amount Limit for Credit Card', threshold: "creditCardThresholdAmount", limit: "creditCardLimitAmount" },
-    { limitType: 'Per Transaction Amount Limit for UPI', threshold: "upiThresholdAmount", limit: "upiLimitAmount" },
-    { limitType: 'Per Transaction Amount Limit for Wallet', threshold: "walletThresholdAmount", limit: "walletLimitAmount" },
-    { limitType: 'Per Transaction Amount Limit for Banks', threshold: "bankThresholdAmount", limit: "bankLimitAmount" }
+    { name: 'Each day', limitType: 'Daily transaction limit', threshold: "dailyThresholdAmount", limit: "dailyLimitAmount", maxLimit: 100000000 },
+    { name: 'Each week', when: 'Monday to Sunday', limitType: 'Weekly transaction limit', threshold: "weeklyThresholdAmount", limit: "weeklyLimitAmount", maxLimit: 700000000 },
+    { name: 'Each month', when: 'Calendar month', limitType: 'Monthly transaction limit', threshold: "monthlyThresholdAmount", limit: "monthlyLimitAmount", maxLimit: 3000000000 },
+    { name: 'Each quarter', when: 'Starts in April, July, October and January', limitType: 'Quarterly transaction limit', threshold: "quarterlyThresholdAmount", limit: "quarterlyLimitAmount", maxLimit: 9000000000 },
+    { name: 'Each half-year', when: 'April to September, October to March', limitType: 'Half-yearly transaction limit', threshold: "halfYearlyThresholdAmount", limit: "halfYearlyLimitAmount", maxLimit: 18000000000 },
+    { name: 'Each year', when: '1 April to 31 March', limitType: 'Yearly transaction limit', threshold: "yearlyThresholdAmount", limit: "yearlyLimitAmount", maxLimit: 36500000000 },
+    { name: 'Debit card', limitType: 'Per transaction, debit cards', threshold: "debitCardThresholdAmount", limit: "debitCardLimitAmount" },
+    { name: 'Credit card', limitType: 'Per transaction, credit cards', threshold: "creditCardThresholdAmount", limit: "creditCardLimitAmount" },
+    { name: 'UPI', limitType: 'Per transaction, UPI', threshold: "upiThresholdAmount", limit: "upiLimitAmount" },
+    { name: 'Wallet', limitType: 'Per transaction, wallets', threshold: "walletThresholdAmount", limit: "walletLimitAmount" },
+    { name: 'Bank', limitType: 'Per transaction, banks', threshold: "bankThresholdAmount", limit: "bankLimitAmount" }
   ];
 
   customer: any = {
@@ -122,6 +155,17 @@ export class VelocityMonitoringComponent implements OnInit {
     },
   };
 
+  /** The amounts wait for Save. The switch above them is saved as soon as it is flipped. */
+  readonly edits = sectionEdits({
+    id: 'velocity',
+    read: () => ({ velocityMappings: this.customer.velocityMappings }),
+    write: value => (this.customer.velocityMappings = value.velocityMappings),
+    place: 'safety/limits',
+    load: () => this.loadVelocityDetails(),
+    save: () => this.saveVelocitySettings(),
+    reset: () => (this.velocityErrors = {}),
+  });
+
   isLoading = false;
   merchantName = '';
   velocityForm!: FormGroup;
@@ -147,9 +191,13 @@ export class VelocityMonitoringComponent implements OnInit {
     restrictupi: 0,
   };
 
+  /** Requests for counts that failed, so a list never looks empty by mistake. */
+  private readonly notLoaded = new Set<string>();
+
   // Separate counts for bin range allow/block
   binRangeAllowCount = 0;
   binRangeBlockCount = 0;
+  binRangeInactiveCount = 0;
 
   // Separate counts for whitelist IP active/inactive
   ipActiveCount = 0;
@@ -206,6 +254,100 @@ export class VelocityMonitoringComponent implements OnInit {
 
   save(): void { } // NOSONAR
 
+  /** Name of the open list, for the add and view dialogs. */
+  get currentWords(): RuleWords {
+    return RULE_WORDS[this.currentRuleType];
+  }
+
+  protected readonly cardWords = RULE_WORDS['cardscheme'];
+  protected readonly terminalWords = RULE_WORDS['terminalrefund'];
+
+  get ruleGroups(): { title: string; subtitle: string; rules: RuleLine[] }[] {
+    return [
+      {
+        title: 'Who may pay',
+        subtitle: 'An empty list here allows everyone.',
+        rules: [
+          this.ruleLine('whitelistipaddress', this.known('monitoring', [
+            { value: this.ipActiveCount, label: 'active' },
+            { value: this.ipInactiveCount, label: 'inactive' },
+          ])),
+          {
+            type: 'cardscheme',
+            words: this.cardWords,
+            counts: this.known('schemes', [
+              { value: this.cardSchemeAllowCount, label: 'allowed' },
+              { value: this.cardSchemeBlockCount, label: 'blocked' },
+            ]),
+            add: event => this.openCardSchemeAdd(event),
+            view: event => this.openCardSchemeView(event),
+          },
+          this.ruleLine('restrictbinrange', this.known('monitoring', [
+            { value: this.binRangeAllowCount, label: 'allowed' },
+            { value: this.binRangeBlockCount, label: 'blocked' },
+            { value: this.binRangeInactiveCount, label: 'inactive' },
+          ])),
+          this.ruleLine('allowed_currencies'),
+        ],
+      },
+      {
+        title: 'Who is blocked',
+        subtitle: 'An empty list here blocks no one.',
+        rules: [
+          this.ruleLine('restrictcard'),
+          this.ruleLine('restrictemail'),
+          this.ruleLine('restrictmobilenumber'),
+          this.ruleLine('restrictupi'),
+          this.ruleLine('restrictusercountry'),
+          this.ruleLine('restrictissuercountry'),
+          this.ruleLine('restrictdomain'),
+          {
+            type: 'terminalrefund',
+            words: this.terminalWords,
+            counts: this.known('terminals', [{ value: this.terminalRefundBlockedCount, label: 'blocked' }]),
+            add: event => this.openTerminalRefundAdd(event),
+            view: event => this.openTerminalRefundView(event),
+          },
+        ],
+      },
+    ];
+  }
+
+  private ruleLine(type: keyof CountData, counts = this.known('counts', [{ value: this.countData[type] ?? 0, label: '' }])): RuleLine {
+    const title = TITLES[type];
+    return {
+      type,
+      words: RULE_WORDS[type],
+      counts,
+      add: event => this.addRule(event, type, title),
+      view: event => this.viewRule(event, type, title),
+    };
+  }
+
+  /** The counts above zero, or null when their request failed. */
+  private known(request: string, counts: { value: number; label: string }[]): RuleLine['counts'] {
+    if (this.notLoaded.has(request)) return null;
+    return counts.filter(count => count.value > 0).map(count => ({ ...count, label: count.label || (count.value === 1 ? 'entry' : 'entries') }));
+  }
+
+  protected readonly limitGroups = [
+    {
+      name: 'All payments in a period',
+      about: 'Captured, pending and in-progress payments are added up. A payment that would take the total above the limit is refused.',
+      rows: this.velocityMappings.slice(0, 6),
+    },
+    {
+      name: 'One payment, by method',
+      about: 'A single payment above the limit is refused. Only checked when the method is already known as the payment is created.',
+      rows: this.velocityMappings.slice(6),
+    },
+  ];
+
+  protected limitWords(mapping: VelocityMappingItem): string {
+    const limit = Number(this.customer.velocityMappings[mapping.limit]) || 0;
+    return limit > 0 ? `Refused above ${money(limit, this.currency() || undefined)}` : 'No limit';
+  }
+
   // Rule set applied to each velocity row.
   // The per-limit-type ceiling is enforced at the input (see maxLimit -> maxValue),
   // which blocks over-cap entry outright, so there is no ceiling error to raise here.
@@ -247,6 +389,7 @@ export class VelocityMonitoringComponent implements OnInit {
     // If there are validation errors, prevent save
     if (this.hasValidationErrors()) {
       this.showErrorToast('Please fix validation errors before saving');
+      this.edits.failed('A threshold is higher than its limit. See the marked rows.', { place: 'safety/limits' });
       return;
     }
 
@@ -305,10 +448,12 @@ export class VelocityMonitoringComponent implements OnInit {
     };
 
     // Save to transaction limit collection
+    this.edits.sending();
     this.apiService.put(`/merchant-transaction-limit/update-by-merchant/${this.id}`, transactionData).subscribe({
       next: (res: any) => {
         if (res.status) {
           this.showSuccessToast('Velocity settings saved successfully');
+          this.edits.saved();
           this.cdr.detectChanges(); // ✅ Trigger change detection to show toast immediately
         } else {
           // Fallback to original merchant save
@@ -330,14 +475,17 @@ export class VelocityMonitoringComponent implements OnInit {
       next: (res: any) => {
         if (res.status) {
           this.showSuccessToast('Velocity settings saved successfully');
+          this.edits.saved();
           this.cdr.detectChanges();
         } else {
           this.showErrorToast('Failed to save velocity settings');
+          this.edits.failed('Failed to save velocity settings');
         }
       },
       error: (error: any) => {
         console.error('Error saving velocity settings:', error);
         this.showErrorToast('Error saving velocity settings');
+        this.edits.failed('Error saving velocity settings');
       },
     });
   }
@@ -360,12 +508,12 @@ export class VelocityMonitoringComponent implements OnInit {
   getCount() {
     this.apiService.post("/restrict/getMerchantCount", { id: this.id }).subscribe({
       next: (res: any) => {
-
+        this.notLoaded.delete('counts');
         this.countData = res?.data || {};
         this.cdr.detectChanges();
       },
-      error: (error: any) => {
-
+      error: () => {
+        this.notLoaded.add('counts');
         this.cdr.detectChanges();
       },
     });
@@ -374,6 +522,7 @@ export class VelocityMonitoringComponent implements OnInit {
   getBinRangeCounts() {
     this.apiService.get("/merchant/velocity/byid/" + this.id).subscribe({
       next: (res: any) => {
+        this.notLoaded.delete('monitoring');
         const monitoring = res?.data?.monitoring || {};
 
         // Bin range counts — handle both boolean (legacy) and string (new) status values
@@ -385,6 +534,8 @@ export class VelocityMonitoringComponent implements OnInit {
           item.status === false || item.status === 'blocked' || item.status === undefined
         ).length;
 
+        this.binRangeInactiveCount = binRanges.length - this.binRangeAllowCount - this.binRangeBlockCount;
+
         // Whitelist IP counts
         const ipList = monitoring.whitelistipaddress || [];
         this.ipActiveCount = ipList.filter((item: any) => item.status === 'Active').length;
@@ -393,6 +544,7 @@ export class VelocityMonitoringComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: () => {
+        this.notLoaded.add('monitoring');
         this.cdr.detectChanges();
       },
     });
@@ -401,6 +553,7 @@ export class VelocityMonitoringComponent implements OnInit {
   loadVelocityDetails() {
     // First, try to load from the new merchant_transaction_limit collection for is_active
     console.log('[VelocityMonitoring] Loading velocity details for merchant ID:', this.id);
+    this.edits.keep();
     this.apiService.get(`/merchant-transaction-limit/by-merchant/${this.id}`).subscribe({
       next: (res: any) => {
         console.log('[VelocityMonitoring] Velocity API response:', res);
@@ -449,6 +602,7 @@ export class VelocityMonitoringComponent implements OnInit {
           }
 
           console.log('[VelocityMonitoring] Updated customer.velocityMappings:', this.customer.velocityMappings);
+          this.edits.loaded();
           this.cdr.detectChanges();
         } else {
           // Fallback to legacy endpoint if new collection is empty
@@ -459,12 +613,13 @@ export class VelocityMonitoringComponent implements OnInit {
       error: (error: any) => {
         // Fallback to legacy endpoint on error
         console.error('[VelocityMonitoring] Error loading from merchant_transaction_limit:', error);
-        this.loadLegacyVelocityDetails();
+        this.loadLegacyVelocityDetails(!hasNoLimits(error));
       },
     });
   }
 
-  private loadLegacyVelocityDetails(): void {
+  /** `failed`: limits may be stored but could not be read, so zeros must not be shown as if they were stored. */
+  private loadLegacyVelocityDetails(failed = false): void {
     console.log('[VelocityMonitoring] Loading legacy velocity details');
     this.apiService.get("/merchant/velocity/byid/" + this.id).subscribe({
       next: (res: any) => {
@@ -472,13 +627,16 @@ export class VelocityMonitoringComponent implements OnInit {
         // Merge the loaded data with our default structure
         this.customer.velocityMappings = {
           ...this.customer.velocityMappings,
-          ...res.data.velocityMappings
+          ...res.data?.velocityMappings
         };
+        if (failed && !Object.keys(res.data?.velocityMappings ?? {}).length) this.edits.notLoaded();
+        else this.edits.loaded();
 
         this.cdr.detectChanges();
       },
       error: (error: any) => {
         console.error('[VelocityMonitoring] Error loading legacy velocity details:', error);
+        this.edits.notLoaded();
         this.cdr.detectChanges();
       },
     });
@@ -530,6 +688,7 @@ export class VelocityMonitoringComponent implements OnInit {
     if (!this.id) return;
     this.apiService.get(`/api/merchant-card-scheme-config/${this.id}`).subscribe({
       next: (res: any) => {
+        this.notLoaded.delete('schemes');
         const config = res?.data;
         if (config) {
           this.cardSchemeAllowCount = (config.allowed_schemes || []).length;
@@ -541,6 +700,7 @@ export class VelocityMonitoringComponent implements OnInit {
         this.cdr.detectChanges();
       },
       error: () => {
+        this.notLoaded.add('schemes');
         this.cardSchemeAllowCount = 0;
         this.cardSchemeBlockCount = 0;
         this.cdr.detectChanges();
@@ -602,10 +762,12 @@ export class VelocityMonitoringComponent implements OnInit {
     // Only the count is needed here; the modals load their own terminals.
     this.apiService.get(`/merchant/terminals/refund-block/byid/${this.id}?page=1&pagesize=1`).subscribe({
       next: (res: any) => {
+        this.notLoaded.delete('terminals');
         this.terminalRefundBlockedCount = res?.data?.blocked_count ?? 0;
         this.cdr.detectChanges();
       },
       error: () => {
+        this.notLoaded.add('terminals');
         this.terminalRefundBlockedCount = 0;
         this.cdr.detectChanges();
       },

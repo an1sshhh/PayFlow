@@ -3,7 +3,7 @@
 #productSearch-input,
 .select-content,
 #coupon-input {
-  border-color: #c3cad8;
+  border-color: #d5c6da;
   background-color: #fff;
 }
 
@@ -13,7 +13,7 @@
 
 .payment_footer,
 .p_item_separator {
-  border-top-color: rgba(195,202,216,.5);
+  border-top-color: rgba(213, 198, 218, .5);
 }
 .form-product-item:not(.show_image).focusedProduct .p_col {
   display: flex;
@@ -25,15 +25,15 @@
 }
 .card-2col .form-product-item,
 .card-3col .form-product-item {
-  border-color: rgba(195,202,216,.5);
+  border-color: rgba(213, 198, 218, .5);
 }
 .card-2col .form-product-details,
 .card-3col .form-product-details {
-  color: #4c71fb;
+  color: #c66bdc;
 }
 #coupon-button {
-  border-color: #4c71fb;
-  background-color: #4c71fb;
+  border-color: #c66bdc;
+  background-color: #c66bdc;
 }
 #coupon-table {
   border-spacing: 0;
@@ -44,20 +44,20 @@
   background-color: #fff;
   padding: 4px;
   border-radius: 2px;
-  border: 1px solid #dee2ed;
+  border: 1px solid #eadeed;
   margin-left: 4px;
   margin-right: 4px;
   width: 90px;
 }
 
 input.form-product-custom_price[readonly] {
-  background: rgba(85, 115, 215, 0.06);
-  background-color: rgba(85, 115, 215, 0.06);
+  background: rgba(189, 85, 215, 0.06);
+  background-color: rgba(189, 85, 215, 0.06);
   padding: 4px;
   margin-left: 4px;
   margin-right: 4px;
   border-radius: 2px;
-  border: 1px solid #dee2ed;
+  border: 1px solid #eadeed;
   width: 90px;
 }
 
@@ -103,15 +103,15 @@ input.form-product-custom_price[readonly] {
 }
 
 .form-product-item.new_ui.hover-product-item:hover {
-  background: rgba(85, 115, 215, 0.06);
-  background-color: rgba(85, 115, 215, 0.06);
+  background: rgba(189, 85, 215, 0.06);
+  background-color: rgba(189, 85, 215, 0.06);
   border-radius: 4px !important;
   cursor: pointer !important;
 }
 
 .form-product-item.new_ui.p_selected {
-  background: rgba(85, 115, 215, 0.06);
-  background-color: rgba(85, 115, 215, 0.06);
+  background: rgba(189, 85, 215, 0.06);
+  background-color: rgba(189, 85, 215, 0.06);
   border-radius: 4px !important;
 }
 
@@ -153,7 +153,7 @@ input.form-product-custom_price[readonly] {
 }
 
 .form-product-item table tr td select {
-  border: 1px solid #dee2ed;
+  border: 1px solid #eadeed;
 }
 
 .form-product-item .form-special-subtotal {
@@ -207,8 +207,8 @@ input.form-product-custom_price[readonly] {
 .form-product-item .p_checkbox .checked {
   z-index: 2;
   display: none;
-  border: 1px solid #2e69ff;
-  background-color: #2e69ff;
+  border: 1px solid #59176b;
+  background-color: #59176b;
   position: absolute;
   top: 0;
   content: "";
@@ -235,8 +235,8 @@ input.form-product-custom_price[readonly] {
 }
 
 .form-product-item .p_checkbox:hover .select_border {
-  border-color: #a9bff9;
-  box-shadow: 0 0 0 2px #c9d8fe;
+  border-color: #e2b4ee;
+  box-shadow: 0 0 0 2px #eed2f5;
 }
 
 .form-product-item .p_checkbox input[type="checkbox"]:checked ~ div {
@@ -258,7 +258,7 @@ input.form-product-custom_price[readonly] {
 }
 
 .form-product-item .p_checkbox input[type="radio"]:checked ~ div.select_border {
-  border: 1px solid #2e69ff;
+  border: 1px solid #59176b;
 }
 
 .form-product-item .p_checkbox .form-checkbox[disabled] ~ .checked {
@@ -291,7 +291,7 @@ input.form-product-custom_price[readonly] {
   width: 0;
   height: 0;
   border: 0;
-  background: rgba(1, 118, 254, 0.5);
+  background: rgba(175, 48, 207, 0.5);
   background-image: url("https://cdn.jotfor.ms/assets/img/payments/image_zoom.svg");
   position: absolute;
   display: none !important;
@@ -421,8 +421,8 @@ span.form-product-item .form-product-container .form-product-details > b >span[d
 }
 
 .form-product-item .form-product-container .form-sub-label-container span.select_cont:hover {
-  border-color: #a9bff9;
-  box-shadow: 0 0 0 2px #c9d8fe;
+  border-color: #e2b4ee;
+  box-shadow: 0 0 0 2px #eed2f5;
 }
 
 .form-product-item .form-product-container .form-sub-label-container span.select_cont select {
@@ -646,7 +646,7 @@ div[data-paymenttype="subscription"] .form-product-details {
 
 .form-product-item.just_sold_out_product.new_ui,
 .form-product-item.not_enough_stock_product.new_ui {
-  background-color: #ffeded;
+  background-color: #fdf7ef;
 }
 
 .form-product-item.not_enough_stock_product.new_ui {
@@ -719,11 +719,11 @@ div[data-paymenttype="subscription"] .form-product-details input {
 
 
 .form-product-item.new_ui .form-product-details .payment-badge.sold-out-label {
-  background-color: #4B71FB;
+  background-color: #c56adc;
 }
 
 .form-product-item.new_ui .form-product-details .payment-badge.just-sold-out-label {
-  background-color: #f23a3c;
+  background-color: #8a5814;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='14' height='15' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M7 14.515a7 7 0 110-14 7 7 0 010 14zm-.814-5.86h1.628v-5.21H6.186v5.21zM7 11.259a.82.82 0 00.814-.824A.816.816 0 007 9.631a.813.813 0 100 1.628z' fill='%23fff'/%3E%3C/svg%3E");
   background-size: .875em;
   background-position: .375em;
@@ -733,7 +733,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
 }
 
 .form-product-item.new_ui.not_enough_stock_product .payment-badge {
-  background-color: #f23a3c;
+  background-color: #8a5814;
   background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg width='14' height='15' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M7 14.515a7 7 0 110-14 7 7 0 010 14zm-.814-5.86h1.628v-5.21H6.186v5.21zM7 11.259a.82.82 0 00.814-.824A.816.816 0 007 9.631a.813.813 0 100 1.628z' fill='%23fff'/%3E%3C/svg%3E");
   background-size: .875em;
   background-position: .5em;
@@ -831,7 +831,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
   user-select: none;
 }
 .sub-product-just-sold-out .just-sold-out-label {
-  background-color: #4B71FB !important;
+  background-color: #c56adc !important;
 }
 
 .show_sub_product.not_enough_stock_product > .not-enough-stock-label.payment-badge {
@@ -925,7 +925,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
   opacity: 0.6;
   max-width: auto;
   white-space: nowrap;
-  color: #2f69ff;
+  color: #be57d7;
 }
 
 .payment_footer.new_ui .total_area .form-payment-price {
@@ -996,8 +996,8 @@ div[data-paymenttype="subscription"] .form-product-details input {
 }
 
 .payment_footer.new_ui #coupon-message.invalid {
-  color: #f23a3c;
-  background-color: #ffe9e9;
+  color: #8a5814;
+  background-color: #fcf6ec;
   font-size: 0.75em;
   font-weight: 500;
   margin-top: 8px;
@@ -1011,7 +1011,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
 }
 
 .payment_footer.new_ui #coupon-container .invalid:before {
-  background-color: #f23a3c;
+  background-color: #8a5814;
   color: #fff;
   display: block;
   position: absolute;
@@ -1030,7 +1030,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
 }
 
 .payment_footer.new_ui #coupon-container .valid {
-  color: #18bd5b;
+  color: #59176b;
   background-color: #d6f5e3;
   font-size: 0.75em;
   font-weight: 500;
@@ -1046,7 +1046,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
 }
 
 .payment_footer.new_ui #coupon-container .valid:before {
-  background-color: #18bd5b;
+  background-color: #59176b;
   display: block;
   position: absolute;
   left: 8px;
@@ -1095,7 +1095,7 @@ div[data-paymenttype="subscription"] .form-product-details input {
 
 /* Sub-Product Button //////////////// */
  .product_show_options {
-  border: 1px solid #dee2ed;
+  border: 1px solid #eadeed;
   border-radius: 3px;
   display: block;
   background-color: #f4f7fc;
@@ -1133,14 +1133,14 @@ span.sub_product_alert {
   font-size: 12px;
   border-radius: 3px;
   padding: 4px 0;
-  color: #2e69ff;
+  color: #59176b;
   margin-top: 6px;
   display: block;
   width: 313px;
 }
 span.sub_product_alert:before {
   content: "!";
-  background-color: #2e69ff;
+  background-color: #59176b;
   display: inline-block;
   text-align: center;
   border-radius: 50%;
@@ -1157,7 +1157,7 @@ span.sub_product_alert_submit {
   margin-top: 6px;
   display: block;
   width: 228px;
-  background-color: #f23a3c;
+  background-color: #8a5814;
   padding-left: 24px;
   position: relative;
 }
@@ -1170,7 +1170,7 @@ span.sub_product_alert_submit:before {
   height: 16px;
   position: absolute;
   left: 4px;
-  color: #f23a3c;
+  color: #8a5814;
   margin-right: 6px;
   background-image: url("https://cdn.jotfor.ms/images/exclamation-octagon.png");
   background-size: 12px 12px;
@@ -1223,9 +1223,9 @@ span.sub_product_alert_submit:before {
 }
 
 .plaid_area .open-plaid-link {
-  background-color: #5469D4;
+  background-color: #ba54d4;
   color: #ffffff;
-  border-color: #5469D4;
+  border-color: #ba54d4;
   background-image: url(https://cdn.jotfor.ms/assets/img/payments/stripeACH_plaid.svg);
   background-repeat: no-repeat;
   background-position: left 13px center;
@@ -1235,14 +1235,14 @@ span.sub_product_alert_submit:before {
 }
 
 .plaid_area #plaid-change-bank {
-  background-color: #5469D4;
+  background-color: #ba54d4;
   color: #ffffff;
-  border-color: #5469D4;
+  border-color: #ba54d4;
 }
 
 .plaid_area .plaid-remove-bank {
-  border-color: #c3cad8;
-  color: #2C3368;
+  border-color: #d5c6da;
+  color: #5c2c68;
   background-color: #fff;
 }
 
@@ -1314,12 +1314,12 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 
 .rightPanel.paymentsettings textarea[name="description"]::-webkit-scrollbar-thumb {
-  border-right: 4px solid #535f70;
-  border-left: 4px solid #535f70;
+  border-right: 4px solid #6a5370;
+  border-left: 4px solid #6a5370;
 }
 
 .rightPanel.paymentsettings textarea[name="description"]::-webkit-scrollbar-track {
-  border: 4px solid #535f70;
+  border: 4px solid #6a5370;
 }
 
 .rightPanel.paymentsettings .description-creator-area p button {
@@ -1334,11 +1334,11 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 
 .rightPanel.paymentsettings .description-creator-area p button:nth-child(1) {
-  background-color: #3f4652;
+  background-color: #4e3f52;
 }
 
 .rightPanel.paymentsettings .description-creator-area p button:nth-child(2) {
-  background-color: #F15656;
+  background-color: #936115;
 }
 
 .rightPanel.paymentsettings .description-creator-area span button {
@@ -1352,7 +1352,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 
 .rightPanel.paymentsettings .description-creator-area span {
-  color: #949fae;
+  color: #a994ae;
 }
 
 /* product recommendation  */
@@ -1371,7 +1371,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   font-size: 16px;
-  color: rgb(44, 51, 69);
+  color: rgb(37, 18, 44);
   font-family: "Circular Std", CircularStd, -apple-system, blinkmacsystemfont, "Segoe UI", roboto, oxygen-sans, ubuntu, cantarell, "Helvetica Neue", sans-serif;
 }
 
@@ -1432,7 +1432,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 
 .paymentModal .modal-container .products-area .product:hover {
-  background-color: rgba(85, 115, 215, 0.06);
+  background-color: rgba(189, 85, 215, 0.06);
 }
 
 .paymentModal .modal-container .products-area .product-image {
@@ -1452,7 +1452,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 .paymentModal .modal-container .products-area .product .product-content button {
   right: -8px;
   bottom: -8px;
-  background-color: #4673e3;
+  background-color: #bc52d7;
   color: #fff;
   border: 0;
   border-radius: 3px;
@@ -1464,7 +1464,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 
 .paymentModal .modal-container .products-area .product .product-content button:hover {
-  background-color: #3f4652;
+  background-color: #4e3f52;
 }
 
 .paymentModal .modal-container .products-area .product .product-content span {
@@ -1542,7 +1542,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 .suggested-categories .modal-container .modal-content .modal-footer button {
   flex: 1 30%;
-  background-color: #4c71fb;
+  background-color: #c66bdc;
   color: #fff;
   font-size: 16px;
   text-transform: uppercase;
@@ -1558,7 +1558,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 
 /* E.O. recommendation list  */
 .jot-assistant-container {
-  background-color: #262C3D;
+  background-color: #38263d;
   color: white;
   width: 310px !important;
   border-radius: 4px;
@@ -1583,7 +1583,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 .suggestion-list li {
   margin-top: 12px;
   background-color: #FFF;
-  color: #262c3d;
+  color: #38263d;
   font-size: 13px;
   padding: 8px;
   border-radius: 3px;
@@ -1595,7 +1595,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
 }
 
 .suggestion-list li button {
-  background-color: #262c3d;
+  background-color: #38263d;
   display: block;
   border: 0;
   background-image: url("https://cdn.jotfor.ms/assets/img/payments/trash_btn.svg");
@@ -1621,7 +1621,7 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
   position: absolute;
   right: 6px;
   top: 6px;
-  background-color: #364150;
+  background-color: #4b3650;
   border: 0;
   padding: 0;
   width: 24px;
@@ -1701,11 +1701,11 @@ body.jfCardForm .payment-methods-area .paypal-toggle-content .paypal-paylater-me
   background-color: #FFFFFF;
   text-align: left;
   border-top: 0 solid #EEEEEE;
-  color: #7F848E;
+  color: #8b7f8e;
   font-size: 12px;
 }
 .payment-apm-list .payment-method-container.selected {
-  border-color: #2E68FF !important;
+  border-color: #bd56d7 !important;
   background-color: #F4F7FD;
 }
 .payment-apm-list .payment-method-container img {
@@ -1864,7 +1864,7 @@ span.sq-card-message{
   right: 8px;
   top: 10px;
   display: block;
-  background-color: #2F333B;
+  background-color: #392f3b;
   text-transform: uppercase;
   padding: 0 12px 0 24px;
   font-size: 14px;
@@ -1893,7 +1893,7 @@ span.sq-card-message{
 
 .productConfirmationModal {
   position: absolute;
-  background-color: #262C3D;
+  background-color: #38263d;
   width: 94%;
   left: 3%;
   top: 23px;
@@ -1927,7 +1927,7 @@ span.sq-card-message{
 }
 .productConfirmationModal .modalActions {
   width: 100%;
-  border-top: 1px solid #191c25;
+  border-top: 1px solid #231925;
   padding: 12px;
   text-align: center;
 }
@@ -1948,14 +1948,14 @@ span.sq-card-message{
 
 .productConfirmationModal .modalActions button:nth-child(2) {
   border: 0;
-  background-color: #2F90FF;
+  background-color: #be57d7;
   color: #fff;
 }
 
 .paymentSettingsSave {
   padding: 20px;
-  background-color: #3E464F;
-  border-top: 1px solid #333b44;
+  background-color: #4c3e4f;
+  border-top: 1px solid #413344;
   border-radius: 1px;
   color: #b4b9be;
   position: fixed;
@@ -1992,11 +1992,11 @@ span.sq-card-message{
   font-weight: bold;
   text-align: center;
   line-height: 24px;
-  color: #798dcb;
+  color: #bb79cb;
   width: 24px;
   height: 24px;
   border-radius: 3px;
-  border: 1px solid #dee3f3;
+  border: 1px solid #efdef3;
   background-color: #ffffff;
 }
 
@@ -2027,7 +2027,7 @@ span.sq-card-message{
 
 .form-product-item.focusedProduct {
   position:relative;
-  border: 1px solid #DEE3F4;
+  border: 1px solid #f0def4;
   background-color: #f4f7fc;
   width: 100%;
   border-radius: 3px;
@@ -2059,7 +2059,7 @@ span.sq-card-message{
   position: absolute;
   top: 6px;
   right: 6px;
-  border: 1px dashed #dee3f3;
+  border: 1px dashed #efdef3;
   z-index:2
 }
 
@@ -2079,7 +2079,7 @@ span.sq-card-message{
   align-items: center;
   flex-direction: column;
   justify-content: center;
-  border-left: 1px solid #DEE3F4;
+  border-left: 1px solid #f0def4;
   padding-left: 12px;
   padding-right: 12px;
   margin-top: -16px;
@@ -2089,7 +2089,7 @@ span.sq-card-message{
 }
 
 .form-product-item.focusedProduct .focus_action_button_container a {
-  border: 1px solid #DEE3F4;
+  border: 1px solid #f0def4;
   background-color: #ffffff;
   width: 34px;
   height: 34px;
@@ -2131,7 +2131,7 @@ span.sq-card-message{
   float: none;
   width: 100%;
   height: 164px;
-  border-bottom: 1px solid #DEE3F4;
+  border-bottom: 1px solid #f0def4;
 }
 
 .card-2col .form-product-item:not(.show_image).focusedProduct .p_image .image_area.null,
@@ -2149,7 +2149,7 @@ span.sq-card-message{
   float: none;
   width: 100%;
   height: 144px;
-  border-bottom: 1px solid #DEE3F4;
+  border-bottom: 1px solid #f0def4;
 }
 
 .card-3col .form-product-item:not(.show_image).focusedProduct .p_image .image_area.null {
@@ -2186,7 +2186,7 @@ span.sq-card-message{
   display: flex;
   justify-content: flex-start;
   flex-direction: row;
-  border-left: 0 solid #DEE3F4;
+  border-left: 0 solid #f0def4;
   width: 100%;
   margin: 0;
   padding: 0;
@@ -2212,15 +2212,15 @@ span.sq-card-message{
 }
 
 .btn-add-product {
-  background-color: #EFF3FE;
-  border: 1px solid #5175F2;
+  background-color: #faf1fc;
+  border: 1px solid #c468db;
   height: 42px;
   text-align: center;
   line-height: 38px;
   width: 100%;
   display: block;
   font-weight: 700;
-  color: #5175F2;
+  color: #c468db;
   border-radius: 3px;
   margin-top: 18px;
   margin-bottom: 30px;
@@ -2303,7 +2303,7 @@ span.sq-card-message{
 }
 
 .form-product-item .form-product-item-detail.focusedProduct {
-  border: 1px solid #DEE3F4 !important;
+  border: 1px solid #f0def4 !important;
   background-color: #f4f7fc;
   margin: 0 16px;
   width: calc(100% - 30px);
@@ -2337,7 +2337,7 @@ span.sq-card-message{
   position: absolute;
   top: 6px;
   right: 6px;
-  border: 1px dashed #dee3f3;
+  border: 1px dashed #efdef3;
   z-index:2
 }
 
@@ -2348,7 +2348,7 @@ span.sq-card-message{
 }
 
 .form-product-item .form-product-item-detail.focusedProduct .focus_action_button_container a {
-  border: 1px solid #DEE3F4;
+  border: 1px solid #f0def4;
   background-color: #ffffff;
   width: 34px;
   height: 34px;
@@ -2405,7 +2405,7 @@ span.sq-card-message{
 #square-google-pay-content div:nth-child(3) {
   padding-left: 14px;
   font-size: 14px;
-  color: #646b78;
+  color: #746478;
 }
 
 /* E.O. google Pay */
@@ -2477,7 +2477,7 @@ span.sq-card-message{
     display: none;
   }
   .form-product-item.new_ui {
-    border: 1px solid #dee2ee;
+    border: 1px solid #ebdeee;
     position: relative;
     border-radius: 3px;
     padding: 0 0 0 28px;
@@ -2567,7 +2567,7 @@ span.sq-card-message{
     top: 0;
     left: 0;
     margin-left: 0;
-    color: #2e69ff;
+    color: #59176b;
   }
   .form-product-item.show_image .p_checkbox {
     margin-top: 0;
@@ -2600,7 +2600,7 @@ span.sq-card-message{
     padding-right: 0 !important;
   }
   .payment-form-table tbody tr td iframe {
-    border: 1px solid #c3cad8;
+    border: 1px solid #d5c6da;
     background-color: #ffffff;
   }
   .form-product-item.new_ui.sold_out_product .form-product-details {
@@ -2717,7 +2717,7 @@ div[data-wrapper-react="true"] {
   border: 0;
   border-top-width: 1px;
   border-top-style: solid;
-  border-top-color: rgba(195,202,216,.5);
+  border-top-color: rgba(213, 198, 218, .5);
   margin: 16px 0;
   width: 100%;
 }

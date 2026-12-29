@@ -1,22 +1,15 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
-import type { EChartsOption } from 'echarts';
 
-// VMS Components
-import { VmsSpinnerComponent } from '../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsChartCardComponent } from '../../../shared/components/data-components/vms-charts/vms-chart-card.component';
-import { VmsSelectOption } from '../../../shared/components/forms-components/vms-select/vms-select.component';
+import { PfMetricTile, PfMetricTilesComponent } from '../../../ui/data';
+import { PfButtonComponent, PfEmptyStateComponent, PfSectionComponent, PfSpinnerComponent, PfToastComponent } from '../../../ui/layout';
+import { ShareBar, ShareBarsComponent } from '../../components/share-bars/share-bars.component';
 
 // Services
 import { ApiService } from '../../../shared/services/api.service';
 import { environment } from '../../../../environments/environment';
-
-// Generic Filter Board
-import { GenericFilterBoardComponent, FilterConfig } from '../../components/generic-filter-board/generic-filter-board.component';
 
 export interface StatusMetric {
   status: string;
@@ -49,12 +42,14 @@ export interface FunnelSummary {
   selector: 'app-funnel-report',
   standalone: true,
   imports: [
-    FormsModule,
-    VmsChartCardComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent,
-    GenericFilterBoardComponent
-],
+    PfButtonComponent,
+    PfEmptyStateComponent,
+    PfMetricTilesComponent,
+    PfSectionComponent,
+    PfSpinnerComponent,
+    PfToastComponent,
+    ShareBarsComponent,
+  ],
   templateUrl: './funnel-report.component.html',
   styleUrls: ['./funnel-report.component.scss'],
   providers: [DatePipe]
@@ -81,9 +76,9 @@ export class FunnelReportComponent implements OnInit, OnDestroy {
     settledTransactionAmount: 0
   };
 
-  statusPieOptions: EChartsOption = {};
-  failureReasonPieOptions: EChartsOption = {};
-  stageWisePieOptions: EChartsOption = {};
+  tiles: PfMetricTile[] = [];
+  stageBars: ShareBar[] = [];
+  failureBars: ShareBar[] = [];
 
   // State
   isLoading = false;
@@ -201,9 +196,7 @@ export class FunnelReportComponent implements OnInit, OnDestroy {
             this.stageMetrics = this.buildFallbackStageMetricsFromStatus();
           }
 
-          this.buildStatusPieOptions();
-          this.buildFailureReasonPieOptions();
-          this.buildStageWisePieOptions();
+          this.buildView();
           this.isLoading = false;
           this.hasFetched = true;
           this.cdr.detectChanges();
@@ -254,115 +247,25 @@ export class FunnelReportComponent implements OnInit, OnDestroy {
     });
   }
 
-  private buildStatusPieOptions(): void {
-    const chartData = this.statusMetrics.map((item) => ({
-      name: item.statusName,
-      value: item.totalTransactionCount,
-      amount: item.totalTransactionAmount
-    }));
-
-    this.statusPieOptions = {
-      tooltip: {
-        trigger: 'item',
-        formatter: (params: any) => {
-          const count = Number(params.data?.value || 0);
-          const amount = Number(params.data?.amount || 0);
-          return `${params.name}<br/>Total Txn Count: ${this.formatNumber(count)}<br/>Total Txn Amount: ${this.formatAmount(amount)}`;
-        }
-      },
-      legend: {
-        orient: 'vertical',
-        left: 'left',
-        top: 'middle'
-      },
-      series: [
-        {
-          name: 'Status Distribution',
-          type: 'pie',
-          radius: ['35%', '68%'],
-          center: ['60%', '52%'],
-          avoidLabelOverlap: true,
-          label: {
-            formatter: '{b}: {c}'
-          },
-          data: chartData
-        }
-      ]
-    };
+  /** Everything the template draws, built once per response. */
+  private buildView(): void {
+    const rates = this.rateStats;
+    this.tiles = [
+      { id: 'total', label: 'Total transactions', value: this.formatNumber(rates.total) },
+      { id: 'success', label: 'Success rate', value: `${rates.successRate}%`, note: `${this.formatNumber(rates.captured)} transactions` },
+      { id: 'failure', label: 'Failure rate', value: `${rates.failureRate}%`, note: `${this.formatNumber(rates.failed)} transactions` },
+    ];
+    this.stageBars = this.toBars(this.stageMetrics.map(m => ({ ...m, label: m.statusName })), rates.total);
+    this.failureBars = this.toBars(this.failureReasonMetrics.map(m => ({ ...m, label: m.failureReason })), this.failureStats.totalCount);
   }
 
-  private buildFailureReasonPieOptions(): void {
-    const chartData = this.failureReasonMetrics.map((item) => ({
-      name: item.failureReason,
-      value: item.totalTransactionCount,
-      amount: item.totalTransactionAmount
+  private toBars(items: { label: string; totalTransactionCount: number; totalTransactionAmount: number }[], whole: number): ShareBar[] {
+    return items.map(item => ({
+      label: item.label,
+      value: this.formatNumber(item.totalTransactionCount),
+      share: whole > 0 ? Math.min(100, (item.totalTransactionCount / whole) * 100) : 0,
+      note: this.formatAmount(item.totalTransactionAmount),
     }));
-
-    this.failureReasonPieOptions = {
-      tooltip: {
-        trigger: 'item',
-        formatter: (params: any) => {
-          const count = Number(params.data?.value || 0);
-          const amount = Number(params.data?.amount || 0);
-          return `${params.name}<br/>Failed Txn Count: ${this.formatNumber(count)}<br/>Failed Txn Amount: ${this.formatAmount(amount)}`;
-        }
-      },
-      legend: {
-        orient: 'vertical',
-        left: 'left',
-        top: 'middle'
-      },
-      series: [
-        {
-          name: 'Failure Reason Distribution',
-          type: 'pie',
-          radius: ['35%', '68%'],
-          center: ['60%', '52%'],
-          avoidLabelOverlap: true,
-          label: {
-            formatter: '{b}: {c}'
-          },
-          data: chartData
-        }
-      ]
-    };
-  }
-
-  private buildStageWisePieOptions(): void {
-    const chartData = this.stageMetrics.map((item) => ({
-      name: item.statusName,
-      value: item.totalTransactionCount,
-      amount: item.totalTransactionAmount
-    }));
-
-    this.stageWisePieOptions = {
-      tooltip: {
-        trigger: 'item',
-        formatter: (params: any) => {
-          const count = Number(params.data?.value || 0);
-          const amount = Number(params.data?.amount || 0);
-          return `${params.name}<br/>Stage Txn Count: ${this.formatNumber(count)}<br/>Stage Txn Amount: ${this.formatAmount(amount)}`;
-        }
-      },
-      legend: {
-        orient: 'vertical',
-        left: 'left',
-        top: 'middle'
-      },
-      series: [
-        {
-          name: 'Stage Wise Distribution',
-          type: 'pie',
-          radius: ['35%', '68%'],
-          center: ['60%', '52%'],
-          avoidLabelOverlap: true,
-          label: {
-            formatter: '{b}: {c}'
-          },
-          data: chartData
-        }
-      ]
-    };
   }
 
   private buildFallbackStageMetricsFromStatus(): StageMetric[] {

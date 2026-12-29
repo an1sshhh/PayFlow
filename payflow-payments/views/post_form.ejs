@@ -42,11 +42,11 @@
 	</div>
 	<% if (typeof isQRFlow !=='undefined' && isQRFlow) { %>
 		<!-- QR Code UI -->
-		<div style="text-align:center;">
+		<div style="text-align:center; color:#25122c;">
 			<img src="<%= qrImageUrl %>" alt="Scan to Pay" style="height:400px;" />
 			<h4>Scan this QR code in your UPI app to pay</h4>
 			<p>Payment may take up to 60 seconds.</p>
-			<span id="timer" style="font-size:1.5em;">01:00</span>
+			<span id="timer" style="font-size:1.5em; font-weight:bold; color:#59176b;">01:00</span>
 			<span id="processing" style="display:none;">Processing...</span>
 		</div>
 		<script>

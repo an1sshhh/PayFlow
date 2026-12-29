@@ -4,9 +4,9 @@ body {
 	align-items: center;
 	min-height: 100vh;
 	margin: 0;
-	background-color: #f0f2f5; /* Light gray background */
-	font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-	color: #000000;
+	background-color: #ffffff; 
+	font-family: Arial, Helvetica, sans-serif;
+	color: #25122c;
 	overflow: hidden; /* Prevent scrollbars if confetti is near edges */
 }
 
@@ -14,7 +14,7 @@ body {
 	padding: 30px 40px;
 	background-color: #ffffff;
 	border-radius: 12px;
-	box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+	box-shadow: 0 10px 30px rgba(37, 18, 44, 0.1);
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -33,10 +33,10 @@ body {
 #loader-card {
 	width: 120px;
 	height: 75px;
-	background: linear-gradient(135deg, #e0e7ff 0%, #c7d2fe 100%); /* Light indigo gradient */
+	background: linear-gradient(135deg, #702488 0%, #59176b 100%); 
 	border-radius: 8px;
 	position: relative;
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+	box-shadow: 0 4px 12px rgba(37, 18, 44, 0.08);
 	overflow: hidden;
 	/* Initial state for animation */
 	transform: translateY(60px) translateX(-40px) rotate(-15deg);
@@ -64,7 +64,7 @@ body {
 .card-chip {
 	width: 20px;
 	height: 15px;
-	background-color: #a0aec0; /* Muted gray, could be light gold like #d4af37 or #c0c0c0 */
+	background-color: #cda3d8; 
 	border-radius: 3px;
 	position: absolute;
 	top: 15px;
@@ -111,7 +111,7 @@ body {
 .bar {
 	width: 8px;
 	height: 5px; /* Initial height */
-	background-color: #a0aec0; /* Medium gray */
+	background-color: #cda3d8; 
 	border-radius: 4px;
 	margin: 0 3px;
 }
@@ -120,7 +120,7 @@ body {
 #status-text {
 	margin-top: 20px;
 	font-size: 14px;
-	color: #4a5568; /* Dark gray */
+	color: #6b5a72; 
 	min-height: 20px; /* Prevents layout jank */
 	text-align: center;
 	font-weight: 500;
@@ -138,11 +138,11 @@ body {
 	0%,
 	100% {
 		height: 5px;
-		background-color: #a0aec0; /* Medium gray */
+		background-color: #cda3d8; 
 	}
 	50% {
 		height: 20px;
-		background-color: #667eea; /* Indigo pulse color */
+		background-color: #59176b; 
 	}
 }
 

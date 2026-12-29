@@ -1,29 +1,18 @@
 import { ChangeDetectorRef, Component, inject, OnInit } from "@angular/core";
-import { VmsCardComponent } from "../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsInputComponent } from "../shared/components/forms-components/vms-input/vms-input.component";
+import { PfButtonComponent, PfInputComponent, PfToastComponent } from '../ui';
 import {
   FormBuilder,
   FormGroup,
-  FormsModule,
   ReactiveFormsModule,
 } from "@angular/forms";
 import { ApiService } from "../shared/services/api.service";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 
 import { Subject, takeUntil } from "rxjs";
 import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 
 @Component({
   selector: "app-smtp-configuration",
-  imports: [
-    VmsCardComponent,
-    VmsButtonComponent,
-    VmsInputComponent,
-    ReactiveFormsModule,
-    FormsModule,
-    VmsToastComponent
-],
+  imports: [PfButtonComponent, PfInputComponent, PfToastComponent, ReactiveFormsModule],
   templateUrl: "./smtp-configuration.component.html",
   styleUrl: "./smtp-configuration.component.scss",
 })

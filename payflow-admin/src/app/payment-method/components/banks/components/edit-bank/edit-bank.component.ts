@@ -4,20 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../../../shared/services/api.service';
 import { environment } from '../../../../../../environments/environment';
 
-// VMS Components
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
+import {
+  PfButtonComponent, PfEmptyStateComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent,
+} from '../../../../../ui';
 
 @Component({
   selector: 'app-edit-bank',
   standalone: true,
   imports: [
-    FormsModule,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent
-],
+    FormsModule, PfButtonComponent, PfEmptyStateComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent,
+  ],
   templateUrl: './edit-bank.component.html',
   styleUrl: './edit-bank.component.scss'
 })
@@ -87,7 +83,7 @@ export class EditBankComponent implements OnInit, OnChanges {
       code: '',
       name: '',
       image: '',
-      status: true  // VMS select expects direct boolean value
+      status: true  // the select expects direct boolean value
     };
   }
 
@@ -118,7 +114,7 @@ export class EditBankComponent implements OnInit, OnChanges {
     formData.append('code', this.customer.code || '');
     formData.append('name', this.customer.name || '');
     
-    // Handle status - VMS select returns boolean directly, not object with id
+    // Handle status - the select returns boolean directly, not object with id
     const statusValue = typeof this.customer.status === 'object' ? this.customer.status.id : this.customer.status;
     formData.append('status', statusValue ? 'true' : 'false');
     

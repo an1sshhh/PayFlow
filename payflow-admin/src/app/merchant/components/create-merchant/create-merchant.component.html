@@ -1,745 +1,185 @@
-<div class="tabs-form-container create-merchant-container">
-  <div class="page-header">
-    <h1>Create Merchant</h1>
-  </div>
-  <!-- Main Form -->
-  <main class="form-main">
-    <form novalidate class="partner-form" autocomplete="off">
-      <vms-card class="partner-form-card">
-        <!-- Tabs Navigation and Content -->
-        <section class="tabs-section" aria-label="Partner details tabs">
-          <vms-tabs
-            [tabs]="merchantTabs"
-            [(activeIndex)]="activeTabIndex"
-            class="partner-tabs"
-            role="tablist"
-            >
-            <!-- DETAILS Tab Content -->
-            @if (activeTabIndex === 0) {
-              <div
-                class="tab-content"
-                role="tabpanel"
-                aria-labelledby="tab-details"
-                >
-                <div class="tab-content-wrapper">
-                  <!-- First Row -->
-                  <div class="form-row">
-                    <div class="form-field">
-                      <vms-input
-                        label="Name"
-                        placeholder="Enter your name"
-                        type="text"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [required]="true"
-                        id="name"
-                        name="name"
-                        [(ngModel)]="formData.name"
-                        (blur)="nameTouched = true"
-                        (keypress)="validateNameInput($event)"
-                        >
-                      </vms-input>
-                      @if (!formData.name && nameTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Name is required.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="Email"
-                        placeholder="Enter your email"
-                        type="text"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [required]="true"
-                        id="email"
-                        name="email_id"
-                        [(ngModel)]="formData.email_id"
-                      (keyup)="
-                        validateEmail(formData.email_id); emailTouched = true
-                      "
-                        (blur)="emailTouched = true"
-                        >
-                      </vms-input>
-                      @if (invalidEmail && emailTouched) {
-                        <div class="vms-error">
-                          Invalid email address.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="Mobile"
-                        placeholder="9999999999"
-                        type="text"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [required]="true"
-                        id="mobile"
-                        name="phone_number"
-                        [(ngModel)]="formData.phone_number"
-                        maxlength="10"
-                        (keypress)="validateMobileNumberInput($event)"
-                      (keyup)="
-                        validateMobileNumber(formData.phone_number);
-                        phoneTouched = true
-                      "
-                      (blur)="
-                        validateMobileNumber(formData.phone_number);
-                        phoneTouched = true
-                      "
-                        >
-                      </vms-input>
-                      @if (!formData.phone_number && phoneTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Mobile number is required.
-                        </div>
-                      }
-                      @if (invalidPhone && phoneTouched) {
-                        <div class="vms-error">
-                          Please enter a valid 10-digit mobile number starting with
-                          6-9.
-                        </div>
-                      }
-                    </div>
-                    <!-- Second Row -->
-                    <div class="form-field">
-                      <vms-select
-                        label="Business Type"
-                        [required]="true"
-                        id="business-type"
-                        name="businessType"
-                        [options]="businessTypes"
-                        [(ngModel)]="selectedBusinessType"
-                        (ngModelChange)="onBusinessTypeChange($event)"
-                        >
-                      </vms-select>
-                      @if (!formData.business_type && businessTypeTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please select business type.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="Business Category"
-                        [required]="true"
-                        id="business-category"
-                        name="businessCategory"
-                        [options]="businessCategories"
-                        [(ngModel)]="selectedBusinessCategory"
-                        (ngModelChange)="onBusinessCategoryChange($event)"
-                        >
-                      </vms-select>
-                      @if (
-                        !formData.business_category && businessCategoryTouched
-                        ) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please select business category.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="Website"
-                        placeholder="https://yourcompany.com"
-                        type="url"
-                        [required]="true"
-                        id="website"
-                        name="website"
-                        [(ngModel)]="formData.website"
-                        (keyup)="validateWebsite(formData.website)"
-                        (blur)="websiteTouched = true"
-                        >
-                      </vms-input>
-                      @if (invalidWebsite) {
-                        <div class="vms-error">
-                          Please enter a valid website URL.
-                        </div>
-                      }
-                    </div>
-                    <!-- Third Row -->
-                    <div class="form-field">
-                      <vms-input
-                        label="Company Name"
-                        placeholder="Your company name"
-                        type="text"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [required]="true"
-                        id="company-name"
-                        name="companyName"
-                        [(ngModel)]="formData.company_name"
-                        (blur)="companyNameTouched = true"
-                        >
-                      </vms-input>
-                      @if (!formData.company_name && companyNameTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please enter company name.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="Country"
-                        [required]="true"
-                        id="country"
-                        name="country"
-                        [options]="countries"
-                        [showSearch]="true"
-                        [(ngModel)]="selectedCountry"
-                        (ngModelChange)="onCountryChange($event)"
-                        >
-                      </vms-select>
-                      @if (!formData.country && countryTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please select country.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="State"
-                        [required]="true"
-                        id="state"
-                        name="state"
-                        [options]="states"
-                        [showSearch]="true"
-                        [(ngModel)]="selectedState"
-                        (ngModelChange)="onStateChange($event)"
-                        [disabled]="!selectedCountry"
-                        >
-                      </vms-select>
-                      @if (!formData.state && stateTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please select state.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="City"
-                        [required]="true"
-                        id="city"
-                        name="city"
-                        [options]="cities"
-                        [showSearch]="true"
-                        [(ngModel)]="selectedCity"
-                        (ngModelChange)="onCityChange($event)"
-                        [disabled]="!selectedState"
-                        >
-                      </vms-select>
-                      @if (!formData.city && cityTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please select city.
-                        </div>
-                      }
-                    </div>
-                    <!-- Fourth Row -->
-                    <div class="form-field">
-                      <vms-input
-                        label="Area code"
-                        placeholder="Enter zip code"
-                        type="text"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [required]="true"
-                        id="area-code"
-                        name="areaCode"
-                        [(ngModel)]="formData.area_code"
-                        maxlength="6"
-                        (keypress)="validateAreaCodeInput($event)"
-                        (keyup)="validateAreaCode(formData.area_code)"
-                        (blur)="areaCodeTouched = true"
-                        >
-                      </vms-input>
-                      @if (!formData.area_code && areaCodeTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please enter area code.
-                        </div>
-                      }
-                      @if (invalidAreaCode && areaCodeTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please enter a valid 6-digit area code.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="Monthly Transaction Volume"
-                        [required]="true"
-                        id="monthly-volume"
-                        name="monthlyVolume"
-                        [options]="monthlyTransactionVolumes"
-                        [(ngModel)]="selectedMonthlyVolume"
-                        (ngModelChange)="onMonthlyVolumeChange($event)"
-                        >
-                      </vms-select>
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="No. of Employees"
-                        [required]="true"
-                        id="employees"
-                        name="employeeCount"
-                        [options]="numberOfEmployees"
-                        [(ngModel)]="selectedEmployeeCount"
-                        (ngModelChange)="onEmployeeCountChange($event)"
-                        >
-                      </vms-select>
-                    </div>
-                    <!-- Fifth Row -->
-                    <div class="form-field">
-                      <vms-select
-                        label="Current Payment Gateway"
-                        [required]="true"
-                        id="payment-gateway"
-                        name="paymentGateway"
-                        [options]="currentPaymentGateways"
-                        [(ngModel)]="selectedPaymentGateway"
-                        (ngModelChange)="onPaymentGatewayChange($event)"
-                        >
-                      </vms-select>
-                    </div>
-                    <div class="form-field">
-                      <vms-select
-                        label="Is your business a funded start-up?"
-                        [required]="true"
-                        id="funded-startup"
-                        name="fundedStartup"
-                        [options]="fundedStartupOptions"
-                        [(ngModel)]="selectedFundedStartup"
-                        (ngModelChange)="onFundedStartupChange($event)"
-                        >
-                      </vms-select>
-                    </div>
-                    <div class="form-field">
-                      <vms-text-area
-                        label="Address"
-                        placeholder="Enter your address"
-                        [required]="true"
-                        id="address"
-                        name="address"
-                        [(ngModel)]="formData.address"
-                        [maxlength]="maxAddressLength"
-                        (keypress)="validateAddressInput($event)"
-                        (keyup)="validateAddress(formData.address)"
-                        (blur)="addressTouched = true; validateAddress(formData.address)"
-                        >
-                      </vms-text-area>
-                      @if (!formData.address && addressTouched) {
-                        <div
-                          class="vms-error"
-                          >
-                          Please enter address.
-                        </div>
-                      }
-                      @if (invalidAddress && addressTouched && formData.address) {
-                        <div
-                          class="vms-error"
-                          >
-                          Address must be between {{ minAddressLength }} and {{ maxAddressLength }} characters and contain only letters, numbers, spaces, and basic punctuation (.,/#-).
-                        </div>
-                      }
-                    </div>
-                  </div>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <a class="back" routerLink="/merchant-route">All merchants</a>
+      <h1 class="pf-page-header__title">Create merchant</h1>
+    </div>
+  </header>
+
+  <form novalidate autocomplete="off">
+    <pf-tabs [tabs]="merchantTabs" [(activeIndex)]="activeTabIndex">
+      @if (activeTabIndex === 0) {
+        <div class="parts">
+        <pf-section title="Profile" subtitle="The person we contact. The merchant's credentials are emailed to this address.">
+          <div class="pf-form-grid pf-form-grid--2">
+            <pf-input label="Name" placeholder="Full name" name="name" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="!formData.name && nameTouched ? 'Name is required.' : ''"
+              [(ngModel)]="formData.name" (keypress)="validateNameInput($event)" />
+            <pf-input label="Email" placeholder="name@example.com" name="email_id" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="invalidEmail && emailTouched ? 'Invalid email address.' : ''"
+              [(ngModel)]="formData.email_id" (keyup)="validateEmail(formData.email_id); emailTouched = true" />
+            <pf-input label="Mobile" placeholder="9999999999" name="phone_number" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="mobileError"
+              [(ngModel)]="formData.phone_number" (keypress)="validateMobileNumberInput($event)"
+          (keyup)="validateMobileNumber(formData.phone_number); phoneTouched = true" />
+          </div>
+        </pf-section>
+        <pf-section title="Business" subtitle="The company name becomes the name of the merchant.">
+          <div class="pf-form-grid pf-form-grid--2">
+            <pf-input label="Company name" placeholder="Company name" name="companyName" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="!formData.company_name && companyNameTouched ? 'Please enter company name.' : ''"
+              [(ngModel)]="formData.company_name" />
+            <pf-input type="url" label="Website" placeholder="https://yourcompany.com" name="website" width="100%" [required]="true"
+              [errorMessage]="invalidWebsite ? 'Please enter a valid website URL.' : ''"
+              [(ngModel)]="formData.website" (keyup)="validateWebsite(formData.website)" />
+            <pf-select label="Business type" placeholder="Select" name="businessType" width="100%" [required]="true" [options]="businessTypes"
+              [errorMessage]="!formData.business_type && businessTypeTouched ? 'Please select business type.' : ''"
+              [(ngModel)]="selectedBusinessType" (ngModelChange)="onBusinessTypeChange($event)" />
+            <pf-select label="Business category" placeholder="Select" name="businessCategory" width="100%" [required]="true" [options]="businessCategories"
+              [errorMessage]="!formData.business_category && businessCategoryTouched ? 'Please select business category.' : ''"
+              [(ngModel)]="selectedBusinessCategory" (ngModelChange)="onBusinessCategoryChange($event)" />
+            <pf-select label="Country" placeholder="Select" name="country" width="100%" [required]="true" [options]="countries" [showSearch]="true"
+              [errorMessage]="!formData.country && countryTouched ? 'Please select country.' : ''"
+              [(ngModel)]="selectedCountry" (ngModelChange)="onCountryChange($event)" />
+            <pf-select label="State" placeholder="Select" name="state" width="100%" [required]="true" [options]="states" [showSearch]="true" [disabled]="!selectedCountry"
+              [errorMessage]="!formData.state && stateTouched ? 'Please select state.' : ''"
+              [(ngModel)]="selectedState" (ngModelChange)="onStateChange($event)" />
+            <pf-select label="City" placeholder="Select" name="city" width="100%" [required]="true" [options]="cities" [showSearch]="true" [disabled]="!selectedState"
+              [errorMessage]="!formData.city && cityTouched ? 'Please select city.' : ''"
+              [(ngModel)]="selectedCity" (ngModelChange)="onCityChange($event)" />
+            <pf-input label="Area code" placeholder="400001" name="areaCode" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="areaCodeError"
+              [(ngModel)]="formData.area_code" (keypress)="validateAreaCodeInput($event)" (keyup)="validateAreaCode(formData.area_code)" />
+            <pf-text-area class="pf-form-grid__full" label="Address" placeholder="Street, building, area" name="address" width="100%" [required]="true"
+              [maxlength]="maxAddressLength" [errorMessage]="addressError" [(ngModel)]="formData.address" (keypress)="validateAddressInput($event)"
+              (keyup)="validateAddress(formData.address)" (blur)="addressTouched = true; validateAddress(formData.address)" />
+          </div>
+        </pf-section>
+        <pf-section title="Size" subtitle="How big the business is and how it takes payments today.">
+          <div class="pf-form-grid pf-form-grid--2">
+            <pf-select label="Monthly transaction volume" placeholder="Select volume" name="monthlyVolume" width="100%" [required]="true" [options]="monthlyTransactionVolumes"
+              [(ngModel)]="selectedMonthlyVolume" (ngModelChange)="onMonthlyVolumeChange($event)" />
+            <pf-select label="Number of employees" placeholder="Select range" name="employeeCount" width="100%" [required]="true" [options]="numberOfEmployees"
+              [(ngModel)]="selectedEmployeeCount" (ngModelChange)="onEmployeeCountChange($event)" />
+            <pf-select label="Current payment gateway" placeholder="Select gateway" name="paymentGateway" width="100%" [required]="true" [options]="currentPaymentGateways"
+              [(ngModel)]="selectedPaymentGateway" (ngModelChange)="onPaymentGatewayChange($event)" />
+            <pf-select label="Is it a funded start-up?" placeholder="Please select" name="fundedStartup" width="100%" [required]="true" [options]="fundedStartupOptions"
+              [(ngModel)]="selectedFundedStartup" (ngModelChange)="onFundedStartupChange($event)" />
+          </div>
+        </pf-section>
+        </div>
+      }
+      @if (activeTabIndex === 1) {
+        <pf-section title="Bank account" subtitle="The account that receives this merchant's money.">
+          <div class="pf-form-grid pf-form-grid--2">
+            <pf-input label="Account holder name" placeholder="Account holder name" name="bankAccHolderName" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="!formData.bank_acc_holder_name && accountHolderNameTouched ? 'Account holder name is required.' : ''"
+              [(ngModel)]="formData.bank_acc_holder_name" (keypress)="validateAccountHolderNameInput($event)" />
+            <pf-input label="IFSC code" placeholder="IFSC code (e.g., SBIN0000123)" name="ifscCode" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="invalidIfsc ? 'Invalid IFSC code. Format: ABCD0123456 (4 letters + 0 + 6 alphanumeric)' : ''"
+              [(ngModel)]="formData.bank_ifsc" (keypress)="validateIfscInput($event)" (input)="validateIfsc(formData.bank_ifsc)" />
+            <pf-input type="password" label="Account number" placeholder="Account number" name="accountNumber" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="formData.bank_acc_number && !isAccountNumberValid() ? 'Account number must be 10-14 digits' : ''"
+              [(ngModel)]="formData.bank_acc_number" autocomplete="new-password"
+          (keypress)="validateNumber($event)" (input)="validateAccountNumber(formData.bank_acc_number)" />
+            <pf-input label="Re-enter account number" placeholder="Re-enter account number" name="reenterAccountNumber" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="!checkValues() && secondAcc_number ? 'Enter the matching Account number' : ''"
+              [(ngModel)]="secondAcc_number" autocomplete="new-password"
+          (keypress)="validateNumber($event)" (input)="validateReenterAccountNumber(secondAcc_number)" />
+          </div>
+        </pf-section>
+      }
+      @if (activeTabIndex === 2) {
+        <pf-section title="GST details" subtitle="The tax identity of the business.">
+          <div class="pf-form-grid pf-form-grid--2">
+            <pf-input class="pf-form-grid__full" label="GST number" placeholder="GST number" name="gstNumber" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="invalidGst ? 'Invalid GST Number' : ''"
+              [(ngModel)]="formData.gst_number" (keypress)="validateGstInput($event)" (keyup)="validateGst(formData.gst_number)" />
+            <pf-input label="PAN card holder name" placeholder="PAN card holder name" name="panHolderName" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="invalidPanHolderName ? 'Invalid PAN Card Holder Name. Only alphabets and spaces are allowed' : ''"
+              [(ngModel)]="formData.pan_card_holder" (keypress)="validatePanHolderNameInput($event)"
+          (keyup)="validatePanHolderName(formData.pan_card_holder)" />
+            <pf-input label="PAN card" placeholder="PAN card" name="panCard" width="100%" [required]="true"
+              [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+              [errorMessage]="invalidPanCard ? 'Invalid PAN number' : ''"
+              [(ngModel)]="formData.pan_card" (keypress)="validatePanCardInput($event)" (keyup)="validatePanCard(formData.pan_card)" />
+          </div>
+        </pf-section>
+      }
+      @if (activeTabIndex === 3) {
+        <pf-section title="Contact persons" subtitle="At least one person at the company.">
+          <div class="contacts">
+            @for (contact of contacts; track contact; let i = $index) {
+              <div class="contact" role="group" [attr.aria-label]="'Contact ' + (i + 1)">
+                <div class="contact__head">
+                  <h3>Contact {{ i + 1 }}</h3>
+                  <pf-button type="flat" size="small" label="Remove" [aria-label]="'Remove contact ' + (i + 1)" (onClick)="removeRow(i)" />
+                </div>
+                <div class="pf-form-grid pf-form-grid--2">
+                  <pf-input label="Name" placeholder="Enter contact name" width="100%" [required]="true" [maxLength]="50"
+                    [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+                    [disabled]="approver_status === 'UNDER APPROVED'" [errorMessage]="getContactErrorMessage(i, 'name')" [(value)]="contact.name"
+                    (inputBlur)="markContactTouched(i, 'name')" />
+                  <pf-input label="Designation" placeholder="Enter designation" width="100%" [required]="true" [maxLength]="50"
+                    [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+                    [disabled]="approver_status === 'UNDER APPROVED'" [errorMessage]="getContactErrorMessage(i, 'designation')" [(value)]="contact.designation"
+                    (inputBlur)="markContactTouched(i, 'designation')" />
+                  <pf-input label="Phone number" placeholder="Enter phone number" width="100%" [required]="true" [maxLength]="15"
+                    [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+                    [disabled]="approver_status === 'UNDER APPROVED'" [errorMessage]="getContactErrorMessage(i, 'phone_number')" [(value)]="contact.phone_number"
+                    (valueChange)="validateContactPhone(i, $event)" (inputBlur)="markContactTouched(i, 'phone_number')" />
+                  <pf-input label="Email ID" placeholder="Enter email address" width="100%" [required]="true"
+                    [enableValidation]="true" [customValidationPatterns]="blockedCharacters"
+                    [disabled]="approver_status === 'UNDER APPROVED'" [errorMessage]="getContactErrorMessage(i, 'email_id')" [(value)]="contact.email_id"
+                    (valueChange)="validateContactEmail(i, $event)" (inputBlur)="markContactTouched(i, 'email_id')" />
                 </div>
               </div>
+            } @empty {
+              <p class="pf-muted">Add at least one contact person.</p>
             }
-
-            <!-- BANK ACCOUNT Tab Content -->
-            @if (activeTabIndex === 1) {
-              <div
-                class="tab-content"
-                role="tabpanel"
-                aria-labelledby="tab-contact"
-                >
-                <div class="tab-content-wrapper">
-                  <div class="form-row">
-                    <div class="form-field">
-                      <vms-input
-                        label="Account Holder Name"
-                        placeholder="Account Holder Name"
-                        type="text"
-                        [required]="true"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        id="account-holder-name"
-                        name="bankAccHolderName"
-                        [(ngModel)]="formData.bank_acc_holder_name"
-                        (keypress)="validateAccountHolderNameInput($event)"
-                        (blur)="accountHolderNameTouched = true"
-                        >
-                      </vms-input>
-                      @if (
-                        !formData.bank_acc_holder_name &&
-                        accountHolderNameTouched
-                        ) {
-                        <div
-                          class="vms-error"
-                          >
-                          Account holder name is required.
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="IFSC Code"
-                        placeholder="IFSC Code (e.g., SBIN0000123)"
-                        type="text"
-                        [required]="true"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        id="ifsc-code"
-                        name="ifscCode"
-                        [(ngModel)]="formData.bank_ifsc"
-                        maxlength="11"
-                        [autocomplete]="'off'"
-                        (keypress)="validateIfscInput($event)"
-                        (input)="validateIfsc(formData.bank_ifsc)"
-                      (blur)="
-                        validateIfsc(formData.bank_ifsc); ifscTouched = true
-                      "
-                        >
-                      </vms-input>
-                      @if (invalidIfsc) {
-                        <div class="vms-error">
-                          Invalid IFSC code. Format: ABCD0123456 (4 letters + 0 + 6
-                          alphanumeric)
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        type="text"
-                        label="Account Number"
-                        placeholder="Account Number"
-                        type="password"
-                        [required]="true"
-                        id="account-number"
-                        name="accountNumber"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [(ngModel)]="formData.bank_acc_number"
-                        maxlength="14"
-                        [autocomplete]="'new-password'"
-                        (keypress)="validateNumber($event)"
-                        (input)="validateAccountNumber(formData.bank_acc_number)"
-                        >
-                      </vms-input>
-                      @if (
-                        formData.bank_acc_number && !isAccountNumberValid()
-                        ) {
-                        <div
-                          class="vms-error"
-                          >
-                          Account number must be 10-14 digits
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="Re-enter Account Number"
-                        placeholder="Re-enter Account Number"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        type="text"
-                        [required]="true"
-                        id="reenter-account-number"
-                        name="reenterAccountNumber"
-                        [(ngModel)]="secondAcc_number"
-                        maxlength="14"
-                        [autocomplete]="'new-password'"
-                        (keypress)="validateNumber($event)"
-                        (input)="validateReenterAccountNumber(secondAcc_number)"
-                        >
-                      </vms-input>
-                      @if (!checkValues() && secondAcc_number) {
-                        <div
-                          class="vms-error"
-                          >
-                          Enter the matching Account number
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            }
-
-            <!-- GST DETAILS Tab Content -->
-            @if (activeTabIndex === 2) {
-              <div
-                class="tab-content"
-                role="tabpanel"
-                aria-labelledby="tab-gst"
-                >
-                <div class="tab-content-wrapper">
-                  <div class="form-row">
-                    <div class="form-field">
-                      <vms-input
-                        label="GST Number"
-                        placeholder="GST Number"
-                        type="text"
-                        [required]="true"
-                        id="gst-number"
-                        name="gstNumber"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [(ngModel)]="formData.gst_number"
-                        maxlength="15"
-                        (keypress)="validateGstInput($event)"
-                        (keyup)="validateGst(formData.gst_number)"
-                        (blur)="gstTouched = true"
-                        >
-                      </vms-input>
-                      @if (invalidGst) {
-                        <div class="vms-error">
-                          Invalid GST Number
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="PAN Card Holder Name"
-                        placeholder="PAN Card Holder Name"
-                        type="text"
-                        [required]="true"
-                        id="pan-holder-name"
-                        name="panHolderName"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        [(ngModel)]="formData.pan_card_holder"
-                        maxlength="50"
-                        (keypress)="validatePanHolderNameInput($event)"
-                        (keyup)="validatePanHolderName(formData.pan_card_holder)"
-                        (blur)="panHolderNameTouched = true"
-                        >
-                      </vms-input>
-                      @if (invalidPanHolderName) {
-                        <div class="vms-error">
-                          Invalid PAN Card Holder Name. Only alphabets and spaces
-                          are allowed
-                        </div>
-                      }
-                    </div>
-                    <div class="form-field">
-                      <vms-input
-                        label="PAN Card"
-                        placeholder="PAN Card"
-                        type="text"
-                        [required]="true"
-                        id="pan-card"
-                        [enableValidation]="true"
-                        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                        name="panCard"
-                        [(ngModel)]="formData.pan_card"
-                        maxlength="10"
-                        (keypress)="validatePanCardInput($event)"
-                        (keyup)="validatePanCard(formData.pan_card)"
-                        (blur)="panCardTouched = true"
-                        >
-                      </vms-input>
-                      @if (invalidPanCard) {
-                        <div class="vms-error">
-                          Invalid PAN number
-                        </div>
-                      }
-                    </div>
-                  </div>
-                </div>
-              </div>
-            }
-
-            <!-- CONTACT PERSON DETAILS Tab Content -->
-            @if (activeTabIndex === 3) {
-              <div
-                class="tab-content"
-                role="tabpanel"
-                aria-labelledby="tab-fields"
-                >
-                <div class="tab-content-wrapper">
-                  <div class="header_wrapper">
-                    <span> Add contact person details for your company. </span>
-                    <vms-button
-                      [label]="'ADD'"
-                      [type]="'primary'"
-                      [size]="'medium'"
-                      [enableValidation]="true"
-                      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                      (click)="add_new()"
-                      (keydown.enter)="add_new()"
-                      [disabled]="approver_status === 'UNDER APPROVED'"
-                      >
-                    </vms-button>
-                  </div>
-                  <!-- Custom Contact Table -->
-                  <div class="contact-table-wrapper">
-                    <table class="contact-table">
-                      <thead>
-                        <tr>
-                          <th>Name <span class="vms-required-star">*</span></th>
-                          <th>Designation <span class="vms-required-star">*</span></th>
-                          <th>Phone Number <span class="vms-required-star">*</span></th>
-                          <th>Email ID <span class="vms-required-star">*</span></th>
-                          <th>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        @for (contact of contacts; track contact; let i = $index) {
-                          <tr
-                            class="contact-row"
-                            >
-                            <td class="contact-cell">
-                              <vms-input
-                                placeholder="Enter contact name"
-                                type="text"
-                                [maxLength]="50"
-                                [required]="true"
-                                [(value)]="contact.name"
-                                [disabled]="approver_status === 'UNDER APPROVED'"
-                                [enableValidation]="true"
-                                [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                                [errorMessage]="getContactErrorMessage(i, 'name')"
-                                [showLabel]="false"
-                                (inputBlur)="markContactTouched(i, 'name')"
-                                >
-                              </vms-input>
-                            </td>
-                            <td class="contact-cell">
-                              <vms-input
-                                placeholder="Enter designation"
-                                type="text"
-                                [maxLength]="50"
-                                [required]="true"
-                                [enableValidation]="true"
-                                [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                                [(value)]="contact.designation"
-                                [disabled]="approver_status === 'UNDER APPROVED'"
-                            [errorMessage]="
-                              getContactErrorMessage(i, 'designation')
-                            "
-                                [showLabel]="false"
-                                (inputBlur)="markContactTouched(i, 'designation')"
-                                >
-                              </vms-input>
-                            </td>
-                            <td class="contact-cell">
-                              <vms-input
-                                placeholder="Enter phone number"
-                                type="text"
-                                [maxLength]="15"
-                                [required]="true"
-                                [enableValidation]="true"
-                                [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                                [(value)]="contact.phone_number"
-                                [disabled]="approver_status === 'UNDER APPROVED'"
-                            [errorMessage]="
-                              getContactErrorMessage(i, 'phone_number')
-                            "
-                                [showLabel]="false"
-                                (valueChange)="validateContactPhone(i, $event)"
-                                (inputBlur)="markContactTouched(i, 'phone_number')"
-                                >
-                              </vms-input>
-                            </td>
-                            <td class="contact-cell">
-                              <vms-input
-                                placeholder="Enter email address"
-                                type="text"
-                                [required]="true"
-                                [enableValidation]="true"
-                                [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-                                [(value)]="contact.email_id"
-                                [disabled]="approver_status === 'UNDER APPROVED'"
-                            [errorMessage]="
-                              getContactErrorMessage(i, 'email_id')
-                            "
-                                [showLabel]="false"
-                                (valueChange)="validateContactEmail(i, $event)"
-                                (inputBlur)="markContactTouched(i, 'email_id')"
-                                >
-                              </vms-input>
-                            </td>
-                            <td class="contact-cell actions-cell">
-                              <vms-button
-                                [label]="'Remove'"
-                                [type]="'secondary'"
-                                [size]="'medium'"
-                                [icon]="'trash'"
-                                (click)="removeRow(i)"
-                                (keydown.enter)="removeRow(i)"
-                                >
-                              </vms-button>
-                            </td>
-                          </tr>
-                        }
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            }
-          </vms-tabs>
-        </section>
-
-        <!-- Form Actions -->
-        <footer class="form-actions" role="contentinfo">
-          <div class="actions-container">
-            <div class="primary-actions">
-              <vms-button
-                [label]="isSaving ? 'Creating...' : 'Create merchant'"
-                size="medium"
-                [type]="'primary'"
-                aria-label="Create merchant"
-                [disabled]="!isFormValid || isSaving"
-                (click)="onCompleteClick()"
-                (keydown.enter)="onCompleteClick()"
-                >
-              </vms-button>
+            <div>
+              <pf-button type="secondary" size="medium" icon="plus" label="Add contact" [disabled]="approver_status === 'UNDER APPROVED'" (onClick)="add_new()" />
             </div>
           </div>
-        </footer>
-      </vms-card>
-    </form>
-  </main>
-  @if (showToast) {
-    <vms-toast
-      [message]="toastMessage"
-      [type]="toastType"
-      position="top-right"
-      [duration]="3000"
-      (closed)="onToastClosed()"
-      >
-    </vms-toast>
-  }
+        </pf-section>
+      }
+    </pf-tabs>
 
-  <!-- Validation Modal -->
-  <app-show-validation-sms
-    [visible]="showValidationModal"
-    [message]="validationMessage"
-    (close)="onValidationModalClose()"
-    >
-  </app-show-validation-sms>
+    <div class="save-bar">
+      @if (unfinishedTabs.length && !isSaving) {
+        <p>To finish:
+          @for (index of unfinishedTabs; track index; let last = $last) {
+            <button type="button" class="link" (click)="activeTabIndex = index">{{ merchantTabs[index].label }}</button>@if (!last) {,&ngsp;}
+          }
+        </p>
+      }
+      <pf-button size="medium" aria-label="Create merchant" [label]="isSaving ? 'Creating…' : 'Create merchant'" [loading]="isSaving"
+        [disabled]="!isFormValid || isSaving" (onClick)="onCompleteClick()" />
+    </div>
+  </form>
 </div>
+
+@if (showToast) {
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
+}
+
+<app-show-validation-sms [visible]="showValidationModal" [message]="validationMessage" (close)="onValidationModalClose()" />
+
+<pf-confirmation-dialog [(visible)]="showCreateConfirm" [config]="{
+    title: 'Create merchant',
+    message: 'Create ' + formData.company_name + '? The merchant becomes active and its credentials are emailed to ' + formData.email_id + '.',
+    confirmText: 'Create merchant',
+    cancelText: 'Cancel',
+    type: 'info'
+  }" (confirm)="onCreateConfirmed()" />

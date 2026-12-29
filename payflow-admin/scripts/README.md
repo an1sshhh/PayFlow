@@ -69,11 +69,11 @@ every 5 minutes. It skips orders younger than 5 minutes.
 
 ## PayFlow look
 
-Edit the shared theme in `src/styles.scss`, artwork in `public/brand/` and icons in `public/icons/`.
+Edit colours, sizes and spacing in `src/styles/_tokens.scss`, shared components in `src/app/ui/`, artwork in `public/brand/` and icons in `public/icons/`.
 The sidebar and sign-in components live under `src/app/`. Both commands use these same files.
 
-- Styles use amber where the original uses red; charts and statuses set in code use navy.
-- A logo or favicon uploaded in the panel's site settings replaces ours. The sidebar is navy, so upload a light logo.
+- Styles use amber where the original uses red.
+- A logo or favicon uploaded in the panel's site settings replaces ours. The sidebar and top bar are light, so upload a dark logo.
 
 ## Things that are easy to get wrong
 

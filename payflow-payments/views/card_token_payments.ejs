@@ -13,8 +13,6 @@
   <script src="https://jstest.authorize.net/v1/Accept.js"></script>
   <script src="/js/tabCardTokenPayment.js?v=2"></script>
   <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
-        rel="stylesheet">
   <style>
     .payment-box {
       max-width: 400px;
@@ -39,7 +37,7 @@
     }
     .footer-text {
       font-size: 13px;
-      color: #555;
+      color: #6b5a72;
       margin-top: 10px;
     }
     .btn-generate {
@@ -60,14 +58,14 @@
 
     <div class="mb-3">
       <label class="form-label" data-translatable>Full Name on Card // الاسم الكامل على البطاقة</label>
-      <div class="form-control" style="background:#f8f9fa;pointer-events:none;">
+      <div class="form-control" style="background:#fbf7fc;pointer-events:none;">
         <%= mask_name %>
       </div>
     </div>
 
     <div class="mb-3" >
       <label class="form-label" data-translatable>Card Number // رقم البطاقة</label>
-       <div class="form-control" style="background:#f8f9fa;pointer-events:none;">
+       <div class="form-control" style="background:#fbf7fc;pointer-events:none;">
         <%= mask_card_number %>
       </div>
     </div>
@@ -76,7 +74,7 @@
     <div class="row g-2 mb-3">
       <div class="<%= cvvSkipped ? 'col-12' : 'col-6' %>">
         <label class="form-label" data-translatable>Expiry Date // تاريخ انتهاء الصلاحية</label>
-        <div class="form-control" style="background:#f8f9fa;pointer-events:none;">
+        <div class="form-control" style="background:#fbf7fc;pointer-events:none;">
           <%= expiry %>
         </div>
       </div>
@@ -88,11 +86,11 @@
         <label class="form-label" data-translatable>CVV // الرمز السري</label>
         <% if (cvvSkipped) { %>
           <input type="password" class="form-control" id="cvv" value="" disabled
-                 style="background:#f8f9fa;pointer-events:none;">
+                 style="background:#fbf7fc;pointer-events:none;">
         <% } else { %>
           <input type="password" class="form-control" placeholder="Enter CVV" id="cvv" maxlength="4" oninput="validateCVV(this)" data-translatable-placeholder="Enter CVV // أدخل الرمز السري">
         <% } %>
-        <span id="errorrowcvv" style="color:red;font-size:12px;display:none;"></span>
+        <span id="errorrowcvv" style="color:#8a5814;font-size:12px;display:none;"></span>
       </div>
     </div>
 

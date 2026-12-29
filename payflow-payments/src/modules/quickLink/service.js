@@ -15,7 +15,6 @@ const { logType } = require('../../shared/loggers/types.js');
 const { extraLogger } = require('../../shared/utils/logger.js');
 const { HttpStatus } = require('../../types/enums/httpStatusCode.js');
 const BASE_URL = process.env.APP_URL || 'http://localhost:8000';
-const CLICK_EVENT_ENDPOINT = process.env.CLICK_EVENT_URL || `${BASE_URL}/api/clickevent`;
 const TIMEZONE = 'Asia/Kolkata';
 const StepStatus = require('../../types/stepStatus.js');
 
@@ -51,61 +50,6 @@ function getQRData(data, transId, merchantName) {
 			});
 		});
 	});
-}
-
-async function sendClickEvent(eventData, order, reqId) {
-	if (!CLICK_EVENT_ENDPOINT) {
-		return; // Skip if endpoint not configured
-	}
-
-	try {
-		if (order && reqId) {
-			await extraLogger(
-				reqId,
-				order,
-				{
-					message: 'Sending click event',
-					endpoint: CLICK_EVENT_ENDPOINT,
-					event: eventData.event,
-					orderId: eventData.order_id,
-				},
-				'QuickLink_Send_Click_Event',
-				logType.info
-			);
-		}
-
-		await axios.post(CLICK_EVENT_ENDPOINT, { data: JSON.stringify(eventData) });
-
-		if (order && reqId) {
-			await extraLogger(
-				reqId,
-				order,
-				{
-					message: 'Click event sent successfully',
-					event: eventData.event,
-					orderId: eventData.order_id,
-				},
-				'QuickLink_Send_Click_Event',
-				logType.info
-			);
-		}
-	} catch (error) {
-		if (order && reqId) {
-			await extraLogger(
-				reqId,
-				order,
-				{
-					message: 'Failed to send click event',
-					error: error.message,
-					stack: error.stack,
-					orderId: eventData?.order_id,
-					endpoint: CLICK_EVENT_ENDPOINT,
-				},
-				'QuickLink_Send_Click_Event',
-				logType.error
-			);
-		}
-	}
 }
 
 async function prepareQrView(query) {
@@ -175,16 +119,6 @@ async function generateQRCode(qr_name, qr_code, order, reqId) {
 		}
 
 		const qr_result = await getQRData(upi_data, order.trans_id, qr_code);
-
-		const eventData = {
-			order_id: order.trans_id,
-			event: 'Generate QR',
-			event_data: {},
-			event_req: upi_data,
-			event_response: qr_result,
-		};
-
-		sendClickEvent(eventData, order, reqId);
 
 		if (order && reqId) {
 			await extraLogger(
@@ -566,7 +500,6 @@ module.exports = {
 	randomTxnId,
 	buildUpiUrl,
 	getQRData,
-	sendClickEvent,
 	getUtrPendingOrderService,
 	getQuickLinkService,
 	submitQuickLinkService,

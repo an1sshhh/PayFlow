@@ -209,21 +209,21 @@ function pdfHtml({ blocks, total, truncated, range, sectionsHtml = '' }) {
 
     return `<!doctype html>
 <html><head><meta charset="utf-8"><style>
-  body { font-family: Arial, Helvetica, sans-serif; color: #0d1b2a; margin: 0; }
-  header { border-bottom: 2px solid #1a5fbe; padding-bottom: 6px; margin-bottom: 10px; }
-  h1 { font-size: 16px; margin: 0; }
-  .meta { font-size: 9px; color: #505050; margin-top: 3px; }
-  .note { font-size: 9px; margin: 6px 0; padding: 4px 8px; background: #eaf1fb; border-left: 3px solid #1a5fbe; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #25122c; margin: 0; }
+  header { border-bottom: 1px solid #dccfe1; padding-bottom: 8px; margin-bottom: 10px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.3px; }
+  .meta { font-size: 9px; color: #6b5a72; margin-top: 3px; }
+  .note { font-size: 9px; margin: 6px 0; padding: 6px 10px; background: #f3e8f6; border-radius: 6px; }
   h2 { font-size: 12px; margin: 14px 0 6px; }
   section { page-break-before: auto; }
   section + section { page-break-before: always; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
   thead { display: table-header-group; }
-  th { background: #1a5fbe; color: #fff; text-align: left; padding: 3px 4px; font-weight: 600; word-break: break-word; }
-  td { padding: 2px 4px; border-bottom: 1px solid #e3e3e3; word-break: break-word; vertical-align: top; }
+  th { background: #59176b; color: #fff; text-align: left; padding: 3px 4px; font-weight: 600; word-break: break-word; }
+  td { padding: 2px 4px; border-bottom: 1px solid #ede6ef; word-break: break-word; vertical-align: top; }
   tr { page-break-inside: avoid; }
-  tbody tr:nth-child(even) td { background: #f8f8f8; }
-  td.empty { text-align: center; color: #505050; padding: 12px; }
+  tbody tr:nth-child(even) td { background: #fbf7fc; }
+  td.empty { text-align: center; color: #6b5a72; padding: 12px; }
 ${sectionsHtml ? sectionsPdf.SECTION_CSS : ''}
 </style></head><body>
   <header>
@@ -314,7 +314,7 @@ async function buildPdf(bodyFilters, templates, sortby = 'createdAt', sortdirect
                 margin: { top: '12mm', bottom: '14mm', left: '10mm', right: '10mm' },
                 displayHeaderFooter: true,
                 headerTemplate: '<span></span>',
-                footerTemplate: '<div style="width:100%;font-size:8px;color:#505050;text-align:center;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>',
+                footerTemplate: '<div style="width:100%;font-family:Arial,Helvetica,sans-serif;font-size:8px;color:#6b5a72;text-align:center;">Page <span class="pageNumber"></span> of <span class="totalPages"></span></div>',
             }));
             return { buffer, total, truncated };
         } finally {

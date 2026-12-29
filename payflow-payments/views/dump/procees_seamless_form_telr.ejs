@@ -272,15 +272,6 @@
                         success: function (Resp) {
                         console.log("Resp.payment_link:", Resp)
                         // process.exit();
-                        const eventData = {
-                            order_id: transid,
-                            event: 'Pay Now',
-                            event_data: {}, 
-                            event_req:data, 
-                            event_response: Resp 
-                        };
-    
-                        clickevent_call(eventData)
                         if (Resp && Resp.payment_link) {
                             location.href = Resp.payment_link;
                         }
@@ -289,15 +280,6 @@
                         console.log("error------------->",error)
                         // process.exit();
 
-                        const eventData = {
-                            order_id:transid,  
-                            event: 'Pay Now',
-                            event_data: {}, 
-                            event_req: data, 
-                            event_response:error 
-                        };
-
-                        clickevent_call(eventData,'<%= dec_key %>')
                         const errData = JSON.parse(error.responseText)
                         //console.log("Error:", errData)
                         if (errData.redirection_url) {

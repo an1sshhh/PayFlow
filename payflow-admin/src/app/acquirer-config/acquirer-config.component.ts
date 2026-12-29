@@ -1,24 +1,23 @@
-import { Component, inject, OnInit, ChangeDetectorRef, viewChild } from "@angular/core";
+import { Component, inject, OnInit, ChangeDetectorRef } from "@angular/core";
 
 import { ApiService } from "../shared/services/api.service";
 import { environment } from "../../environments/environment";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
   ActionOption,
-  TableColumn,
-  VmsTableComponent,
-} from "../shared/components/data-components/vms-table/vms-table.component";
-import {
+  DropdownItem,
   FilterList,
-  VmsFiltersComponent,
-} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
-
-import { VmsSearchBarComponent } from "../shared/components/forms-components/vms-search-bar/vms-search-bar.component";
-import { Router } from "@angular/router";
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
-import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
+  FilterValue,
+  PfButtonComponent,
+  PfFilterPillComponent,
+  PfInputComponent,
+  PfModalComponent,
+  PfPaginationComponent,
+  PfTableComponent,
+  PfToastComponent,
+  TableColumn,
+} from "../ui";
+import { PfFilterFieldComponent } from "../ui/filters/filter-field.component";
 import { EditAcquirerComponent } from "./components/edit-acquirer/edit-acquirer.component";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 import { Subject, takeUntil } from "rxjs";
 import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 
@@ -38,15 +37,16 @@ interface Acquirer {
   selector: "app-acquirer-config",
   standalone: true,
   imports: [
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsFiltersComponent,
-    VmsSearchBarComponent,
-    VmsPaginationComponent,
-    VmsModalComponent,
+    PfButtonComponent,
+    PfFilterFieldComponent,
+    PfFilterPillComponent,
+    PfInputComponent,
+    PfModalComponent,
+    PfPaginationComponent,
+    PfTableComponent,
+    PfToastComponent,
     EditAcquirerComponent,
-    VmsToastComponent
-],
+  ],
   templateUrl: "./acquirer-config.component.html",
   styleUrl: "./acquirer-config.component.scss",
 })
@@ -90,7 +90,6 @@ export class AcquirerConfigComponent implements OnInit {
     };
 
   private readonly ApiService = inject(ApiService);
-  private readonly router: Router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   API_URL = environment.apiUrl;
 
@@ -105,31 +104,22 @@ export class AcquirerConfigComponent implements OnInit {
   selectedAcquirerId?: string;
   selectedAcquirerData?: Acquirer;
   modalMode: 'create' | 'edit' | 'view' = 'edit';
-  modalTitle = 'Edit Acquirer';
+  modalTitle = 'Edit acquirer';
 
   showToast = false;
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
   columns: TableColumn[] = [
-    { key: "code", label: "Code" },
-    { key: "name", label: "Name" },
-    { key: "type", label: "Type" },
-    { key: "basecurrency", label: "Base Currency" },
-    { key: "pay_type", label: "Pay Type" },
+    { key: "code", label: "Code", card: "summary" },
+    { key: "name", label: "Name", card: "title" },
     {
-      key: "status", label: "Status", type: "badge", badgeMapping:
-      {
-        colors: {
-          true: 'green',
-          false: 'red',
-          null: 'orange',
-          Active: 'green',
-          Suspended: 'red',
-          InActive: 'orange',
-        }
-      }
+      key: "status", label: "Status", type: "badge",
+      badgeMapping: { colors: { Active: "success", Suspended: "danger", Inactive: "neutral" } },
     },
+    { key: "type", label: "Type" },
+    { key: "basecurrency", label: "Base currency", card: "summary" },
+    { key: "pay_type", label: "Pay type" },
   ];
 
   tableOptions: ActionOption[] = [
@@ -146,7 +136,11 @@ export class AcquirerConfigComponent implements OnInit {
   private readonly simpleAccessService = inject(SimpleAccessService);
   editAccess: boolean = false;
 
-  readonly vmsFilters = viewChild(VmsFiltersComponent);
+  /** What the open name or code pill holds. It counts once Apply is pressed. */
+  draft = '';
+  /** The choice in the open status filter. It counts once Apply is pressed. */
+  statusDraft?: DropdownItem;
+  isStatusFilterOpen = false;
 
   ngOnInit(): void {
     this.filterdata();
@@ -197,7 +191,7 @@ export class AcquirerConfigComponent implements OnInit {
           this.allAcquirers = responseData.map((item: Acquirer) => ({
             ...item,
             id: item._id, // Map _id to id for the table
-            status: item.status === true ? "Active" : item.status === false ? "Suspended" : "InActive", // NOSONAR // NESTED TERNARY
+            status: item.status === true ? "Active" : item.status === false ? "Suspended" : "Inactive", // NOSONAR // NESTED TERNARY
           }));
           this.acquirers = [...this.allAcquirers];
           this.totalRecords = res.pagination.totalItems || 0;
@@ -230,33 +224,47 @@ export class AcquirerConfigComponent implements OnInit {
       {
         label: "Status",
         key: "status",
-        icon: "info_black.svg",
         config: {
           type: "select",
           get: "itemName",
-          enableSearch: true,
+          enableSearch: false,
           isMulti: false,
         },
         data: [
           { id: 1, itemName: "Active" },
           { id: 2, itemName: "Suspended" },
-          { id: 3, itemName: "InActive" }
+          { id: 3, itemName: "Inactive" }
         ],
       },
     ];
   }
 
-  onApplyFilter(event: {
-    status?: { id: number; itemName: string };
-    value?: string;
-  }) {
+  private get appliedStatus(): DropdownItem | undefined {
+    const name = ({ true: "Active", false: "Suspended", null: "Inactive" } as Record<string, string>)[this.filters.status];
+    return this.filterList[0]?.data.find(option => option.itemName === name);
+  }
+
+  get statusText(): string {
+    return String(this.appliedStatus?.itemName ?? "");
+  }
+
+  openStatusFilter(): void {
+    this.statusDraft = this.appliedStatus;
+    this.isStatusFilterOpen = true;
+  }
+
+  onStatusPicked(value: FilterValue): void {
+    this.statusDraft = (value as DropdownItem | null) ?? undefined;
+  }
+
+  onApplyFilter(event: { status?: DropdownItem }) {
     this.filtermodel.page = 0;
     if (event.status) {
       if (event.status.itemName === "Active") {
         this.filters.status = "true";
       } else if (event.status.itemName === "Suspended") {
         this.filters.status = "false";
-      } else if (event.status.itemName === "InActive") {
+      } else if (event.status.itemName === "Inactive") {
         this.filters.status = "null";
       } else {
         this.filters.status = "";
@@ -271,7 +279,7 @@ export class AcquirerConfigComponent implements OnInit {
     this.selectedAcquirerId = undefined;
     this.selectedAcquirerData = undefined;
     this.modalMode = 'create';
-    this.modalTitle = 'Create Acquirer';
+    this.modalTitle = 'Add acquirer';
 
     // Force recreation of the modal component (destroy if present), then open on next microtask
     this.isModalOpen = false;
@@ -298,14 +306,14 @@ export class AcquirerConfigComponent implements OnInit {
     this.filterdata();
   }
 
-  // Search by CODE using vms-search-bar
+  // Search by code
   onCodeSearch(value: string) {
     this.filters.code = value;
     this.filtermodel.page = 0;
     this.filterdata();
   }
 
-  // Search by Name using vms-search-bar
+  // Search by name
   onNameSearch(value: string) {
     this.filters.name = value;
     this.filtermodel.page = 0;
@@ -320,18 +328,6 @@ export class AcquirerConfigComponent implements OnInit {
     this.filtermodel.page = 0;
     this.currentPage = 1;
 
-    // Also clear dropdown selections in VMS Filters
-    this.vmsFilters()?.resetFilters();
-
-    // Fallback: force re-render of filters to guarantee UI reset
-    const currentFilterList = [...this.filterList];
-    this.filterList = [];
-    this.cdr.detectChanges();
-    setTimeout(() => {
-      this.filterList = currentFilterList;
-      this.cdr.detectChanges();
-    }, 0);
-
     this.filterdata();
   }
 
@@ -344,7 +340,7 @@ export class AcquirerConfigComponent implements OnInit {
       this.selectedAcquirerId = event.row.id;
       this.selectedAcquirerData = event.row;
       this.modalMode = 'edit';
-      this.modalTitle = 'Edit Acquirer';
+      this.modalTitle = 'Edit acquirer';
 
       // Open on next microtask and run change detection
       Promise.resolve().then(() => {
@@ -358,7 +354,7 @@ export class AcquirerConfigComponent implements OnInit {
     this.selectedAcquirerId = undefined;
     this.selectedAcquirerData = undefined;
     this.modalMode = 'edit';
-    this.modalTitle = 'Edit Acquirer';
+    this.modalTitle = 'Edit acquirer';
     this.cdr.detectChanges();
   }
 
@@ -370,7 +366,7 @@ export class AcquirerConfigComponent implements OnInit {
         this.closeModal(); // Close modal after toast
       }, 500);
     } else {
-      this.showErrorToast(event.message || 'Failed to Save Acquirer.');
+      this.showErrorToast(event.message || 'Failed to save acquirer.');
       this.closeModal();
     }
   }
@@ -383,7 +379,7 @@ export class AcquirerConfigComponent implements OnInit {
     else if (event.status === false && event.message) {
       this.showErrorToast(event.message);
     } else if (event.status === false) {
-      this.showErrorToast('Failed to Save Acquirer.');
+      this.showErrorToast('Failed to save acquirer.');
     }
     this.closeModal();
   }

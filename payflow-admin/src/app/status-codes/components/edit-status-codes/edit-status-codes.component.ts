@@ -1,28 +1,19 @@
 import { ChangeDetectorRef, Component, inject, OnInit, OnChanges, SimpleChanges, OnDestroy, input, output } from "@angular/core";
 
 import { FormsModule } from "@angular/forms";
+import { PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent } from "../../../ui";
 
-import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsSelectComponent } from "../../../shared/components/forms-components/vms-select/vms-select.component";
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
 
 import { BackendService } from "../../../shared/services/backend.service";
 import { Subject, takeUntil } from "rxjs";
 import { SimpleAccessService } from "../../../shared/services/simpleaccess.service";
-import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
 
 
 type ComponentMode = "create" | "view" | "edit";
 
 @Component({
   selector: "app-edit-status-codes",
-  imports: [
-    FormsModule,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsSpinnerComponent
-],
+  imports: [FormsModule, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent],
   templateUrl: "./edit-status-codes.component.html",
   styleUrl: "./edit-status-codes.component.scss",
 })
@@ -172,13 +163,6 @@ export class EditStatusCodesComponent implements OnInit, OnChanges, OnDestroy {
 
   isFormValid(): boolean {
     return !!(this.selectedStatus && this.code && this.abbreviation && this.desc && this.message);
-  }
-
-  getButtonLabel(): string {
-    if (this.isLoading) {
-      return this.mode() === 'create' ? 'Creating...' : 'Updating...';
-    }
-    return this.mode() === 'create' ? 'Create Status Code' : 'Update Status Code';
   }
 
   private loadStatusCode(): void {

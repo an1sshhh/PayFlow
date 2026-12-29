@@ -1,0 +1,169 @@
+@use '../../../styles/tokens' as pf;
+
+// The control fills this wrapper, so a wrapper stretched by its row never has a dead edge.
+:host {
+  display: inline-flex;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+:host(.is-full-width) {
+  display: flex;
+  width: 100%;
+}
+
+.control {
+  --bg: var(--pf-primary);
+  --bg-hover: var(--pf-primary-hover);
+  --bg-press: var(--pf-primary-press);
+  --ink: var(--pf-white);
+  --edge: transparent;
+  --edge-hover: transparent;
+
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pf-space-2);
+  min-width: 0;
+  max-width: 100%;
+  min-height: var(--pf-control-height);
+  padding: 0 14px;
+  font: var(--pf-weight-bold) var(--pf-text-13) / var(--pf-leading-snug) var(--pf-font);
+  color: var(--ink);
+  white-space: nowrap;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  background: var(--bg);
+  border: 1px solid var(--edge);
+  border-radius: var(--pf-radius-control);
+  box-shadow: var(--shadow, none);
+  transition:
+    background-color var(--pf-duration-fast) var(--pf-ease-out),
+    border-color var(--pf-duration-fast) var(--pf-ease-out);
+
+  &:active {
+    background: var(--bg-press);
+  }
+}
+
+@media (hover: hover) {
+  .control:hover:not(:active) {
+    background: var(--bg-hover);
+    border-color: var(--edge-hover);
+  }
+}
+
+.control--secondary {
+  --bg: var(--pf-surface);
+  --bg-hover: var(--pf-hover);
+  --bg-press: var(--pf-tint-2);
+  --ink: var(--pf-text);
+  --edge: var(--pf-border-control);
+  --edge-hover: var(--pf-border-hover);
+  --shadow: var(--pf-shadow-control);
+}
+
+.control--flat {
+  --bg: transparent;
+  --bg-hover: var(--pf-purple-tint);
+  --bg-press: var(--pf-purple-line);
+  --ink: var(--pf-link);
+}
+
+.is-destructive {
+  --bg: var(--pf-danger-fill);
+  --bg-hover: var(--pf-danger-fill-hover);
+  --bg-press: var(--pf-danger-fill-hover);
+
+  &.control--secondary,
+  &.control--flat {
+    --bg: var(--pf-surface);
+    --bg-hover: var(--pf-danger-bg);
+    --bg-press: var(--pf-danger-border);
+    --ink: var(--pf-danger);
+  }
+
+  &.control--secondary {
+    --edge: var(--pf-danger-border);
+    --edge-hover: var(--pf-danger);
+  }
+
+  &.control--flat {
+    --bg: transparent;
+  }
+}
+
+.control--small {
+  min-height: var(--pf-control-height-small);
+  gap: 6px;
+  padding: 0 11px;
+}
+
+.control--large {
+  min-height: var(--pf-control-height-large);
+  padding: 0 var(--pf-space-5);
+  font-size: var(--pf-text-14);
+}
+
+// Loading keeps its own colours: the action was accepted and is running.
+.control:disabled {
+  cursor: not-allowed;
+
+  &:not(.is-loading) {
+    color: var(--pf-disabled-text);
+    background: var(--pf-disabled-bg);
+    border-color: var(--pf-border);
+    box-shadow: none;
+  }
+
+  &.control--flat:not(.is-loading) {
+    background: transparent;
+    border-color: transparent;
+  }
+
+  &.is-loading {
+    cursor: progress;
+    background: var(--bg);
+    border-color: var(--edge);
+  }
+}
+
+.part {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: inherit;
+}
+
+// A click on the text of a disabled button must not reach the page.
+.control:disabled .part {
+  pointer-events: none;
+}
+
+.slot:empty,
+.label:empty {
+  display: none;
+}
+
+.label {
+  display: block;
+  flex: 0 1 auto;
+
+  @include pf.truncate;
+}
+
+// Icon only
+.control:has(> .label:empty) {
+  width: var(--pf-control-height);
+  padding: 0;
+}
+
+.control--small:has(> .label:empty) {
+  width: var(--pf-control-height-small);
+}
+
+.control--large:has(> .label:empty) {
+  width: var(--pf-control-height-large);
+}

@@ -1,197 +1,102 @@
 import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '../../environments/environment';
+import { PfDescriptionListComponent, PfIconComponent, PfSpinnerComponent, badgeText, type PfDescriptionItem, type PfIconName } from '../ui';
 
 @Component({
   selector: 'app-confirmation',
   standalone: true,
-  imports: [CommonModule],
+  imports: [DecimalPipe, PfDescriptionListComponent, PfIconComponent, PfSpinnerComponent],
   template: `
-    <div class="confirmation-container">
-      @if (!loading) {
+    <main>
+      @if (loading) {
+        <pf-spinner size="large" label="Loading" />
+      } @else {
         <div class="card">
           @if (!orderData) {
-            <div class="error-state">
-              <div class="icon-circle error">
-                <span class="icon">✗</span>
-              </div>
-              <h1>Order Not Found</h1>
-              <p>No transaction found with token: {{ orderId }}</p>
-              <p>This might be a test booking that hasn't been processed yet.</p>
-            </div>
-          }
-          @if (orderData) {
-            <div class="success-state">
-              <div class="icon-circle" [ngClass]="getStatusClass()">
-                <span class="icon">{{ getStatusIcon() }}</span>
-              </div>
-              <h1 [style.color]="getStatusColor()">{{ getStatusText() }}</h1>
-              <table class="details-table">
-                <tr>
-                  <td><strong>Status</strong></td>
-                  <td>{{ orderData.status }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Amount</strong></td>
-                  <td>{{ orderData.amount / 100 | number:'1.2-2' }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Name</strong></td>
-                  <td>{{ orderData.customer_first_name }} {{ orderData.customer_last_name }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Mobile</strong></td>
-                  <td>{{ orderData.customer_mobile }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Email</strong></td>
-                  <td>{{ orderData.customer_email }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Transaction Id</strong></td>
-                  <td>{{ orderData.trans_id }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Order Id</strong></td>
-                  <td>{{ orderData.merchant_order_token }}</td>
-                </tr>
-                <tr>
-                  <td><strong>Acquirer Name</strong></td>
-                  <td>{{ orderData.acquirer_name }}</td>
-                </tr>
-              </table>
-            </div>
+            <span class="mark is-failed"><pf-icon name="error" [size]="24" /></span>
+            <h1>Order not found</h1>
+            <p>No transaction found with token: {{ orderId }}</p>
+            <p>This might be a test booking that hasn't been processed yet.</p>
+          } @else {
+            <span [class]="'mark is-' + getStatusClass()"><pf-icon [name]="getStatusIcon()" [size]="24" /></span>
+            <h1>{{ getStatusText() }}</h1>
+            <p class="amount">{{ orderData.amount / 100 | number: '1.2-2' }}</p>
+            <pf-description-list class="facts" [items]="details" [columns]="2" />
           }
         </div>
       }
-    
-      @if (loading) {
-        <div class="spinner">
-          <div class="spinner-border"></div>
-          <p>Loading...</p>
-        </div>
-      }
-    </div>
-    `,
+    </main>
+  `,
   styles: [`
-    .confirmation-container {
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #EBF0F5;
-      padding: 40px 20px;
-      font-family: 'Nunito Sans', 'Helvetica Neue', sans-serif;
+    main {
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+      padding: var(--pf-space-6) var(--pf-gutter);
+      background: var(--pf-bg);
     }
 
     .card {
-      background: white;
-      padding: 60px;
-      border-radius: 8px;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-      max-width: 600px;
       width: 100%;
+      max-width: 520px;
+      padding: var(--pf-space-8) var(--pf-space-6);
       text-align: center;
+      background: var(--pf-surface);
+      border: 1px solid var(--pf-border);
+      border-radius: var(--pf-radius-dialog);
     }
 
-    .icon-circle {
-      width: 200px;
-      height: 200px;
-      border-radius: 50%;
-      background: #F8FAF5;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin: 0 auto 30px;
+    .mark {
+      display: inline-grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: var(--pf-radius-round);
     }
 
-    .icon-circle.success {
-      background: #F8FAF5;
+    .is-success {
+      color: var(--pf-success);
+      background: var(--pf-success-bg);
     }
 
-    .icon-circle.error {
-      background: #edf2f7;
+    .is-failed {
+      color: var(--pf-danger);
+      background: var(--pf-danger-bg);
     }
 
-    .icon-circle.pending {
-      background: #FFF8E1;
-    }
-
-    .icon {
-      font-size: 100px;
-      line-height: 1;
-    }
-
-    .icon-circle.success .icon {
-      color: #9ABC66;
-    }
-
-    .icon-circle.error .icon {
-      color: #263e59;
-    }
-
-    .icon-circle.pending .icon {
-      color: orange;
+    .is-pending {
+      color: var(--pf-info);
+      background: var(--pf-info-bg);
     }
 
     h1 {
-      font-weight: 900;
-      font-size: 40px;
-      margin: 20px 0 10px;
+      margin-top: var(--pf-space-4);
+      font-size: var(--pf-text-20);
+      font-weight: var(--pf-weight-bold);
+      line-height: var(--pf-leading-tight);
     }
 
     p {
-      color: #404F5E;
-      font-size: 18px;
-      margin: 10px 0;
+      margin-top: var(--pf-space-2);
+      color: var(--pf-text-muted);
+      overflow-wrap: anywhere;
     }
 
-    .details-table {
-      margin: 30px auto 0;
-      width: 100%;
-      max-width: 500px;
+    .amount {
+      font-size: var(--pf-text-24);
+      font-variant-numeric: tabular-nums;
+      color: var(--pf-text);
+    }
+
+    .facts {
+      display: block;
+      padding-top: var(--pf-space-5);
+      margin-top: var(--pf-space-5);
       text-align: left;
-    }
-
-    .details-table td {
-      padding: 12px 15px;
-      border-bottom: 1px solid #eee;
-    }
-
-    .details-table tr:last-child td {
-      border-bottom: none;
-    }
-
-    .details-table td:first-child {
-      color: #666;
-      width: 45%;
-    }
-
-    .details-table td:last-child {
-      color: #333;
-      font-weight: 500;
-    }
-
-    .spinner {
-      text-align: center;
-      color: #666;
-    }
-
-    .spinner-border {
-      width: 50px;
-      height: 50px;
-      border: 4px solid #f3f3f3;
-      border-top: 4px solid #3498db;
-      border-radius: 50%;
-      animation: spin 1s linear infinite;
-      margin: 0 auto 20px;
-    }
-
-    @keyframes spin {
-      0% { transform: rotate(0deg); }
-      100% { transform: rotate(360deg); }
+      border-top: 1px solid var(--pf-border);
     }
   `]
 })
@@ -265,17 +170,17 @@ export class ConfirmationComponent implements OnInit {
     
     const status = this.orderData.status?.toUpperCase();
     if (status === 'CAPTURED') return 'success';
-    if (status === 'FAILED' || status === 'FAIL') return 'error';
+    if (status === 'FAILED' || status === 'FAIL') return 'failed';
     return 'pending';
   }
 
-  getStatusIcon(): string {
-    if (!this.orderData) return '';
+  getStatusIcon(): PfIconName {
+    if (!this.orderData) return 'info';
     
     const status = this.orderData.status?.toUpperCase();
-    if (status === 'CAPTURED') return '✓';
-    if (status === 'FAILED' || status === 'FAIL') return '✗';
-    return '!';
+    if (status === 'CAPTURED') return 'success';
+    if (status === 'FAILED' || status === 'FAIL') return 'error';
+    return 'scheduler';
   }
 
   getStatusText(): string {
@@ -285,16 +190,20 @@ export class ConfirmationComponent implements OnInit {
     if (status === 'CAPTURED') return 'Success';
     if (status === 'FAILED' || status === 'FAIL') return 'Failed';
     if (status === 'PENDING') return 'Pending';
-    if (status === 'INPROGRESS') return 'In Progress';
-    return status;
+    if (status === 'INPROGRESS') return 'In progress';
+    return badgeText(status);
   }
 
-  getStatusColor(): string {
-    if (!this.orderData) return '#333';
-    
-    const status = this.orderData.status?.toUpperCase();
-    if (status === 'CAPTURED') return '#88B04B';
-    if (status === 'FAILED' || status === 'FAIL') return '#263e59';
-    return 'orange';
+  get details(): PfDescriptionItem[] {
+    const order = this.orderData;
+    return [
+      { label: 'Status', value: badgeText(order.status) },
+      { label: 'Acquirer', value: order.acquirer_name },
+      { label: 'Name', value: [order.customer_first_name, order.customer_last_name].filter(Boolean).join(' ') },
+      { label: 'Mobile', value: order.customer_mobile },
+      { label: 'Email', value: order.customer_email, wide: true },
+      { label: 'Transaction ID', value: order.trans_id, wide: true },
+      { label: 'Order ID', value: order.merchant_order_token, wide: true }
+    ];
   }
 }

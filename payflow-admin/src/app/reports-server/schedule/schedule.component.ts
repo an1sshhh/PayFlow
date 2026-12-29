@@ -1,23 +1,23 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
 import { Router, RouterModule, ActivatedRoute, NavigationEnd } from '@angular/router';
 import { Subject } from 'rxjs';
 import { filter, takeUntil } from 'rxjs/operators';
 
-// VMS Components
-import { VmsSelectComponent, VmsSelectOption } from '../../shared/components/forms-components/vms-select/vms-select.component';
+import { PfTabsComponent } from '../../ui/data';
+import { PfSelectOption } from '../../ui/forms';
 
 // Services
+import { REPORT_TABS, asReportTabs } from '../services/report-tabs';
 import { ReportsApiService } from '../services/reports-api.service';
 
 /** Lists every saved schedule, whatever the report (see all-schedules.component). */
-const ALL_REPORTS: VmsSelectOption = { id: 'all', itemName: 'All' };
+const ALL_REPORTS: PfSelectOption = { id: 'all', itemName: 'All' };
 
 @Component({
   selector: 'app-reports-server-schedule',
   standalone: true,
-  imports: [FormsModule, RouterModule, VmsSelectComponent],
+  imports: [RouterModule, PfTabsComponent],
   templateUrl: './schedule.component.html',
   styleUrls: ['./schedule.component.scss']
 })
@@ -27,15 +27,24 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
   private readonly reportsApiService = inject(ReportsApiService);
   private router = inject(Router);
   private route  = inject(ActivatedRoute);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   /** Only reportTypes that have schedule: true in reportServerConfigs */
-  reportTypes: VmsSelectOption[] = [];
+  reportTypes: PfSelectOption[] = [];
 
-  selectedReportType: VmsSelectOption = { id: 'funnel', itemName: 'Funnel Report' };
+  selectedReportType: PfSelectOption = { id: 'funnel', itemName: 'Funnel' };
+
+  get reportTabs(): { label: string }[] {
+    return this.reportTypes.map(r => ({ label: r.itemName }));
+  }
+
+  get reportTab(): number {
+    return Math.max(0, this.reportTypes.findIndex(r => r.id === this.selectedReportType.id));
+  }
 
   ngOnInit(): void {
     this.loadSchedulableReports();
-    // Keep the dropdown on the page shown, e.g. after the browser's back/forward buttons.
+    // Keep the tab on the page shown, e.g. after the browser's back/forward buttons.
     this.router.events
       .pipe(filter(e => e instanceof NavigationEnd), takeUntil(this.destroy$))
       .subscribe(() => this.syncSelectionWithRoute());
@@ -52,9 +61,12 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
     if (found) this.selectedReportType = found;
   }
 
+  /** The first report the server lists, which need not be the first tab. */
+  private firstReportId = 'funnel';
+
   /** The report pages first-time visitors land on: never "All", which is a list, not a report. */
-  private get firstReport(): VmsSelectOption | undefined {
-    return this.reportTypes.find(r => r.id !== ALL_REPORTS.id);
+  private get firstReport(): PfSelectOption | undefined {
+    return this.reportTypes.find(r => r.id === this.firstReportId);
   }
 
   private loadSchedulableReports(): void {
@@ -67,20 +79,14 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
         const schedulable = configs.filter((c: any) => (c.schedule === true || c.schedule === undefined) && pages.has(c.reportType));
 
         if (schedulable.length > 0) {
-          this.reportTypes = [ALL_REPORTS, ...schedulable.map((c: any) => ({
+          this.reportTypes = [ALL_REPORTS, ...asReportTabs(schedulable.map((c: any) => ({
             id:       c.reportType,
             itemName: c.reportName || c.reportType
-          }))];
+          })))];
+          this.firstReportId = schedulable[0].reportType;
         } else {
           // Fallback — always show at minimum the ones we've implemented
-          this.reportTypes = [
-            ALL_REPORTS,
-            { id: 'funnel',            itemName: 'Funnel Report' },
-            { id: 'transactions',      itemName: 'Transactions Report' },
-            { id: 'payment-transactions', itemName: 'Payment Transaction Report' },
-            { id: 'order-transaction', itemName: 'Order Transaction Report' },
-            { id: 'summary',           itemName: 'Summary Report' }
-          ];
+          this.reportTypes = [ALL_REPORTS, ...REPORT_TABS];
         }
 
         // Navigate to saved or first
@@ -97,26 +103,21 @@ export class ReportsServerScheduleComponent implements OnInit, OnDestroy {
           const found    = this.reportTypes.find(r => r.id === activeId);
           if (found) this.selectedReportType = found;
         }
+        this.cdr.markForCheck();
       },
       error: () => {
         // Hard fallback
-        this.reportTypes = [
-          ALL_REPORTS,
-          { id: 'funnel',            itemName: 'Funnel Report' },
-          { id: 'transactions',      itemName: 'Transactions Report' },
-          { id: 'payment-transactions', itemName: 'Payment Transaction Report' },
-          { id: 'order-transaction', itemName: 'Order Transaction Report' },
-          { id: 'summary',           itemName: 'Summary Report' }
-        ];
+        this.reportTypes = [ALL_REPORTS, ...REPORT_TABS];
         const currentChild = this.route.firstChild;
         if (!currentChild) {
           setTimeout(() => this.navigateToReport('funnel'), 0);
         }
+        this.cdr.markForCheck();
       }
     });
   }
 
-  onReportTypeChange(value: VmsSelectOption | string): void {
+  onReportTypeChange(value: PfSelectOption | string): void {
     const reportId = typeof value === 'string' ? value : value?.id as string;
     this.selectedReportType = this.reportTypes.find(r => r.id === reportId) || this.firstReport || ALL_REPORTS;
     localStorage.setItem('selectedScheduleReportType', reportId);

@@ -18,9 +18,6 @@ vi.mock('../models/merchant_bin_config', () => {
   MockMerchantBinConfig.syncIndexes = vi.fn().mockResolvedValue({});
   return MockMerchantBinConfig;
 });
-vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
-  refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
-}));
 
 let base;
 let merchantController;
@@ -53,8 +50,7 @@ describe('login required', () => {
   const merchant = routeTable('merchant.js');
 
   it.each([
-    'GET /site/config/info', 'GET /get/image/preview/:model/:name/:id', 'GET /get/file/:name',
-    'GET /get/pdfreport/:name', 'GET /order-transaction-report/download/:name',
+    'GET /site/config/info', 'GET /get/image/preview/:model/:name/:id',
     'GET /pandlreports', 'GET /get/subFile/:name', 'GET /timezones', 'GET /get/countries/data',
     'POST /get/states/:data',
   ])('base %s has verifyToken', (route) => {
@@ -115,7 +111,7 @@ function fakeRes() {
 }
 
 describe('file download handlers', () => {
-  it.each(['showFile', 'showSubscriptionFile'])('%s refuses traversal without touching the disk', async (handler) => {
+  it.each(['showSubscriptionFile'])('%s refuses traversal without touching the disk', async (handler) => {
     const read = vi.spyOn(fs, 'readFileSync');
     const res = fakeRes();
     await base[handler]({ params: { name: '../../server/.env' } }, res);

@@ -1,0 +1,31 @@
+@if (isDate()) {
+  @let config = item().config;
+  <pf-date-filter [ngModel]="value()" (ngModelChange)="valueChange.emit($event)" [range]="config?.range ?? true" [minDate]="config?.minDate ?? null"
+    [maxDate]="config?.maxDate ?? today" [allowSameDateRange]="config?.allowSameDateRange ?? false" />
+} @else {
+  @let options = all();
+  @let shown = matching(options);
+  @if (searchable(options)) {
+    <div class="search">
+      <pf-icon name="search" [size]="16" />
+      <input type="search" #term placeholder="Search" [attr.aria-label]="'Search ' + item().label" [value]="search()" (input)="search.set(term.value)" />
+    </div>
+  }
+  <div class="list" [attr.role]="multi() ? 'group' : 'radiogroup'" [attr.aria-label]="item().label">
+    @if (multi() && options.length > 1 && !search()) {
+      <label class="option option--all">
+        <input type="checkbox" class="mark" [checked]="allPicked(options)" [indeterminate]="picked().length > 0 && !allPicked(options)"
+          (change)="pickAll(options)" />
+        <span>Select all</span>
+      </label>
+    }
+    @for (option of shown; track option.id) {
+      <label class="option">
+        <input [type]="multi() ? 'checkbox' : 'radio'" class="mark" [name]="id" [checked]="isPicked(option)" (change)="pick(option)" />
+        <span>{{ option.itemName }}</span>
+      </label>
+    } @empty {
+      <p class="none">{{ search() ? 'Nothing matches "' + search() + '".' : 'No options available.' }}</p>
+    }
+  </div>
+}

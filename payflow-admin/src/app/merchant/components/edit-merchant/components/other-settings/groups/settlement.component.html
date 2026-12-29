@@ -1,0 +1,33 @@
+<pf-section title="Settlement" subtitle="When this merchant receives the money for its payments.">
+  <app-setting-row field name="Paid out after" tech="Pay-in settlement cycle"
+    hint="T 2 stands for 2 days after the payment. Kept for reference: PayFlow does not schedule payouts from it.">
+    <pf-select width="100%" placeholder="Select settlement cycle" [options]="settings.settlementCycles" [selected]="settings.customer.settlement_cycle"
+      (selectionChange)="settings.onSettlementCycleChange($event)" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Costs and reserve" subtitle="Kept with the merchant for reference. PayFlow does not calculate with them.">
+  <app-setting-row name="Setup cost" hint="Paid one time.">
+    <app-inline-field>
+      <pf-input type="number" width="100%" [(ngModel)]="settings.customer.setupcost" (keypress)="settings.validateNumericInput($event, 'setupcost')" />
+    </app-inline-field>
+  </app-setting-row>
+  <app-setting-row name="Maintenance cost" hint="Paid every year.">
+    <app-inline-field>
+      <pf-input type="number" width="100%" [(ngModel)]="settings.customer.maintenance_cost"
+        (keypress)="settings.validateNumericInput($event, 'maintenance_cost')" />
+    </app-inline-field>
+  </app-setting-row>
+  <app-setting-row name="Held back from payouts" tech="Rolling reserve">
+    <app-inline-field>
+      <pf-input type="number" width="100%" [(ngModel)]="settings.customer.rolling_reserve"
+        (keypress)="settings.validateNumericInput($event, 'rolling_reserve')" />
+    </app-inline-field>
+  </app-setting-row>
+  <app-setting-row name="Held back for" tech="Rolling reserve days">
+    <app-inline-field>
+      <pf-input type="number" width="100%" rightText="days" [(ngModel)]="settings.customer.rolling_reserve_days"
+        (keypress)="settings.validateNumericInput($event, 'rolling_reserve_days')" />
+    </app-inline-field>
+  </app-setting-row>
+</pf-section>

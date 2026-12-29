@@ -1,0 +1,86 @@
+@use '../../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.bars {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.bar {
+  display: grid;
+  grid-template-columns: minmax(140px, 260px) minmax(80px, 1fr) minmax(72px, auto) minmax(110px, auto);
+  align-items: center;
+  gap: var(--pf-space-1) var(--pf-space-4);
+  padding-block: var(--pf-space-2);
+
+  & + & {
+    border-top: 1px solid var(--pf-border);
+  }
+}
+
+.label {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.track {
+  height: 8px;
+  overflow: hidden;
+  background: var(--pf-well);
+  border-radius: var(--pf-radius-round);
+
+  > i {
+    display: block;
+    height: 100%;
+    background: var(--pf-chart-1);
+    border-radius: inherit;
+  }
+}
+
+.bars--failure .track > i {
+  background: var(--pf-amber-mark);
+}
+
+.value,
+.note {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.value {
+  font-weight: var(--pf-weight-bold);
+}
+
+.note {
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+}
+
+@include pf.phone {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: 10px;
+  }
+
+  .label {
+    order: -2;
+  }
+
+  .value {
+    order: -1;
+  }
+
+  .track,
+  .note {
+    grid-column: 1 / -1;
+  }
+
+  .note {
+    text-align: left;
+  }
+}

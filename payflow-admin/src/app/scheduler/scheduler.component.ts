@@ -7,25 +7,12 @@ import {
   inject,
   ViewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil, debounceTime } from 'rxjs/operators';
 
-// VMS Components
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCardComponent } from '../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsSpinnerComponent } from '../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import {
-  VmsTableComponent,
-  TableColumn,
-  TableRow,
-  ActionOption,
-} from '../shared/components/data-components/vms-table/vms-table.component';
+import { ActionOption, PfPaginationComponent, PfTableComponent, TableColumn, TableRow, injectPhone } from '../ui/data';
+import { PfSearchBarComponent } from '../ui/forms';
+import { ConfirmationConfig, PfButtonComponent, PfConfirmationDialogComponent, PfModalComponent, PfToastComponent } from '../ui/layout';
 
 // Services
 import { SchedulerService } from '../services/scheduler.service';
@@ -33,7 +20,6 @@ import { SchedulerService } from '../services/scheduler.service';
 // Child Components
 import { AddJobsComponent } from './components/add-jobs/add-jobs.component';
 import { ListRunsComponent } from './components/list-runs/list-runs.component';
-import { DeleteConfirmationComponent } from './components/delete-confirmation/delete-confirmation.component';
 
 interface SchedulerJobRow extends TableRow {
   jobId: string;
@@ -51,19 +37,15 @@ interface SchedulerJobRow extends TableRow {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
-    FormsModule,
-    VmsTableComponent,
-    VmsButtonComponent,
-    VmsCardComponent,
-    VmsInputComponent,
-    VmsPaginationComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent,
-    VmsModalComponent,
+    PfTableComponent,
+    PfButtonComponent,
+    PfPaginationComponent,
+    PfSearchBarComponent,
+    PfToastComponent,
+    PfModalComponent,
     AddJobsComponent,
     ListRunsComponent,
-    DeleteConfirmationComponent,
+    PfConfirmationDialogComponent,
   ],
   templateUrl: './scheduler.component.html',
   styleUrl: './scheduler.component.scss',
@@ -75,21 +57,19 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   private readonly searchSubject$ = new Subject<string>();
 
   // Table columns — no isEnabled column here; handled by toggleKey
+  // The description is the second line of the name, so that the status and the switch stay in view.
   readonly tableColumns: TableColumn[] = [
-    { key: 'jobId',       label: 'Job ID' },
-    { key: 'name',        label: 'Job Name' },
-    { key: 'description', label: 'Description' },
-    { key: 'triggerType', label: 'Trigger Type' },
+    { key: 'name', label: 'Job name', descp_key: 'description' },
     {
       key: 'lastStatus',
-      label: 'Last Status',
+      label: 'Last status',
       type: 'badge',
       badgeMapping: {
         colors: {
           success: 'green',
           partial: 'orange',
-          running: 'orange',
-          pending: 'orange',
+          running: 'purple',
+          pending: 'purple',
           missed:  'orange',
           failed:  'red',
           timeout: 'red',
@@ -97,17 +77,23 @@ export class SchedulerComponent implements OnInit, OnDestroy {
         },
       },
     },
+    { key: 'jobId', label: 'Job ID' },
+    { key: 'triggerType', label: 'Trigger type' },
   ];
+  readonly phoneColumns: TableColumn[] = [
+    { key: 'name', label: 'Job name', card: 'title' },
+    this.tableColumns[1],
+    { key: 'jobId', label: 'Job ID', card: 'summary' },
+    { key: 'triggerType', label: 'Trigger type', card: 'summary' },
+    { key: 'description', label: 'Description', card: 'detail' },
+  ];
+  protected readonly phone = injectPhone();
 
-  // toggleKey wires vms-table's built-in switch column to the isEnabled field
+  // toggleKey wires the table's built-in switch column to the isEnabled field
   readonly toggleKey = 'isEnabled';
   readonly toggleLabel = 'Enabled';
-  readonly viewOptions: ActionOption[] = [
-    { label: 'Logs', icon: 'eye' },
-  ];
-  // 3 action options — now works regardless of count after the vms-table fix
   readonly actionOptions: ActionOption[] = [
-    { label: 'Logs',   icon: 'eye' },
+    { label: 'Logs',   icon: 'activity' },
     { label: 'Edit',   icon: 'edit' },
     { label: 'Delete', icon: 'trash' },
   ];
@@ -122,6 +108,7 @@ export class SchedulerComponent implements OnInit, OnDestroy {
   isEditMode = false;
   editingJob: SchedulerJobRow | null = null;
   jobToDelete: SchedulerJobRow | null = null;
+  deleteDialogConfig: ConfirmationConfig = {};
   searchJobId = '';
 
   // Toast
@@ -225,7 +212,7 @@ export class SchedulerComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Fired by vms-table's (toggleChanged) output
+  // Fired by the table's (toggleChanged) output
   onToggleChanged(event: { row: TableRow; value: boolean }): void {
     const job = event.row as SchedulerJobRow;
     const newValue = event.value;
@@ -274,6 +261,11 @@ export class SchedulerComponent implements OnInit, OnDestroy {
 
   deleteJob(job: SchedulerJobRow): void {
     this.jobToDelete = job;
+    this.deleteDialogConfig = {
+      title: 'Delete job',
+      message: `Are you sure you want to permanently delete "${job.name || job.jobId}"? This cannot be undone.`,
+      confirmText: 'Delete', cancelText: 'Cancel', type: 'warning',
+    };
     this.isDeleteConfirmationOpen = true;
   }
 

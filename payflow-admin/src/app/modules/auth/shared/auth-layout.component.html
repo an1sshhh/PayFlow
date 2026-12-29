@@ -1,0 +1,30 @@
+<main class="pane">
+  <header class="top">
+    <app-brand-logo class="logo" />
+    <pf-theme-picker icons />
+  </header>
+
+  <div class="form">
+    <h1 class="heading" aria-live="polite">{{ heading() }}</h1>
+    @if (intro()) {
+      <p class="intro">{{ intro() }}</p>
+    }
+    <ng-content />
+  </div>
+
+  <footer class="foot">
+    <p>Version {{ version }}</p>
+    @if (secureNote()) {
+      <p class="secure"><pf-icon name="lock" [size]="14" />Protected by PCI DSS–compliant encryption</p>
+    }
+  </footer>
+</main>
+
+<!-- The folds of the logo, very large -->
+<div class="brand" aria-hidden="true">
+  <svg viewBox="0 0 40 40" focusable="false">
+    <path class="fold" d="M8 3h18a11 11 0 0 1 0 22H15l2-8h9a3 3 0 0 0 0-6H6z" />
+    <path class="fold fold--deep" d="M7 15h9L11 37H2z" />
+    <path class="fold fold--tip" d="M14 29h10l-9 8h-3z" />
+  </svg>
+</div>

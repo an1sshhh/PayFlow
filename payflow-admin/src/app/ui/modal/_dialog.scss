@@ -1,0 +1,68 @@
+// The parts pf-modal and pf-confirmation-dialog share. Emits nothing by itself.
+@use '../../../styles/tokens' as pf;
+
+@mixin layer {
+  // The dialog sits inside the page's own markup, so it states what it would otherwise inherit.
+  --pf-focus: var(--pf-accent);
+
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+  padding: var(--pf-space-6);
+  overflow: hidden;
+  overscroll-behavior: contain;
+  font-family: var(--pf-font);
+  font-size: var(--pf-text-14);
+  font-weight: var(--pf-weight-regular);
+  line-height: var(--pf-leading-body);
+  color: var(--pf-text);
+  text-align: start;
+  letter-spacing: normal;
+  white-space: normal;
+  cursor: auto;
+  background: var(--pf-scrim);
+  animation: pf-dialog-fade var(--pf-duration) var(--pf-ease-out);
+
+  @include pf.phone {
+    place-items: stretch;
+    padding: 0;
+  }
+}
+
+@mixin panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  @include pf.raised;
+  border-radius: var(--pf-radius-dialog);
+  box-shadow: var(--pf-shadow-dialog);
+  animation: pf-dialog-rise var(--pf-duration-slow) var(--pf-ease-out);
+
+  @include pf.phone {
+    max-width: none;
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}
+
+@mixin motion {
+  @keyframes pf-dialog-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes pf-dialog-rise {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}

@@ -9,16 +9,15 @@ import {
   input,
   output
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil, of } from 'rxjs';
 import { catchError, finalize } from 'rxjs/operators';
 
-// VMS Components
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSwitchComponent } from '../../../shared/components/forms-components/vms-switch/vms-switch.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  PfButtonComponent, PfDescriptionItem, PfDescriptionListComponent, PfInputComponent, PfModalActionsComponent, PfSpinnerComponent, PfSwitchComponent,
+  PfToastComponent,
+} from '../../../ui';
 
 // Services
 import { ApiService } from '../../../shared/services/api.service';
@@ -37,13 +36,10 @@ interface CardTokenDetails {
   selector: 'app-edit-card-token',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsSwitchComponent,
-    VmsToastComponent
+    FormsModule, PfButtonComponent, PfDescriptionListComponent, PfInputComponent, PfModalActionsComponent, PfSpinnerComponent, PfSwitchComponent,
+    PfToastComponent,
   ],
+  providers: [DatePipe],
   templateUrl: './edit-card-token.component.html',
   styleUrl: './edit-card-token.component.scss'
 })
@@ -58,6 +54,7 @@ export class EditCardTokenComponent implements OnInit, OnChanges, OnDestroy {
   // Services
   private readonly apiService = inject(ApiService);
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly datePipe = inject(DatePipe);
   private readonly destroy$ = new Subject<void>();
 
   // Environment
@@ -156,6 +153,15 @@ export class EditCardTokenComponent implements OnInit, OnChanges, OnDestroy {
     }
   }
 
+  get facts(): PfDescriptionItem[] {
+    const { _id, created_at, updated_by } = this.cardtokenData;
+    return [
+      { label: 'ID', value: _id, wide: true },
+      ...(created_at ? [{ label: 'Created at', value: this.datePipe.transform(created_at, 'dd MMM yyyy, HH:mm:ss') }] : []),
+      ...(updated_by ? [{ label: 'Updated by', value: updated_by }] : []),
+    ];
+  }
+
   validateForm(): boolean {
     this.formErrors = {};
     let isValid = true;
@@ -229,10 +235,9 @@ export class EditCardTokenComponent implements OnInit, OnChanges, OnDestroy {
     return local.toISOString().slice(0, 16); // YYYY-MM-DDTHH:mm
   }
 
-  onDateTimeChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    if (target.value) {
-      this.cardtokenData.updated_at = new Date(target.value).toISOString();
+  onDateTimeChange(value: string): void {
+    if (value) {
+      this.cardtokenData.updated_at = new Date(value).toISOString();
     }
   }
 

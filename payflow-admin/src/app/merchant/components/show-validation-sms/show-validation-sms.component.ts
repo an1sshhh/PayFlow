@@ -1,12 +1,11 @@
 import { Component, input, output } from '@angular/core';
 
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
+import { PfButtonComponent, PfModalComponent } from '../../../ui';
 
 @Component({
   selector: 'app-show-validation-sms',
   standalone: true,
-  imports: [VmsModalComponent, VmsButtonComponent],
+  imports: [PfModalComponent, PfButtonComponent],
   templateUrl: './show-validation-sms.component.html',
   styleUrl: './show-validation-sms.component.scss'
 })

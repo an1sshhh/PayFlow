@@ -1,14 +1,17 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import type { EChartsOption } from 'echarts';
 
-import { VmsSpinnerComponent } from '../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsChartCardComponent } from '../../../shared/components/data-components/vms-charts/vms-chart-card.component';
-import { VmsDatePickerComponent } from '../../../shared/components/forms-components/vms-date-picker/vms-date-picker.component';
+import {
+  PfChartCardComponent, PfFilterPillComponent, PfMetricTile, PfMetricTilesComponent, PfTableComponent, TableColumn, TableRow,
+} from '../../../ui/data';
+import { PfDatePickerComponent } from '../../../ui/forms';
+import { PfIconComponent } from '../../../ui/icon/icon.component';
+import { PfButtonComponent, PfEmptyStateComponent, PfSectionComponent, PfSpinnerComponent, PfToastComponent } from '../../../ui/layout';
+import { ShareBar, ShareBarsComponent } from '../../components/share-bars/share-bars.component';
 import { ApiService } from '../../../shared/services/api.service';
 import { environment } from '../../../../environments/environment';
 
@@ -18,12 +21,19 @@ type QuickPeriod = 'today' | 'yesterday' | 'weekly' | 'monthly' | 'custom';
   selector: 'app-summary-report',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
-    VmsChartCardComponent,
-    VmsDatePickerComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent
+    PfButtonComponent,
+    PfChartCardComponent,
+    PfDatePickerComponent,
+    PfEmptyStateComponent,
+    PfFilterPillComponent,
+    PfIconComponent,
+    PfMetricTilesComponent,
+    PfSectionComponent,
+    PfSpinnerComponent,
+    PfTableComponent,
+    PfToastComponent,
+    ShareBarsComponent,
   ],
   templateUrl: './summary-report.component.html',
   styleUrls: ['./summary-report.component.scss'],
@@ -80,28 +90,46 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
   currencyDonutOptions:    EChartsOption = {};
   paymentTypeDonutOptions: EChartsOption = {};
   collectionsLineOptions:  EChartsOption = {};
-  funnelChartOptions:      EChartsOption = {};
 
   // Toast
   showToast   = false;
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'info';
 
-  // Status colour map
-  private readonly STATUS_COLORS: Record<string, string> = {
-    CAPTURED:         '#22c55e',
-    ISSETTLED:        '#10b981',
-    FAIL:             '#395d85',
-    PENDING:          '#f59e0b',
-    DROPED:           '#39c4a9',
-    DROPPED:          '#39c4a9',
-    REFUNDED:         '#3b82f6',
-    PARTIAL_REFUNDED: '#60a5fa',
-    CREATED:          '#94a3b8',
-    CANCELLED:        '#f97316',
-    CANCEL:           '#f97316',
-    Unknown:          '#cbd5e1'
-  };
+  // What the template draws, built once per response
+  tiles: PfMetricTile[] = [];
+  funnelBars: ShareBar[] = [];
+  failureBars: ShareBar[] = [];
+  kpiRows: TableRow[] = [];
+  terminalRows: TableRow[] = [];
+  binRows: TableRow[] = [];
+
+  readonly kpiColumns: TableColumn[] = [
+    { key: 'currency', label: 'Currency' },
+    { key: 'total', label: 'Total', type: 'number', card: 'summary' },
+    { key: 'captured', label: 'Captured', type: 'number', card: 'detail' },
+    { key: 'failed', label: 'Failed', type: 'number', descp_key: 'failedAmount', descp_type: 'number', card: 'detail' },
+    { key: 'dropped', label: 'Dropped', type: 'number', descp_key: 'droppedAmount', descp_type: 'number', card: 'detail' },
+    { key: 'refund', label: 'Refund', type: 'number', descp_key: 'refundAmount', descp_type: 'number', card: 'detail' },
+    { key: 'successRate', label: 'Success rate', type: 'number', card: 'summary' },
+    { key: 'totalAmount', label: 'Total amount', type: 'number', card: 'detail' },
+    { key: 'capturedAmount', label: 'Captured amount', type: 'number' },
+  ];
+  readonly terminalColumns: TableColumn[] = [
+    { key: 'terminalName', label: 'Terminal name', card: 'title' },
+    { key: 'terminal', label: 'Terminal (API key)', card: 'detail' },
+    { key: 'total', label: 'Total', type: 'number', card: 'summary' },
+    { key: 'captured', label: 'Captured', type: 'number', card: 'detail' },
+    { key: 'successRate', label: 'Success rate', type: 'number', card: 'summary' },
+    { key: 'totalAmount', label: 'Total amount', type: 'number', card: 'detail' },
+    { key: 'capturedAmount', label: 'Captured amount', type: 'number' },
+  ];
+  readonly binColumns: TableColumn[] = [
+    { key: 'bin', label: 'BIN' },
+    { key: 'cardType', label: 'Card type' },
+    { key: 'count', label: 'Count', type: 'number', card: 'summary' },
+    { key: 'amount', label: 'Amount', type: 'number' },
+  ];
 
   ngOnInit(): void {
     this.selectPeriod('today');   // default to Today and auto-fetch
@@ -218,6 +246,20 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
     if (typeof val === 'string' && val.match(/^\d{4}-\d{2}-\d{2}/)) return val.slice(0, 10);
     const d = new Date(val);
     return isNaN(d.getTime()) ? '' : d.toISOString().slice(0, 10);
+  }
+
+  /** The pill's own words: the period, then the days it covers. */
+  get periodText(): string {
+    const label = this.periods.find(p => p.key === this.activePeriod)?.label ?? '';
+    const day = (d: string): string => this.datePipe.transform(d, 'dd MMM yyyy') ?? '';
+    const days = this.fromDate === this.toDate ? day(this.fromDate) : [this.fromDate, this.toDate].filter(Boolean).map(day).join(' – ');
+    return days ? `${label}, ${days}` : label;
+  }
+
+  /** Closes the pill once the dates are accepted. */
+  searchDates(pill: PfFilterPillComponent): void {
+    this.applyFilter();
+    if (!this.dateError) pill.close();
   }
 
   applyFilter(): void {
@@ -342,12 +384,6 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
     return this.failureReasons.reduce((s, f) => s + f.count, 0);
   }
 
-  /** Width % for each funnel stage bar relative to the first (widest) stage */
-  funnelBarWidth(count: number): number {
-    const max = this.funnel[0]?.count || 1;
-    return max > 0 ? Math.max(8, Math.round((count / max) * 100)) : 8;
-  }
-
   /** Conversion rate from previous stage */
   funnelConversion(index: number): string {
     if (index === 0 || !this.funnel[index - 1]?.count) return '—';
@@ -360,12 +396,6 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
   fmt(n: number):     string { return (n ?? 0).toLocaleString('en-US'); }
   fmtAmt(a: number):  string { return (a ?? 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   fmtPct(p: number):  string { return (p ?? 0).toFixed(2) + '%'; }
-
-  statusClass(rate: number): string {
-    if (rate >= 80) return 'success';
-    if (rate >= 50) return 'warning';
-    return 'danger';
-  }
 
   private clearData(): void {
     this.hasFetched         = false;
@@ -389,7 +419,41 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
     this.buildDonut('currencyDonutOptions',    this.distributions.currencyDist,    'Currency Split');
     this.buildDonut('paymentTypeDonutOptions', this.distributions.paymentTypeDist, 'Payment Type');
     this.buildCollectionsLine();
-    this.buildFunnelChart();
+    this.buildFigures();
+  }
+
+  private buildFigures(): void {
+    this.tiles = [
+      { id: 'total', label: 'Total transactions', value: this.fmt(this.totalTxns) },
+      { id: 'captured', label: 'Captured transactions', value: this.fmt(this.capturedTxns) },
+      { id: 'rate', label: 'Success rate', value: this.fmtPct(this.overallSuccessRate) },
+    ];
+    const widest = this.funnel[0]?.count || 1;
+    this.funnelBars = this.funnel.map((stage, i) => ({
+      label: stage.stage,
+      value: this.fmt(stage.count),
+      share: Math.min(100, (stage.count / widest) * 100),
+      note: i > 0 ? `${this.funnelConversion(i)} conversion` : 'Start',
+    }));
+    this.failureBars = this.failureReasons.map(f => ({
+      label: f.reason,
+      value: this.fmt(f.count),
+      share: this.totalFailures > 0 ? (f.count / this.totalFailures) * 100 : 0,
+    }));
+    this.kpiRows = this.kpi.map((k, i) => ({
+      id: i, currency: k.currency, total: this.fmt(k.totalTxns), captured: this.fmt(k.capturedTxns),
+      failed: this.fmt(k.failedTxns), failedAmount: this.fmtAmt(k.failedAmount),
+      dropped: this.fmt(k.droppedTxns), droppedAmount: this.fmtAmt(k.droppedAmount),
+      refund: this.fmt(k.refundTxns), refundAmount: this.fmtAmt(k.refundAmount),
+      successRate: this.fmtPct(k.successRate), totalAmount: this.fmtAmt(k.totalAmount), capturedAmount: this.fmtAmt(k.capturedAmount),
+    }));
+    this.terminalRows = this.terminalSummary.map((t, i) => ({
+      id: i, terminal: t.terminal, terminalName: t.terminalName, total: this.fmt(t.total), captured: this.fmt(t.captured),
+      successRate: this.fmtPct(t.successRate), totalAmount: this.fmtAmt(t.totalAmount), capturedAmount: this.fmtAmt(t.capturedAmount),
+    }));
+    this.binRows = this.cardBinSummary.map((c, i) => ({
+      id: i, bin: c.bin, cardType: c.cardType, count: this.fmt(c.count), amount: this.fmtAmt(c.amount),
+    }));
   }
 
   private buildDonut(prop: keyof this, data: any[], seriesName: string): void {
@@ -407,11 +471,7 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
         type: 'scroll',
         orient: 'horizontal',
         bottom: 0,
-        left: 'center',
-        itemWidth: 10,
-        itemHeight: 10,
-        textStyle: { fontSize: 11, color: '#475569' },
-        pageButtonItemGap: 5
+        left: 'center'
       },
       series: [{
         name: seriesName,
@@ -437,8 +497,6 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
     const series = this.collectionsOverTime.map(s => ({
       name: s.currency,
       type: 'line' as const,
-      smooth: true,
-      areaStyle: { opacity: 0.15 },
       data: this.allDates.map(d => {
         const point = s.series.find((p: any) => p.date === d);
         return point ? point.amount : 0;
@@ -448,14 +506,10 @@ export class SummaryReportComponent implements OnInit, OnDestroy {
     this.collectionsLineOptions = {
       tooltip: { trigger: 'axis', valueFormatter: (v: any) => this.fmtAmt(v) },
       legend: { data: this.collectionsOverTime.map(s => s.currency), top: 0 },
-      xAxis: { type: 'category', data: this.allDates, axisLabel: { rotate: 35 } },
+      xAxis: { type: 'category', data: this.allDates },
       yAxis: { type: 'value', axisLabel: { formatter: (v: any) => this.fmtAmt(v) } },
       series
     } as EChartsOption;
-  }
-
-  private buildFunnelChart(): void {
-    // No longer using ECharts funnel — rendered as custom HTML bars in the template
   }
 
   private toast(msg: string, type: 'success' | 'error' | 'warning' | 'info'): void {

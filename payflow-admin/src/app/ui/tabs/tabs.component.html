@@ -1,0 +1,22 @@
+<div class="strip" [class.strip--before]="scrollsBefore()" [class.strip--after]="scrollsAfter()">
+  <div class="list" role="tablist" #list [attr.aria-orientation]="orientation()" (scroll)="measure()">
+    @for (tab of tabs(); track $index; let i = $index) {
+      <button type="button" role="tab" class="tab" [id]="id + '-tab-' + i" [class.tab--active]="i === active()"
+        [attr.aria-selected]="i === active()" [attr.aria-controls]="i === active() ? id + '-panel' : null"
+        [attr.aria-disabled]="tab.disabled || null" [attr.tabindex]="i === tabStop() ? 0 : -1"
+        (click)="selectTab(i)" (keydown)="onKey($event, i)">
+        <span class="tab__label" [attr.data-label]="tab.label">{{ tab.label }}</span>
+      </button>
+    }
+  </div>
+  @if (overflows()) {
+    <!-- Beside the tabs, not over them. For the mouse; keys and fingers move the strip themselves. -->
+    <div class="nudges" aria-hidden="true">
+      <button type="button" class="nudge" tabindex="-1" [disabled]="!scrollsBefore()" (click)="scroll(-1)"><pf-icon name="chevron-left" [size]="16" /></button>
+      <button type="button" class="nudge" tabindex="-1" [disabled]="!scrollsAfter()" (click)="scroll(1)"><pf-icon name="chevron-right" [size]="16" /></button>
+    </div>
+  }
+</div>
+<div class="panel" role="tabpanel" [id]="id + '-panel'" [attr.aria-labelledby]="tabs().length ? id + '-tab-' + active() : null">
+  <ng-content />
+</div>

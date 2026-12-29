@@ -1,0 +1,15 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-width: 0;
+
+  @include pf.tablet-only {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include pf.phone {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

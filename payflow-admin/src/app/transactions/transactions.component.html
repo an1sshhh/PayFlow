@@ -1,162 +1,97 @@
-<div class="transactions-container">
-  <header class="page-header">
-    <div class="page-heading">
-      <h1 class="page-title">Transactions</h1>
-      <p class="page-subtitle">Search, monitor and manage payment transactions.</p>
+<!-- In the reports section the surrounding page already sets the margins. -->
+<div [class]="templateMode ? 'pf-stack report' : 'pf-page'">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      @if (templateMode) {
+        <h2 class="pf-title">Payment transaction report</h2>
+      } @else {
+        <h1 class="pf-page-header__title">Transactions</h1>
+        <p class="pf-page-header__context" role="status">{{ listSummary }}</p>
+      }
+    </div>
+    <div class="pf-page-header__actions">
+      @if (templateMode) {
+        <!-- The same rows in two formats -->
+        <pf-button size="medium" icon="download" [label]="exportingFormat === 'xlsx' ? 'Exporting…' : 'Export Excel'"
+          [disabled]="isExporting" [loading]="exportingFormat === 'xlsx'" (onClick)="exportToExcel()" />
+        <pf-button type="secondary" size="medium" icon="download" [label]="exportingFormat === 'pdf' ? 'Exporting…' : 'Export PDF'"
+          [disabled]="isExporting" [loading]="exportingFormat === 'pdf'" (onClick)="exportReport('pdf')"
+          tooltip="The first 5,000 transactions. Use Excel for the full list." />
+      } @else {
+        <pf-button type="secondary" size="medium" [label]="showAllColumns() ? 'Main columns' : 'All columns'" (onClick)="toggleAllColumns()" />
+        <pf-button size="medium" icon="download" [label]="isExporting ? 'Exporting…' : 'Export'"
+          [disabled]="isExporting" [loading]="isExporting" (onClick)="exportToExcel()" />
+      }
     </div>
   </header>
 
-  <!-- Filters Section -->
-  <div class="filters-section panel">
-    <div class="preset-row">
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'today'"
-        (click)="setPreset('today')">Today</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'yesterday'"
-        (click)="setPreset('yesterday')">Yesterday</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'weekly'"
-        (click)="setPreset('weekly')">Weekly</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'monthly'"
-        (click)="setPreset('monthly')">This month</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'lastMonth'"
-        (click)="setPreset('lastMonth')">Last month</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'custom'"
-        (click)="setPreset('custom')">Custom</button>
-    </div>
+  <section class="results" aria-label="Transactions">
+    <div class="pf-list-bar">
+      <pf-tabs [tabs]="statusTabs" [activeIndex]="statusTab" (tabChange)="onStatusTab($event)" />
 
-    <div class="vms-filter-bar" (keydown.enter)="blockEnterInField($event)">
-      <div class="vms-filter-field">
-        <vms-date-picker label="From Date:" type="date" [(ngModel)]="from_date"
-          (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
-        </vms-date-picker>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-date-picker label="To Date:" type="date" [(ngModel)]="to_date"
-          (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
-        </vms-date-picker>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Terminal" [options]="terminalOptions" [multiple]="true" [showSearch]="true"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedTerminalIds"
-          placeholder="All Terminals" width="100%" (selectionChange)="onTerminalChange($event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Status" [options]="statusOptions" [multiple]="true" [showSearch]="true"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedStatuses"
-          placeholder="All Statuses" width="100%" (selectionChange)="onStatusChange($event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Merchant" [options]="merchantOptions" [multiple]="true" [showSearch]="true"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedMerchants"
-          placeholder="All Merchants" width="100%" (selectionChange)="onMerchantChange($event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Acquirer" [options]="acquirerOptions" [multiple]="true" [showSearch]="true"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedAcquirers"
-          placeholder="All Acquirers" width="100%" (selectionChange)="onAcquirerChange($event)">
-        </vms-select>
-      </div>
-
-      @if (templateMode) {
-        <div class="vms-filter-field">
-          <vms-select label="Template" [options]="templateOptions" [multiple]="true" [showSearch]="true"
-            [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedTemplates"
-            placeholder="Default view" width="100%" (selectionChange)="onTemplateChange($event)">
-          </vms-select>
-        </div>
-      }
-
-      <div class="vms-filter-actions">
-        <vms-button size="medium" [label]="'Search'" [borderType]="'none'" (onClick)="onSearchFilters()"></vms-button>
-        <vms-button size="medium" [label]="'Search Popup'" [borderType]="'none'" (onClick)="openSearchPopup()"></vms-button>
-        <vms-button size="medium" [label]="'Reset'" [borderType]="'none'" (onClick)="resetFilters()"></vms-button>
+      <div class="filters" role="group" aria-label="Filters">
         @if (templateMode) {
-          <!-- Payment Transaction Report: the same rows in two formats -->
-          <vms-button size="medium" [label]="exportingFormat === 'xlsx' ? 'Exporting…' : 'Export Excel'" [borderType]="'none'"
-            [disabled]="isExporting" [loading]="exportingFormat === 'xlsx'" (onClick)="exportToExcel()"></vms-button>
-          <vms-button size="medium" [label]="exportingFormat === 'pdf' ? 'Exporting…' : 'Export PDF'" [borderType]="'none'"
-            [disabled]="isExporting" [loading]="exportingFormat === 'pdf'" (onClick)="exportReport('pdf')"
-            tooltip="The first 5,000 transactions. Use Excel for the full list."></vms-button>
-        } @else {
-          <vms-button size="medium" [label]="isExporting ? 'Exporting…' : 'Export'" [borderType]="'none'"
-            [disabled]="isExporting" [loading]="isExporting" (onClick)="exportToExcel()"></vms-button>
+          <pf-filter-pill label="Template" [value]="templateText" (opened)="onTemplatePillOpened()" (applied)="onTemplateChange(templateDraft)"
+            (cleared)="onTemplateChange([])" (closed)="onTemplatePillClosed()">
+            @if (openPill === 'template' && pillField) {
+              <pf-filter-field [item]="pillField" [value]="templateDraft" (valueChange)="onTemplatePicked($event)" />
+            }
+          </pf-filter-pill>
+        }
+
+        <pf-filter-pill #period [valueOnly]="true" label="Date" icon="calendar" [value]="periodText" [clearable]="false" applyText="" [canApply]="canApply" (opened)="onPillOpened('period')" (applied)="onSearchFilters()"
+          (closed)="onPillClosed()">
+          @if (openPill === 'period') {
+            <div class="presets">
+              @for (preset of presets; track preset.id) {
+                <button type="button" class="preset" [attr.aria-pressed]="appliedPreset === preset.id" (click)="applyPreset(preset.id); period.close()">
+                  {{ preset.label }}
+                  @if (appliedPreset === preset.id) {
+                    <pf-icon name="check" [size]="16" />
+                  }
+                </button>
+              }
+            </div>
+            <div class="custom" role="group" aria-label="Custom dates">
+              <pf-date-picker label="From" [ngModel]="from_date" (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" width="100%" />
+              <pf-date-picker label="To" [ngModel]="to_date" (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" width="100%" />
+              <pf-button size="medium" label="Apply dates" [fullWidth]="true" (onClick)="period.apply()" />
+            </div>
+          }
+        </pf-filter-pill>
+
+        @for (pill of filterPills; track pill.key) {
+          @if (pill.key === 'amount') {
+            <pf-filter-pill [label]="pill.label" [value]="pill.value" [canApply]="canApply" (opened)="onPillOpened(pill.key)" (applied)="onSearchFilters()"
+              (cleared)="clearFilter(pill)" (closed)="onPillClosed()">
+              @if (openPill === pill.key) {
+                <pf-input label="Exact amount" placeholder="1,500.50" width="100%" [value]="filters.amount" (valueChange)="filters.amount = $event" />
+              }
+            </pf-filter-pill>
+          } @else {
+            <pf-filter-pill [label]="pill.label" [value]="pill.value" (opened)="onPillOpened(pill.key, pill.list)" (applied)="onSearchFilters()"
+              (cleared)="clearFilter(pill)" (closed)="onPillClosed()">
+              @if (openPill === pill.key) {
+                @if (pill.list && pillField) {
+                  <pf-filter-field [item]="pillField" [value]="draftOf(pill.list)" (valueChange)="onPillPicked(pill.list, $event)" />
+                } @else {
+                  <pf-input [label]="pill.label" [placeholder]="pill.key === 'paymentMethod' ? 'CARD' : ''" width="100%" [value]="filters[pill.key]"
+                    (valueChange)="filters[pill.key] = $event" />
+                }
+              }
+            </pf-filter-pill>
+          }
+        }
+
+        <button type="button" class="pf-more-filters" aria-haspopup="dialog" (click)="openSearchPopup()">
+          More filters
+        </button>
+        @if (hasFilters) {
+          <button type="button" class="link" title="Clears every filter and shows today" (click)="resetFilters()">Clear filters</button>
         }
       </div>
     </div>
 
-    @if (advancedFilterChips.length) {
-      <div class="active-filters" aria-label="Advanced search filters in use">
-        <span class="active-filters__label">Advanced search:</span>
-        @for (chip of advancedFilterChips; track chip.key) {
-          <span class="filter-chip">
-            {{ chip.label }}: <strong>{{ chip.value }}</strong>
-            <button type="button" class="filter-chip__remove" (click)="removeAdvancedFilter(chip.key)"
-              [attr.aria-label]="'Remove ' + chip.label + ' filter'">&times;</button>
-          </span>
-        }
-      </div>
-    }
-  </div>
-
-  <!-- Search Popup Modal -->
-  <vms-modal [isOpen]="isSearchPopupOpen" [title]="'Advanced Search'" [size]="'large'" [closable]="true"
-    [backdrop]="true" (close)="closeSearchPopup()" (backdropClick)="closeSearchPopup()">
-
-    <div class="search-popup-content">
-      <div class="search-fields-grid" (keydown.enter)="blockEnterInField($event)">
-        <vms-input id="transIdFilter" [type]="'text'" [label]="'Transaction ID'" [placeholder]="'Enter Transaction ID'"
-          [value]="filters.trans_id" (valueChange)="filters.trans_id = $event">
-        </vms-input>
-
-        <vms-input id="orderIdFilter" [type]="'text'" [label]="'Order ID'" [placeholder]="'Enter Order ID'"
-          [value]="filters.order_id" (valueChange)="filters.order_id = $event">
-        </vms-input>
-
-        <vms-input id="emailFilter" [type]="'text'" [label]="'Email'" [placeholder]="'Enter email'"
-          [value]="filters.email" (valueChange)="filters.email = $event">
-        </vms-input>
-
-        <vms-input id="amountFilter" [type]="'text'" [label]="'Amount'" [placeholder]="'Enter amount'"
-          [value]="filters.amount" (valueChange)="filters.amount = $event">
-        </vms-input>
-
-        <vms-input id="upiFilter" [type]="'text'" [label]="'UPI'" [placeholder]="'Enter UPI'" [value]="filters.upi"
-          (valueChange)="filters.upi = $event">
-        </vms-input>
-
-        <vms-input id="phoneFilter" [type]="'text'" [label]="'Phone Number'" [placeholder]="'Enter phone no'"
-          [value]="filters.phone" (valueChange)="filters.phone = $event">
-        </vms-input>
-
-        <vms-input id="nameFilter" [type]="'text'" [label]="'Customer Name'" [placeholder]="'Enter name'"
-          [value]="filters.name" (valueChange)="filters.name = $event">
-        </vms-input>
-
-        <vms-input id="paymentMethodFilter" [type]="'text'" [label]="'Payment Type'"
-          [placeholder]="'Enter payment method'" [value]="filters.paymentMethod"
-          (valueChange)="filters.paymentMethod = $event">
-        </vms-input>
-
-        <vms-input id="xClientIpFilter" [type]="'text'" [label]="'X-Client IP'" [placeholder]="'Enter X-Client IP address'"
-          [value]="filters.xClientIp" (valueChange)="filters.xClientIp = $event">
-        </vms-input>
-      </div>
-
-      <div class="search-popup-actions">
-        <vms-button size="medium" [label]="'Search'" [borderType]="'none'"
-          (onClick)="onSearchFromPopup(filters)"></vms-button>
-      </div>
-    </div>
-  </vms-modal>
-
-  <div class="table-section panel">
     @if (templateMode && (templateTables.length > 0 || sectionItems.length > 0 || summaryCodes.length > 0)) {
       @if (sectionItems.length > 0) {
         <app-report-sections [data]="sectionsData" [items]="sectionItems" [loading]="sectionsLoading"
@@ -164,89 +99,111 @@
       }
       @if (summaryCodes.length > 0) {
         @if (summariesLoading) {
-          <p class="template-table__note" role="status">Loading summaries…</p>
+          <p class="pf-muted" role="status">Loading summaries…</p>
         } @else if (summariesFailed) {
-          <p class="template-table__note" role="alert">Couldn't load the summaries. Search again to retry.</p>
+          <p class="problem" role="alert">Couldn't load the summaries. Search again to retry.</p>
         }
         @for (table of summaryTables; track table.code) {
-          <section class="template-table" [attr.aria-label]="table.name + ' summary'">
-            <h2 class="template-table__title">{{ table.name }}</h2>
-            <div class="table-wrapper">
-              <vms-table [columns]="table.columns" [data]="table.visibleRows" [loading]="summariesLoading"
-                emptyMessage="No transactions found" [expandable]="false">
-              </vms-table>
-            </div>
+          <section class="block" [attr.aria-label]="table.name + ' summary'">
+            <h2 class="block__title">{{ table.name }}</h2>
+            <pf-table [columns]="table.columns" [data]="table.visibleRows" [loading]="summariesLoading" [label]="table.name"
+              emptyMessage="No transactions found" emptyHint="Try a longer period or fewer filters." />
             @if (table.rows.length > 0) {
-              <vms-pagination [currentPage]="table.page" [pageSize]="table.pageSize" [total_records]="table.rows.length"
-                (onPageClick)="onSummaryPage(table, $event)"></vms-pagination>
+              <pf-pagination [currentPage]="table.page" [pageSize]="table.pageSize" [total_records]="table.rows.length"
+                (onPageClick)="onSummaryPage(table, $event)" />
             }
             @if (table.note) {
-              <p class="template-table__note">{{ table.note }}</p>
+              <p class="pf-muted">{{ table.note }}</p>
             }
           </section>
         }
       }
       @for (table of templateTables; track table.code) {
-        <section class="template-table" [attr.aria-label]="table.name + ' template'">
-          <h2 class="template-table__title">{{ table.name }}</h2>
-          <div class="table-wrapper">
-            <vms-table [columns]="table.columns" [data]="table.rows" [options]="[
-                {
-                  label: 'View',
-                  icon: 'view'
-                }
-              ]"
-            [actionsPosition]="'end'"
-            (actionClicked)="onEditRule($event)"
-            [loading]="isLoading"
-            emptyMessage="No transactions found"
-            [expandable]="false"
-            >
-            </vms-table>
-          </div>
+        <section class="block" [attr.aria-label]="table.name + ' template'">
+          <!-- The default view has the page's own name. -->
+          @if (selectedTemplates.length) {
+            <h2 class="block__title">{{ table.name }}</h2>
+          }
+          <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: table.columns, rows: table.rows, name: table.name }" />
         </section>
       }
+    } @else if (!templateMode && !showAllColumns()) {
+      <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: mainColumns(), rows: items, name: 'Transactions', main: true }" />
     } @else {
-    <div class="table-wrapper">
-      <vms-table [columns]="column" [data]="items" [options]="[
-          {
-            label: 'View',
-            icon: 'view'
-          }
-        ]"
-      [actionsPosition]="'end'"
-      (rowSelected)="rowSelected($event)"
-      (allRowsSelected)="allRowsSelected($event)"
-      (actionClicked)="onEditRule($event)"
-      (emitAttribute)="emitAttribute($event)"
-      (iconClick)="iconClick($event)"
-      [loading]="isLoading"
-      emptyMessage="No transactions found"
-      [expandable]="false"
-      >
-    </vms-table>
-    </div>
+      <ng-container [ngTemplateOutlet]="grid" [ngTemplateOutletContext]="{ $implicit: phone() ? phoneColumns : tablet() ? tabletColumns : column, rows: items, name: 'Transactions' }" />
     }
 
-    <vms-modal [isOpen]="isEditModalOpen" [title]="'View Transaction'" [size]="'large'" [closable]="true"
-      [backdrop]="true" (close)="onCloseModal()" (backdropClick)="onCloseModal()">
-
-      <app-transaction-view [ruleId]="selectedRuleId" [selectedRuleData]="selectedRuleData" (save)="onTransactionSave()"
-        (cancelEvent)="onCloseModal()">
-      </app-transaction-view>
-
-    </vms-modal>
-  </div>
+    @if (!(templateMode && (sectionItems.length > 0 || summaryCodes.length > 0) && templateTables.length === 0)) {
+      <pf-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total"
+        (onPageClick)="onPageClick($event)" />
+    }
+  </section>
 </div>
 
-@if (!(templateMode && (sectionItems.length > 0 || summaryCodes.length > 0) && templateTables.length === 0)) {
-  <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total"
-  (onPageClick)="onPageClick($event)"></vms-pagination>
-}
+<ng-template #grid let-columns let-rows="rows" let-name="name" let-main="main">
+  <pf-table [splitItems]="!!main" [columns]="columns" [data]="rows" [options]="rowActions" [rowOption]="rowActions[0]" [loading]="isLoading && showsSkeleton" [label]="name"
+    [emptyMessage]="loadFailed ? 'Couldn\'t load the transactions' : 'No transactions found'"
+    [emptyHint]="loadFailed ? 'Check your connection, then reload the page.' : 'Try a longer period or fewer filters.'" (actionClicked)="onEditRule($event)" />
+</ng-template>
 
-<router-outlet></router-outlet>
+<!-- Every filter in one panel. Nothing here is applied until Apply. -->
+<pf-side-panel title="Filters" [open]="isSearchPopupOpen" (closed)="closeSearchPopup()">
+  <div class="form" (keydown.enter)="blockEnterInField($event)">
+    <section class="group">
+      <h3 class="group__title">Period</h3>
+      <div class="group__fields">
+        <pf-date-picker label="From date" [ngModel]="from_date" (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" width="100%" />
+        <pf-date-picker label="To date" [ngModel]="to_date" (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" width="100%" />
+      </div>
+    </section>
 
-<!-- Toast notification -->
+    <section class="group">
+      <h3 class="group__title">Narrow down</h3>
+      <div class="group__fields group__fields--single">
+        <pf-select label="Status" [options]="statusOptions" [multiple]="true" [showSearch]="true" [enableCheckAll]="true"
+          [cutChipsWhenOverflow]="true" [maxVisibleChips]="2" [selected]="selectedStatuses" placeholder="All statuses" width="100%"
+          (selectionChange)="onStatusChange($event)" />
+        <pf-select label="Merchant" [options]="merchantOptions" [multiple]="true" [showSearch]="true" [enableCheckAll]="true"
+          [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedMerchants" placeholder="All merchants" width="100%"
+          (selectionChange)="onMerchantChange($event)" />
+        <pf-select label="Acquirer" [options]="acquirerOptions" [multiple]="true" [showSearch]="true" [enableCheckAll]="true"
+          [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedAcquirers" placeholder="All acquirers" width="100%"
+          (selectionChange)="onAcquirerChange($event)" />
+        <pf-select label="Terminal" [options]="terminalOptions" [multiple]="true" [showSearch]="true" [enableCheckAll]="true"
+          [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selectedTerminalIds" placeholder="All terminals" width="100%"
+          (selectionChange)="onTerminalChange($event)" />
+      </div>
+    </section>
+
+    <section class="group">
+      <h3 class="group__title">Find a payment</h3>
+      <p class="group__hint">Searches within the period above.</p>
+      <div class="group__fields">
+        <pf-input label="Transaction ID" width="100%" [value]="filters.trans_id" (valueChange)="filters.trans_id = $event" />
+        <pf-input label="Order ID" width="100%" [value]="filters.order_id" (valueChange)="filters.order_id = $event" />
+        <pf-input label="Amount" placeholder="1,500.50" width="100%" [value]="filters.amount" (valueChange)="filters.amount = $event" />
+        <pf-input label="Payment type" placeholder="CARD" width="100%" [value]="filters.paymentMethod" (valueChange)="filters.paymentMethod = $event" />
+        <pf-input label="Customer name" width="100%" [value]="filters.name" (valueChange)="filters.name = $event" />
+        <pf-input label="Phone number" width="100%" [value]="filters.phone" (valueChange)="filters.phone = $event" />
+        <pf-input label="Email" width="100%" [value]="filters.email" (valueChange)="filters.email = $event" />
+        <pf-input label="UPI" placeholder="name@bank" width="100%" [value]="filters.upi" (valueChange)="filters.upi = $event" />
+        <pf-input label="X-Client IP" width="100%" [value]="filters.xClientIp" (valueChange)="filters.xClientIp = $event" />
+      </div>
+    </section>
+  </div>
+
+  <pf-button slot="footer" class="reset" type="flat" size="medium" label="Clear all" (onClick)="resetFromPanel()" />
+  <pf-button slot="footer" type="secondary" size="medium" label="Cancel" (onClick)="closeSearchPopup()" />
+  <pf-button slot="footer" size="medium" label="Apply" (onClick)="onSearchFromPopup(filters)" />
+</pf-side-panel>
+
+<pf-side-panel [title]="detailTitle" [wide]="true" [open]="isEditModalOpen" (closed)="onCloseModal()">
+  <app-transaction-view [ruleId]="selectedRuleId" [selectedRuleData]="selectedRuleData" (save)="onTransactionSave()"
+    (cancelEvent)="onCloseModal()" />
+</pf-side-panel>
+
+<router-outlet />
+
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()"></vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()" />
 }

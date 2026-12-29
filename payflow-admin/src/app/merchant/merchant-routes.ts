@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { leaveGuard } from './components/edit-merchant/leave.guard';
 
 export const MERCHANTROUTE: Routes = [
   {
@@ -11,10 +12,12 @@ export const MERCHANTROUTE: Routes = [
   },
   {
     path: 'edit/:id',
+    canDeactivate: [leaveGuard],
     loadComponent: () => import('./components/edit-merchant/edit-merchant.component').then(m => m.EditMerchantComponent)
   },
   {
     path: 'view/:id',
+    canDeactivate: [leaveGuard],
     loadComponent: () => import('./components/edit-merchant/edit-merchant.component').then(m => m.EditMerchantComponent)
   },
    {

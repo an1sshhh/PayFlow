@@ -14,6 +14,7 @@ const { PassThrough } = require('stream');
 const mongoose = require('mongoose');
 const moment = require('moment-timezone');
 const ExcelJS = require('exceljs');
+const { styleHeader, styleRow } = require('../utils/excelStyle');
 
 const orders_model = require('../models/order_model');
 const { resolveFieldValue } = require('./reportColumnCatalog');
@@ -166,7 +167,7 @@ function openTransactionsCursor(bodyFilters, sortby = 'createdAt', sortdirection
  */
 async function writeTransactionsWorkbook(cursor, first, output) {
     try {
-        const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: false, useSharedStrings: false });
+        const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: true, useSharedStrings: false });
         const columns = Object.keys(txExportRow({})).map(key => ({ header: key, key }));
         let sheet = null;
         let sheetNo = 0;
@@ -178,6 +179,7 @@ async function writeTransactionsWorkbook(cursor, first, output) {
             inSheet = 0;
             sheet = workbook.addWorksheet(sheetNo === 1 ? 'Transactions' : `Transactions ${sheetNo}`);
             sheet.columns = columns;
+            styleHeader(sheet);
         };
 
         if (!first) startSheet();
@@ -186,7 +188,7 @@ async function writeTransactionsWorkbook(cursor, first, output) {
                 if (sheet) await sheet.commit();
                 startSheet();
             }
-            sheet.addRow(txExportRow(doc)).commit();
+            styleRow(sheet.addRow(txExportRow(doc))).commit();
             inSheet += 1;
             total += 1;
         }
@@ -245,6 +247,7 @@ async function writeColumnsSheet(workbook, usedNames, bodyFilters, template, sor
             const name = sheetNo === 1 ? baseName : templateSheetName(baseName, usedNames);
             sheet = workbook.addWorksheet(name);
             sheet.columns = columns;
+            styleHeader(sheet);
         };
 
         startSheet();
@@ -255,7 +258,7 @@ async function writeColumnsSheet(workbook, usedNames, bodyFilters, template, sor
             }
             const row = {};
             for (const col of template.columns) row[col.key] = resolveFieldValue(col.field, doc);
-            sheet.addRow(row).commit();
+            styleRow(sheet.addRow(row)).commit();
             inSheet += 1;
             total += 1;
         }
@@ -275,10 +278,11 @@ async function writeSummarySheet(workbook, usedNames, bodyFilters, template) {
     const summary = await summaryService.getSummary(bodyFilters, template, { limit: summaryService.EXPORT_ROW_LIMIT });
     const sheet = workbook.addWorksheet(templateSheetName(template.name, usedNames));
     sheet.columns = summary.columns.map(col => ({ header: col.label, key: col.key, width: Math.max(10, Math.round(col.width / 7)) }));
-    for (const row of summary.rows) sheet.addRow(row).commit();
+    styleHeader(sheet);
+    for (const row of summary.rows) styleRow(sheet.addRow(row)).commit();
     if (summary.truncated && summary.columns.length) {
         sheet.addRow({}).commit();
-        sheet.addRow({ [summary.columns[0].key]: `Only the first ${summary.rowLimit} groups are included. Narrow the filters for the rest.` }).commit();
+        styleRow(sheet.addRow({ [summary.columns[0].key]: `Only the first ${summary.rowLimit} groups are included. Narrow the filters for the rest.` })).commit();
     }
     await sheet.commit();
     return summary.rows.length;
@@ -298,7 +302,7 @@ async function writeSummarySheet(workbook, usedNames, bodyFilters, template) {
  */
 async function writeTemplatedWorkbook(bodyFilters, templates, output, sortby = 'createdAt', sortdirection = -1) {
     try {
-        const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: false, useSharedStrings: false });
+        const workbook = new ExcelJS.stream.xlsx.WorkbookWriter({ stream: output, useStyles: true, useSharedStrings: false });
         const usedNames = new Set();
         let rowsPerSheet = 0;
 

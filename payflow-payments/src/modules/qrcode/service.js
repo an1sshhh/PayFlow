@@ -1,6 +1,5 @@
 const crypto = require('crypto');
 
-const axios = require('axios');
 const QRCode = require('qrcode');
 
 function randomTxnId(min = 1_000_000_000, max = 100_000_000_000) {
@@ -33,14 +32,6 @@ function getQRData(data, transId, merchantName) {
 			});
 		});
 	});
-}
-
-async function sendClickEvent(eventData) {
-	try {
-		await axios.post('/api/clickevent', { data: JSON.stringify(eventData) });
-	} catch (error) {
-		console.error(error);
-	}
 }
 
 async function prepareQrView(query) {
@@ -79,16 +70,6 @@ async function generateQRCode(qr_name, qr_code, order) {
 
 		const qr_result = await getQRData(upi_data, order.trans_id, qr_code);
 
-		const eventData = {
-			order_id: order.trans_id,
-			event: 'Generate QR',
-			event_data: {},
-			event_req: upi_data,
-			event_response: qr_result,
-		};
-
-		sendClickEvent(eventData);
-
 		return {
 			status: true,
 			form: qr_result,
@@ -106,5 +87,4 @@ module.exports = {
 	randomTxnId,
 	buildUpiUrl,
 	getQRData,
-	sendClickEvent,
 };

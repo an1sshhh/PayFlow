@@ -1,196 +1,48 @@
-<div class="edit-card-token-container">
-  <!-- Loading State -->
-  @if (isLoading) {
-    <div class="loading-container">
-      <div class="loading-spinner"></div>
-      <p>Loading card token data...</p>
+@if (isLoading) {
+  <div class="loading"><pf-spinner size="medium" label="Loading card token" /></div>
+} @else {
+  @if (errors['general']) {
+    <pf-alert type="error" [message]="errors['general']" [dismissible]="false" />
+  }
+
+  <section class="group" aria-labelledby="card-token-owner">
+    <h3 class="pf-subtitle" id="card-token-owner">Customer and merchant</h3>
+    <div class="pf-form-grid pf-form-grid--2">
+      <pf-input label="PayFlow ID" width="100%" [enableValidation]="true" [customValidationPatterns]="refused" [(ngModel)]="cardTokenData.payflow_id"
+        [disabled]="isEditMode" [required]="true" [errorMessage]="errors['payflow_id'] || ''" />
+      <pf-input label="Merchant ID (MID)" width="100%" [enableValidation]="true" [customValidationPatterns]="refused" [(ngModel)]="cardTokenData.MID"
+        [required]="true" [errorMessage]="errors['MID'] || ''" (ngModelChange)="onFieldChange('MID', $event)" />
+      <pf-input label="Customer ID" width="100%" [enableValidation]="true" [customValidationPatterns]="refused" [(ngModel)]="cardTokenData.customer_id"
+        [required]="true" [errorMessage]="errors['customer_id'] || ''" (ngModelChange)="onFieldChange('customer_id', $event)" />
+      <pf-input label="Reference ID" width="100%" [enableValidation]="true" [customValidationPatterns]="refused" [(ngModel)]="cardTokenData.reference_id"
+        [required]="true" [errorMessage]="errors['reference_id'] || ''" (ngModelChange)="onFieldChange('reference_id', $event)" />
     </div>
-  }
+  </section>
 
-  <!-- Edit Form -->
-  @if (!isLoading) {
-    <div class="edit-form">
-      <!-- General Error Message -->
-      @if (errors['general']) {
-        <div class="error-message general-error">
-          {{ errors["general"] }}
-        </div>
-      }
-      <!-- Form Fields -->
-      <div class="form-grid">
-        <!-- PayFlow ID -->
-        <div class="form-field">
-          <vms-input
-            label="PayFlow ID"
-            placeholder="Enter PayFlow ID"
-            [enableValidation]="true"
-            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-            [(ngModel)]="cardTokenData.payflow_id"
-            [disabled]="isEditMode"
-            [required]="true"
-            >
-          </vms-input>
-          @if (errors['payflow_id']) {
-            <div class="error-message">
-              {{ errors["payflow_id"] }}
-            </div>
-          }
-        </div>
-        <!-- Customer ID -->
-        <div class="form-field">
-          <vms-input
-            label="Customer ID"
-            placeholder="Enter Customer ID"
-            [enableValidation]="true"
-            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-            [(ngModel)]="cardTokenData.customer_id"
-            [required]="true"
-            (ngModelChange)="onFieldChange('customer_id', $event)"
-            >
-          </vms-input>
-          @if (errors['customer_id']) {
-            <div class="error-message">
-              {{ errors["customer_id"] }}
-            </div>
-          }
-        </div>
-        <!-- Reference ID -->
-        <div class="form-field">
-          <vms-input
-            label="Reference ID"
-            placeholder="Enter Reference ID"
-            [enableValidation]="true"
-            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-            [(ngModel)]="cardTokenData.reference_id"
-            [required]="true"
-            (ngModelChange)="onFieldChange('reference_id', $event)"
-            >
-          </vms-input>
-          @if (errors['reference_id']) {
-            <div class="error-message">
-              {{ errors["reference_id"] }}
-            </div>
-          }
-        </div>
-        <!-- MID -->
-        <div class="form-field">
-          <vms-input
-            label="Merchant ID (MID)"
-            placeholder="Enter Merchant ID"
-            [(ngModel)]="cardTokenData.MID"
-            [enableValidation]="true"
-            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-            [required]="true"
-            (ngModelChange)="onFieldChange('MID', $event)"
-            >
-          </vms-input>
-          @if (errors['MID']) {
-            <div class="error-message">
-              {{ errors["MID"] }}
-            </div>
-          }
-        </div>
-        <!-- Card Token -->
-        <div class="form-field">
-          <vms-input
-            label="Card Token"
-            placeholder="Enter Card Token"
-            [(ngModel)]="cardTokenData.card_token"
-            [required]="true"
-            (ngModelChange)="onFieldChange('card_token', $event)"
-            >
-          </vms-input>
-          @if (errors['card_token']) {
-            <div class="error-message">
-              {{ errors["card_token"] }}
-            </div>
-          }
-        </div>
-        <!-- Masked Card Details -->
-        <div class="form-field">
-          <vms-input
-            label="Card Details (Masked)"
-            placeholder="Masked card details"
-            [(ngModel)]="cardTokenData.mask_card_details"
-            [disabled]="true"
-            (ngModelChange)="onFieldChange('mask_card_details', $event)"
-            >
-          </vms-input>
-          @if (errors['mask_card_details']) {
-            <div class="error-message">
-              {{ errors["mask_card_details"] }}
-            </div>
-          }
-        </div>
-        <!-- Card Token Expiry -->
-        <div class="form-field">
-          <vms-input
-            label="Token Expiry Date"
-            placeholder="YYYY-MM-DDTHH:MM (e.g., 2024-12-31T23:59)"
-            [enableValidation]="true"
-            [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-            [(ngModel)]="cardTokenData.card_token_exp"
-            (ngModelChange)="onFieldChange('card_token_exp', $event)"
-            >
-          </vms-input>
-          @if (errors['card_token_exp']) {
-            <div class="error-message">
-              {{ errors["card_token_exp"] }}
-            </div>
-          }
-          <small class="help-text"
-            >Format: YYYY-MM-DDTHH:MM (e.g., 2024-12-31T23:59)</small
-            >
-          </div>
-          <!-- Status -->
-          <div class="form-field">
-            <vms-select
-              label="Status"
-              placeholder="Select status"
-              [ngModel]="getSelectedStatus()"
-              [options]="statusOptions"
-              [required]="true"
-              (ngModelChange)="onStatusChange($event)"
-              >
-            </vms-select>
-            @if (errors['is_blocked']) {
-              <div class="error-message">
-                {{ errors["is_blocked"] }}
-              </div>
-            }
-          </div>
-        </div>
-        <!-- Action Buttons -->
-        <div class="action-buttons">
-          <vms-button
-            size="medium"
-            label="Cancel"
-            type="secondary"
-            (click)="cancel()"
-            (keydown.enter)="cancel()"
-            [disabled]="isSaving"
-            >
-          </vms-button>
-          <vms-button
-            size="medium"
-            [label]="getButtonLabel()"
-            type="primary"
-            [disabled]="getButtonDisabled()"
-            (click)="save($event)"
-            (keydown.enter)="save($event)"
-            >
-          </vms-button>
-        </div>
+  <section class="group" aria-labelledby="card-token-card">
+    <h3 class="pf-subtitle" id="card-token-card">Card</h3>
+    <div class="pf-form-grid pf-form-grid--2">
+      <pf-input label="Card token" width="100%" [(ngModel)]="cardTokenData.card_token" [required]="true" [errorMessage]="errors['card_token'] || ''"
+        (ngModelChange)="onFieldChange('card_token', $event)" />
+      <pf-input label="Card details (masked)" width="100%" [(ngModel)]="cardTokenData.mask_card_details" [disabled]="true"
+        [errorMessage]="errors['mask_card_details'] || ''" (ngModelChange)="onFieldChange('mask_card_details', $event)" />
+      <div>
+        <pf-input label="Token expiry date" placeholder="2026-12-31T23:59" width="100%" [enableValidation]="true" [customValidationPatterns]="refused"
+          [(ngModel)]="cardTokenData.card_token_exp" [errorMessage]="errors['card_token_exp'] || ''"
+          (ngModelChange)="onFieldChange('card_token_exp', $event)" />
+        <p class="hint">Format: YYYY-MM-DDTHH:MM, for example 2026-12-31T23:59</p>
       </div>
-    }
-  </div>
+      <pf-select label="Status" placeholder="Select status" width="100%" [ngModel]="getSelectedStatus()" [options]="statusOptions" [required]="true"
+        [errorMessage]="errors['is_blocked'] || ''" (ngModelChange)="onStatusChange($event)" />
+    </div>
+  </section>
 
-  <!-- Toast Component -->
-  @if (showToast) {
-    <vms-toast
-      [message]="toastMessage"
-      [type]="toastType"
-      (closed)="onToastClosed()"
-      >
-    </vms-toast>
-  }
+  <pf-modal-actions>
+    <pf-button type="secondary" size="medium" label="Cancel" [disabled]="isSaving" (onClick)="cancel()" />
+    <pf-button size="medium" label="Save" [disabled]="getButtonDisabled()" [loading]="isSaving" (onClick)="save($event)" />
+  </pf-modal-actions>
+}
+
+@if (showToast) {
+  <pf-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()" />
+}

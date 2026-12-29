@@ -1,9 +1,15 @@
-import { ChangeDetectorRef, Component, inject, Input, OnInit, input ,OnDestroy} from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, Input, OnInit, input ,OnDestroy} from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import {
+  PfAlertComponent,
+  PfButtonComponent,
+  PfConfirmationDialogComponent,
+  PfEmptyStateComponent,
+  PfInputComponent,
+  PfSelectComponent,
+  PfSelectOption,
+} from '../../../ui';
 
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsValidationMessageComponent } from '../../../shared/components/forms-components/vms-validation-message/vms-validation-message.component';
-import { VmsConfirmationDialogComponent } from '../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
 import { Subject, takeUntil } from 'rxjs';
 import { SimpleAccessService } from '../../../shared/services/simpleaccess.service';
 
@@ -22,7 +28,15 @@ interface ValidationError {
 
 @Component({
   selector: 'app-status-coding-mapping',
-  imports: [FormsModule, VmsButtonComponent,VmsValidationMessageComponent, VmsConfirmationDialogComponent],
+  imports: [
+    FormsModule,
+    PfAlertComponent,
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfEmptyStateComponent,
+    PfInputComponent,
+    PfSelectComponent,
+  ],
   templateUrl: './status-coding-mapping.component.html',
   styleUrl: './status-coding-mapping.component.scss'
 })
@@ -33,14 +47,20 @@ export class StatusCodingMappingComponent implements OnInit {
   @Input() customer: any;
   readonly statuscodes = input<any[]>([]);
 
+  /** The first entry takes a mapping back. */
+  readonly codeOptions = computed<PfSelectOption[]>(() => [
+    { id: '', itemName: 'Not mapped' },
+    ...this.statuscodes().map(({ code, desc }) => ({ id: code, itemName: desc })),
+  ]);
+
   validationErrors: ValidationError = {};
   showDeleteDialog = false;
   deleteDialogConfig = {
-    title: 'Delete Status Code Mapping',
+    title: 'Delete status code mapping',
     message: 'Are you sure you want to delete this status code mapping? This action cannot be undone.',
     confirmText: 'Delete',
     cancelText: 'Cancel',
-    confirmButtonType: 'danger'
+    type: 'warning' as const,
   };
   deleteIndex: number | null = null;
 
@@ -63,6 +83,11 @@ export class StatusCodingMappingComponent implements OnInit {
     if (this.customer && !this.customer.status_mapping) {
       this.customer.status_mapping = [];
     }
+  }
+
+  /** The mapping stores the bare code, as text. */
+  codeOf(option: PfSelectOption | null): string {
+    return String(option?.id ?? '');
   }
 
   /**
@@ -106,7 +131,7 @@ export class StatusCodingMappingComponent implements OnInit {
 
       // Rule 1: Acquirer Status Code is mandatory
       if (!mapping['aqcode'] || mapping['aqcode'].trim() === '') {
-        this.validationErrors[index]['aqcode'] = 'Acquirer Status Code is mandatory';
+        this.validationErrors[index]['aqcode'] = 'Acquirer status code is mandatory';
         isValid = false;
       }
 
@@ -117,7 +142,7 @@ export class StatusCodingMappingComponent implements OnInit {
         ).length;
 
         if (duplicateCount > 1) {
-          this.validationErrors[index]['aqcode'] = 'Duplicate Acquirer Status Code. Each code must be unique.';
+          this.validationErrors[index]['aqcode'] = 'Duplicate acquirer status code. Each code must be unique.';
           isValid = false;
         }
       }

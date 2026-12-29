@@ -1,0 +1,16 @@
+@if (label()) {
+  <div class="head">
+    <label [id]="field().labelId" [attr.for]="labelFor() ? field().id : null" [ngClass]="labelClass()" [ngStyle]="labelStyles()"
+      >{{ label() }}@if (required()) {<span class="star" aria-hidden="true">*</span>}</label
+    >
+    @if (tooltip()) {
+      <span class="tip" [title]="tooltip()"><pf-icon name="info" [size]="14" [label]="tooltip()" /></span>
+    }
+  </div>
+}
+<ng-content />
+<div aria-live="polite">
+  @if (field().shownError(); as error) {
+    <p class="error" [id]="field().errorId">{{ error }}</p>
+  }
+</div>

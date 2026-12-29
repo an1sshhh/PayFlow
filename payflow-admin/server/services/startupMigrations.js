@@ -47,24 +47,8 @@ const MIGRATIONS = [
     // "2026-12-08-kibana-logs-page" (Masters → Kibana Logs) was removed with the
     // page; the migration below takes the page out of databases where it ran.
     {
-        // Same change as server/scripts/db-update-acquirer-status-responses.mongosh.js (STEP 1).
         id: '2026-12-15-remove-kibana-logs-page',
         run: () => removeAdminPage(require('../models/permission_master'), require('../models/role'), KIBANA_LOGS_PAGE),
-    },
-    {
-        // Masters → Acquirer Status Responses (txn_acquirer_status_responses).
-        // Same change as server/scripts/db-update-acquirer-status-responses.mongosh.js (STEP 2).
-        id: '2026-12-15-acquirer-status-responses-page',
-        run: () => ensureAdminPage(require('../models/permission_master'), require('../models/role'), ACQUIRER_STATUS_RESPONSES_PAGE),
-    },
-    {
-        // Newest-first paging and the date filter of that page read the index
-        // instead of the whole collection. Same change as the mongosh script (STEP 3).
-        id: '2026-12-15-txn-acquirer-status-responses-indexes',
-        run: () => ensureIndexes(
-            mongoose.connection.db.collection('txn_acquirer_status_responses'),
-            TXN_ACQUIRER_STATUS_RESPONSES_INDEXES,
-        ),
     },
     {
         // World currencies (ISO 4217) from server/database/currencies.json:
@@ -116,6 +100,18 @@ const MIGRATIONS = [
     {
         id: '2026-12-27-remove-web-analytics-page',
         run: () => removeAdminPages(require('../models/permission_master'), require('../models/role'), [WEB_ANALYTICS_PAGE]),
+    },
+    {
+        // The same reports are under Reports Server. Scheduler Configuration listed
+        // webhooks; the page that manages the jobs takes its place. One entry, so the
+        // old Reports → Scheduler row is gone before the new "Scheduler" row is looked up.
+        id: '2026-12-27-remove-duplicate-and-unused-pages',
+        run: async () => {
+            const PermissionMaster = require('../models/permission_master');
+            const Role = require('../models/role');
+            const removed = await removeAdminPages(PermissionMaster, Role, DUPLICATE_AND_UNUSED_PAGES);
+            return `${removed}; ${await ensureAdminPage(PermissionMaster, Role, SCHEDULER_PAGE)}`;
+        },
     },
 ];
 
@@ -192,10 +188,6 @@ function ensureTxnIpAuditLogsIndexes(collection) {
     return ensureIndexes(collection, TXN_IP_AUDIT_LOGS_INDEXES);
 }
 
-const TXN_ACQUIRER_STATUS_RESPONSES_INDEXES = [
-    { key: { created_at: -1 }, name: 'created_at_-1' },
-];
-
 /** Renames the page's old labels to the current one inside role.access (both role formats). */
 async function renameInRoles(Role, p) {
     if (!p.oldLabels.length) return 0;
@@ -234,14 +226,14 @@ const KIBANA_LOGS_PAGE = {
     route: '/kibana-logs',
 };
 
-const ACQUIRER_STATUS_RESPONSES_PAGE = {
+const SCHEDULER_PAGE = {
     panel: 'admin',
-    pageId: 'acquirer-status-responses',
-    parentId: 'grp-masters',
-    label: 'Acquirer Status Responses',
+    pageId: 'configurations-scheduler',
+    parentId: 'grp-configurations',
+    label: 'Scheduler',
     oldLabels: [],
-    route: '/acquirer-status-responses',
-    actions: ['View', 'Delete', 'Export'],
+    route: '/configurations/scheduler',
+    actions: ['View', 'Edit'],
 };
 
 function ensureTxnUserAgentLogsPage(PermissionMaster, Role) {
@@ -276,7 +268,7 @@ async function ensureAdminPage(PermissionMaster, Role, p) {
         return `permission_master: page existed (${existing.pageId}), modified ${res.modifiedCount}; roles renamed ${renamed}`;
     }
 
-    // Place it after the last page under Masters.
+    // Place it after the last page of its group.
     const last = await PermissionMaster.findOne({ panel: p.panel, parentId: p.parentId })
         .sort({ order: -1 }).select({ order: 1 }).lean();
     await PermissionMaster.create({
@@ -342,6 +334,17 @@ const RATE_REPORT_PAGES = [
     { group: 'Reports', pageId: 'reports-buy-rate-report', label: 'Buy Rate Report' },
 ];
 const WEB_ANALYTICS_PAGE = { group: 'Masters', pageId: 'web-analytics', label: 'Web Analytics' };
+const DUPLICATE_AND_UNUSED_PAGES = [
+    // sharedLabel: Payments → Transactions has the same title, so a role that stores
+    // its pages without their group keeps "Transactions".
+    { group: 'Reports', pageId: 'reports-transactions', label: 'Transactions', sharedLabel: true },
+    { group: 'Reports', pageId: 'reports-scheduler', label: 'Scheduler' },
+    { group: 'Reports', pageId: 'reports-order-transaction-report', label: 'Order Transaction Report' },
+    { group: 'Reports', pageId: 'reports-payment-transaction-report', label: 'Payment Transaction Report' },
+    { group: 'Reports', pageId: 'reports-funnel-report', label: 'Funnel Report' },
+    { group: 'Configurations', pageId: 'scheduler-config', label: 'Scheduler Configuration' },
+    { group: 'Masters', pageId: 'acquirer-status-responses', label: 'Acquirer Status Responses' },
+];
 const REMOVED_GROUP = { pageId: 'grp-registrations', label: 'Registrations' };
 const ACQUIRER_COPY_PAGE = { group: 'Merchant Acquirer Copy', pageId: 'merchant-acquirer-copy', label: 'Merchant Acquirer Copy' };
 const ACQUIRER_COPY_GROUP = { pageId: 'grp-merchant-acquirer-copy', label: 'Merchant Acquirer Copy' };
@@ -362,7 +365,7 @@ async function removeAdminPages(PermissionMaster, Role, pages, group = null) {
         pageId: { $in: [...(group ? [group.pageId] : []), ...pages.map((p) => p.pageId)] },
     });
 
-    const isRemoved = (parent, title) => pages.some((p) => p.label === title && (!parent || p.group === parent));
+    const isRemoved = (parent, title) => pages.some((p) => p.label === title && (parent ? p.group === parent : !p.sharedLabel));
     let updated = 0;
     const skipped = [];
     for (const role of await Role.find({}).lean()) {
@@ -437,8 +440,7 @@ module.exports = {
     ensureAdminPage, removeAdminPage, removeAdminPages, removeMerchantPage, removeCheckoutTemplates, REMOVED_CHECKOUT_TEMPLATES, RATE_REPORT_PAGES, WEB_ANALYTICS_PAGE, REMOVED_PAGES, REMOVED_GROUP, MIS_REPORTS_PAGE,
     ACQUIRER_COPY_PAGE, ACQUIRER_COPY_GROUP, SFTP_LOGS_PAGE, ensureIndexes,
     ensureTxnUserAgentLogsPage, TXN_UA_LOGS_PAGE,
-    KIBANA_LOGS_PAGE, ACQUIRER_STATUS_RESPONSES_PAGE,
+    KIBANA_LOGS_PAGE, SCHEDULER_PAGE, DUPLICATE_AND_UNUSED_PAGES,
     syncCurrencies,
     ensureTxnIpAuditLogsIndexes, TXN_IP_AUDIT_LOGS_INDEXES,
-    TXN_ACQUIRER_STATUS_RESPONSES_INDEXES,
 };

@@ -4,19 +4,24 @@ import { Router, ActivatedRoute } from '@angular/router';
 import { isPlatformBrowser } from '@angular/common';
 import { AuthService, ActiveSessionInfo } from '../../../shared/services/auth.service';
 import { TempDataService } from '../../../shared/services/temp-data.service';
-import { environment } from '../../../../environments/environment';
 import { BackendService } from '../../../shared/services/backend.service';
-import { AuthShowcaseComponent } from '../shared/auth-showcase.component';
-import *as  data from "../../../../version.json";
+import { PfIconComponent } from '../../../ui/icon/icon.component';
+import { PfAlertComponent, PfButtonComponent, PfModalComponent } from '../../../ui/layout';
+import { AuthLayoutComponent } from '../shared/auth-layout.component';
+
 @Component({
   selector: 'app-otp-verification',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    AuthShowcaseComponent
-],
+    AuthLayoutComponent,
+    PfAlertComponent,
+    PfButtonComponent,
+    PfIconComponent,
+    PfModalComponent
+  ],
   templateUrl: './otp-verification.component.html',
-  styleUrls: ['../shared/auth-shell.scss', './otp-verification.component.scss']
+  styleUrls: ['../shared/auth-form.scss', './otp-verification.component.scss']
 })
 export class OtpVerificationComponent implements OnInit, OnDestroy {
   otpForm: FormGroup;
@@ -31,7 +36,6 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   resendingOtp = false;
   countdown = 0;
   countdownInterval: any;
-  API_URL = environment.apiUrl;
 
   // Shown when the backend reports the account is already logged in elsewhere.
   showSwitchDialog = false;
@@ -40,7 +44,6 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   activeSession: ActiveSessionInfo | null = null;
 
   private readonly isBrowser: boolean;
-  version = (data as any).version;
 
   readonly otpLength = 6;
   /** OTP lifetime from the server's sign-in response (config `otp_expiry`); 5 if not sent. */
@@ -113,7 +116,6 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    console.log('Version:', this.version);
     // Get data from navigation state instead of query params
     const navigation = this.router.getCurrentNavigation();
     const state = navigation?.extras?.state || (this.isBrowser && window.history.state);
@@ -497,9 +499,6 @@ export class OtpVerificationComponent implements OnInit, OnDestroy {
     });
   }
 
-  onLogoError(event: any) {
-    event.target.src = '/brand/logo.svg';
-  }
   onBackToLogin(): void {
     this.router.navigate(['/auth/login']);
   }

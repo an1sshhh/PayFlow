@@ -1,22 +1,21 @@
-import { ChangeDetectorRef, Component, inject, Input, OnDestroy, OnInit, OnChanges, SimpleChanges } from '@angular/core';
+import { ChangeDetectorRef, Component, forwardRef, inject, input, Input, OnDestroy, OnInit, OnChanges, SimpleChanges } from '@angular/core';
 import { Subject, takeUntil } from 'rxjs';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCheckboxComponent } from '../../../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsTextAreaComponent } from '../../../../../shared/components/forms-components/vms-text-area/vms-text-area.component';
-import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
+import { PfModalComponent, type PfSelectOption, PfSpinnerComponent, PfToastComponent } from '../../../../../ui';
+import { EmailsSettingsComponent } from './groups/emails.component';
+import { CheckoutSettingsComponent } from './groups/checkout.component';
+import { RefundsSettingsComponent } from './groups/refunds.component';
+import { SettlementSettingsComponent } from './groups/settlement.component';
+import { BinConfigSettingsComponent } from './groups/bin-config.component';
+import { RequestSecuritySettingsComponent } from './groups/request-security.component';
+import { StatusChecksSettingsComponent } from './groups/status-checks.component';
+import { SavedCardsSettingsComponent } from './groups/saved-cards.component';
 import { ApiService } from '../../../../../shared/services/api.service';
 import { SimpleAccessService } from '../../../../../shared/services/simpleaccess.service';
+import { sectionEdits } from '../../merchant-edits';
+import { Place } from '../../places';
 import { environment } from '../../../../../../environments/environment';
+import { OTHER_SETTINGS, placeOfSetting } from './other-settings.places';
 import { AddContactComponent } from './add-contact/add-contact.component';
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
 
 interface Contact {
   name: string;
@@ -24,7 +23,7 @@ interface Contact {
   emailId: string;
 }
 
-type EmailTriggerValue = string | boolean | VmsSelectOption;
+type EmailTriggerValue = string | boolean | PfSelectOption;
 
 interface Customer {
   _id: string;
@@ -38,15 +37,15 @@ interface Customer {
   is_surcharge_on: boolean;
   surcharge_percentfees: string;
   surcharge_fixedfees: string;
-  settlement_cycle: string | VmsSelectOption;
+  settlement_cycle: string | PfSelectOption;
   webhook_header: string;
   webhook: any[];
   send_custom_webhook:boolean,
   prefix: string;
-  template: string | VmsSelectOption;
+  template: string | PfSelectOption;
   is_random_customer: boolean;
   email_trigger: EmailTriggerValue;
-  allow_acq_mail: string | VmsSelectOption;
+  allow_acq_mail: string | PfSelectOption;
   payflow_public_rsa: string;
   payflow_private_rsa: string;
   client_public_rsa: string;
@@ -134,21 +133,20 @@ interface HashFieldErrors {
 @Component({
   selector: 'app-other-settings',
   imports: [
-    CommonModule,
-    FormsModule,
-    VmsCardComponent,
-    VmsFieldGroupComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsCheckboxComponent,
-    VmsInputComponent,
-    VmsTextAreaComponent,
-    VmsModalComponent,
-    VmsSwitchComponent,
     AddContactComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent
+    EmailsSettingsComponent,
+    CheckoutSettingsComponent,
+    RefundsSettingsComponent,
+    SettlementSettingsComponent,
+    BinConfigSettingsComponent,
+    RequestSecuritySettingsComponent,
+    StatusChecksSettingsComponent,
+    SavedCardsSettingsComponent,
+    PfModalComponent,
+    PfSpinnerComponent,
+    PfToastComponent,
   ],
+  providers: [{ provide: OTHER_SETTINGS, useExisting: forwardRef(() => OtherSettingsComponent) }],
   templateUrl: './other-settings.component.html',
   styleUrl: './other-settings.component.scss'
 })
@@ -157,6 +155,8 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   // TODO: Skipped for migration because:
   //  Your application code writes to the input. This prevents migration.
   @Input() merchantId = '';
+  /** The part on screen, such as `fees/refunds`. */
+  readonly place = input<Place>('');
   id: string | null = null;
 
   ngOnInit(): void {
@@ -273,8 +273,28 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   skipStatusCheckRateLimit = false;
   canEditStatusCheckFlag = false;
   statusCheckFlagSaving = false;
-  // vms-switch flips itself when clicked; after a failed save it is re-created so it shows the stored value.
+  // pf-switch flips itself when clicked; after a failed save it is re-created so it shows the stored value.
   statusCheckSwitchVisible = true;
+
+  /**
+   * This section is one stored record and one save, shown in seven places. `place` says which part is on
+   * screen; all of it stays loaded and is sent whole.
+   */
+  readonly edits = sectionEdits({
+    id: 'other',
+    read: () => ({ customer: this.customer, saveCardDetailsMinutes: this.saveCardDetailsMinutes }),
+    write: value => {
+      Object.assign(this, value);
+      this.lastValidSaveCardDetailsMinutes = this.saveCardDetailsMinutes;
+    },
+    place: placeOfSetting,
+    load: () => this.loadMerchantOtherDetails(),
+    save: () => this.save(),
+    reset: () => {
+      this.hashFieldErrors = { payload: null, secret: null, custom_report_payload: null };
+      this.saveCardDetailsValidationError = this.getSaveCardDetailsMinutesError(this.saveCardDetailsMinutes);
+    },
+  });
 
   // Field errors object for validation
   fieldErrors: FieldErrors = {
@@ -294,38 +314,19 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     custom_report_payload: null
   };
   // Select options
-  settlementCycles: VmsSelectOption[] = Array.from({ length: 30 }, (_, i) => ({
+  settlementCycles: PfSelectOption[] = Array.from({ length: 30 }, (_, i) => ({
     id: (i + 1).toString(),
     itemName: `T ${i + 1}`
   }));
 
-  // Card section display order — reorder this array to change UI order
-  sectionOrder = [
-    'template_setting',
-    'email_settings',
-    'refund_settings',
-    'status_check_rate_limit',
-    'encryption_keys',
-    'hash_configuration',
-    'session_timeout',
-    'card_number',
-    'headers',
-    'card_token_html',
-    'vac_settings',
-    'settlement',
-    'other_fees',
-    'cost_setting',
-    'file_encryption'
-  ];
+  templateOptions: PfSelectOption[] = [];
 
-  templateOptions: VmsSelectOption[] = [];
-
-  emailTriggerOptions: VmsSelectOption[] = [
+  emailTriggerOptions: PfSelectOption[] = [
     { id: 'true', itemName: 'On' },
     { id: 'false', itemName: 'Off' }
   ];
 
-  acquirerSwitchEmailOptions: VmsSelectOption[] = [
+  acquirerSwitchEmailOptions: PfSelectOption[] = [
     { id: 'none', itemName: 'None' },
     { id: 'manual', itemName: 'Manual' },
     { id: 'auto', itemName: 'Auto' },
@@ -505,6 +506,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   // Load merchant other details
   loadMerchantOtherDetails(): void {
     this.isLoading = true;
+    this.edits.keep();
 
     this.apiService.get(`${environment.apiUrl}/merchant/others/byid/${this.merchantId}`).subscribe({
       next: (response: any) => {
@@ -631,14 +633,18 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
 
           // Set dropdown selections based on loaded data
           this.setDropdownSelections();
+          this.edits.loaded();
 
           this.cdr.markForCheck();
           this.cdr.detectChanges();
+        } else {
+          this.edits.notLoaded();
         }
         this.isLoading = false;
       },
       error: (error: Error) => {
         console.error('Error loading merchant other details:', error);
+        this.edits.notLoaded();
         this.isLoading = false;
       }
     });
@@ -708,21 +714,21 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Find by itemName (T 1, T 2, etc.), falling back to a synthesized option
-  private resolveSettlementCycleOption(value: string): VmsSelectOption {
+  private resolveSettlementCycleOption(value: string): PfSelectOption {
     const found = this.settlementCycles.find(option => option.id === value || option.itemName === `T ${value}`);
     return found || { id: value, itemName: `T ${value}` };
   }
 
   // Find by exact id, falling back to a synthesized option using the raw value as both id and label
-  private resolveOptionByExactId(options: VmsSelectOption[], value: string): VmsSelectOption {
+  private resolveOptionByExactId(options: PfSelectOption[], value: string): PfSelectOption {
     const found = options.find(option => option.id === value);
     return found || { id: value, itemName: value };
   }
 
   // Handles both boolean/string and already-resolved option values
-  private resolveEmailTriggerOption(rawValue: EmailTriggerValue): VmsSelectOption {
+  private resolveEmailTriggerOption(rawValue: EmailTriggerValue): PfSelectOption {
     const value = typeof rawValue === 'object'
-      ? (rawValue as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
+      ? (rawValue as PfSelectOption).id // NOSONAR - Type assertion needed for union type
       : rawValue.toString();
     const found = this.emailTriggerOptions.find(option => option.id === value);
     return found || { id: value, itemName: value === 'true' ? 'On' : 'Off' };
@@ -752,19 +758,19 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   // Dropdown change handlers
-  onSettlementCycleChange(selectedOption: VmsSelectOption): void {
+  onSettlementCycleChange(selectedOption: PfSelectOption): void {
     this.customer.settlement_cycle = selectedOption;
   }
 
-  onTemplateChange(selectedOption: VmsSelectOption): void {
+  onTemplateChange(selectedOption: PfSelectOption): void {
     this.customer.template = selectedOption;
   }
 
-  onEmailTriggerChange(selectedOption: VmsSelectOption): void {
+  onEmailTriggerChange(selectedOption: PfSelectOption): void {
     this.customer.email_trigger = selectedOption;
   }
 
-  onAcquirerSwitchEmailChange(selectedOption: VmsSelectOption): void {
+  onAcquirerSwitchEmailChange(selectedOption: PfSelectOption): void {
     this.customer.allow_acq_mail = selectedOption;
   }
 
@@ -840,7 +846,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     this.showToast = false;
   }
 
-  // Handle validation errors from vms-input components
+  // Handle validation errors from pf-input components
   onValidationError(errorMessage: string): void {
     this.toastMessage = errorMessage;
     this.toastType = 'error';
@@ -903,6 +909,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     if (payloadFormatError) {
       this.hashFieldErrors.payload = payloadFormatError;
       this.showErrorToast(payloadFormatError);
+      this.edits.failed(payloadFormatError, { path: 'customer.hash_payload_prefix' });
       this.isLoading = false;
       return;
     }
@@ -923,6 +930,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
             : 'Please enter Secret Key.';
 
         this.showErrorToast(message);
+        this.edits.failed(message, { path: 'customer.hash_secret' });
         this.isLoading = false;
         return;
       }
@@ -938,6 +946,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     if (customReportFormatError) {
       this.hashFieldErrors.custom_report_payload = customReportFormatError;
       this.showErrorToast(customReportFormatError);
+      this.edits.failed(customReportFormatError, { path: 'customer.custom_report_hash_payload_prefix' });
       this.isLoading = false;
       return;
     }
@@ -948,6 +957,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       if (customReportPayloadEmpty) {
         this.hashFieldErrors.custom_report_payload = 'Please enter Custom Report Payload Keys';
         this.showErrorToast('Please enter Custom Report Payload Keys.');
+        this.edits.failed('Please enter Custom Report Payload Keys.', { path: 'customer.custom_report_hash_payload_prefix' });
         this.isLoading = false;
         return;
       }
@@ -964,6 +974,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
     if (saveCardMinutesError) {
       this.saveCardDetailsValidationError = saveCardMinutesError;
       this.showErrorToast(`Card Token Expiry (Min): ${saveCardMinutesError}`);
+      this.edits.failed(`Card token expiry: ${saveCardMinutesError}`, { path: 'saveCardDetailsMinutes' });
       this.isLoading = false;
       return;
     }
@@ -974,6 +985,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
         console.warn('Save operation timed out, resetting loading state');
         this.isLoading = false;
         this.showErrorToast('Save operation timed out. Please try again.');
+        this.edits.failed('The save took too long. Try again.');
       }
     }, 30000); // 30 second timeout
 
@@ -994,23 +1006,23 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       // Extract values from dropdown objects for saving (matching old component behavior)
       // Settlement cycle: save the numeric value (1, 2, 3, etc.)
       processedCustomer.settlement_cycle = typeof this.customer.settlement_cycle === 'object'
-        ? (this.customer.settlement_cycle as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
+        ? (this.customer.settlement_cycle as PfSelectOption).id // NOSONAR - Type assertion needed for union type
         : this.customer.settlement_cycle;
 
       // Template: save the template name (Temp1, Temp2, etc.)
       processedCustomer.template = typeof this.customer.template === 'object'
-        ? (this.customer.template as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
+        ? (this.customer.template as PfSelectOption).id // NOSONAR - Type assertion needed for union type
         : this.customer.template;
 
       // Email trigger: save the boolean string (true/false) and convert to actual boolean
       const emailTriggerValue = typeof this.customer.email_trigger === 'object'
-        ? (this.customer.email_trigger as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
+        ? (this.customer.email_trigger as PfSelectOption).id // NOSONAR - Type assertion needed for union type
         : this.customer.email_trigger;
       processedCustomer.email_trigger = emailTriggerValue === 'true' || emailTriggerValue === true;
 
       // Acquirer switch email: save the option value (none, manual, auto, both)
       processedCustomer.allow_acq_mail = typeof this.customer.allow_acq_mail === 'object'
-        ? (this.customer.allow_acq_mail as VmsSelectOption).id // NOSONAR - Type assertion needed for union type
+        ? (this.customer.allow_acq_mail as PfSelectOption).id // NOSONAR - Type assertion needed for union type
         : this.customer.allow_acq_mail;
 
       const expiresInMinutes = this.saveCardDetailsMinutes === null || this.saveCardDetailsMinutes === undefined
@@ -1037,6 +1049,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
 
           if (response?.status !== false) {
             // Success case - reload the data to reflect changes
+            this.edits.saved();
             this.loadMerchantOtherDetails();
             this.showSuccessToast('Other settings saved successfully!');
           } else {
@@ -1044,6 +1057,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
             const errorMessage = response?.message || 'Failed to save other settings. Please try again.';
             console.error('Save failed:', errorMessage);
             this.showErrorToast(errorMessage);
+            this.edits.failed(errorMessage);
           }
         },
         error: (error: Error) => {
@@ -1052,6 +1066,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
           const errorMessage = error?.message || 'An error occurred while saving. Please try again.';
           console.error('Save error:', error);
           this.showErrorToast(errorMessage);
+          this.edits.failed(errorMessage);
         }
       });
 
@@ -1060,6 +1075,7 @@ export class OtherSettingsComponent implements OnInit, OnChanges, OnDestroy {
       console.error('Error in save method:', error);
       this.isLoading = false;
       this.showErrorToast('An unexpected error occurred. Please try again.');
+      this.edits.failed('An unexpected error occurred. Please try again.');
     }
   }
 }

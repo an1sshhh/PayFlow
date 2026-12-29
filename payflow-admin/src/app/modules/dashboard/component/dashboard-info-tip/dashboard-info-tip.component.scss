@@ -1,0 +1,49 @@
+@use '../../../../../styles/tokens' as pf;
+
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.tip {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  color: inherit;
+  cursor: help;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-round);
+  opacity: 0.75;
+
+  // The touch target is larger than the drawing.
+  &::after {
+    position: absolute;
+    inset: -10px;
+    content: '';
+  }
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}
+
+.text {
+  @include pf.visually-hidden;
+}
+
+.bubble {
+  max-width: min(320px, 100vw - 24px);
+  padding: var(--pf-space-3);
+  font-size: var(--pf-text-13);
+  line-height: var(--pf-leading-body);
+  color: var(--pf-text);
+  @include pf.raised;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-control);
+  box-shadow: var(--pf-shadow-menu);
+}

@@ -1,0 +1,30 @@
+<label
+  class="switch"
+  [ngClass]="[size(), 'label-' + labelPosition()]"
+  [class.off-limits]="disabled || readonly()"
+>
+  @if (shownLabel()) {
+    <span class="text" [ngClass]="labelClass()" [ngStyle]="labelStyles()"
+      >{{ shownLabel() }}@if (required()) {<span class="star" aria-hidden="true">*</span>}</span
+    >
+  }
+  <input
+    type="checkbox"
+    role="switch"
+    [id]="formControlName() || field.id"
+    [checked]="checked"
+    [disabled]="disabled || readonly()"
+    [required]="required()"
+    [class.status]="colorMode() !== 'default'"
+    [ngClass]="inputClass()"
+    [ngStyle]="inputStyles()"
+    [style.--on-color]="color() || null"
+    [attr.aria-label]="field.ariaLabel()"
+    [attr.aria-labelledby]="field.groupLabelledBy()"
+    [attr.aria-describedby]="hint() ? field.id + '-hint' : null"
+    (change)="onNativeChange($event)"
+  />
+</label>
+@if (hint()) {
+  <p class="hint" [id]="field.id + '-hint'">{{ hint() }}</p>
+}

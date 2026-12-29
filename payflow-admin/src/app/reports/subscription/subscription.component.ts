@@ -3,29 +3,23 @@ import {
   OnInit,
   OnDestroy,
   ChangeDetectorRef,
-  inject,
-  viewChild
+  inject
 } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
+import { DatePipe } from '@angular/common';
 import { Subject, takeUntil, interval, startWith, switchMap, Subscription } from 'rxjs';
 
-// VMS Components
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCardComponent } from '../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../shared/components/forms-components/vms-select/vms-select.component';
-import { TableColumn } from '../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsInputComponent } from '../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsFiltersComponent, FilterList } from '../../shared/components/navigation-components/vms-filters/vms-filters.component';
+import {
+  ActionOption, DateFilterValue, FilterList, FilterValue, PfFilterFieldComponent, PfFilterPillComponent, PfPaginationComponent, PfTableComponent,
+  TableColumn, TableRow,
+} from '../../ui/data';
+import { PfInputComponent, PfSelectOption } from '../../ui/forms';
+import { PfButtonComponent, PfSectionComponent } from '../../ui/layout';
 
 // Services
 import { ApiService } from '../../shared/services/api.service';
 import { environment } from '../../../environments/environment';
 import { SimpleAccessService } from '../../shared/services/simpleaccess.service';
 import { ActivityLogService } from '../../shared/services/activity-log.service';
-import { VmsSpinnerComponent } from '../../shared/components/ui-components/vms-spinner/vms-spinner.component';
 
 // Interfaces
 interface SubscriptionReportData {
@@ -46,16 +40,13 @@ interface Merchant {
   selector: 'app-subscription',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    RouterModule,
-    VmsButtonComponent,
-    VmsCardComponent,
-    VmsSelectComponent,
-    VmsPaginationComponent,
-    VmsInputComponent,
-    VmsSpinnerComponent,
-    VmsFiltersComponent
+    PfButtonComponent,
+    PfFilterFieldComponent,
+    PfFilterPillComponent,
+    PfInputComponent,
+    PfPaginationComponent,
+    PfSectionComponent,
+    PfTableComponent,
   ],
   templateUrl: './subscription.component.html',
   styleUrls: ['./subscription.component.scss'],
@@ -89,7 +80,7 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
   // Subscription specific data
   subscriptionTypes = ['Plans', 'Subscriptions', 'AddOns'];
   status: string[] = [];
-  type: { id: string; name: string } | null = null;
+  type: PfSelectOption | null = null;
   statusCode = '';
   orderToken = '';
   subType = '';
@@ -116,21 +107,30 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
   };
 
   // Table columns for reports history
-  tableColumns: TableColumn[] = [
-    { key: 'createdAt', label: 'Download Date', type: 'date' },
-    { key: 'filter', label: 'Filters', type: 'text' },
-    { key: 'actions', label: 'Action', type: 'text' }
+  readonly tableColumns: TableColumn[] = [
+    { key: 'createdAt', label: 'Download date', type: 'date', filterFormat: 'dd MMM yyyy, hh:mm a', width: '180px', card: 'title' },
+    { key: 'statusText', label: 'Status', type: 'badge', width: '120px', badgeMapping: { colors: { Processing: 'purple', Completed: 'green' } } },
+    { key: 'filter', label: 'Filters', width: '420px', card: 'summary' },
   ];
+  readonly rowActions: ActionOption[] = [{ label: 'Download', icon: 'download', disabled: row => !row['fileName'] || row['status'] !== 'COMPLETED' }];
+  readonly noActions: ActionOption[] = [];
+  private rowsOf: SubscriptionReportData[] | null = null;
+  private rows: TableRow[] = [];
 
-  // VMS Filters
-  filterList: FilterList[] = [];
+  // Filter buttons
+  readonly dateField: FilterList = { label: 'Date', key: 'date', config: { type: 'date' }, data: [] };
+  readonly typeField: FilterList = { label: 'Type', key: 'type', data: this.subscriptionTypes.map(type => ({ id: type, itemName: type })) };
+  statusField: FilterList = { label: 'Status', key: 'status', data: [] };
+  /** The filter whose choices are open. */
+  openField: FilterList | null = null;
+  /** The dates being chosen; they apply on Apply. */
+  dateDraft: DateFilterValue | null = null;
   private readonly simpleAccessService = inject(SimpleAccessService);
   exportAccess = false;
   private pollSubscription: Subscription | null = null;
 
   constructor() {
     this.todayDate = new Date().toISOString().split('T')[0];
-    this.initializeFilters();
   }
 
   ngOnInit(): void {
@@ -157,23 +157,47 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
     this.isExport = true;
   }
 
-  // Initialize VMS Filters
-  private initializeFilters(): void {
-    this.filterList = [
-      {
-        label: 'Date Range',
-        key: 'date',
-        config: { type: 'date' },
-        data: []
-      }
-    ];
+  onPillOpened(field: FilterList): void {
+    if (field === this.dateField) this.dateDraft = this.appliedDates;
+    this.openField = field;
   }
 
-  // Reference to vms-filters for programmatic reset
-  readonly vmsFiltersRef = viewChild(VmsFiltersComponent);
+  onPillClosed(): void {
+    this.openField = null;
+  }
 
-  // Handle VMS filter changes
-  onVmsFilterChange(filterValues: Record<string, unknown>): void {
+  onDatePicked(value: FilterValue): void {
+    this.dateDraft = value as DateFilterValue | null;
+  }
+
+  onTypePicked(value: FilterValue): void {
+    this.onTypeChange((value as PfSelectOption | null) ?? this.typeOptions[0]);
+  }
+
+  onStatusPicked(value: FilterValue): void {
+    this.onStatusChange((value as PfSelectOption | null) ?? this.statusOptions[0]);
+  }
+
+  get pickedStatus(): PfSelectOption | null {
+    return this.statusCode ? { id: this.statusCode, itemName: this.statusCode } : null;
+  }
+
+  /** The applied dates as the picker writes them, DD/MM/YYYY. */
+  private get appliedDates(): DateFilterValue | null {
+    const { from_date, to_date } = this.search_filter;
+    if (!from_date || !to_date) return null;
+    const [start, end] = [from_date, to_date].map(date => date.split('-').reverse().join('/'));
+    return { start, end };
+  }
+
+  get dateText(): string {
+    const dates = this.appliedDates;
+    if (!dates) return '';
+    return dates.start === dates.end ? dates.start : `${dates.start} – ${dates.end}`;
+  }
+
+  // Handle date filter changes
+  onFiltersChange(filterValues: Record<string, unknown>): void {
     // Handle date range filter
     if (filterValues['date'] && typeof filterValues['date'] === 'object') {
       const date = filterValues['date'] as { start: string; end: string };
@@ -203,35 +227,14 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
     this.generateReport();
   }
 
-  // VMS Select Options
-  get subscriptionTypeOptions(): VmsSelectOption[] {
-    return [
-      { id: '', itemName: 'Select Type' },
-      ...this.subscriptionTypes.map(type => ({
-        id: type,
-        itemName: type
-      }))
-    ];
-  }
+  // Select options
+  readonly typeOptions: PfSelectOption[] = [{ id: '', itemName: 'Select type' }, ...this.subscriptionTypes.map(type => ({ id: type, itemName: type }))];
+  statusOptions: PfSelectOption[] = [{ id: '', itemName: 'All statuses' }];
 
-  get statusOptions(): VmsSelectOption[] {
-    return [
-      { id: '', itemName: 'All Status' },
-      ...this.status.map(status => ({
-        id: status,
-        itemName: status
-      }))
-    ];
-  }
-
-  get merchantOptions(): VmsSelectOption[] {
-    return [
-      { id: '', itemName: 'All Merchants' },
-      ...this.merchants.map(merchant => ({
-        id: merchant._id,
-        itemName: merchant.name
-      }))
-    ];
+  private setStatuses(status: string[]): void {
+    this.status = status;
+    this.statusOptions = [{ id: '', itemName: 'All statuses' }, ...status.map(name => ({ id: name, itemName: name }))];
+    this.statusField = { label: 'Status', key: 'status', data: this.statusOptions.filter(option => option.id) };
   }
 
   // Load merchants for dropdown
@@ -262,14 +265,14 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
   }
 
   // Type change handler
-  onTypeChange(value: { id: string; name: string }): void {
+  onTypeChange(value: PfSelectOption): void {
     this.type = value;
     this.statusCode = ''; // Reset status when type changes
     this.getSelectedValue();
   }
 
   // Status change handler
-  onStatusChange(value: { id: string, name: string }): void {
+  onStatusChange(value: PfSelectOption): void {
     this.statusCode = value.id;
   }
 
@@ -281,12 +284,12 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
   // Get status options based on selected type
   getSelectedValue(): void {
     if (!this.type?.id) {
-      this.status = [];
+      this.setStatuses([]);
       return;
     }
 
     if (this.type.id === 'Subscriptions') {
-      this.status = [
+      this.setStatuses([
         'Created',
         'Fetched',
         'Cancelled',
@@ -297,20 +300,20 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
         'Resumed',
         'Subscription Invoice',
         'Deleted Offer'
-      ];
+      ]);
     } else if (this.type.id === 'Plans') {
-      this.status = [
+      this.setStatuses([
         'Created',
         'Fetched'
-      ];
+      ]);
     } else if (this.type.id === 'AddOns') {
-      this.status = [
+      this.setStatuses([
         'Created',
         'Fetched',
         'Deleted'
-      ];
+      ]);
     } else {
-      this.status = [];
+      this.setStatuses([]);
     }
   }
 
@@ -450,10 +453,10 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
     this.type = null;
     this.statusCode = '';
     this.orderToken = '';
-    this.status = [];
+    this.setStatuses([]);
 
-    // Reset VMS filters UI
-    this.vmsFiltersRef()?.resetFilters();
+    // Clearing the dates searches again, as it does from the date button
+    this.onFiltersChange({ date: null });
 
     // Reload reports with reset filters
     this.getReports();
@@ -519,14 +522,28 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
     return filterMap[this.statusCode] || ''; // NOSONAR - OR operator needed for fallback empty string
   }
 
-  // Get table data with formatted values
-  getTableData() {
-    return this.reportsList.map((item: SubscriptionReportData) => ({
-      id: item._id, // Add required id property
-      ...item,
-      createdAt: new Date(item.createdAt).toLocaleDateString(),
-      actions: item.status
-    }));
+  // Table rows, rebuilt only when the list changes
+  get tableRows(): TableRow[] {
+    if (this.rowsOf !== this.reportsList) {
+      this.rowsOf = this.reportsList;
+      this.rows = this.reportsList.map(item => ({
+        ...item,
+        id: item._id,
+        filter: item.filter || 'No filter specified',
+        statusText: this.formatStatus(item.status),
+      }));
+    }
+    return this.rows;
+  }
+
+  onAction(event: { row: TableRow }): void {
+    const report = event.row as unknown as SubscriptionReportData;
+    this.onDownloadClick(report);
+    const link = document.createElement('a');
+    link.href = this.downloadLink(report.fileName);
+    link.target = '_blank';
+    link.download = '';
+    link.click();
   }
 
   // Format status for display
@@ -538,18 +555,6 @@ export class SubscriptionComponent implements OnInit, OnDestroy {
         return 'Completed';
       default:
         return status || 'Unknown'; // NOSONAR - OR operator needed for fallback value
-    }
-  }
-
-  // Get status CSS class
-  getStatusClass(status: string): string {
-    switch (status) {
-      case 'INITIATED':
-        return 'status-processing';
-      case 'COMPLETED':
-        return 'status-completed';
-      default:
-        return 'status-default';
     }
   }
 

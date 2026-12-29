@@ -8,7 +8,7 @@
  *
  * Bump CACHE_VERSION on each release to invalidate stale shells.
  */
-const CACHE_VERSION = 'payflow-4';
+const CACHE_VERSION = 'payflow-5';
 const SHELL_CACHE = `payflow-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `payflow-assets-${CACHE_VERSION}`;
 

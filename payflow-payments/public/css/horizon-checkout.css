@@ -1,49 +1,45 @@
 /* ============================================================
    PayFlow Horizon Checkout — Two-Panel
-   Light Neutral · Dark Accent · 960px max · 12px radius
+   White · PayFlow purple · 960px max · 12px radius
    ============================================================ */
-
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap');
 
 /* ── Tokens ── */
 :root {
-	--hz-primary: #111111;
-	--hz-primary-hover: #000000;
-	--hz-primary-light: rgba(17, 17, 17, 0.08);
-	--hz-primary-ring: rgba(17, 17, 17, 0.12);
+	--hz-primary: #59176b;
+	--hz-primary-hover: #411050;
+	--hz-primary-light: rgba(89, 23, 107, 0.08);
+	--hz-primary-ring: rgba(89, 23, 107, 0.12);
 
-	/* Accent — used for the pay button. Near-black for a premium,
-	   monochrome CTA that directs attention to the form (Stripe-
-	   inspired approach: brand colour is subtle, action is dark). */
-	--hz-accent: #111111;
-	--hz-accent-hover: #000000;
-	--hz-accent-light: rgba(17, 17, 17, 0.08);
+	/* Accent — used for the pay button. */
+	--hz-accent: #59176b;
+	--hz-accent-hover: #411050;
+	--hz-accent-light: rgba(89, 23, 107, 0.08);
 
-	--hz-bg: #f1f5f9;
+	--hz-bg: #ffffff;
 	--hz-surface: #ffffff;
-	--hz-surface-hover: #f8fafc;
+	--hz-surface-hover: #fbf7fc;
 
-	--hz-left-bg: #fafbfc;
+	--hz-left-bg: #fbf7fc;
 
-	--hz-heading: #0f172a;
-	--hz-body: #334155;
-	--hz-muted: #64748b;
-	--hz-muted-light: #94a3b8;
+	--hz-heading: #25122c;
+	--hz-body: #4a3850;
+	--hz-muted: #6b5a72;
+	--hz-muted-light: #8d7b95;
 
-	--hz-border: #e2e8f0;
-	--hz-border-hover: #cbd5e1;
+	--hz-border: #ede6ef;
+	--hz-border-hover: #d5c6da;
 
-	--hz-success: #22c55e;
-	--hz-success-light: rgba(34, 197, 94, 0.08);
-	--hz-error: #ef4444;
-	--hz-error-light: rgba(239, 68, 68, 0.08);
+	--hz-success: #1f7a4a;
+	--hz-success-light: rgba(31, 122, 74, 0.08);
+	--hz-error: #8a5814;
+	--hz-error-light: rgba(138, 88, 20, 0.08);
 
-	--hz-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--hz-font: Arial, Helvetica, sans-serif;
 	--hz-radius: 12px;
 	--hz-radius-sm: 8px;
 
-	--hz-shadow: 0 4px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
-	--hz-shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.12);
+	--hz-shadow: 0 4px 24px rgba(65, 16, 80, 0.06), 0 1px 4px rgba(65, 16, 80, 0.04);
+	--hz-shadow-lg: 0 20px 60px rgba(65, 16, 80, 0.12);
 
 	--hz-transition: 0.15s cubic-bezier(0.4, 0, 0.2, 1);
 }
@@ -238,15 +234,15 @@ img {
 }
 
 .hz-timer.warning {
-	color: #d97706;
-	border-color: #fcd34d;
-	background: #fffbeb;
+	color: #8a5814;
+	border-color: #e9c98f;
+	background: #fcf4e3;
 }
 
 .hz-timer.danger {
-	color: #dc2626;
-	border-color: #fca5a5;
-	background: #fef2f2;
+	color: #6b3f05;
+	border-color: #d9a24a;
+	background: #fbe7c4;
 }
 
 /* ── Order Summary Card — groups Total Payable through
@@ -275,7 +271,6 @@ img {
 	font-size: 10px;
 	font-weight: 600;
 	color: var(--hz-muted);
-	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	margin-bottom: 2px;
 }
@@ -366,7 +361,6 @@ img {
 	font-size: 11px;
 	font-weight: 500;
 	color: var(--hz-muted-light);
-	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
 
@@ -729,7 +723,6 @@ span.aed {
 	font-size: 10px;
 	font-weight: 600;
 	color: var(--hz-muted);
-	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	white-space: nowrap;
 }
@@ -846,7 +839,7 @@ span.aed {
 .hz-pay-btn:hover:not(:disabled) {
 	background: var(--hz-accent-hover);
 	transform: translateY(-1px);
-	box-shadow: 0 4px 14px rgba(17, 17, 17, 0.25);
+	box-shadow: 0 4px 14px rgba(89, 23, 107, 0.25);
 }
 
 .hz-pay-btn:active:not(:disabled) {
@@ -854,7 +847,7 @@ span.aed {
 }
 
 .hz-pay-btn:disabled {
-	background: #94a3b8;
+	background: #8d7b95;
 	cursor: not-allowed;
 	opacity: 0.6;
 }
@@ -956,7 +949,7 @@ span.aed {
 .hz-modal-overlay {
 	position: fixed;
 	inset: 0;
-	background: rgba(15, 23, 42, 0.55);
+	background: rgba(37, 18, 44, 0.55);
 	backdrop-filter: blur(4px);
 	-webkit-backdrop-filter: blur(4px);
 	display: flex;
@@ -1032,7 +1025,7 @@ span.aed {
 
 .hz-modal__btn--primary:hover {
 	background: var(--hz-primary-hover);
-	box-shadow: 0 2px 8px rgba(17, 17, 17, 0.25);
+	box-shadow: 0 2px 8px rgba(89, 23, 107, 0.25);
 }
 
 .hz-modal__btn--secondary {
@@ -1051,7 +1044,7 @@ span.aed {
 .hz-loader-overlay {
 	position: fixed;
 	inset: 0;
-	background: rgba(15, 23, 42, 0.55);
+	background: rgba(37, 18, 44, 0.55);
 	backdrop-filter: blur(4px);
 	-webkit-backdrop-filter: blur(4px);
 	display: flex;
@@ -1268,7 +1261,7 @@ span.aed {
 		position: sticky;
 		bottom: 8px;
 		z-index: 10;
-		box-shadow: 0 4px 20px rgba(17, 17, 17, 0.25);
+		box-shadow: 0 4px 20px rgba(89, 23, 107, 0.25);
 	}
 
 	/* Tighten the trust logos + "Powered by" footer that sit below

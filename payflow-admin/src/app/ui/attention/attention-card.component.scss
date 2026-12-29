@@ -1,0 +1,83 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  --tint: var(--pf-neutral-bg);
+  --ink: var(--pf-neutral);
+
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+  box-shadow: var(--pf-shadow-card);
+}
+
+:host([data-tone='warning']) {
+  --tint: var(--pf-danger-bg);
+  --ink: var(--pf-danger);
+}
+
+:host([data-tone='light']) {
+  --tint: var(--pf-purple-tint);
+  --ink: var(--pf-accent);
+}
+
+:host([data-tone='strong']) {
+  --tint: var(--pf-info-bg);
+  --ink: var(--pf-info);
+}
+
+.strip {
+  display: flex;
+  gap: var(--pf-space-2);
+  align-items: center;
+  padding: 9px var(--pf-space-4);
+  font-size: var(--pf-text-13);
+  font-weight: var(--pf-weight-bold);
+  line-height: 19px;
+  color: var(--ink);
+  background: var(--tint);
+}
+
+.body {
+  flex: 1;
+  padding: 14px var(--pf-space-4) var(--pf-space-4);
+  overflow-wrap: anywhere;
+}
+
+.value {
+  font-size: var(--pf-text-17);
+  font-weight: var(--pf-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  letter-spacing: -0.01em;
+}
+
+.sentence {
+  margin-top: var(--pf-space-1);
+  font-size: 13.5px;
+  line-height: 20px;
+  color: var(--pf-text-muted);
+}
+
+.action {
+  align-self: flex-start;
+  margin: -2px var(--pf-space-4) var(--pf-space-4);
+}
+
+.bone {
+  display: block;
+  width: 90%;
+  height: 8px;
+  margin-top: var(--pf-space-3);
+  background: var(--pf-tint-3);
+  border-radius: var(--pf-radius-small);
+}
+
+.bone--value {
+  width: 55%;
+  height: 16px;
+  margin-top: var(--pf-space-1);
+}

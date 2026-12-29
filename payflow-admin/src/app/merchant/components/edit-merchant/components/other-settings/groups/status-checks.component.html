@@ -1,0 +1,20 @@
+<!-- Internal and temporary. Saved on its own as soon as it is flipped, not by Save. -->
+<pf-section title="Limit on status checks" subtitle="The merchant's system can ask for the status of the same payment only a limited number of times.">
+  @if (settings.skipStatusCheckRateLimit) {
+    <pf-alert class="skipped" type="warning" title="This merchant has no limit now" message="Switch it off when you are done." [dismissible]="false" />
+  }
+  <app-setting-row name="Lift the limit for now" tech="Skip status check rate limit"
+    hint="Use it only for a short time. It is saved as soon as you switch it.">
+    @if (settings.statusCheckSwitchVisible) {
+      <pf-switch [checked]="settings.skipStatusCheckRateLimit"
+        [disabled]="!settings.canEditStatusCheckFlag || settings.statusCheckFlagSaving" (change)="settings.onStatusCheckFlagChange($event)" />
+    }
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Answer to a status check" subtitle="What PayFlow sends back to the merchant's system.">
+  <app-setting-row name="Hide personal details" tech="Mask status check response"
+    hint="Masks details such as names, email addresses, phone numbers and card numbers in the answer.">
+    <pf-switch [(ngModel)]="settings.customer.mask_status_response" />
+  </app-setting-row>
+</pf-section>

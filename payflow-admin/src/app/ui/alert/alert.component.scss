@@ -1,0 +1,96 @@
+:host {
+  display: block;
+}
+
+.box {
+  --ink: var(--pf-info);
+  --tint: var(--pf-info-bg);
+  --edge: var(--pf-info-border);
+  --solid: var(--pf-primary);
+
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px var(--pf-space-3);
+  font-size: var(--pf-text-13);
+  line-height: var(--pf-leading-body);
+  color: var(--pf-text);
+  background: var(--tint);
+  border: 1px solid var(--edge);
+  border-radius: var(--pf-radius-control);
+}
+
+.is-success {
+  --ink: var(--pf-success);
+  --tint: var(--pf-success-bg);
+  --edge: var(--pf-success-border);
+  --solid: var(--pf-success-fill);
+}
+
+.is-error,
+.is-warning {
+  --ink: var(--pf-danger);
+  --tint: var(--pf-danger-bg);
+  --edge: var(--pf-danger-border);
+  --solid: var(--pf-danger-fill);
+}
+
+.look-outlined {
+  background: var(--pf-surface);
+}
+
+.look-filled {
+  --ink: var(--pf-white);
+  --pf-focus: var(--pf-white);
+
+  color: var(--pf-white);
+  background: var(--solid);
+  border-color: var(--solid);
+}
+
+.icon {
+  margin-top: 1px;
+  color: var(--ink);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.title {
+  font-weight: var(--pf-weight-bold);
+}
+
+.action {
+  min-height: var(--pf-control-height-small);
+  padding: 0;
+  font: var(--pf-weight-bold) var(--pf-text-13) / 1.35 var(--pf-font);
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-small);
+}
+
+// A full-size target that does not make a one-line alert taller
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pf-touch-target);
+  height: var(--pf-touch-target);
+  margin: -10px -8px -10px 0;
+  color: inherit;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    background: color-mix(in srgb, currentcolor 8%, transparent);
+  }
+}

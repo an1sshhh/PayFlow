@@ -1,62 +1,44 @@
-<div class="admin-menu-container">
-  <div class="page-header">
-    <h2 class="page-title">Admin Menu</h2>
-    @if (editAccess) {
-      <vms-button label="Add Entry" type="primary" size="medium" (onClick)="openAddModal()"></vms-button>
-    }
-  </div>
-  <vms-table [data]="items" [columns]="[{key:'label',label:'Label'},{key:'route',label:'Route'},{key:'parentMenuId',label:'Parent'},{key:'icon',label:'Icon'},{key:'order',label:'Order'},{key:'status',label:'Status',type:'badge'}]" [loading]="isLoading" [options]="editAccess ? [{label:'Edit',icon:'edit'}] : []" (actionClicked)="onActionClicked($event)"></vms-table>
-  @if (!isLoading && items.length > 0) {
-    <div class="pagination-container">
-      <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPageChange($event)"></vms-pagination>
+<div class="pf-page">
+  <header class="pf-page-header pf-page-header--inline">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Admin menu</h1>
     </div>
-  }
+    @if (editAccess) {
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" icon="plus" label="Add entry" (onClick)="openAddModal()" />
+      </div>
+    }
+  </header>
+
+  <section class="list" aria-label="Menu entries">
+    <pf-table label="Menu entries" [columns]="columns" [data]="items" [options]="editAccess ? editOptions : noOptions" [loading]="isLoading"
+      emptyMessage="No menu entries yet" emptyHint="Entries you add appear here." (actionClicked)="onActionClicked($event)" />
+
+    @if (!isLoading && items.length > 0) {
+      <pf-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPageChange($event)" />
+    }
+  </section>
 </div>
 
-<vms-modal [isOpen]="isModalOpen" [title]="isEdit ? 'Edit Menu Entry' : 'Add Menu Entry'" size="large" (close)="onModalClose()">
-  <div class="modal-form">
-    <div class="form-field">
-      <vms-input label="Menu ID" placeholder="e.g. merchant-dashboard" [required]="!isEdit" [disabled]="isEdit" [(ngModel)]="menuEntry.menuId" [maxLength]="100"></vms-input>
-      @if (menuIdError) {
-        <span class="field-error">{{ menuIdError }}</span>
-      }
-    </div>
-    <vms-input label="Label" placeholder="Display name" [required]="true" [(ngModel)]="menuEntry.label" [maxLength]="150"></vms-input>
-    <vms-input label="Route" placeholder="/admin/page or empty for containers" [(ngModel)]="menuEntry.route" [maxLength]="200"></vms-input>
-    <vms-select label="Parent Menu (optional)" placeholder="Select parent" [(ngModel)]="menuEntry.parentMenuId" [options]="parentMenuOptions"></vms-select>
-    <vms-input label="Icon SVG Path (optional)" placeholder="SVG asset path" [(ngModel)]="menuEntry.icon" [maxLength]="300"></vms-input>
-    <div class="form-field permissions-field">
-      <label class="field-label">Available Permissions</label>
-      @if (menuEntry.availablePermissions.length > 0) {
-        <div class="permissions-chips">
-          @for (perm of menuEntry.availablePermissions; track perm) {
-            <span class="permission-chip">
-              {{ perm }}
-              <button type="button" class="chip-remove" (click)="removePermission(perm)" [attr.aria-label]="'Remove ' + perm">×</button>
-            </span>
-          }
-        </div>
-      }
-      <div class="permission-add-row">
-        <vms-input placeholder="e.g. Edit" [(ngModel)]="newPermission" [maxLength]="50"></vms-input>
-        <vms-button label="Add" type="secondary" size="medium" [disabled]="!newPermission.trim()" (onClick)="addPermission()"></vms-button>
-      </div>
-    </div>
-    <vms-input type="number" label="Display Order" placeholder="0" [required]="true" [(ngModel)]="menuEntry.order"></vms-input>
-    <div class="form-field status-field">
-      <label class="field-label">Status</label>
-      <div class="status-toggle-group">
-        <button type="button" class="status-btn" [class.active]="menuEntry.status === true" (click)="menuEntry.status = true">Active</button>
-        <button type="button" class="status-btn" [class.active]="menuEntry.status === false" (click)="menuEntry.status = false">Inactive</button>
-      </div>
-    </div>
+<pf-modal [isOpen]="isModalOpen" [title]="isEdit ? 'Edit menu entry' : 'Add menu entry'" size="medium" (close)="onModalClose()">
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input label="Menu ID" placeholder="e.g. merchant-dashboard" width="100%" [required]="!isEdit" [disabled]="isEdit" [(ngModel)]="menuEntry.menuId"
+      [maxLength]="100" [errorMessage]="menuIdError" />
+    <pf-input label="Label" placeholder="Display name" width="100%" [required]="true" [(ngModel)]="menuEntry.label" [maxLength]="150" />
+    <pf-input label="Route" placeholder="/admin/page, empty for a group" width="100%" [(ngModel)]="menuEntry.route" [maxLength]="200" />
+    <pf-select label="Parent menu (optional)" placeholder="Select parent" width="100%" [(ngModel)]="menuEntry.parentMenuId" [options]="parentMenuOptions" />
+    <pf-input class="pf-form-grid__full" label="Icon SVG path (optional)" placeholder="SVG asset path" width="100%" [(ngModel)]="menuEntry.icon" [maxLength]="300" />
+    <app-permission-tags class="pf-form-grid__full" [permissions]="menuEntry.availablePermissions" placeholder="e.g. Edit" [(draft)]="newPermission"
+      (added)="addPermission()" (removed)="removePermission($event)" />
+    <pf-input type="number" label="Display order" placeholder="0" width="100%" [required]="true" [(ngModel)]="menuEntry.order" />
+    <pf-select label="Status" placeholder="Select status" width="100%" [options]="statusOptions" [selected]="menuEntry.status"
+      (selectionChange)="menuEntry.status = $event.id" />
   </div>
-  <div class="modal-button-group">
-    <vms-button label="Save" type="primary" size="medium" (onClick)="saveEntry()"></vms-button>
-    <vms-button label="Cancel" type="secondary" size="medium" (onClick)="onModalClose()"></vms-button>
-  </div>
-</vms-modal>
+
+  <pf-button slot="footer" type="secondary" size="medium" label="Cancel" (onClick)="onModalClose()" />
+  <pf-button slot="footer" size="medium" label="Save" (onClick)="saveEntry()" />
+</pf-modal>
 
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000" (closed)="onToastClosed()"></vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
 }

@@ -1,0 +1,30 @@
+<fieldset [disabled]="isDisabled()">
+  @if (isSideViewVisible()) {
+    <div class="presets" role="group" aria-label="Date range">
+      @for (option of presets; track option.id) {
+        <button type="button" class="preset" [class.on]="preset() === option.id" [attr.aria-pressed]="preset() === option.id" (click)="choose(option)">
+          {{ option.label }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (showsCalendar()) {
+    <div class="custom">
+      @if (picksRange()) {
+        <!-- The outlined box is the day the next click sets. -->
+        <dl aria-live="polite">
+          <div [class.next]="!start() || !!end()">
+            <dt>Start date</dt>
+            <dd [class.empty]="!start()">{{ startText() || 'Pick a day' }}</dd>
+          </div>
+          <div [class.next]="!!start() && !end()">
+            <dt>End date</dt>
+            <dd [class.empty]="!end()">{{ endText() || 'Pick a day' }}</dd>
+          </div>
+        </dl>
+      }
+      <pf-calendar [start]="start()" [end]="end()" [range]="picksRange()" [min]="minDate()" [max]="maxDate()" (picked)="pickDay($event)" />
+    </div>
+  }
+</fieldset>

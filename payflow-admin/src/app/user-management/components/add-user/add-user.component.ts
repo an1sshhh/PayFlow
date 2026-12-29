@@ -9,26 +9,13 @@ import {
   output
 } from "@angular/core";
 
-import { VmsCardComponent } from "../../../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsSelectComponent } from "../../../shared/components/forms-components/vms-select/vms-select.component";
-import { VmsSwitchComponent } from "../../../shared/components/forms-components/vms-switch/vms-switch.component";
+import { PfButtonComponent, PfIconComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent, PfSwitchComponent } from '../../../ui';
 import { FormGroup, FormBuilder, Validators, ReactiveFormsModule } from "@angular/forms";
 import { ApiService } from "../../../shared/services/api.service";
-import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
 
 @Component({
   selector: "app-add-user",
-  imports: [
-    VmsCardComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsSelectComponent,
-    VmsSwitchComponent,
-    ReactiveFormsModule,
-    VmsSpinnerComponent
-],
+  imports: [PfButtonComponent, PfIconComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent, PfSwitchComponent, ReactiveFormsModule],
   templateUrl: "./add-user.component.html",
   styleUrl: "./add-user.component.scss",
 })
@@ -285,6 +272,43 @@ export class AddUserComponent implements OnInit, OnChanges {
     };
 
     return handlers[key] ? handlers[key](errors) : [];
+  }
+
+  /** What is wrong with a field, once the person has touched it. */
+  errorOf(key: string): string {
+    const control = this.addUserForm.get(key);
+    if (!control?.invalid || !(control.dirty || control.touched)) return "";
+    const errors = control.errors ?? {};
+    const messages: Record<string, Record<string, string>> = {
+      name: { required: "Name is required" },
+      email: { required: "Email is required", email: "Please enter a valid email address" },
+      phone_no: {
+        minlength: "Phone number must be at least 10 digits",
+        maxlength: "Phone number cannot exceed 10 digits",
+        pattern: "Please enter a valid phone number (digits only)",
+      },
+      role: { required: "Please select a role" },
+      status: { required: "Please select a status" },
+    };
+    return Object.entries(messages[key] ?? {}).filter(([error]) => errors[error]).map(([, text]) => text).join(". ");
+  }
+
+  get showPasswordRules(): boolean {
+    const control = this.addUserForm.get("password");
+    return !!(control?.dirty || control?.touched);
+  }
+
+  get passwordRules(): { label: string; met: boolean }[] {
+    return [
+      { label: "At least 12 characters", met: this.isPasswordLengthValid() },
+      { label: "One uppercase letter", met: this.hasUppercase() },
+      { label: "One lowercase letter", met: this.hasLowercase() },
+      { label: "One number", met: this.hasNumber() },
+      { label: "One special character (@$!%*?&)", met: this.hasSpecialCharacter() },
+      { label: "No common patterns (admin, password, qwerty, etc.)", met: this.hasNoDisallowedPatterns() },
+      { label: "No sequential characters (123456, abcdef)", met: this.hasNoSequentialCharacters() },
+      { label: "No keyboard patterns (qwerty, asdfgh)", met: this.hasNoKeyboardPatterns() },
+    ];
   }
 
   // Password validation helper methods

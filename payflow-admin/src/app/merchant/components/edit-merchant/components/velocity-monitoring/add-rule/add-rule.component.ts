@@ -8,29 +8,41 @@ import {
   input,
   output
 } from "@angular/core";
-import { VmsInputComponent } from "../../../../../../shared/components/forms-components/vms-input/vms-input.component";
 import { FormsModule } from "@angular/forms";
-import { VmsButtonComponent } from "../../../../../../shared/components/forms-components/vms-button/vms-button.component";
 import { ApiService } from "../../../../../../shared/services/api.service";
 import { binSpansOverlap } from "../../../../../../shared/utils/bin-span";
-import { VmsSelectComponent, VmsSelectOption } from "../../../../../../shared/components/forms-components/vms-select/vms-select.component";
 import { BackendService } from "../../../../../../shared/services/backend.service";
 import { forkJoin } from "rxjs";
 import { BulkBinUploadComponent } from "./bulk-bin-upload/bulk-bin-upload.component";
 import { countryOptions, countryToIso, findCountry, phoneCountryOptions, validatePhoneNumberLength } from "../country-utils";
-import { VmsSwitchComponent } from "../../../../../../shared/components/forms-components/vms-switch/vms-switch.component";
+import { RULE_WORDS, type RuleWords } from "../rule-words";
+import { PfIconComponent } from '../../../../../../ui';
+import { PfButtonComponent, PfModalActionsComponent } from '../../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent, PfSwitchComponent, type PfSelectOption } from '../../../../../../ui/forms';
+import { PfTabsComponent } from '../../../../../../ui/data';
 
 @Component({
   selector: "app-add-rule",
-  imports: [VmsInputComponent, FormsModule, VmsButtonComponent, VmsSelectComponent,  BulkBinUploadComponent, VmsSwitchComponent],
+  imports: [
+    BulkBinUploadComponent,
+    FormsModule,
+    PfButtonComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfModalActionsComponent,
+    PfSelectComponent,
+    PfSwitchComponent,
+    PfTabsComponent,
+  ],
   templateUrl: "./add-rule.component.html",
-  styleUrl: "./add-rule.component.scss",
+  styleUrl: '../dialog.scss',
 })
 
 
 export class AddRuleComponent implements OnInit, OnChanges {
   // Tab management
   activeTab: 'manual' | 'bulk' = 'manual';
+  readonly tabs = [{ label: 'One range' }, { label: 'Upload a file' }];
   
   value = ""; // used for other types
   binFrom = ""; // used for restrictbinrange
@@ -52,8 +64,8 @@ export class AddRuleComponent implements OnInit, OnChanges {
   selectedMobileCountry: { id: string; itemName: string; dialCode?: string } = { id: '', itemName: '' };
 
   // Allowed Currencies (allowed_currencies) — stored as [{ value: "INR" }, ...] in monitoring.allowed_currencies
-  currencyOptions: VmsSelectOption[] = [];
-  selectedCurrencies: VmsSelectOption[] = [];
+  currencyOptions: PfSelectOption[] = [];
+  selectedCurrencies: PfSelectOption[] = [];
 
   readonly id = input<string | null>(null);
   // TODO: Skipped for migration because:
@@ -820,7 +832,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
 
   /**
    * Handle country selection for the mobile number rule.
-   * vms-select only emits `{ id, itemName }` in single-select mode, so re-resolve
+   * pf-select only emits `{ id, itemName }` in single-select mode, so re-resolve
    * the full option from countryListWithFlags to keep the dialCode available.
    */
   onMobileCountryChange(event: any): void {
@@ -838,7 +850,7 @@ export class AddRuleComponent implements OnInit, OnChanges {
   /**
    * Resolve the dial code of the selected mobile country.
    * Falls back to a lookup by id in case the stored selection only
-   * carries `{ id, itemName }` (vms-select strips extra fields in single-select mode).
+   * carries `{ id, itemName }` (pf-select strips extra fields in single-select mode).
    */
   private getDialCode(): string {
     if (this.selectedMobileCountry?.dialCode) {
@@ -910,9 +922,9 @@ export class AddRuleComponent implements OnInit, OnChanges {
   }
 
   /**
-   * vms-select emits an array in multi-select mode (add) and a single option in edit mode.
+   * pf-select emits an array in multi-select mode (add) and a single option in edit mode.
    */
-  onCurrencyChange(event: VmsSelectOption | VmsSelectOption[] | null): void {
+  onCurrencyChange(event: PfSelectOption | PfSelectOption[] | null): void {
     if (Array.isArray(event)) {
       this.selectedCurrencies = event;
     } else {
@@ -999,6 +1011,17 @@ export class AddRuleComponent implements OnInit, OnChanges {
       description: this.binDescription || '',
       dynamic_descriptor_support_bin: this.binDynamicDescriptorSupport,
     };
+  }
+
+  /** Label of the plain text field, for the types without a form of their own. */
+  /** What this list does, above the field. */
+  protected get words(): RuleWords | undefined {
+    return RULE_WORDS[this.type];
+  }
+
+  get valueLabel(): string {
+    if (this.type === 'restrictemail') return 'Email address';
+    return this.type === 'restrictupi' ? 'UPI ID / VPA' : 'Value';
   }
 
   // Returns true when the submit button should be disabled

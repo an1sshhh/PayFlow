@@ -1,104 +1,117 @@
 @if (isLoading) {
-  <div class="loader-container">
-    <img src="{{API_URL}}/base/site/image/logo" alt="Loading..."  (error)="onLogoError($event)"/>
+  <div class="loading" role="status" aria-label="Loading PayFlow">
+    <app-brand-logo class="loading-logo" alt="" />
+    <pf-spinner size="medium" label="" />
   </div>
 }
-<div class="layout_main_wrapper" [class.mobile-sidebar-open]="isMobileSidebarOpen">
-  <!-- Mobile overlay: tap to dismiss the drawer -->
-  <div class="sidebar-overlay" (click)="closeMobileSidebar()" (keydown.escape)="closeMobileSidebar()"></div>
 
-  <div class="layout_main_wrapper_stepper">
-    <app-sidebar
-      tabindex="0"
-      (sidebarToggle)="onSidebarLoaded($event)"
-      (click)="onSidebarNavClick($event)"
-      (keydown.enter)="onSidebarNavClick($event)"
-      (keydown.space)="onSidebarNavClick($event)">
-    </app-sidebar>
-  </div>
-  @if (!isLoading) {
-    <div class="layout_main_wrapper_router_main">
-      <div class="layout_header_wrapper">
-        <div class="layout_header_wrapper_left">
-          <!-- Hamburger: visible only on mobile/tablet -->
-          <button type="button" class="mobile-menu-toggle" (click)="toggleMobileSidebar()"
-            [attr.aria-expanded]="isMobileSidebarOpen" aria-label="Toggle navigation menu">
-            <span></span><span></span><span></span>
-          </button>
-          <div class="layout_header_wrapper_name">
-            Welcome, {{getCurrentUserName()}}! 👋
-          </div>
-        </div>
-        <div class="layout_header_wrapper_right">
-          <!-- Profile Dropdown -->
-          <div class="profile-dropdown-container">
-            <div class="profile-trigger" (click)="toggleProfileDropdown()" (keypress)="toggleProfileDropdown()">
-              <div class="profile-avatar">
-                <span class="avatar-initials">{{ getCurrentUserInitials() }}</span>
-              </div>
-              <div class="profile-info">
-                <span class="profile-name">{{ getCurrentUserName() }}</span>
-                <span class="profile-email">{{ getCurrentUserEmail() }}</span>
-              </div>
-              <div class="dropdown-arrow-wrapper">
-                <img src="/assets/vms_images/chevron-down.svg" alt="Dropdown" class="dropdown-arrow"
-                  [class.rotated]="isProfileDropdownOpen" (error)="onImageError($event)">
-                <span class="dropdown-arrow-fallback" [class.rotated]="isProfileDropdownOpen">▼</span>
-              </div>
+<div class="shell">
+  <app-sidebar
+    #sidebar
+    [drawerOpen]="isMobileSidebarOpen"
+    (drawerClose)="closeMobileSidebar()"
+    (sidebarToggle)="onSidebarLoaded($event)"
+    (searchOpen)="openSearch()"
+  >
+    @if (!isLoading) {
+      <div class="profile-dropdown-container" [class.is-compact]="sidebar.compact()">
+        <button
+          #profileButton
+          type="button"
+          class="account"
+          aria-controls="account-panel"
+          [attr.aria-expanded]="isProfileDropdownOpen"
+          [attr.aria-label]="'Account: ' + getCurrentUserName()"
+          [attr.title]="sidebar.compact() ? getCurrentUserName() : null"
+          (click)="toggleProfileDropdown()"
+        >
+          <pf-icon name="user" [size]="17" />
+          <span class="account-name">{{ getCurrentUserName() }}</span>
+          <pf-icon class="account-arrow" name="chevron-up" [size]="14" />
+        </button>
+
+        @if (isProfileDropdownOpen) {
+          <div class="account-panel" id="account-panel">
+            <div class="account-who">
+              <strong>{{ getCurrentUserName() }}</strong>
+              <span>{{ getCurrentUserEmail() }}</span>
             </div>
-            <!-- Dropdown Menu -->
-            <div class="profile-dropdown-menu" [class.open]="isProfileDropdownOpen">
-              <div class="dropdown-header">
-                <div class="dropdown-avatar">
-                  <span class="avatar-initials">{{ getCurrentUserInitials() }}</span>
-                </div>
-                <div class="dropdown-user-info">
-                  <div class="dropdown-name">{{ getCurrentUserName() }}</div>
-                  <div class="dropdown-email">{{ getCurrentUserEmail() }}</div>
-                </div>
-              </div>
-              <div class="dropdown-divider"></div>
-              <div class="dropdown-items">
-                <button class="dropdown-item" (click)="navigateToProfile()">
-                  <img src="/assets/vms_images/user.svg" alt="Profile" class="dropdown-icon">
-                  <span>View Profile</span>
-                </button>
-                <button class="dropdown-item" (click)="logout()">
-                  <img src="/assets/vms_images/logout.svg" alt="Logout" class="dropdown-icon">
-                  <span>Sign Out</span>
-                </button>
-                <hr class="line">
-                <p class="last-login-text">Last login: {{ getLastLoginDisplay() }}</p>
-                <p class="version-text">Version : {{version.version}}</p>
-              </div>
+            <div class="account-actions">
+              <button type="button" class="account-action" (click)="navigateToProfile()">
+                <pf-icon name="user" [size]="16" />View profile
+              </button>
+              <button type="button" class="account-action" (click)="logout()">
+                <pf-icon name="logout" [size]="16" />Sign out
+              </button>
             </div>
+            <div class="account-theme"><pf-theme-picker /></div>
+            <dl class="account-meta">
+              <div>
+                <dt>Last login</dt>
+                <dd>{{ getLastLoginDisplay() }}</dd>
+              </div>
+              <div>
+                <dt>Version</dt>
+                <dd>{{ version.version }}</dd>
+              </div>
+            </dl>
           </div>
-        </div>
+        }
       </div>
+    }
+  </app-sidebar>
+
+  @if (!isLoading) {
+    <div class="main" [inert]="sidebar.overlay()">
+      <!-- Phones only -->
+      <header class="bar">
+        <button
+          #menuButton
+          type="button"
+          class="bar-button"
+          aria-label="Open menu"
+          [attr.aria-expanded]="isMobileSidebarOpen"
+          (click)="toggleMobileSidebar()"
+        >
+          <pf-icon name="menu" [size]="22" />
+        </button>
+        <app-brand-logo class="bar-logo" />
+        <button type="button" class="bar-button" aria-label="Search pages" aria-haspopup="dialog" (click)="pageSearch.show()">
+          <pf-icon name="search" [size]="20" />
+        </button>
+      </header>
+
       @if (showPasswordExpiryBanner && passwordDaysLeft !== null) {
-        <div class="password-expiry-banner" role="status">
-          <i class="fas fa-key" aria-hidden="true"></i>
-          <span class="password-expiry-banner__text">
+        <div class="expiry" role="status">
+          <pf-icon class="expiry-icon" name="key" [size]="16" />
+          <p class="expiry-text">
             Your password expires in
-            <strong>{{ passwordDaysLeft }} {{ passwordDaysLeft === 1 ? 'day' : 'days' }}</strong>.
-            Change it now to avoid being locked out.
-          </span>
-          <button type="button" class="password-expiry-banner__action" (click)="openChangePassword()">Change password</button>
-          <button type="button" class="password-expiry-banner__close" (click)="dismissPasswordExpiryBanner()"
-            aria-label="Dismiss password expiry reminder">&times;</button>
+            <strong>{{ passwordDaysLeft }} {{ passwordDaysLeft === 1 ? 'day' : 'days' }}</strong
+            >. Change it now to avoid being locked out.
+          </p>
+          <button type="button" class="expiry-action" (click)="openChangePassword()">Change password</button>
+          <button
+            type="button"
+            class="expiry-close"
+            aria-label="Dismiss password expiry reminder"
+            (click)="dismissPasswordExpiryBanner()"
+          >
+            <pf-icon name="close" [size]="16" />
+          </button>
         </div>
       }
-      <div class="layout_main_wrapper_router">
-        <router-outlet></router-outlet>
-      </div>
+
+      <main #content class="content" tabindex="-1">
+        <router-outlet />
+      </main>
     </div>
+
+    <app-page-search #pageSearch [inert]="sidebar.overlay()" [menu]="sidebar.menu()" (picked)="content.focus()" />
   }
 
-  <!-- Profile Modal using VMS Modal Component -->
-  <vms-modal [visible]="showProfileModal" title="Profile Settings" size="large" [closable]="true" [backdrop]="true"
-    [centered]="true" (close)="onProfileModalClose()">
+  <pf-modal [visible]="showProfileModal" title="Profile settings" size="large" (close)="onProfileModalClose()">
     @if (showProfileModal) {
-      <app-profile [initialTab]="profileInitialTab"></app-profile>
+      <app-profile [initialTab]="profileInitialTab" [embedded]="true" />
     }
-  </vms-modal>
+  </pf-modal>
 </div>

@@ -1,0 +1,70 @@
+// The date and month pickers look the same around their grids.
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+@use '../popup/popup';
+
+@mixin control {
+  .box {
+    @include field.box;
+
+    &:hover {
+      @include field.box-hover;
+    }
+
+    &.invalid {
+      @include field.box-invalid;
+    }
+
+    &:focus-within,
+    &.open {
+      @include field.box-focus;
+    }
+
+    &.disabled {
+      @include field.box-disabled;
+    }
+
+    > pf-icon {
+      margin-right: 10px;
+      color: var(--pf-text-muted);
+      pointer-events: none;
+    }
+  }
+
+  .box > input {
+    @include field.bare;
+
+    // The whole box opens the calendar, the icon included.
+    padding-right: 34px;
+    margin-right: -26px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+}
+
+@mixin panel {
+  .panel {
+    @include popup.panel;
+
+    &.sheet {
+      @include popup.sheet;
+    }
+  }
+
+  .sheet-head {
+    @include popup.sheet-head;
+  }
+
+  .close {
+    @include field.inner-button(40px);
+  }
+
+  .body {
+    padding: var(--pf-space-3);
+    overflow-y: auto;
+
+    @include pf.phone {
+      padding: var(--pf-space-3) var(--pf-space-4) var(--pf-space-4);
+    }
+  }
+}

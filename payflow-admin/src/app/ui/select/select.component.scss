@@ -1,0 +1,302 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+@use '../popup/popup';
+
+@include field.host;
+@include popup.keyframes;
+
+.trigger {
+  @include field.box;
+  @include field.text;
+
+  gap: var(--pf-space-2);
+  padding: 3px 10px 3px 12px;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+
+  &:hover {
+    @include field.box-hover;
+  }
+
+  &.invalid {
+    @include field.box-invalid;
+  }
+
+  &:focus,
+  &.open {
+    @include field.box-focus;
+  }
+
+  &.disabled {
+    @include field.box-disabled;
+  }
+}
+
+.value {
+  flex: 1 1 auto;
+  min-width: 0;
+  @include pf.truncate;
+}
+
+.placeholder {
+  color: var(--pf-text-subtle);
+}
+
+.arrow {
+  margin-left: auto;
+  color: var(--pf-text-muted);
+  transition: transform var(--pf-duration-fast) var(--pf-ease-out);
+
+  .open & {
+    transform: rotate(180deg);
+  }
+
+  .disabled & {
+    color: inherit;
+  }
+}
+
+img {
+  flex: none;
+  width: 20px;
+  height: 14px;
+  object-fit: cover;
+  border-radius: 2px;
+}
+
+.value img {
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+
+// ---- Chips ----
+.chips {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin-left: -6px;
+
+  .one-line & {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  height: 26px;
+  padding: 0 4px 0 8px;
+  font-size: var(--pf-text-12);
+  color: var(--pf-text);
+  background: var(--pf-tint-2);
+  border: 0;
+  border-radius: var(--pf-radius-small);
+
+  button {
+    @include field.inner-button(16px);
+
+    // The box around the chips is the touch target; the list also unpicks.
+    @include pf.touch {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  .disabled & {
+    padding-right: 8px;
+    color: inherit;
+  }
+}
+
+.chip-text {
+  @include pf.truncate;
+}
+
+.more {
+  flex: none;
+  padding-inline: 8px;
+  color: var(--pf-text-muted);
+}
+
+// ---- Panel ----
+.panel {
+  @include popup.panel;
+
+  &.sheet {
+    max-height: 85dvh;
+
+    @include popup.sheet;
+  }
+}
+
+.sheet-head {
+  @include popup.sheet-head;
+}
+
+.close {
+  @include field.inner-button(40px);
+}
+
+.done {
+  height: var(--pf-touch-target);
+  padding-inline: var(--pf-space-3);
+  font-size: var(--pf-text-14);
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-link);
+  background: transparent;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+  cursor: pointer;
+}
+
+.search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 0 6px 0 var(--pf-space-3);
+  color: var(--pf-text-muted);
+  border-bottom: 1px solid var(--pf-border);
+
+  @include pf.phone {
+    padding-left: var(--pf-space-4);
+  }
+
+  input {
+    color: var(--pf-text);
+    @include field.bare;
+
+    padding-inline: var(--pf-space-2);
+
+    // The panel holds the only text cursor; a second frame inside it is noise.
+    height: 36px;
+
+    @include pf.touch {
+      height: 44px;
+    }
+  }
+
+  button {
+    @include field.inner-button;
+  }
+}
+
+.list {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--pf-space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+
+.section.divided {
+  padding-top: var(--pf-space-1);
+  margin-top: var(--pf-space-1);
+  border-top: 1px solid var(--pf-border);
+}
+
+.section-name {
+  padding: var(--pf-space-2) var(--pf-space-2) var(--pf-space-1);
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+
+  @include pf.phone {
+    padding-inline: var(--pf-space-3);
+  }
+}
+
+.row {
+  display: flex;
+  gap: var(--pf-space-2);
+  align-items: center;
+  min-height: 34px;
+  padding: 6px 10px;
+  line-height: 20px;
+  border-radius: var(--pf-radius-item);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--pf-hover);
+  }
+
+  &.picked {
+    background: var(--pf-selected);
+  }
+
+  // The keyboard's place, visible on top of either background
+  &.active {
+    background: var(--pf-hover);
+    box-shadow: inset 0 0 0 1px var(--pf-border-hover);
+
+    &.picked {
+      background: var(--pf-selected);
+      box-shadow: inset 0 0 0 1px var(--pf-info-border);
+    }
+  }
+
+  &.blocked {
+    color: var(--pf-disabled-text);
+    background: none;
+    cursor: not-allowed;
+  }
+
+  @include pf.touch {
+    min-height: 44px;
+  }
+
+  @include pf.phone {
+    padding-inline: var(--pf-space-3);
+    font-size: var(--pf-text-16);
+  }
+}
+
+.all {
+  margin-bottom: var(--pf-space-1);
+}
+
+.row-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  color: var(--pf-accent);
+}
+
+.tick {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: transparent;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-slate-light);
+  border-radius: var(--pf-radius-small);
+
+  &.on {
+    color: var(--pf-white);
+    background: var(--pf-primary);
+    border-color: var(--pf-primary);
+  }
+
+  .blocked & {
+    border-color: var(--pf-line-strong);
+  }
+}
+
+.empty {
+  padding: var(--pf-space-4) var(--pf-space-2);
+  color: var(--pf-text-muted);
+  text-align: center;
+  overflow-wrap: anywhere;
+}

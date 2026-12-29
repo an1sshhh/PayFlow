@@ -1,24 +1,13 @@
-import { Component, inject, OnInit, ChangeDetectorRef, viewChild } from "@angular/core";
+import { Component, inject, OnInit, ChangeDetectorRef } from "@angular/core";
 
 import { ApiService } from "../shared/services/api.service";
 import { environment } from "../../environments/environment";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  ActionOption,
-  TableColumn,
-  VmsTableComponent,
-} from "../shared/components/data-components/vms-table/vms-table.component";
-import {
-  FilterList,
-  VmsFiltersComponent,
-} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
-import { VmsSearchBarComponent } from "../shared/components/forms-components/vms-search-bar/vms-search-bar.component";
-import { FormsModule } from '@angular/forms';
+  PfButtonComponent, PfFilterPillsComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption,
+  type PfPillChoice, type PfPillFilter, type TableColumn,
+} from "../ui";
 import { Router } from "@angular/router";
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
-import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
 import { EditStatusCodesComponent } from "./components/edit-status-codes/edit-status-codes.component";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 import { Subject, takeUntil } from "rxjs";
 import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 
@@ -38,22 +27,12 @@ interface Acquirer {
   selector: "app-status-codes",
   standalone: true,
   imports: [
-    FormsModule,
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsFiltersComponent,
-    VmsSearchBarComponent,
-    VmsPaginationComponent,
-    VmsModalComponent,
-    EditStatusCodesComponent,
-    VmsToastComponent
-],
+    PfFilterPillsComponent, EditStatusCodesComponent, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent,
+  ],
   templateUrl: "./status-codes.component.html",
   styleUrl: "./status-codes.component.scss",
 })
 export class StatusCodesComponent implements OnInit {
-  readonly vmsFilters = viewChild(VmsFiltersComponent);
-
   filtermodel: {
     model: string;
     filters: Record<string, string | boolean | unknown>; // NOSONAR
@@ -110,8 +89,8 @@ export class StatusCodesComponent implements OnInit {
   selectedStatusCodeId: string | null = null;
 
   columns: TableColumn[] = [
-    { key: "code", label: "CODE" },
-    { key: "desc", label: "DESCRIPTION" },
+    { key: "code", label: "Code", card: "title" },
+    { key: "desc", label: "Description", card: "summary" },
     { key: "status", label: "Status", type: "badge" },
   ];
 
@@ -124,14 +103,20 @@ export class StatusCodesComponent implements OnInit {
     },
   ];
 
-  filterList: FilterList[] = [];
+  readonly filterFields: PfPillFilter[] = [
+    { key: "status", label: "Status", options: [
+      { id: "true", itemName: "Active" },
+      { id: "false", itemName: "Suspended" },
+    ] },
+    { key: "code", label: "Code" },
+    { key: "desc", label: "Description" },
+  ];
   private readonly destroy$ = new Subject<void>();
   private readonly simpleAccessService = inject(SimpleAccessService);
   editAccess: boolean = false;
 
   ngOnInit(): void {
     this.filterdata();
-    this.loadFilterOptions();
     this.simpleAccessService.getData("Status Codes", "Status Codes List").pipe(takeUntil(this.destroy$)).subscribe(data => {
 
       if (data?.access?.includes("Edit")) {
@@ -190,48 +175,11 @@ export class StatusCodesComponent implements OnInit {
       },
     });
   }
-  onCodeSearch(event: string) {
-    this.filters.code = event;
-    this.filtermodel.page = 1;
-    this.filterdata();
-  }
 
-  onDescriptionSearch(event: string) {
-    this.filters.desc = event;
+  /** A filter was applied, or cleared with an empty value. */
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: typeof value === "object" ? value.id : value };
     this.filtermodel.page = 1;
-    this.filterdata();
-  }
-
-  loadFilterOptions(): void {
-    this.filterList = [
-      {
-        label: "Status",
-        key: "status",
-        icon: "info_black.svg",
-        config: {
-          type: "select",
-          get: "itemName",
-          enableSearch: true,
-          isMulti: false,
-        },
-        data: [
-          { id: 1, itemName: "Active" },
-          { id: 2, itemName: "Suspended" },
-        ],
-      },
-    ];
-  }
-
-  onApplyFilter(event: {
-    status?: { id: number; itemName: string };
-    value?: string;
-  }) {
-    this.filtermodel.page = 1;
-    if (event.status) {
-      this.filters.status = event.status.itemName === "Active" ? "true" : "false";
-    } else {
-      this.filters.status = "";
-    }
     this.filterdata();
   }
 
@@ -246,13 +194,13 @@ export class StatusCodesComponent implements OnInit {
 
     switch (mode) {
       case 'create':
-        this.modalTitle = 'Create Status Code';
+        this.modalTitle = 'Create status code';
         break;
       case 'view':
-        this.modalTitle = 'View Status Code';
+        this.modalTitle = 'View status code';
         break;
       case 'edit':
-        this.modalTitle = 'Edit Status Code';
+        this.modalTitle = 'Edit status code';
         break;
     }
 
@@ -356,16 +304,6 @@ export class StatusCodesComponent implements OnInit {
     this.filtermodel.filters = {};
     this.currentPage = 1;
     this.pageSize = 10;
-
-    this.vmsFilters()?.resetFilters();
-
-    const currentFilterList = [...this.filterList];
-    this.filterList = [];
-    this.cdr.detectChanges();
-    setTimeout(() => {
-      this.filterList = currentFilterList;
-      this.cdr.detectChanges();
-    }, 0);
 
     this.filterdata();
   }

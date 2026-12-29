@@ -31,23 +31,23 @@ const dryRun = flag("DRY_RUN");
 const force = flag("FORCE");
 
 const row = (label, value) =>
-  `<tr><td style="color:#1A5FBE;font-weight:bold;">${label}</td><td>${value}</td></tr>`;
+  `<tr><td width="130" style="color:#6B5A72;">${label}</td><td>${value}</td></tr>`;
 
 const TEMPLATE = {
   tmp_code: "ADMIN_PASSWORD_CHANGED",
   tmp_desc: "Sent to an admin user after their password is changed from the profile page or reset with an emailed link",
   subject: "{{APPLICATION_NAME}}: your password was changed",
   tmp_template: `<!DOCTYPE html>
-<html><body style="margin:0;padding:0;background:#FFFFFF;font-family:Arial,sans-serif;color:#0D1B2A;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFFFFF;">
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head><body bgcolor="#FFFFFF" style="margin:0;padding:0;background:#FFFFFF;font-family:Arial,sans-serif;color:#25122C;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="background:#FFFFFF;">
 <tr><td align="center" style="padding:24px 16px;">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;border:1px solid #D6E2F3;">
-<tr><td style="padding:20px 24px;border-bottom:3px solid #1A5FBE;"><img src="{{LOGO}}" alt="{{APPLICATION_NAME}}" height="32"></td></tr>
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:560px;width:100%;background:#FFFFFF;border:1px solid #EDE6EF;border-radius:12px;">
+<tr><td style="padding:20px 24px;border-bottom:1px solid #EDE6EF;"><img src="{{LOGO}}" alt="{{APPLICATION_NAME}}" height="32"></td></tr>
 <tr><td style="padding:24px;">
-<h2 style="margin:0 0 16px;font-size:20px;color:#1A5FBE;">Your password was changed</h2>
+<h2 style="margin:0 0 16px;font-size:22px;color:#25122C;">Your password was changed</h2>
 <p style="margin:0 0 16px;font-size:14px;line-height:1.5;">Hi {{firstName}},</p>
 <p style="margin:0 0 16px;font-size:14px;line-height:1.5;">The password for your {{APPLICATION_NAME}} account was changed. Other signed-in sessions have been signed out.</p>
-<table role="presentation" cellpadding="6" cellspacing="0" style="font-size:14px;margin:0 0 16px;">
+<table role="presentation" width="100%" cellpadding="8" cellspacing="0" bgcolor="#FBF7FC" style="font-size:14px;color:#25122C;background:#FBF7FC;border-radius:8px;margin:0 0 16px;">
 ${[
   row("Account", "{{email}}"),
   row("Time", "{{changedAt}}"),
@@ -61,12 +61,12 @@ ${[
 <p style="margin:0 0 16px;font-size:14px;line-height:1.5;">If you made this change, no action is needed.</p>
 <p style="margin:0 0 20px;font-size:14px;line-height:1.5;font-weight:bold;">If you didn't, reset your password now and contact your administrator.</p>
 <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 20px;"><tr>
-<td style="background:#1A5FBE;"><a href="{{resetLink}}" style="display:inline-block;padding:12px 24px;color:#FFFFFF;font-size:14px;font-weight:bold;text-decoration:none;">Reset password</a></td>
+<td bgcolor="#59176B" style="background:#59176B;border-radius:9px;"><a href="{{resetLink}}" style="display:inline-block;padding:12px 24px;color:#FFFFFF;font-size:14px;font-weight:bold;text-decoration:none;">Reset password</a></td>
 </tr></table>
 <p style="margin:0;font-size:14px;line-height:1.5;">{{APPLICATION_NAME}} Security</p>
 </td></tr>
 </table>
-<p style="margin:12px 0 0;font-size:12px;color:#0D1B2A;">This is an automated message. Please do not reply to this email.</p>
+<p style="margin:12px 0 0;font-size:12px;color:#6B5A72;">This is an automated message. Please do not reply to this email.</p>
 </td></tr>
 </table>
 </body></html>`,

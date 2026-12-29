@@ -1,0 +1,162 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+@use '../popup/popup';
+
+@include popup.keyframes;
+
+:host {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.hidden {
+  @include pf.visually-hidden;
+}
+
+.pill {
+  display: inline-flex;
+  min-width: 0;
+  max-width: 100%;
+  height: var(--pf-control-height);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+  box-shadow: var(--pf-shadow-control);
+  transition: background-color var(--pf-duration-fast), border-color var(--pf-duration-fast);
+
+  &:hover,
+  &.pill--open {
+    background: var(--pf-hover);
+    border-color: var(--pf-border-hover);
+  }
+}
+
+.main,
+.clear {
+  display: inline-flex;
+  align-items: center;
+  height: 100%;
+  font-size: var(--pf-text-13);
+  color: var(--pf-text);
+  white-space: nowrap;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: inherit;
+
+  // Inside the button, so that it does not cover the one beside it
+  &:focus-visible {
+    outline-offset: -2px !important;
+  }
+
+  &:disabled {
+    color: var(--pf-disabled-text);
+    cursor: not-allowed;
+  }
+}
+
+.main {
+  gap: var(--pf-space-2);
+  min-width: 0;
+  padding: 0 12px 0 14px;
+}
+
+.main--after {
+  padding-left: 4px;
+}
+
+.clear {
+  flex: none;
+  padding: 0 4px 0 11px;
+  color: var(--pf-text-muted);
+
+  &:hover:not(:disabled) {
+    color: var(--pf-text);
+  }
+
+  @include pf.touch {
+    padding: 0 8px 0 13px;
+  }
+}
+
+.arrow {
+  color: var(--pf-text-muted);
+}
+
+.label {
+  flex: none;
+  font-weight: var(--pf-weight-bold);
+}
+
+.value {
+  min-width: 0;
+  max-width: 240px;
+  color: var(--pf-link);
+
+  @include pf.truncate;
+}
+
+.value--alone {
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-text);
+}
+
+// ---- Popover, or sheet on phones ----
+.panel {
+  @include popup.panel;
+
+  &:not(.sheet) {
+    width: 288px;
+  }
+
+  &.sheet {
+    max-height: 85dvh;
+
+    @include popup.sheet;
+  }
+}
+
+.head {
+  flex: none;
+  padding: var(--pf-space-3) var(--pf-space-3) 0;
+
+  .sheet & {
+    @include popup.sheet-head;
+  }
+}
+
+.title {
+  font-size: var(--pf-text-13);
+  font-weight: var(--pf-weight-bold);
+
+  .sheet & {
+    font-size: var(--pf-text-16);
+  }
+}
+
+.close {
+  @include field.inner-button(40px);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--pf-space-2) var(--pf-space-3) var(--pf-space-3);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  .sheet & {
+    padding: var(--pf-space-4);
+  }
+}
+
+.foot {
+  flex: none;
+  padding: 0 var(--pf-space-3) var(--pf-space-3);
+
+  .sheet & {
+    padding: var(--pf-space-3) var(--pf-space-4);
+    border-top: 1px solid var(--pf-border);
+  }
+}

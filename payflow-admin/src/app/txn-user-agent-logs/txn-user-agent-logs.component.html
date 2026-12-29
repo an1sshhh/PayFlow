@@ -1,158 +1,92 @@
-<div class="txn-ua-logs-container">
-  <header class="page-header">
-    <div class="page-heading">
-      <h1 class="page-title">{{ title }}</h1>
-      <p class="page-subtitle">IP address and client details captured on each intent, refund and status check API call.</p>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">User-Agent logs</h1>
+      <p class="pf-page-header__context">IP address and client details captured on each intent, refund and status check API call.</p>
+    </div>
+    <div class="pf-page-header__actions">
+      @if (canExport) {
+        <pf-button type="secondary" size="medium" icon="download" [label]="exporting === 'csv' ? 'Exporting…' : 'Export CSV'"
+          [disabled]="!!exporting || paginator.total === 0" [loading]="exporting === 'csv'" (onClick)="export('csv')" />
+        <pf-button type="secondary" size="medium" icon="download" [label]="exporting === 'pdf' ? 'Exporting…' : 'Export PDF'"
+          [disabled]="!!exporting || paginator.total === 0" [loading]="exporting === 'pdf'" (onClick)="export('pdf')" />
+      }
+      @if (canDelete && paginator.total > 0) {
+        <pf-button class="delete-all" type="secondary" size="medium" [destructive]="true" [label]="'Delete all matching (' + (paginator.total | number) + ')'"
+          [disabled]="isLoading || deleting" (onClick)="confirmDeleteAll()" />
+      }
     </div>
   </header>
 
-  <!-- Filters (same layout as Transactions) -->
-  <div class="filters-section panel">
-    <div class="preset-row">
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'all'" (click)="setPreset('all')">All time</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'today'" (click)="setPreset('today')">Today</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'yesterday'" (click)="setPreset('yesterday')">Yesterday</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'weekly'" (click)="setPreset('weekly')">Weekly</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'monthly'" (click)="setPreset('monthly')">This month</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'lastMonth'" (click)="setPreset('lastMonth')">Last month</button>
-      <button type="button" class="preset-chip" [class.active]="selectedPreset === 'custom'" (click)="setPreset('custom')">Custom</button>
-    </div>
+  <section class="results" aria-label="User-Agent logs">
+    <pf-search-bar class="search" placeholder="Search all fields" [searchOnType]="false" [value]="search" (valueChange)="search = $event"
+      (search)="onSearchFilters()" />
 
-    <div class="vms-filter-bar" (keydown.enter)="onFieldEnter($event)">
-      <div class="vms-filter-field">
-        <vms-date-picker label="From Date:" type="date" [(ngModel)]="from_date"
-          (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
-        </vms-date-picker>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-date-picker label="To Date:" type="date" [(ngModel)]="to_date"
-          (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" placeholder="Select date">
-        </vms-date-picker>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Type" [options]="typeOptions" [multiple]="true" [showSearch]="false"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selected.type"
-          placeholder="All Types" width="100%" (selectionChange)="onSelectChange('type', $event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Merchant" [options]="merchantOptions" [multiple]="true" [showSearch]="true"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selected.mid"
-          placeholder="All Merchants" width="100%" (selectionChange)="onSelectChange('mid', $event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Client Type" [options]="clientTypeOptions" [multiple]="true" [showSearch]="false"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selected.client_type"
-          placeholder="All Client Types" width="100%" (selectionChange)="onSelectChange('client_type', $event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-select label="Device Type" [options]="deviceTypeOptions" [multiple]="true" [showSearch]="false"
-          [enableCheckAll]="true" [cutChipsWhenOverflow]="true" [maxVisibleChips]="1" [selected]="selected.device_type"
-          placeholder="All Device Types" width="100%" (selectionChange)="onSelectChange('device_type', $event)">
-        </vms-select>
-      </div>
-
-      <div class="vms-filter-field">
-        <vms-input [type]="'text'" [label]="'Search'" [placeholder]="'Search all fields'"
-          [value]="search" (valueChange)="search = $any($event)">
-        </vms-input>
-      </div>
-
-      <div class="vms-filter-actions">
-        <vms-button size="medium" [label]="'Search'" [borderType]="'none'" (onClick)="onSearchFilters()"></vms-button>
-        <vms-button size="medium" [label]="'Search Popup'" [borderType]="'none'" (onClick)="openSearchPopup()"></vms-button>
-        <vms-button size="medium" [label]="'Reset'" [borderType]="'none'" (onClick)="resetFilters()"></vms-button>
-        @if (canExport) {
-          <vms-button size="medium" [label]="exporting === 'csv' ? 'Exporting…' : 'Export CSV'" [borderType]="'none'"
-            [disabled]="!!exporting || paginator.total === 0" [loading]="exporting === 'csv'" (onClick)="export('csv')"></vms-button>
-          <vms-button size="medium" [label]="exporting === 'pdf' ? 'Exporting…' : 'Export PDF'" [borderType]="'none'"
-            [disabled]="!!exporting || paginator.total === 0" [loading]="exporting === 'pdf'" (onClick)="export('pdf')"></vms-button>
+    <pf-filter-pills [filters]="pills" [values]="pillValues" [otherFilters]="!!periodText || !!applied.search" (applied)="onFilter($event)"
+      (cleared)="resetFilters()">
+      <pf-filter-pill #period icon="calendar" label="Date" [value]="periodText" applyText="" (opened)="isPeriodOpen = true" (applied)="onSearchFilters()"
+        (cleared)="applyPreset('all')" (closed)="onPeriodClosed()">
+        @if (isPeriodOpen) {
+          <div class="presets">
+            @for (preset of presets; track preset.id) {
+              <button type="button" class="preset" [attr.aria-pressed]="appliedPeriod.preset === preset.id" (click)="applyPreset(preset.id); period.close()">
+                {{ preset.label }}
+                @if (appliedPeriod.preset === preset.id) {
+                  <pf-icon name="check" [size]="16" />
+                }
+              </button>
+            }
+          </div>
+          <div class="custom" role="group" aria-label="Custom dates">
+            <pf-date-picker label="From date" [ngModel]="from_date" (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate" width="100%" />
+            <pf-date-picker label="To date" [ngModel]="to_date" (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate" width="100%" />
+            <pf-button size="medium" label="Apply dates" [fullWidth]="true" (onClick)="applyDates(period)" />
+          </div>
         }
-        @if (canDelete && selectedCount > 0) {
-          <vms-button size="medium" [label]="'Delete Selected (' + selectedCount + ')'" [borderType]="'none'"
-            (onClick)="confirmDelete()"></vms-button>
-        }
-        @if (canDelete && paginator.total > 0) {
-          <vms-button size="medium" [label]="'Delete All Matching (' + paginator.total + ')'" [borderType]="'none'"
-            [disabled]="isLoading || deleting" (onClick)="confirmDeleteAll()"></vms-button>
-        }
-      </div>
-    </div>
+      </pf-filter-pill>
 
-    @if (advancedFilterChips.length) {
-      <div class="active-filters" aria-label="Advanced search filters in use">
-        <span class="active-filters__label">Advanced search:</span>
-        @for (chip of advancedFilterChips; track chip.key) {
-          <span class="filter-chip">
-            {{ chip.label }}: <strong>{{ chip.value }}</strong>
-            <button type="button" class="filter-chip__remove" (click)="removeAdvancedFilter(chip.key)"
-              [attr.aria-label]="'Remove ' + chip.label + ' filter'">&times;</button>
-          </span>
-        }
+      <button slot="after" type="button" class="pf-more-filters" aria-haspopup="dialog" (click)="openSearchPopup()">
+        More filters
+      </button>
+    </pf-filter-pills>
+
+    @if (canDelete && selectedCount > 0) {
+      <div class="selection" role="status">
+        <span>{{ selectedCount }} selected</span>
+        <pf-button type="secondary" size="small" icon="delete" [destructive]="true" [label]="'Delete selected (' + selectedCount + ')'"
+          (onClick)="confirmDelete()" />
       </div>
     }
-  </div>
 
-  <!-- Advanced Search popup -->
-  <vms-modal [isOpen]="isSearchPopupOpen" [title]="'Advanced Search'" [size]="'large'" [closable]="true"
-    [backdrop]="true" (close)="closeSearchPopup()" (backdropClick)="closeSearchPopup()">
-    <div class="search-popup-content">
-      <div class="search-fields-grid" (keydown.enter)="$event.preventDefault(); onSearchFromPopup()">
-        <vms-input [type]="'text'" [label]="'Transaction ID'" [placeholder]="'Enter Transaction ID'"
-          [value]="advanced.trans_id" (valueChange)="advanced.trans_id = $any($event)"></vms-input>
-        <vms-input [type]="'text'" [label]="'Merchant Order Token'" [placeholder]="'Enter order token'"
-          [value]="advanced.merchant_order_token" (valueChange)="advanced.merchant_order_token = $any($event)"></vms-input>
-        <vms-input [type]="'text'" [label]="'IP Address'" [placeholder]="'Enter IP address'"
-          [value]="advanced.ip_address" (valueChange)="advanced.ip_address = $any($event)"></vms-input>
-        <vms-input [type]="'text'" [label]="'X-Client IP'" [placeholder]="'Enter X-Client IP address'"
-          [value]="advanced.x_client_ip_address" (valueChange)="advanced.x_client_ip_address = $any($event)"></vms-input>
-        <vms-input [type]="'text'" [label]="'Client'" [placeholder]="'e.g. axios, Java'"
-          [value]="advanced.client_name" (valueChange)="advanced.client_name = $any($event)"></vms-input>
-        <vms-input [type]="'text'" [label]="'Client Version'" [placeholder]="'e.g. 1.20.0'"
-          [value]="advanced.client_version" (valueChange)="advanced.client_version = $any($event)"></vms-input>
-      </div>
-      <div class="search-popup-actions">
-        <vms-button size="medium" [label]="'Search'" [borderType]="'none'" (onClick)="onSearchFromPopup()"></vms-button>
-      </div>
-    </div>
-  </vms-modal>
+    <pf-table [columns]="phone() ? phoneColumns : tableColumns" [data]="tableData" [loading]="isLoading" [showCheckboxes]="canDelete" label="User-Agent logs"
+      emptyMessage="No logs found" emptyHint="Try a longer period or fewer filters." (rowSelected)="onRowSelected($event)"
+      (allRowsSelected)="onAllRowsSelected($event)" />
 
-  <div class="table-section panel">
-    <div class="table-wrapper">
-      <vms-table
-        [columns]="tableColumns"
-        [data]="tableData"
-        [loading]="isLoading"
-        [showCheckboxes]="canDelete"
-        [expandable]="false"
-        (rowSelected)="onRowSelected($event)"
-        (allRowsSelected)="onAllRowsSelected($event)"
-        emptyMessage="No logs found">
-      </vms-table>
-    </div>
-  </div>
-
-  @if (paginator.total > 0) {
-    <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total"
-      (onPageClick)="onPageClick($event)"></vms-pagination>
-  }
+    @if (paginator.total > 0) {
+      <pf-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPageClick($event)" />
+    }
+  </section>
 </div>
 
-<vms-confirmation-dialog
-  [(visible)]="showDeleteDialog"
-  [config]="deleteDialogConfig"
-  [loading]="deleting"
-  (confirm)="onDeleteConfirmed()"
-  (cancel)="onDeleteCancelled()">
-</vms-confirmation-dialog>
+<!-- Nothing here is applied until Search. -->
+<pf-side-panel title="Advanced search" [open]="isSearchPopupOpen" (closed)="closeSearchPopup()">
+  <div class="fields" (keydown.enter)="$event.preventDefault(); onSearchFromPopup()">
+    <pf-input label="Transaction ID" width="100%" [value]="advanced.trans_id" (valueChange)="advanced.trans_id = $any($event)" />
+    <pf-input label="Merchant order token" width="100%" [value]="advanced.merchant_order_token"
+      (valueChange)="advanced.merchant_order_token = $any($event)" />
+    <pf-input label="IP address" width="100%" [value]="advanced.ip_address" (valueChange)="advanced.ip_address = $any($event)" />
+    <pf-input label="X-Client IP" width="100%" [value]="advanced.x_client_ip_address" (valueChange)="advanced.x_client_ip_address = $any($event)" />
+    <pf-input label="Client" placeholder="axios, Java" width="100%" [value]="advanced.client_name" (valueChange)="advanced.client_name = $any($event)" />
+    <pf-input label="Client version" placeholder="1.20.0" width="100%" [value]="advanced.client_version"
+      (valueChange)="advanced.client_version = $any($event)" />
+  </div>
+  <pf-button slot="footer" type="secondary" size="medium" label="Cancel" (onClick)="closeSearchPopup()" />
+  <pf-button slot="footer" size="medium" label="Search" (onClick)="onSearchFromPopup()" />
+</pf-side-panel>
+
+<pf-confirmation-dialog [visible]="showDeleteDialog" [config]="deleteDialogConfig" [loading]="deleting" (confirm)="onDeleteConfirmed()"
+  (visibleChange)="closeDeleteDialog()" />
 
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()"></vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()" />
 }

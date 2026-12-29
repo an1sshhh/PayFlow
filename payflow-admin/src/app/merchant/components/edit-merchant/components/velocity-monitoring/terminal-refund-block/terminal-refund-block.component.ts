@@ -1,13 +1,10 @@
 import { Component, DestroyRef, Input, OnInit, computed, inject, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EMPTY, Observable, catchError, expand, forkJoin, map, of, reduce } from 'rxjs';
-import { VmsButtonComponent } from '../../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsSpinnerComponent } from '../../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsTableComponent, TableColumn, TableRow, ActionOption } from '../../../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../../../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsConfirmationDialogComponent, ConfirmationConfig } from '../../../../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
 import { ApiService } from '../../../../../../shared/services/api.service';
+import { PfButtonComponent, PfConfirmationDialogComponent, PfModalActionsComponent, PfSpinnerComponent, type ConfirmationConfig } from '../../../../../../ui/layout';
+import { PfSelectComponent, type PfSelectOption } from '../../../../../../ui/forms';
+import { PfPaginationComponent, PfTableComponent, type ActionOption, type TableColumn, type TableRow } from '../../../../../../ui/data';
 
 /** Row as returned by GET /merchant/terminals/refund-block/byid/:merchantId. */
 interface RefundBlockTerminal {
@@ -35,9 +32,17 @@ const FETCH_PAGE_SIZE = 100;
  */
 @Component({
   selector: 'app-terminal-refund-block',
-  imports: [VmsButtonComponent, VmsSelectComponent, VmsSpinnerComponent, VmsTableComponent, VmsPaginationComponent, VmsConfirmationDialogComponent],
+  imports: [
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfModalActionsComponent,
+    PfPaginationComponent,
+    PfSelectComponent,
+    PfSpinnerComponent,
+    PfTableComponent,
+  ],
   templateUrl: './terminal-refund-block.component.html',
-  styleUrl: './terminal-refund-block.component.scss'
+  styleUrls: ['./terminal-refund-block.component.scss', '../dialog.scss'],
 })
 export class TerminalRefundBlockComponent implements OnInit {
   @Input() merchantId = '';
@@ -57,14 +62,14 @@ export class TerminalRefundBlockComponent implements OnInit {
 
   // ── Add Rules ────────────────────────────────────────────────────────────────
   /** Terminals that are not blocked yet. */
-  readonly terminalOptions = signal<VmsSelectOption[]>([]);
-  readonly selectedTerminals = signal<VmsSelectOption[]>([]);
+  readonly terminalOptions = signal<PfSelectOption[]>([]);
+  readonly selectedTerminals = signal<PfSelectOption[]>([]);
 
   // ── View Rules ───────────────────────────────────────────────────────────────
   readonly columns: TableColumn[] = [
-    { key: 'name', label: 'Terminal Name', descp_key: 'status_label' },
-    { key: 'api_key', label: 'API Key' },
-    { key: 'refund_blocked_at', label: 'Blocked On', type: 'date', filterFormat: 'dd MMM yyyy, hh:mm a' }
+    { key: 'name', label: 'Terminal name', descp_key: 'status_label' },
+    { key: 'api_key', label: 'API key' },
+    { key: 'refund_blocked_at', label: 'Blocked on', type: 'date', filterFormat: 'dd MMM yyyy, HH:mm:ss' }
   ];
   readonly removeOptions: ActionOption[] = [{ label: 'Remove', icon: 'delete' }];
   /** Every blocked terminal of the merchant; the table shows one page of it. */
@@ -78,8 +83,8 @@ export class TerminalRefundBlockComponent implements OnInit {
 
   showDeleteConfirm = false;
   deleteConfirmConfig: ConfirmationConfig = {
-    title: 'Remove Rule',
-    message: 'Are you sure you want to remove this rule? Refunds will be allowed again for this terminal.',
+    title: 'Remove terminal',
+    message: 'Are you sure you want to take this terminal off the list?',
     confirmText: 'Remove',
     cancelText: 'Cancel',
     type: 'warning',
@@ -121,7 +126,7 @@ export class TerminalRefundBlockComponent implements OnInit {
 
   // ── Add Rules ────────────────────────────────────────────────────────────────
 
-  onTerminalSelectionChange(selected: VmsSelectOption[] | VmsSelectOption | null): void {
+  onTerminalSelectionChange(selected: PfSelectOption[] | PfSelectOption | null): void {
     this.selectedTerminals.set(Array.isArray(selected) ? selected : selected ? [selected] : []);
   }
 
@@ -227,9 +232,9 @@ export class TerminalRefundBlockComponent implements OnInit {
   private toRow(t: RefundBlockTerminal): TableRow {
     return {
       id: t._id,
-      name: t.name || '-',
-      api_key: t.api_key || '-',
-      status_label: STATUS_LABELS[t.status] ?? t.status ?? '-',
+      name: t.name || '',
+      api_key: t.api_key || '',
+      status_label: STATUS_LABELS[t.status] ?? t.status ?? '',
       refund_blocked_at: t.refund_blocked_at
     };
   }

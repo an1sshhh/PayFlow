@@ -1,0 +1,341 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  position: relative;
+  z-index: var(--pf-z-sidebar);
+  flex: none;
+  width: var(--pf-sidebar-width);
+  transition: width var(--pf-duration-slow) var(--pf-ease-out);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  color: var(--pf-sidebar-text);
+  background: var(--pf-sidebar-bg);
+  border-right: 1px solid var(--pf-sidebar-border);
+}
+
+.brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pf-space-2);
+  padding: 22px 12px 18px 20px; // the mark lines up with the icons below
+}
+
+.logo {
+  display: block;
+  min-width: 0;
+  height: 30px;
+}
+
+.brand-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pf-icon-target);
+  height: var(--pf-icon-target);
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+}
+
+// ---- Menu ----
+.menu {
+  flex: 1;
+  min-height: 0;
+  padding: 0 12px var(--pf-space-4);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  list-style: none;
+}
+
+.section.is-named {
+  margin-top: 18px;
+}
+
+.heading {
+  padding: 0 10px 6px;
+  font-size: var(--pf-text-12);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-sidebar-label);
+  white-space: nowrap;
+}
+
+.item,
+.child {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--pf-nav-item-height);
+  padding: 0 10px;
+  font-size: var(--pf-text-14);
+  line-height: var(--pf-leading-snug);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-item);
+  transition: background-color var(--pf-duration-fast) var(--pf-ease-out);
+
+  &:hover {
+    background: var(--pf-sidebar-hover);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px !important;
+  }
+
+  &.is-active {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-sidebar-current-text);
+    background: var(--pf-sidebar-current);
+  }
+}
+
+.item {
+  gap: 11px;
+}
+
+.hint {
+  font: var(--pf-text-12) / 1 var(--pf-font);
+  color: var(--pf-text-muted);
+
+  @include pf.touch {
+    display: none;
+  }
+}
+
+.icon,
+.chevron {
+  color: var(--pf-sidebar-icon);
+}
+
+.is-active > .icon,
+.has-active > .icon {
+  color: var(--pf-sidebar-current-text);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+
+  @include pf.truncate;
+}
+
+.chevron {
+  margin: 0 -2px 0 -7px; // room for the longest names
+  transition: rotate var(--pf-duration) var(--pf-ease-out);
+
+  [aria-expanded='true'] > & {
+    rotate: 180deg;
+  }
+}
+
+.group {
+  display: grid;
+  grid-template-rows: 0fr;
+  grid-template-columns: minmax(0, 1fr);
+  visibility: hidden; // closed links must not take focus
+  transition:
+    grid-template-rows var(--pf-duration) var(--pf-ease-out),
+    visibility 0s var(--pf-duration);
+
+  &.is-expanded {
+    grid-template-rows: 1fr;
+    visibility: inherit;
+    transition: grid-template-rows var(--pf-duration) var(--pf-ease-out);
+  }
+}
+
+// Text under the text of the group
+.children {
+  min-height: 0;
+  padding-left: 28px;
+  overflow: hidden;
+
+  li:first-child {
+    padding-top: 2px;
+  }
+}
+
+.child {
+  padding-block: var(--pf-space-1);
+}
+
+.foot {
+  flex: none;
+  padding: 10px 12px max(14px, env(safe-area-inset-bottom));
+
+  &:empty {
+    display: none;
+  }
+}
+
+// ---- Icons only ----
+:host(.is-compact) {
+  width: var(--pf-sidebar-rail);
+
+  .brand {
+    flex-direction: column;
+    justify-content: center;
+    padding: 22px 0 10px;
+  }
+
+  // The mark at the start of the logo
+  .logo {
+    width: 30px;
+    object-fit: cover;
+  }
+
+  .menu,
+  .foot {
+    padding-inline: 10px;
+  }
+
+  .section.is-named {
+    padding-top: var(--pf-space-2);
+    margin-top: var(--pf-space-2);
+    border-top: 1px solid var(--pf-sidebar-border);
+  }
+
+  .heading,
+  .text {
+    @include pf.visually-hidden;
+  }
+
+  .hint {
+    display: none;
+  }
+
+  .item {
+    justify-content: center;
+    min-height: max(36px, var(--pf-nav-item-height));
+    padding: 0;
+  }
+}
+
+.flyout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 232px;
+  max-height: calc(100dvh - 16px);
+  margin-block: var(--pf-space-2); // keeps it off the edges of the window
+  padding: 6px;
+  overflow-y: auto;
+  @include pf.raised;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+  box-shadow: var(--pf-shadow-menu);
+}
+
+.flyout-title {
+  padding: 6px 10px;
+  font-size: var(--pf-text-12);
+  color: var(--pf-sidebar-label);
+}
+
+.flyout-item {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: var(--pf-nav-item-height);
+  padding: var(--pf-space-1) 10px;
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text);
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    background: var(--pf-hover);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  &.is-active {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-sidebar-current-text);
+    background: var(--pf-sidebar-current);
+  }
+}
+
+// ---- Over the page ----
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--pf-scrim);
+  animation: scrim-in var(--pf-duration) var(--pf-ease-out);
+}
+
+@keyframes scrim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@include pf.tablet-only {
+  :host {
+    width: var(--pf-sidebar-rail);
+  }
+
+  .panel {
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: var(--pf-sidebar-width);
+    transition: width var(--pf-duration-slow) var(--pf-ease-out);
+  }
+
+  :host(.is-compact) .panel {
+    width: 100%;
+  }
+}
+
+@include pf.phone {
+  :host {
+    position: static;
+    width: 0;
+  }
+
+  .scrim {
+    z-index: var(--pf-z-drawer);
+  }
+
+  .panel {
+    position: fixed;
+    inset-block: 0;
+    left: 0;
+    z-index: var(--pf-z-drawer);
+    width: min(300px, 100vw - 56px);
+    visibility: hidden;
+    translate: -100%;
+    transition:
+      translate var(--pf-duration-slow) var(--pf-ease-out),
+      visibility 0s var(--pf-duration-slow);
+  }
+
+  :host(.is-open) .panel {
+    visibility: visible;
+    translate: 0;
+    transition: translate var(--pf-duration-slow) var(--pf-ease-out);
+  }
+
+  .menu {
+    padding-bottom: max(var(--pf-space-4), env(safe-area-inset-bottom));
+  }
+}

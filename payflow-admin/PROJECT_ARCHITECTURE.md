@@ -15,7 +15,7 @@ The PayFlow Admin Panel is the internal operations and merchant-management conso
 1. **Frontend** — an Angular 19 single-page application (SSR-enabled) served to admin and merchant operators.
 2. **API server** — a Node.js/Express backend exposing the `/api` surface, backed by MongoDB.
 3. **Scheduler** — a standalone Node.js cron job for order polling.
-4. **Email service** — a standalone Node.js/Express microservice for scheduled and instant email reporting.
+4. **Email service** — a standalone Node.js/Express microservice that sends email.
 
 All services share a common MongoDB data layer and communicate over HTTP/JSON with request/response payload encryption.
 
@@ -49,8 +49,8 @@ All services share a common MongoDB data layer and communicate over HTTP/JSON wi
         ┌───────┴────────────────┐
         │  Email Service (:3002)  │
         │  email_service/         │
-        │  daily/weekly/monthly/  │
-        │  instant report cron    │
+        │  sign-in codes, account  │
+        │  and password messages   │
         └─────────────────────────┘
 ```
 
@@ -62,7 +62,7 @@ All services share a common MongoDB data layer and communicate over HTTP/JSON wi
 |-------|-----------|
 | Frontend framework | Angular 19.2 (standalone components, lazy routes) |
 | Frontend SSR | `@angular/ssr` + Express host (`src/server.ts`, `main.server.ts`) |
-| UI | Angular Material 19, Angular CDK, FontAwesome |
+| UI | Own components in `src/app/ui` (`pf-*`), Angular CDK, Angular Material |
 | Charts | ECharts via `ngx-echarts` |
 | Reporting (client) | jsPDF + jspdf-autotable |
 | Date/time | moment, moment-timezone |
@@ -94,14 +94,14 @@ Routes are lazy-loaded via `loadComponent`. Three zones:
 - **Auth (guest-only)** — `auth/login`, `forgot-password`, `otp-verification`, `reset-password/:id`, `merchant-change-password/:id`.
 - **Protected** — everything under the `LayoutComponent` shell, guarded by `AuthGuard`.
 
-Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `scheduler-config`, `smtp-config`, `merchant-user-management`, `role-management`, `email_template`, `card-token`, `card-vault`, `bin-list`, `activity-list`, `user-management`, `profile`, and a large `reports/*` group.
+Protected feature areas include: `dashboard`, `transactions` (+ detail view), `merchant`, `acquirer-config`, `payment-method`, `status/codes`, `panel-config`, `configurations/scheduler`, `smtp-config`, `merchant-user-management`, `role-management`, `email_template`, `card-token`, `card-vault`, `bin-list`, `activity-list`, `user-management`, `profile`, and the `reports/*` and `reports-server/*` groups.
 
-**Reports** (`reports/*`): transactions, profit-and-loss, scheduler, subscriptions, order-transaction-report, funnel-report.
+**Reports** (`reports/*`): profit-and-loss, subscriptions. **Reports Server** (`reports-server/*`): funnel, transactions, payment-transactions, order-transaction and summary, with scheduling and report templates.
 
 ### 3.3 Feature modules
 
 Feature code lives in two places:
-- `src/app/modules/` — `auth`, `dashboard`, `reports`, `settings`, `users`, `courses`, plus the UI-components library.
+- `src/app/modules/` — `auth` and `dashboard`.
 - Top-level feature folders under `src/app/` (e.g. `merchant`, `transactions`, `card-vault`, etc.) — one folder per admin capability.
 
 ### 3.4 Shared layer (`src/app/shared/`)
@@ -110,7 +110,9 @@ Feature code lives in two places:
 - **Guards** — `auth.guard` (protected routes), `guest.guard` (auth pages).
 - **Interceptors** — `auth.interceptor` (attaches credentials, encrypts request / decrypts response payloads); `auth.interceptor.new` variant.
 - **Layout** — `layout.component` shell hosting protected routes.
-- **Components** — a reusable component library grouped as `data-components` (`vms-table`, `vms-chart(s)`, `vms-list-view`, `vms-stats-widget`, `vms-timeline`, `vms-tree-view`, `vms-activity-feed`), `forms-components`, `layout-components`, `navigation-components`, `notification-components`, `ui-components`, and `common-edit`.
+- **Common edit** — `common-edit/`, the add and edit form that payment methods and business types share.
+
+The reusable components are in `src/app/ui/` (selectors `pf-*`), exported by `index.ts`: `layout.ts` (buttons, dialogs, sections, toasts), `forms.ts` (fields) and `data.ts` (tables, filters, tabs, charts). Colours, type sizes, spacing and breakpoints are tokens in `src/styles/_tokens.scss`; `_base.scss` holds the reset and `_layout.scss` the page layout classes.
 
 ### 3.5 Client-side encryption
 
@@ -123,9 +125,9 @@ Feature code lives in two places:
 ### 4.1 Composition
 
 - **Routers** (`server/routes/`) — `auth`, `base_routes`, `acquirer`, `merchant`, `user_management`, `coupon_management`, `fraud-prevention`, `emailConfigRoutes`, `email`, `example.routes`.
-- **Controllers** (`server/controllers/`) — merchant, users, acquirer, coupon, user-management, site-config, smtp-config, integration/integrationconfig, order calculation, fraud-prevention, funnel-report-scheduler, plus `base.controller` and `common_controller`.
+- **Controllers** (`server/controllers/`) — merchant, users, acquirer, coupon, user-management, site-config, smtp-config, integration/integrationconfig, order calculation, fraud-prevention, plus `base.controller`.
 - **Models** (`server/models/`) — Mongoose schemas covering the full domain (see §7).
-- **Services** (`server/services/`) — `crypto`, `keystore`, `email`, `smtp.service`, `sessionService`, `order`, `offline_payment`, `cardtokendata`, and reporting services (`profitandloss_report`, `subscription_report`, `order_transaction_report.service`, `reports`).
+- **Services** (`server/services/`) — `crypto`, `keystore`, `email`, `sessionService`, `order`, `offline_payment`, `cardtokendata`, and reporting services (`profitandloss_report`, `subscription_report`).
 
 ### 4.2 Request pipeline (`server/app.js`)
 
@@ -202,13 +204,13 @@ Uses Mongoose 5 (older than the main server's line) and `puppeteer-core` (report
 
 ## 6. Email Service (`email_service/`)
 
-A standalone Express microservice (default port **3002**) dedicated to scheduled and on-demand email reporting, decoupled from the main API for independent scaling and failure isolation.
+A standalone Express microservice (default port **3002**) dedicated to sending email (sign-in codes, password and account messages), decoupled from the main API for independent scaling and failure isolation.
 
-- **Entry** — `index.js` mounts `/api` → `routes/emailRouter` (+ `routes/reports`).
-- **Controllers** — `scheduler.controller` plus cadence-specific controllers: `daily_scheduler`, `weekly_scheduler`, `monthly_scheduler`, `instant_report`, and `email.controller`.
-- **Services** — `scheduler.service` (node-cron), `email.service` (Nodemailer), `smtp.service`, `report.service` (PDFKit / json2csv), `logger.service`.
-- **Models** — cadence email logs (`daily/weekly/monthly/instant_email_log`, `baseEmailLog`), `email_scheduler_config`, `email_template`, `smtp_config`, `site_config`, `merchant`, `order_model`, `acquirer`, `otp_store`, `appLog`.
-- Uses `node-cron` for in-process scheduling, Mongoose 9, Express 5.
+- **Entry** — `index.js` mounts `/api` → `routes/emailRouter`.
+- **Controllers** — `email.controller`.
+- **Services** — `email.service`, `smtp.service` (Nodemailer), `logger.service`.
+- **Models** — `email_template`, `smtp_config`, `site_config`, `otp_store`, `appLog`.
+- Uses Mongoose 9, Express 5.
 
 ---
 
@@ -217,11 +219,11 @@ A standalone Express microservice (default port **3002**) dedicated to scheduled
 Principal domains:
 
 - **Merchant & onboarding** — `merchant`, `merchant_registration`, `merchant_login(_attempts)`, `merchantPasswordHistory`, `businesstypes`, `account_information`, `banks`, `countries`.
-- **Acquirer & routing** — `acquirer`, `acquirerDowntime`, `binlist`, `binsmapping`, `merchant_bin_mapping`, `integration_config`.
+- **Acquirer & routing** — `acquirer`, `acquirerDowntime`, `binlist`, `merchant_bin_mapping`, `integration_config`.
 - **Cards & tokenization** — `cards`, `customer_card`, `card_token_details`, `card_token_audit`, `mrt_card_token_details`, `mst_card_token_details`.
 - **Orders & transactions** — `order_model`, `order_journey`, `order_transaction_reports`, `proration`.
 - **Auth & security** — `login_attempts`, `otp_store`, `golden_otp`, `passwordHistory`, `merchant_reset_password`, `adminLogs`.
-- **Email & scheduling** — `emailConfig`, `email_template`, `email_scheduler_config`, `*_email_log` (daily/monthly/instant/funnel/order), `funnel_report_config`.
+- **Email & scheduling** — `emailConfig`, `email_template`, `report-schedule-config`, `report-schedule-logs`.
 - **Reference/config** — `currencies`, `exchange_rates`, `documentations`.
 
 > A local JSON reference dataset for geography lives in `server/database/` (`countries.json`, `states.json`, `cities.json`).

@@ -1,261 +1,157 @@
-<div class="acquirer-service-container">
-  <vms-card title="Acquirer Mapping">
-    <!-- Loading state -->
-    @if (isLoading$) {
-      <div class="loading-container">
-        <vms-spinner size="medium"></vms-spinner>
-      </div>
-    } @else {
-      <!-- Tab Navigation -->
-      @if (customer?.allow_payin) {
-        <div class="acquirer-tabs">
-          <div class="tab-header">
-            <button class="tab-btn" [class.active]="activeTab === 'payin'" (click)="setActiveTab('payin')"
-            >PAY-IN</button>
-            @if (customer?.is_qr_code) {
-              <button class="tab-btn" [class.active]="activeTab === 'qr'" (click)="setActiveTab('qr')"
-              >QR Mapping</button>
-            }
-          </div>
-        </div>
-      }
-      <!-- Tab Content -->
-      <div class="tab-content">
-        <!-- PAY-IN Acquirers -->
-        @if (customer?.allow_payin && activeTab === 'payin') {
-          <div class="payin-section">
-            <div class="action-header">
-              @if (editAccess) {
-                <vms-button size="medium" label="Add Acquirer" size="medium" [type]="'secondary'" (click)="addNewAcquirer()"
-                  (keydown.enter)="addNewAcquirer()"
-                  >
-                </vms-button>
-              }
-              @if (editAccess) {
-                <vms-button
-                  size="medium"
-                  label="Test Booking"
-                  [type]="'primary'"
-                  (click)="openTestBookingModal()"
-                  (keydown.enter)="openTestBookingModal()"
-                  >
-                </vms-button>
-              }
-            </div>
-            <!-- Loading indicator -->
-            @if (isLoading$) {
-              <div class="alert alert-info">
-                <p>Loading acquirer data...</p>
-              </div>
-            }
-            <!-- Acquirer Entries -->
-            @for (acq of customer?.acquirers; track trackByAcquirer(i, acq); let i = $index) {
-              <div class="acquirer-wrapper"
-                style="margin-bottom: 20px;">
-                <vms-card class="acquirer-entry" [clickable]="false" [disabled]="false">
-                  <div class="acquirer-form-grid-container">
-                    <div class="acquirer-form-grid">
-                      <vms-field-group label="Title">
-                        <input class="vms-input" placeholder="Identifier" [(ngModel)]="acq.identifier">
-                      </vms-field-group>
-                      <vms-field-group label="Acquirer">
-                        <vms-select [options]="payinAcquirerOptions" [(ngModel)]="acq.name" placeholder="Select Acquirer" [showSearch]="true"
-                          [label]="''" [width]="'100%'" (ngModelChange)="onAcquirerChange(acq)">
-                        </vms-select>
-                      </vms-field-group>
-                      <vms-input class="priority-input" [type]="'number'" [label]="'Priority'" [placeholder]="'Enter number'"
-                        [(ngModel)]="acq.proprity">
-                      </vms-input>
-                      <vms-checkbox label="Status" [(ngModel)]="acq.status"></vms-checkbox>
-                      <vms-switch
-                        [label]="'Downtime'"
-                        [labelPosition]="'top'"
-                        [checked]="getAcquirerSwitchStatus(acq.name)"
-                        [size]="'medium'"
-                        [colorMode]="'downtime'"
-                        (change)="onDowntimeSwitchToggle(acq.name, $event)">
-                      </vms-switch>
-                      @if (editAccess) {
-                        <vms-button (click)="openCredentialsPopup(acq)"
-                          (keydown.enter)="openCredentialsPopup(acq)" size="medium" label="Credentials" [type]="'secondary'"
-                          >
-                        </vms-button>
-                      }
-                    </div>
-                    @if (editAccess) {
-                      <vms-button (click)="removeAcquirer(acq)"
-                        (keydown.enter)="removeAcquirer(acq)" size="medium" label="Remove" [type]="'secondary'"
-                        >
-                      </vms-button>
-                    }
-                  </div>
-                </vms-card>
-              </div>
-            }
-            <!-- Message when no acquirers exist -->
-            @if (customer?.acquirers?.length === 0) {
-              <div class="empty-note">
-                <p>No acquirers configured for this merchant.</p>
-                <p>Click "Add Acquirer" to create one.</p>
-              </div>
-            }
-          </div>
-        }
-        @if (customer.is_qr_code && activeTab === 'qr') {
-          <div class="qr-section">
-            <div class="action-header">
-              @if (editAccess) {
-                <vms-button size="medium" label="Add QR Mapping" [type]="'secondary'" (click)="addQrMapping()"
-                  (keydown.enter)="addQrMapping()">
-                </vms-button>
-              }
-            </div>
-            <!-- Loading indicator -->
-            @if (isLoading$) {
-              <div class="alert alert-info">
-                <p>Loading QR mapping data...</p>
-              </div>
-            }
-            <!-- QR Mapping Entries -->
-            @for (qr_map of customer?.qr_mapping; track trackByQrMapping(i, qr_map); let i = $index) {
-              <div
-                class="qr-mapping-wrapper"
-                style="margin-bottom: 20px;">
-                <vms-card class="qr-mapping-entry" [clickable]="false" [disabled]="false">
-                  <div class="qr-form-grid-container">
-                    <div class="qr-form-grid">
-                      <vms-field-group label="VPA">
-                        <input class="vms-input" placeholder="Enter VPA" [(ngModel)]="qr_map.name">
-                      </vms-field-group>
-                      <vms-field-group label="Merchant Name">
-                        <input class="vms-input" placeholder="Enter Merchant Name" [(ngModel)]="qr_map.code">
-                      </vms-field-group>
-                      <vms-input class="priority-input"
-                        [type]="'number'"
-                        [label]="'Priority'"
-                        [placeholder]="'Enter number'"
-                        [(ngModel)]="qr_map.priority">
-                      </vms-input>
-                      <vms-checkbox label="Status" [(ngModel)]="qr_map.status"></vms-checkbox>
-                    </div>
-                    @if (editAccess) {
-                      <vms-button (click)="removeQrMapping(qr_map)"
-                        (keydown.enter)="removeQrMapping(qr_map)" size="medium" label="Remove" [type]="'secondary'"
-                        >
-                      </vms-button>
-                    }
-                  </div>
-                </vms-card>
-              </div>
-            }
-            <!-- Message when no QR mappings exist -->
-            @if (customer?.qr_mapping?.length === 0) {
-              <div class="empty-note">
-                <p>No QR mappings configured for this merchant.</p>
-                <p>Click "Add QR Mapping" to create one.</p>
-              </div>
-            }
-          </div>
-        }
-      </div>
-      <!-- Message when PAY-IN is not enabled -->
-      @if (customer && !customer?.allow_payin) {
-        <div class="empty-note empty-note--warning">
-          <p>PAY-IN is not enabled for this merchant.</p>
-          <p>Enable PAY-IN in the merchant settings to configure acquirers.</p>
-        </div>
-      }
+@if (isLoading$ || !merchantAnswered) {
+  <div class="loading"><pf-spinner size="medium" /></div>
+} @else if (customer?.allow_payin) {
+  <pf-section title="Acquirers" flush
+    subtitle="PayFlow sends payments to the active ones in order, lowest number first. A matching routing rule goes first.">
+    <!-- One button per block: a block with two does not reach the actions slot. -->
+    @if (editAccess) {
+      <pf-button slot="actions" size="medium" type="secondary" label="Test booking" (onClick)="openTestBookingModal()" />
+    }
+    @if (editAccess) {
+      <pf-button slot="actions" size="medium" icon="plus" label="Add acquirer" (onClick)="addNewAcquirer()" />
     }
 
-  </vms-card>
-</div>
+    @if (customer?.acquirers?.length) {
+      <div class="grid titles" aria-hidden="true">
+        <span>Name</span><span>Order</span><span>Active</span><span>Available</span>
+      </div>
+      <ul class="list">
+        @for (row of acquirerRows; track row.index) {
+          @let acq = row.acq;
+          @let open = row.index === openIndex;
+          <li [class.is-open]="open">
+            <button type="button" class="grid head" [attr.aria-expanded]="open" [attr.aria-controls]="'acquirer-' + row.index" (click)="toggleAcquirer(row.index)">
+              <span class="name">
+                <strong>{{ acq.identifier || 'No name' }}</strong>
+                <small>{{ acquirerName(acq.name) || 'No acquirer chosen yet' }}</small>
+              </span>
+              <span class="order"><span class="order__word">Order </span>{{ acq.proprity }}</span>
+              <span><pf-badge [text]="acq.status ? 'Active' : 'Not active'" [type]="acq.status ? 'success' : 'secondary'" /></span>
+              <span>
+                @if (acq.name) {
+                  <pf-badge [text]="isAcquirerDown(acq.name) ? 'Unavailable' : 'Available'" [type]="isAcquirerDown(acq.name) ? 'warning' : 'success'" />
+                }
+              </span>
+              <pf-icon name="chevron-down" [size]="16" />
+            </button>
 
+            @if (open) {
+              <div class="edit" [id]="'acquirer-' + row.index">
+                <app-setting-row field name="Name" tech="Title" hint="Your own name for this connection.">
+                  <pf-input placeholder="For example Main cards" width="100%" [(ngModel)]="acq.identifier" />
+                </app-setting-row>
+                <app-setting-row field name="Acquirer">
+                  <pf-select placeholder="Select acquirer" width="100%" [options]="payinAcquirerOptions" [showSearch]="true" [(ngModel)]="acq.name"
+                    (ngModelChange)="onAcquirerChange(acq)" />
+                </app-setting-row>
+                <app-setting-row field name="Order" tech="Priority" hint="The active acquirer with the lowest number is tried first.">
+                  <pf-input type="number" placeholder="Enter number" width="120px" [(ngModel)]="acq.proprity" />
+                </app-setting-row>
+                <app-setting-row name="Active" tech="Status" hint="PayFlow sends this merchant's payments only to active acquirers.">
+                  <pf-switch [(ngModel)]="acq.status" />
+                </app-setting-row>
+                @if (acq.name) {
+                  <app-setting-row name="Available" tech="Downtime"
+                    hint="Applies to every merchant that uses this acquirer. While it is off, their payments skip it. PayFlow uses it again by itself after 30 minutes.">
+                    <pf-switch [checked]="getAcquirerSwitchStatus(acq.name)" (change)="onDowntimeSwitchToggle(acq.name, $event)" />
+                  </app-setting-row>
+                }
+                @if (editAccess) {
+                  <div class="actions">
+                    <pf-button size="medium" type="secondary" icon="key" label="Credentials and refunds"
+                      [aria-label]="'Credentials of ' + (acq.identifier || 'acquirer')" (onClick)="openCredentialsPopup(acq)" />
+                    <pf-button size="medium" type="flat" icon="delete" label="Remove" [aria-label]="'Remove ' + (acq.identifier || 'acquirer')"
+                      (onClick)="removeAcquirer(acq)" />
+                  </div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    } @else {
+      <pf-empty-state icon="bank" title="No acquirers yet" [description]="editAccess ? 'Add one, so that PayFlow has somewhere to send payments.' : ''" />
+    }
+  </pf-section>
 
-<div class="pay-in-cred-modal">
-  <!-- PAY-IN Credentials Modal -->
-  <vms-modal [visible]="isCredentialsModalVisible" [isOpen]="isCredentialsModalVisible"
-    [title]="'PAY-IN Acquirer Credentials'" [size]="'medium'" [closable]="true" [backdrop]="true" [centered]="true"
-    (close)="closeCredentialsPopup('')">
-
-    <!-- Tab Navigation -->
-    <div class="cred-popup-tabs">
-      <button class="cred-tab-btn" [class.active]="payinCredTab === 'credentials'" (click)="payinCredTab = 'credentials'">Credentials</button>
-      <button class="cred-tab-btn" [class.active]="payinCredTab === 'permissions'" (click)="payinCredTab = 'permissions'">Permissions</button>
-    </div>
-
-    <div class="modal-body">
-      <!-- Credentials Tab -->
-      @if (payinCredTab === 'credentials') {
-        <div>
-          <!-- Session Timeout Field -->
-          <div class="cred-grid-item" style="margin-bottom: 15px;">
-            <label class="form-label">Session Timeout (minutes)</label>
-            <input type="number" class="vms-input" placeholder="Enter timeout in minutes (e.g., 15)" [(ngModel)]="payin_session_timeout" min="1">
-          </div>
-          <!-- Dynamic Descriptor Support Toggle -->
-          <div class="cred-grid-item" style="margin-bottom: 15px;">
-            <vms-switch label="Dynamic Descriptor Support" [(ngModel)]="payin_dynamic_descriptor_support" size="medium" labelPosition="right">
-            </vms-switch>
-          </div>
-          @if (acquirecredentials && acquirecredentials.length > 0) {
-            <div class="cred-grid">
-              @for (acq of acquirecredentials; track acq; let i = $index) {
-                <div class="cred-grid-item">
-                  <label class="form-label" [for]="'acq-code-' + i">{{ acq.code }}</label>
-                  <input class="vms-input" [id]="'acq-code-' + i" [placeholder]="acq.code" [(ngModel)]="acq.value">
-                </div>
-              }
-            </div>
-          }
-          @if (!acquirecredentials || acquirecredentials.length === 0) {
-            <div class="text-center p-3">
-              <p>No credentials configured for this acquirer.</p>
-            </div>
-          }
-        </div>
-      }
-
-      <!-- Permissions Tab -->
-      @if (payinCredTab === 'permissions') {
-        <div class="permissions-tab">
-          <h4 class="permissions-section-title">Refund Settings</h4>
-          <div class="permissions-grid">
-            <vms-switch label="Allow Refund" [(ngModel)]="payin_allow_refund" size="medium" labelPosition="right">
-            </vms-switch>
-          </div>
-        </div>
-      }
-    </div>
-
-    <div class="modal-footer" style="margin-top: 20px; text-align: right;">
+  @if (customer.is_qr_code) {
+    <pf-section title="UPI addresses for QR codes" subtitle="QR mapping" flush>
       @if (editAccess) {
-        <vms-button
-          label="Save"
-          [type]="'primary'"
-          size="medium"
-          (click)="closeCredentialsPopup('s')"
-          [disabled]="!arePayinCredentialsValid()"
-          style="margin-right: 10px;"
-          (keydown)="closeCredentialsPopup('s')"
-          >
-        </vms-button>
+        <pf-button slot="actions" size="medium" type="secondary" icon="plus" label="Add address" aria-label="Add QR mapping" (onClick)="addQrMapping()" />
       }
-    </div>
-  </vms-modal>
-</div>
-
-<!-- Test Booking Modal -->
-@if (showTestBookingModal) {
-  <app-test-booking-modal
-    [merchant]="customer"
-    [isOpen]="showTestBookingModal"
-    (onClose)="closeTestBookingModal()">
-  </app-test-booking-modal>
+      @if (customer?.qr_mapping?.length) {
+        <ul class="list">
+          @for (qr_map of customer?.qr_mapping; track qr_map) {
+            <li class="qr">
+              <pf-input label="UPI address (VPA)" placeholder="name@bank" width="100%" [(ngModel)]="qr_map.name" />
+              <pf-input label="Merchant name" placeholder="Enter merchant name" width="100%" [(ngModel)]="qr_map.code" />
+              <pf-input type="number" label="Priority" placeholder="Number" width="100%" [(ngModel)]="qr_map.priority" />
+              <pf-switch label="Active" [(ngModel)]="qr_map.status" />
+              @if (editAccess) {
+                <pf-button class="qr__remove" size="medium" type="flat" icon="delete" tooltip="Remove" [aria-label]="'Remove ' + (qr_map.name || 'QR mapping')"
+                  (onClick)="removeQrMapping(qr_map)" />
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <pf-empty-state icon="link" title="No UPI addresses yet" />
+      }
+    </pf-section>
+  }
+} @else if (merchantLoaded) {
+  <pf-empty-state icon="bank" title="Pay-in is off for this merchant" description="Turn on Pay-in in the business details to set up acquirers."
+    actionText="Open business details" (actionClick)="openDetails()" />
+} @else {
+  <pf-empty-state icon="bank" title="Acquirers could not be loaded" description="Open this section again to retry." />
 }
 
-<!-- Toast Component -->
+<pf-modal [title]="'Credentials and refunds: ' + (customer?.acquirers?.[openIndex]?.identifier || 'acquirer')" size="medium" [visible]="isCredentialsModalVisible" (close)="closeCredentialsPopup('')">
+  <div class="pf-stack credentials">
+    <section>
+      <h3 class="pf-subtitle">Credentials</h3>
+      <p class="pf-muted">PayFlow signs in to the acquirer with these. The names are the acquirer's own.</p>
+      @if (acquirecredentials && acquirecredentials.length > 0) {
+        <div class="pf-form-grid pf-form-grid--2">
+          @for (acq of acquirecredentials; track acq) {
+            <pf-input width="100%" [label]="acq.code" [placeholder]="acq.code" [(ngModel)]="acq.value" />
+          }
+        </div>
+      } @else {
+        <p class="pf-muted">No credentials configured for this acquirer.</p>
+      }
+    </section>
+    <section>
+      <app-setting-row name="Allow refund" hint="While this is off, payments made through this acquirer cannot be refunded.">
+        <pf-switch [(ngModel)]="payin_allow_refund" />
+      </app-setting-row>
+      <app-setting-row name="Session timeout" hint="The time shown on the Nexus, Horizon and Interactive checkout pages. With 0 they use 5 minutes.">
+        <pf-input type="number" placeholder="0" rightText="minutes" width="140px" [(ngModel)]="payin_session_timeout" (input)="onSessionTimeoutInput($event)" />
+      </app-setting-row>
+      <app-setting-row name="Dynamic descriptor support">
+        <pf-switch [(ngModel)]="payin_dynamic_descriptor_support" />
+      </app-setting-row>
+    </section>
+    <p class="pf-muted">{{ edits.changed ? 'Save stores this at once, together with your other unsaved changes to acquirers.' : 'Save stores this at once.' }}</p>
+  </div>
+
+  @if (editAccess) {
+    <pf-button slot="footer" size="medium" label="Save" [disabled]="!arePayinCredentialsValid()" (onClick)="closeCredentialsPopup('s')" />
+  }
+</pf-modal>
+
+@if (showTestBookingModal) {
+  <app-test-booking-modal [merchant]="customer" [isOpen]="showTestBookingModal" (onClose)="closeTestBookingModal()" />
+}
+
+<pf-confirmation-dialog [visible]="!!removal" [config]="{
+    title: removal?.title ?? '',
+    message: removal?.message ?? '',
+    confirmText: 'Remove',
+    cancelText: 'Cancel',
+    type: 'warning'
+  }" (confirm)="confirmRemoval()" (visibleChange)="removal = null" />
+
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
 }

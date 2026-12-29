@@ -6,6 +6,7 @@
 const fs = require('fs');
 const path = require('path');
 const { Parser } = require('json2csv');
+const { styleHeader, styleRow } = require('../../utils/excelStyle');
 
 class ExportService {
   constructor() {
@@ -263,6 +264,7 @@ class ExportService {
         key: h,
         width: 20
       }));
+      styleHeader(worksheet);
 
       // Add rows
       data.rows.forEach(row => {
@@ -270,7 +272,7 @@ class ExportService {
         data.headers.forEach((header, index) => {
           rowObject[header] = row[index];
         });
-        worksheet.addRow(rowObject);
+        styleRow(worksheet.addRow(rowObject));
       });
 
       const filePath = path.join(this.exportDir, fileName);

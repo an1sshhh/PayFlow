@@ -1,165 +1,46 @@
-<div class="profit-and-loss-summary-container">
-  <!-- Proration Modal using VMS Components -->
-  <vms-modal
-    [visible]="isVisible"
-    (visibleChange)="onVisibilityChange($event)"
-    title="Set Proration"
-    size="large"
-    [closable]="true"
-    (close)="cancel()">
+<pf-modal [visible]="isVisible" title="Set proration" size="large" (visibleChange)="onVisibilityChange($event)" (close)="cancel()">
+  <div class="head">
+    <p class="pf-muted">How the profit is shared. A share can be divided further into sub-shares.</p>
+    <pf-button type="secondary" size="medium" icon="plus" label="Add share" (onClick)="add_new()" />
+  </div>
 
-    <!-- Modal Content -->
-    <div class="proration-content">
-      <!-- Add New Button -->
-      <div class="proration-header">
-        <vms-button
-          label="Add New"
-          type="primary"
-          size="medium"
-          (onClick)="add_new()"
-          (keydown.enter)="add_new()">
-          <span slot="left"></span>
-        </vms-button>
+  @if (isLoading) {
+    <p class="pf-muted" role="status">Loading proration data…</p>
+  }
+
+  @for (pro of set_proration; track pro; let i = $index) {
+    @let name = pro.share_name || 'share ' + (i + 1);
+    <section class="share" [attr.aria-label]="'Share ' + (i + 1)">
+      <div class="line">
+        <pf-input label="Share name" placeholder="Partner" width="100%" [(ngModel)]="pro.share_name" />
+        <pf-input label="Profit (%)" type="number" placeholder="0" width="100%" [(ngModel)]="pro.profit" />
+        <button type="button" class="tool" title="Delete share" [attr.aria-label]="'Delete ' + name" (click)="removeRow(i)">
+          <pf-icon name="trash" [size]="16" />
+        </button>
       </div>
 
-      <!-- Main Proration Table -->
-      <vms-card class="proration-table-card">
-        <div class="table-container">
-          <table class="proration-table">
-            <thead>
-              <tr>
-                <th>Share Name</th>
-                <th>Profit (%)</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (pro of set_proration; track pro; let i = $index) {
-                <tr class="proration-row">
-                  <td class="share-name-cell">
-                    <!-- Share Name Input -->
-                    <vms-input
-                      [(ngModel)]="pro.share_name"
-                      placeholder="Enter share name"
-                      type="text">
-                    </vms-input>
-                    <!-- Sub Proration Table -->
-                    @if (pro.sub_set_proration && pro.sub_set_proration.length > 0) {
-                      <vms-card class="sub-proration-card">
-                        <div class="sub-table-header">
-                          <h6>{{ pro.share_name || 'Share' }} Sub-allocation</h6>
-                        </div>
-                        <table class="sub-proration-table">
-                          <thead>
-                            <tr>
-                              <th>{{ pro.share_name || 'Share' }} Name</th>
-                              <th>Sub Profit (%)</th>
-                              <th>Actions</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            @for (subpro of pro.sub_set_proration; track subpro; let j = $index) {
-                              <tr>
-                                <td>
-                                  <vms-input
-                                    [(ngModel)]="subpro.sub_share_name"
-                                    placeholder="Enter sub share name"
-                                    type="text">
-                                  </vms-input>
-                                </td>
-                                <td>
-                                  <vms-input
-                                    [(ngModel)]="subpro.sub_profit"
-                                    placeholder="Enter percentage"
-                                    type="number">
-                                  </vms-input>
-                                </td>
-                                <td>
-                                  <vms-button
-                                    label="Delete"
-                                    type="secondary"
-                                    size="small"
-                                    (onClick)="removeSubRow(i, j)"
-                                    (keydown.enter)="removeSubRow(i, j)">
-                                  </vms-button>
-                                </td>
-                              </tr>
-                            }
-                          </tbody>
-                        </table>
-                      </vms-card>
-                    }
-                  </td>
-                  <td class="profit-cell">
-                    <vms-input
-                      [(ngModel)]="pro.profit"
-                      placeholder="Enter percentage"
-                      type="number">
-                    </vms-input>
-                    <!-- Action Buttons -->
-                    <div class="action-buttons">
-                      <vms-button
-                        label="Delete"
-                        type="secondary"
-                        size="small"
-                        (onClick)="removeRow(i)"
-                        (keydown.enter)="removeRow(i)">
-                      </vms-button>
-                      <vms-button
-                        label="Add Sub"
-                        type="flat"
-                        size="small"
-                        (onClick)="sub_add_new(i)"
-                        (keydown.enter)="sub_add_new(i)">
-                        <span slot="left">➕</span>
-                      </vms-button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </vms-card>
-
-      <!-- Loading State -->
-      @if (isLoading) {
-        <div class="loading-container">
-          <p>Loading proration data...</p>
+      @if (pro.sub_set_proration && pro.sub_set_proration.length > 0) {
+        <div class="subs" role="group" [attr.aria-label]="'Sub-shares of ' + name">
+          @for (subpro of pro.sub_set_proration; track subpro; let j = $index) {
+            <div class="line">
+              <pf-input label="Sub-share name" placeholder="Region" width="100%" [(ngModel)]="subpro.sub_share_name" />
+              <pf-input label="Sub-share profit (%)" type="number" placeholder="0" width="100%" [(ngModel)]="subpro.sub_profit" />
+              <button type="button" class="tool" title="Delete sub-share" [attr.aria-label]="'Delete ' + (subpro.sub_share_name || 'sub-share ' + (j + 1))"
+                (click)="removeSubRow(i, j)">
+                <pf-icon name="trash" [size]="16" />
+              </button>
+            </div>
+          }
         </div>
       }
+      <pf-button type="flat" size="small" icon="plus" label="Add sub-share" (onClick)="sub_add_new(i)" />
+    </section>
+  }
 
-      <!-- No Data State -->
-      @if (!isLoading && (!set_proration || set_proration.length === 0)) {
-        <vms-card class="no-data-card">
-          <div class="no-data-content">
-            <div class="no-data-icon">📊</div>
-            <h4>No Proration Data</h4>
-            <p>Click "Add New" to create proration entries.</p>
-          </div>
-        </vms-card>
-      }
-    </div>
+  @if (!isLoading && (!set_proration || set_proration.length === 0)) {
+    <pf-empty-state title="No shares yet" description="Press Add share to create the first one." size="small" />
+  }
 
-    <!-- Modal Footer -->
-    <div slot="footer" class="modal-footer">
-      <vms-button
-        label="Cancel"
-        type="secondary"
-        size="medium"
-        (onClick)="cancel()"
-        (keydown.enter)="cancel()">
-      </vms-button>
-
-      <vms-button
-        label="Save"
-        type="primary"
-        size="medium"
-        [loading]="isLoading"
-        [disabled]="isLoading"
-        (onClick)="save()"
-        (keydown.enter)="save()">
-      </vms-button>
-    </div>
-  </vms-modal>
-
-</div>
+  <pf-button slot="footer" type="secondary" size="medium" label="Cancel" (onClick)="cancel()" />
+  <pf-button slot="footer" size="medium" label="Save" [loading]="isLoading" [disabled]="isLoading" (onClick)="save()" />
+</pf-modal>

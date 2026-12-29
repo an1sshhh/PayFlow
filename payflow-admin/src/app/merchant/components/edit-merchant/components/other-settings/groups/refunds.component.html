@@ -1,0 +1,57 @@
+<pf-section title="Refunds" subtitle="Whether payments of this merchant can be refunded.">
+  <app-setting-row name="Refunds are allowed" tech="Allow refund"
+    hint="When this is off, only a manual refund can still go through, and only if it is switched on below.">
+    <pf-switch [(ngModel)]="settings.customer.allow_refund" />
+  </app-setting-row>
+  <app-setting-row name="Manual refunds while refunds are off" tech="Allow manual refund"
+    hint="A refund that carries the hash below is accepted even while refunds are off.">
+    <pf-switch [(ngModel)]="settings.customer.allow_merchant_refund" />
+  </app-setting-row>
+  <app-setting-row field name="Manual refund hash" hint="Refunds from this panel send this value. Without one, the panel refuses the refund.">
+    <pf-input placeholder="Enter manual refund hash" width="100%" [(ngModel)]="settings.customer.merchant_hash" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Refund and chargeback fees" subtitle="Kept with the merchant for reference. PayFlow does not calculate with them.">
+  <app-setting-row name="Fee for a refund" tech="Refund fees">
+    <app-inline-field>
+      <pf-input type="number" width="100%" [(ngModel)]="settings.customer.refund_fees" (keypress)="settings.validateNumericInput($event, 'refund_fees')" />
+    </app-inline-field>
+  </app-setting-row>
+  <app-setting-row name="Fee for a chargeback" tech="Chargeback fees">
+    <app-inline-field>
+      <pf-input type="number" width="100%" [(ngModel)]="settings.customer.chargeback_fees"
+        (keypress)="settings.validateNumericInput($event, 'chargeback_fees')" />
+    </app-inline-field>
+  </app-setting-row>
+</pf-section>
+
+@if (settings.customer.is_bank_transfer === true) {
+  <pf-section title="Bank transfers">
+    <app-setting-row field name="Smallest bank transfer" tech="Min bank transfer amount"
+      hint="A smaller payment is refused, but only when bank transfer is this merchant's only payment method. Empty or 0 means no minimum.">
+      <app-inline-field [sign]="sign()">
+        <pf-input type="number" width="100%" [inputStyles]="signRoom" [(ngModel)]="settings.customer.min_bank_transfer_amt" />
+      </app-inline-field>
+    </app-setting-row>
+  </pf-section>
+}
+
+<pf-section title="Surcharge" subtitle="An extra amount for the customer to pay on top of the price.">
+  <app-setting-row name="Surcharge on"
+    hint="Saved with the merchant. PayFlow does not add the surcharge to payments yet.">
+    <pf-switch [checked]="settings.customer.is_surcharge_on" (change)="settings.onSurchargeChange($event)" />
+  </app-setting-row>
+  @if (settings.customer.is_surcharge_on === true) {
+    <app-setting-row name="Part of the payment" tech="Surcharge % fees">
+      <app-inline-field>
+        <pf-input type="number" width="100%" rightText="%" [(ngModel)]="settings.customer.surcharge_percentfees" />
+      </app-inline-field>
+    </app-setting-row>
+    <app-setting-row name="Plus a fixed amount" tech="Surcharge fixed fees">
+      <app-inline-field [sign]="sign()">
+        <pf-input type="number" width="100%" [inputStyles]="signRoom" [(ngModel)]="settings.customer.surcharge_fixedfees" />
+      </app-inline-field>
+    </app-setting-row>
+  }
+</pf-section>

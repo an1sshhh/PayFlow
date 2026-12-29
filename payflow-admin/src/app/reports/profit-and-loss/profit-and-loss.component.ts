@@ -7,16 +7,10 @@ import {
   viewChild
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
 import { Subject, takeUntil } from 'rxjs';
 
-// VMS Components
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSpinnerComponent } from '../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { TableColumn } from '../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsFiltersComponent, FilterList } from '../../shared/components/navigation-components/vms-filters/vms-filters.component';
+import { FilterList, PfFiltersComponent, PfPaginationComponent, PfTableComponent, TableColumn, TableRow } from '../../ui/data';
+import { PfButtonComponent, PfSectionComponent } from '../../ui/layout';
 
 // Custom Components
 import { ProfitAndLossSummaryComponent } from './components/profit-and-loss-summary/profit-and-loss-summary.component';
@@ -73,23 +67,26 @@ interface ChartOptions {
   responsive: any[];
 }
 
+/** 482,500.00 */
+const money = (value: number): string => value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
 @Component({
   selector: 'app-profit-and-loss',
   standalone: true,
   imports: [
-    FormsModule,
-    RouterModule,
-    VmsButtonComponent,
-    VmsPaginationComponent,
-    VmsFiltersComponent,
-    VmsSpinnerComponent,
-    ProfitAndLossSummaryComponent
-],
+    PfButtonComponent,
+    PfFiltersComponent,
+    PfPaginationComponent,
+    PfSectionComponent,
+    PfTableComponent,
+    ProfitAndLossSummaryComponent,
+  ],
   templateUrl: './profit-and-loss.component.html',
   styleUrl: './profit-and-loss.component.scss',
   providers: [DatePipe]
 })
 export class ProfitAndLossComponent implements OnInit, OnDestroy {
+  protected readonly money = money;
   readonly prorationModal = viewChild.required(ProfitAndLossSummaryComponent);
 
   private readonly destroy$ = new Subject<void>();
@@ -155,41 +152,43 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
   // Filter model for export URL
   filtermodel = '';
 
-  // Reference to vms-filters for programmatic reset
-  readonly vmsFiltersComponent = viewChild(VmsFiltersComponent);
+  // Reference to the filters for programmatic reset
+  readonly filtersComponent = viewChild(PfFiltersComponent);
 
-  // Expose Math to template
-  Math = Math;
-
-  // Filter list for VMS Filters
+  // Filter list
   filterList: FilterList[] = [];
 
   // Table columns for main data
-  tableColumns: TableColumn[] = [
-    { key: 'trans_id', label: 'Transaction ID', type: 'text' },
-    { key: 'merchant_order_token', label: 'Order ID', type: 'text' },
-    { key: 'acquirer_id', label: 'Payment ID', type: 'text' },
-    { key: 'merchant_name', label: 'Merchant', type: 'text' },
-    { key: 'acquirer_name', label: 'Acquirer', type: 'text' },
-    { key: 'amount_display', label: 'Amount', type: 'text' },
-    { key: 'merchant_fee', label: 'Merchant Fee', type: 'text' },
-    { key: 'acquirer_fee', label: 'Acquirer Fee', type: 'text' },
-    { key: 'profit_loss', label: 'P&L', type: 'text' }
+  readonly tableColumns: TableColumn[] = [
+    { key: 'trans_id', label: 'Transaction', descp_key: 'order_line', width: '200px', card: 'detail' },
+    { key: 'acquirer_id', label: 'Payment ID', width: '160px', card: 'detail' },
+    { key: 'merchant_name', label: 'Merchant', width: '180px', card: 'summary' },
+    { key: 'acquirer_name', label: 'Acquirer', width: '180px', card: 'detail' },
+    { key: 'amount_display', label: 'Amount', type: 'number', width: '150px', card: 'title' },
+    { key: 'merchant_fee', label: 'Merchant fee', type: 'number', width: '120px', card: 'detail' },
+    { key: 'acquirer_fee', label: 'Acquirer fee', type: 'number', width: '120px', card: 'detail' },
+    { key: 'outcome', label: 'Result', type: 'badge', width: '110px', badgeMapping: { colors: { Profit: 'green', Loss: 'orange', 'Break-even': 'grey' } } },
+    { key: 'difference', label: 'Difference', type: 'number', width: '120px', card: 'summary' },
   ];
 
   // Merchant summary table columns
-  merchantTableColumns: TableColumn[] = [
-    { key: 'merchant_name', label: 'Name', type: 'text' },
-    { key: 'total_amount_display', label: 'Transaction', type: 'text' },
-    { key: 'total_tdr_display', label: 'Charges', type: 'text' }
+  readonly merchantTableColumns: TableColumn[] = [
+    { key: 'merchant_name', label: 'Name', card: 'title' },
+    { key: 'total_amount_display', label: 'Transactions', type: 'number', card: 'summary' },
+    { key: 'total_tdr_display', label: 'Charges', type: 'number', card: 'summary' },
   ];
 
   // Acquirer summary table columns
-  acquirerTableColumns: TableColumn[] = [
-    { key: 'acq_name', label: 'Name', type: 'text' },
-    { key: 'total_amount_display', label: 'Transaction', type: 'text' },
-    { key: 'total_tdr_display', label: 'To be paid', type: 'text' }
+  readonly acquirerTableColumns: TableColumn[] = [
+    { key: 'acq_name', label: 'Name', card: 'title' },
+    { key: 'total_amount_display', label: 'Transactions', type: 'number', card: 'summary' },
+    { key: 'total_tdr_display', label: 'To be paid', type: 'number', card: 'summary' },
   ];
+
+  // Table rows, rebuilt when their data arrives
+  rows: TableRow[] = [];
+  merchantRows: TableRow[] = [];
+  acquirerRows: TableRow[] = [];
 
   private readonly simpleAccessService = inject(SimpleAccessService);
   editAccess: boolean = false;
@@ -225,7 +224,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
     this.isExport = true;
   }
 
-  // VMS Select Options
+  // Select options
   get merchantOptions() {
     return [
       { id: '', itemName: 'All Merchants' },
@@ -257,11 +256,11 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
       });
   }
 
-  // Initialize filter list for VMS Filters
+  // Initialize filter list
   private initializeFilterList(): void {
     this.filterList = [
       {
-        label: 'Date Range',
+        label: 'Date',
         key: 'dateRange',
         config: {
           type: 'date',
@@ -298,7 +297,24 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
     }
   }
 
-  // Handle filter apply from VMS Filters
+  /** The dates in use, which stay on today until others are chosen. */
+  get periodText(): string {
+    const { from_date, to_date } = this.search_filter;
+    const day = (value: string): string => this.datePipe.transform(value, 'd MMM yyyy') || '';
+    return from_date === to_date ? day(from_date) : `${day(from_date)} to ${day(to_date)}`;
+  }
+
+  /** Clearing one filter on its own means what Reset means for it: today, or every merchant. */
+  onFiltersChange(values: any): void {
+    if (!values?.dateRange) {
+      const today = this.datePipe.transform(new Date(), 'yyyy-MM-dd') || '';
+      this.search_filter.from_date = today;
+      this.search_filter.to_date = today;
+    }
+    this.onFilterApply({ ...values, mrt_id: values?.mrt_id ?? { id: 0, itemName: 'All Merchants' } });
+  }
+
+  // Handle filter apply from the filters
   onFilterApply(filterValues: any): void {
     if (!filterValues) {
       this.generateReport();
@@ -401,6 +417,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
         next: (response: any) => {
 
           this.pandllist = response.items || []; // NOSONAR - OR operator needed for fallback empty array
+          this.rows = this.getTableData();
           this.paginator.total = response.total?.length ? response.total[0].count : 0;
 
           // Load summary data
@@ -434,6 +451,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
         next: (response: any) => {
 
           this.merchant_data = response.final_obj?.data || []; // NOSONAR - OR operator needed for fallback empty array
+          this.merchantRows = this.getMerchantTableData();
           this.mer_total_tdr = response.final_obj?.tdr_total_mer || 0; // NOSONAR - OR operator needed for fallback zero
           this.merchantPaginator.total = response.final_obj?.total_mer || 0; // NOSONAR - OR operator needed for fallback zero
           this.cdr.detectChanges();
@@ -460,6 +478,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
       .subscribe({
         next: (response: any) => {
           this.acq_data = response.final_obj?.acq_data || []; // NOSONAR - OR operator needed for fallback empty array
+          this.acquirerRows = this.getAcquirerTableData();
           this.acq_total_tdr = response.final_obj?.tdr_total_acq || 0; // NOSONAR - OR operator needed for fallback zero
           this.acquirerPaginator.total = response.final_obj?.total_acq || 0; // NOSONAR - OR operator needed for fallback zero
 
@@ -518,10 +537,11 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
       id: item.trans_id, // Add required id property
       ...item,
       merchant_name: item.merchant?.name || '', // NOSONAR - OR operator needed for fallback empty string
-      amount_display: `${item.curr_code} ${(item.amount / 100).toFixed(2)}`,
-      merchant_fee: `${item.curr_code} ${(item.fees_details?.total_tdr || 0).toFixed(2)}`, // NOSONAR - OR operator needed for fallback zero
-      acquirer_fee: `${item.curr_code} ${(item.acq_fees_details?.total_tdr || 0).toFixed(2)}`, // NOSONAR - OR operator needed for fallback zero
-      profit_loss: this.getProfitLossDisplay(item)
+      amount_display: `${item.curr_code}\u00a0${money(item.amount / 100)}`,
+      merchant_fee: `${item.curr_code}\u00a0${money(item.fees_details?.total_tdr || 0)}`, // NOSONAR - OR operator needed for fallback zero
+      acquirer_fee: `${item.curr_code}\u00a0${money(item.acq_fees_details?.total_tdr || 0)}`, // NOSONAR - OR operator needed for fallback zero
+      order_line: item.merchant_order_token ? `Order ${item.merchant_order_token}` : '',
+      ...this.getOutcome(item)
     }));
   }
 
@@ -530,8 +550,8 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
     return this.merchant_data.map((item: any) => ({
       id: item.merchant_name, // Add required id property
       ...item,
-      total_amount_display: (item.total_amount / 100).toFixed(2),
-      total_tdr_display: item.total_tdr.toFixed(2)
+      total_amount_display: money(item.total_amount / 100),
+      total_tdr_display: money(item.total_tdr)
     }));
   }
 
@@ -540,24 +560,20 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
     return this.acq_data.map((item: any) => ({
       id: item.acq_name, // Add required id property
       ...item,
-      total_amount_display: (item.total_amount / 100).toFixed(2),
-      total_tdr_display: item.total_tdr.toFixed(2)
+      total_amount_display: money(item.total_amount / 100),
+      total_tdr_display: money(item.total_tdr)
     }));
   }
 
-  // Get profit/loss display
-  private getProfitLossDisplay(item: ProfitLossData): string {
+  // Whether the merchant fee covers the acquirer fee, and by how much
+  private getOutcome(item: ProfitLossData): { outcome: string; difference: string } {
     const merchantFee = item.fees_details?.total_tdr || 0; // NOSONAR - OR operator needed for fallback zero
     const acquirerFee = item.acq_fees_details?.total_tdr || 0; // NOSONAR - OR operator needed for fallback zero
     const difference = merchantFee - acquirerFee;
-
-    if (difference > 0) {
-      return `Profit ${item.curr_code} ${difference.toFixed(2)}`;
-    } else if (difference < 0) {
-      return `Loss ${item.curr_code} ${Math.abs(difference).toFixed(2)}`;
-    } else {
-      return `Break-even ${item.curr_code} ${difference.toFixed(2)}`;
-    }
+    return {
+      outcome: difference > 0 ? 'Profit' : difference < 0 ? 'Loss' : 'Break-even',
+      difference: `${item.curr_code}\u00a0${money(Math.abs(difference))}`,
+    };
   }
 
   // Reset filters
@@ -572,8 +588,8 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
     this.merchantPaginator.page = 1;
     this.acquirerPaginator.page = 1;
 
-    // Clear vms-filters form controls so the UI resets visually
-    this.vmsFiltersComponent()?.resetFilters();
+    // Clear the filters so the UI resets visually
+    this.filtersComponent()?.resetFilters();
 
     this.cdr.detectChanges();
     this.generateReport();
@@ -581,7 +597,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
 
   // Pagination handlers
   onPaginate(event: { page: number; pageSize: number }): void {
-    // VMS Pagination sends 1-based page number
+    // The pagination sends 1-based page number
     this.paginator.page = event.page;
     this.paginator.pageSize = event.pageSize;
     this.isLoading = true; // Show spinner on pagination
@@ -595,7 +611,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
   }
 
   onMerchantPaginate(event: { page: number; pageSize: number }): void {
-    // VMS Pagination sends 1-based page number
+    // The pagination sends 1-based page number
     this.merchantPaginator.page = event.page;
     this.merchantPaginator.pageSize = event.pageSize;
     this.cdr.detectChanges();
@@ -608,7 +624,7 @@ export class ProfitAndLossComponent implements OnInit, OnDestroy {
   }
 
   onAcquirerPaginate(event: { page: number; pageSize: number }): void {
-    // VMS Pagination sends 1-based page number
+    // The pagination sends 1-based page number
     this.acquirerPaginator.page = event.page;
     this.acquirerPaginator.pageSize = event.pageSize;
     this.cdr.detectChanges();

@@ -2,15 +2,14 @@
 import { Component, Input, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
+import {
+  PfCheckboxComponent, PfEmptyStateComponent, PfSectionComponent, PfSpinnerComponent, PfSwitchComponent, PfToastComponent,
+} from '../../../../../ui';
+import { SettingRowComponent } from '../developers/setting-row.component';
 import { ApiService } from "../../../../../shared/services/api.service";
+import { sectionEdits } from '../../merchant-edits';
 import { environment } from "../../../../../../environments/environment";
 import { Router, ActivatedRoute } from '@angular/router';
-import { VmsCheckboxComponent } from "../../../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component";
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
 
 
 interface Customer {
@@ -36,13 +35,14 @@ interface Customer {
   selector: 'app-bank-service',
   imports: [
     FormsModule,
-    VmsCardComponent,
-    VmsFieldGroupComponent,
-    VmsSwitchComponent,
-    VmsCheckboxComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent
-],
+    PfCheckboxComponent,
+    PfEmptyStateComponent,
+    PfSectionComponent,
+    PfSpinnerComponent,
+    PfSwitchComponent,
+    PfToastComponent,
+    SettingRowComponent,
+  ],
   templateUrl: './bank-service.component.html',
   styleUrl: './bank-service.component.scss'
 })
@@ -58,6 +58,15 @@ export class BankServiceComponent implements OnInit {
   customer: Customer | null = null;
   walletMethods: { key: string, label: string }[] = [];
   bankMethods: { key: string, label: string }[] = [];
+
+  readonly edits = sectionEdits({
+    id: 'bank',
+    read: () => ({ customer: this.customer }),
+    write: value => Object.assign(this, value),
+    place: 'payments/methods',
+    load: () => this.loadBankServiceData(),
+    save: () => this.save(),
+  });
 
   // Toast properties
   showToast = false;
@@ -87,6 +96,17 @@ export class BankServiceComponent implements OnInit {
 
 
 
+  protected openDetails(): void {
+    void this.router.navigate([], { relativeTo: this.activatedRoute, queryParams: { area: 'business', tab: 'details' } });
+  }
+
+  /** Methods this merchant's record has no entry for. They have no switch, so the page names them. */
+  protected get missingMethods(): string {
+    const services: Partial<Record<string, unknown>> = { ...this.customer?.services };
+    const names = { creditcards: 'credit cards', debitcards: 'debit cards', upis: 'UPI', wallets: 'wallets', banks: 'net banking' };
+    return Object.entries(names).filter(([key]) => !services[key]).map(([, name]) => name).join(', ');
+  }
+
   private extractServiceMethods(methodsObj: any): { key: string; label: string }[] {
     return Object.keys(methodsObj ?? {}).map(key => {
       const method = methodsObj ? methodsObj[key] : null;
@@ -96,6 +116,7 @@ export class BankServiceComponent implements OnInit {
 
   loadBankServiceData(): void {
     this.isLoading$ = true;
+    this.edits.keep();
     this.ApiService.get("/merchant/services/byid/" + this.merchantId).subscribe({
       next: (response: any) => {
         console.log('Bank service data loaded:', response);
@@ -109,12 +130,16 @@ export class BankServiceComponent implements OnInit {
           this.bankMethods = this.customer?.services?.banks?.methods
             ? this.extractServiceMethods(this.customer.services.banks.methods)
             : [];
+          this.edits.loaded();
+        } else {
+          this.edits.notLoaded();
         }
         this.isLoading$ = false;
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading bank service data:', error);
+        this.edits.notLoaded();
         this.isLoading$ = false;
         this.showErrorToast('Failed to load bank service data. Please try again.');
         this.cdr.detectChanges();
@@ -162,6 +187,7 @@ export class BankServiceComponent implements OnInit {
         console.warn('Save operation timed out, resetting loading state');
         this.isLoading$ = false;
         this.showErrorToast('Save operation timed out. Please try again.');
+        this.edits.failed('The save took too long. Try again.');
       }
     }, 30000); // 30 second timeout
 
@@ -181,6 +207,7 @@ export class BankServiceComponent implements OnInit {
 
           if (response?.status !== false) {
             // Success case - reload the data to reflect changes
+            this.edits.saved();
             this.loadBankServiceData();
             this.showSuccessToast('Bank services saved successfully!');
           } else {
@@ -188,6 +215,7 @@ export class BankServiceComponent implements OnInit {
             const errorMessage = response?.message ?? 'Failed to save bank services. Please try again.';
             console.error('Save failed:', errorMessage);
             this.showErrorToast(errorMessage);
+            this.edits.failed(errorMessage);
           }
         },
         error: (error) => {
@@ -196,6 +224,7 @@ export class BankServiceComponent implements OnInit {
           const errorMessage = error?.message ?? 'An error occurred while saving. Please try again.';
           console.error('Error saving bank services:', error);
           this.showErrorToast(errorMessage);
+          this.edits.failed(errorMessage);
         }
       });
 
@@ -204,6 +233,7 @@ export class BankServiceComponent implements OnInit {
       console.error('Error in save method:', error);
       this.isLoading$ = false;
       this.showErrorToast('An unexpected error occurred. Please try again.');
+      this.edits.failed('An unexpected error occurred. Please try again.');
     }
   }
 }

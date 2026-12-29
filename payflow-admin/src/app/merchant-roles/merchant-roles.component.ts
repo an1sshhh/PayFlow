@@ -2,13 +2,7 @@ import { Component, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angula
 
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCheckboxComponent } from '../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { PfButtonComponent, PfCheckboxComponent, PfInputComponent, PfModalComponent, PfPaginationComponent, PfSelectComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn, type TableRow } from '../ui';
 import { ApiService } from '../shared/services/api.service';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { MerchantRole, MerchantRoute, RoutePermission, RouteFilterModel } from '../shared/models/merchant-route.model';
@@ -16,12 +10,21 @@ import { MerchantRole, MerchantRoute, RoutePermission, RouteFilterModel } from '
 @Component({
   selector: 'app-merchant-roles',
   standalone: true,
-  imports: [FormsModule, VmsTableComponent, VmsModalComponent, VmsInputComponent, VmsButtonComponent, VmsCheckboxComponent, VmsPaginationComponent, VmsToastComponent],
+  imports: [FormsModule, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfCheckboxComponent, PfInputComponent, PfSelectComponent],
   templateUrl: './merchant-roles.component.html',
   styleUrls: ['./merchant-roles.component.scss']
 })
 export class MerchantRolesComponent implements OnInit, OnDestroy {
   items: TableRow[] = [];
+  readonly columns: TableColumn[] = [
+    { key: 'name', label: 'Name', card: 'title' },
+    { key: 'desc', label: 'Description', card: 'summary' },
+    { key: 'status', label: 'Status', type: 'badge' }
+  ];
+  readonly editOptions: ActionOption[] = [{ label: 'Edit', icon: 'edit' }, { label: 'Delete', icon: 'delete' }];
+  readonly noOptions: ActionOption[] = [];
+  readonly statusOptions = [{ id: true, itemName: 'Active' }, { id: false, itemName: 'Inactive' }];
+  readonly actions = ['view', 'create', 'update', 'delete'] as const;
   isLoading = false;
   editAccess = false;
   isModalOpen = false;

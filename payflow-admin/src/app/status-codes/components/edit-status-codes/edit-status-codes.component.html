@@ -1,68 +1,23 @@
-<div class="edit-status-codes-container">
-  <!-- Loading state -->
-  @if (isLoading) {
-    <div class="loading-container">
-      <vms-spinner size="medium"></vms-spinner>
-    </div>
-  } @else {
-    <vms-input
-      label="Code"
-      type="text"
-      [required]="true"
-      [enableValidation]="true"
-      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-      [(value)]="code"
-      [disabled]="isViewMode">
-    </vms-input>
-    <vms-input
-      label="Description"
-      type="text"
-      [required]="true"
-      [enableValidation]="true"
-      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-      [(value)]="desc"
-      [disabled]="isViewMode">
-    </vms-input>
-    <vms-input
-      label="Abbrevation"
-      type="text"
-      [required]="true"
-      [enableValidation]="true"
-      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-      [(value)]="abbreviation"
-      [disabled]="isViewMode">
-    </vms-input>
-    <vms-input
-      label="Message"
-      type="text"
-      [required]="true"
-      [enableValidation]="true"
-      [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-      [(value)]="message"
-      [disabled]="isViewMode">
-    </vms-input>
-    <vms-select
-      label="Status"
-      [options]="statusOptions"
-      [required]="true"
-      [(ngModel)]="selectedStatus"
-      [disabled]="isViewMode"
-      (selectionChange)="onStatusChange($event)"
-      placeholder="Select status">
-    </vms-select>
-    <div class="form-actions">
-      @if (mode() !== 'view' && editAccess) {
-        <vms-button
-          size="medium"
-          [label]="getButtonLabel()"
-          type="primary"
-          [disabled]="isLoading || !isFormValid()"
-          [loading]="isLoading"
-          (onClick)="onSubmit()"
-          (keydown.enter)="onSubmit()">
-        </vms-button>
-      }
-    </div>
-  }
+@if (isLoading) {
+  <div class="state"><pf-spinner [label]="mode() === 'create' ? 'Creating' : 'Loading status code'" /></div>
+} @else {
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input label="Code" width="100%" [required]="true" [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [value]="code" (valueChange)="code = '' + $event" [disabled]="isViewMode" />
+    <pf-input label="Abbreviation" width="100%" [required]="true" [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [value]="abbreviation" (valueChange)="abbreviation = '' + $event" [disabled]="isViewMode" />
+    <pf-input class="pf-form-grid__full" label="Description" width="100%" [required]="true" [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']" [value]="desc" (valueChange)="desc = '' + $event" [disabled]="isViewMode" />
+    <pf-input class="pf-form-grid__full" label="Message" width="100%" [required]="true" [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']" [value]="message" (valueChange)="message = '' + $event" [disabled]="isViewMode" />
+    <pf-select label="Status" placeholder="Select status" width="100%" [options]="statusOptions" [required]="true" [(ngModel)]="selectedStatus"
+      [disabled]="isViewMode" (selectionChange)="onStatusChange($event)" />
+  </div>
 
-</div>
+  @if (mode() !== 'view' && editAccess) {
+    <pf-modal-actions>
+      <pf-button type="secondary" size="medium" label="Cancel" (onClick)="cancelled.emit(undefined)" />
+      <pf-button size="medium" label="Save" [disabled]="!isFormValid()" (onClick)="onSubmit()" />
+    </pf-modal-actions>
+  }
+}

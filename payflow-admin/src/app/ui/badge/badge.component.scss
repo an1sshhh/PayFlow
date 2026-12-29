@@ -1,0 +1,129 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  --ink: var(--pf-info);
+  --tint: var(--pf-info-bg);
+  --edge: var(--pf-info-border);
+  --dot: var(--pf-accent);
+
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-height: 22px;
+  padding: 0 7px;
+  font: var(--pf-weight-bold) 12.5px / 1.2 var(--pf-font);
+  color: var(--ink);
+  vertical-align: middle;
+  background: var(--tint);
+  border: 1px solid transparent;
+  border-radius: var(--pf-radius-small);
+}
+
+:host(.type-secondary) {
+  --ink: var(--pf-neutral);
+  --tint: var(--pf-neutral-bg);
+  --edge: var(--pf-border-control);
+  --dot: var(--pf-slate-light);
+}
+
+:host(.type-success) {
+  --ink: var(--pf-success);
+  --tint: var(--pf-success-bg);
+  --edge: var(--pf-success-border);
+  --dot: var(--pf-green);
+}
+
+:host(.type-warning),
+:host(.type-danger) {
+  --ink: var(--pf-danger);
+  --tint: var(--pf-danger-bg);
+  --edge: var(--pf-danger-border);
+  --dot: var(--pf-amber-mark);
+}
+
+:host(.size-small) {
+  min-height: 20px;
+  padding: 0 6px;
+  font-size: var(--pf-text-12);
+}
+
+:host(.size-large) {
+  min-height: 24px;
+  padding: 0 var(--pf-space-2);
+  font-size: var(--pf-text-13);
+}
+
+:host(.look-outlined) {
+  background: var(--pf-surface);
+  border-color: var(--edge);
+}
+
+:host(.look-dot) {
+  gap: 6px;
+  padding-inline: 0;
+  font-weight: var(--pf-weight-regular);
+  color: var(--pf-text);
+  background: none;
+
+  &::before {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    content: '';
+    background: var(--dot);
+    border-radius: 50%;
+  }
+}
+
+.text {
+  min-width: 0;
+
+  @include pf.truncate;
+
+  &:empty {
+    display: none;
+  }
+}
+
+:host(:not(.at-inline)) {
+  position: absolute;
+  z-index: 1;
+  border-radius: var(--pf-radius-round);
+  box-shadow: 0 0 0 2px var(--pf-surface); // keeps it apart from what it overlaps
+}
+
+:host(.at-top-right) {
+  top: -8px;
+  right: -8px;
+}
+
+:host(.at-top-left) {
+  top: -8px;
+  left: -8px;
+}
+
+:host(.at-bottom-right) {
+  right: -8px;
+  bottom: -8px;
+}
+
+:host(.at-bottom-left) {
+  bottom: -8px;
+  left: -8px;
+}
+
+:host(.is-pulsing) {
+  animation: pf-badge-pulse 2s ease-in-out infinite;
+}
+
+@keyframes pf-badge-pulse {
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@include pf.reduced-motion {
+  :host(.is-pulsing) {
+    animation: none;
+  }
+}

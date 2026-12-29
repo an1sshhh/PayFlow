@@ -1,0 +1,54 @@
+@use '../../../../../../styles/tokens' as pf;
+
+// Shared by the dialogs of the block and allow lists
+
+.intro {
+  max-width: 76ch;
+  margin-bottom: var(--pf-space-4);
+  color: var(--pf-text-muted);
+  text-wrap: pretty;
+}
+
+// Fields that can be left empty, closed until they are needed
+.optional {
+  margin-top: var(--pf-space-5);
+  border-block: 1px solid var(--pf-border);
+
+  > summary {
+    display: flex;
+    gap: var(--pf-space-2);
+    align-items: center;
+    padding-block: var(--pf-space-3);
+    font-weight: var(--pf-weight-bold);
+    list-style: none;
+    cursor: pointer;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      @include pf.focus-ring;
+    }
+
+    pf-icon {
+      flex: none;
+      color: var(--pf-text-muted);
+      transition: transform var(--pf-duration) var(--pf-ease-out);
+    }
+
+    small {
+      font-size: var(--pf-text-13);
+      font-weight: var(--pf-weight-regular);
+      color: var(--pf-text-muted);
+    }
+  }
+
+  &[open] > summary pf-icon {
+    transform: rotate(90deg);
+  }
+
+  > .pf-form-grid {
+    padding-bottom: var(--pf-space-4);
+  }
+}

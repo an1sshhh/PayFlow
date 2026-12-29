@@ -1,5 +1,5 @@
 .theme-dark body {
-  background-color: #242435;
+  background-color: #322435;
 }
 
 .theme-dark a {
@@ -7,7 +7,7 @@
 }
 
 .theme-dark a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark p {
@@ -27,11 +27,11 @@
 }
 
 .theme-dark .bg-f4fcff {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .navbar-area.is-sticky {
-  background-color: #0e314c !important;
+  background-color: #25122c !important;
 }
 
 .theme-dark .navbar-area.is-sticky .navbar-brand img:nth-child(1) {
@@ -43,7 +43,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item a {
@@ -51,11 +51,11 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item:hover a, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a {
@@ -63,7 +63,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a {
@@ -71,7 +71,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -79,7 +79,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -87,7 +87,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -95,7 +95,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -103,7 +103,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -111,31 +111,31 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .others-options .login-btn {
@@ -143,7 +143,7 @@
 }
 
 .theme-dark .navbar-area.is-sticky .luvion-nav .navbar .others-options .login-btn:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .navbar-brand.white-logo {
@@ -159,11 +159,11 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item:hover a, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a {
@@ -171,7 +171,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a {
@@ -179,7 +179,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -187,7 +187,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -195,7 +195,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -203,7 +203,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -211,7 +211,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -219,31 +219,31 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .others-options .login-btn {
@@ -255,7 +255,7 @@
 }
 
 .theme-dark .navbar-area.navbar-style-two .luvion-nav .others-options .login-btn:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item a {
@@ -263,15 +263,15 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item:hover a, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a {
@@ -279,7 +279,7 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a {
@@ -287,7 +287,7 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -295,7 +295,7 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -303,7 +303,7 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -311,7 +311,7 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -319,7 +319,7 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -327,31 +327,31 @@
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .luvion-responsive-menu .logo.white-logo {
@@ -384,28 +384,28 @@
 }
 
 .theme-dark .comparisons-table {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .comparisons-table table tbody td {
   color: #ffffff;
-  border-color: #1d3e57;
+  border-color: #4b1d57;
 }
 
 .theme-dark .single-features-box {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .contact-cta-box {
-  border-color: #454557;
+  border-color: #534557;
 }
 
 .theme-dark .feedback-slides .client-feedback .single-feedback {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .feedback-slides .client-feedback .single-feedback::before {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .feedback-slides .client-thumbnails .next-arrow, .theme-dark .feedback-slides .client-thumbnails .prev-arrow {
@@ -414,7 +414,7 @@
 }
 
 .theme-dark .feedback-slides .client-thumbnails .next-arrow:hover, .theme-dark .feedback-slides .client-thumbnails .prev-arrow:hover {
-  border-color: #ee0979;
+  border-color: #59176b;
 }
 
 .theme-dark .app-image .circle-img {
@@ -422,23 +422,23 @@
 }
 
 .theme-dark .money-transfer-form {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .money-transfer-form::before {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .money-transfer-form::after {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .money-transfer-form form .form-group .nice-select {
-  background-color: #242435;
+  background-color: #322435;
 }
 
 .theme-dark .money-transfer-form form .form-group .nice-select .list {
-  background-color: #242435;
+  background-color: #322435;
 }
 
 .theme-dark .money-transfer-form form .form-group .nice-select .list .option {
@@ -446,7 +446,7 @@
 }
 
 .theme-dark .money-transfer-form form .form-group .nice-select .list .option:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .money-transfer-form form .currency-info span {
@@ -470,17 +470,17 @@
 }
 
 .theme-dark .money-transfer-form form .terms-info p a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .single-how-it-works {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .single-testimonials-box {
-  -webkit-box-shadow: 5px 5px #3b3b4b;
-          box-shadow: 5px 5px #3b3b4b;
-  border-color: #3b3b4b;
+  -webkit-box-shadow: 5px 5px #483b4b;
+          box-shadow: 5px 5px #483b4b;
+  border-color: #483b4b;
 }
 
 .theme-dark .single-testimonials-box p {
@@ -496,15 +496,15 @@
 }
 
 .theme-dark .features-box {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .payment-features-area::before {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .single-blog-post {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .single-blog-post .blog-post-content span {
@@ -516,19 +516,19 @@
 }
 
 .theme-dark .single-blog-post .blog-post-content span a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .single-blog-post:hover {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .banner-section {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .page-title-section {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .page-title-text ul li a {
@@ -536,7 +536,7 @@
 }
 
 .theme-dark .page-title-text ul li a:hover {
-  color: #44ce6f;
+  color: #8b3aa3;
 }
 
 .theme-dark .page-title-text ul li::before {
@@ -544,7 +544,7 @@
 }
 
 .theme-dark .single-pricing-box {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .single-pricing-box .price {
@@ -564,7 +564,7 @@
 }
 
 .theme-dark .login-content .login-form form .form-control {
-  background-color: #0e314c;
+  background-color: #25122c;
   -webkit-box-shadow: unset !important;
           box-shadow: unset !important;
   color: #ffffff;
@@ -595,7 +595,7 @@
 }
 
 .theme-dark .signup-content .signup-form form .form-control {
-  background-color: #0e314c;
+  background-color: #25122c;
   -webkit-box-shadow: unset !important;
           box-shadow: unset !important;
   color: #ffffff;
@@ -618,7 +618,7 @@
 }
 
 .theme-dark .faq-accordion .accordion .accordion-item {
-  background: #0e314c;
+  background: #25122c;
 }
 
 .theme-dark .faq-accordion .accordion .accordion-title {
@@ -626,32 +626,32 @@
 }
 
 .theme-dark .faq-accordion .accordion .accordion-title.active {
-  border-bottom-color: #2f5a7b;
+  border-bottom-color: #6c2f7b;
 }
 
 .theme-dark .faq-contact-form form .form-control {
-  background-color: #0e314c;
+  background-color: #25122c;
   -webkit-box-shadow: unset !important;
           box-shadow: unset !important;
 }
 
 .theme-dark .pagination-area .page-numbers {
-  background: #0e314c;
+  background: #25122c;
   color: #ffffff;
   -webkit-box-shadow: unset;
           box-shadow: unset;
 }
 
 .theme-dark .widget-area .widget .widget-title {
-  border-bottom-color: #414155;
+  border-bottom-color: #514155;
 }
 
 .theme-dark .widget-area .widget_search {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .widget-area .widget_search form .search-field {
-  border-color: #284a65;
+  border-color: #592865;
   color: #ffffff;
 }
 
@@ -672,7 +672,7 @@
 }
 
 .theme-dark .widget-area .widget_search form .search-field:focus {
-  border-color: #ee0979;
+  border-color: #59176b;
 }
 
 .theme-dark .widget-area .widget_luvion_posts_thumb .item .info time {
@@ -680,11 +680,11 @@
 }
 
 .theme-dark .widget-area .tagcloud a {
-  border-color: #414155;
+  border-color: #514155;
 }
 
 .theme-dark .widget-area .tagcloud a:hover, .theme-dark .widget-area .tagcloud a:focus {
-  border-color: #ee0979;
+  border-color: #59176b;
 }
 
 .theme-dark .blog-details .article-content .entry-meta ul li {
@@ -700,7 +700,7 @@
 }
 
 .theme-dark .blog-details .article-content .entry-meta ul li a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .blog-details .article-content .article-features-list li {
@@ -708,8 +708,8 @@
 }
 
 .theme-dark .blog-details .article-footer {
-  border-top-color: #3d3d4d;
-  border-bottom-color: #3d3d4d;
+  border-top-color: #4a3d4d;
+  border-bottom-color: #4a3d4d;
 }
 
 .theme-dark .blog-details .article-footer .article-tags span {
@@ -721,11 +721,11 @@
 }
 
 .theme-dark .blog-details .article-footer .article-tags a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark blockquote, .theme-dark .blockquote {
-  background-color: #0e314c;
+  background-color: #25122c;
   color: #ffffff;
 }
 
@@ -739,16 +739,16 @@
 
 .theme-dark .comments-area .comment-body {
   color: #ffffff;
-  border-bottom-color: #3d3d4d;
+  border-bottom-color: #4a3d4d;
 }
 
 .theme-dark .comments-area .comment-body .reply a {
-  border-color: #3d3d4d;
+  border-color: #4a3d4d;
   color: #ffffff;
 }
 
 .theme-dark .comments-area .comment-body .reply a:hover {
-  border-color: #ee0979;
+  border-color: #59176b;
 }
 
 .theme-dark .comments-area .comment-metadata {
@@ -760,7 +760,7 @@
 }
 
 .theme-dark .comments-area .comment-metadata a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .comments-area .comment-respond label {
@@ -768,8 +768,8 @@
 }
 
 .theme-dark .comments-area .comment-respond input[type="date"], .theme-dark .comments-area .comment-respond input[type="time"], .theme-dark .comments-area .comment-respond input[type="datetime-local"], .theme-dark .comments-area .comment-respond input[type="week"], .theme-dark .comments-area .comment-respond input[type="month"], .theme-dark .comments-area .comment-respond input[type="text"], .theme-dark .comments-area .comment-respond input[type="email"], .theme-dark .comments-area .comment-respond input[type="url"], .theme-dark .comments-area .comment-respond input[type="password"], .theme-dark .comments-area .comment-respond input[type="search"], .theme-dark .comments-area .comment-respond input[type="tel"], .theme-dark .comments-area .comment-respond input[type="number"], .theme-dark .comments-area .comment-respond textarea {
-  background-color: #0e314c;
-  border-color: #3d3d4d;
+  background-color: #25122c;
+  border-color: #4a3d4d;
   color: #ffffff;
 }
 
@@ -790,7 +790,7 @@
 }
 
 .theme-dark .comments-area .comment-respond input[type="date"]:focus, .theme-dark .comments-area .comment-respond input[type="time"]:focus, .theme-dark .comments-area .comment-respond input[type="datetime-local"]:focus, .theme-dark .comments-area .comment-respond input[type="week"]:focus, .theme-dark .comments-area .comment-respond input[type="month"]:focus, .theme-dark .comments-area .comment-respond input[type="text"]:focus, .theme-dark .comments-area .comment-respond input[type="email"]:focus, .theme-dark .comments-area .comment-respond input[type="url"]:focus, .theme-dark .comments-area .comment-respond input[type="password"]:focus, .theme-dark .comments-area .comment-respond input[type="search"]:focus, .theme-dark .comments-area .comment-respond input[type="tel"]:focus, .theme-dark .comments-area .comment-respond input[type="number"]:focus, .theme-dark .comments-area .comment-respond textarea:focus {
-  border-color: #ee0979;
+  border-color: #59176b;
 }
 
 .theme-dark .comments-area .comment-respond .comment-form-cookies-consent label {
@@ -798,7 +798,7 @@
 }
 
 .theme-dark .contact-form form .form-control {
-  background-color: #0e314c;
+  background-color: #25122c;
   -webkit-box-shadow: unset !important;
           box-shadow: unset !important;
   color: #ffffff;
@@ -833,7 +833,7 @@
 }
 
 .theme-dark .contact-info ul li a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .bg-map {
@@ -857,7 +857,7 @@
 }
 
 .theme-dark .single-footer-widget .list li a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .single-footer-widget .footer-contact-info li {
@@ -869,7 +869,7 @@
 }
 
 .theme-dark .single-footer-widget .footer-contact-info li a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .single-footer-widget .social-links li a {
@@ -877,7 +877,7 @@
 }
 
 .theme-dark .single-footer-widget .social-links li a:hover {
-  border-color: #ee0979;
+  border-color: #59176b;
 }
 
 .theme-dark .copyright-area {
@@ -889,11 +889,11 @@
 }
 
 .theme-dark .copyright-area p a:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-brand img:nth-child(1) {
@@ -909,11 +909,11 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item:hover a, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a {
@@ -921,7 +921,7 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a {
@@ -929,7 +929,7 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -937,7 +937,7 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -945,7 +945,7 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -953,7 +953,7 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -961,7 +961,7 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a {
@@ -969,31 +969,31 @@
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:hover, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a:focus, .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li a.active {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .navbar-nav .nav-item .dropdown-menu li.active a {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .others-options .login-btn {
@@ -1002,11 +1002,11 @@
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .others-options .login-btn i {
   margin-right: 2px;
-  color: #eae563;
+  color: #d08be3;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative .luvion-nav .navbar .others-options .login-btn:hover {
-  color: #ee0979;
+  color: #59176b;
 }
 
 .theme-dark .navbar-area.navbar-with-position-relative.is-sticky .navbar-brand img:nth-child(1) {
@@ -1035,8 +1035,8 @@
 }
 
 .theme-dark .main-banner-woman-content .btn-list li .discover-more-btn:hover {
-  color: #ee0979;
-  border-bottom: 1px solid #ee0979;
+  color: #59176b;
+  border-bottom: 1px solid #59176b;
 }
 
 .theme-dark .single-partner-card a:nth-child(1) {
@@ -1048,16 +1048,16 @@
 }
 
 .theme-dark .flexibility-content .list li {
-  background-color: #0e314c;
+  background-color: #25122c;
   color: #ffffff;
 }
 
 .theme-dark .funfacts-style-area::before {
-  background: #242435;
+  background: #322435;
 }
 
 .theme-dark .funfacts-style-area::after {
-  background: #242435;
+  background: #322435;
 }
 
 .theme-dark .funfacts-style-inner-box .contact-cta-box {
@@ -1065,21 +1065,21 @@
 }
 
 .theme-dark .security-services-area {
-  background-color: #242435;
-  border-bottom: 1px solid #0e314c;
+  background-color: #322435;
+  border-bottom: 1px solid #25122c;
 }
 
 .theme-dark .security-services-card:hover {
-  background-color: #0e314c;
+  background-color: #25122c;
 }
 
 .theme-dark .awesome-features-content .list li {
-  background-color: #0e314c;
+  background-color: #25122c;
   color: #ffffff;
 }
 
 .theme-dark .single-blog-card .content {
-  background-color: #242435;
+  background-color: #322435;
 }
 
 .theme-light .navbar-area.navbar-style-two .navbar-brand.white-logo {
@@ -1119,7 +1119,7 @@
     color: #ffffff;
   }
   .theme-dark .navbar-area.is-sticky .luvion-responsive-nav .others-options .login-btn:hover {
-    color: #ee0979;
+    color: #59176b;
   }
   .theme-dark .navbar-area.navbar-style-two .luvion-responsive-nav .mean-container a.meanmenu-reveal {
     color: #ffffff;
@@ -1131,7 +1131,7 @@
     color: #ffffff;
   }
   .theme-dark .navbar-area.navbar-style-two .luvion-responsive-nav .others-options .login-btn:hover {
-    color: #ee0979;
+    color: #59176b;
   }
   .theme-dark .navbar-area.navbar-with-position-relative.is-sticky .navbar-brand img:nth-child(1) {
     display: none;

@@ -1,0 +1,45 @@
+<div class="head">
+  <button type="button" class="title" [attr.aria-label]="title() + (view() === 'days' ? ', choose a year' : ', back to days')" (click)="switchView()">
+    {{ title() }}<pf-icon name="chevron-down" [size]="16" [class.up]="view() !== 'days'" />
+  </button>
+  <button type="button" class="turn" aria-label="Previous" [disabled]="!canGoBack()" (click)="turnPage(-1)">
+    <pf-icon name="chevron-left" [size]="16" />
+  </button>
+  <button type="button" class="turn" aria-label="Next" [disabled]="!canGoForward()" (click)="turnPage(1)">
+    <pf-icon name="chevron-right" [size]="16" />
+  </button>
+</div>
+
+@if (view() === 'days') {
+  <div class="grid weekdays" aria-hidden="true">
+    @for (weekday of weekdays; track weekday) {
+      <span>{{ weekday.slice(0, 2) }}</span>
+    }
+  </div>
+}
+<div class="grid" role="group" [class.wide]="view() !== 'days'" [attr.aria-label]="title()" (keydown)="onKeydown($event)" (mouseleave)="point(null)">
+  @if (view() === 'days') {
+    @for (blank of lead(); track $index) {
+      <span></span>
+    }
+  }
+  @for (cell of cells(); track cell.key) {
+    <button
+      type="button"
+      class="cell"
+      [class.today]="view() === 'days' && cell.current"
+      [class.between]="cell.between"
+      [class.start]="cell.start"
+      [class.end]="cell.end"
+      [attr.tabindex]="isCursor(cell) ? 0 : -1"
+      [attr.aria-label]="cell.label"
+      [attr.aria-pressed]="cell.start || cell.end"
+      [attr.aria-current]="view() === 'days' && cell.current ? 'date' : null"
+      [attr.aria-disabled]="cell.blocked || null"
+      (click)="pick(cell)"
+      (mouseenter)="point(cell.date)"
+    >
+      <span>{{ cell.text }}</span>
+    </button>
+  }
+</div>

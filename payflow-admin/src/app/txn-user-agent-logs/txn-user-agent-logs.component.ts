@@ -1,19 +1,12 @@
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject, viewChild } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { VmsTableComponent, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsDatePickerComponent } from '../shared/components/forms-components/vms-date-picker/vms-date-picker.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
 import {
-  ConfirmationConfig,
-  VmsConfirmationDialogComponent,
-} from '../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
+  ConfirmationConfig, PfButtonComponent, PfConfirmationDialogComponent, PfDatePickerComponent, PfFilterPillComponent, PfIconComponent, PfInputComponent,
+  PfPaginationComponent, PfSearchBarComponent, PfSelectOption, PfSidePanelComponent, PfTableComponent, PfToastComponent, TableColumn,
+  PfPillFilter, PfPillValue, PfFilterPillsComponent, injectPhone, shortDateColumns,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
@@ -34,7 +27,7 @@ interface TxnUaLog {
   created_at: string | null;
 }
 
-/** Text fields in the Advanced Search popup. */
+/** Text fields in the advanced search panel. */
 interface AdvancedFilters {
   trans_id: string;
   merchant_order_token: string;
@@ -58,12 +51,21 @@ const TYPE_LABELS: Record<string, string> = {
 
 const ADVANCED_LABELS: Record<keyof AdvancedFilters, string> = {
   trans_id: 'Transaction ID',
-  merchant_order_token: 'Merchant Order Token',
-  ip_address: 'IP Address',
+  merchant_order_token: 'Merchant order token',
+  ip_address: 'IP address',
   x_client_ip_address: 'X-Client IP',
   client_name: 'Client',
-  client_version: 'Client Version',
+  client_version: 'Client version',
 };
+
+const PRESETS: { id: DatePreset; label: string }[] = [
+  { id: 'all', label: 'All time' },
+  { id: 'today', label: 'Today' },
+  { id: 'yesterday', label: 'Yesterday' },
+  { id: 'weekly', label: 'Last 7 days' },
+  { id: 'monthly', label: 'This month' },
+  { id: 'lastMonth', label: 'Last month' },
+];
 
 /** Export columns, in order: [header, row key]. Shared by CSV and PDF. */
 const EXPORT_COLUMNS: [string, string][] = [
@@ -88,16 +90,8 @@ const emptyAdvanced = (): AdvancedFilters => ({
 @Component({
   selector: 'app-txn-user-agent-logs',
   imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsSelectComponent,
-    VmsDatePickerComponent,
-    VmsPaginationComponent,
-    VmsModalComponent,
-    VmsToastComponent,
-    VmsConfirmationDialogComponent,
+    DecimalPipe, PfFilterPillsComponent, FormsModule, PfButtonComponent, PfConfirmationDialogComponent, PfDatePickerComponent, PfFilterPillComponent,
+    PfIconComponent, PfInputComponent, PfPaginationComponent, PfSearchBarComponent, PfSidePanelComponent, PfTableComponent, PfToastComponent,
   ],
   providers: [DatePipe],
   templateUrl: './txn-user-agent-logs.component.html',
@@ -110,8 +104,7 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
   private readonly access = inject(SimpleAccessService);
   private readonly destroy$ = new Subject<void>();
 
-  readonly title = PAGE_LABEL;
-  readonly tableRef = viewChild(VmsTableComponent);
+  readonly tableRef = viewChild(PfTableComponent);
 
   // Permissions (superusers get every action from SimpleAccessService)
   canDelete = false;
@@ -121,25 +114,33 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
   isLoading = true;
   tableData: any[] = [];
 
-  // ----- Filter draft (applied only when Search is pressed, like Transactions) -----
+  // ----- Filter draft (applied by its pill or by Search, like Transactions) -----
+  protected readonly presets = PRESETS;
+  /** The date pill draws its content only while it is open. */
+  isPeriodOpen = false;
   selectedPreset: DatePreset = 'all';
   from_date: Date | null = null;
   to_date: Date | null = null;
   readonly maxDate = new Date();
 
-  selected: Record<SelectKey, VmsSelectOption[]> = { type: [], mid: [], client_type: [], device_type: [] };
+  selected: Record<SelectKey, PfSelectOption[]> = { type: [], mid: [], client_type: [], device_type: [] };
   search = '';
   advanced: AdvancedFilters = emptyAdvanced();
 
   /** Request body for the filters last applied; paging and exports reuse it. */
-  private applied: any = { filters: {}, search: '' };
-  /** Advanced values last applied, shown as removable chips. */
+  applied: any = { filters: {}, search: '' };
+  /** The period last applied; closing the date pill goes back to it. */
+  appliedPeriod: { preset: DatePreset; from: Date | null; to: Date | null } = { preset: 'all', from: null, to: null };
+  /** Advanced values last applied, shown as pills once they are set. */
   private appliedAdvanced: AdvancedFilters = emptyAdvanced();
 
-  typeOptions: VmsSelectOption[] = [];
-  merchantOptions: VmsSelectOption[] = [];
-  clientTypeOptions: VmsSelectOption[] = [];
-  deviceTypeOptions: VmsSelectOption[] = [];
+  typeOptions: PfSelectOption[] = [];
+  merchantOptions: PfSelectOption[] = [];
+  clientTypeOptions: PfSelectOption[] = [];
+  deviceTypeOptions: PfSelectOption[] = [];
+
+  pillValues: Record<string, PfPillValue> = {};
+  pills: PfPillFilter[] = this.buildPills();
 
   isSearchPopupOpen = false;
 
@@ -148,16 +149,19 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     { key: 'trans_id', label: 'Transaction ID' },
     {
       key: 'type_label', label: 'Type', type: 'badge',
-      badgeMapping: { colors: { Intent: 'blue', Refund: 'orange', 'Status Check': 'grey' } },
+      badgeMapping: { colors: { Intent: 'blue', Refund: 'purple', 'Status Check': 'grey' } },
     },
-    { key: 'merchant_display', label: 'Merchant', descp_key: 'mid_display' },
-    { key: 'merchant_order_token', label: 'Order Token' },
-    { key: 'ip_address', label: 'IP Address' },
+    { key: 'merchant_display', label: 'Merchant', descp_key: 'mid_display', card: 'summary' },
+    { key: 'merchant_order_token', label: 'Order token' },
+    { key: 'ip_address', label: 'IP address' },
     { key: 'x_client_ip_address', label: 'X-Client IP' },
-    { key: 'created_at_fmt', label: 'Created At' },
+    { key: 'created_at', label: 'Created at', type: 'date', filterFormat: 'dd MMM yyyy, HH:mm:ss', card: 'summary' },
     { key: 'client_display', label: 'Client', descp_key: 'client_type' },
     { key: 'device_type', label: 'Device' },
   ];
+
+  protected readonly phone = injectPhone();
+  protected readonly phoneColumns = shortDateColumns(this.tableColumns, 'created_at');
 
   // Selection + delete
   selectedIds = new Set<string>();
@@ -206,6 +210,7 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
         this.merchantOptions = (d.merchants || []).map((m: { mid: string; name: string }) => ({
           id: m.mid, itemName: m.name ? `${m.name} (${m.mid})` : m.mid,
         }));
+        this.pills = this.buildPills();
         this.cd.detectChanges();
       },
       error: (err) => console.error('Error loading filter options:', err),
@@ -241,7 +246,7 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     return {
       ...r,
       id: r._id,
-      created_at_fmt: this.formatDate(r.created_at) || 'NA',
+      created_at_short: r.created_at,
       type_label: TYPE_LABELS[r.type] || r.type || 'NA',
       merchant_display: r.merchant_name || r.mid || 'NA',
       mid_display: r.merchant_name ? r.mid : '',
@@ -296,8 +301,71 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     this.selectedPreset = 'custom';
   }
 
-  onSelectChange(key: SelectKey, value: VmsSelectOption[] | null): void {
-    this.selected = { ...this.selected, [key]: value || [] };
+  applyPreset(preset: DatePreset): void {
+    this.setPreset(preset);
+    this.onSearchFilters();
+  }
+
+  /** The pill stays open until the dates are right. */
+  applyDates(pill: PfFilterPillComponent): void {
+    if (this.hasReversedDates()) this.onSearchFilters(); // says what is wrong
+    else pill.apply();
+  }
+
+  /** Always follows, also after an applied choice. */
+  onPeriodClosed(): void {
+    this.isPeriodOpen = false;
+    this.selectedPreset = this.appliedPeriod.preset;
+    this.from_date = this.appliedPeriod.from;
+    this.to_date = this.appliedPeriod.to;
+  }
+
+  private hasReversedDates(): boolean {
+    return !!this.from_date && !!this.to_date && this.from_date.getTime() > this.to_date.getTime();
+  }
+
+  /** What the date pill says. Empty for all time. */
+  get periodText(): string {
+    const { preset, from, to } = this.appliedPeriod;
+    if (!from && !to) return '';
+    if (preset !== 'custom') return PRESETS.find((p) => p.id === preset)?.label ?? '';
+    const day = (date: Date) => this.datePipe.transform(date, 'dd/MM/yyyy') ?? '';
+    if (!to) return `From ${day(from!)}`;
+    if (!from) return `Until ${day(to)}`;
+    return day(from) === day(to) ? day(from) : `${day(from)} – ${day(to)}`;
+  }
+
+  // ----- Filter pills -----
+
+  /** The four lists, then the advanced fields that are in use. */
+  private buildPills(): PfPillFilter[] {
+    return [
+      { key: 'type', label: 'Type', type: 'select', multi: true, options: this.typeOptions },
+      { key: 'mid', label: 'Merchant', type: 'select', multi: true, options: this.merchantOptions },
+      { key: 'client_type', label: 'Client type', type: 'select', multi: true, options: this.clientTypeOptions },
+      { key: 'device_type', label: 'Device type', type: 'select', multi: true, options: this.deviceTypeOptions },
+      ...(Object.keys(ADVANCED_LABELS) as (keyof AdvancedFilters)[])
+        .filter((key) => this.appliedAdvanced[key]?.trim())
+        .map((key): PfPillFilter => ({ key, label: ADVANCED_LABELS[key] })),
+    ];
+  }
+
+  private refreshPills(): void {
+    this.pills = this.buildPills();
+    this.pillValues = { ...this.selected, ...this.appliedAdvanced };
+  }
+
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    if (key in ADVANCED_LABELS) {
+      if (!value) {
+        this.removeAdvancedFilter(key as keyof AdvancedFilters);
+        return;
+      }
+      this.advanced = { ...this.advanced, [key]: value };
+    } else {
+      this.selected = { ...this.selected, [key]: value || [] };
+    }
+    this.onSearchFilters();
   }
 
   // ----- Apply / reset -----
@@ -317,12 +385,14 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
   }
 
   onSearchFilters(): void {
-    if (this.from_date && this.to_date && this.from_date.getTime() > this.to_date.getTime()) {
+    if (this.hasReversedDates()) {
       this.showError('From Date must be on or before To Date.');
       return;
     }
     this.applied = this.buildApplied();
     this.appliedAdvanced = { ...this.advanced };
+    this.appliedPeriod = { preset: this.selectedPreset, from: this.from_date, to: this.to_date };
+    this.refreshPills();
     this.paginator.page = 1;
     this.load();
   }
@@ -335,34 +405,21 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     this.onSearchFilters();
   }
 
-  /** Enter in a text field runs the search (the Search button is the primary action). */
-  onFieldEnter(event: Event): void {
-    const target = event.target as HTMLElement | null;
-    if (target?.tagName === 'INPUT') {
-      event.preventDefault();
-      this.onSearchFilters();
-    }
-  }
-
-  // ----- Advanced search popup -----
+  // ----- Advanced search panel -----
 
   openSearchPopup(): void {
     this.isSearchPopupOpen = true;
   }
 
+  /** Closing without searching drops what was typed. */
   closeSearchPopup(): void {
     this.isSearchPopupOpen = false;
+    this.advanced = { ...this.appliedAdvanced };
   }
 
   onSearchFromPopup(): void {
-    this.closeSearchPopup();
+    this.isSearchPopupOpen = false;
     this.onSearchFilters();
-  }
-
-  get advancedFilterChips(): { key: keyof AdvancedFilters; label: string; value: string }[] {
-    return (Object.keys(ADVANCED_LABELS) as (keyof AdvancedFilters)[])
-      .map((key) => ({ key, label: ADVANCED_LABELS[key], value: (this.appliedAdvanced[key] || '').trim() }))
-      .filter((chip) => chip.value);
   }
 
   removeAdvancedFilter(key: keyof AdvancedFilters): void {
@@ -371,6 +428,7 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     const filters = { ...this.applied.filters };
     delete filters[key];
     this.applied = { ...this.applied, filters };
+    this.refreshPills();
     this.paginator.page = 1;
     this.load();
   }
@@ -411,11 +469,12 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     const ids = [...this.selectedIds];
     if (!ids.length) return;
     this.pendingDeleteIds = ids;
+    this.pendingDeleteAll = false;
     this.deleteDialogConfig = {
-      title: ids.length > 1 ? 'Delete Logs' : 'Delete Log',
+      title: ids.length > 1 ? 'Delete logs' : 'Delete log',
       message: `Are you sure you want to permanently delete ${ids.length} log${ids.length > 1 ? 's' : ''}? This cannot be undone.`,
-      confirmText: 'Yes',
-      cancelText: 'No',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
       type: 'warning',
       showIcon: true,
       preventClose: false,
@@ -436,12 +495,12 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     this.pendingDeleteAll = true;
     const filtered = Object.keys(this.applied.filters || {}).length > 0 || !!this.applied.search;
     this.deleteDialogConfig = {
-      title: 'Delete All Matching Logs',
+      title: 'Delete all matching logs',
       message: filtered
         ? `Are you sure you want to permanently delete all ${total} log${total > 1 ? 's' : ''} matching the current filters (across all pages)? This cannot be undone.`
         : `No filters are applied. Are you sure you want to permanently delete ALL ${total} log${total > 1 ? 's' : ''}? This cannot be undone.`,
-      confirmText: 'Yes, delete all',
-      cancelText: 'No',
+      confirmText: 'Delete all',
+      cancelText: 'Cancel',
       type: 'warning',
       showIcon: true,
       preventClose: false,
@@ -503,12 +562,8 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
     });
   }
 
-  onDeleteCancelled(): void {
-    this.pendingDeleteIds = [];
-    this.pendingDeleteAll = false;
-  }
-
-  private closeDeleteDialog(): void {
+  /** Also when the dialog is dismissed: a pending "delete all" must not outlive it. */
+  closeDeleteDialog(): void {
     this.showDeleteDialog = false;
     this.pendingDeleteIds = [];
     this.pendingDeleteAll = false;
@@ -603,8 +658,8 @@ export class TxnUserAgentLogsComponent implements OnInit, OnDestroy {
       startY: y,
       margin: { left: 14, right: 14 },
       styles: { fontSize: 7.5, cellPadding: 2, overflow: 'linebreak', valign: 'middle', lineColor: [220, 220, 220], lineWidth: 0.2 },
-      headStyles: { fontStyle: 'bold', fillColor: [26, 95, 190], textColor: [255, 255, 255] },
-      alternateRowStyles: { fillColor: [245, 247, 250] },
+      headStyles: { fontStyle: 'bold', fillColor: [89, 23, 107], textColor: [255, 255, 255] },
+      alternateRowStyles: { fillColor: [251, 247, 252] },
     });
     doc.save(this.fileName('pdf'));
   }

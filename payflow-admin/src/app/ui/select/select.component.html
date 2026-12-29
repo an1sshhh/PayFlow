@@ -1,0 +1,173 @@
+<!-- eslint-disable @angular-eslint/template/click-events-have-key-events -- the panel handles the keys for the active option -->
+<pf-field-shell
+  [field]="field"
+  [label]="label()"
+  [labelFor]="false"
+  [required]="required()"
+  [tooltip]="tooltip()"
+  [width]="width()"
+>
+  <div
+    #trigger
+    class="trigger"
+    role="combobox"
+    aria-haspopup="listbox"
+    [id]="field.id"
+    [class.open]="dropdownOpen"
+    [class.invalid]="field.invalid()"
+    [class.disabled]="isDisabled()"
+    [class.one-line]="!multiple() || cutChipsWhenOverflow()"
+    [attr.tabindex]="isDisabled() ? -1 : 0"
+    [attr.aria-expanded]="dropdownOpen"
+    [attr.aria-controls]="dropdownOpen ? field.id + '-list' : null"
+    [attr.aria-activedescendant]="dropdownOpen && activeIndex() >= 0 ? field.id + '-row-' + activeIndex() : null"
+    [attr.aria-label]="field.labelledBy() ? null : (field.ariaLabel() ?? placeholder())"
+    [attr.aria-labelledby]="field.labelledBy()"
+    [attr.aria-describedby]="field.describedBy()"
+    [attr.aria-invalid]="field.invalid() || null"
+    [attr.aria-required]="required() || field.requiredByGroup() || null"
+    [attr.aria-disabled]="isDisabled() || null"
+    (click)="toggleDropdown()"
+    (keydown)="onTriggerKeydown($event)"
+  >
+    @if (allPicked()) {
+      <span class="value">All selected</span>
+    } @else if (!shown().length) {
+      <span class="value placeholder">{{ placeholder() }}</span>
+    } @else if (multiple()) {
+      <span class="chips">
+        @for (item of chips(); track $index) {
+          <span class="chip">
+            @if (imageOf(item); as image) {
+              <img [src]="image" alt="" />
+            }
+            <span class="chip-text" [title]="nameOf(item)">{{ nameOf(item) }}</span>
+            @if (!isDisabled()) {
+              <button type="button" tabindex="-1" [attr.aria-label]="'Remove ' + nameOf(item)" (click)="removeItem(item); $event.stopPropagation()">
+                <pf-icon name="close" [size]="12" />
+              </button>
+            }
+          </span>
+        }
+        @if (hiddenChips()) {
+          <span class="chip more">+{{ hiddenChips() }}</span>
+        }
+      </span>
+    } @else {
+      <span class="value" [title]="nameOf(shown()[0])">
+        @if (imageOf(shown()[0]); as image) {
+          <img [src]="image" alt="" />
+        }
+        {{ nameOf(shown()[0]) }}
+      </span>
+    }
+    <pf-icon class="arrow" name="chevron-down" [size]="16" />
+  </div>
+</pf-field-shell>
+
+<ng-template #panel>
+  <div
+    class="panel"
+    tabindex="-1"
+    [class.sheet]="popup.isSheet()"
+    [attr.role]="popup.isSheet() ? 'dialog' : null"
+    [attr.aria-modal]="popup.isSheet() || null"
+    [attr.aria-label]="popup.isSheet() ? label() || placeholder() : null"
+    [cdkTrapFocus]="popup.isSheet()"
+    (keydown)="onPanelKeydown($event)"
+  >
+    @if (popup.isSheet()) {
+      <div class="sheet-head">
+        <span>{{ label() || placeholder() }}</span>
+        @if (multiple()) {
+          <button type="button" class="done" (click)="closeDropdown()">Done</button>
+        } @else {
+          <button type="button" class="close" aria-label="Close" (click)="closeDropdown()"><pf-icon name="close" /></button>
+        }
+      </div>
+    }
+
+    @if (showSearch()) {
+      <div class="search">
+        <pf-icon name="search" [size]="16" />
+        <input
+          #search
+          type="text"
+          role="searchbox"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="Search"
+          [attr.aria-label]="'Search ' + (label() || placeholder())"
+          [attr.aria-controls]="field.id + '-list'"
+          [attr.aria-activedescendant]="activeIndex() >= 0 ? field.id + '-row-' + activeIndex() : null"
+          [value]="searchTerm"
+          (input)="onSearch($event)"
+        />
+        @if (searchTerm) {
+          <button type="button" aria-label="Clear search" (click)="clearSearch(search)"><pf-icon name="close" [size]="16" /></button>
+        }
+      </div>
+    }
+
+    <div
+      #list
+      class="list"
+      role="listbox"
+      tabindex="-1"
+      [id]="field.id + '-list'"
+      [attr.aria-multiselectable]="multiple() || null"
+      [attr.aria-label]="label() || placeholder()"
+      (mousedown)="$event.preventDefault()"
+    >
+      <!-- mousedown: focus stays where the keys are handled, on the search box or the control. -->
+      @if (offersAll()) {
+        <div
+          class="row all"
+          role="option"
+          tabindex="-1"
+          [id]="field.id + '-row-0'"
+          [class.active]="activeIndex() === 0"
+          [attr.aria-selected]="allFilteredPicked()"
+          (click)="pickRow(0)"
+        >
+          <span class="tick" [class.on]="allFilteredPicked()"><pf-icon name="check" [size]="12" /></span>
+          <span class="row-text">{{ allFilteredPicked() ? 'Deselect all' : 'Select all' }}</span>
+        </div>
+      }
+      @for (section of listed(); track $index; let first = $first) {
+        <div class="section" [class.divided]="!first" [attr.role]="section.name ? 'group' : 'presentation'" [attr.aria-label]="section.name || null">
+          @if (section.name) {
+            <div class="section-name" aria-hidden="true">{{ section.name }}</div>
+          }
+          @for (row of section.options; track row.index) {
+            <div
+              class="row"
+              role="option"
+              tabindex="-1"
+              [id]="field.id + '-row-' + row.index"
+              [class.active]="activeIndex() === row.index"
+              [class.picked]="isSelected(row.option)"
+              [class.blocked]="isOptionDisabled(row.option)"
+              [attr.aria-selected]="isSelected(row.option)"
+              [attr.aria-disabled]="isOptionDisabled(row.option) || null"
+              (click)="pickRow(row.index)"
+            >
+              @if (multiple()) {
+                <span class="tick" [class.on]="isSelected(row.option)"><pf-icon name="check" [size]="12" /></span>
+              }
+              @if (row.option.image) {
+                <img [src]="row.option.image" alt="" />
+              }
+              <span class="row-text">{{ row.option.itemName }}</span>
+              @if (!multiple() && isSelected(row.option)) {
+                <pf-icon class="mark" name="check" [size]="16" />
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <p class="empty">{{ searchTerm ? 'No matches for "' + searchTerm + '"' : 'No options' }}</p>
+      }
+    </div>
+  </div>
+</ng-template>

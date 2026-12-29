@@ -25,7 +25,7 @@ describe('TerminalRefundBlockComponent', () => {
     pagination: { currentPage, limit: 100, totalPages, totalItems: terminals.length }
   });
   const ok = () => of({ status: true, data: {} });
-  const buttons = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('vms-button button'));
+  const buttons = (): HTMLButtonElement[] => Array.from(fixture.nativeElement.querySelectorAll('pf-button button'));
   const button = (label: string) => buttons().find(b => (b.textContent || '').trim() === label);
 
   const create = async (mode: 'add' | 'view', editAccess = true) => {
@@ -188,7 +188,7 @@ describe('TerminalRefundBlockComponent', () => {
     component.onTableAction({ option: { label: 'Remove' }, row: component.rules()[0] });
 
     expect(component.showDeleteConfirm).toBe(false);
-    expect(fixture.nativeElement.querySelector('.action-icon-button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('pf-table tbody button')).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
   });
 });

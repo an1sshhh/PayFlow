@@ -8,23 +8,13 @@ import {
   inject,
   input
 } from "@angular/core";
-import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
-import {
-  VmsSelectComponent,
-  VmsSelectOption,
-} from "../../../shared/components/forms-components/vms-select/vms-select.component";
-import { VmsCheckboxComponent } from "../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component";
+import { PfCheckboxComponent, PfIconComponent, PfInputComponent, PfSelectComponent, PfSelectOption } from "../../../ui";
 
 import { FormsModule } from "@angular/forms";
 
 @Component({
   selector: "app-basic-information",
-  imports: [
-    FormsModule,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsCheckboxComponent
-],
+  imports: [FormsModule, PfCheckboxComponent, PfIconComponent, PfInputComponent, PfSelectComponent],
   templateUrl: "./basic-information.component.html",
   styleUrl: "./basic-information.component.scss",
 })
@@ -65,18 +55,18 @@ export class BasicInformationComponent implements OnInit, OnChanges {
     intergrationkeys: [],
 });
 
-  integrationTypeOptions: VmsSelectOption[] = [
+  integrationTypeOptions: PfSelectOption[] = [
     { id: "api", itemName: "API" },
     { id: "redirect", itemName: "Redirect" },
     { id: "web_service", itemName: "Web Service" },
   ];
-  statusOptions: VmsSelectOption[] = [];
-  currencyOptions: VmsSelectOption[] = [];
+  statusOptions: PfSelectOption[] = [];
+  currencyOptions: PfSelectOption[] = [];
 
   private readonly cdr: ChangeDetectorRef = inject(ChangeDetectorRef);
 
   // Computed properties for integration options
-  get currentIntegrationTypeOptions(): VmsSelectOption[] {
+  get currentIntegrationTypeOptions(): PfSelectOption[] {
     const integrationData = this.integrationData();
     if (
       integrationData?.integrationinfo &&
@@ -172,7 +162,7 @@ export class BasicInformationComponent implements OnInit, OnChanges {
       this.customer.pay_type = "pay_in";
     }
 
-    // Normalize basecurrency to always be a string (vms-select may hand back
+    // Normalize basecurrency to always be a string (select may hand back
     // an { id, itemName } object; the backend schema expects a plain String).
     if (this.customer.basecurrency && typeof this.customer.basecurrency === 'object' && 'id' in this.customer.basecurrency) {
       this.customer.basecurrency = (this.customer.basecurrency as { id: string }).id;
@@ -229,13 +219,13 @@ export class BasicInformationComponent implements OnInit, OnChanges {
     // Static status options with string IDs
     this.statusOptions = [
       { id: "active", itemName: "Active" },
-      { id: "inactive", itemName: "InActive" },
+      { id: "inactive", itemName: "Inactive" },
       { id: "suspended", itemName: "Suspended" },
     ];
   }
 
   // Methods to get dynamic integration options
-  getIntegrationTypeOptions(): VmsSelectOption[] { // NOSONAR
+  getIntegrationTypeOptions(): PfSelectOption[] { // NOSONAR
     const integrationData = this.integrationData();
     if (
       integrationData?.integrationinfo &&
@@ -252,7 +242,7 @@ export class BasicInformationComponent implements OnInit, OnChanges {
   }
 
   // Event handlers
-  // Handles the vms-select emitting { id, itemName } on selection.
+  // Handles the select emitting { id, itemName } on selection.
   // Base currency must always be persisted as a plain string (schema: String),
   // otherwise the object is sent to the backend and Mongoose's cast to String
   // throws a CastError, surfacing as a 500 on create for any non-default value.
@@ -333,11 +323,11 @@ export class BasicInformationComponent implements OnInit, OnChanges {
 
     const services = this.customer.services;
     const serviceNames: { [key: string]: string } = {
-      creditcards: 'Credit Cards',
-      debitcards: 'Debit Cards',
+      creditcards: 'Credit cards',
+      debitcards: 'Debit cards',
       upis: 'UPI',
       wallets: 'Wallets',
-      banks: 'Net Banking'
+      banks: 'Net banking'
     };
 
     const allowedServices = ['creditcards', 'debitcards', 'upis', 'wallets', 'banks'];
@@ -350,7 +340,7 @@ export class BasicInformationComponent implements OnInit, OnChanges {
       .map((serviceKey) => serviceNames[serviceKey] || serviceKey);
   }
 
-  onStatusChange(event: VmsSelectOption | null) {
+  onStatusChange(event: PfSelectOption | null) {
     if (event?.id && this.customer) {
       if (event.id === "active") {
         this.customer.status = true;
@@ -364,10 +354,10 @@ export class BasicInformationComponent implements OnInit, OnChanges {
   }
 
   /**
-   * Get the current status option for the vms-select component
-   * Maps boolean/null values to the corresponding VmsSelectOption
+   * Get the current status option for the select component
+   * Maps boolean/null values to the corresponding PfSelectOption
    */
-  get currentStatusOption(): VmsSelectOption | null {
+  get currentStatusOption(): PfSelectOption | null {
     // Ensure status options are initialized
     if (this.statusOptions.length === 0) {
       this.updateStatusOptions();

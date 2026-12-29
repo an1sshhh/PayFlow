@@ -1,0 +1,104 @@
+@use '../../../styles/tokens' as pf;
+
+// The hairlines between the cells belong to the cells, which know where they stand in the grid.
+:host {
+  display: block;
+  min-width: 0;
+  padding: 0 30px 26px;
+  border-left: 1px solid var(--pf-border);
+}
+
+@mixin edges($columns) {
+  :host(:nth-child(#{$columns}n + 1)) {
+    padding-left: 0;
+    border-left: 0;
+  }
+
+  :host(:nth-child(#{$columns}n)) {
+    padding-right: 0;
+  }
+
+  :host(:nth-child(n + #{$columns + 1})) {
+    padding-top: 28px;
+    border-top: 1px solid var(--pf-border);
+  }
+}
+
+@include pf.up(desktop) {
+  @include edges(3);
+}
+
+@include pf.tablet-only {
+  @include edges(2);
+}
+
+@include pf.phone {
+  :host {
+    padding: 22px 0;
+    border-top: 1px solid var(--pf-border);
+    border-left: 0;
+  }
+
+  :host(:first-child) {
+    padding-top: 0;
+    border-top: 0;
+  }
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+}
+
+.value {
+  font-size: var(--pf-text-30);
+  font-weight: var(--pf-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  letter-spacing: var(--pf-tracking-tight);
+  overflow-wrap: anywhere;
+}
+
+.label {
+  margin-top: 3px;
+  line-height: 20px;
+  color: var(--pf-text-muted);
+}
+
+.change {
+  display: inline-block;
+  padding: 2px 7px;
+  margin-top: 7px;
+  font-size: 12.5px;
+  font-weight: var(--pf-weight-bold);
+  line-height: 18px;
+  color: var(--pf-neutral);
+  background: var(--pf-neutral-bg);
+  border-radius: var(--pf-radius-small);
+
+  &[data-tone='good'] {
+    color: var(--pf-success);
+    background: var(--pf-success-bg);
+  }
+
+  &[data-tone='bad'] {
+    color: var(--pf-danger);
+    background: var(--pf-danger-bg);
+  }
+}
+
+.chart {
+  margin-top: 14px;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.bone {
+  width: 40%;
+  height: 26px;
+  margin-bottom: 7px;
+  background: var(--pf-tint-3);
+  border-radius: var(--pf-radius-small);
+}

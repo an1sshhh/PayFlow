@@ -1,0 +1,69 @@
+@use '../../../styles/tokens' as pf;
+
+.state {
+  display: grid;
+  place-items: center;
+  min-height: 160px;
+}
+
+.label {
+  margin-bottom: var(--pf-space-1);
+  font-size: var(--pf-text-13);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text-muted);
+}
+
+.image {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-4);
+}
+
+.thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 136px;
+  height: 80px;
+  padding: var(--pf-space-2);
+  overflow: hidden;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: var(--pf-surface);
+  border: 1px dashed var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+
+  &:has(img) {
+    background: var(--pf-white);
+    border-style: solid;
+  }
+
+  &:hover:not(:disabled, :has(img)) {
+    background: var(--pf-hover);
+    border-color: var(--pf-border-hover);
+  }
+
+  &:disabled {
+    color: var(--pf-disabled-text);
+    cursor: not-allowed;
+    background: var(--pf-disabled-bg);
+  }
+
+  // A picked file gets inline sizes from the component; the frame still holds it.
+  img {
+    max-width: 100% !important;
+    max-height: 62px;
+    object-fit: contain;
+  }
+}
+
+.image__text {
+  min-width: 0;
+}
+
+.hint {
+  margin-top: var(--pf-space-2);
+  font-size: var(--pf-text-12);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text-muted);
+}

@@ -1,0 +1,84 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--pf-space-12) var(--pf-space-4);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.size-small {
+  padding-block: var(--pf-space-6);
+}
+
+.size-large {
+  padding-block: var(--pf-space-16);
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--pf-space-3);
+  color: var(--pf-accent);
+  background: var(--pf-purple-tint);
+  border-radius: 10px;
+
+  .size-small & {
+    width: 32px;
+    height: 32px;
+    margin-bottom: var(--pf-space-2);
+  }
+
+  .is-error & {
+    color: var(--pf-danger);
+    background: var(--pf-danger-bg);
+  }
+}
+
+.title {
+  max-width: 40ch;
+  font-size: var(--pf-text-16);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text);
+
+  .size-small & {
+    font-size: var(--pf-text-14);
+  }
+
+  .size-large & {
+    font-size: var(--pf-text-20);
+  }
+}
+
+.description {
+  max-width: 52ch;
+  margin-top: var(--pf-space-1);
+  font-size: var(--pf-text-13);
+  line-height: var(--pf-leading-body);
+  color: var(--pf-text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--pf-space-2);
+  margin-top: var(--pf-space-4);
+}
+
+@include pf.phone {
+  .actions {
+    display: grid;
+    width: 100%;
+    max-width: 320px;
+  }
+}

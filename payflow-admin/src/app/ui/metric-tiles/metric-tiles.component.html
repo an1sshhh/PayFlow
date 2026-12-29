@@ -1,0 +1,30 @@
+<div class="tiles" [attr.role]="hasChoice() && !loading() ? 'radiogroup' : 'group'" [attr.aria-label]="label()" [attr.aria-busy]="loading() || null">
+  @if (loading()) {
+    <span class="hidden" role="status">Loading</span>
+    @for (tile of tiles().length ? tiles() : [1, 2, 3, 4]; track $index) {
+      <div class="tile" aria-hidden="true"><span class="bone"></span><span class="bone bone--value"></span></div>
+    }
+  } @else {
+    @for (tile of tiles(); track tile.id) {
+      @if (canChoose(tile)) {
+        <button type="button" class="tile tile--choice" role="radio" [class.tile--on]="tile.id === selected()"
+          [attr.aria-checked]="tile.id === selected()" [attr.tabindex]="tile.id === tabStop() ? 0 : -1" (click)="selected.set(tile.id)"
+          (keydown)="onKey($event, tile)">
+          <span class="label">{{ tile.label }}&ngsp;</span>
+          <span class="figure"><span class="value" [attr.title]="tile.title">{{ tile.value }}</span>&ngsp;<pf-change [value]="tile.change" [good]="tile.good ?? 'up'" /></span>
+          @if (tile.note) {
+            <span class="note">{{ tile.note }}</span>
+          }
+        </button>
+      } @else {
+        <div class="tile">
+          <span class="label">{{ tile.label }}&ngsp;</span>
+          <span class="figure"><span class="value" [attr.title]="tile.title">{{ tile.value }}</span>&ngsp;<pf-change [value]="tile.change" [good]="tile.good ?? 'up'" /></span>
+          @if (tile.note) {
+            <span class="note">{{ tile.note }}</span>
+          }
+        </div>
+      }
+    }
+  }
+</div>

@@ -1,9 +1,11 @@
 import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { Subject, of } from 'rxjs';
 
 import { TransactionsComponent } from './transactions.component';
 import { ApiService } from '../shared/services/api.service';
+import { PfFilterPillComponent } from '../ui/data';
 
 type Call = { url: string; body: any };
 
@@ -167,7 +169,7 @@ describe('TransactionsComponent', () => {
       fixture.destroy();
     });
 
-    it('shows applied values as chips and removes one without touching unapplied edits', async () => {
+    it('lists applied text filters and removes one without touching unapplied edits', async () => {
       const { api, fixture, comp } = await setup();
       comp.openSearchPopup();
       comp.filters.trans_id = 'T1';
@@ -181,6 +183,197 @@ describe('TransactionsComponent', () => {
       expect(sent.trans_id).toBeUndefined();
       expect(sent.customer_mobile).toBe('999');
       expect(sent['merchant.name']).toBeUndefined();
+      fixture.destroy();
+    });
+  });
+
+  describe('Filter panel and pills', () => {
+    const fail = { id: 'FAIL|Fail', itemName: 'Fail' };
+
+    it('drops period and dropdown edits when the panel closes without searching', async () => {
+      const { api, fixture, comp } = await setup();
+      const before = searches(api).length;
+      comp.openSearchPopup();
+      comp.onStatusChange([fail]);
+      comp.onFromDateChange(new Date(2020, 0, 1));
+      comp.closeSearchPopup();
+      expect(searches(api).length).toBe(before);
+      expect(comp.selectedStatuses).toEqual([]);
+      expect(comp.from_date).toEqual(comp.to_date);
+      expect(comp.appliedPreset).toBe('today');
+
+      comp.exportToExcel(); // nothing is left unapplied, so the export is allowed
+      expect(api.calls.at(-1).url.endsWith('/export-excel')).toBe(true);
+      fixture.destroy();
+    });
+
+    it('searches at once when a period is clicked, keeping the applied filters', async () => {
+      const { api, fixture, comp } = await setup();
+      comp.onStatusChange([fail]);
+      comp.onSearchFilters();
+      comp.applyPreset('yesterday');
+      const sent = lastSearch(api).body.filters;
+      expect(sent.status).toEqual({ $in: ['FAIL', 'Fail'] });
+      expect(new Date(sent.createdAt.$lte).getTime()).toBeLessThan(Date.now());
+      expect(comp.appliedPreset).toBe('yesterday');
+      fixture.destroy();
+    });
+
+    it('drops one of several choices through its pill and leaves the others', async () => {
+      const { api, fixture, comp } = await setup();
+      comp.onMerchantChange([{ id: 'A', itemName: 'A' }, { id: 'B', itemName: 'B' }]);
+      comp.onSearchFilters();
+      comp.onPillOpened('merchants', 'merchants');
+      comp.onPillPicked('merchants', [{ id: 'B', itemName: 'B' }]);
+      comp.onSearchFilters();
+      comp.onPillClosed();
+      expect(lastSearch(api).body.filters['merchant.name']).toEqual({ $in: ['B'] });
+      expect(comp.selectedMerchants).toEqual([{ id: 'B', itemName: 'B' }]);
+      fixture.destroy();
+    });
+
+    it('sums up a long selection in its pill, and clears it as a whole', async () => {
+      const { api, fixture, comp } = await setup();
+      const pill = () => comp.filterPills.find((p: any) => p.key === 'merchants');
+      comp.onMerchantChange(['A', 'B', 'C', 'D'].map(n => ({ id: n, itemName: n })));
+      comp.onSearchFilters();
+      expect(pill().value).toBe('A, B +2');
+      comp.clearFilter(pill());
+      expect(lastSearch(api).body.filters['merchant.name']).toBeUndefined();
+      expect(pill().value).toBe('');
+      fixture.destroy();
+    });
+
+    it('drops what was picked in a pill that is closed without applying', async () => {
+      const { api, fixture, comp } = await setup();
+      const before = searches(api).length;
+      comp.onPillOpened('statuses', 'statuses');
+      comp.onPillPicked('statuses', [fail]);
+      comp.onPillClosed();
+      expect(searches(api).length).toBe(before);
+      expect(comp.selectedStatuses).toEqual([]);
+      fixture.destroy();
+    });
+
+    it('keeps a pill open, unsearched, while its amount is not a number, and searches once it is', async () => {
+      const { api, fixture, comp } = await setup();
+      const before = searches(api).length;
+      fixture.detectChanges();
+      const pill: PfFilterPillComponent = fixture.debugElement.queryAll(By.directive(PfFilterPillComponent))
+        .map((d: any) => d.componentInstance).find((p: PfFilterPillComponent) => p.label() === 'Amount');
+      pill.open();
+      comp.filters.amount = 'abc';
+      pill.apply();
+      expect(comp.openPill).toBe('amount');
+      expect(searches(api).length).toBe(before);
+      comp.filters.amount = '15';
+      pill.apply();
+      expect(comp.openPill).toBeNull();
+      expect(searches(api).length).toBe(before + 1);
+      expect(comp.applied.filters.amount).toBe('15');
+      fixture.destroy();
+    });
+
+    it('searches the custom dates of the date pill', async () => {
+      const { api, fixture, comp } = await setup();
+      const before = searches(api).length;
+      fixture.detectChanges();
+      const pill: PfFilterPillComponent = fixture.debugElement.queryAll(By.directive(PfFilterPillComponent))
+        .map((d: any) => d.componentInstance).find((p: PfFilterPillComponent) => p.label() === 'Date');
+      pill.open();
+      comp.onFromDateChange(new Date(2026, 0, 1));
+      pill.apply();
+      expect(searches(api).length).toBe(before + 1);
+      expect(comp.applied.fromDate).not.toBeNull();
+      expect(comp.from_date).toEqual(comp.applied.fromDate);
+      fixture.destroy();
+    });
+
+    it('offers a filter from the panel as a pill once it is set', async () => {
+      const { fixture, comp } = await setup();
+      const keys = () => comp.filterPills.map((p: any) => p.key);
+      expect(keys()).not.toContain('email');
+      comp.filters.email = 'a@example.com';
+      comp.onSearchFilters();
+      expect(keys()).toContain('email');
+      fixture.destroy();
+    });
+  });
+
+  describe('Status tabs', () => {
+    const options = [{ id: 'FAIL|Fail', itemName: 'Failed' }, { id: 'CAPTURED', itemName: 'Captured' }, { id: 'REFUNDED', itemName: 'Refunded' }, { id: 'PARTIAL_REFUNDED', itemName: 'Partial refunded' }];
+    const tab = (comp: any, label: string) => comp.statusTabs.findIndex((t: any) => t.label === label);
+
+    it('set the status filter, with every stored spelling, and search at once', async () => {
+      const { api, fixture, comp } = await setup();
+      comp.statusOptions = options;
+      comp.onStatusTab(tab(comp, 'Failed'));
+      expect(lastSearch(api).body.filters.status).toEqual({ $in: ['FAIL', 'Fail'] });
+      expect(comp.statusTab).toBe(tab(comp, 'Failed'));
+      comp.onStatusTab(tab(comp, 'All'));
+      expect(lastSearch(api).body.filters.status).toBeUndefined();
+      fixture.destroy();
+    });
+
+    it('work before the status list has loaded', async () => {
+      const { api, fixture, comp } = await setup();
+      comp.onStatusTab(tab(comp, 'Captured'));
+      expect(lastSearch(api).body.filters.status.$in).toContain('CAPTURED');
+      comp.statusOptions = options;
+      expect(comp.statusTab).toBe(tab(comp, 'Captured'));
+      fixture.destroy();
+    });
+
+    it('claim nothing when the status filter is some other choice', async () => {
+      const { fixture, comp } = await setup();
+      comp.statusOptions = options;
+      comp.onStatusChange([options[2]]); // refunded in full only
+      comp.onSearchFilters();
+      expect(comp.statusTab).toBe(-1);
+      comp.onStatusChange([options[2], options[3]]);
+      comp.onSearchFilters();
+      expect(comp.statusTab).toBe(tab(comp, 'Refunded'));
+      fixture.destroy();
+    });
+  });
+
+  describe('Main columns', () => {
+    afterEach(() => localStorage.clear());
+    const row = (createdAt: string, more = {}) => ({ trans_id: 'T1', amount: 92313, curr_code: 'INR', status: 'CAPTURED', createdAt, ...more });
+    const show = (comp: { handleFilterResponse(res: unknown, reset: boolean): void }, items: unknown[]) => comp.handleFilterResponse({ data: { items, totalCount: 1182 } }, true);
+
+    it('show the time alone while every row is from the chosen day, and the date with it otherwise', async () => {
+      const { fixture, comp } = await setup();
+      comp.applied = { ...comp.applied, fromDate: new Date(2025, 11, 26), toDate: new Date(2025, 11, 26), preset: 'custom' };
+      show(comp, [row('2025-12-26T18:41:53.000Z')]);
+      expect(comp.items[0].time).toBe('18:41:53');
+      show(comp, [row('2025-12-26T18:41:53.000Z'), row('2025-12-27T00:10:00.000Z')]);
+      expect(comp.items[0].time).toContain('26 Dec');
+      fixture.destroy();
+    });
+
+    it('write rupees with their sign and other currencies with their code', async () => {
+      const { fixture, comp } = await setup();
+      expect(comp.mapItem(row('2025-12-26T18:41:53.000Z')).amountWithCurrency).toBe('₹ 923.13');
+      expect(comp.mapItem(row('2025-12-26T18:41:53.000Z', { curr_code: 'AED' })).amountWithCurrency).toBe('AED 923.13');
+      fixture.destroy();
+    });
+
+    it('give way to every column on request, also on the next visit', async () => {
+      const { fixture, comp } = await setup();
+      expect(comp.showAllColumns()).toBe(false);
+      comp.toggleAllColumns();
+      expect(comp.showAllColumns()).toBe(true);
+      expect(localStorage.getItem('payflow-transactions-all-columns')).toBe('1');
+      fixture.destroy();
+    });
+
+    it('are summed up under the title, and a failed search is not called zero payments', async () => {
+      const { fixture, comp } = await setup();
+      show(comp, [row('2025-12-26T18:41:53.000Z')]);
+      expect(comp.listSummary).toBe('1,182 payments today');
+      comp.loadFailed = true;
+      expect(comp.listSummary).toBe('Payments could not be loaded');
       fixture.destroy();
     });
   });

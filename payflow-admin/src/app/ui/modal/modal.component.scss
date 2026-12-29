@@ -1,0 +1,138 @@
+@use '../../../styles/tokens' as pf;
+@use 'dialog';
+
+@include dialog.motion;
+
+// Nothing of the modal takes part in the layout of the page around it.
+:host {
+  display: contents;
+}
+
+.layer {
+  @include dialog.layer;
+}
+
+.panel {
+  // Also read by pf-modal-actions
+  --pf-modal-pad: var(--pf-space-6);
+
+  @include dialog.panel;
+
+  @include pf.phone {
+    // The panel is the whole screen here, so a button row inside the content can be fixed to its
+    // bottom edge, however short the content is.
+    --pf-modal-pad: var(--pf-space-4);
+    --pf-modal-actions-position: fixed;
+  }
+}
+
+@include pf.up(tablet) {
+  .is-top {
+    place-items: start center;
+  }
+
+  .size-small {
+    max-width: 440px;
+  }
+
+  .size-medium {
+    max-width: 600px;
+  }
+
+  .size-large {
+    max-width: 880px;
+  }
+
+  .is-fullscreen {
+    place-items: stretch;
+    padding: 0;
+  }
+
+  .size-fullscreen {
+    height: 100%;
+    border-radius: 0;
+  }
+}
+
+.header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pf-space-4);
+  min-height: 60px;
+  padding: var(--pf-space-2) var(--pf-modal-pad);
+  border-bottom: 1px solid var(--pf-border);
+}
+
+.title {
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--pf-text-17);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pf-icon-target);
+  height: var(--pf-icon-target);
+  margin: 0 -8px 0 auto;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    color: var(--pf-text);
+    background: var(--pf-hover);
+  }
+}
+
+.body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--pf-space-5) var(--pf-modal-pad) var(--pf-modal-pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pf-space-2);
+  padding: var(--pf-space-3) var(--pf-modal-pad);
+  border-top: 1px solid var(--pf-border);
+
+  &:empty {
+    display: none;
+  }
+
+  // Equal widths without knowing what the page put here
+  @include pf.phone {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding-bottom: max(var(--pf-space-3), env(safe-area-inset-bottom));
+  }
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--pf-surface) 80%, transparent);
+}

@@ -56,20 +56,20 @@ has been fixed, by decision of the owner. **Do not put either project on a publi
 
 | No. | Severity | Weakness | Where | Status |
 |---|---|---|---|---|
-| ADM-3 | Critical | Any user can overwrite server files by upload. Under `npm start` the new code runs at once | `base.controller.js:4403` | Code |
+| ADM-3 | Critical | Any user can overwrite server files by upload. Under `npm start` the new code runs at once | `base.controller.js:3679` | Code |
 | ADM-4 | Critical | Any user can replace the mail server and so receive sign-in codes and reset links | `server/controllers/smtp_config.js:6` | Code |
 | ADM-6 | High | Any user can refund any order | `merchant_controller.js:1028` | @3 |
 | ADM-7 | High | Writes are allowed on every data type except 10: merchants, orders, ledgers, acquirers | `server/utils/modelPolicy.js:25` | Code |
 | ADM-8 | High | View permission is enough to write where a role is checked, including changing one's own role | `server/middleware/roleAccessCheck.js:86` | Code |
-| ADM-9 | High | Any user can change transaction status, UTR and limits | `server/routes/base_routes.js:85-86`, `merchant_transaction_limit.js:13-26` | Code |
+| ADM-9 | High | Any user can change transaction status, UTR and limits | `server/routes/base_routes.js:73-74`, `merchant_transaction_limit.js:13-26` | Code |
 | ADM-11 | High | Any user can create, change and run scheduler jobs and mailed reports | `server/modules/scheduler`, `reports.routes.js:399` | Code |
 | ADM-12 | High | `AES_SECRET`, which protects stored values, is sent to every browser | `src/app/shared/view_service.ts:3` | Code |
 | ADM-13 | High | The email service accepts anyone if `INTERNAL_API_TOKEN` is empty. The local setup always sets it | `email_service/middleware/internalToken.js:22` | Code |
-| ADM-14 | High | Server-side request forgery through merchant webhook addresses | `base.controller.js:4477` | Code |
-| ADM-16 | Medium | A fixed sign-in code can be stored for SIT and DEVELOPMENT. The local setup does not create one | `base.controller.js:99` | Code |
+| ADM-14 | High | Server-side request forgery through merchant webhook addresses | `base.controller.js:3753` | Code |
+| ADM-16 | Medium | A fixed sign-in code can be stored for SIT and DEVELOPMENT. The local setup does not create one | `base.controller.js:85` | Code |
 | ADM-18 | Medium | Weak encryption: fixed IV and salt, response reuses the request's IV, missing integrity check | `server/services/crypto.js:6`, `middleware/crypt.js:233` | Code |
 | ADM-19 | Medium | Files up to any size are stored before sign-in is checked | `server/app.js:290` | Code |
-| ADM-21 | Medium | An unsalted SHA-1 of email and password is returned | `base.controller.js:5214` | Code |
+| ADM-21 | Medium | An unsalted SHA-1 of email and password is returned | `base.controller.js:4490` | Code |
 | ADM-22 | Low | Costly search patterns, raw error messages, reset-link text that reveals accounts, unescaped mail content | several | Code |
 
 What the panel already does well: hashed one-time codes with a retry limit, single-use reset links, refresh-token

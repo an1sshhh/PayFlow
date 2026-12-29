@@ -10,21 +10,15 @@ import {
   viewChild
 } from '@angular/core';
 
-import { ReactiveFormsModule, FormsModule } from '@angular/forms';
 import { ApiService } from '../../../shared/services/api.service';
 import { environment } from '../../../../environments/environment';
 
-// VMS Components
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTableComponent, TableColumn, ActionOption } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 
-// Local Components
-import { CommonEditComponent } from '../../../shared/components/common-edit/common-edit.component';
+import {
+  PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../../../ui';
+import { CommonEditComponent } from '../../../shared/common-edit/common-edit.component';
 import { PaymentMethodConfigService } from '../../../shared/services/payment-method-config.service';
 import { SimpleAccessService } from '../../../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
@@ -32,18 +26,7 @@ import { Subject, takeUntil } from 'rxjs';
 @Component({
   selector: 'app-banks',
   standalone: true,
-  imports: [
-    ReactiveFormsModule,
-    FormsModule,
-    VmsModalComponent,
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsPaginationComponent,
-    CommonEditComponent,
-    VmsToastComponent
-],
+  imports: [PfFilterPillsComponent, CommonEditComponent, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent],
   templateUrl: './banks.component.html',
   styleUrl: './banks.component.scss'
 })
@@ -67,11 +50,6 @@ export class BanksComponent implements OnInit, OnDestroy {
 
   // Constants
   private readonly DEFAULT_PAGE_SIZE = 10;
-  private readonly FALLBACK_IMAGE = './assets/vms_images/bank.svg';
-  private readonly STATUS_ACTIVE = 'Active';
-  private readonly STATUS_INACTIVE = 'Inactive';
-  private readonly BADGE_COLOR_GREEN = 'green';
-  private readonly BADGE_COLOR_RED = 'red';
   private readonly MODEL_NAME = 'banks';
   private readonly TOAST_DELAY_MS = 10;
 
@@ -86,7 +64,7 @@ export class BanksComponent implements OnInit, OnDestroy {
   selectedBankData: any = null;
   isEditModalOpen = false;
 
-  // VMS Pagination properties
+  // Pagination properties
   totalRecords = 0;
   totalPages = 0;
   currentPage = 1;
@@ -109,8 +87,23 @@ export class BanksComponent implements OnInit, OnDestroy {
     name: "",
     status: "" as any
   };
+  /** Filter pills. Clearing one shows every record again. */
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'status', label: 'Status', options: [
+      { id: 'true', itemName: 'Active' },
+      { id: 'false', itemName: 'Inactive' }
+    ] },
+    { key: 'code', label: 'Bank code' },
+    { key: 'name', label: 'Bank name' }
+  ];
+
   // Table configuration
-  columns: TableColumn[] = this.createTableColumns();
+  columns: TableColumn[] = [
+    { key: 'code', label: 'Bank code', card: 'summary' },
+    { key: 'name', label: 'Bank name', card: 'title' },
+    { key: 'imageUrl', label: 'Logo', type: 'img' },
+    { key: 'displayStatus', label: 'Status', type: 'badge' }
+  ];
 
   tableOptions: ActionOption[] = [
     { label: 'Edit', icon: 'edit' }
@@ -130,34 +123,6 @@ export class BanksComponent implements OnInit, OnDestroy {
   constructor() {
     this.filtermodel = this.createInitialFilterModel();
     this.editConfig = this.configService.getBanksConfig();
-  }
-
-  /**
-   * Create table columns configuration
-   */
-  private createTableColumns(): TableColumn[] {
-    return [
-      { key: 'code', label: 'Bank Code' },
-      { key: 'name', label: 'Bank Name' },
-      {
-        key: 'imageUrl',
-        label: 'Image',
-        type: 'img'
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        type: 'badge',
-        badgeMapping: {
-          colors: {
-            true: this.BADGE_COLOR_GREEN,
-            false: this.BADGE_COLOR_RED,
-            [this.STATUS_ACTIVE]: this.BADGE_COLOR_GREEN,
-            [this.STATUS_INACTIVE]: this.BADGE_COLOR_RED
-          }
-        }
-      }
-    ];
   }
 
   /**
@@ -218,7 +183,7 @@ export class BanksComponent implements OnInit, OnDestroy {
         // Add processed imageUrl with enhanced cache-busting to prevent showing old cached images
         imageUrl: item.image && item._id 
           ? `${this.API_URL}/base/get/image/preview/banks/image/${item._id}?t=${timestamp}&cache=false`
-          : './assets/vms_images/bank.svg', // Fallback image
+          : '', // The table shows its own placeholder
         // Keep original boolean status for editing
         status: item.status,
         // Add displayStatus for table display
@@ -342,7 +307,7 @@ export class BanksComponent implements OnInit, OnDestroy {
     this.filterdata();
   }
 
-  // VMS Pagination handler - following correct pattern
+  // Pagination handler - following correct pattern
   onPageChange(event: { page: number; pageSize: number } | number): void {
     this.updateCurrentPage(event);
     this.filterdata();
@@ -350,7 +315,7 @@ export class BanksComponent implements OnInit, OnDestroy {
 
   /**
    * Update current page from pagination event
-   * VMS pagination sends 1-based page numbers; filterdata converts to 0-based for the API.
+   * The pagination sends 1-based page numbers; filterdata converts to 0-based for the API.
    */
   private updateCurrentPage(event: { page: number; pageSize: number } | number): void {
     if (event && typeof event === 'object' && 'page' in event) {
@@ -396,7 +361,7 @@ export class BanksComponent implements OnInit, OnDestroy {
     this.selectedBankId = id;
     
     if (bankData) {
-      // Prepare bank data for editing - ensure status is boolean for VmsSelect
+      // Prepare bank data for editing - ensure status is boolean for select
       let statusValue;
       if (typeof bankData.status === 'boolean') {
         // If we already have boolean, use it
@@ -544,6 +509,12 @@ export class BanksComponent implements OnInit, OnDestroy {
         }, 10);
       }
     }
+  }
+
+  /** A filter was applied, or cleared with an empty value. */
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: value };
+    this.filterdata();
   }
 
   reset_filters(): void {

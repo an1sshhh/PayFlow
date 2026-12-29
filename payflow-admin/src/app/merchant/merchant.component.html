@@ -1,80 +1,46 @@
-<div class="list-user-container">
-  <header class="page-header">
-    <div class="page-heading">
-      <h1 class="page-title">Merchant List</h1>
-      <p class="page-subtitle">View, search and manage all merchants.</p>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Merchant list</h1>
     </div>
     @if (editAccess) {
-      <vms-button size="medium" label="Create merchant" type="primary"
-      (onClick)="navigateToCreate()" (keydown.enter)="navigateToCreate()"></vms-button>
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" icon="plus" label="Create merchant" (onClick)="navigateToCreate()" />
+      </div>
     }
   </header>
 
-  <div class="filters-bar panel">
-    <div class="filters-left">
-      <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
-
-      <div class="filter-group">
-        <vms-input
-          placeholder="Enter MID..."
-          [value]="filters.code"
-          (valueChange)="onCodeFilterChange($event)">
-        </vms-input>
-      </div>
-
-      <div class="filter-group">
-        <vms-input
-          placeholder="Enter merchant name..."
-          [value]="filters.name"
-          (valueChange)="onNameFilterChange($event)">
-        </vms-input>
-      </div>
-    </div>
-
-    <div class="filters-actions">
-      <vms-button size="medium"
-        label="Reset Filters"
-        variant="secondary"
-        (click)="reset_filters()"
-        (keydown.enter)="reset_filters()">
-      </vms-button>
-    </div>
-  </div>
-
-  <!-- Table Section -->
-  <div class="table-section panel">
-    <div class="table-wrapper">
-      <!-- VMS Table Component -->
-      @if (!isLoading) {
-        <vms-table [columns]="columns" [data]="merchants" [options]="tableOptions"
-          [loading]="isLoading" emptyMessage="No merchant found"
-          [expandable]="false"
-          (actionClicked)="onActionClicked($event)">
-        </vms-table>
+  <section class="results" aria-label="Merchants">
+    <div class="pf-toolbar" role="group" aria-label="Filters">
+      <pf-filter-pill label="Name" [value]="filters.name" (opened)="draft = filters.name" (applied)="onNameFilterChange(draft)"
+        (cleared)="onNameFilterChange('')">
+        <pf-input aria-label="Merchant name" placeholder="Merchant name" width="100%" [value]="draft" (valueChange)="draft = $event" />
+      </pf-filter-pill>
+      <pf-filter-pill label="MID" [value]="filters.code" (opened)="draft = filters.code" (applied)="onCodeFilterChange(draft)"
+        (cleared)="onCodeFilterChange('')">
+        <pf-input aria-label="MID" placeholder="MID" width="100%" [value]="draft" (valueChange)="draft = $event" />
+      </pf-filter-pill>
+      @for (filter of filterList; track filter.key) {
+        <pf-filter-pill [label]="filter.label" [value]="statusText" (opened)="statusDraft = status" (applied)="onApplyFilter({ status: statusDraft })"
+          (cleared)="onApplyFilter({ status: null })">
+          <pf-filter-field [item]="filter" [value]="statusDraft" (valueChange)="onStatusPicked($event)" />
+        </pf-filter-pill>
       }
-
-      <!-- Loading State -->
-      @if (isLoading) {
-        <div class="loading-state">
-          <div class="loading-spinner"></div>
-          <p>Loading merchants…</p>
-        </div>
+      @if (filters.name || filters.code || statusText) {
+        <pf-button type="flat" size="small" label="Clear filters" (onClick)="reset_filters()" />
       }
     </div>
-  </div>
 
-  <!-- Results Info & Pagination -->
-  @if (!isLoading && merchants.length > 0) {
-    <div class="results-info">
-      <vms-pagination
-        [total_records]="totalRecords"
-        [pageSize]="filtermodel.pagesize"
-        [currentPage]="currentPage"
-        (onPageClick)="onPageChange($event)">
-      </vms-pagination>
-    </div>
-  }
+    <pf-table label="Merchants" [columns]="columns" [data]="merchants" [options]="tableOptions" [rowOption]="tableOptions[0]"
+      [loading]="isLoading" emptyMessage="No merchant found"
+      [emptyHint]="filters.name || filters.code || statusText ? 'Try fewer filters.' : 'Merchants you create appear here.'"
+      (actionClicked)="onActionClicked($event)" />
 
+    @if (!isLoading && merchants.length > 0) {
+      <pf-pagination [total_records]="totalRecords" [pageSize]="filtermodel.pagesize" [currentPage]="currentPage"
+        (onPageClick)="onPageChange($event)" />
+    }
+  </section>
 </div>
 
-<router-outlet></router-outlet>
+<router-outlet />

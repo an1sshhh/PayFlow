@@ -9,8 +9,6 @@ const { SchedulerEngine } = require('../modules/scheduler/engine/SchedulerEngine
 const triggerRouter = require('../modules/scheduler/routes/trigger.routes');
 const ScheduledJob = require('../modules/scheduler/models/ScheduledJob');
 const JobRun = require('../modules/scheduler/models/JobRun');
-const SchedulerConfig = require('../models/scheduler_configuration');
-const { executeScheduler } = require('../controllers/scheduler_handlers.controller');
 
 const REMOVED = ['enbd-report', 'ENBD_REPORT', 'enbd_report', 'ENBD_DAILY_REPORT', 'EOD_REPORT', 'ENBD_EOD',
   'PGP_DECRYPTION', 'pgp-decryption', 'TXN_NOTIFICATION'];
@@ -55,12 +53,5 @@ describe('jobs of a removed handler', () => {
     await route.stack.at(-1).handle({ params: { jobId: 'job-1' }, body: {} }, res);
     expect(res.status).toHaveBeenCalledWith(400);
     expect(created).not.toHaveBeenCalled();
-  });
-
-  it.each(['ENBD_REPORT', 'EOD_REPORT', 'PGP_DECRYPTION', 'TXN_NOTIFICATION'])('a scheduler_configuration row with %s answers 400', async (handler) => {
-    vi.spyOn(SchedulerConfig, 'findById').mockResolvedValue({ handler, enabled: true });
-    const res = fakeRes();
-    await executeScheduler({ params: { configId: 'c1' } }, res);
-    expect(res.status).toHaveBeenCalledWith(400);
   });
 });

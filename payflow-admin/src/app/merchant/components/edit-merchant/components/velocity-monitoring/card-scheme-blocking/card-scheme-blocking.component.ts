@@ -1,16 +1,14 @@
 import { Component, ChangeDetectorRef, inject, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { VmsButtonComponent } from '../../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsSpinnerComponent } from '../../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsTableComponent, TableColumn, TableRow, ActionOption } from '../../../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsConfirmationDialogComponent, ConfirmationConfig } from '../../../../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
 import { ApiService } from '../../../../../../shared/services/api.service';
 import { SimpleAccessService } from '../../../../../../shared/services/simpleaccess.service';
 import { ActivityLogService } from '../../../../../../shared/services/activity-log.service';
+import { PfButtonComponent, PfConfirmationDialogComponent, PfModalActionsComponent, PfSpinnerComponent, type ConfirmationConfig } from '../../../../../../ui/layout';
+import { RULE_WORDS } from '../rule-words';
+import { PfSelectComponent, type PfSelectOption } from '../../../../../../ui/forms';
+import { PfTableComponent, type ActionOption, type TableColumn, type TableRow } from '../../../../../../ui/data';
 
 interface CardScheme {
   _id: string;
@@ -23,16 +21,16 @@ interface CardScheme {
   selector: 'app-card-scheme-blocking',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
-    VmsButtonComponent,
-    VmsSelectComponent,
-    VmsSpinnerComponent,
-    VmsTableComponent,
-    VmsConfirmationDialogComponent,
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfModalActionsComponent,
+    PfSelectComponent,
+    PfSpinnerComponent,
+    PfTableComponent,
   ],
   templateUrl: './card-scheme-blocking.component.html',
-  styleUrls: ['./card-scheme-blocking.component.scss'],
+  styleUrls: ['./card-scheme-blocking.component.scss', '../dialog.scss'],
 })
 export class CardSchemeBlockingComponent implements OnInit, OnDestroy, OnChanges {
   @Input() merchantId = '';
@@ -44,18 +42,20 @@ export class CardSchemeBlockingComponent implements OnInit, OnDestroy, OnChanges
   @Output() onSave = new EventEmitter<{ status: boolean; message: string }>();
   @Output() onEdit = new EventEmitter<any>(); // Emit row to edit
 
+  protected readonly about = RULE_WORDS['cardscheme'].about;
+
   isLoading = false;
   isSaving = false;
 
   // Available schemes from global registry
-  availableSchemes: VmsSelectOption[] = [];
+  availableSchemes: PfSelectOption[] = [];
   private schemeMap: Map<string, CardScheme> = new Map();
 
   // Add mode — multi-select + status dropdown
-  selectedSchemes: VmsSelectOption[] = [];
-  selectedStatus: VmsSelectOption | null = null;
+  selectedSchemes: PfSelectOption[] = [];
+  selectedStatus: PfSelectOption | null = null;
 
-  statusOptions: VmsSelectOption[] = [
+  statusOptions: PfSelectOption[] = [
     { id: 'allowed', itemName: 'Allow' },
     { id: 'blocked', itemName: 'Block' },
   ];
@@ -63,12 +63,12 @@ export class CardSchemeBlockingComponent implements OnInit, OnDestroy, OnChanges
   // Edit mode — single scheme (disabled) + status dropdown
   editSchemeName = '';
   editSchemeId = '';
-  editSelectedStatus: VmsSelectOption | null = null;
+  editSelectedStatus: PfSelectOption | null = null;
 
   // View mode — table data
   tableColumns: TableColumn[] = [
-    { key: 'name', label: 'Scheme Name', type: 'text' },
-    { key: 'status', label: 'Status', type: 'badge', badgeMapping: { colors: { 'Allowed': 'active', 'Blocked': 'inactive' } } },
+    { key: 'name', label: 'Card brand', type: 'text' },
+    { key: 'status', label: 'Status', type: 'badge', badgeMapping: { colors: { 'Allowed': 'active', 'Blocked': 'rejected' } } },
   ];
 
   tableData: TableRow[] = [];
@@ -77,7 +77,7 @@ export class CardSchemeBlockingComponent implements OnInit, OnDestroy, OnChanges
   // Confirmation dialog
   showDeleteConfirm = false;
   deleteConfirmConfig: ConfirmationConfig = {
-    title: 'Remove Card Scheme',
+    title: 'Remove card brand',
     message: 'Are you sure you want to remove this card scheme from the configuration?',
     confirmText: 'Remove',
     cancelText: 'Cancel',
@@ -221,7 +221,7 @@ export class CardSchemeBlockingComponent implements OnInit, OnDestroy, OnChanges
   // Add mode — selection handlers
   // --------------------------------------------------------
 
-  onSchemeSelectionChange(selected: VmsSelectOption[]): void {
+  onSchemeSelectionChange(selected: PfSelectOption[]): void {
     this.selectedSchemes = selected || [];
     this.cdr.detectChanges();
   }

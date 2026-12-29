@@ -1,70 +1,39 @@
-<!-- ADD RULES — pick terminals to block -->
+<!-- Add: pick terminals to block -->
 @if (mode === 'add') {
-  <div class="terminal-refund-block">
-    @if (isLoading()) {
-      <div class="loading-container">
-        <vms-spinner size="small"></vms-spinner>
-      </div>
-    } @else {
-      <p class="hint">
-        Refunds are refused for every transaction created with a blocked terminal's API key.
-        Payments on the terminal are not affected.
-      </p>
+  @if (isLoading()) {
+    <div class="loading"><pf-spinner size="medium" /></div>
+  } @else {
+    <div>
+      <p class="intro">Marks terminals whose payments should not be refunded. Payments on them go on as before. The payment server does not check this list yet.</p>
+      <pf-select label="Terminals" width="100%" [placeholder]="terminalOptions().length ? 'Select terminals' : 'No terminals left to block'"
+        [options]="terminalOptions()" [selected]="selectedTerminals()" [multiple]="true" [showSearch]="true"
+        [disabled]="!editAccess || terminalOptions().length === 0" (selectionChange)="onTerminalSelectionChange($event)" />
+    </div>
 
-      <div class="form-field">
-        <vms-select
-          label="Terminals"
-          [placeholder]="terminalOptions().length ? 'Select terminals' : 'No terminals left to block'"
-          [options]="terminalOptions()"
-          [selected]="selectedTerminals()"
-          [multiple]="true"
-          [showSearch]="true"
-          [disabled]="!editAccess || terminalOptions().length === 0"
-          (selectionChange)="onTerminalSelectionChange($event)">
-        </vms-select>
-      </div>
-
-      <div class="action-row">
-        <vms-button label="Cancel" type="secondary" size="medium" [disabled]="isSaving()" (onClick)="close()"></vms-button>
-        <vms-button [label]="isSaving() ? 'Adding...' : 'Add'" type="primary" size="medium"
-          [disabled]="!editAccess || isSaving() || selectedTerminals().length === 0" (onClick)="add()"></vms-button>
-      </div>
-    }
-  </div>
+    <pf-modal-actions>
+      <pf-button label="Cancel" type="secondary" size="medium" [disabled]="isSaving()" (onClick)="close()" />
+      <pf-button [label]="isSaving() ? 'Adding...' : 'Add'" size="medium"
+        [disabled]="!editAccess || isSaving() || selectedTerminals().length === 0" (onClick)="add()" />
+    </pf-modal-actions>
+  }
 }
 
-<!-- VIEW RULES — blocked terminals -->
+<!-- View: blocked terminals -->
 @if (mode === 'view') {
-  <div class="terminal-refund-block">
-    <vms-table
-      [columns]="columns"
-      [data]="pagedRules()"
-      [options]="editAccess ? removeOptions : []"
-      [loading]="isLoading()"
-      emptyMessage="No Rules found"
-      (actionClicked)="onTableAction($event)">
-    </vms-table>
+  <p class="intro">Payments on these terminals should not be refunded. The payment server does not check this list yet.</p>
+  <pf-table label="Terminals with refunds blocked" [columns]="columns" [data]="pagedRules()" [options]="editAccess ? removeOptions : []"
+    [loading]="isLoading()" emptyMessage="This list is empty" emptyHint="Terminals whose refunds you block appear here."
+    (actionClicked)="onTableAction($event)" />
 
-    @if (!isLoading() && rules().length > pageSize()) {
-      <div class="pagination-container">
-        <vms-pagination
-          [total_records]="rules().length"
-          [pageSize]="pageSize()"
-          [currentPage]="currentPage()"
-          (onPageClick)="onPageChange($event)">
-        </vms-pagination>
-      </div>
-    }
+  @if (!isLoading() && rules().length > pageSize()) {
+    <pf-pagination class="pages" [total_records]="rules().length" [pageSize]="pageSize()" [currentPage]="currentPage()"
+      (onPageClick)="onPageChange($event)" />
+  }
 
-    <div class="action-row">
-      <vms-button label="Cancel" type="secondary" size="medium" (onClick)="close()"></vms-button>
-    </div>
-  </div>
+  <pf-modal-actions>
+    <pf-button label="Close" type="secondary" size="medium" (onClick)="close()" />
+  </pf-modal-actions>
 
-  <vms-confirmation-dialog
-    [(visible)]="showDeleteConfirm"
-    [config]="deleteConfirmConfig"
-    (confirm)="onConfirmDelete()"
-    (cancel)="onCancelDelete()">
-  </vms-confirmation-dialog>
+  <pf-confirmation-dialog [(visible)]="showDeleteConfirm" [config]="deleteConfirmConfig" (confirm)="onConfirmDelete()"
+    (cancel)="onCancelDelete()" />
 }

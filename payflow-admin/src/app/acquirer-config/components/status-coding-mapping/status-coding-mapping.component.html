@@ -1,87 +1,52 @@
 @if (customer) {
-<div class="status-mapping-container">
-  <!-- Delete Confirmation Dialog -->
-  <vms-confirmation-dialog
-    [(visible)]="showDeleteDialog"
-    [config]="deleteDialogConfig"
-    (confirm)="onDeleteConfirmed()"
-    (cancel)="onDeleteCancelled()">
-  </vms-confirmation-dialog>
-
-  <div class="header-section">
-    <span class="red">* To activate the Merchant, must map all status codes</span>
+  <div class="head">
+    <pf-alert type="warning" message="To activate the merchant, map all status codes." [dismissible]="false" />
     @if (editAccess) {
-      <vms-button
-        size="medium"
-        label="+ Add"
-        type="primary"
-        (onClick)="addStatus()"
-        (keydown.enter)="addStatus()">
-      </vms-button>
+      <pf-button type="secondary" size="medium" icon="plus" label="Add mapping" (onClick)="addStatus()" />
     }
   </div>
 
   @if (customer.status_mapping && customer.status_mapping.length > 0) {
-    <div class="table-wrapper">
-      <table class="mapping-table">
-        <thead>
-          <tr>
-            <th>Status Code</th>
-            <th>Acquirer Code <span class="red">*</span></th>
-            <th>Description</th>
-            <th>Actions</th>
+    <table class="table" role="table" aria-label="Status code mappings">
+      <thead role="rowgroup">
+        <tr role="row">
+          <th scope="col" role="columnheader">Status code</th>
+          <th scope="col" role="columnheader">Acquirer code<span class="star" aria-hidden="true">*</span></th>
+          <th scope="col" role="columnheader">Description</th>
+          <th scope="col" role="columnheader"><span class="pf-visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        @for (status of customer.status_mapping; track i; let i = $index) {
+          <tr role="row">
+            <td role="cell" class="status" data-label="Status code">
+              <pf-select aria-label="Status code" placeholder="Select status code" width="100%" [options]="codeOptions()" [showSearch]="true"
+                [selected]="status.code" (selectionChange)="status.code = codeOf($event)" />
+            </td>
+            <td role="cell" data-label="Acquirer code">
+              <pf-input aria-label="Acquirer code" placeholder="Enter acquirer status code" width="100%" [required]="true"
+                [errorMessage]="getFieldError(i, 'aqcode')" [(ngModel)]="status.aqcode" />
+            </td>
+            <td role="cell" class="description" data-label="Description">
+              <pf-input aria-label="Description" width="100%" [(ngModel)]="status.desc" />
+            </td>
+            <td role="cell" class="remove">
+              @if (editAccess) {
+                <pf-button type="flat" size="medium" icon="delete" [destructive]="true" tooltip="Delete"
+                  [aria-label]="'Delete mapping ' + (status.aqcode || i + 1)" (onClick)="openDeleteDialog(i)" />
+              }
+            </td>
           </tr>
-        </thead>
-        <tbody>
-          @for (status of customer.status_mapping; track i; let i = $index) {
-            <tr [class.error-row]="hasFieldError(i, 'aqcode')">
-              <td>
-                <select class="form-control" [(ngModel)]="status.code">
-                  <option value="">-- Select Status Code --</option>
-                  @for (code of statuscodes(); track code.code) {
-                    <option [value]="code.code">{{code.desc}}</option>
-                  }
-                </select>
-              </td>
-              <td>
-                <div class="field-wrapper">
-                  <input
-                    class="form-control"
-                    [(ngModel)]="status.aqcode"
-                    placeholder="Enter acquirer status code"
-                    [class.input-error]="hasFieldError(i, 'aqcode')">
-                  @if (hasFieldError(i, 'aqcode')) {
-                    <vms-validation-message
-                      [message]="getFieldError(i, 'aqcode')"
-                      type="error">
-                    </vms-validation-message>
-                  }
-                </div>
-              </td>
-              <td>
-                <input class="form-control" [(ngModel)]="status.desc" placeholder="Description">
-              </td>
-              <td class="actions-cell">
-                @if (editAccess) {
-                  <button
-                    class="icon-btn icon-btn-danger"
-                    title="Delete"
-                    (click)="openDeleteDialog(i)">
-                    <i class="fas fa-trash-alt"></i>
-                  </button>
-                }
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+        }
+      </tbody>
+    </table>
   }
 
   @if (!customer.status_mapping || customer.status_mapping.length === 0) {
-    <div class="no-data-message">
-      <p>No status code mappings. Please select an Integration Type in the Basic Information tab to auto-populate status codes.</p>
-    </div>
+    <pf-empty-state title="No status code mappings" icon="status"
+      description="Select an integration type under Basic information to fill in its status codes." />
   }
-</div>
+
+  <pf-confirmation-dialog [(visible)]="showDeleteDialog" [config]="deleteDialogConfig" (confirm)="onDeleteConfirmed()"
+    (cancel)="onDeleteCancelled()" />
 }

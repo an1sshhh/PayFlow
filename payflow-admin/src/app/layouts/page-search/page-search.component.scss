@@ -1,0 +1,163 @@
+@use '../../../styles/tokens' as pf;
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--pf-z-modal);
+  background: var(--pf-scrim);
+  animation: fade var(--pf-duration) var(--pf-ease-out);
+}
+
+.search {
+  position: fixed;
+  top: min(14vh, 140px);
+  left: 50%;
+  z-index: var(--pf-z-modal);
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100vw - 48px);
+  max-height: min(520px, 72dvh);
+  overflow: hidden;
+  @include pf.raised;
+  border-radius: var(--pf-radius-dialog);
+  box-shadow: var(--pf-shadow-dialog);
+  translate: -50%;
+  animation: search-in var(--pf-duration) var(--pf-ease-out);
+}
+
+.box {
+  display: flex;
+  flex: none;
+  gap: var(--pf-space-3);
+  align-items: center;
+  padding: 0 var(--pf-space-2) 0 var(--pf-space-5);
+  border-bottom: 1px solid var(--pf-border);
+}
+
+.lens {
+  color: var(--pf-text-muted);
+}
+
+// The only field here and focused from the start, so the caret is enough to find it.
+.field {
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  font-size: var(--pf-text-16);
+  color: var(--pf-text);
+  background: none;
+  border: 0;
+  outline: none;
+
+  &::placeholder {
+    color: var(--pf-text-subtle);
+    opacity: 1;
+  }
+}
+
+.cancel {
+  flex: none;
+  min-height: var(--pf-touch-target);
+  padding: 0 var(--pf-space-3);
+  font-size: var(--pf-text-13);
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-link);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+}
+
+.results {
+  min-height: 0;
+  padding: var(--pf-space-2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+ul {
+  list-style: none;
+}
+
+.page {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 var(--pf-space-3);
+  cursor: pointer;
+  border-radius: var(--pf-radius-item);
+
+  &.is-active {
+    color: var(--pf-sidebar-current-text);
+    background: var(--pf-sidebar-current);
+  }
+}
+
+.icon {
+  color: var(--pf-text-muted);
+
+  .is-active > & {
+    color: inherit;
+  }
+}
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+
+  @include pf.truncate;
+}
+
+.group {
+  flex: none;
+  max-width: 45%;
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+
+  @include pf.truncate;
+}
+
+.none {
+  padding: var(--pf-space-3);
+  color: var(--pf-text-muted);
+  overflow-wrap: anywhere;
+}
+
+// Phones: the whole screen, because the keyboard takes half of it
+@include pf.phone {
+  .search {
+    inset: 0;
+    width: auto;
+    max-height: none;
+    border-radius: 0;
+    box-shadow: none;
+    translate: none;
+  }
+
+  .box {
+    padding-left: var(--pf-gutter);
+  }
+
+  .results {
+    flex: 1;
+    padding-bottom: max(var(--pf-space-4), env(safe-area-inset-bottom));
+  }
+
+  .page {
+    min-height: 44px;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes search-in {
+  from {
+    opacity: 0;
+    scale: 0.98;
+  }
+}

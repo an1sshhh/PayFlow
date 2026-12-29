@@ -1,0 +1,20 @@
+<div class="bar" role="group" aria-label="Filters">
+  <ng-content />
+  @for (filter of filters(); track filter.key) {
+    <pf-filter-pill [label]="filter.label" [icon]="filter.type === 'date' ? 'calendar' : ''" [value]="summary(filter)" (opened)="open(filter)" (applied)="apply(filter)" (cleared)="clear(filter)"
+      (closed)="opened = null">
+      @if (opened === filter.key) {
+        @if (field) {
+          <pf-filter-field [item]="field" [value]="picked" (valueChange)="picked = $event" />
+        } @else {
+          <pf-input [label]="filter.label" [placeholder]="filter.placeholder ?? ''" width="100%" [enableValidation]="!!filter.guarded"
+            [customValidationPatterns]="filter.guarded ? refused : []" [value]="text" (valueChange)="text = '' + $event" />
+        }
+      }
+    </pf-filter-pill>
+  }
+  <ng-content select="[slot=after]" />
+  @if (anySet()) {
+    <button type="button" class="link" (click)="cleared.emit()">Clear filters</button>
+  }
+</div>

@@ -1,50 +1,18 @@
-<!-- Loading state -->
 @if (isLoading) {
-  <div class="loading-container">
-    <vms-spinner size="medium"></vms-spinner>
-  </div>
+  <div class="loading"><pf-spinner label="Loading template" /></div>
 } @else {
-  <vms-input
-    type="text"
-    label="Template Code"
-    [enableValidation]="true"
-    [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-    placeholder="Email Code"
-    [disabled]="disableTmpCode"
-    [(ngModel)]="template.tmp_code"
-  ></vms-input>
-  <vms-text-area
-    type="text"
-    label="Description"
-    placeholder="Email Description"
-    [(ngModel)]="template.tmp_desc"
-  ></vms-text-area>
-  <vms-input
-    type="text"
-    label="Subject"
-    placeholder="Subject"
-    [(ngModel)]="template.subject"
-  ></vms-input>
-  <vms-text-area
-    type="text"
-    label="Email Template"
-    placeholder="Email Template"
-    aria-rowspan="10"
-    [rows]="10"
-    [(ngModel)]="template.tmp_template"
-  ></vms-text-area>
-  <div class="button-group">
-    @if (editAccess) {
-      <vms-button
-        label="Save"
-        size="medium"
-        type="primary"
-        (onClick)="onTemplateSave()"
-        (keydown.enter)="onTemplateSave()"
-        aria-label="save"
-        >
-      </vms-button>
-    }
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input type="text" label="Template code" placeholder="e.g. PAYMENT_RECEIPT" width="100%" [disabled]="disableTmpCode" [(ngModel)]="template.tmp_code"
+      [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" />
+    <pf-input type="text" label="Subject" width="100%" [(ngModel)]="template.subject" />
+    <pf-text-area class="pf-form-grid__full" label="Description" placeholder="What this email is for" width="100%" [(ngModel)]="template.tmp_desc" />
+    <pf-text-area class="pf-form-grid__full" label="Email template" placeholder="HTML of the email" width="100%" [rows]="14" [(ngModel)]="template.tmp_template" />
   </div>
-}
 
+  <pf-modal-actions>
+    <pf-button type="secondary" size="medium" label="Cancel" (onClick)="onTemplateCancel()" />
+    @if (editAccess) {
+      <pf-button size="medium" label="Save" (onClick)="onTemplateSave()" />
+    }
+  </pf-modal-actions>
+}

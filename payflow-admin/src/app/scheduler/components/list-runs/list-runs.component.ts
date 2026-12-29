@@ -10,17 +10,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
-
-// VMS Components
-import {
-  VmsTableComponent,
-  TableColumn,
-  TableRow,
-} from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSpinnerComponent } from '../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { PfPaginationComponent, PfTableComponent, TableColumn, TableRow } from '../../../ui/data';
 
 // Services
 import type { JobRun } from '../../../services/scheduler.service';
@@ -48,7 +38,7 @@ interface JobRunRow extends TableRow {
 @Component({
   selector: 'app-list-runs',
   standalone: true,
-  imports: [CommonModule, VmsTableComponent, VmsButtonComponent, VmsSpinnerComponent, VmsPaginationComponent],
+  imports: [PfTableComponent, PfPaginationComponent],
   templateUrl: './list-runs.component.html',
   styleUrl: './list-runs.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -71,10 +61,10 @@ export class ListRunsComponent implements OnInit, OnChanges {
   expandedType: 'default' | 'event' = 'event';
 
   readonly tableColumns: TableColumn[] = [
-    { key: 'jobId', label: 'Job ID' },
-    { key: 'runNumber', label: 'Run Number' },
-    { key: 'triggeredBy', label: 'Triggered By' },
-    { key: 'triggerNote', label: 'Trigger Note' },
+    { key: 'jobId', label: 'Job ID', card: 'detail' },
+    { key: 'runNumber', label: 'Run number', card: 'title' },
+    { key: 'triggeredBy', label: 'Triggered by', card: 'summary' },
+    { key: 'triggerNote', label: 'Trigger note' },
     {
       key: 'finalStatus',
       label: 'Status',
@@ -83,22 +73,22 @@ export class ListRunsComponent implements OnInit, OnChanges {
         colors: {
           success: 'green',
           failed: 'red',
-          running: 'orange',
-          pending: 'orange',
+          running: 'purple',
+          pending: 'purple',
           error: 'red',
         },
       },
     },
     { key: 'attempt', label: 'Attempt' },
-    { key: 'startedAt', label: 'Started At' },
-    { key: 'completedAt', label: 'Completed At' },
+    { key: 'startedAt', label: 'Started at', card: 'summary' },
+    { key: 'completedAt', label: 'Completed at' },
     { key: 'durationMs', label: 'Duration (ms)' },
-    { key: 'createdAt', label: 'Created At' },
-    { key: 'updatedAt', label: 'Updated At' },
+    { key: 'createdAt', label: 'Created at' },
+    { key: 'updatedAt', label: 'Updated at' },
   ];
 
   readonly expandedColumns: TableColumn[] = [
-    { key: 'stepName', label: 'Step Name' },
+    { key: 'stepName', label: 'Step name' },
     {
       key: 'status',
       label: 'Status',
@@ -108,8 +98,8 @@ export class ListRunsComponent implements OnInit, OnChanges {
           success: 'green',
           failed: 'red',
           skipped: 'grey',
-          running: 'orange',
-          pending: 'orange',
+          running: 'purple',
+          pending: 'purple',
           partial: 'orange',
           timeout: 'red',
         },

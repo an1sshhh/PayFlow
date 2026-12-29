@@ -99,10 +99,8 @@ function swichPanel(type, trans_id) { //NOSONAR
 	if (document.getElementById('tabupiwallet')) {
 		document.getElementById('tabupiwallet').classList.remove('active');
 	}
-	let event_type = '';
 	if (type == 'pnlcards') {
 		tab = 'tabcards';
-		event_type = 'Click CARDS';
 		if (
 			document.getElementById('inhouse_flag').value == 'true' ||
 			document.getElementById('generate_qr_flag').value == 'true'
@@ -114,7 +112,6 @@ function swichPanel(type, trans_id) { //NOSONAR
 	}
 	if (type == 'pnlupiwallet') {
 		tab = 'tabupiwallet';
-		event_type = 'Click UPI and Wallet';
 		if (document.getElementById('inhouse_flag').value == 'true') {
 			document.getElementById('utr_confirm').style.display = 'block';
 			document.getElementById('query_submit').style.display = 'block';
@@ -147,7 +144,6 @@ function swichPanel(type, trans_id) { //NOSONAR
 
 	if (type == 'pnlbank') {
 		tab = 'tabbank';
-		event_type = 'Click Netbanking';
 		if ((document.getElementById('inhouse_flag').value == 'true') || (document.getElementById('generate_qr_flag').value == 'true')) {
 			document.getElementById('utr_confirm').style.display = 'none';
 			document.getElementById('query_submit').style.display = 'none';
@@ -157,7 +153,6 @@ function swichPanel(type, trans_id) { //NOSONAR
 
 	if (type == 'pnlqrcode') {
 		tab = 'tabqrcode';
-		event_type = 'Click QR Code';
 		if (document.getElementById('generate_qr_flag').value == 'true') {
 			document.getElementById('utr_confirm').style.display = 'block';
 			document.getElementById('query_submit').style.display = 'block';
@@ -171,7 +166,6 @@ function swichPanel(type, trans_id) { //NOSONAR
 
 	if (type == 'pnlbank_transfer') {
 		tab = 'tabbank_transfer';
-		event_type = 'Click Bank Transfer';
 		if (document.getElementById('bank_transfer_flag').value == 'true') {
 			document.getElementById('utr_confirm').style.display = 'block';
 			document.getElementById('query_submit').style.display = 'block';
@@ -181,16 +175,6 @@ function swichPanel(type, trans_id) { //NOSONAR
 			document.getElementById('query_submit').style.display = 'none';
 			document.getElementById('submit').style.display = 'block';
 		}
-	}
-	if (trans_id != undefined) {
-		const eventData = {
-			order_id: trans_id,
-			event: event_type,
-			event_data: '',
-			event_req: {},
-			event_response: {},
-		};
-		clickevent_call(eventData);
 	}
 
 	if (document.getElementById(tab)) {
@@ -683,49 +667,16 @@ function proceedToQuery(orderid, key, trans_id) {
 
 		success: function (resp) {
 			if (resp.status) {
-				const eventData = {
-					order_id: trans_id,
-					event: 'Pay Now',
-					event_data: {},
-					event_req: data,
-					event_response: resp,
-				};
-
-				clickevent_call(eventData);
-
 				location.href = resp.payment_link;
 			}
 		},
 		error: function (error) {
 			const errData = JSON.parse(error.responseText);
-			const eventData = {
-				order_id: trans_id,
-				event: 'Pay Now',
-				event_data: {},
-				event_req: data,
-				event_response: errData,
-			};
-
-			clickevent_call(eventData);
 			if (errData.redirection_url) {
 				window.location.replace(errData.redirection_url);
 			} else if (errData.failed_url) {
 				window.location.replace(errData.failed_url);
 			}
-		},
-	});
-}
-function clickevent_call(eventdata) {
-	let event_data = JSON.stringify(eventdata);
-	$.ajax({
-		url: '/api/clickevent',
-		type: 'POST',
-		data: { data: event_data },
-
-		success: function (response) { //NOSONAR
-		},
-		error: function (error) {
-			console.error('response in click event', error);
 		},
 	});
 }

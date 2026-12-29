@@ -1,0 +1,295 @@
+// Layout and text primitives. Everything else belongs to a component.
+@use 'tokens' as pf;
+@use '../app/ui/field/field';
+
+// Page container
+.pf-page {
+  width: 100%;
+  max-width: var(--pf-page-max);
+  padding: 34px var(--pf-gutter) var(--pf-space-12);
+
+  @include pf.down(desktop) {
+    padding-top: var(--pf-space-6);
+  }
+
+  // Direct children stack evenly.
+  > * + * {
+    margin-top: var(--pf-space-6);
+  }
+
+  // What filters a list stays close to it, and so does what pages it.
+  > :is(pf-tabs, pf-filters, pf-filter-pills, .pf-toolbar, .pf-list-bar) + * {
+    margin-top: var(--pf-space-4);
+  }
+
+  > pf-table + pf-pagination {
+    margin-top: var(--pf-space-1);
+  }
+}
+
+// Page header: title and context on the left, actions on the right
+.pf-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pf-space-3) var(--pf-space-6);
+}
+
+.pf-page-header__text {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.pf-page-header__title {
+  font-size: var(--pf-text-30);
+  font-weight: var(--pf-weight-bold);
+  line-height: 1.15;
+  letter-spacing: var(--pf-tracking-tight);
+  color: var(--pf-text);
+  overflow-wrap: anywhere;
+}
+
+.pf-page-header__context {
+  max-width: 72ch;
+  margin-top: 5px;
+  color: var(--pf-text-muted);
+}
+
+.pf-page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-space-2);
+}
+
+// One button fits beside the title, also on a phone.
+.pf-page-header--inline {
+  @include pf.phone {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+}
+
+// Opens every filter at once. Stands after the filter buttons and looks like one.
+.pf-more-filters {
+  @include field.filter-button;
+}
+
+// Status tabs at the left, filters at the right; the filters move under the tabs when there is no room.
+//
+//   <div class="pf-list-bar"> <pf-tabs ... /> <pf-filter-pills ... /> </div>
+.pf-list-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pf-space-3);
+
+  > * {
+    max-width: 100%;
+  }
+}
+
+// Toolbar above a table: search first, the rest follows, wraps freely
+.pf-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-space-2);
+}
+
+// Pushes itself and everything after it to the far end.
+.pf-toolbar__end {
+  margin-left: auto;
+}
+
+@include pf.phone {
+  .pf-page {
+    padding-block: var(--pf-space-5) var(--pf-space-10);
+  }
+
+  .pf-page-header__title {
+    font-size: 25px;
+  }
+
+  .pf-page-header__actions {
+    flex: 1 1 100%;
+  }
+
+  .pf-page-header--inline {
+    .pf-page-header__text {
+      flex: 1 1 auto;
+    }
+
+    .pf-page-header__actions {
+      flex: none;
+    }
+  }
+
+  .pf-toolbar__end {
+    margin-left: 0;
+  }
+}
+
+// Form grid: up to three columns, fewer when its own container is narrow, so it also
+// works inside a dialog. Modifiers lower the maximum.
+.pf-form-grid {
+  --pf-form-columns: 3;
+  --pf-form-gap: var(--pf-space-4);
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(
+      min(100%, max(240px, (100% - (var(--pf-form-columns) - 1) * var(--pf-form-gap)) / var(--pf-form-columns))),
+      1fr
+    )
+  );
+  align-items: start;
+  gap: var(--pf-space-4) var(--pf-form-gap);
+
+  > * {
+    min-width: 0;
+  }
+}
+
+.pf-form-grid--1 {
+  --pf-form-columns: 1;
+}
+
+.pf-form-grid--2 {
+  --pf-form-columns: 2;
+}
+
+// A field that takes the whole row
+.pf-form-grid__full {
+  grid-column: 1 / -1;
+}
+
+// Forms and settings: title and explanation at the left, fields at the right. One column when
+// its container is narrow.
+//
+//   <section class="pf-settings">
+//     <div class="pf-settings__intro"><h2>Contact</h2><p>Who we call when a payout fails.</p></div>
+//     <div class="pf-form-grid pf-form-grid--2">...</div>
+//   </section>
+.pf-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pf-space-4) var(--pf-space-10);
+  padding-block: var(--pf-space-6);
+
+  & + & {
+    border-top: 1px solid var(--pf-border);
+  }
+
+  @include pf.up(desktop) {
+    grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  }
+}
+
+.pf-settings__intro {
+  > :is(h2, h3) {
+    font-size: var(--pf-text-16);
+    font-weight: var(--pf-weight-bold);
+    line-height: var(--pf-leading-snug);
+  }
+
+  > p {
+    max-width: 52ch;
+    margin-top: var(--pf-space-1);
+    font-size: var(--pf-text-13);
+    color: var(--pf-text-muted);
+  }
+}
+
+// A bounded area. Use it when content needs an edge, not around every block.
+.pf-surface {
+  padding: var(--pf-space-5);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+}
+
+// No padding, for a table that runs to the edge
+.pf-surface--flush {
+  padding: 0;
+  overflow: hidden;
+}
+
+.pf-surface--well {
+  background: var(--pf-well);
+  border-color: transparent;
+}
+
+// Vertical and horizontal rhythm. Set --pf-gap to change the distance.
+.pf-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-gap, var(--pf-space-4));
+  min-width: 0;
+}
+
+.pf-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pf-gap, var(--pf-space-3));
+  min-width: 0;
+}
+
+.pf-row--between {
+  justify-content: space-between;
+}
+
+.pf-row--nowrap {
+  flex-wrap: nowrap;
+}
+
+// Text
+.pf-title {
+  font-size: var(--pf-text-17);
+  font-weight: var(--pf-weight-bold);
+  letter-spacing: -0.01em;
+  line-height: var(--pf-leading-tight);
+  color: var(--pf-text);
+}
+
+.pf-subtitle {
+  font-size: var(--pf-text-14);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text);
+}
+
+.pf-muted {
+  color: var(--pf-text-muted);
+}
+
+.pf-small {
+  font-size: var(--pf-text-12);
+  line-height: var(--pf-leading-snug);
+}
+
+// Amounts line up on the right; IDs keep their figures aligned but stay left.
+.pf-amount {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.pf-id {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.pf-truncate {
+  min-width: 0;
+
+  @include pf.truncate;
+}
+
+.pf-visually-hidden {
+  @include pf.visually-hidden;
+}

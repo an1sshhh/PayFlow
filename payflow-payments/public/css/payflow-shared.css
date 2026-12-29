@@ -1,41 +1,38 @@
 /* ============================================================
    PayFlow Design System — Shared Tokens & Components
-   Brand: #2563EB | Trust | Speed | Enterprise
+   Brand: #59176B | Trust | Speed | Enterprise
    Inspired by Stripe + Linear + Apple minimalism
    ============================================================ */
-
-/* ---------- Import Inter Font ---------- */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
 
 /* ---------- Design Tokens ---------- */
 :root {
   /* Brand Colors */
-  --vp-primary: #2563EB;
-  --vp-primary-hover: #1D4ED8;
-  --vp-primary-light: rgba(37, 99, 235, 0.08);
-  --vp-primary-subtle: rgba(37, 99, 235, 0.04);
+  --vp-primary: #59176b;
+  --vp-primary-hover: #411050;
+  --vp-primary-light: rgba(89, 23, 107, 0.08);
+  --vp-primary-subtle: rgba(89, 23, 107, 0.04);
 
-  --vp-bg: #FAFBFC;
+  --vp-bg: #fbf7fc;
   --vp-surface: #FFFFFF;
-  --vp-surface-hover: #F8FAFC;
+  --vp-surface-hover: #fbf7fc;
 
-  --vp-heading: #111827;
-  --vp-body: #374151;
-  --vp-muted: #6B7280;
-  --vp-muted-light: #9CA3AF;
+  --vp-heading: #25122c;
+  --vp-body: #4a3850;
+  --vp-muted: #6b5a72;
+  --vp-muted-light: #8d7b95;
 
-  --vp-border: #E5E7EB;
-  --vp-border-focus: #2563EB;
-  --vp-border-light: #F3F4F6;
+  --vp-border: #ede6ef;
+  --vp-border-focus: #59176b;
+  --vp-border-light: #f3e8f6;
 
-  --vp-success: #22C55E;
-  --vp-success-light: rgba(34, 197, 94, 0.08);
-  --vp-error: #EF4444;
-  --vp-error-light: rgba(239, 68, 68, 0.08);
+  --vp-success: #1f7a4a;
+  --vp-success-light: rgba(31, 122, 74, 0.08);
+  --vp-error: #8a5814;
+  --vp-error-light: rgba(138, 88, 20, 0.08);
 
   /* Typography */
-  --vp-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --vp-font-ar: 'Inter', Tahoma, Arial, sans-serif;
+  --vp-font: Arial, Helvetica, sans-serif;
+  --vp-font-ar: Arial, Helvetica, sans-serif;
   --vp-mono: 'SF Mono', 'Fira Code', 'Consolas', monospace;
 
   /* Spacing */
@@ -58,7 +55,7 @@
 
   /* Shadows */
   --vp-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04);
-  --vp-shadow: 0 12px 30px rgba(37, 99, 235, 0.08);
+  --vp-shadow: 0 12px 30px rgba(89, 23, 107, 0.08);
   --vp-shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.12);
   --vp-shadow-xl: 0 32px 80px rgba(0, 0, 0, 0.16);
   --vp-shadow-elevated: 0 4px 16px rgba(0, 0, 0, 0.06);
@@ -169,7 +166,7 @@ img {
 }
 
 .vp-input-group .vp-input:hover {
-  border-color: #D1D5DB;
+  border-color: #d5c6da;
 }
 
 .vp-input-group .vp-input:focus {
@@ -236,7 +233,7 @@ img {
 }
 
 .vp-input-standard:hover {
-  border-color: #D1D5DB;
+  border-color: #d5c6da;
 }
 
 .vp-input-standard:focus {
@@ -341,7 +338,7 @@ img {
 .vp-btn:hover:not(:disabled) {
   background: var(--vp-primary-hover);
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  box-shadow: 0 4px 12px rgba(89, 23, 107, 0.25);
 }
 
 .vp-btn:active:not(:disabled) {
@@ -351,7 +348,7 @@ img {
 .vp-btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
-  background: #9CA3AF;
+  background: #8d7b95;
 }
 
 .vp-btn.loading {
@@ -412,7 +409,7 @@ img {
 
 .vp-btn-secondary:hover {
   background: var(--vp-surface-hover);
-  border-color: #D1D5DB;
+  border-color: #d5c6da;
 }
 
 /* ---------- Animations ---------- */
@@ -560,7 +557,7 @@ img {
 .vp-modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(17, 24, 39, 0.55);
+  background: rgba(37, 18, 44, 0.55);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
   display: flex;

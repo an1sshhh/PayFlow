@@ -758,14 +758,14 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (cardNumEl) {
 			cardNumEl.value = maskVacCardNumber(vac_card_details.card_number);
 			cardNumEl.readOnly = true;
-			cardNumEl.style.cssText += ';background:#f5f7fa;color:#555;cursor:not-allowed;';
+			cardNumEl.style.cssText += ';background:#f7f2f8;color:#6b5a72;cursor:not-allowed;';
 		}
 		const expMonth = String(vac_card_details.card_exp_month || '').padStart(2, '0');
 		const expYear = String(vac_card_details.card_exp_year || '').slice(-2);
 		const monthEl = document.getElementById('hp-card-expiry-month');
 		const yearEl = document.getElementById('hp-card-expiry-year');
-		if (monthEl && expMonth) { monthEl.value = expMonth; monthEl.readOnly = true; monthEl.style.cssText += ';background:#f5f7fa;color:#555;cursor:not-allowed;'; }
-		if (yearEl && expYear) { yearEl.value = expYear; yearEl.readOnly = true; yearEl.maxLength = 2; yearEl.style.cssText += ';background:#f5f7fa;color:#555;cursor:not-allowed;'; }
+		if (monthEl && expMonth) { monthEl.value = expMonth; monthEl.readOnly = true; monthEl.style.cssText += ';background:#f7f2f8;color:#6b5a72;cursor:not-allowed;'; }
+		if (yearEl && expYear) { yearEl.value = expYear; yearEl.readOnly = true; yearEl.maxLength = 2; yearEl.style.cssText += ';background:#f7f2f8;color:#6b5a72;cursor:not-allowed;'; }
 		const hiddenExpiry = document.getElementById('hp-card-expiry');
 		if (hiddenExpiry) hiddenExpiry.value = `${expMonth} / ${expYear}`;
 		const binDigits = vac_card_details.card_number.replace(/\D/g, '');

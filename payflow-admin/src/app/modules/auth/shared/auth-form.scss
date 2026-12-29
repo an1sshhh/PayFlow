@@ -1,0 +1,165 @@
+/* What the sign-in forms share inside app-auth-layout. */
+@use '../../../../styles/tokens' as pf;
+
+// The form stands alone, so its text is a step larger than in the panel.
+:host {
+  --pf-auth-text: 15px;
+
+  @include pf.phone {
+    --pf-auth-text: var(--pf-control-text);
+  }
+}
+
+form,
+.used {
+  display: grid;
+  gap: 18px;
+  margin-top: 28px;
+}
+
+.field {
+  position: relative;
+  min-width: 0;
+}
+
+// The same size as the plain fields below
+pf-input {
+  --pf-control-height: var(--pf-control-height-large);
+  --pf-control-text: var(--pf-auth-text);
+}
+
+label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--pf-text-13);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text-muted);
+}
+
+.control {
+  position: relative;
+
+  input {
+    width: 100%;
+    height: var(--pf-control-height-large);
+    padding: 0 14px;
+    font-size: var(--pf-auth-text);
+    color: var(--pf-text);
+    background: var(--pf-surface);
+    border: 1px solid var(--pf-border-control);
+    border-radius: 10px;
+    outline: none;
+    transition:
+      border-color var(--pf-duration-fast) var(--pf-ease-out),
+      box-shadow var(--pf-duration-fast) var(--pf-ease-out);
+
+    &::placeholder {
+      color: var(--pf-text-subtle);
+      opacity: 1;
+    }
+
+    &:hover {
+      border-color: var(--pf-border-hover);
+    }
+
+    &[aria-invalid='true'] {
+      border-color: var(--pf-danger);
+    }
+
+    &:focus {
+      border-color: var(--pf-focus);
+      box-shadow: 0 0 0 3px var(--pf-focus-halo);
+    }
+  }
+
+  &.has-button input {
+    padding-right: 48px;
+  }
+}
+
+.reveal {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  place-items: center;
+  width: var(--pf-control-height-large);
+  height: var(--pf-control-height-large);
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    color: var(--pf-text);
+  }
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+.field-error {
+  margin-top: 6px;
+  font-size: var(--pf-text-12);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-danger);
+}
+
+.text-button {
+  min-height: 24px;
+  padding: 0;
+  font-size: var(--pf-text-14);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-link);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-small);
+
+  @include pf.touch {
+    min-height: var(--pf-touch-target);
+  }
+
+  &:hover {
+    color: var(--pf-link-hover);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  &:disabled {
+    color: var(--pf-disabled-text);
+    cursor: default;
+    text-decoration: none;
+  }
+
+  // Under its field, at the right
+  &.is-end {
+    display: block;
+    margin: 10px 0 0 auto;
+
+    @include pf.touch {
+      margin-top: 2px;
+    }
+  }
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--pf-space-4);
+  font-size: var(--pf-text-13);
+
+  @include pf.touch {
+    margin-block: -10px;
+  }
+}
+
+.strength {
+  display: block;
+  margin-top: var(--pf-space-2);
+}

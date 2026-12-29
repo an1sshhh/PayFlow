@@ -1,0 +1,52 @@
+@let list = filters();
+
+@if (list.length) {
+  <div class="bar">
+    @for (item of pills(); track item.key) {
+      <pf-filter-pill [label]="item.label" [icon]="item.config?.type === 'date' ? 'calendar' : ''" [value]="summary(item)" (opened)="openPill(item)" (applied)="applyDraft()" (cleared)="clearOne(item)"
+        (closed)="open.set(null)">
+        @if (open() === item.key) {
+          <pf-filter-field [item]="item" [value]="draft()[item.key]" (valueChange)="stage(item, $event)" />
+        }
+      </pf-filter-pill>
+    }
+    @if (list.length > quickCount) {
+      <button type="button" class="all" aria-haspopup="dialog" (click)="openPanel($event)">
+        More filters
+      </button>
+    }
+    @if (activeCount()) {
+      <button type="button" class="link" (click)="resetFilters()">Clear filters</button>
+    }
+  </div>
+}
+
+<ng-template #panel>
+  <div class="scrim" (click)="close()"></div>
+  <div class="panel">
+    <header class="panel__head">
+      <h2 class="panel__title" [id]="id + '-title'">Filters</h2>
+      <button type="button" class="icon" aria-label="Close filters" (click)="close()"><pf-icon name="close" /></button>
+    </header>
+    <div class="panel__body">
+      @for (item of filters(); track item.key) {
+        <section class="group">
+          <div class="group__head">
+            <h3 class="group__title">{{ item.label }}</h3>
+            @if (isSet(draft()[item.key])) {
+              <button type="button" class="link" [attr.aria-label]="'Clear ' + item.label" (click)="clearDraft([item])">Clear</button>
+            }
+          </div>
+          <pf-filter-field [item]="item" [value]="draft()[item.key]" (valueChange)="stage(item, $event)" />
+        </section>
+      }
+    </div>
+    <footer class="panel__foot">
+      @if (draftHasValue()) {
+        <button type="button" class="link panel__clear" (click)="clearDraft(filters())">Clear all</button>
+      }
+      <button type="button" class="button" (click)="close()">Cancel</button>
+      <button type="button" class="button button--primary" (click)="applyDraft()">Apply</button>
+    </footer>
+  </div>
+</ng-template>

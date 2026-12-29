@@ -2,21 +2,6 @@ import { Component, DestroyRef, Input, OnInit, computed, inject, signal } from '
 import { DatePipe, NgTemplateOutlet, TitleCasePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsCheckboxComponent } from '../../../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsBadgeComponent } from '../../../../../shared/components/ui-components/vms-badge/vms-badge.component';
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsEmptyStateComponent } from '../../../../../shared/components/ui-components/vms-empty-state/vms-empty-state.component';
-import { VmsAlertComponent } from '../../../../../shared/components/notification-components/vms-alert/vms-alert.component';
-import {
-  ConfirmationConfig,
-  VmsConfirmationDialogComponent,
-} from '../../../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { ApiService } from '../../../../../shared/services/api.service';
 import { SimpleAccessService } from '../../../../../shared/services/simpleaccess.service';
 import { environment } from '../../../../../../environments/environment';
@@ -41,6 +26,10 @@ import {
   savedScopes,
   toChoiceMap,
 } from './mcp-access.utils';
+import { PfAlertComponent, PfBadgeComponent, PfButtonComponent, PfConfirmationDialogComponent, PfDescriptionListComponent, PfEmptyStateComponent, PfSectionComponent, PfSpinnerComponent, PfToastComponent, type ConfirmationConfig } from '../../../../../ui/layout';
+import { PfCheckboxComponent, PfInputComponent, PfSwitchComponent } from '../../../../../ui/forms';
+import { PfIconComponent } from '../../../../../ui/icon/icon.component';
+import { SettingRowComponent } from '../developers/setting-row.component';
 
 type ToastType = 'success' | 'error' | 'warning' | 'info';
 type BadgeType = 'primary' | 'secondary' | 'success' | 'warning' | 'danger' | 'info';
@@ -85,23 +74,25 @@ type TokenAction = keyof typeof TOKEN_MESSAGES;
 @Component({
   selector: 'app-mcp-access',
   imports: [
-    FormsModule,
-    ReactiveFormsModule,
     DatePipe,
+    FormsModule,
     NgTemplateOutlet,
+    ReactiveFormsModule,
     TitleCasePipe,
-    VmsCardComponent,
-    VmsSwitchComponent,
-    VmsInputComponent,
-    VmsCheckboxComponent,
-    VmsFieldGroupComponent,
-    VmsButtonComponent,
-    VmsBadgeComponent,
-    VmsSpinnerComponent,
-    VmsEmptyStateComponent,
-    VmsAlertComponent,
-    VmsConfirmationDialogComponent,
-    VmsToastComponent,
+    PfAlertComponent,
+    PfBadgeComponent,
+    PfButtonComponent,
+    PfCheckboxComponent,
+    PfConfirmationDialogComponent,
+    PfDescriptionListComponent,
+    PfEmptyStateComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfSectionComponent,
+    PfSpinnerComponent,
+    PfSwitchComponent,
+    PfToastComponent,
+    SettingRowComponent,
   ],
   templateUrl: './mcp-access.component.html',
   styleUrl: './mcp-access.component.scss'

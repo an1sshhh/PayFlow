@@ -1,11 +1,11 @@
 
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
+import { PfInputComponent } from '../../../ui';
 
 @Component({
   selector: 'app-tax',
-  imports: [FormsModule, VmsInputComponent],
+  imports: [FormsModule, PfInputComponent],
   templateUrl: './tax.component.html',
   styleUrl: './tax.component.scss'
 })

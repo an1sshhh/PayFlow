@@ -1,0 +1,34 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+  min-width: 0;
+
+  @include pf.tablet-only {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @include pf.phone {
+    display: flex;
+    gap: var(--pf-space-3);
+
+    // Runs to the edges of the screen, so that the next card looks in
+    padding: 0 var(--pf-gutter) 6px;
+    margin-inline: calc(-1 * var(--pf-gutter));
+    overflow-x: auto;
+    scroll-padding-inline: var(--pf-gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    ::ng-deep > pf-attention-card {
+      flex: 0 0 270px;
+      scroll-snap-align: start;
+    }
+  }
+}

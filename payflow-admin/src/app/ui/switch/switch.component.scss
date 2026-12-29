@@ -1,0 +1,142 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+:host {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.switch {
+  --track-width: 32px;
+  --track-height: 18px;
+  --knob: 14px;
+
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-2);
+  min-height: 24px;
+  font-size: var(--pf-text-14);
+  line-height: 20px;
+  color: var(--pf-text);
+  cursor: pointer;
+
+  &.small {
+    --track-width: 28px;
+    --track-height: 16px;
+    --knob: 12px;
+  }
+
+  &.large {
+    --track-width: 40px;
+    --track-height: 22px;
+    --knob: 18px;
+  }
+
+  // The label comes first in the markup, so "right" is the reversed case.
+  &.label-right {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+
+  &.label-top {
+    flex-direction: column;
+    gap: var(--pf-space-2);
+    align-items: flex-start;
+
+    .text {
+      font-size: var(--pf-text-13);
+    }
+  }
+
+  &.off-limits {
+    color: var(--pf-disabled-text);
+    cursor: not-allowed;
+  }
+
+  @include pf.touch {
+    min-height: var(--pf-touch-target);
+  }
+}
+
+input {
+  --inset: calc((var(--track-height) - var(--knob)) / 2);
+
+  position: relative;
+  flex: none;
+  width: var(--track-width);
+  height: var(--track-height);
+  background: var(--pf-switch-off);
+  border: 0;
+  border-radius: var(--pf-radius-round);
+  appearance: none;
+  cursor: inherit;
+  transition: background-color var(--pf-duration) var(--pf-ease-out);
+
+  &::before {
+    position: absolute;
+    top: var(--inset);
+    left: var(--inset);
+    width: var(--knob);
+    height: var(--knob);
+    content: '';
+    background: var(--pf-white);
+    border-radius: 50%;
+    transition: transform var(--pf-duration) var(--pf-ease-out);
+  }
+
+  // A 40 px tall target, whatever the size
+  &::after {
+    position: absolute;
+    inset: calc((var(--track-height) - var(--pf-touch-target)) / 2) -4px;
+    content: '';
+  }
+
+  &:hover:not(:disabled) {
+    background: var(--pf-switch-off-hover);
+  }
+
+  &:checked {
+    background: var(--on-color, var(--pf-primary));
+
+    &.status {
+      --on-color: var(--pf-success-fill);
+    }
+
+    &::before {
+      transform: translateX(calc(var(--track-width) - var(--track-height)));
+    }
+
+    &:hover:not(:disabled) {
+      background: var(--on-color, var(--pf-primary-hover));
+    }
+  }
+
+  &:focus-visible {
+    @include pf.focus-ring;
+  }
+
+  &:disabled {
+    background: var(--pf-line-strong);
+
+    &:checked {
+      background: var(--pf-purple-line);
+    }
+  }
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.star {
+  @include field.star;
+}
+
+.hint {
+  margin-top: var(--pf-space-1);
+  font-size: var(--pf-text-12);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text-muted);
+}

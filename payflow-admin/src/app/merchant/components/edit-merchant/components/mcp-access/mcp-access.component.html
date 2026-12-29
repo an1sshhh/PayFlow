@@ -1,235 +1,202 @@
-<div class="mcp-access-container">
-  @if (isLoading()) {
-    <div class="loading-container">
-      <vms-spinner size="medium"></vms-spinner>
-    </div>
-  } @else if (loadError()) {
-    <vms-alert type="error" [title]="'Could not load MCP access'" [message]="loadError()" [dismissible]="false"></vms-alert>
-    <div class="rule-actions retry-row">
-      <vms-button size="medium" label="Retry" type="secondary" (onClick)="load()"></vms-button>
-    </div>
-  } @else if (data(); as d) {
-
+@if (isLoading()) {
+  <div class="loading"><pf-spinner size="medium" /></div>
+} @else if (loadError()) {
+  <pf-alert type="error" title="AI access could not be loaded" [message]="loadError()" [dismissible]="false" />
+  <pf-button class="retry" size="medium" label="Try again" type="secondary" (onClick)="load()" />
+} @else if (data(); as d) {
+  <div class="pf-stack">
     <!-- 1. Allowed to use MCP at all? -->
-    <vms-card [title]="'MCP Access'">
-      @if (!d.mid) {
-        <vms-alert
-          type="warning"
-          [title]="'No MID assigned'"
-          message="This merchant has no MID yet. Assign a MID in Basic details before configuring MCP access."
-          [dismissible]="false">
-        </vms-alert>
-      } @else if (!editAccess()) {
-        <vms-alert
-          type="info"
-          [title]="'View only'"
-          message="You do not have permission to edit merchants, so MCP access cannot be changed."
-          [dismissible]="false">
-        </vms-alert>
-      }
-
-      <form [formGroup]="form" (submit)="$event.preventDefault()">
-        <div class="master-row">
-          <vms-switch
-            label="Allow this merchant to use the MCP server"
-            formControlName="enabled"
-            size="medium"
-            labelPosition="right"
-          ></vms-switch>
-          <p class="hint">
-            Turn this on to create an access token. It takes effect as soon as you flip it. While it is off no token works, and the merchant's agents are refused.
-          </p>
-        </div>
-      </form>
-
-      @if (d.retired_overrides.length) {
-        <vms-alert
-          type="info"
-          [title]="'Scopes for retired tools'"
-          [message]="'These tools are no longer in the MCP server and will be removed the next time the token\'s scopes are saved or a token is generated: ' + d.retired_overrides.join(', ')"
-          [dismissible]="false">
-        </vms-alert>
-      }
-
-      <p class="hint footnote">
-        Changes take up to about 30 seconds to apply. New tools appear here only after the MCP server restarts.
-        IP whitelisting and transaction limits for MCP requests follow this merchant's Velocity &amp; Monitoring settings.
-        @if (d.exists) {
-          <br />Last saved by {{ d.updated_by || 'unknown' }}{{ d.updatedAt ? ' on ' + (d.updatedAt | date: 'medium') : '' }}.
-        }
-      </p>
-    </vms-card>
-
-    <!-- 2. The token that exists -->
-    @if (keyState() === 'ACTIVE') {
-      <vms-card [title]="'Access Token'">
-        <div class="form-grid">
-          <vms-input label="Token Name" width="100%" [readonly]="true" [value]="d.key_name || 'Unnamed token'"></vms-input>
-          <vms-input label="Token" width="100%" [readonly]="true" [value]="tokenText()"></vms-input>
-          <vms-input label="Status" width="100%" [readonly]="true" [value]="d.enabled ? 'Active' : 'Active (MCP access is off)'"></vms-input>
-          <vms-input label="Created" width="100%" [readonly]="true"
-            [value]="(d.key_issued_at | date: 'medium') + (d.key_issued_by ? ' by ' + d.key_issued_by : '')"></vms-input>
-        </div>
-
-        <div class="rule-actions">
-          <vms-button size="medium" [label]="tokenVisible() ? 'Hide' : 'Show'" [type]="'secondary'"
-            [disabled]="keyBusy() || !!revealBlocker()" (onClick)="toggleToken()"></vms-button>
-          <vms-button size="medium" [label]="keyCopied() ? 'Copied' : 'Copy Token'" [type]="'primary'"
-            [disabled]="keyBusy() || !!revealBlocker()" (onClick)="copyToken()"></vms-button>
-        </div>
-        @if (revealBlocker(); as reason) {
-          <p class="hint rule-note">{{ reason }}</p>
+    <pf-section title="AI access" subtitle="Lets this merchant's AI agents, such as a chatbot, work with PayFlow through the MCP server.">
+      <div class="pf-stack">
+        @if (!d.mid) {
+          <pf-alert type="warning" title="No MID assigned" [dismissible]="false"
+            message="This merchant has no merchant ID (MID) yet. AI access can be set up once it has one." />
+        } @else if (!editAccess()) {
+          <pf-alert type="info" title="View only" [dismissible]="false"
+            message="You do not have permission to edit merchants, so AI access cannot be changed." />
         }
 
-        @if (editingScopes()) {
-          <ng-container [ngTemplateOutlet]="scopePicker"></ng-container>
-          @if (scopesBlocker(); as reason) {
-            <p class="hint rule-note">{{ reason }}</p>
-          }
-          <div class="rule-actions">
-            <vms-button size="medium" label="Save Scopes" [type]="'primary'" [loading]="keyBusy()"
-              [disabled]="keyBusy() || !!scopesBlocker()" (onClick)="saveScopes()"></vms-button>
-            <vms-button size="medium" label="Cancel" [type]="'secondary'" [disabled]="keyBusy()" (onClick)="cancelEditScopes()"></vms-button>
-          </div>
-        } @else {
-          <vms-field-group label="Scopes" width="100%" class="plain-group">
-            <div class="services-grid">
-              @for (tool of tokenScopes(); track tool.name) {
-                <vms-checkbox [label]="tool.title || tool.name" [checked]="true" [disabled]="true"></vms-checkbox>
-              } @empty {
-                <span class="hint">None. Edit the scopes to give this token access to tools.</span>
-              }
-            </div>
-          </vms-field-group>
+        <form [formGroup]="form" (submit)="$event.preventDefault()">
+          <app-setting-row name="Allow AI access" tech="MCP access"
+            hint="Saved as soon as you switch it, and applied within about 30 seconds. While it is off, every token is refused.">
+            <pf-switch formControlName="enabled" />
+          </app-setting-row>
+        </form>
 
-          @if (newToolsAvailable().length) {
-            <vms-alert
-              type="info"
-              [title]="'New tools available'"
-              [message]="'This token does not cover the new tool(s) yet: ' + newToolNames() + '. Edit the scopes to add them. The token stays the same.'"
-              [dismissible]="false">
-            </vms-alert>
-          }
-
-          @if (canEdit()) {
-            <div class="rule-actions">
-              <vms-button size="medium" label="Edit Scopes" [type]="'primary'"
-                [disabled]="keyBusy() || isSaving() || !enabled()" (onClick)="startEditScopes()"></vms-button>
-              <vms-button size="medium" label="Regenerate" [type]="'secondary'" [disabled]="keyBusy() || isSaving() || !!regenerateBlocker()" (onClick)="askRegenerate()"></vms-button>
-              <vms-button size="medium" label="Revoke" [type]="'secondary'" [disabled]="keyBusy() || isSaving()" (onClick)="askRevoke()"></vms-button>
-            </div>
-            @if (regenerateBlocker(); as reason) {
-              <p class="hint rule-note">{{ reason }}</p>
-            }
-          }
+        @if (d.retired_overrides.length) {
+          <pf-alert type="info" title="Scopes for retired tools" [dismissible]="false"
+            [message]="'These tools are no longer in the MCP server and will be removed the next time the token\'s scopes are saved or a token is generated: ' + d.retired_overrides.join(', ')" />
         }
 
         <p class="hint footnote">
-          The token can be shown and copied as often as needed. Each time it is shown, who viewed it is recorded in the activity log. A token's name is fixed; edit its scopes to add or remove tools, for example when a new tool is added, and the token stays the same. Regenerating or revoking takes effect immediately.
+          Everything on this page is saved at once. The allowed IP addresses and spending limits under Safety also apply to AI requests.
+          @if (d.exists) {
+            <br />Last saved by {{ d.updated_by || 'unknown' }}{{ d.updatedAt ? ' on ' + (d.updatedAt | date: 'dd MMM yyyy, HH:mm:ss') : '' }}.
+          }
         </p>
-      </vms-card>
+      </div>
+    </pf-section>
+
+    <!-- 2. The token that exists -->
+    @if (keyState() === 'ACTIVE') {
+      <pf-section title="Access token" subtitle="The merchant's AI agent uses this token to reach PayFlow.">
+        <div class="pf-stack">
+          <pf-description-list [items]="[
+            { label: 'Token name', value: d.key_name || 'Unnamed token' },
+            { label: 'Status', value: d.enabled ? 'Active' : 'Active, but AI access is off', key: 'status' },
+            { label: 'Created', value: (d.key_issued_at | date: 'dd MMM yyyy, HH:mm:ss') + (d.key_issued_by ? ' by ' + d.key_issued_by : ''), wide: true }
+          ]">
+            <ng-template let-item>
+              @if (item.key === 'status') {
+                <pf-badge [text]="item.value" [type]="d.enabled ? 'success' : 'warning'" />
+              } @else {
+                {{ item.value }}
+              }
+            </ng-template>
+          </pf-description-list>
+
+          <div>
+            <div class="token">
+              <pf-input label="Token" width="100%" [readonly]="true" [value]="tokenText()" />
+              <pf-button size="medium" type="secondary" [icon]="tokenVisible() ? 'eye-off' : 'eye'" [label]="tokenVisible() ? 'Hide' : 'Show'"
+                [disabled]="keyBusy() || !!revealBlocker()" (onClick)="toggleToken()" />
+              <pf-button size="medium" type="secondary" [icon]="keyCopied() ? 'check' : 'copy'" [label]="keyCopied() ? 'Copied' : 'Copy token'"
+                [disabled]="keyBusy() || !!revealBlocker()" (onClick)="copyToken()" />
+            </div>
+            @if (revealBlocker(); as reason) {
+              <p class="hint">{{ reason }}</p>
+            }
+          </div>
+
+          @if (editingScopes()) {
+            <h3 class="group group--flush">What this token may do <span class="tech">Scopes</span></h3>
+            <ng-container [ngTemplateOutlet]="scopePicker" />
+            @if (scopesBlocker(); as reason) {
+              <p class="hint">{{ reason }}</p>
+            }
+            <div class="actions">
+              <pf-button size="medium" label="Save scopes" [loading]="keyBusy()" [disabled]="keyBusy() || !!scopesBlocker()" (onClick)="saveScopes()" />
+              <pf-button size="medium" label="Cancel" type="secondary" [disabled]="keyBusy()" (onClick)="cancelEditScopes()" />
+            </div>
+          } @else {
+            <div>
+              <h3 class="group">What this token may do <span class="tech">Scopes</span></h3>
+              @if (tokenScopes().length) {
+                <ul class="granted">
+                  @for (tool of tokenScopes(); track tool.name) {
+                    <li><pf-icon name="check" [size]="16" />{{ tool.title || tool.name }}</li>
+                  }
+                </ul>
+              } @else {
+                <p class="hint">None. Edit the scopes to give this token access to tools.</p>
+              }
+            </div>
+
+            @if (newToolsAvailable().length) {
+              <pf-alert type="info" title="New tools available" [dismissible]="false"
+                [message]="'This token does not cover the new tool(s) yet: ' + newToolNames() + '. Edit the scopes to add them. The token stays the same.'" />
+            }
+
+            @if (canEdit()) {
+              <div>
+                <div class="actions">
+                  <pf-button size="medium" label="Edit scopes" [disabled]="keyBusy() || isSaving() || !enabled()" (onClick)="startEditScopes()" />
+                  <pf-button size="medium" label="Regenerate" type="secondary" [disabled]="keyBusy() || isSaving() || !!regenerateBlocker()"
+                    (onClick)="askRegenerate()" />
+                  <pf-button size="medium" label="Revoke" type="secondary" [destructive]="true" [disabled]="keyBusy() || isSaving()"
+                    (onClick)="askRevoke()" />
+                </div>
+                @if (regenerateBlocker(); as reason) {
+                  <p class="hint">{{ reason }}</p>
+                }
+              </div>
+            }
+          }
+
+          <p class="hint footnote">
+            PayFlow records who looked each time the token is shown. Editing the scopes keeps the same token.
+            Regenerate and Revoke stop the current token at once.
+          </p>
+        </div>
+      </pf-section>
     }
 
     <!-- 3. Generate a new token: name, then scopes -->
     @if (tokenFormVisible()) {
-      <vms-card [title]="'Generate New Token'">
-        @if (keyState() === 'REVOKED') {
-          <vms-alert
-            type="info"
-            [title]="'Token revoked'"
-            [message]="'The previous token' + (d.key_name ? ' “' + d.key_name + '”' : '') + ' was revoked' + (d.key_revoked_at ? ' on ' + (d.key_revoked_at | date: 'medium') : '') + '. The merchant\'s agents are refused until you generate a new token.'"
-            [dismissible]="false">
-          </vms-alert>
-        }
-        @if (!enabled()) {
-          <p class="hint">Turn on MCP access above to create a token.</p>
-        }
+      <pf-section title="New access token" subtitle="The merchant's AI agent uses it to reach PayFlow.">
+        <div class="pf-stack">
+          @if (keyState() === 'REVOKED') {
+            <pf-alert type="info" title="Token revoked" [dismissible]="false"
+              [message]="'The previous token' + (d.key_name ? ' “' + d.key_name + '”' : '') + ' was revoked' + (d.key_revoked_at ? ' on ' + (d.key_revoked_at | date: 'dd MMM yyyy, HH:mm:ss') : '') + '. The merchant\'s agents are refused until you generate a new token.'" />
+          }
 
-        <form [formGroup]="form" (submit)="$event.preventDefault()">
-          <vms-input
-            label="Token Name"
-            placeholder="e.g. Chatbot production"
-            formControlName="name"
-            width="100%"
-            [maxLength]="maxNameLength"
-          ></vms-input>
-        </form>
-        <p class="hint">What is this token for? The name is shown on the token, so you can tell tokens apart later.</p>
+          <form [formGroup]="form" (submit)="$event.preventDefault()">
+            <app-setting-row field name="Token name" hint="What the token is for, so that you can recognise it later. It cannot be changed.">
+              <pf-input placeholder="e.g. Chatbot production" formControlName="name" [maxLength]="maxNameLength" />
+            </app-setting-row>
+          </form>
 
-        <ng-container [ngTemplateOutlet]="scopePicker"></ng-container>
-
-        @if (canEdit() && formBlocker(); as reason) {
-          <p class="hint">{{ reason }}</p>
-        }
-        @if (canEdit()) {
-          <div class="rule-actions">
-            <vms-button
-              size="medium"
-              [type]="'primary'"
-              label="Generate Token"
-              [loading]="keyBusy()"
-              [disabled]="keyBusy() || isSaving() || !!formBlocker()"
-              (onClick)="submitToken()">
-            </vms-button>
+          <div class="pf-stack">
+            <h3 class="group group--flush">What the token may do <span class="tech">Scopes</span></h3>
+            <ng-container [ngTemplateOutlet]="scopePicker" />
           </div>
-        }
-      </vms-card>
-    }
 
-    <!-- The scope picker: used to choose the scopes of a new token and to edit those of the active one. -->
-    <ng-template #scopePicker>
-      @if (!d.tools.length) {
-        <vms-empty-state
-          [title]="'No MCP tools yet'"
-          description="The MCP server publishes its tools when it starts, and it must be connected to the same database as this panel."
-          size="small">
-        </vms-empty-state>
-      } @else {
-        @for (g of scopeGroups(); track g.group) {
-          <vms-field-group [label]="(g.group | titlecase) + ' scopes'" width="100%" class="plain-group">
-            <div class="services-grid">
-              @for (tool of g.tools; track tool.name) {
-                <div class="scope-item" [attr.title]="tool.description">
-                  <vms-checkbox
-                    [label]="tool.title || tool.name"
-                    [checked]="isSelected(tool)"
-                    [disabled]="!isSelectable(tool)"
-                    (onValueChange)="toggleScope(tool, $event)">
-                  </vms-checkbox>
-                  <vms-badge [text]="riskLabel(tool.risk)" [type]="riskBadge(tool.risk)" size="small"></vms-badge>
+          @if (canEdit()) {
+            <div>
+              @if (formBlocker(); as reason) {
+                <p class="hint before">{{ reason }}</p>
+              }
+              <pf-button size="medium" label="Generate token" [loading]="keyBusy()" [disabled]="keyBusy() || isSaving() || !!formBlocker()"
+                (onClick)="submitToken()" />
+            </div>
+          }
+        </div>
+      </pf-section>
+    }
+  </div>
+
+  <!-- The scope picker: used to choose the scopes of a new token and to edit those of the active one. -->
+  <ng-template #scopePicker>
+    @if (!d.tools.length) {
+      <pf-empty-state title="No MCP tools yet" size="small"
+        description="The MCP server publishes its tools when it starts, and it must be connected to the same database as this panel." />
+    } @else {
+      <p class="hint">New tools appear here after the MCP server restarts.</p>
+      @for (g of scopeGroups(); track g.group) {
+        <div role="group" [attr.aria-label]="(g.group | titlecase) + ' scopes'">
+          <h4 class="group">{{ g.group | titlecase }}</h4>
+          <ul class="scopes">
+            @for (tool of g.tools; track tool.name) {
+              <li class="scope">
+                <pf-checkbox [label]="tool.title || tool.name" [checked]="isSelected(tool)" [disabled]="!isSelectable(tool)"
+                  (onValueChange)="toggleScope(tool, $event)" />
+                <span class="tags">
+                  <pf-badge [text]="riskLabel(tool.risk)" [type]="riskBadge(tool.risk)" size="small" />
                   @if (isNew(tool)) {
-                    <vms-badge text="New" type="primary" size="small"></vms-badge>
+                    <pf-badge text="New" type="primary" size="small" />
                   }
                   @if (tool.status !== 'ACTIVE') {
-                    <vms-badge text="Disabled by PayFlow" type="danger" variant="outlined" size="small"></vms-badge>
+                    <pf-badge text="Disabled by PayFlow" type="danger" variant="outlined" size="small" />
                   }
-                </div>
-              }
-            </div>
-          </vms-field-group>
-        }
+                </span>
+                @if (tool.description) {
+                  <p class="hint">{{ tool.description }}</p>
+                }
+              </li>
+            }
+          </ul>
+        </div>
       }
-    </ng-template>
-  }
+    }
+  </ng-template>
+}
 
-  <!-- Declared last so it appears on top. -->
-  @if (confirmAction()) {
-    <vms-confirmation-dialog
-      [visible]="true"
-      [config]="confirmConfig()"
-      [loading]="keyBusy() || isSaving()"
-      (visibleChange)="onConfirmVisibleChange($event)"
-      (confirm)="onConfirmed()"
-    ></vms-confirmation-dialog>
-  }
+<!-- Declared last so it appears on top. -->
+@if (confirmAction()) {
+  <pf-confirmation-dialog [visible]="true" [config]="confirmConfig()" [loading]="keyBusy() || isSaving()"
+    (visibleChange)="onConfirmVisibleChange($event)" (confirm)="onConfirmed()" />
+}
 
-  @if (toast(); as t) {
-    <vms-toast
-      [message]="t.message"
-      [type]="t.type"
-      position="top-right"
-      [duration]="t.duration"
-      (closed)="onToastClosed()"
-    ></vms-toast>
-  }
-</div>
+@if (toast(); as t) {
+  <pf-toast [message]="t.message" [type]="t.type" [duration]="t.duration" (closed)="onToastClosed()" />
+}

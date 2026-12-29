@@ -1,114 +1,118 @@
-<!-- Modal Body with Tabs -->
-<div class="edit-merchant-content">
-
-  <vms-tabs [tabs]="merchantTabs" [(activeIndex)]="activeTabIndex" class="partner-tabs" role="tablist">
-
-    <!-- Tab Content -->
-    <div class="tab-content-wrapper">
-      @if (activeTabIndex === 0) {
-        <div class="tab-content">
-          <app-basic-merchant #appBasicMerchant [merchantId]="merchantId"></app-basic-merchant>
-        </div>
-      }
-
-      @if (activeTabIndex === 1) {
-        <div class="tab-content">
-          <app-bank-service #appBankService [merchantId]="merchantId"></app-bank-service>
-        </div>
-      }
-
-      @if (activeTabIndex === 2) {
-        <div class="tab-content">
-          <app-acquirer-merchant #appAcquirerMerchant [merchantId]="merchantId"></app-acquirer-merchant>
-        </div>
-      }
-
-      @if (activeTabIndex === 3) {
-        <div class="tab-content">
-          <app-tdr-setting #appTdrSetting [merchantId]="merchantId"></app-tdr-setting>
-        </div>
-      }
-
-      @if (activeTabIndex === 4) {
-        <div class="tab-content">
-          <app-other-settings #appOtherSettings [merchantId]="merchantId"></app-other-settings>
-        </div>
-      }
-
-      @if (activeTabIndex === 5) {
-        <div class="tab-content">
-          <app-velocity-monitoring #appVelocityMonitoring [merchantId]="merchantId"></app-velocity-monitoring>
-        </div>
-      }
-
-      @if (activeTabIndex === 6) {
-        <div class="tab-content">
-          <app-smart-routing-rule #appSmartRoutingRule [merchantId]="merchantId"></app-smart-routing-rule>
-        </div>
-      }
-
-      @if (activeTabIndex === 7) {
-        <div class="tab-content">
-          <app-webhook #appWebhook [merchantId]="merchantId"></app-webhook>
-        </div>
-      }
-
-      @if (activeTabIndex === 8) {
-        <div class="tab-content">
-          <app-token-config #appTokenConfig [merchantId]="merchantId"></app-token-config>
-        </div>
-      }
-
-      @if (activeTabIndex === 9) {
-        <div class="tab-content">
-          <app-terminals [merchantId]="merchantId"></app-terminals>
-        </div>
-      }
-
-      @if (activeTabIndex === 10) {
-        <div class="tab-content">
-          <app-mcp-access [merchantId]="merchantId"></app-mcp-access>
-        </div>
-      }
-
-
-    </div>
-
-
-    <!-- Save Button Section. Terminals saves from its own dialog, and MCP Access acts as you go (switch, generate, regenerate, revoke), so neither shows it. -->
-    @if (showSaveSection) {
-      <div class="save-section" >
-        <div class="button-group">
-          <vms-button
-            size="medium"
-            label="Cancel"
-            type="secondary"
-            [disabled]="isLoading"
-            (onClick)="onCancel()"
-            (keydown.enter)="onCancel()">
-          </vms-button>
-          <vms-button
-            size="medium"
-            [label]="isLoading ? 'Saving...' : 'Save'"
-            type="primary"
-            [disabled]="isLoading"
-            (onClick)="onSave()"
-            (keydown.enter)="onSave()">
-          </vms-button>
-        </div>
+<div class="pf-page">
+  <div>
+    <a class="back" routerLink="/merchant-route">All merchants</a>
+    <header class="who">
+      <div class="logo" aria-hidden="true">
+        @if (logo()) {
+          <img [src]="logo()" alt="" (error)="logo.set('')">
+        } @else {
+          {{ initials(merchant()?.name) }}
+        }
       </div>
-    }
+      <div class="who__text">
+        <h1 class="pf-page-header__title">{{ merchant()?.name || 'Merchant' }}</h1>
+        @if (merchant(); as m) {
+          <p>{{ factsOf(m) }}</p>
+        } @else if (merchantFailed()) {
+          <p>The name and status could not be loaded.</p>
+        } @else {
+          <p>Loading</p>
+        }
+      </div>
+      @if (merchant(); as m) {
+        <pf-badge size="large" [text]="statusOf(m.status).text" [type]="statusOf(m.status).type" />
+      }
+    </header>
 
+    <nav class="areas" aria-label="Merchant">
+      @for (area of areas; track area.id) {
+        <a [routerLink]="[]" [queryParams]="{ area: area.id }" [attr.aria-current]="area === open.area ? 'page' : null">{{ area.label }}</a>
+      }
+    </nav>
+  </div>
 
-  </vms-tabs>
+  @if (open.tab) {
+    <pf-tabs [tabs]="open.area.tabs" [activeIndex]="open.area.tabs.indexOf(open.tab)" (tabChange)="openTab($event)" />
+  }
 
+  <!-- One merchant, one set of components: another id starts afresh. -->
+  @for (id of [merchantId]; track id) {
+    <div class="content">
+      <h2 class="pf-visually-hidden">{{ open.tab?.label ?? open.area.label }}</h2>
 
+      @if (notLoaded.length) {
+        <pf-alert type="warning" title="This could not be loaded" actionText="Try again" [dismissible]="false"
+          [message]="notLoaded[0].ready ? 'The settings below may be out of date.' : 'Some settings are not shown until they load.'"
+          (actionClick)="reload()" />
+      }
+
+      @if (open.place === 'overview') {
+        <app-merchant-overview [merchantId]="id" [merchant]="merchant()" [merchantFailed]="merchantFailed()" />
+      }
+      <!-- The settings of one stored merchant. Each section is here once, whichever place is open. -->
+      @if (mounted.has('basic')) {
+        <div [hidden]="isHidden('basic')"><app-basic-merchant [merchantId]="id" [view]="open.place === 'developers/keys' ? 'keys' : 'details'" /></div>
+      }
+      @if (mounted.has('bank')) {
+        <div [hidden]="isHidden('bank')"><app-bank-service [merchantId]="id" /></div>
+      }
+      @if (mounted.has('acquirers')) {
+        <div [hidden]="isHidden('acquirers')"><app-acquirer-merchant [merchantId]="id" /></div>
+      }
+      @if (mounted.has('routing')) {
+        <div [hidden]="isHidden('routing')"><app-smart-routing-rule [merchantId]="id" /></div>
+      }
+      @if (mounted.has('terminals')) {
+        <div [hidden]="isHidden('terminals')"><app-terminals [merchantId]="id" /></div>
+      }
+      @if (mounted.has('tdr')) {
+        <div [hidden]="isHidden('tdr')"><app-tdr-setting [merchantId]="id" /></div>
+      }
+      @if (mounted.has('velocity')) {
+        <div [hidden]="isHidden('velocity')"><app-velocity-monitoring [merchantId]="id" [view]="open.place === 'safety/limits' ? 'limits' : 'lists'" /></div>
+      }
+      @if (mounted.has('webhooks')) {
+        <div [hidden]="isHidden('webhooks')"><app-webhook [merchantId]="id" /></div>
+      }
+      @if (mounted.has('tokens')) {
+        <div [hidden]="isHidden('tokens')"><app-token-config [merchantId]="id" /></div>
+      }
+      @if (mounted.has('mcp')) {
+        <div [hidden]="isHidden('mcp')"><app-mcp-access [merchantId]="id" /></div>
+      }
+      @if (mounted.has('other')) {
+        <div [hidden]="isHidden('other')"><app-other-settings [merchantId]="id" [place]="open.place" /></div>
+      }
+    </div>
+  }
+
+  @if (changedPlaces.length || isSaving) {
+    <section class="save-bar" aria-label="Unsaved changes">
+      <div class="save-bar__text">
+        @if (problem) {
+          <p class="problem" role="alert"><strong>Not saved.</strong> {{ problem.message }}
+            @if (problem.place !== open.place) {
+              <button type="button" class="link" (click)="goTo(problem.place)">Open {{ placeName(problem.place) }}</button>
+            }
+          </p>
+        } @else {
+          <p role="status">You have unsaved changes@if (changedElsewhere.length) { in
+            @for (place of changedPlaces; track place; let last = $last) {
+              @if (place === open.place) { {{ placeName(place) }} } @else {
+                <button type="button" class="link" (click)="goTo(place)">{{ placeName(place) }}</button>
+              }
+              @if (!last) { <span>;&ngsp;</span> }
+            }
+          }</p>
+        }
+      </div>
+      <div class="save-bar__buttons">
+        <pf-button size="medium" type="secondary" label="Discard" [disabled]="isSaving" (onClick)="discard()" />
+        <pf-button size="medium" [label]="isSaving ? 'Saving…' : 'Save changes'" [loading]="isSaving" (onClick)="save()" />
+      </div>
+    </section>
+  }
 </div>
-<!-- Save Button -->
 
-<!-- Toast Component -->
-@if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
-}
+<!-- Escape and a click outside only close it, which means stay. -->
+<pf-confirmation-dialog [visible]="asking" [config]="leaveConfig" (visibleChange)="$event || leave(false)" (confirm)="leave(true)" />

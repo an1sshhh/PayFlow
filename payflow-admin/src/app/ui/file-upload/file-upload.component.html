@@ -1,0 +1,60 @@
+<!-- A label around the input: a click anywhere in it browses, and the input keeps the keyboard. -->
+<label
+  class="zone"
+  [class.over]="isDragOver()"
+  [class.disabled]="disabled()"
+  (dragover)="onDrag($event, true)"
+  (dragleave)="onDrag($event, false)"
+  (drop)="onDrop($event)"
+>
+  <input
+    #fileInput
+    type="file"
+    [accept]="accept()"
+    [multiple]="multiple()"
+    [disabled]="disabled()"
+    [attr.aria-describedby]="describedBy"
+    (change)="onPick($event)"
+  />
+  <span class="badge"><pf-icon name="upload" /></span>
+  <span class="words">
+    <span class="main">{{ uploadText() }}</span>
+    @if (uploadSubtext()) {
+      <span class="sub">{{ uploadSubtext() }}</span>
+    }
+  </span>
+</label>
+
+<div aria-live="polite">
+  @for (reason of rejected(); track $index) {
+    <p class="error">{{ reason }}</p>
+  }
+</div>
+
+@if (showFileList() && files.length) {
+  <ul>
+    @for (file of files; track file.id) {
+      <li>
+        <pf-icon class="kind" name="file" />
+        <div class="about">
+          <span class="name" [title]="file.name">{{ file.name }}</span>
+          <span class="meta">
+            {{ size(file.size) }}
+            @if (file.status !== 'pending') {
+              <span [class]="file.status">{{ file.status === 'error' && file.error ? file.error : (file.status | titlecase) }}</span>
+            }
+          </span>
+          @if (file.status === 'uploading') {
+            <progress max="100" [value]="file.progress" [attr.aria-label]="'Uploading ' + file.name"></progress>
+          }
+        </div>
+        <button type="button" [attr.aria-label]="'Remove ' + file.name" [disabled]="disabled()" (click)="removeFile(file)">
+          <pf-icon name="close" [size]="16" />
+        </button>
+      </li>
+    }
+  </ul>
+  @if (files.length > 1) {
+    <button type="button" class="clear" [disabled]="disabled()" (click)="clearFiles()">Remove all files</button>
+  }
+}

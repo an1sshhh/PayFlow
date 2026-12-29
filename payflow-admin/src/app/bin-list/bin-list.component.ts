@@ -1,10 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
-import { VmsTableComponent, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { PfPaginationComponent, PfTableComponent, TableColumn, PfPillFilter, PfPillValue, PfFilterPillsComponent } from '../ui';
 import { ApiService } from '../shared/services/api.service';
 
 interface BinListData {
@@ -28,13 +24,7 @@ interface FilterModel {
 
 @Component({
   selector: 'app-bin-list',
-  imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsPaginationComponent
-],
+  imports: [PfFilterPillsComponent, PfPaginationComponent, PfTableComponent],
   templateUrl: './bin-list.component.html',
   styleUrl: './bin-list.component.scss'
 })
@@ -61,20 +51,27 @@ export class BinListComponent implements OnInit {
     fields: ['digits', 'type', 'brand', 'bank', 'updatedAt']
   };
 
+  /** What is applied. The pills hold the text that is still being typed. */
   filters = {
     digits: "",
     brand: "",
     type: ""
   };
 
+  readonly pills: PfPillFilter[] = [
+    { key: 'digits', label: 'Digits', placeholder: '411111' },
+    { key: 'type', label: 'Type' },
+    { key: 'brand', label: 'Brand' },
+  ];
+
   initdone = false;
 
   // Table configuration
   tableColumns: TableColumn[] = [
     { key: 'digits', label: 'Digits' },
-    { key: 'type', label: 'Type' },
-    { key: 'brand', label: 'Brand' },
-    { key: 'bank', label: 'Bank' }
+    { key: 'type', label: 'Type', card: 'summary' },
+    { key: 'brand', label: 'Brand', card: 'summary' },
+    { key: 'bank', label: 'Bank', card: 'summary' }
   ];
 
   tableData: any[] = [];
@@ -158,6 +155,7 @@ export class BinListComponent implements OnInit {
   transformDataForDisplay() {
     this.tableData = this.items.map(bin => ({
       ...bin,
+      id: bin._id,
       digits: bin.digits || 'NA',
       type: bin.type || 'NA',
       brand: bin.brand || 'NA',
@@ -165,63 +163,24 @@ export class BinListComponent implements OnInit {
     }));
   }
 
-  onPageChange(event: any) {
-    this.handlePaginationChange(event, false);
-  }
-
-  // Alternative pagination method following old code pattern
-  paginate(event: any) {
-    this.handlePaginationChange(event, true);
-  }
-
-  private handlePaginationChange(event: any, convertTo1Based: boolean): void {
+  onPageChange(event: { page: number; pageSize: number }): void {
     if (this.initdone) {
       this.filtermodel.page = event.page;
       this.filtermodel.pagesize = event.pageSize;
-      this.paginator.page = convertTo1Based ? event.page + 1 : event.page;
+      this.paginator.page = event.page;
       this.paginator.pageSize = event.pageSize;
       this.filterdata();
     }
   }
 
-  onSort(event: any) {
-    this.handleSortChange(event.column, event.direction);
-  }
-
-  // Alternative sort method following old code pattern
-  sort(event: any) {
-    this.handleSortChange(event, undefined); // NOSONAR
-  }
-
-  private handleSortChange(sortBy: string, direction?: number): void {
-    this.filtermodel.sortby = sortBy;
-    if (direction !== undefined) {
-      this.filtermodel.sortdirection = direction;
-    }
-    this.filterdata();
-  }
-
   resetFilters() {
-    this.filters.digits = "";
-    this.filters.type = "";
-    this.filters.brand = "";
+    this.filters = { digits: "", type: "", brand: "" };
     this.resetPagination();
     this.filterdata();
   }
 
-  onDigitsChange(value: string) {
-    this.updateFilter('digits', value);
-  }
-
-  onTypeChange(value: string) {
-    this.updateFilter('type', value);
-  }
-
-  onBrandChange(value: string) {
-    this.updateFilter('brand', value);
-  }
-
-  private updateFilter(field: keyof typeof this.filters, value: string): void {
-    this.filters[field] = value;
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.filters = { ...this.filters, [key]: value };
+    this.search();
   }
 }

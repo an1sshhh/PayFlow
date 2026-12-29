@@ -1,0 +1,37 @@
+@if (totalPages() > 0) {
+  <div class="bar">
+    <p class="range" role="status">
+      Showing <strong>{{ format(first()) }}–{{ format(last()) }}</strong> of <strong>{{ format(total_records()) }}</strong>
+    </p>
+
+    <label class="size">
+      <span>Rows per page</span>
+      <span class="size__field">
+        <select #select (change)="setSize(select.value)">
+          @for (n of sizes(); track n) {
+            <option [value]="n" [selected]="n === size()">{{ n }}</option>
+          }
+        </select>
+        <pf-icon name="chevron-down" [size]="14" />
+      </span>
+    </label>
+
+    <nav class="pages" aria-label="Pages">
+      <button type="button" class="page" aria-label="Previous page" [disabled]="page() <= 1" (click)="goToPage(page() - 1)">
+        <pf-icon name="chevron-left" [size]="16" />
+      </button>
+      @for (n of pages(); track n) {
+        @if (n < 0) {
+          <span class="gap" aria-hidden="true">…</span>
+        } @else {
+          <button type="button" class="page page--number" [class.page--current]="n === page()" [attr.aria-current]="n === page() ? 'page' : null"
+            [attr.aria-label]="'Page ' + n" (click)="goToPage(n)">{{ n }}</button>
+        }
+      }
+      <span class="position" aria-hidden="true">Page {{ page() }} of {{ format(totalPages()) }}</span>
+      <button type="button" class="page" aria-label="Next page" [disabled]="page() >= totalPages()" (click)="goToPage(page() + 1)">
+        <pf-icon name="chevron-right" [size]="16" />
+      </button>
+    </nav>
+  </div>
+}

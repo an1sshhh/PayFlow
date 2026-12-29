@@ -2,24 +2,20 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, input, viewChild } from '@angular/core';
 
 import { RouterModule, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { ApiService } from "./../../../shared/services/api.service";
 import { environment } from "../../../../environments/environment";
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTableComponent, TableColumn, ActionOption } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { CommonEditComponent, EntityConfig } from '../../../shared/components/common-edit/common-edit.component';
+import {
+  PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../../../ui';
+import { CommonEditComponent, EntityConfig } from '../../../shared/common-edit/common-edit.component';
 import { PaymentMethodConfigService } from '../../../shared/services/payment-method-config.service';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { SimpleAccessService } from '../../../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
 
 export interface CardItem {
   _id?: string;
-  id: string; // Required for VmsTable compatibility
+  id: string; // Required for table compatibility
   code: string;
   name: string;
   status: boolean | string;
@@ -30,18 +26,7 @@ export interface CardItem {
 @Component({
   selector: 'app-credit-card',
   standalone: true,
-  imports: [
-    RouterModule,
-    FormsModule,
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsPaginationComponent,
-    CommonEditComponent,
-    VmsToastComponent
-],
+  imports: [PfFilterPillsComponent, CommonEditComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent],
   templateUrl: './credit-card.component.html',
   styleUrls: ['./credit-card.component.scss']
 })
@@ -67,7 +52,7 @@ export class CreditCardComponent implements OnInit, OnDestroy {
   isLoading = false;
   items: CardItem[] = [];
 
-  // VMS Pagination properties - following card-token pattern
+  // Pagination properties - following card-token pattern
   totalRecords = 0;
   totalPages = 0;
   currentPage = 1;
@@ -92,7 +77,7 @@ export class CreditCardComponent implements OnInit, OnDestroy {
   filters = {
     code: '',
     name: '',
-    status: '' as any // Allow both string and VmsSelectOption object
+    status: '' as any // Allow both string and select option object
   };
 
   // Edit modal properties
@@ -106,26 +91,22 @@ export class CreditCardComponent implements OnInit, OnDestroy {
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
+  /** Filter pills. Clearing one shows every record again. */
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'status', label: 'Status', options: [
+      { id: 'true', itemName: 'Active' },
+      { id: 'false', itemName: 'Inactive' }
+    ] },
+    { key: 'code', label: 'Code' },
+    { key: 'name', label: 'Name' }
+  ];
+
   // Table configuration
   columns: TableColumn[] = [
-    { key: 'code', label: 'Code' },
-    { key: 'name', label: 'Name' },
-    {
-      key: 'imageUrl', // Using processed imageUrl instead of raw image field
-      label: 'Image',
-      type: 'img'
-    },
-    { 
-      key: 'displayStatus', // Using displayStatus for table display
-      label: 'Status', 
-      type: 'badge',
-      badgeMapping: {
-        colors: {
-          'Active': 'green',
-          'Inactive': 'red'
-        }
-      }
-    }
+    { key: 'code', label: 'Code', card: 'summary' },
+    { key: 'name', label: 'Name', card: 'title' },
+    { key: 'imageUrl', label: 'Logo', type: 'img' },
+    { key: 'displayStatus', label: 'Status', type: 'badge' }
   ];
 
   tableOptions: ActionOption[] = [
@@ -194,7 +175,7 @@ export class CreditCardComponent implements OnInit, OnDestroy {
         // Add processed imageUrl with cache-busting to prevent showing old cached images
         imageUrl: item.image && item._id 
           ? `${this.API_URL}/base/get/image/preview/cards/image/${item._id}?t=${timestamp}`
-          : './assets/vms_images/card_nav.svg', // Fallback image for cards
+          : '', // The table shows its own placeholder
         // Keep original boolean status for editing
         status: item.status,
         // Add displayStatus for table display
@@ -220,9 +201,9 @@ export class CreditCardComponent implements OnInit, OnDestroy {
       this.filtermodel.filters["name"] = "/" + this.filters.name + "/";
     }
 
-    // Status filter: handle VmsSelect object format {id: 'true', itemName: 'Active'}
+    // Status filter: handle select object format {id: 'true', itemName: 'Active'}
     if (this.filters.status && this.filters.status !== "" && this.filters.status !== null) {
-      // Check if it's an object with id property (VmsSelect format)
+      // Check if it's an object with id property (select format)
       if (typeof this.filters.status === 'object' && this.filters.status.id !== undefined) {
         // Only add filter if id is not empty (not "All" option)
         if (this.filters.status.id !== '') {
@@ -243,7 +224,7 @@ export class CreditCardComponent implements OnInit, OnDestroy {
         // Process the items to add proper image URLs
         this.items = this.processItemsWithImageUrls(rawItems);
 
-        // Set VMS pagination properties
+        // Set pagination properties
         this.totalRecords = res.pagination?.totalItems || responseData.total || 0;
         this.totalPages = Math.ceil(this.totalRecords / this.paginator.pageSize);
 
@@ -276,9 +257,9 @@ export class CreditCardComponent implements OnInit, OnDestroy {
     }
   }
 
-  // VMS Pagination handler - following correct pattern
+  // Pagination handler - following correct pattern
   onPageChange(event: { page: number; pageSize: number } | number): void {
-    // VMS pagination sends { page: number, pageSize: number } where page is 1-based
+    // The pagination sends { page: number, pageSize: number } where page is 1-based
     if (event && typeof event === 'object' && 'page' in event) {
       this.currentPage = event.page; // Keep 1-based for display
       if (event.pageSize) {
@@ -288,6 +269,12 @@ export class CreditCardComponent implements OnInit, OnDestroy {
       this.currentPage = event; // Direct page number
     }
 
+    this.filterdata();
+  }
+
+  /** A filter was applied, or cleared with an empty value. */
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: value };
     this.filterdata();
   }
 
@@ -329,7 +316,7 @@ export class CreditCardComponent implements OnInit, OnDestroy {
     }
     this.selectedCardId = cardData.id || cardData._id;
     
-    // Prepare card data for editing - ensure status is boolean for VmsSelect
+    // Prepare card data for editing - ensure status is boolean for select
     let statusValue;
     if (typeof cardData.status === 'boolean') {
       // If we already have boolean, use it

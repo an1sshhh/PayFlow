@@ -1,0 +1,39 @@
+@use '../field/field';
+
+@include field.host;
+
+textarea {
+  @include field.box;
+  @include field.bare;
+
+  display: block;
+  min-height: 72px;
+  padding-block: 6px;
+  line-height: var(--pf-leading-body);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+  resize: vertical;
+
+  &:hover {
+    @include field.box-hover;
+  }
+
+  &.invalid {
+    @include field.box-invalid;
+  }
+
+  &:focus {
+    @include field.box-focus;
+  }
+
+  &:read-only {
+    background: var(--pf-well);
+  }
+
+  &:disabled {
+    @include field.box-disabled;
+
+    resize: none;
+  }
+}

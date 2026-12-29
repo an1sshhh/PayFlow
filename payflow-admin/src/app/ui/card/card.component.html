@@ -1,0 +1,31 @@
+<section
+  [class]="'card look-' + variant()"
+  [class.is-clickable]="active()"
+  [class.is-disabled]="disabled()"
+  [attr.role]="clickable() ? 'button' : null"
+  [attr.tabindex]="active() ? 0 : null"
+  [attr.aria-disabled]="disabled() || null"
+  [attr.aria-busy]="loading() || null"
+  (click)="onCardClick()"
+  (keydown.enter)="onKey($event)"
+  (keydown.space)="onKey($event)"
+>
+  @if (image()) {
+    <img class="image" [src]="image()" [alt]="title()" />
+  }
+  @if (title() || subtitle()) {
+    <header class="header">
+      @if (title()) {
+        <h3 class="title">{{ title() }}</h3>
+      }
+      @if (subtitle()) {
+        <p class="subtitle">{{ subtitle() }}</p>
+      }
+    </header>
+  }
+  <div class="body"><ng-content /></div>
+  <div class="actions"><ng-content select="[slot=actions]" /></div>
+  @if (loading()) {
+    <div class="cover"><pf-spinner /></div>
+  }
+</section>

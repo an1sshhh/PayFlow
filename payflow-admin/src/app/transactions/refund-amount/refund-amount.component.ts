@@ -1,12 +1,11 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges, ViewContainerRef, inject, ChangeDetectorRef, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
-import { VmsInputComponent } from '../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsToastComponent } from '../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsModalComponent } from '../../shared/components/layout-components/vms-modal/vms-modal.component';
+import { PfInputComponent } from '../../ui/forms';
+import { PfButtonComponent, PfModalActionsComponent, PfModalComponent, PfToastComponent } from '../../ui/layout';
 import { RefundSmsComponent } from '../refund-sms/refund-sms.component';
+import { currencyLabel } from '../transaction-status';
 import { ApiService } from '../../shared/services/api.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { environment } from '../../../environments/environment';
@@ -14,7 +13,7 @@ import { environment } from '../../../environments/environment';
 @Component({
   selector: 'app-refund-amount',
   standalone: true,
-  imports: [CommonModule, FormsModule, VmsInputComponent, VmsButtonComponent, VmsToastComponent, VmsModalComponent, RefundSmsComponent],
+  imports: [DecimalPipe, FormsModule, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfModalComponent, PfToastComponent, RefundSmsComponent],
   templateUrl: './refund-amount.component.html',
   styleUrl: './refund-amount.component.scss'
 })
@@ -38,6 +37,7 @@ export class RefundAmountComponent implements OnInit, OnChanges {
   private readonly apiService = inject(ApiService);
   private readonly authService = inject(AuthService);
 
+  readonly currencyLabel = currencyLabel;
   amount = 0;
   orderdetails: any;
   refundData: any;
@@ -57,6 +57,11 @@ export class RefundAmountComponent implements OnInit, OnChanges {
 
   get hasPointsAvailable(): boolean {
     return this.availablePointsToRefund > 0;
+  }
+
+  get amountError(): string {
+    if (this.refund_amt_error) return 'Amount is required.';
+    return this.refund_amt_grt_error ? 'Amount is greater than transaction amount.' : '';
   }
 
   // Refund SMS popup properties
@@ -187,6 +192,12 @@ export class RefundAmountComponent implements OnInit, OnChanges {
       this.refund_msg_error = false;
       this.cdr.detectChanges();
     }
+  }
+
+  /** Typing replaces the prefilled 0. "05" is refused below, while the field would still show 5. */
+  selectZero(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && Number(target.value) === 0) target.select();
   }
 
   validaterefundamout(event: Event): void {

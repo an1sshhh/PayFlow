@@ -1,0 +1,128 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+:host {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+}
+
+.choice {
+  --box-size: 16px;
+
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pf-space-2);
+  padding-block: 1px;
+  font-size: var(--pf-text-14);
+  line-height: 20px;
+  color: var(--pf-text);
+  cursor: pointer;
+
+  &.small {
+    --box-size: 14px;
+
+    font-size: var(--pf-text-13);
+  }
+
+  &.large {
+    --box-size: 18px;
+  }
+
+  &.label-first {
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+  }
+
+  &.disabled {
+    color: var(--pf-disabled-text);
+    cursor: not-allowed;
+  }
+
+  &.readonly {
+    cursor: default;
+  }
+
+  @include pf.touch {
+    padding-block: 10px;
+  }
+}
+
+input {
+  position: relative;
+  flex: none;
+  width: var(--box-size);
+  height: var(--box-size);
+  margin-top: calc((20px - var(--box-size)) / 2);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-slate-light);
+  border-radius: var(--pf-radius-small);
+  appearance: none;
+  cursor: inherit;
+  transition:
+    background-color var(--pf-duration-fast) var(--pf-ease-out),
+    border-color var(--pf-duration-fast) var(--pf-ease-out);
+
+  // A 40 px target around a small box
+  &::before {
+    position: absolute;
+    inset: calc((var(--box-size) - var(--pf-touch-target)) / 2);
+    content: '';
+  }
+
+  &::after {
+    position: absolute;
+    top: 45%;
+    left: 50%;
+    width: 30%;
+    height: 60%;
+    content: '';
+    border: solid var(--pf-white);
+    border-width: 0 1.5px 1.5px 0;
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  &:hover:not(:disabled) {
+    border-color: var(--box-color, var(--pf-accent));
+  }
+
+  &.invalid {
+    border-color: var(--pf-danger);
+  }
+
+  &:checked {
+    background: var(--box-color, var(--pf-primary));
+    border-color: var(--box-color, var(--pf-primary));
+
+    &::after {
+      opacity: 1;
+    }
+  }
+
+  &:focus-visible {
+    @include pf.focus-ring;
+  }
+
+  &:disabled {
+    background: var(--pf-disabled-bg);
+    border-color: var(--pf-line-strong);
+
+    &:checked {
+      background: var(--pf-line-strong);
+    }
+  }
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.star {
+  @include field.star;
+}
+
+.error {
+  @include field.error;
+}

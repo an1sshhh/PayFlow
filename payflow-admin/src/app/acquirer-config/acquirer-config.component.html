@@ -1,98 +1,53 @@
-<div class="list-user-container">
-  <div class="page-header">
-    <h1 class="page-title">Acquirer Management</h1>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Acquirer configuration</h1>
+    </div>
+    @if (editAccess) {
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" icon="plus" label="Add acquirer" (onClick)="navigateToCreate()" />
+      </div>
+    }
+  </header>
 
-  </div>
-  <div class="vms_filter_search_container">
-    <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
-    <div class="header-actions">
-      <!-- Search by CODE -->
-      <vms-search-bar
-        placeholder="Search by CODE"
-        [(value)]="filters.code"
-        (search)="onCodeSearch($event)"
-        size="md">
-      </vms-search-bar>
-
-      <!-- Search by Name -->
-      <vms-search-bar
-        placeholder="Search by Name"
-        [(value)]="filters.name"
-        (search)="onNameSearch($event)"
-        size="md">
-      </vms-search-bar>
-
-      <!-- Reset Button -->
-      <vms-button
-        size="medium"
-        label="Reset"
-        type="secondary"
-        (onClick)="resetSearchFilters()"
-        (keydown.enter)="resetSearchFilters()">
-      </vms-button>
-
-      @if (editAccess) {
-        <vms-button size="medium" label="Create Acquirer" type="primary" (onClick)="navigateToCreate()"
-        (keydown.enter)="navigateToCreate()"></vms-button>
+  <section class="results" aria-label="Acquirers">
+    <div class="pf-toolbar" role="group" aria-label="Filters">
+      <pf-filter-pill label="Name" [value]="filters.name" (opened)="draft = filters.name" (applied)="onNameSearch(draft)" (cleared)="onNameSearch('')">
+        <pf-input aria-label="Acquirer name" placeholder="Acquirer name" width="100%" [value]="draft" (valueChange)="draft = '' + $event" />
+      </pf-filter-pill>
+      <pf-filter-pill label="Code" [value]="filters.code" (opened)="draft = filters.code" (applied)="onCodeSearch(draft)" (cleared)="onCodeSearch('')">
+        <pf-input aria-label="Acquirer code" placeholder="Acquirer code" width="100%" [value]="draft" (valueChange)="draft = '' + $event" />
+      </pf-filter-pill>
+      @for (item of filterList; track item.key) {
+        <pf-filter-pill [label]="item.label" [value]="statusText" (opened)="openStatusFilter()" (applied)="onApplyFilter({ status: statusDraft })"
+          (cleared)="onApplyFilter({})" (closed)="isStatusFilterOpen = false">
+          @if (isStatusFilterOpen) {
+            <pf-filter-field [item]="item" [value]="statusDraft ?? null" (valueChange)="onStatusPicked($event)" />
+          }
+        </pf-filter-pill>
+      }
+      @if (filters.name || filters.code || filters.status) {
+        <pf-button type="flat" size="small" label="Clear filters" (onClick)="resetSearchFilters()" />
       }
     </div>
-  </div>
 
-  <!-- Table Section -->
-  <div class="table-section">
-    <div class="table-wrapper">
-      <!-- VMS Table Component -->
-      @if (!isLoading) {
-        <vms-table [columns]="columns" [data]="acquirers" [options]="tableOptions"
-          [loading]="isLoading" emptyMessage="No acquirers found"
-          [expandable]="false"
-          (actionClicked)="onTableAction($event)">
-        </vms-table>
-      }
+    <pf-table [columns]="columns" [data]="acquirers" [options]="tableOptions" [rowOption]="tableOptions[0]" [loading]="isLoading" label="Acquirers"
+      emptyMessage="No acquirers found" emptyHint="Try another name or code, or clear the filters." (actionClicked)="onTableAction($event)" />
 
-      <!-- Loading State -->
-      @if (isLoading) {
-        <div class="loading-state">
-          <div class="loading-spinner"></div>
-          <p>Loading acquirers</p>
-        </div>
-      }
-    </div>
-  </div>
-
-  <!-- Results Info & Pagination -->
-  @if (!isLoading && acquirers.length > 0) {
-    <div class="results-info">
-      <vms-pagination [total_records]="totalRecords" [pageSize]="totalPages" (onPageClick)="onPageChange($event)"       [pageSize]="filtermodel.pagesize"
-      [currentPage]="currentPage"></vms-pagination>
-    </div>
-  }
+    @if (acquirers.length > 0) {
+      <pf-pagination [currentPage]="currentPage" [pageSize]="filtermodel.pagesize" [total_records]="totalRecords"
+        (onPageClick)="onPageChange($event)" />
+    }
+  </section>
 </div>
-<div class="app-edit-acquirer-modal">
-  @if (isModalOpen) {
-    <vms-modal
-      [isOpen]="isModalOpen"
-      [title]="modalTitle"
-      [size]="'large'"
-      (onClose)="closeModal()">
-      <app-edit-acquirer
-        [acquirerId]="selectedAcquirerId"
-        [acquirerData]="selectedAcquirerData"
-        [mode]="modalMode"
-        [isModal]="true"
-        (onSave)="onModalSave($event)"
-        (onCancel)="onModalCancel($event)">
-      </app-edit-acquirer>
-    </vms-modal>
-  }
-</div>
+
+@if (isModalOpen) {
+  <pf-modal [isOpen]="isModalOpen" [title]="modalTitle" size="large" (close)="closeModal()">
+    <app-edit-acquirer [acquirerId]="selectedAcquirerId" [acquirerData]="selectedAcquirerData" [mode]="modalMode" [isModal]="true"
+      (onSave)="onModalSave($event)" (onCancel)="onModalCancel($event)" />
+  </pf-modal>
+}
 
 @if (showToast) {
-  <vms-toast
-    [message]="toastMessage"
-    [type]="toastType"
-    position="top-right"
-    [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
 }

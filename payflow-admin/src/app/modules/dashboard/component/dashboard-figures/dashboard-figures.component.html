@@ -1,0 +1,94 @@
+@let f = figures();
+@let unit = granularity();
+@let peak = f?.peak;
+@let methods = f?.methods;
+@let money = f?.money;
+<pf-figure-grid>
+  <pf-figure-cell label="Payments started" [loading]="!f" [value]="f?.started?.value ?? ''" [change]="f?.started?.change?.text ?? ''"
+    [changeTone]="f?.started?.change?.tone ?? 'neutral'">
+    @if (!f) {
+      <div class="bone"></div>
+    } @else if (points().length) {
+      <app-dashboard-mini-chart kind="line" [points]="points()" [granularity]="unit" [label]="'Payments started per ' + unit" />
+    }
+  </pf-figure-cell>
+
+  <pf-figure-cell label="Captured" [loading]="!f" [value]="f?.rate?.value ?? ''" [change]="f?.rate?.change?.text ?? ''"
+    [changeTone]="f?.rate?.change?.tone ?? 'neutral'">
+    @if (f) {
+      <pf-flow-chart label="How payments ended" [parts]="f.rate.parts" [format]="count" />
+    } @else {
+      <div class="bone"></div>
+    }
+  </pf-figure-cell>
+
+  <pf-figure-cell [label]="f?.peak?.label ?? 'Payments over time'" [loading]="!f" [value]="f?.peak?.value ?? '–'">
+    @if (!f) {
+      <div class="bone"></div>
+    } @else if (peak) {
+      <ul class="legend">
+        <li><i class="all"></i>Not failed</li>
+        <li><i class="failed"></i>Failed</li>
+        @if (points().length > 1) {
+          <li class="all-buckets"><button type="button" class="more" (click)="go.emit({ section: 'sec-trend', bucket: peak.bucket })">See every {{ unit }}</button></li>
+        }
+      </ul>
+      <app-dashboard-mini-chart kind="bars" [points]="points()" [granularity]="unit" [label]="'Payments per ' + unit + ', with the failed ones marked'" />
+    }
+  </pf-figure-cell>
+
+  <pf-figure-cell [label]="f && !f.failed.reasons.length ? 'Failed payments' : 'Failed payments, by reason'" [loading]="!f" [value]="f?.failed?.value ?? ''"
+    [change]="f?.failed?.change?.text ?? ''" [changeTone]="f?.failed?.change?.tone ?? 'neutral'">
+    @if (!f) {
+      <div class="bone"></div>
+    } @else {
+      <ul class="rows rows--failed">
+        @for (r of f.failed.reasons; track r.name) {
+          <li><span class="name" [title]="r.name">{{ r.name }}</span><strong>{{ r.count }}</strong><i [style.width.%]="r.width"></i></li>
+        } @empty {
+          <li class="none">Nothing failed in this period.</li>
+        }
+      </ul>
+      @if (f.failed.note) { <p class="note">{{ f.failed.note }}</p> }
+      @if (f.failed.more) {
+        <button type="button" class="more" (click)="go.emit({ section: 'sec-failure' })">{{ f.failed.more }} more {{ f.failed.more === 1 ? 'reason' : 'reasons' }}</button>
+      }
+    }
+  </pf-figure-cell>
+
+  <pf-figure-cell [label]="f?.methods?.label ?? 'Ways to pay'" [loading]="!f" [value]="f?.methods?.value ?? '–'">
+    @if (!f) {
+      <div class="bone"></div>
+    } @else if (methods) {
+      <ul class="map" aria-label="Payments by way to pay">
+        @for (t of methods.big; track t.name) {
+          <li class="big" [style.flex-grow]="t.grow" [title]="t.name + ': ' + t.count"><span>{{ t.name }}</span><strong>{{ t.count }}</strong></li>
+        }
+        @if (methods.small.length) {
+          <li class="stack" [style.flex-grow]="sum(methods.small)">
+            <ul>
+              @for (t of methods.small; track t.name) {
+                <li class="small" [style.flex-grow]="t.grow" [title]="t.name + ': ' + t.count"><span>{{ t.name }}</span><strong>{{ t.count }}</strong></li>
+              }
+            </ul>
+          </li>
+        }
+      </ul>
+    }
+  </pf-figure-cell>
+
+  <pf-figure-cell [class.long]="(f?.money?.value ?? '').length > 16" [label]="f?.money?.label ?? 'Captured money'" [loading]="!f" [value]="f?.money?.value ?? '–'">
+    @if (!f) {
+      <div class="bone"></div>
+    } @else if (money) {
+      <ul class="rows rows--money">
+        @for (r of money.rows; track r.name) {
+          <li><span class="name" [title]="r.name">{{ r.name }}</span><strong>{{ r.rate }}</strong><i [style.width.%]="r.width"></i></li>
+        }
+      </ul>
+      @if (money.more) {
+        <button type="button" class="more" (click)="go.emit({ section: 'sec-currency' })">{{ money.more }} more {{ money.more === 1 ? 'currency' : 'currencies' }}</button>
+      }
+    }
+  </pf-figure-cell>
+</pf-figure-grid>

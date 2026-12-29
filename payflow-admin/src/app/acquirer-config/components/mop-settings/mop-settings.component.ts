@@ -1,11 +1,11 @@
 import { CommonModule } from '@angular/common';
 import { Component, Input, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
+import { PfEmptyStateComponent, PfInputComponent } from '../../../ui';
 
 @Component({
   selector: 'app-mop-settings',
-  imports: [CommonModule, FormsModule, VmsInputComponent],
+  imports: [CommonModule, FormsModule, PfEmptyStateComponent, PfInputComponent],
   templateUrl: './mop-settings.component.html',
   styleUrl: './mop-settings.component.scss'
 })

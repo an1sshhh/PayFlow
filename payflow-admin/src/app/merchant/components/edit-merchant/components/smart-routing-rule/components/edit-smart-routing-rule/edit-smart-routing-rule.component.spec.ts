@@ -15,7 +15,7 @@ import {
   isRuleStatusActive
 } from './edit-smart-routing-rule.component';
 import { Rule, RuleSet } from '../../../../../../../shared/models/rule.model';
-import { VmsSelectComponent } from '../../../../../../../shared/components/forms-components/vms-select/vms-select.component';
+import { PfSelectComponent } from '../../../../../../../ui/forms';
 
 describe('EditSmartRoutingRuleComponent', () => {
   let component: EditSmartRoutingRuleComponent;
@@ -80,7 +80,7 @@ describe('EditSmartRoutingRuleComponent', () => {
   it('blocks save when no gateway is selected', () => {
     fillRule('New rule', [tid('TID02')], '');
     component.saveRule();
-    expect(component.gatewayError).toBe('Gateway is required');
+    expect(component.gatewayError).toBe('Select an acquirer');
     expect(saved.length).toBe(0);
   });
 
@@ -88,7 +88,7 @@ describe('EditSmartRoutingRuleComponent', () => {
     fillRule('', [], '');
     component.saveRule();
     expect(component.nameError).toBe('Rule Name is required');
-    expect(component.gatewayError).toBe('Gateway is required');
+    expect(component.gatewayError).toBe('Select an acquirer');
     expect(component.conditionsError).toBe('Please add at least one rule condition before saving.');
   });
 
@@ -192,11 +192,11 @@ describe('EditSmartRoutingRuleComponent', () => {
     await fixture.whenStable();
 
     const gatewaySelect = fixture.debugElement
-      .queryAll(By.directive(VmsSelectComponent))
-      .map(el => el.componentInstance as VmsSelectComponent)
-      .find(select => select.placeholder() === 'Select Acquirer/Gateway')!;
+      .queryAll(By.directive(PfSelectComponent))
+      .map(el => el.componentInstance as PfSelectComponent)
+      .find(select => select.placeholder() === 'Select an acquirer')!;
     const shownGateway = () => gatewaySelect.triggerRef().nativeElement.textContent.trim();
-    expect(shownGateway()).toBe('Select Acquirer/Gateway');
+    expect(shownGateway()).toBe('Select an acquirer');
 
     gatewaySelect.selectOption({ id: 'a3', itemName: 'Razor Pay Nonseamless' });
     fixture.detectChanges();
@@ -351,7 +351,7 @@ describe('EditSmartRoutingRuleComponent', () => {
     it('rejects a name longer than 50 characters and limits the input to 50', () => {
       expect(nameErrorOnSave('a'.repeat(51))).toBe(RULE_NAME_LENGTH_ERROR);
       expect(nameErrorOnSave('a'.repeat(50))).toBe('');
-      const input: HTMLInputElement = fixture.nativeElement.querySelector('.rule-basic-info input');
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('pf-input input');
       fixture.detectChanges();
       expect(input.getAttribute('maxlength')).toBe('50');
     });

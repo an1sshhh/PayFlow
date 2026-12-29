@@ -1,28 +1,8 @@
-.order-transaction-report {
-  padding: 0;
+:host {
+  display: block;
+}
 
-  .download-history-section {
-    margin-top: 12px;
-  }
-
-  .section-title-container {
-    margin-bottom: 12px;
-  }
-
-  .section-title {
-    font-size: var(--fs-14);
-    font-weight: 600;
-    color: var(--font_color_title, #1a1a1a);
-  }
-
-  .download-status {
-    font-size: var(--fs-12);
-    border-radius: 6px;
-  }
-
-  .pagination-container {
-    margin-top: 12px;
-    display: flex;
-    justify-content: flex-end;
-  }
+pf-pagination {
+  display: block;
+  margin-top: var(--pf-space-1);
 }

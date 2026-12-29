@@ -2,8 +2,7 @@ import { ChangeDetectorRef, Component, inject, OnInit, Input, input, output } fr
 
 import { ReactiveFormsModule } from "@angular/forms";
 import { RouterModule, ActivatedRoute, Router } from "@angular/router";
-import { VmsCardComponent } from "../../../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsTabsComponent } from "../../../shared/components/layout-components/vms-tabs/vms-tabs.component";
+import { PfButtonComponent, PfModalActionsComponent, PfSpinnerComponent, PfTabsComponent, PfToastComponent } from "../../../ui";
 import { BasicInformationComponent } from "../basic-information/basic-information.component";
 import { ServicesMappingComponent } from "../services-mapping/services-mapping.component";
 import { BackendService } from "../../../shared/services/backend.service";
@@ -11,11 +10,8 @@ import { MopSettingsComponent } from "../mop-settings/mop-settings.component";
 import { TdrComponent } from "../tdr/tdr.component";
 import { TaxComponent } from "../tax/tax.component";
 import { OtherComponent } from "../other/other.component";
-import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
 import { CustomErrorService } from "../../../shared/services/custom-error.service";
 import { StatusCodingMappingComponent } from "../status-coding-mapping/status-coding-mapping.component";
-import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
-import { VmsToastComponent } from "../../../shared/components/notification-components/vms-toast/vms-toast.component";
 import { Subject, takeUntil } from "rxjs";
 import { SimpleAccessService } from "../../../shared/services/simpleaccess.service";
 
@@ -84,19 +80,19 @@ interface CustomerData {
   imports: [
     ReactiveFormsModule,
     RouterModule,
-    VmsCardComponent,
-    VmsTabsComponent,
+    PfButtonComponent,
+    PfModalActionsComponent,
+    PfSpinnerComponent,
+    PfTabsComponent,
+    PfToastComponent,
     BasicInformationComponent,
     ServicesMappingComponent,
     MopSettingsComponent,
     TdrComponent,
     TaxComponent,
     OtherComponent,
-    VmsButtonComponent,
     StatusCodingMappingComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent
-],
+  ],
   templateUrl: "./edit-acquirer.component.html",
   styleUrl: "./edit-acquirer.component.scss",
 })
@@ -119,13 +115,13 @@ export class EditAcquirerComponent implements OnInit {
 
   activeTabIndex = 0;
   tabsList = [
-    { label: "Basic Information" },
-    { label: "Services Mapping" },
-    { label: "MOP Settings" },
-    { label: "TDR Settings" },
-    { label: "Tax Settings" },
-    { label: "Other Settings" },
-    { label: "Status Coding Mapping" }
+    { label: "Basic information" },
+    { label: "Services mapping" },
+    { label: "MOP" },
+    { label: "TDR" },
+    { label: "Tax" },
+    { label: "Other" },
+    { label: "Status code mapping" }
   ];
   customer: CustomerData | null = null;
   currencyList: { code: string; name: string; }[] = [];
@@ -487,7 +483,7 @@ export class EditAcquirerComponent implements OnInit {
       this.customer.type = (this.customer.type as { id: string }).id;
     }
     // Base currency must be a plain string (backend schema: String). The
-    // vms-select control can emit { id, itemName } on selection — unwrap it
+    // select can emit { id, itemName } on selection — unwrap it
     // here as a safety net so a non-INR currency never reaches the API as an
     // object (which previously caused a Mongoose CastError -> 500 on create).
     if (this.customer.basecurrency && typeof this.customer.basecurrency === 'object' && 'id' in this.customer.basecurrency) {
@@ -501,7 +497,7 @@ export class EditAcquirerComponent implements OnInit {
     // Check status code mapping if it exists
     const statusMappingValid = this.checkStatusCodeMapping(this.customer.status_mapping);
     if (!statusMappingValid) { // NOSONAR
-      this.showErrorToast('Status Code Mapping validation failed: Acquirer Status Code is mandatory and must be unique');
+      this.showErrorToast('Status code mapping validation failed: acquirer status code is mandatory and must be unique');
       return;
     }
 

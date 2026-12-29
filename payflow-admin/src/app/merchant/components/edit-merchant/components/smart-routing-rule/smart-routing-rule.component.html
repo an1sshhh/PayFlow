@@ -1,65 +1,60 @@
-<div class="smart-routing-container">
-  <vms-card title="Smart Routing Rules">
+<pf-section title="Routing rules" flush
+  subtitle="A rule sends the payments that match it to one acquirer. Payments that match no rule follow the order under Acquirers. Rules are stored at once.">
+  @if (editAccess) {
+    <pf-button slot="actions" icon="plus" label="Add rule" size="medium" (onClick)="addRule()" />
+  }
 
-    <!-- Search and Add Section -->
-    <div class="routing-controls">
-      <div class="search-section">
-        <vms-input
-          label="Search Rules"
-          type="text"
-          [(value)]="searchTerm"
-          (valueChange)="onSearchChange()"
-        ></vms-input>
-
-        <div class="post-pay-section">
-          <vms-switch
-            label="Post Pay Rule"
-            labelPosition="top"
-            [checked]="postPay"
-            [disabled]="!editAccess"
-            (change)="onPostPayChange($event)"
-            name="postPay">
-          </vms-switch>
-        </div>
-      </div>
-      <div class="add-section">
-        @if (editAccess) {
-          <vms-button [type]="'primary'" size="medium" label="Add New" (onClick)="addRule()"
-            (keydown.enter)="addRule()"
-          ></vms-button>
-        }
-      </div>
-    </div>
-
-    <!-- Rules Table -->
-    <vms-card title="Routing Rules List" class="rules-table-card">
-      <vms-table [columns]="tableColumns" [data]="tableData" [loading]="isLoading" [options]="tableOptions"
-        (actionClicked)="onEditRule($event)" emptyMessage="No routing rules found">
-      </vms-table>
-    </vms-card>
-
-    <!-- Edit Modal -->
-    <vms-modal [isOpen]="isEditModalOpen" [title]="pageTitle" [size]="'large'" [closable]="true" [backdrop]="true"
-      (close)="onCloseModal()" (backdropClick)="onCloseModal()">
-      <!-- Created on every open, so Add always starts empty and a cancelled
-           Edit does not carry over. -->
-      @if (isEditModalOpen) {
-        <app-edit-smart-routing-rule [ruleId]="selectedRuleId" [mrtId]="selectedMrtId"
-          [originalResponse]="originalResponse" (onSave)="onSaveModal($event)" [optionLabel]="optionLabel"
-          (onCancel)="onCloseModal()" [acquirerList]="acquirerList">
-        </app-edit-smart-routing-rule>
+  @if (searchTerm || tableData.length > 5) {
+    <pf-search-bar class="search" placeholder="Search by rule name" [clearOnEscape]="false" [(value)]="searchTerm" (valueChange)="onSearchChange()" />
+  }
+  @if (isLoading) {
+    <div class="loading"><pf-spinner size="medium" /></div>
+  } @else if (tableData.length) {
+    <ul class="list">
+      @for (row of tableData; track $index) {
+        <li>
+          <div class="rule">
+            <p class="names"><strong>{{ row['name'] }}</strong><pf-badge [text]="row['status']" [type]="row['status'] === 'Active' ? 'success' : 'secondary'" /></p>
+            <p>When {{ conditionsOf(row) || 'no condition is set' }}, send to <strong>{{ acquirerOf(row) }}</strong>.</p>
+            @if (hasNoEffect(row)) {
+              <p class="warn">This rule has no effect: the acquirer is not active for this merchant.</p>
+            }
+            <p class="quiet">Last saved {{ row['createdon'] | date: 'dd MMM yyyy' }}</p>
+          </div>
+          <div class="buttons">
+            @if (editAccess) {
+              <pf-button size="medium" type="secondary" label="Edit" [aria-label]="'Edit ' + row['name']" (onClick)="onEditRule({ row, action: '', option: { label: 'Edit' } })" />
+              <pf-button size="medium" type="flat" icon="delete" tooltip="Delete" [aria-label]="'Delete ' + row['name']"
+                (onClick)="onEditRule({ row, action: '', option: { label: 'Delete' } })" />
+            } @else {
+              <pf-button size="medium" type="secondary" label="View" [aria-label]="'View ' + row['name']" (onClick)="onEditRule({ row, action: '', option: { label: 'View' } })" />
+            }
+          </div>
+        </li>
       }
-    </vms-modal>
-  </vms-card>
-</div>
+    </ul>
+    <p class="foot">If several rules match, the payment goes to the acquirer that comes first under Acquirers.</p>
+  } @else {
+    <pf-empty-state icon="routing" [title]="searchTerm ? 'No routing rules found' : 'No routing rules yet'"
+      [description]="searchTerm ? 'Try another rule name.' : 'All payments follow the order under Acquirers.'" />
+  }
+</pf-section>
 
+<pf-section title="Post-pay">
+  <app-setting-row name="Post-pay rule">
+    <pf-switch [checked]="postPay" [disabled]="!editAccess" (change)="onPostPayChange($event)" />
+  </app-setting-row>
+</pf-section>
+
+<pf-modal [isOpen]="isEditModalOpen" [title]="pageTitle" size="large" (close)="onCloseModal()">
+  <!-- Created on every open, so Add always starts empty and a cancelled
+       Edit does not carry over. -->
+  @if (isEditModalOpen) {
+    <app-edit-smart-routing-rule [ruleId]="selectedRuleId" [mrtId]="selectedMrtId" [originalResponse]="originalResponse"
+      [optionLabel]="optionLabel" [acquirerList]="acquirerList" (onSave)="onSaveModal($event)" (onCancel)="onCloseModal()" />
+  }
+</pf-modal>
 
 @if (showToast) {
-  <vms-toast
-    [message]="toastMessage"
-    [type]="toastType"
-    position="top-right"
-    [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()" />
 }

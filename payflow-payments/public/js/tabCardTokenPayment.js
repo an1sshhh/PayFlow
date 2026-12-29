@@ -289,18 +289,3 @@ async function sendPaymentToUrbanledger(data, myPassword, order) {
 		throw new Error(`HTTP error! status: ${response.status}`);
 	}
 }
-
-function clickevent_call(eventdata) {
-	let event_data = JSON.stringify(eventdata);
-	$.ajax({
-		url: '/api/clickevent',
-		type: 'POST',
-		data: { data: event_data },
-
-		success: function (response) {
-		},
-		error: function (error) {
-			console.error('response in click event', error);
-		},
-	});
-}

@@ -1,0 +1,11 @@
+<pf-section title="Emails">
+  <app-setting-row field name="Email when an acquirer is down" tech="Acquirer switch email"
+    hint="With Auto or Both, the merchant gets an email when an acquirer does not respond during a payment.">
+    <pf-select placeholder="Select" width="100%" [options]="settings.acquirerSwitchEmailOptions" [selected]="settings.customer.allow_acq_mail"
+      (selectionChange)="settings.onAcquirerSwitchEmailChange($event)" />
+  </app-setting-row>
+  <app-setting-row field name="Email trigger">
+    <pf-select placeholder="Select" width="100%" [options]="settings.emailTriggerOptions" [selected]="settings.customer.email_trigger"
+      (selectionChange)="settings.onEmailTriggerChange($event)" />
+  </app-setting-row>
+</pf-section>

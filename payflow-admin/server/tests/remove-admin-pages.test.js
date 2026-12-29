@@ -3,7 +3,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 const {
   removeAdminPages, removeMerchantPage, REMOVED_PAGES, REMOVED_GROUP, MIS_REPORTS_PAGE, ACQUIRER_COPY_PAGE, ACQUIRER_COPY_GROUP,
-  SFTP_LOGS_PAGE, RATE_REPORT_PAGES, WEB_ANALYTICS_PAGE,
+  SFTP_LOGS_PAGE, RATE_REPORT_PAGES, WEB_ANALYTICS_PAGE, DUPLICATE_AND_UNUSED_PAGES,
 } = require('../services/startupMigrations');
 const { side } = require('../middleware/acccess');
 
@@ -52,6 +52,38 @@ describe('removeAdminPages', () => {
   it('without a group, deletes only the pages', async () => {
     const { PM } = await run([], [MIS_REPORTS_PAGE], null);
     expect(PM.deleteMany.mock.calls[0][0].pageId.$in).toEqual(['reports-server-mis-reports']);
+  });
+
+  it('takes out Reports → Transactions but keeps Payments → Transactions', async () => {
+    const { Role } = await run([
+      { _id: 'r1', name: 'Nested', access: [
+        { title: 'Payments', children: [page('Transactions')] },
+        { title: 'Reports', children: [page('Transactions'), page('Scheduler'), page('Subscriptions')] },
+      ] },
+      { _id: 'r2', name: 'Flat', access: [page('Transactions'), page('Funnel Report')] },
+    ], DUPLICATE_AND_UNUSED_PAGES, null);
+    expect(Role.updateOne.mock.calls[0][1].$set.access).toEqual([
+      { title: 'Payments', children: [page('Transactions')] },
+      { title: 'Reports', children: [page('Subscriptions')] },
+    ]);
+    // Without the group the two pages look the same, so the title stays.
+    expect(Role.updateOne.mock.calls[1][1].$set.access).toEqual([page('Transactions')]);
+  });
+
+  it('the menu has the job scheduler, and the old reports only under Reports Server', () => {
+    const routes = side().flatMap((g) => g.children.map((c) => c.route));
+    expect(routes).toContain('/configurations/scheduler');
+    expect(routes).toEqual(expect.arrayContaining(['/transactions', '/reports/profit-and-loss', '/reports/subscriptions', '/reports-server/view']));
+    for (const r of ['/reports/transactions', '/reports/scheduler', '/scheduler-config', '/acquirer-status-responses']) expect(routes).not.toContain(r);
+  });
+
+  it('generic reads follow the report to Reports Server; the User-Agent Logs stay protected', () => {
+    const { READ_ACCESS, WRITE_ACCESS } = require('../utils/modelPolicy');
+    expect(READ_ACCESS.order_model).toEqual(['View Reports', 'Transactions']);
+    expect(READ_ACCESS.webhook_data).toEqual(['View Reports']);
+    expect(READ_ACCESS.webhook).toEqual([]);
+    expect(READ_ACCESS.txn_ip_audit_logs).toEqual(['User-Agent Logs']);
+    expect(WRITE_ACCESS.txn_ip_audit_logs).toEqual([]);
   });
 
   it('the startup seed does not put the pages back', () => {

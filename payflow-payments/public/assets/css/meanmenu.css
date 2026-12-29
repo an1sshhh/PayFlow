@@ -78,8 +78,8 @@ a.meanmenu-reveal {
 	padding: 1em 5%;
 	margin: 0;
 	text-align: left;
-	color: #677294;
-	border-top: 1px solid #dbeefd;
+	color: #8b6794;
+	border-top: 1px solid #f3e0f8;
 	text-decoration: none;
 }
 
@@ -90,8 +90,8 @@ a.meanmenu-reveal {
 .mean-container .mean-nav ul li li a {
 	width: 80%;
 	padding: 1em 10%;
-	color: #677294;
-	border-top: 1px solid #dbeefd;
+	color: #8b6794;
+	border-top: 1px solid #f3e0f8;
 	opacity: 1;
 	filter: alpha(opacity=75);
 	text-shadow: none !important;

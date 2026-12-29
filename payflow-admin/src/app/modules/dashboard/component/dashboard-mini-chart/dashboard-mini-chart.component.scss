@@ -1,0 +1,98 @@
+@use '../../../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.plot {
+  position: relative;
+  height: 104px;
+  touch-action: pan-y;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.fade {
+  stop-color: var(--pf-chart-area);
+}
+
+.line {
+  fill: none;
+  stroke: var(--pf-chart-current);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.marker {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  pointer-events: none;
+  background: var(--pf-chart-current);
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pf-bg);
+  transform: translate(-50%, -50%);
+}
+
+.bars {
+  display: flex;
+  height: 100%;
+}
+
+// The gap is part of the column, so that every spot belongs to one.
+.bar {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 1.5px;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 0;
+  transition: opacity var(--pf-duration-fast);
+}
+
+.is-quiet {
+  opacity: 0.4;
+}
+
+.failed,
+.rest {
+  width: 50%;
+  max-width: 14px;
+  min-height: 1px;
+  border-radius: 1.5px;
+}
+
+.failed {
+  background: var(--pf-chart-failed);
+}
+
+.rest {
+  background: var(--pf-chart-captured);
+}
+
+.axis,
+.note {
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--pf-text-muted);
+}
+
+.axis {
+  display: flex;
+  gap: var(--pf-space-2);
+  justify-content: space-between;
+  margin-top: var(--pf-space-2);
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: var(--pf-text);
+  }
+}

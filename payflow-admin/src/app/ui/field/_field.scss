@@ -1,0 +1,158 @@
+// The look shared by every form control. Emits no CSS until a mixin is used.
+@use '../../../styles/tokens' as pf;
+
+@mixin host {
+  :host {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+
+@mixin label {
+  min-width: 0;
+  font-size: var(--pf-text-13);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-text-muted);
+  overflow-wrap: anywhere;
+}
+
+@mixin star {
+  margin-left: 3px;
+  color: var(--pf-danger);
+}
+
+@mixin error {
+  margin-top: var(--pf-space-1);
+  font-size: var(--pf-text-12);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-danger);
+  overflow-wrap: anywhere;
+}
+
+// The bordered box. The element inside it is bare (see `bare`).
+@mixin box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--pf-control-height);
+  color: var(--pf-text);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+  transition:
+    border-color var(--pf-duration-fast) var(--pf-ease-out),
+    box-shadow var(--pf-duration-fast) var(--pf-ease-out);
+}
+
+@mixin box-hover {
+  border-color: var(--pf-border-hover);
+}
+
+@mixin box-focus {
+  border-color: var(--pf-focus);
+  box-shadow: 0 0 0 3px var(--pf-focus-halo);
+}
+
+@mixin box-invalid {
+  border-color: var(--pf-danger);
+}
+
+@mixin box-disabled {
+  color: var(--pf-disabled-text);
+  background: var(--pf-disabled-bg);
+  border-color: var(--pf-border);
+  cursor: not-allowed;
+}
+
+@mixin text {
+  font-family: inherit;
+  font-size: var(--pf-control-text);
+  line-height: 20px;
+}
+
+@mixin bare {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  align-self: stretch; // a click anywhere in the box lands in the field
+  padding: 5px 12px;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  outline: none;
+  text-overflow: ellipsis;
+  @include text;
+
+  &::placeholder {
+    color: var(--pf-text-subtle);
+    opacity: 1;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    // Safari dims disabled text on its own.
+    -webkit-text-fill-color: currentColor;
+    opacity: 1;
+  }
+
+  // Keep the browser's autofill from painting over the field.
+  &:-webkit-autofill {
+    -webkit-text-fill-color: var(--pf-text);
+    box-shadow: 0 0 0 100px var(--pf-surface) inset;
+  }
+}
+
+// A square icon button inside a control.
+@mixin inner-button($size: 24px) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  color: var(--pf-text-muted);
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: var(--pf-text);
+    background: var(--pf-hover);
+  }
+
+  &:disabled {
+    color: var(--pf-line-strong);
+    cursor: default;
+  }
+
+  @include pf.touch {
+    width: calc(var(--pf-touch-target) - 2px);
+    height: calc(var(--pf-touch-target) - 2px);
+  }
+}
+
+// A button in a row of filters, such as "More filters". Looks like pf-filter-pill.
+@mixin filter-button {
+  display: inline-flex;
+  gap: var(--pf-space-2);
+  align-items: center;
+  height: var(--pf-control-height);
+  padding: 0 14px;
+  font-size: var(--pf-text-13);
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-text);
+  white-space: nowrap;
+  cursor: pointer;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+  box-shadow: var(--pf-shadow-control);
+
+  &:hover {
+    background: var(--pf-hover);
+    border-color: var(--pf-border-hover);
+  }
+}

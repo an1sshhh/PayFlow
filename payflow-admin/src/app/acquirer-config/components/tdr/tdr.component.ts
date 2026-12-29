@@ -1,10 +1,7 @@
 import { Component, OnInit, OnChanges, SimpleChanges, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { VmsTabsComponent } from '../../../shared/components/layout-components/vms-tabs/vms-tabs.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsCardComponent } from '../../../shared/components/layout-components/vms-card/vms-card.component';
+import { PfEmptyStateComponent, PfInputComponent, PfSelectComponent, PfSelectOption, PfTabsComponent } from '../../../ui';
 
 interface TdrService {
   selected: boolean;
@@ -35,14 +32,7 @@ interface CustomerData {
 @Component({
   selector: 'app-tdr',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    VmsTabsComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsCardComponent
-  ],
+  imports: [CommonModule, FormsModule, PfEmptyStateComponent, PfInputComponent, PfSelectComponent, PfTabsComponent],
   templateUrl: './tdr.component.html',
   styleUrl: './tdr.component.scss'
 })
@@ -50,10 +40,12 @@ export class TdrComponent implements OnInit, OnChanges {
   readonly customer = input<CustomerData | null>(null);
 
   activeTabIndex = 0;
-  availableServices: Array<{ label: string, key: string, icon: string }> = [];
+  availableServices: Array<{ label: string, key: string }> = [];
+  /** One array for as long as the services stay the same: a new one makes the tab strip scroll back. */
+  tabsList: { label: string }[] = [];
 
   // Options for select dropdowns
-  chargeTypeOptions: VmsSelectOption[] = [
+  chargeTypeOptions: PfSelectOption[] = [
     { id: 'percent', itemName: '%' },
     { id: 'fixed', itemName: 'Fixed' }
   ];
@@ -75,11 +67,11 @@ export class TdrComponent implements OnInit, OnChanges {
     this.availableServices = [];
 
     const serviceMapping = [
-      { key: 'creditcards', label: 'Credit Cards', icon: '💳' },
-      { key: 'debitcards', label: 'Debit Cards', icon: '💳' },
-      { key: 'upis', label: 'UPI', icon: '📱' },
-      { key: 'wallets', label: 'Wallets', icon: '👛' },
-      { key: 'banks', label: 'Net Banking', icon: '🏦' }
+      { key: 'creditcards', label: 'Credit cards' },
+      { key: 'debitcards', label: 'Debit cards' },
+      { key: 'upis', label: 'UPI' },
+      { key: 'wallets', label: 'Wallets' },
+      { key: 'banks', label: 'Net banking' }
     ];
 
     serviceMapping.forEach(service => {
@@ -87,6 +79,8 @@ export class TdrComponent implements OnInit, OnChanges {
         this.availableServices.push(service);
       }
     });
+
+    this.tabsList = this.availableServices.map(service => ({ label: service.label }));
 
     // Reset active tab if current tab is not available
     if (this.activeTabIndex >= this.availableServices.length) {
@@ -103,10 +97,6 @@ export class TdrComponent implements OnInit, OnChanges {
 
   get currentServiceKey(): string {
     return this.availableServices[this.activeTabIndex]?.key || '';
-  }
-
-  get tabsList() {
-    return this.availableServices.map(service => ({ label: service.label }));
   }
 
   // Helper methods for form data binding - Updated to accept string | number
@@ -203,7 +193,7 @@ export class TdrComponent implements OnInit, OnChanges {
   }
 
   // Helper method to get selected type for display
-  getSelectedTypeForDisplay(type: string): VmsSelectOption {
+  getSelectedTypeForDisplay(type: string): PfSelectOption {
     return this.chargeTypeOptions.find(option => option.id === type) || this.chargeTypeOptions[0];
   }
 

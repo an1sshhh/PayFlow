@@ -1,0 +1,56 @@
+<pf-field-shell
+  [field]="field"
+  [label]="label()"
+  [required]="required()"
+  [labelClass]="labelClass()"
+  [labelStyles]="labelStyles()"
+  [width]="width()"
+>
+  <div #box class="box" [class.open]="dropdownVisible" [class.invalid]="field.invalid()" [class.disabled]="isDisabled()">
+    <input
+      #control
+      type="text"
+      role="combobox"
+      readonly
+      aria-haspopup="dialog"
+      [id]="field.id"
+      [ngClass]="inputClass()"
+      [ngStyle]="inputStyles()"
+      [placeholder]="placeholder()"
+      [value]="text()"
+      [disabled]="isDisabled()"
+      [attr.aria-controls]="dropdownVisible ? field.id + '-panel' : null"
+      [attr.aria-expanded]="dropdownVisible"
+      [attr.aria-label]="field.ariaLabel()"
+      [attr.aria-labelledby]="field.groupLabelledBy()"
+      [attr.aria-describedby]="field.describedBy()"
+      [attr.aria-invalid]="field.invalid() || null"
+      [attr.aria-required]="required() || field.requiredByGroup() || null"
+      (click)="toggle()"
+      (keydown)="onKeydown($event)"
+    />
+    <pf-icon name="calendar" [size]="16" />
+  </div>
+</pf-field-shell>
+
+<ng-template #panel>
+  <div
+    class="panel"
+    role="dialog"
+    cdkTrapFocus
+    [id]="field.id + '-panel'"
+    [class.sheet]="popup.isSheet()"
+    [attr.aria-label]="label() || placeholder()"
+    (keydown.escape)="closeWithEscape($event)"
+  >
+    @if (popup.isSheet()) {
+      <div class="sheet-head">
+        <span>{{ label() || placeholder() }}</span>
+        <button type="button" class="close" aria-label="Close" (click)="closeAndReturn()"><pf-icon name="close" /></button>
+      </div>
+    }
+    <div class="body">
+      <pf-calendar [start]="date()" [min]="minDate()" [max]="maxDate()" (picked)="pick($event)" />
+    </div>
+  </div>
+</ng-template>

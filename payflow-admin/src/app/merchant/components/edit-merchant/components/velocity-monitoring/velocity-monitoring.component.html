@@ -1,404 +1,139 @@
-<vms-card title="Velocity and Monitoring" class="velocity-monitoring-container">
-  <!-- Loading state -->
-  @if (isLoading) {
-    <div class="loading-container">
-      <vms-spinner size="medium"></vms-spinner>
-    </div>
-  } @else {
-      <!-- Monitoring Section -->
-      <vms-card title="Monitoring Rules" class="monitoring-section">
-        <div class="monitoring-grid">
-          <!-- Whitelist IP Address -->
-          <vms-card title="Whitelist IP Address" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{ipActiveCount}}</span>
-                <span class="rule-text">Active</span>
-                <span class="rule-count error" style="margin-left: 12px;">{{ipInactiveCount}}</span>
-                <span class="rule-text">Inactive</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'whitelistipaddress', 'Whitelist IP Address')"
-                    (keydown.enter)="addRule($event, 'whitelistipaddress', 'Whitelist IP Address')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'whitelistipaddress', 'Whitelist IP Address')"
-                  (keydown.enter)="viewRule($event, 'whitelistipaddress', 'Whitelist IP Address')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <vms-card title="Block Issuer Country" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{countData.restrictissuercountry ==
-                0 ? 0 : countData.restrictissuercountry}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'restrictissuercountry', 'Block Issuer Country')"
-                    (keydown.enter)="addRule($event, 'restrictissuercountry', 'Block Issuer Country')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'restrictissuercountry', 'Block Issuer Country')"
-                  (keydown.enter)="viewRule($event, 'restrictissuercountry', 'Block Issuer Country')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <!-- Manage Bin Range -->
-          <vms-card title="Manage Bin Range" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{binRangeAllowCount}}</span>
-                <span class="rule-text">Allowed</span>
-                <span class="rule-count error" style="margin-left: 12px;">{{binRangeBlockCount}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'restrictbinrange', 'Manage Bin Range')"
-                    (keydown.enter)="addRule($event, 'restrictbinrange', 'Manage Bin Range')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'restrictbinrange', 'Manage Bin Range')"
-                  (keydown.enter)="viewRule($event, 'restrictbinrange', 'Manage Bin Range')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <!-- Block Card Number -->
-          <vms-card title="Block Card Number" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{countData.restrictcard == 0 ? 0 : countData.restrictcard}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'restrictcard', 'Block Card Number')"
-                    (keydown.enter)="addRule($event, 'restrictcard', 'Block Card Number')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'restrictcard', 'Block Card Number')"
-                  (keydown.enter)="viewRule($event, 'restrictcard', 'Block Card Number')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <!-- Block User Country -->
-          <vms-card title="Block User Country" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{countData.restrictusercountry == 0 ? 0 :
-                countData.restrictusercountry}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'restrictusercountry', 'Block User Country')"
-                    (keydown.enter)="addRule($event, 'restrictusercountry', 'Block User Country')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'restrictusercountry', 'Block User Country')"
-                  (keydown.enter)="viewRule($event, 'restrictusercountry', 'Block User Country')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <!-- Block Email Address -->
-          <vms-card title="Block Email Address" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{countData.restrictemail == 0 ? 0 : countData.restrictemail}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'restrictemail', 'Block Email Address')"
-                    (keydown.enter)="addRule($event, 'restrictemail', 'Block Email Address')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'restrictemail', 'Block Email Address')"
-                  (keydown.enter)="viewRule($event, 'restrictemail', 'Block Email Address')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <!-- Block Mobile Number -->
-          <vms-card title="Block Mobile Number" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{countData.restrictmobilenumber == 0 ? 0 :
-                countData.restrictmobilenumber}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions">
-                @if (editAccess) {
-                  <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                    (click)="addRule($event, 'restrictmobilenumber', 'Block Mobile Number')"
-                    (keydown.enter)="addRule($event, 'restrictmobilenumber', 'Block Mobile Number')">
-                  </vms-button>
-                }
-                <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                  (click)="viewRule($event, 'restrictmobilenumber', 'Block Mobile Number')"
-                  (keydown.enter)="viewRule($event, 'restrictmobilenumber', 'Block Mobile Number')">
-                </vms-button>
-              </div>
-            </div>
-          </vms-card>
-          <!-- Block Domains -->
-          <vms-card title="Block Domains" class="rule-card">
-            <div class="rule-content">
-              <div class="rule-status">
-                <span class="rule-count error">{{countData.restrictdomain == 0 ? 0 : countData.restrictdomain}}</span>
-                <span class="rule-text">Blocked</span>
-              </div>
-              <div class="rule-actions"> @if (editAccess) {
-                <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                  (click)="addRule($event, 'restrictdomain', 'Block Domains')"
-                  (keydown.enter)="addRule($event, 'restrictdomain', 'Block Domains')">
-                </vms-button>
-              }
-              <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-                (click)="viewRule($event, 'restrictdomain', 'Block Domains')"
-                (keydown.enter)="viewRule($event, 'restrictdomain', 'Block Domains')">
-              </vms-button>
-            </div>
-          </div>
-        </vms-card>
-        <!-- Block UPI / VPA -->
-        <vms-card title="Block UPI / VPA" class="rule-card">
-          <div class="rule-content">
-            <div class="rule-status">
-              <span class="rule-count error">{{countData.restrictupi == 0 ? 0 : countData.restrictupi}}</span>
-              <span class="rule-text">Blocked</span>
-            </div>
-            <div class="rule-actions"> @if (editAccess) {
-              <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                (click)="addRule($event, 'restrictupi', 'Block UPI / VPA')"
-                (keydown.enter)="addRule($event, 'restrictupi', 'Block UPI / VPA')">
-              </vms-button>
+@if (isLoading) {
+  <div class="loading"><pf-spinner size="medium" /></div>
+} @else {
+  <div class="pf-stack tab">
+    @if (view() === 'lists') {
+      @for (group of ruleGroups; track group.title) {
+        <pf-section [title]="group.title" [subtitle]="group.subtitle" flush>
+          <ul class="rules">
+            @for (rule of group.rules; track rule.type) {
+              <li class="rule" [class.is-empty]="rule.counts?.length === 0">
+                <div class="about">
+                  <h3 class="name">{{ rule.words.name }} <small>{{ rule.words.tech }}</small></h3>
+                  <p class="hint">{{ rule.words.about }}</p>
+                </div>
+                <p class="counts">
+                  @for (count of rule.counts; track count.label) {
+                    <span><strong>{{ count.value }}</strong> {{ count.label }}</span>
+                  } @empty {
+                    {{ rule.counts ? 'No entries' : 'Not loaded' }}
+                  }
+                </p>
+                <div class="actions">
+                  <pf-button label="View" [type]="rule.counts?.length === 0 ? 'flat' : 'secondary'" size="medium"
+                    [aria-label]="'View list: ' + rule.words.name" (onClick)="rule.view($event)" />
+                  @if (editAccess) {
+                    <pf-button label="Add" icon="plus" [type]="rule.counts?.length === 0 ? 'flat' : 'secondary'" size="medium"
+                      [aria-label]="'Add to list: ' + rule.words.name" (onClick)="rule.add($event)" />
+                  }
+                </div>
+              </li>
             }
-            <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-              (click)="viewRule($event, 'restrictupi', 'Block UPI / VPA')"
-              (keydown.enter)="viewRule($event, 'restrictupi', 'Block UPI / VPA')">
-            </vms-button>
-          </div>
-        </div>
-      </vms-card>
-
-      <!-- Card Scheme Blocking -->
-      <vms-card title="Card Scheme" class="rule-card">
-        <div class="rule-content">
-          <div class="rule-status">
-            <span class="rule-count error">{{cardSchemeAllowCount}}</span>
-            <span class="rule-text">Allowed</span>
-            <span class="rule-count error" style="margin-left: 12px;">{{cardSchemeBlockCount}}</span>
-            <span class="rule-text">Blocked</span>
-          </div>
-          <div class="rule-actions">
-            @if (editAccess) {
-              <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                (click)="openCardSchemeAdd($event)"
-                (keydown.enter)="openCardSchemeAdd($event)">
-              </vms-button>
-            }
-            <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-              (click)="openCardSchemeView($event)"
-              (keydown.enter)="openCardSchemeView($event)">
-            </vms-button>
-          </div>
-        </div>
-      </vms-card>
-
-      <!-- Allowed Currencies -->
-      <vms-card title="Allowed Currencies" class="rule-card">
-        <div class="rule-content">
-          <div class="rule-status">
-            <span class="rule-count error">{{countData.allowed_currencies ?? 0}}</span>
-            <span class="rule-text">Allowed</span>
-          </div>
-          <div class="rule-actions">
-            @if (editAccess) {
-              <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                (click)="addRule($event, 'allowed_currencies', 'Allowed Currencies')"
-                (keydown.enter)="addRule($event, 'allowed_currencies', 'Allowed Currencies')">
-              </vms-button>
-            }
-            <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-              (click)="viewRule($event, 'allowed_currencies', 'Allowed Currencies')"
-              (keydown.enter)="viewRule($event, 'allowed_currencies', 'Allowed Currencies')">
-            </vms-button>
-          </div>
-        </div>
-      </vms-card>
-
-      <!-- Block Terminal Refund -->
-      <vms-card title="Block Terminal Refund" class="rule-card">
-        <div class="rule-content">
-          <div class="rule-status">
-            <span class="rule-count error">{{terminalRefundBlockedCount}}</span>
-            <span class="rule-text">Blocked</span>
-          </div>
-          <div class="rule-actions">
-            @if (editAccess) {
-              <vms-button label="Add Rules" [type]="'primary'" [size]="'medium'"
-                (click)="openTerminalRefundAdd($event)"
-                (keydown.enter)="openTerminalRefundAdd($event)">
-              </vms-button>
-            }
-            <vms-button label="View Rules" [type]="'secondary'" [size]="'medium'"
-              (click)="openTerminalRefundView($event)"
-              (keydown.enter)="openTerminalRefundView($event)">
-            </vms-button>
-          </div>
-        </div>
-      </vms-card>
-
-    </div>
-  </vms-card>
-  <!-- Velocity Mapping Section -->
-  <vms-card title="Velocity Mapping" class="velocity-section">
-      <!-- Velocity Settings Toggle -->
-  <!-- <vms-card title="Velocity Settings" class="velocity-settings-section"> -->
-    <div class="settings-row">
-      <div class="setting-item">
-        <label class="setting-label">Enable Velocity Monitoring</label>
-        <vms-switch [checked]="customer.is_active" (change)="customer.is_active = $event; sapayflowinIsActive()"></vms-switch>
-      </div>
-      <span>  </span>
-    </div>
-  <!-- </vms-card> -->
-
-    <div class="velocity-header">
-      <div class="velocity-column">
-        <h6 class="column-title">Limit Type</h6>
-      </div>
-      <div class="velocity-column">
-        <h6 class="column-title">Threshold</h6>
-      </div>
-      <div class="velocity-column">
-        <h6 class="column-title">Limit</h6>
-      </div>
-    </div>
-    <div class="velocity-content">
-      <!-- Dynamically generate velocity rows -->
-      @for (mapping of velocityMappings; track mapping) {
-        <div class="velocity-row">
-          <div class="velocity-column">
-            <span class="limit-type">{{mapping.limitType}}</span>
-          </div>
-          <div class="velocity-column">
-            <vms-field-group>
-              <vms-input [digitOnly]="true" [stripLeadingZeros]="true" [maxValue]="mapping.maxLimit ?? null" [placeholder]="mapping.limitType + ' threshold'"
-                [(value)]="customer.velocityMappings[mapping.threshold]"
-                (valueChange)="validateVelocityMapping(mapping)">
-              </vms-input>
-            </vms-field-group>
-            @if (velocityErrors[mapping.threshold]) {
-              <div class="error-message">
-                {{ velocityErrors[mapping.threshold] }}
-              </div>
-            }
-          </div>
-          <div class="velocity-column">
-            <vms-field-group>
-              <vms-input [digitOnly]="true" [stripLeadingZeros]="true" [maxValue]="mapping.maxLimit ?? null" [placeholder]="mapping.limitType + ' limit'"
-                [(value)]="customer.velocityMappings[mapping.limit]"
-                (valueChange)="validateVelocityMapping(mapping)">
-              </vms-input>
-            </vms-field-group>
-          </div>
-        </div>
+          </ul>
+        </pf-section>
       }
-    </div>
-  </vms-card>
+    } @else {
+      <pf-section title="Spending limits" subtitle="How much this merchant can take in, in total and in one payment.">
+        <app-setting-row name="Check spending limits" tech="Velocity monitoring"
+          hint="Saved as soon as you switch it. While it is off, none of the limits below are checked.">
+          <pf-switch [checked]="customer.is_active" (change)="customer.is_active = $event; sapayflowinIsActive()" />
+        </app-setting-row>
 
+        <p class="hint note">A limit of 0 means no limit. A threshold is kept for reference: it cannot be higher than its limit, and nothing happens when it is reached.</p>
+
+        @for (group of limitGroups; track group.name) {
+          <div class="limits">
+            <div class="limit heads">
+              <div>
+                <h3 class="name">{{ group.name }}</h3>
+                <p class="hint">{{ group.about }}</p>
+              </div>
+              <span class="head" aria-hidden="true">Threshold</span>
+              <span class="head" aria-hidden="true">Limit</span>
+              <span class="head" aria-hidden="true">What happens</span>
+            </div>
+            @for (mapping of group.rows; track mapping.limit) {
+              <div class="limit">
+                <p class="type">{{ mapping.name }} @if (mapping.when) { <small>{{ mapping.when }}</small> }</p>
+                <div>
+                  <span class="caption" aria-hidden="true">Threshold</span>
+                  <app-inline-field [label]="mapping.limitType + ' threshold'" [sign]="sign()">
+                    <pf-input width="100%" [inputStyles]="signRoom" [digitOnly]="true" [stripLeadingZeros]="true" [maxValue]="mapping.maxLimit ?? null"
+                      [errorMessage]="velocityErrors[mapping.threshold] || ''" [(value)]="customer.velocityMappings[mapping.threshold]"
+                      (valueChange)="validateVelocityMapping(mapping)" />
+                  </app-inline-field>
+                </div>
+                <div>
+                  <span class="caption" aria-hidden="true">Limit</span>
+                  <app-inline-field [label]="mapping.limitType + ' limit'" [sign]="sign()">
+                    <pf-input width="100%" [inputStyles]="signRoom" [digitOnly]="true" [stripLeadingZeros]="true" [maxValue]="mapping.maxLimit ?? null"
+                      [(value)]="customer.velocityMappings[mapping.limit]" (valueChange)="validateVelocityMapping(mapping)" />
+                  </app-inline-field>
+                </div>
+                <p class="result">{{ limitWords(mapping) }}</p>
+              </div>
+            }
+          </div>
+        }
+      </pf-section>
+    }
+  </div>
 }
-<!-- Save Button -->
-
-</vms-card>
 
 @if (editAccess && isEditModalOpen) {
-  <vms-modal [isOpen]="isEditModalOpen" [title]="this.currentRuleTitle" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseEditModal()" (backdropClick)="onCloseEditModal()">
-    <app-add-rule [id]="id" [type]="currentRuleType" [title]="currentRuleTitle"
-    (onCancel)="onCloseEditModal()" (onSave)="onSaveEditModal($event)"></app-add-rule>
-  </vms-modal>
+  <pf-modal [isOpen]="isEditModalOpen" [title]="currentWords.add" size="medium" (close)="onCloseEditModal()" (backdropClick)="onCloseEditModal()">
+    <app-add-rule [id]="id" [type]="currentRuleType" [title]="currentRuleTitle" (onCancel)="onCloseEditModal()"
+      (onSave)="onSaveEditModal($event)" />
+  </pf-modal>
 }
 
 @if (isViewModalOpen) {
-  <vms-modal [isOpen]="isViewModalOpen" [title]="this.currentRuleTitle" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseViewModal()" (backdropClick)="onCloseViewModal()">
-    <app-view-rules [id]="id" [type]="this.currentRuleType" [title]="this.currentRuleTitle" [merchantName]="merchantName"
-    (onCancel)="onCloseViewModal()" (onSave)="onSaveEditModal($event)"></app-view-rules>
-  </vms-modal>
+  <pf-modal [isOpen]="isViewModalOpen" [title]="currentWords.name" size="large" (close)="onCloseViewModal()" (backdropClick)="onCloseViewModal()">
+    <app-view-rules [id]="id" [type]="currentRuleType" [title]="currentRuleTitle" [merchantName]="merchantName"
+      (onCancel)="onCloseViewModal()" (onSave)="onSaveEditModal($event)" />
+  </pf-modal>
 }
 
-<!-- Card Scheme Add Modal -->
 @if (isCardSchemeAddOpen) {
-  <vms-modal [isOpen]="isCardSchemeAddOpen" title="Add Card Scheme Rule" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseCardSchemeAdd()" (backdropClick)="onCloseCardSchemeAdd()">
-    <app-card-scheme-blocking [merchantId]="id || ''" [merchantName]="merchantName" [mode]="'add'"
-      (onCancel)="onCloseCardSchemeAdd()" (onSave)="onCardSchemeSave($event)"></app-card-scheme-blocking>
-  </vms-modal>
+  <pf-modal [isOpen]="isCardSchemeAddOpen" [title]="cardWords.add" size="medium" (close)="onCloseCardSchemeAdd()"
+    (backdropClick)="onCloseCardSchemeAdd()">
+    <app-card-scheme-blocking [merchantId]="id || ''" [merchantName]="merchantName" mode="add" (onCancel)="onCloseCardSchemeAdd()"
+      (onSave)="onCardSchemeSave($event)" />
+  </pf-modal>
 }
 
-<!-- Card Scheme View Modal -->
 @if (isCardSchemeViewOpen) {
-  <vms-modal [isOpen]="isCardSchemeViewOpen" title="Card Scheme Rules" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseCardSchemeView()" (backdropClick)="onCloseCardSchemeView()">
-    <app-card-scheme-blocking [merchantId]="id || ''" [merchantName]="merchantName" [mode]="'view'"
-      (onCancel)="onCloseCardSchemeView()" (onSave)="onCardSchemeSave($event)" (onEdit)="onCardSchemeEdit($event)"></app-card-scheme-blocking>
-  </vms-modal>
+  <pf-modal [isOpen]="isCardSchemeViewOpen" [title]="cardWords.name" size="medium" (close)="onCloseCardSchemeView()"
+    (backdropClick)="onCloseCardSchemeView()">
+    <app-card-scheme-blocking [merchantId]="id || ''" [merchantName]="merchantName" mode="view" (onCancel)="onCloseCardSchemeView()"
+      (onSave)="onCardSchemeSave($event)" (onEdit)="onCardSchemeEdit($event)" />
+  </pf-modal>
 }
 
-<!-- Card Scheme Edit Modal -->
 @if (isCardSchemeEditOpen) {
-  <vms-modal [isOpen]="isCardSchemeEditOpen" title="Edit Card Scheme Status" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseCardSchemeEdit()" (backdropClick)="onCloseCardSchemeEdit()">
-    <app-card-scheme-blocking [merchantId]="id || ''" [merchantName]="merchantName" [mode]="'edit'" [editRow]="cardSchemeEditRow"
-      (onCancel)="onCloseCardSchemeEdit()" (onSave)="onCardSchemeSave($event)"></app-card-scheme-blocking>
-  </vms-modal>
-}
-<!-- Block Terminal Refund — Add Rules Modal -->
-@if (editAccess && isTerminalRefundAddOpen) {
-  <vms-modal [isOpen]="isTerminalRefundAddOpen" title="Block Terminal Refund" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseTerminalRefundAdd()" (backdropClick)="onCloseTerminalRefundAdd()">
-    <app-terminal-refund-block [merchantId]="id || ''" [editAccess]="editAccess" [mode]="'add'"
-      (onCancel)="onCloseTerminalRefundAdd()" (onSave)="onTerminalRefundSave($event)"></app-terminal-refund-block>
-  </vms-modal>
+  <pf-modal [isOpen]="isCardSchemeEditOpen" title="Edit card brand" size="medium" (close)="onCloseCardSchemeEdit()"
+    (backdropClick)="onCloseCardSchemeEdit()">
+    <app-card-scheme-blocking [merchantId]="id || ''" [merchantName]="merchantName" mode="edit" [editRow]="cardSchemeEditRow"
+      (onCancel)="onCloseCardSchemeEdit()" (onSave)="onCardSchemeSave($event)" />
+  </pf-modal>
 }
 
-<!-- Block Terminal Refund — View Rules Modal -->
-@if (isTerminalRefundViewOpen) {
-  <vms-modal [isOpen]="isTerminalRefundViewOpen" title="Block Terminal Refund" [size]="'medium'" [closable]="true"
-    [backdrop]="true" (close)="onCloseTerminalRefundView()" (backdropClick)="onCloseTerminalRefundView()">
-    <app-terminal-refund-block [merchantId]="id || ''" [editAccess]="editAccess" [mode]="'view'"
-      (onCancel)="onCloseTerminalRefundView()" (onSave)="onTerminalRefundSave($event)"></app-terminal-refund-block>
-  </vms-modal>
+@if (editAccess && isTerminalRefundAddOpen) {
+  <pf-modal [isOpen]="isTerminalRefundAddOpen" [title]="terminalWords.add" size="medium" (close)="onCloseTerminalRefundAdd()"
+    (backdropClick)="onCloseTerminalRefundAdd()">
+    <app-terminal-refund-block [merchantId]="id || ''" [editAccess]="editAccess" mode="add" (onCancel)="onCloseTerminalRefundAdd()"
+      (onSave)="onTerminalRefundSave($event)" />
+  </pf-modal>
 }
+
+@if (isTerminalRefundViewOpen) {
+  <pf-modal [isOpen]="isTerminalRefundViewOpen" [title]="terminalWords.name" size="large" (close)="onCloseTerminalRefundView()"
+    (backdropClick)="onCloseTerminalRefundView()">
+    <app-terminal-refund-block [merchantId]="id || ''" [editAccess]="editAccess" mode="view" (onCancel)="onCloseTerminalRefundView()"
+      (onSave)="onTerminalRefundSave($event)" />
+  </pf-modal>
+}
+
 @if (showToast) {
-  <vms-toast
-    [message]="toastMessage"
-    [type]="toastType"
-    position="top-right"
-    [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()" />
 }

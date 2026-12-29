@@ -1,0 +1,12 @@
+@use '../../developers/developers';
+
+.skipped {
+  display: block;
+  margin-bottom: var(--pf-space-4);
+
+  // The alert is the first child, so the row below it needs no line.
+  + app-setting-row {
+    padding-top: 0;
+    border-top: 0;
+  }
+}

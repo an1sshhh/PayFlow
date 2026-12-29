@@ -1,13 +1,10 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
 import { interval, Subject, Subscription } from 'rxjs';
 import { startWith, switchMap, takeUntil } from 'rxjs/operators';
 
-// VMS Components
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTableComponent, TableColumn, ActionOption } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { ActionOption, PfPaginationComponent, PfTableComponent, TableColumn } from '../../../ui/data';
+import { PfSectionComponent } from '../../../ui/layout';
 
 // Services
 import { ApiService } from '../../../shared/services/api.service';
@@ -16,12 +13,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-transaction-report',
   standalone: true,
-  imports: [
-    FormsModule,
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsPaginationComponent
-],
+  imports: [PfPaginationComponent, PfSectionComponent, PfTableComponent],
   templateUrl: './transaction-report.component.html',
   styleUrls: ['./transaction-report.component.scss']
 })
@@ -40,7 +32,7 @@ export class TransactionReportComponent implements OnInit, OnDestroy {
   // Precomputed table rows (reportsList + derived statusDisplay). Rebuilt only
   // when reportsList or currentlyDownloading changes, so the template binds a
   // stable reference instead of calling getTableData() every CD cycle (which
-  // allocated a fresh array each tick and churned the OnPush vms-table).
+  // allocated a fresh array each tick and churned the OnPush table).
   tableData: any[] = [];
   isLoading           = true;
   downloadInProgress  = false;
@@ -58,9 +50,12 @@ export class TransactionReportComponent implements OnInit, OnDestroy {
 
   // Table config
   tableColumns: TableColumn[] = [
-    { key: 'createdAt',     label: 'Download Date', type: 'date',  width: '160px' },
-    { key: 'filter',        label: 'Filters',                      width: '400px' },
-    { key: 'statusDisplay', label: 'Status',         type: 'badge', width: '120px' }
+    { key: 'createdAt', label: 'Download date', type: 'date', filterFormat: 'dd MMM yyyy, hh:mm a', width: '170px', card: 'title' },
+    { key: 'filter', label: 'Filters', width: '420px', card: 'summary' },
+    {
+      key: 'statusDisplay', label: 'Status', type: 'badge', width: '120px',
+      badgeMapping: { colors: { Ready: 'green', Processing: 'purple', Downloading: 'blue', Failed: 'red' } },
+    },
   ];
   tableOptions: ActionOption[] = [{ label: 'Download', icon: 'download' }];
 
@@ -248,7 +243,7 @@ export class TransactionReportComponent implements OnInit, OnDestroy {
   // Rebuild the precomputed table rows. Call whenever reportsList or the
   // download state (currentlyDownloading, which feeds statusDisplay) changes.
   private buildTableData(): void {
-    this.tableData = this.reportsList.map(r => ({ ...r, statusDisplay: this.getStatusDisplay(r) }));
+    this.tableData = this.reportsList.map(r => ({ id: r._id, ...r, statusDisplay: this.getStatusDisplay(r) }));
   }
 
   getStatusDisplay(report: any): string {

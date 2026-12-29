@@ -1,0 +1,129 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: contents;
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--pf-scrim);
+  animation: fade var(--pf-duration) var(--pf-ease-out);
+}
+
+.panel {
+  // Read by pf-modal-actions as well
+  --pf-modal-pad: var(--pf-space-6);
+  --pf-focus: var(--pf-accent);
+
+  position: fixed;
+  inset: 0 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100vw);
+  font-size: var(--pf-text-14);
+  color: var(--pf-text);
+  @include pf.raised;
+  box-shadow: var(--pf-shadow-dialog);
+  animation: slide var(--pf-duration-slow) var(--pf-ease-out);
+
+  @include pf.phone {
+    --pf-modal-pad: var(--pf-space-4);
+    --pf-modal-actions-position: fixed; // see pf-modal-actions
+
+    width: 100vw;
+    animation-name: rise;
+  }
+}
+
+@include pf.up(tablet) {
+  .panel--wide {
+    width: min(800px, 100vw - 64px);
+  }
+}
+
+.head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--pf-space-4);
+  min-height: 60px;
+  padding: var(--pf-space-2) var(--pf-modal-pad);
+  border-bottom: 1px solid var(--pf-border);
+}
+
+.title {
+  letter-spacing: -0.01em;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--pf-text-17);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pf-icon-target);
+  height: var(--pf-icon-target);
+  margin-right: -8px;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    color: var(--pf-text);
+    background: var(--pf-hover);
+  }
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: var(--pf-space-5) var(--pf-modal-pad) var(--pf-modal-pad);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+.foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pf-space-2);
+  padding: var(--pf-space-3) var(--pf-modal-pad) max(var(--pf-space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pf-border);
+
+  &:empty {
+    display: none;
+  }
+
+  // Shared by width of label, so that three buttons fit at 360 px
+  @include pf.phone {
+    ::ng-deep > * {
+      flex: 1 1 auto;
+    }
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}

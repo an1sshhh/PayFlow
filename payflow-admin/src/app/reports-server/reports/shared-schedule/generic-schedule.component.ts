@@ -1,18 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, computed, input, output } from '@angular/core';
 import { Subject, Subscription, takeUntil, of } from 'rxjs';
 import { first, catchError } from 'rxjs/operators';
 
-import { VmsSpinnerComponent } from '../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsConfirmationDialogComponent, ConfirmationConfig } from '../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import {
+  ActionOption, FilterList, FilterValue, PfFilterFieldComponent, PfFilterPillComponent, PfPaginationComponent, PfTableComponent, TableColumn, TableRow, injectPhone,
+} from '../../../ui/data';
+import { PfCheckboxComponent, PfInputComponent, PfSearchBarComponent, PfSelectComponent, PfSelectOption } from '../../../ui/forms';
+import { PfIconComponent } from '../../../ui/icon/icon.component';
+import {
+  ConfirmationConfig, PfButtonComponent, PfConfirmationDialogComponent, PfModalComponent, PfSpinnerComponent, PfToastComponent,
+} from '../../../ui/layout';
 import { LogsComponent } from '../funnel-report/schedule/logs-funnel/logs.component';
+import { DEFAULT_SCHEDULE_TIMEZONE, dailyText, recipientLines, timezoneNote } from './schedule-times';
 import { ReportsApiService } from '../../services/reports-api.service';
 import { ReportTemplate, ReportTemplateService } from '../../services/report-template.service';
 import { ApiService } from '../../../shared/services/api.service';
@@ -40,7 +40,8 @@ interface ScheduleForm {
 /** Merchant names listed in a table cell or schedule name before "+N more". */
 const MAX_MERCHANT_NAMES = 3;
 const DEFAULT_DAILY_CRON = '0 0 * * *';
-const DEFAULT_TIMEZONE = 'Asia/Kolkata';
+const DEFAULT_TIMEZONE = DEFAULT_SCHEDULE_TIMEZONE;
+const STATUS_COLUMN: TableColumn = { key: 'status', label: 'Status', type: 'badge', badgeMapping: { colors: { active: 'active', paused: 'inactive' } } };
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 /** Allowed range per cron field: minute, hour, day of month, month, day of week. */
 const CRON_FIELD_RANGES: ReadonlyArray<[number, number]> = [[0, 59], [0, 23], [1, 31], [1, 12], [0, 7]];
@@ -51,9 +52,9 @@ interface Merchant { _id: string; name: string; mid?: string; }
   selector: 'app-generic-schedule',
   standalone: true,
   imports: [
-    CommonModule, FormsModule,
-    VmsSpinnerComponent, VmsToastComponent, VmsConfirmationDialogComponent,
-    VmsSelectComponent, VmsInputComponent, VmsModalComponent, VmsPaginationComponent, LogsComponent
+    PfButtonComponent, PfCheckboxComponent, PfConfirmationDialogComponent, PfFilterFieldComponent, PfFilterPillComponent, PfIconComponent,
+    PfInputComponent, PfModalComponent, PfPaginationComponent, PfSearchBarComponent, PfSelectComponent, PfSpinnerComponent, PfTableComponent,
+    PfToastComponent, LogsComponent,
   ],
   templateUrl: './generic-schedule.component.html',
   styleUrls: ['./generic-schedule.component.scss']
@@ -122,51 +123,51 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
 
   merchants: Merchant[] = [];
 
-  selectedMerchantOption: VmsSelectOption | null = null;
+  selectedMerchantOption: PfSelectOption | null = null;
   // Several-merchant mode: the ids are the source of truth, so a saved selection survives until the
   // merchant list has loaded.
-  selectedMerchantOptions: VmsSelectOption[] = [];
+  selectedMerchantOptions: PfSelectOption[] = [];
   private selectedMerchantIds: string[] = [];
-  selectedStatusOption:   VmsSelectOption | null = null;
-  selectedCurrencyOption: VmsSelectOption | null = null;
-  selectedEmailTemplateOption: VmsSelectOption | null = null;
+  selectedStatusOption:   PfSelectOption | null = null;
+  selectedCurrencyOption: PfSelectOption | null = null;
+  selectedEmailTemplateOption: PfSelectOption | null = null;
 
-  readonly currencyOptions: VmsSelectOption[] = [
+  readonly currencyOptions: PfSelectOption[] = [
     { id: '', itemName: 'All Currencies' },
     { id: 'AED', itemName: 'AED' }, { id: 'INR', itemName: 'INR' },
     { id: 'USD', itemName: 'USD' }, { id: 'BHD', itemName: 'BHD' },
     { id: 'KWD', itemName: 'KWD' }, { id: 'OMR', itemName: 'OMR' },
     { id: 'QAR', itemName: 'QAR' }, { id: 'SAR', itemName: 'SAR' },
   ];
-  emailTemplateOptions: VmsSelectOption[] = [];
+  emailTemplateOptions: PfSelectOption[] = [];
 
   // Report Config templates (column sets and summaries) a schedule can send, one sheet each.
   // The codes are the source of truth: they survive until the options have loaded, and anything
   // no longer available is dropped on save.
-  templateOptions: VmsSelectOption[] = [];
-  selectedTemplateOptions: VmsSelectOption[] = [];
+  templateOptions: PfSelectOption[] = [];
+  selectedTemplateOptions: PfSelectOption[] = [];
   private selectedTemplateCodes: string[] = [];
   private templatesLoaded = false;
   private readonly templateNames = new Map<string, string>();
 
-  get merchantOptions(): VmsSelectOption[] {
+  get merchantOptions(): PfSelectOption[] {
     return [
       { id: '', itemName: 'All Merchants' },
       ...this.merchants.map(m => ({ id: m._id, itemName: m.name || m.mid || m._id }))
     ];
   }
   /** Options for the several-merchant select: no "All Merchants" entry, an empty selection means all. */
-  get multiMerchantOptions(): VmsSelectOption[] {
+  get multiMerchantOptions(): PfSelectOption[] {
     return this.merchants.map(m => ({ id: m._id, itemName: m.name || m.mid || m._id }));
   }
-  get statusOptions(): VmsSelectOption[] {
+  get statusOptions(): PfSelectOption[] {
     return [{ id: 'active', itemName: 'Active' }, { id: 'paused', itemName: 'Paused' }];
   }
 
   // Weekly / Monthly selection
   private readonly DAY_CRON_MAP: Record<string, string> = { 'sunday':'0', 'monday':'1', 'tuesday':'2', 'wednesday':'3', 'thursday':'4', 'friday':'5', 'saturday':'6' };
 
-  readonly weeklyDayOptions: VmsSelectOption[] = [
+  readonly weeklyDayOptions: PfSelectOption[] = [
     { id: 'Sunday',    itemName: 'Sunday' },
     { id: 'Monday',    itemName: 'Monday' },
     { id: 'Tuesday',   itemName: 'Tuesday' },
@@ -175,7 +176,7 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
     { id: 'Friday',    itemName: 'Friday' },
     { id: 'Saturday',  itemName: 'Saturday' }
   ];
-  selectedWeeklyDayOption: VmsSelectOption | null = null;
+  selectedWeeklyDayOption: PfSelectOption | null = null;
   monthlyDate: number = 1;
 
   weeklyTime = '08:00';
@@ -205,8 +206,10 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
   }
 
   // Filter bar
-  filterMerchantOption: VmsSelectOption | null = null;
-  filterMerchantOptions: VmsSelectOption[] = [];
+  filterMerchantOption: PfSelectOption | null = null;
+  filterMerchantOptions: PfSelectOption[] = [];
+  /** What the merchant pill offers while it is open. */
+  merchantField: FilterList | null = null;
   searchQuery = '';
   selectedMerchantFilter = '';
 
@@ -396,10 +399,10 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
   private syncMerchantSelection(): void {
     this.selectedMerchantOptions = this.selectedMerchantIds
       .map(id => this.multiMerchantOptions.find(o => o.id === id))
-      .filter((o): o is VmsSelectOption => !!o);
+      .filter((o): o is PfSelectOption => !!o);
   }
 
-  onMerchantsSelect(selected: VmsSelectOption[] | null): void {
+  onMerchantsSelect(selected: PfSelectOption[] | null): void {
     const options = selected || [];
     this.selectedMerchantIds = options.map(o => String(o.id));
     this.selectedMerchantOptions = options;
@@ -513,10 +516,10 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
   private syncTemplateSelection(): void {
     this.selectedTemplateOptions = this.selectedTemplateCodes
       .map(code => this.templateOptions.find(o => o.id === code))
-      .filter((o): o is VmsSelectOption => !!o);
+      .filter((o): o is PfSelectOption => !!o);
   }
 
-  onTemplateSelect(selected: VmsSelectOption[] | null): void {
+  onTemplateSelect(selected: PfSelectOption[] | null): void {
     const options = selected || [];
     this.selectedTemplateCodes = options.map(o => String(o.id));
     this.selectedTemplateOptions = options;
@@ -549,25 +552,119 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
     ];
   }
 
-  /** Every enabled frequency with its time, e.g. "Daily (0 0 * * *), Weekly Mon 08:00". */
-  frequencyLabel(item: ScheduleForm): string {
+  // ── Table ─────────────────────────────────────────────────────────────────
+  private readonly phone = injectPhone();
+
+  /**
+   * Five columns, so that all of them fit beside the row's actions on a desktop: what belongs together shares
+   * a cell, the second value under the first with its own name. Set widths keep it so for long names and lists
+   * of addresses, which are cut and have a tooltip. On a phone each value stands by itself.
+   */
+  readonly columns = computed<TableColumn[]>(() => (this.phone() ? this.phoneColumns() : [
+    { key: 'merchant', label: 'Merchant', descp_key: 'midNote', width: '300px', sticky: true },
+    { ...STATUS_COLUMN, width: '100px' },
+    { key: 'frequencyFirst', label: 'Frequency', descp_key: 'frequencyRest', width: '250px' },
+    { key: 'recipientFirst', label: 'Recipient email', descp_key: 'recipientRest', width: '215px' },
+    this.templateReportType()
+      ? { key: 'templates', label: 'Templates', descp_key: 'report', width: '190px' }
+      : { key: 'report', label: 'Report type', width: '190px', ...(this.showCurrency() ? { descp_key: 'currencyNote' } : {}) },
+  ]));
+
+  private phoneColumns(): TableColumn[] {
+    return [
+      { key: 'merchant', label: 'Merchant', card: 'title' },
+      STATUS_COLUMN,
+      { key: 'mid', label: 'MID', card: 'detail' },
+      { key: 'recipients', label: 'Recipient email', card: 'detail' },
+      ...(this.showCurrency() ? [{ key: 'currency', label: 'Currency', card: 'detail' } as TableColumn] : []),
+      { key: 'report', label: 'Report type', card: 'detail' },
+      ...(this.templateReportType() ? [{ key: 'templates', label: 'Templates', card: 'detail' } as TableColumn] : []),
+      { key: 'frequency', label: 'Frequency', card: 'summary' },
+      { key: 'formats', label: 'Format', card: 'summary' },
+    ];
+  }
+
+  readonly rowActions: ActionOption[] = [
+    { label: 'Edit', icon: 'edit' },
+    { label: 'View logs', icon: 'activity' },
+    { label: 'Delete', icon: 'trash' },
+  ];
+
+  get tableRows(): TableRow[] {
+    return this.filteredItems.map(item => {
+      const recipients = recipientLines(item.recipients?.emailIds);
+      const frequency = this.frequencyParts(item);
+      const formats = this.formatsLabel(item);
+      const zone = timezoneNote(item.frequency?.timezone);
+      return {
+        id: item._id ?? '',
+        merchant: this.merchantCell(item),
+        mid: item.mid,
+        midNote: item.mid ? `MID ${item.mid}` : '',
+        recipients: item.recipients?.emailIds?.join(', '),
+        recipientFirst: recipients.first,
+        recipientRest: recipients.rest,
+        currency: item.curr_code || 'All',
+        currencyNote: item.curr_code ? `Currency ${item.curr_code}` : 'All currencies',
+        report: this.reportLabel(),
+        templates: this.templatesLabel(item),
+        frequency: [frequency.join(', '), zone].filter(Boolean).join(' · '),
+        frequencyFirst: frequency.slice(0, 2).join(', '),
+        // The timezone first, because it changes what the times mean and a long line is cut
+        frequencyRest: [zone, frequency[2] ? `${frequency[2]} · ${formats}` : `Format ${formats}`].filter(Boolean).join(' · '),
+        formats,
+        status: item.status,
+        source: item,
+      };
+    });
+  }
+
+  private get searchMisses(): boolean {
+    return !!this.searchQuery.trim() && this.items.length > 0;
+  }
+
+  get emptyMessage(): string {
+    if (this.loadFailed) return 'Could not load the schedules';
+    return this.searchMisses ? `No schedules on this page match "${this.searchQuery.trim()}"` : 'No schedules found';
+  }
+
+  get emptyHint(): string {
+    if (this.loadFailed) return '';
+    return this.searchMisses ? 'The search looks at this page only.' : 'Choose Add schedule to create one.';
+  }
+
+  onAction(event: { option: ActionOption; row: TableRow }): void {
+    const item = event.row['source'] as ScheduleForm;
+    switch (event.option.label) {
+      case 'Edit': this.openEdit(item); break;
+      case 'View logs': this.openLogs(item); break;
+      case 'Delete': this.deleteConfig(item); break;
+    }
+  }
+
+  /** Every enabled frequency with its time, e.g. "Daily 00:00" and "Weekly Mon 08:00"; at least one entry. */
+  private frequencyParts(item: ScheduleForm): string[] {
     const f = item.frequency;
     const parts: string[] = [];
-    if (f?.daily?.enabled) parts.push(`Daily (${f.cronExpression || DEFAULT_DAILY_CRON})`);
+    if (f?.daily?.enabled) parts.push(dailyText(f.cronExpression || DEFAULT_DAILY_CRON));
     if (f?.weekly?.enabled) parts.push(`Weekly ${String(f.weekly.day || 'Monday').slice(0, 3)} ${f.weekly.time || '08:00'}`);
     if (f?.monthly?.enabled) parts.push(`Monthly day ${f.monthly.date || 1} ${f.monthly.time || '08:00'}`);
-    if (parts.length) return parts.join(', ');
-    return f?.type ? f.type.charAt(0).toUpperCase() + f.type.slice(1) : '—';
+    if (parts.length) return parts;
+    return [f?.type ? f.type.charAt(0).toUpperCase() + f.type.slice(1) : '—'];
   }
 
   // ── Filter bar ────────────────────────────────────────────────────────────
-  onFilterMerchantSelect(val: VmsSelectOption | string): void {
+  onFilterMerchantSelect(val: PfSelectOption | string): void {
     const id = typeof val === 'string' ? val : val?.id as string;
     if ((id || '') === this.selectedMerchantFilter) return;
     this.selectedMerchantFilter = id || '';
     this.filterMerchantOption = id ? (this.filterMerchantOptions.find(o => o.id === id) ?? null) : null;
     this.paginator.page = 1;
     this.loadConfigs();
+  }
+
+  onFilterMerchantPicked(value: FilterValue): void {
+    this.onFilterMerchantSelect(String((value as PfSelectOption | null)?.id ?? ''));
   }
 
   resetFilters(): void {
@@ -670,7 +767,7 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
 
   closeModal(): void { this.onModalOpenChange(false); }
 
-  onMerchantSelect(val: VmsSelectOption | string): void {
+  onMerchantSelect(val: PfSelectOption | string): void {
     const id = typeof val === 'string' ? val : val?.id as string;
     if (!id) {
       this.form.merchant_id = '';
@@ -690,7 +787,7 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
     }
   }
 
-  onStatusSelect(val: VmsSelectOption | string): void {
+  onStatusSelect(val: PfSelectOption | string): void {
     const id = typeof val === 'string' ? val : String(val?.id ?? '');
     const option = this.statusOptions.find(o => o.id === id);
     this.form.status = option ? (id as 'active' | 'paused') : undefined;
@@ -698,14 +795,14 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  onCurrencySelect(val: VmsSelectOption | string): void {
+  onCurrencySelect(val: PfSelectOption | string): void {
     const id = typeof val === 'string' ? val : (val?.id as string) ?? '';
     this.form.curr_code = id;
     this.selectedCurrencyOption = this.currencyOptions.find(c => c.id === id) ?? { id: '', itemName: 'All Currencies' };
     this.cdr.detectChanges();
   }
 
-  onEmailTemplateSelect(val: VmsSelectOption | string): void {
+  onEmailTemplateSelect(val: PfSelectOption | string): void {
     const code = typeof val === 'string' ? val : val?.id as string;
     (this.form as any).emailTemplateCode = code;
     this.selectedEmailTemplateOption = this.emailTemplateOptions.find(o => o.id === code) ?? null;
@@ -731,7 +828,7 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  onWeeklyDaySelect(val: VmsSelectOption | string): void {
+  onWeeklyDaySelect(val: PfSelectOption | string): void {
     const day = typeof val === 'string' ? val : val?.id as string;
     this.selectedWeeklyDayOption = this.weeklyDayOptions.find(o => o.id === day) ?? null;
     if (this.form.frequency?.weekly) {
@@ -927,9 +1024,9 @@ export class GenericScheduleComponent implements OnInit, OnDestroy {
   deleteConfig(config: ScheduleForm): void {
     this.pendingDelete = config;
     this.deleteDialogConfig = {
-      title: 'Delete Schedule',
+      title: 'Delete this schedule?',
       message: `Are you sure you want to delete the schedule for "${config.merchant_name || config.name || this.reportLabel()}"? This cannot be undone.`,
-      confirmText: 'Delete', cancelText: 'Cancel', type: 'error', showIcon: true
+      confirmText: 'Delete', cancelText: 'Cancel', type: 'warning', showIcon: true
     };
     this.showDeleteDialog = true; this.cdr.detectChanges();
   }

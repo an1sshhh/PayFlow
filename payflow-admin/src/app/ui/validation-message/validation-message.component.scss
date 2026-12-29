@@ -1,0 +1,36 @@
+:host {
+  display: block;
+}
+
+p {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: var(--pf-space-1);
+  font-size: var(--pf-text-12);
+  line-height: 16px;
+  color: var(--pf-danger);
+}
+
+span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.info {
+  color: var(--pf-info);
+}
+
+.success {
+  color: var(--pf-success);
+}
+
+.animated {
+  animation: appear var(--pf-duration-fast) var(--pf-ease-out);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}

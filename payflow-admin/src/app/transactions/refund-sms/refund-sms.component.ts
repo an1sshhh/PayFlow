@@ -1,7 +1,8 @@
 import { Component, Input, ChangeDetectorRef, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { VmsCardComponent } from '../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
+import { badgeText } from '../../ui/data';
+import { PfButtonComponent, PfModalActionsComponent } from '../../ui/layout';
+import { PfIconComponent } from '../../ui/icon/icon.component';
+import { currencyLabel } from '../transaction-status';
 
 interface RefundResponse {
   id?: string;
@@ -20,11 +21,7 @@ interface RefundResponse {
 @Component({
   selector: 'app-refund-sms',
   standalone: true,
-  imports: [
-    CommonModule,
-    VmsCardComponent,
-    VmsButtonComponent
-  ],
+  imports: [PfButtonComponent, PfIconComponent, PfModalActionsComponent],
   templateUrl: './refund-sms.component.html',
   styleUrl: './refund-sms.component.scss'
 })
@@ -42,39 +39,39 @@ export class RefundSmsComponent {
   readonly closePopup = output<void>();
   readonly closeAll = output<void>();
 
-  // Status code mapping for user-friendly messages - colors match transaction status colors
+  // Status code mapping for user-friendly messages
   // For error statuses (REFUND_FAILED, REFUND_REJECTED, REFUND_UNAVAILABLE), description is set to null
   // to prioritize API error messages over generic fallback messages
   private statusMessages: { [key: string]: { title: string, description: string | null, type: 'success' | 'warning' | 'error' | 'info' } } = {
     'REFUNDED': {
-      title: 'Refund Successful',
+      title: 'Refund successful',
       description: 'Your refund has been processed successfully and will be credited to your account soon.',
-      type: 'info' // Blue - for refunded status
+      type: 'success'
     },
     'PARTIAL_REFUNDED': {
-      title: 'Partial Refund Successful', 
+      title: 'Partial refund successful', 
       description: 'Your partial refund has been processed successfully and will be credited to your account soon.',
-      type: 'info' // Blue - for partial refunded status
+      type: 'success'
     },
     'REFUND_PENDING': {
-      title: 'Refund Processing',
+      title: 'Refund processing',
       description: 'Your refund request is being processed. You will be notified once completed.',
-      type: 'warning' // Orange - matches INPROGRESS status color
+      type: 'warning'
     },
     'REFUND_FAILED': {
-      title: 'Refund Failed',
+      title: 'Refund failed',
       description: null, // Use API message first, fallback to generic message
-      type: 'error' // Red - matches FAILED status color
+      type: 'error'
     },
     'REFUND_REJECTED': {
-      title: 'Refund Rejected',
+      title: 'Refund rejected',
       description: null, // Use API message first, fallback to generic message
-      type: 'error' // Red - matches FAILED status color
+      type: 'error'
     },
     'REFUND_UNAVAILABLE': {
-      title: 'Refund Service Unavailable',
+      title: 'Refund service unavailable',
       description: null, // Use API message first, fallback to generic message
-      type: 'error' // Red - service error
+      type: 'error'
     }
   };
 
@@ -97,14 +94,14 @@ export class RefundSmsComponent {
       
       // Fallback for unknown status codes
       return {
-        title: this.refundResponse.status_code.replace(/_/g, ' '),
+        title: badgeText(this.refundResponse.status_code),
         description: this.refund_message || 'Refund status updated.',
         type: this.refundResponse.status ? 'success' : 'error'
       };
     }
     
     return {
-      title: 'Refund Status',
+      title: 'Refund status',
       description: this.refund_message || 'Refund process completed.',
       type: this.refundResponse?.status ? 'success' : 'error' as 'success' | 'warning' | 'error' | 'info'
     };
@@ -193,6 +190,8 @@ export class RefundSmsComponent {
 
     return currencySymbols[currency.toUpperCase()] || currency.toUpperCase() + ' ';
   }
+
+  readonly currencyLabel = currencyLabel;
 
   get currencyCode(): string {
     const currency = this.refundResponse?.currency || this.refundResponse?.curr_code || 'INR';

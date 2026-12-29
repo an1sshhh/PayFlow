@@ -1,12 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
-import { VmsTableComponent, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { PfPaginationComponent, PfTableComponent, TableColumn, PfPillFilter, PfPillValue, PfFilterPillsComponent } from '../ui';
 import { ApiService } from '../shared/services/api.service';
-import { environment } from '../../environments/environment';
 import * as CryptoJS from 'crypto-js';
 import { CASE5 , CASE6 } from '../shared/view_service';
 
@@ -34,13 +29,7 @@ interface FilterModel {
 
 @Component({
   selector: 'app-card-vault',
-  imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsPaginationComponent
-],
+  imports: [PfFilterPillsComponent, PfPaginationComponent, PfTableComponent],
   templateUrl: './card-vault.component.html',
   styleUrl: './card-vault.component.scss'
 })
@@ -48,7 +37,7 @@ export class CardVaultComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly cd = inject(ChangeDetectorRef);
 
-  // Pagination properties to match vms-pagination component (1-based)
+  // Pagination properties to match the pagination component (1-based)
   paginator = {
     page: 0,
     pageSize: 10,
@@ -78,15 +67,20 @@ export class CardVaultComponent implements OnInit {
     customername: ""
   };
 
+  readonly pills: PfPillFilter[] = [
+    { key: 'cardtype', label: 'Card type', guarded: true },
+    { key: 'customername', label: 'Customer name', guarded: true },
+  ];
+
   initdone = false;
 
   // Table configuration
   tableColumns: TableColumn[] = [
-    { key: 'card_type', label: 'Card Type' },
-    { key: 'card_no', label: 'Card Number' },
-    { key: 'expiry_month', label: 'Expiry Month' },
-    { key: 'expiry_year', label: 'Expiry Year' },
-    { key: 'name_on_card', label: 'Customer Name' }
+    { key: 'card_no', label: 'Card number' },
+    { key: 'card_type', label: 'Card type', card: 'summary' },
+    { key: 'name_on_card', label: 'Customer name', card: 'summary' },
+    { key: 'expiry_month', label: 'Expiry month', card: 'detail' },
+    { key: 'expiry_year', label: 'Expiry year', card: 'detail' }
   ];
 
   tableData: any[] = [];
@@ -177,6 +171,7 @@ export class CardVaultComponent implements OnInit {
   transformDataForDisplay() {
     this.tableData = this.items.map(card => ({
       ...card,
+      id: card._id,
       card_type: card.card_type ? card.card_type.toString() : 'NA',
       card_no: card.card_no || 'NA',
       expiry_month: this.decryptData(card.expiry_month),
@@ -206,26 +201,14 @@ export class CardVaultComponent implements OnInit {
     }
   }
 
-  onSort(event: any) {
-    this.filtermodel.sortby = event.column;
-    this.filtermodel.sortdirection = event.direction;
-    this.filterdata();
-  }
-
   resetFilters() {
-    this.filters.cardtype = "";
-    this.filters.customername = "";
+    this.filters = { cardtype: "", customername: "" };
     this.currentPage = 1;
     this.filterdata();
   }
 
-  onCardTypeChange(value: string) {
-    this.filters.cardtype = value;
-    this.filterdata(true); // Reset to page 1 on filter change
-  }
-
-  onCustomerNameChange(value: string) {
-    this.filters.customername = value;
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.filters = { ...this.filters, [key]: value };
     this.filterdata(true); // Reset to page 1 on filter change
   }
 }

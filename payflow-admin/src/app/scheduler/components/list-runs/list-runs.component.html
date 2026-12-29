@@ -1,18 +1,8 @@
-@if (isLoading) {
-  <div class="loading-container">
-    <vms-spinner></vms-spinner>
-  </div>
-}
-
-@if (!isLoading && tableData.length === 0) {
-  <div class="empty-state">
-    <p>No job runs found</p>
-  </div>
-}
-
-@if (!isLoading && tableData.length > 0) {
-  <div style="padding: 10px;" class="table-view">
-    <vms-table [data]="tableData" [columns]="tableColumns" [expandable]="expandable" [expandedType]="expandedType" [expanded_columns]="expandedColumns"></vms-table>
-    <vms-pagination [total_records]="totalRecords" [pageSize]="pageSize" [currentPage]="currentPage" (onPageClick)="onPaginationChange($event)"></vms-pagination>
-  </div>
-}
+<div class="pf-stack">
+  <pf-table label="Job runs" [data]="tableData" [columns]="tableColumns" [loading]="isLoading" [expandable]="expandable"
+    [expandedType]="expandedType" [expanded_columns]="expandedColumns" emptyMessage="No job runs found"
+    emptyHint="Runs are listed here after the job has started once." />
+  @if (!isLoading && tableData.length > 0) {
+    <pf-pagination [total_records]="totalRecords" [pageSize]="pageSize" [currentPage]="currentPage" (onPageClick)="onPaginationChange($event)" />
+  }
+</div>

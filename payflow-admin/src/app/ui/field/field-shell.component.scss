@@ -1,0 +1,37 @@
+@use '../../../styles/tokens' as pf;
+@use 'field';
+
+:host {
+  display: block;
+  max-width: 100%;
+}
+
+@include pf.phone {
+  :host(.default-width) {
+    width: 100% !important; // the inline width is for wider screens
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-1);
+  margin-bottom: var(--pf-space-1);
+}
+
+label {
+  @include field.label;
+}
+
+.star {
+  @include field.star;
+}
+
+.tip {
+  display: inline-flex;
+  color: var(--pf-text-subtle);
+}
+
+.error {
+  @include field.error;
+}

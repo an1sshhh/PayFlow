@@ -1,0 +1,36 @@
+<label
+  class="choice"
+  [class.small]="size() === 'small'"
+  [class.large]="size() === 'large'"
+  [class.label-first]="labelPosition() === 'left'"
+  [class.disabled]="disabled"
+  [class.readonly]="readonly()"
+>
+  <input
+    type="checkbox"
+    [id]="id() || name() || formControlName() || field.id"
+    [name]="name()"
+    [value]="value()"
+    [checked]="checked"
+    [disabled]="disabled"
+    [required]="required()"
+    [class.invalid]="!!errorMessage()"
+    [ngClass]="inputClass()"
+    [ngStyle]="inputStyles()"
+    [style.--box-color]="color() || null"
+    [attr.aria-label]="field.ariaLabel()"
+    [attr.aria-labelledby]="field.groupLabelledBy()"
+    [attr.aria-describedby]="field.describedBy()"
+    [attr.aria-readonly]="readonly() || null"
+    (click)="onClick($event)"
+    (change)="onNativeChange($event)"
+  />
+  @if (label()) {
+    <span class="text" [id]="field.labelId" [ngClass]="labelClass()" [ngStyle]="labelStyles()"
+      >{{ label() }}@if (required()) {<span class="star" aria-hidden="true">*</span>}</span
+    >
+  }
+</label>
+@if (field.shownError(); as error) {
+  <p class="error" role="alert" [id]="field.errorId">{{ error }}</p>
+}

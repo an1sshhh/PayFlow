@@ -7,27 +7,12 @@ import {
   viewChild
 } from "@angular/core";
 
-import { VmsCardComponent } from "../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  ActionOption,
-  TableColumn,
-  VmsTableComponent,
-} from "../shared/components/data-components/vms-table/vms-table.component";
-import {
-  FilterList,
-  VmsFiltersComponent,
-} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
+  PfButtonComponent, PfConfirmationDialogComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type ConfirmationConfig, type TableColumn,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from "../shared/services/api.service";
-import { VmsSearchBarComponent } from "../shared/components/forms-components/vms-search-bar/vms-search-bar.component";
 import { AddUserComponent } from "./components/add-user/add-user.component";
-import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
-import {
-  ConfirmationConfig,
-  VmsConfirmationDialogComponent,
-} from "../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component";
 import { BackendService } from "../shared/services/backend.service";
 import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 import { Subject, takeUntil } from "rxjs";
@@ -54,23 +39,11 @@ interface UserApiResponse {
 
 @Component({
   selector: "app-user-management",
-  imports: [
-    VmsCardComponent,
-    VmsFiltersComponent,
-    VmsTableComponent,
-    VmsPaginationComponent,
-    VmsButtonComponent,
-    VmsSearchBarComponent,
-    AddUserComponent,
-    VmsModalComponent,
-    VmsToastComponent,
-    VmsConfirmationDialogComponent
-],
+  imports: [PfFilterPillsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfConfirmationDialogComponent, AddUserComponent],
   templateUrl: "./merchant-user-management.component.html",
   styleUrl: "./merchant-user-management.component.scss",
 })
 export class MerchantUserManagementComponent implements OnInit, OnDestroy {
-  title = "Merchant User Management";
   basicFilterResults: Record<string, any> = {};
   isAddUserModalVisible: boolean = false;
   isEditMode = false;
@@ -153,12 +126,12 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
   ];
   private readonly baseColumns: TableColumn[] = [
     { key: "name", label: "Name", width: "150px" },
-    { key: "email", label: "Email", width: "200px" },
+    { key: "email", label: "Email", width: "200px", card: "summary" },
     { key: "status", label: "Status", type: 'badge', width: "100px", badgeMapping: { colors: { Deleted: "inactive" } } },
   ];
   private readonly deletedColumns: TableColumn[] = [
     ...this.baseColumns,
-    { key: "deleted_at", label: "Deleted On", type: 'date', filterFormat: 'dd MMM, yyyy HH:mm', width: "160px" },
+    { key: "deleted_at", label: "Deleted on", card: "summary", type: 'date', filterFormat: 'dd MMM, yyyy HH:mm', width: "160px" },
   ];
 
   /** True while the Status filter is "Deleted". */
@@ -199,29 +172,25 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
 
     return options;
   }
-  filterList: FilterList[] = [
+  /** Option ids are the values `filters` holds. The merchants are filled in once they have loaded. */
+  filterFields: PfPillFilter[] = [
+    { key: "name", label: "Name" },
+    { key: "email", label: "Email" },
     {
-      label: "Status",
       key: "status",
-      data: [
-        { id: 1, itemName: "Active" },
-        { id: 2, itemName: "Suspended" },
-        { id: 3, itemName: "Deleted" },
+      label: "Status",
+      options: [
+        { id: "true", itemName: "Active" },
+        { id: "false", itemName: "Suspended" },
+        { id: "deleted", itemName: "Deleted" },
       ],
-      config: {
-        type: "select",
-      },
     },
-    {
-      label: "Merchant",
-      key: "merchant",
-      data: [],
-      config: {
-        type: "select",
-        enableSearch: true,
-      },
-    },
+    { key: "merchant", label: "Merchant", options: [] },
   ];
+
+  get hasFilters(): boolean {
+    return !!(this.filters.name || this.filters.email || this.filters.status || this.filters.merchant);
+  }
 
   ngOnInit(): void {
     this.loading = true;
@@ -348,10 +317,7 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
 
         this.merchants = merchantsData;
 
-        const merchantFilterIndex = this.filterList.findIndex(filter => filter.key === 'merchant');
-        if (merchantFilterIndex !== -1) {
-          this.filterList[merchantFilterIndex].data = merchantsData;
-        }
+        this.filterFields = this.filterFields.map(filter => filter.key === 'merchant' ? { ...filter, options: merchantsData } : filter);
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -365,10 +331,24 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
 
   }
 
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    if (key === "name") this.onNameSearch(String(value));
+    else if (key === "email") this.onEmailSearch(String(value));
+    else {
+      // One request carries both choices, so the other one keeps its value.
+      const picked: Record<string, PfPillChoice> = { status: String(this.filters.status || ""), merchant: this.filters.merchant, [key]: value };
+      const optionOf = (name: string) => {
+        const id = typeof picked[name] === "object" ? picked[name].id : picked[name];
+        const option = this.filterFields.find(filter => filter.key === name)?.options?.find(item => item.id === id);
+        return (option ?? null) as Exclude<PfPillChoice, string> | null;
+      };
+      this.onApplyFilter({ status: optionOf("status"), merchant: optionOf("merchant") });
+    }
+  }
+
   onApplyFilter(event: {
-    status?: { id: number; itemName: string } | null;
+    status?: { id: string; itemName: string } | null;
     merchant?: { id: string; itemName: string } | null;
-    value?: string;
   }) {
     this.filtermodel.page = 0;
     this.currentPage = 1;
@@ -484,21 +464,11 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
     this.filtermodel.page = 0;
     this.currentPage = 1;
 
-    // Reset the vms-filters component UI
-    const vmsFiltersComponent = this.vmsFiltersComponent();
-    if (vmsFiltersComponent) {
-      vmsFiltersComponent.resetFilters();
-    }
-
-    // Force change detection
-    this.cdr.detectChanges();
-
     // Refresh data with cleared filters
     this.filterData();
   }
 
   readonly addUserModalRef = viewChild<AddUserComponent>('addUserModalRef');
-  readonly vmsFiltersComponent = viewChild(VmsFiltersComponent);
 
   closeAddUserModal() {
     // Clear the form in the child component if it exists
@@ -551,7 +521,7 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  addUser(event: Event) {
+  addUser() {
     // Check create access before allowing user creation
     if (!this.canCreate) {
       this.showErrorToast('You do not have permission to create new users. Please contact your administrator for access.');
@@ -606,7 +576,7 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
 
   // ----- Row selection (bulk delete / restore) -----
 
-  readonly tableRef = viewChild(VmsTableComponent);
+  readonly tableRef = viewChild(PfTableComponent);
 
   get selectedCount(): number {
     return this.selectedIds.size;
@@ -697,12 +667,12 @@ export class MerchantUserManagementComponent implements OnInit, OnDestroy {
       : `${users.length} users`;
     const isDelete = action === 'delete';
     return {
-      title: isDelete ? (users.length > 1 ? "Delete Users" : "Delete User") : (users.length > 1 ? "Restore Users" : "Restore User"),
+      title: isDelete ? (users.length > 1 ? "Delete users" : "Delete user") : (users.length > 1 ? "Restore users" : "Restore user"),
       message: isDelete
         ? `Are you sure you want to delete ${who}? They will no longer be able to sign in.`
         : `Are you sure you want to restore ${who}? They will be able to sign in again with their previous status.`,
-      confirmText: "Yes",
-      cancelText: "No",
+      confirmText: isDelete ? "Delete" : "Restore",
+      cancelText: "Cancel",
       type: isDelete ? "warning" : "info",
       showIcon: true,
       preventClose: false,

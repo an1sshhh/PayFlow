@@ -3,17 +3,16 @@
 import { ChangeDetectorRef, Component, ElementRef, inject, OnDestroy, OnInit, input, viewChild } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
-import { VmsSelectComponent, VmsSelectOption } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { MaskedKeyComponent } from "../../../../../shared/masked-key";
+import {
+  PfButtonComponent, PfDescriptionListComponent, PfInputComponent, PfSectionComponent, PfSelectComponent, PfSelectOption, PfSpinnerComponent,
+  PfSwitchComponent, PfToastComponent,
+} from '../../../../../ui';
+import { ApiKeysComponent } from './api-keys.component';
+import { SettingRowComponent } from '../developers/setting-row.component';
 import { ApiService } from "../../../../../shared/services/api.service";
 import { environment } from "../../../../../../environments/environment";
 import { Router, ActivatedRoute } from '@angular/router';
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { sectionEdits } from '../../merchant-edits';
 import { BackendService } from '../../../../../shared/services/backend.service';
 
 interface Currency {
@@ -56,20 +55,24 @@ interface Customer {
   selector: 'app-basic-merchant',
   imports: [
     FormsModule,
-    VmsCardComponent,
-    VmsFieldGroupComponent,
-    VmsSwitchComponent,
-    VmsSelectComponent,
-    VmsInputComponent,
-    MaskedKeyComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent
+    ApiKeysComponent,
+    PfButtonComponent,
+    PfDescriptionListComponent,
+    PfInputComponent,
+    PfSectionComponent,
+    PfSelectComponent,
+    PfSpinnerComponent,
+    PfSwitchComponent,
+    PfToastComponent,
+    SettingRowComponent,
 ],
   templateUrl: './basic-merchant.component.html',
   styleUrl: './basic-merchant.component.scss'
 })
 export class BasicMerchantComponent implements OnInit, OnDestroy {
   readonly merchantId = input('');
+  /** The details form, or only the merchant's API keys. Both show the same loaded record. */
+  readonly view = input<'details' | 'keys'>('details');
   id: string | null = null;
 
   customer: Customer = {
@@ -90,6 +93,17 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
     domain_name: ''
   };
   isLoading = false;
+  nameError = '';
+
+  readonly edits = sectionEdits({
+    id: 'basic',
+    read: () => ({ customer: this.customer }),
+    write: value => Object.assign(this, value),
+    place: 'business/details',
+    load: () => this.loadMerchantBasicDetails(),
+    save: () => this.save(),
+    reset: () => (this.nameError = ''),
+  });
 
   // Merchant logo editing
   isLogoUploading = false;
@@ -112,14 +126,14 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
   timezones: Timezone[] = [];
   filteredTimezones: Timezone[] = [];
 
-  // Options for VMS select components
-  currencyOptions: VmsSelectOption[] = [];
-  statusOptions: VmsSelectOption[] = [
+  // Options for the select fields
+  currencyOptions: PfSelectOption[] = [];
+  statusOptions: PfSelectOption[] = [
     { id: 'A', itemName: 'Approved' },
     { id: 'S', itemName: 'Suspended' },
   ];
 
-  timezoneOptions: VmsSelectOption[] = [];
+  timezoneOptions: PfSelectOption[] = [];
 
   private readonly backendService = inject(BackendService);
 
@@ -140,16 +154,21 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
 
   loadMerchantBasicDetails(): void {
     this.isLoading = true;
+    this.edits.keep();
     this.ApiService.get("/merchant/basic/byid/" + this.merchantId()).subscribe({
       next: (response: any) => {
         if (response?.data?.merchantdata) {
           this.customer = response.data.merchantdata;
+          this.edits.loaded();
+        } else {
+          this.edits.notLoaded();
         }
         this.isLoading = false;
         this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading merchant data:', error);
+        this.edits.notLoaded();
         this.showErrorToast('Failed to load merchant data. Please try again.');
         this.isLoading = false;
         this.cdr.detectChanges();
@@ -168,6 +187,7 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
 
           // Set India as default if no timezone is selected
           if (!this.customer.timezone && this.timezones.length > 0) {
+            const untouched = !this.edits.changed;
             const indiaTimezone = this.timezones.find((tz: Timezone) =>
               tz.country === 'India' ||
               tz.zoneName === 'Asia/Kolkata' ||
@@ -181,6 +201,8 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
               // Fallback to first timezone if India not found
               this.customer.timezone = this.timezones[0]._id;
             }
+            // The page chose this, not the user.
+            if (untouched && this.customer._id) this.edits.loaded();
           }
         }
         this.isLoading = false;
@@ -253,7 +275,9 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
   save(): void {
     // Name is required and must not be empty/whitespace
     if (!this.customer.name || !this.customer.name.trim()) {
+      this.nameError = 'Enter a name.';
       this.showErrorToast('Merchant name is required and cannot be empty.');
+      this.edits.failed('Merchant name is required and cannot be empty.', { path: 'customer.name' });
       return;
     }
     // Normalise the trimmed value before saving
@@ -262,6 +286,7 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
 
     if (!this.validateForm()) {
       this.showErrorToast('Please fill in all required fields correctly.');
+      this.edits.failed('The merchant needs a name, a valid email address and a MID.', { path: 'customer.name' });
       return;
     }
 
@@ -287,10 +312,12 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
           const message = this.merchantId() ?
             'Merchant basic details updated successfully!' :
             'Merchant basic details created successfully!';
+          this.edits.saved();
           this.showSuccessToast(message);
         } else {
 
           this.showErrorToast(response?.message ?? 'Failed to save merchant details.');
+          this.edits.failed(response?.message ?? 'Failed to save merchant details.');
         }
       },
       error: (error) => {
@@ -301,6 +328,7 @@ export class BasicMerchantComponent implements OnInit, OnDestroy {
           error?.message ??
           'Failed to save merchant details. Please try again.';
         this.showErrorToast(errorMessage);
+        this.edits.failed(errorMessage);
         this.cdr.detectChanges();
       }
     });

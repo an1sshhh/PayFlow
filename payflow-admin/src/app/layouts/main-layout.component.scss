@@ -1,504 +1,297 @@
-/* stylelint-disable */
-/* sonar-exclude-start */
-.layout_main_wrapper {
+@use '../../styles/tokens' as pf;
+
+.shell {
   display: flex;
   height: 100vh;
-  width: 100%;
+  height: 100dvh;
   overflow: hidden;
+  background: var(--pf-bg);
 }
 
-.last-login-text {
-  color: #374151;
-  font-size: 12px;
-  font-weight: 400;
-  text-align: center;
-  margin: 0 0 4px;
-  padding: 0;
-}
-
-.version-text {
-  color: #9ca3af;
-  font-size: 12px;
-  font-weight: 400;
-  text-align: center;
-  margin: 0;
-  padding: 0;
-}
-
-.line{
-  border: none;
-  border-top: 1px solid #e5e7eb;
-  margin: 8px auto;
-}
-.loader-container{
-  display: flex;
+.loading {
   position: fixed;
-  justify-content: center;
-  align-items: center;
-  height: 100vh;
-  width: 100vw;
-  z-index: 9999;
-  background-color: var(--surface-1);
-  transition: all 0.3s ease-in-out;
-}
-.layout_main_wrapper_stepper {
-  flex-shrink: 0;
-  z-index: 40;
-  position: relative;
+  inset: 0;
+  z-index: var(--pf-z-modal);
+  display: grid;
+  gap: var(--pf-space-6);
+  place-content: center;
+  justify-items: center;
+  background: var(--pf-bg);
 }
 
-.layout_main_wrapper_router_main {
+.loading-logo {
+  height: 40px;
+  max-width: 240px;
+}
+
+.main {
+  display: flex;
   flex: 1;
-  display: flex;
   flex-direction: column;
-  overflow: hidden;
-  background-color: var(--color_light_background);
-}
-
-.layout_header_wrapper {
-  position: sticky;
-  top: 0;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  min-height: 68px;
-  padding: 0 2.5rem;
-  background: var(--surface-1);
-  box-shadow: 0 1px 3px rgba(13, 27, 42, 0.06), 0 1px 0 rgba(13, 27, 42, 0.04);
-  border-bottom: 1px solid var(--card_border_color);
-  z-index: 30;
-}
-
-.layout_header_wrapper_left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
   min-width: 0;
 }
 
-.layout_header_wrapper_name {
-  color: var(--font_color_tertiary);
-  font-size: var(--font_size_24);
-  font-style: normal;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Hamburger — hidden on desktop, shown on tablet/mobile */
-.mobile-menu-toggle {
+// ---- Bar with menu, logo and search: phones only, elsewhere the menu has all three ----
+.bar {
   display: none;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 40px;
-  height: 40px;
-  padding: 9px;
-  border: 1px solid var(--card_border_color);
-  border-radius: 10px;
-  background: var(--surface-1);
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
-
-  span {
-    display: block;
-    height: 2px;
-    width: 100%;
-    border-radius: 2px;
-    background: var(--color_primary);
-    transition: transform 0.25s ease, opacity 0.2s ease;
-  }
-
-  &:hover {
-    background: var(--color_light_background);
-    border-color: var(--color_primary);
-  }
-}
-
-/* Overlay behind the mobile drawer */
-.sidebar-overlay {
-  display: none;
-  position: fixed;
-  inset: 0;
-  background: rgba(13, 27, 42, 0.45);
-  backdrop-filter: blur(1px);
-  z-index: 40;
-  opacity: 0;
-  transition: opacity 0.25s ease;
-}
-
-.layout_header_wrapper_right {
-  display: flex;
+  flex: none;
   align-items: center;
-  gap: 1rem;
-  
-  .header-icon {
-    width: 24px;
-    height: 24px;
-    cursor: pointer;
-    transition: opacity 0.2s ease;
-    
-    &:hover {
-      opacity: 0.7;
-    }
-  }
-}
+  justify-content: space-between;
+  height: var(--pf-topbar-height);
+  padding: 0 6px;
+  background: var(--pf-surface);
+  border-bottom: 1px solid var(--pf-border);
 
-// Profile Dropdown Styles
-.profile-dropdown-container {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.profile-trigger {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  
-  &:hover {
-    background-color: rgba(0, 0, 0, 0.05);
-  }
-}
-
-.profile-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--color_primary), var(--color_primary_dark));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.avatar-initials {
-  color: white;
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.profile-info {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  
-  @media (max-width: 768px) {
-    display: none;
-  }
-}
-
-.profile-name {
-  font-size: 14px;
-  font-weight: 500;
-  color: var(--font_color_tertiary);
-  line-height: 1.2;
-  max-width: 120px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.profile-email {
-  font-size: 12px;
-  color: #6b7280;
-  line-height: 1.2;
-  max-width: 120px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.dropdown-arrow {
-  width: 16px;
-  height: 16px;
-  transition: transform 0.2s ease;
-  
-  @media (max-width: 768px) {
-    display: none;
-  }
-  
-  &.rotated {
-    transform: rotate(180deg);
-  }
-}
-
-.dropdown-arrow-wrapper {
-  position: relative;
-  
-  @media (max-width: 768px) {
-    display: none;
-  }
-}
-
-.dropdown-arrow-fallback {
-  font-size: 12px;
-  color: #6b7280;
-  transition: transform 0.2s ease;
-  
-  &.rotated {
-    transform: rotate(180deg);
-  }
-  
-  @media (max-width: 768px) {
-    display: none;
-  }
-}
-
-.profile-dropdown-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  background: var(--surface-1);
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  z-index: 1000;
-  min-width: 280px;
-  overflow: hidden;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px);
-  transition: all 0.2s ease;
-  
-  &.open {
-    opacity: 1;
-    visibility: visible;
-    transform: translateY(0);
-  }
-}
-
-.dropdown-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  background-color: var(--surface-2);
-}
-
-.dropdown-avatar {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, var(--color_primary), var(--color_primary_dark));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  
-  .avatar-initials {
-    font-size: 13px;
-  }
-}
-
-.dropdown-user-info {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.dropdown-name {
-  font-size: 14px;
-  font-weight: 600;
-  color: #1f2937;
-}
-
-.dropdown-email {
-  font-size: 12px;
-  color: #6b7280;
-}
-
-.dropdown-divider {
-  height: 1px;
-  background-color: #e5e7eb;
-}
-
-.dropdown-items {
-  padding: 8px;
-}
-
-.dropdown-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 16px;
-  border: none;
-  background: none;
-  text-align: left;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-  font-size: 14px;
-  color: #374151;
-  
-  &:hover {
-    background-color: var(--surface-2);
-  }
-  
-  .dropdown-icon {
-    width: 18px;
-    height: 18px;
-    opacity: 0.7;
-  }
-  
-  span {
-    font-weight: 500;
-  }
-}
-
-.layout_main_wrapper_router {
-  flex: 1;
-  overflow: auto;
-  padding: 16px 2.5rem 32px;
-  -webkit-overflow-scrolling: touch;
-}
-
-/* ===========================================================
-   Responsive shell — tablet & mobile (off-canvas sidebar)
-   =========================================================== */
-@media (max-width: 1024px) {
-  .mobile-menu-toggle {
+  @include pf.phone {
     display: flex;
   }
+}
 
-  .layout_header_wrapper {
-    padding: 0 1.25rem;
-    min-height: 60px;
-  }
+.bar-button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--pf-text);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+}
 
-  .layout_header_wrapper_name {
-    font-size: 1.05rem;
-  }
+.bar-logo {
+  height: 26px;
+  min-width: 0;
+  max-width: 180px;
+}
 
-  .layout_main_wrapper_router {
-    padding: 14px 1.25rem 28px;
-  }
+// ---- Account menu, at the foot of the menu ----
+.profile-dropdown-container {
+  position: relative;
+}
 
-  /* Sidebar becomes an off-canvas drawer */
-  .layout_main_wrapper_stepper {
-    position: fixed;
-    top: 0;
-    left: 0;
-    height: 100%;
-    max-width: 88vw;
-    z-index: 50;
-    transform: translateX(-100%);
-    transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 4px 0 24px rgba(13, 27, 42, 0.18);
-  }
+.account {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  width: 100%;
+  min-height: var(--pf-nav-item-height);
+  padding: 0 10px;
+  font-size: var(--pf-text-14);
+  line-height: var(--pf-leading-snug);
+  color: var(--pf-sidebar-text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-item);
 
-  .layout_main_wrapper.mobile-sidebar-open {
-    .layout_main_wrapper_stepper {
-      transform: translateX(0);
-    }
-
-    .sidebar-overlay {
-      display: block;
-      opacity: 1;
-    }
+  &:hover,
+  &[aria-expanded='true'] {
+    background: var(--pf-sidebar-hover);
   }
 }
 
-@media (max-width: 480px) {
-  .layout_header_wrapper {
-    padding: 0 0.875rem;
-  }
+.account-name {
+  flex: 1;
+  min-width: 0;
 
-  .layout_main_wrapper_router {
-    padding: 12px 0.875rem 24px;
-  }
-
-  .layout_header_wrapper_name {
-    font-size: 0.95rem;
-  }
+  @include pf.truncate;
 }
 
-// Profile Modal Content Styling (using VMS Modal)
-::ng-deep vms-modal .vms-modal--large {
-  .vms-modal__body {
+.account-arrow {
+  color: var(--pf-text-muted);
+}
+
+.is-compact {
+  .account {
+    justify-content: center;
+    min-height: max(36px, var(--pf-nav-item-height));
     padding: 0;
-    
-    app-profile {
-      .profile-container {
-        padding: 24px;
-        margin: 0;
-      }
+  }
 
-      .user-info-card {
-        margin-bottom: 24px;
-      }
+  .account-name {
+    @include pf.visually-hidden;
+  }
 
-      .profile-tabs-wrapper {
-        flex-direction: column;
-        gap: 20px;
-
-        @media (min-width: 768px) {
-          flex-direction: row;
-        }
-      }
-    }
+  .account-arrow {
+    display: none;
   }
 }
 
-@media (max-width: 768px) {
-  ::ng-deep vms-modal .vms-modal--large .vms-modal__body app-profile .profile-container {
-    padding: 16px;
+.account-panel {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 1;
+  width: 264px;
+  max-width: calc(100vw - 24px);
+  @include pf.raised;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+  box-shadow: var(--pf-shadow-menu);
+  animation: account-in var(--pf-duration) var(--pf-ease-out);
+}
+
+@keyframes account-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
   }
 }
 
-// Password-expiry reminder under the header (PayFlow Blue, not an error style).
-.password-expiry-banner {
+.account-who {
+  display: grid;
+  padding: var(--pf-space-3) var(--pf-space-4);
+  overflow-wrap: anywhere;
+
+  span {
+    font-size: var(--pf-text-13);
+    color: var(--pf-text-muted);
+  }
+}
+
+.account-actions {
+  padding: 6px;
+  border-block: 1px solid var(--pf-border);
+}
+
+.account-action {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  margin: 1rem 2.5rem 0;
-  padding: 0.75rem 1rem;
-  border-left: 4px solid #1A5FBE;
-  border-radius: 6px;
-  background: rgba(26, 95, 190, 0.08);
-  color: var(--text-color, #0D1B2A);
-  font-size: 0.875rem;
+  gap: 10px;
+  width: 100%;
+  min-height: var(--pf-nav-item-height);
+  padding: 0 10px;
+  font-size: var(--pf-text-14);
+  color: var(--pf-text);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-item);
 
-  i { color: #1A5FBE; }
-
-  &__text { flex: 1; }
-
-  &__action {
-    border: 1px solid #1A5FBE;
-    border-radius: 6px;
-    background: #1A5FBE;
-    color: #FFFFFF;
-    padding: 0.35rem 0.85rem;
-    font-size: 0.8125rem;
-    cursor: pointer;
-    white-space: nowrap;
+  pf-icon {
+    color: var(--pf-text-muted);
   }
 
-  &__close {
-    border: none;
-    background: transparent;
-    color: inherit;
-    font-size: 1.25rem;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 0.25rem;
-  }
-
-  @media (max-width: 768px) {
-    margin: 0.75rem 1rem 0;
-    flex-wrap: wrap;
+  &:hover {
+    background: var(--pf-hover);
   }
 }
 
-/* PayFlow pages are white; cards carry their own border. Appended to main-layout.component.scss. */
-.layout_main_wrapper_router_main { background-color: #ffffff; }
-.layout_header_wrapper { box-shadow: none; }
+.account-theme {
+  padding: 8px 6px 6px;
+  border-bottom: 1px solid var(--pf-border);
+}
+
+.account-meta {
+  display: grid;
+  gap: var(--pf-space-1);
+  padding: var(--pf-space-3) var(--pf-space-4);
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+
+  div {
+    display: flex;
+    gap: var(--pf-space-3);
+    justify-content: space-between;
+  }
+
+  dd {
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+
+// ---- Password expiry ----
+.expiry {
+  display: grid;
+  flex: none;
+  grid-template: 'icon text action close' auto / auto 1fr auto auto;
+  align-items: center;
+  column-gap: var(--pf-space-3);
+  padding: var(--pf-space-1) var(--pf-gutter);
+  font-size: var(--pf-text-13);
+  color: var(--pf-text);
+  background: var(--pf-danger-bg);
+  border-bottom: 1px solid var(--pf-danger-border);
+}
+
+.expiry-icon {
+  grid-area: icon;
+  color: var(--pf-danger);
+}
+
+.expiry-text {
+  grid-area: text;
+}
+
+.expiry-action,
+.expiry-close {
+  min-height: var(--pf-icon-target);
+  color: var(--pf-danger);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+}
+
+.expiry-action {
+  grid-area: action;
+  padding: 0 var(--pf-space-2);
+  font-size: var(--pf-text-13);
+  font-weight: var(--pf-weight-bold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+
+  &:hover {
+    color: var(--pf-danger-hover);
+  }
+}
+
+.expiry-close {
+  display: grid;
+  grid-area: close;
+  place-items: center;
+  width: var(--pf-icon-target);
+  margin-right: -8px;
+
+  &:hover {
+    background: var(--pf-danger-border);
+  }
+}
+
+// ---- Page ----
+.content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  // Pages not yet built on .pf-page bring no padding of their own.
+  padding: var(--pf-space-6) var(--pf-gutter) var(--pf-space-8);
+}
+
+:host ::ng-deep .content:has(> * > .pf-page, > * > router-outlet ~ * > .pf-page) {
+  padding: 0;
+}
+
+@include pf.phone {
+  .expiry {
+    grid-template:
+      'icon text close' auto
+      '. action action' auto / auto 1fr auto;
+    align-items: start;
+    padding-block: var(--pf-space-3) var(--pf-space-1);
+  }
+
+  .expiry-action {
+    justify-self: start;
+    padding: 0;
+  }
+
+  .expiry-close {
+    margin-top: -10px;
+  }
+}

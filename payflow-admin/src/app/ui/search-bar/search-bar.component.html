@@ -1,0 +1,55 @@
+<!-- eslint-disable @angular-eslint/template/click-events-have-key-events -- the input handles the keys for the active suggestion -->
+<div class="bar" [class.disabled]="disabled()" [ngClass]="[size(), variant(), customClass()]">
+  @if (showSearchIcon()) {
+    <button type="button" class="go" aria-label="Search" [disabled]="disabled() || !value" (click)="performSearch()">
+      <pf-icon name="search" [size]="16" />
+    </button>
+  }
+  <input
+    #box
+    type="text"
+    role="searchbox"
+    enterkeyhint="search"
+    autocomplete="off"
+    spellcheck="false"
+    [placeholder]="placeholder()"
+    [value]="value"
+    [disabled]="disabled()"
+    [readonly]="readonly()"
+    [maxLength]="maxLength()"
+    [attr.aria-label]="placeholder()"
+    [attr.aria-controls]="isListOpen() ? id : null"
+    [attr.aria-activedescendant]="activeIndex() >= 0 ? id + '-' + activeIndex() : null"
+    (input)="onInput($event)"
+    (focus)="onFocus()"
+    (blur)="onBlur()"
+    (keydown)="onKeydown($event)"
+  />
+  @if (showClearButton() && value && !disabled() && !readonly()) {
+    <button type="button" class="clear" aria-label="Clear search" (click)="clearSearch()"><pf-icon name="close" [size]="16" /></button>
+  }
+</div>
+
+@if (isListOpen()) {
+  <ul role="listbox" aria-label="Suggestions" [id]="id">
+    @for (item of shownSuggestions(); track item.suggestion.id) {
+      <li
+        role="option"
+        tabindex="-1"
+        [id]="id + '-' + $index"
+        [class.active]="$index === activeIndex()"
+        [attr.aria-selected]="$index === activeIndex()"
+        (mousedown)="$event.preventDefault()"
+        (click)="selectSuggestion(item.suggestion)"
+      >
+        @if (item.suggestion.icon) {
+          <pf-icon [name]="item.suggestion.icon" [size]="16" />
+        }
+        <span class="text">{{ item.before }}<b>{{ item.match }}</b>{{ item.after }}</span>
+        @if (item.suggestion.category) {
+          <span class="category">{{ item.suggestion.category }}</span>
+        }
+      </li>
+    }
+  </ul>
+}

@@ -1,26 +1,28 @@
 import {
-  CUSTOM_ELEMENTS_SCHEMA,
   Component,
   OnInit,
   OnDestroy, ChangeDetectorRef,
+  computed,
   inject,
+  signal,
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
+import { BreakpointObserver } from "@angular/cdk/layout";
+import { NgTemplateOutlet } from "@angular/common";
+import { toSignal } from "@angular/core/rxjs-interop";
 import { FormsModule } from "@angular/forms";
-import { VmsTableComponent } from "../shared/components/data-components/vms-table/vms-table.component";
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
+import {
+  ActionOption, FilterList, PfFilterFieldComponent, PfFilterPillComponent, PfPaginationComponent, PfTableComponent, PfTabsComponent, TableColumn, badgeText, paymentTypeText,
+} from "../ui/data";
+import { PfDatePickerComponent, PfInputComponent, PfSelectComponent, PfSelectOption } from "../ui/forms";
+import { PfButtonComponent, PfSidePanelComponent, PfToastComponent } from "../ui/layout";
+import { PfIconComponent } from "../ui/icon/icon.component";
 import { ApiService } from "../shared/services/api.service";
 import { environment } from "../../environments/environment";
 import { ActivatedRoute, Router, RouterOutlet, NavigationStart } from "@angular/router";
 import { Subscription, forkJoin, of } from "rxjs";
-import { catchError, retry } from "rxjs/operators";
-import { VmsInputComponent } from "../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsModalComponent } from "../shared/components/layout-components/vms-modal/vms-modal.component";
+import { catchError, map, retry } from "rxjs/operators";
+import { STATUS_COLORS, currencyLabel, statusKey, statusSpellings, statusText } from "./transaction-status";
 import { TransactionViewComponent } from "./transaction-view/transaction-view.component";
-import { VmsSelectComponent, VmsSelectOption } from "../shared/components/forms-components/vms-select/vms-select.component";
-import { VmsDatePickerComponent } from "../shared/components/forms-components/vms-date-picker/vms-date-picker.component";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 import moment from "moment-timezone";
 import { PAYMENT_TRANSACTIONS_REPORT, ReportFieldSpec, ReportTemplate, ReportTemplateService } from "../reports-server/services/report-template.service";
 import { ReportSectionsComponent, SectionItem } from "../reports-server/report-sections/report-sections.component";
@@ -29,27 +31,63 @@ import { DEFAULT_REPORT_TEMPLATE_NAME, SummaryTable, TemplateTable, buildDefault
 
 type DatePreset = 'today' | 'yesterday' | 'weekly' | 'monthly' | 'lastMonth' | 'custom';
 
+/** The multi-select filters. */
+type ListFilter = 'statuses' | 'merchants' | 'acquirers' | 'terminals';
+
+/** One filter as a pill. `quick` ones are always offered; the others appear once they are set. */
+interface FilterPill {
+  key: string;
+  label: string;
+  /** What is applied, in words; empty when the filter is not set. */
+  value: string;
+  quick: boolean;
+  list?: ListFilter;
+}
+
+/** Offered next to the period; the tabs cover the status, the panel has the rest. Wide screens have room for more. */
+const QUICK_FILTERS = ['merchants', 'amount'];
+const QUICK_FILTERS_WIDE = ['merchants', 'amount', 'paymentMethod', 'trans_id'];
+
+/** Remembers per browser whether the list shows every column. */
+const ALL_COLUMNS_KEY = 'payflow-transactions-all-columns';
+
+const PERIOD_WORDS: Record<string, string> = {
+  today: 'today', yesterday: 'yesterday', weekly: 'in the last 7 days', monthly: 'this month', lastMonth: 'last month',
+};
+
+/** Shortcuts for the status filter. `keys` are order statuses in capitals. */
+const STATUS_TABS: { label: string; keys: string[] }[] = [
+  { label: 'All', keys: [] },
+  { label: 'Captured', keys: ['CAPTURED'] },
+  { label: 'Failed', keys: ['FAIL', 'FAILED'] },
+  { label: 'Pending', keys: ['PENDING', 'INPROGRESS'] },
+  { label: 'Refunded', keys: ['REFUNDED', 'PARTIAL_REFUNDED'] },
+];
+
 @Component({
   selector: "app-transactions",
   standalone: true,
   imports: [
-    CommonModule,
-    VmsTableComponent,
-    VmsPaginationComponent,
-    VmsButtonComponent,
-    VmsInputComponent,
-    RouterOutlet,
+    NgTemplateOutlet,
     FormsModule,
-    VmsModalComponent,
+    RouterOutlet,
+    PfButtonComponent,
+    PfDatePickerComponent,
+    PfFilterFieldComponent,
+    PfFilterPillComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfPaginationComponent,
+    PfSelectComponent,
+    PfSidePanelComponent,
+    PfTableComponent,
+    PfTabsComponent,
+    PfToastComponent,
     TransactionViewComponent,
-    VmsSelectComponent,
-    VmsDatePickerComponent,
-    VmsToastComponent,
     ReportSectionsComponent,
   ],
   templateUrl: "./transactions.component.html",
   styleUrl: "./transactions.component.scss",
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class TransactionsComponent implements OnInit, OnDestroy {
     // Toast state
@@ -70,7 +108,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     exportReport(format: 'pdf'): void {
       if (this.isExporting) { return; }
       if (this.hasPendingFilterChanges) {
-        this.showErrorToast('You have unapplied filter changes. Click Search first, then Export.');
+        this.showErrorToast('You have unapplied filter changes. Apply them first, then export.');
         return;
       }
 
@@ -117,7 +155,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
       // while a dropdown/date change is still unapplied would hand back different rows
       // from the ones on screen, so ask for Search first.
       if (this.hasPendingFilterChanges) {
-        this.showErrorToast('You have unapplied filter changes. Click Search first, then Export.');
+        this.showErrorToast('You have unapplied filter changes. Apply them first, then export.');
         return;
       }
 
@@ -191,8 +229,8 @@ export class TransactionsComponent implements OnInit, OnDestroy {
    * Payments > Transactions leaves this off and is unchanged.
    */
   readonly templateMode = this.route?.snapshot.data['templateReport'] === true;
-  templateOptions: VmsSelectOption[] = [];
-  selectedTemplates: VmsSelectOption[] = [];
+  templateOptions: PfSelectOption[] = [];
+  selectedTemplates: PfSelectOption[] = [];
   templateTables: TemplateTable[] = [];
   /** Selected dashboard-section templates (in dashboard order) and the data they draw. */
   sectionItems: SectionItem[] = [];
@@ -213,75 +251,53 @@ export class TransactionsComponent implements OnInit, OnDestroy {
   private filterRequestSub: Subscription | null = null;
 
   isLoading = true;
+  /** False during the background refresh, so the table does not blink every few seconds. */
+  showsSkeleton = true;
+  /** The last search failed, so an empty table does not mean there were no payments. */
+  loadFailed = false;
+  private loadedOnce = false;
   paginator = {
     page: 1,
     pageSize: 10,
     total: 0,
   };
+  /** What a reader scans for comes first, then the customer, the failure, the card and the technical references. */
   column: any[] = [
-    {
-      key: "status",
-      label: "Status",
-      width: "120px",
-      type: "badge",
-      sticky: true,
-      badgeMapping: {
-        colors: {
-          CREATED: 'grey',
-          Created: 'grey',
-          CAPTURED: 'green',
-          Captured: 'green',
-          FAILED: 'red',
-          Fail: 'red',
-          FAIL: 'red',
-          INPROGRESS: 'orange',
-          Inprogress: 'orange',
-          REFUNDED: 'blue',
-          Refunded: 'blue',
-          CANCELLED: 'darkred',
-          Cancelled: 'darkred',
-          PENDING: 'purple',
-          Pending: 'purple',
-          REFUND_PENDING: 'purple',
-          Refund_Pending: 'purple',
-          PARTIAL_REFUNDED: 'purple',
-          Partial_Refunded: 'purple',
-        },
-      },
-    },
-    { key: "transaction_id", label: "Transaction ID", width: "120px", sticky: true },
-    { key: "order_id", label: "Order ID", width: "190px", sticky: true },
+    { key: "transaction_id", label: "Transaction ID", width: "180px", sticky: true, card: "detail" },
+    { key: "status", label: "Status", width: "160px", type: "badge", badgeMapping: { colors: STATUS_COLORS } },
+    { key: "amountWithCurrency", label: "Amount", width: "170px", type: "number", card: "title" },
+    { key: "initiated_on", label: "Started", width: "190px" },
+    { key: "merchant_name", label: "Merchant", width: "220px", card: "summary" },
+    { key: "paymentType", label: "Paid by", width: "140px" },
+    { key: "acquirer_name", label: "Acquirer", width: "200px" },
+    { key: "order_id", label: "Order ID", width: "190px" },
+    { key: "failure_reason_message", label: "Failure reason", width: "240px" },
+    { key: "failure_step", label: "Failure step", width: "140px" },
+    { key: "failure_source", label: "Failure source", width: "140px" },
+    { key: "firstName", label: "First name", width: "140px" },
+    { key: "lastName", label: "Last name", width: "140px" },
+    { key: "emailMasked", label: "Email ID", width: "180px" },
+    { key: "mobileMasked", label: "Mobile number", width: "140px" },
     { key: "mid", label: "MID", width: "120px" },
-    { key: "merchant_name", label: "Merchant Name", width: "200px" },
-    { key: "emailMasked", label: "Email ID", width: "140px" },
-    { key: "mobileMasked", label: "Mobile Number", width: "140px" },
-    { key: "firstName", label: "First Name", width: "140px" },
-    { key: "lastName", label: "Last Name", width: "140px" },
-    { key: "xClientIp", label: "X-Client IP", width: "140px" },
-    { key: "terminalName", label: "Terminal Name", width: "160px" },
-    { key: "amount", label: "Amount", width: "100px", type: "number" },
+    { key: "terminalName", label: "Terminal name", width: "160px" },
     { key: "numberofpointsredeemed", label: "Points", width: "100px", type: "number" },
-    { key: "pointAmount", label: "Point Amount", width: "120px", type: "number" },
-    { key: "linkIdXlsTxnId", label: "LinkID_XLSTxnID", width: "160px" },
-    { key: "acquirer_name", label: "Acquirer Name", width: "200px" },
-    { key: "niOrderId", label: "Acquirer Order ID", width: "140px" },
-    { key: "ratio", label: "Ratio", width: "90px" },
-    { key: "paymentType", label: "Payment Type", width: "130px" },
+    { key: "pointAmount", label: "Point amount", width: "120px", type: "number" },
     { key: "card_bin", label: "Card BIN", width: "110px" },
-    { key: "card_type", label: "Card Brand", width: "120px" },
-    { key: "binFrom", label: "BIN From", width: "110px" },
-    { key: "binTo", label: "BIN To", width: "110px" },
-    { key: "binStatus", label: "BIN Status", width: "110px" },
-    { key: "cardType", label: "Card Type", width: "110px" },
+    { key: "card_type", label: "Card brand", width: "120px" },
+    { key: "cardType", label: "Card type", width: "110px" },
     { key: "scheme", label: "Scheme", width: "110px" },
     { key: "type", label: "Type", width: "100px" },
-    { key: "binDescription", label: "BIN Description", width: "180px" },
-    { key: "currency", label: "Currency", width: "100px" },
+    { key: "binFrom", label: "BIN from", width: "110px" },
+    { key: "binTo", label: "BIN to", width: "110px" },
+    { key: "binStatus", label: "BIN status", width: "110px" },
+    { key: "binDescription", label: "BIN description", width: "200px" },
     {
       key: "reconStatus",
-      label: "Recon Status",
-      width: "160px",
+      label: "Recon status",
+      width: "170px",
       type: "badge",
+      // Not the badge beside the title on a phone; that is the payment status.
+      card: "detail",
       badgeMapping: {
         colors: {
           PENDING: "purple",
@@ -290,12 +306,86 @@ export class TransactionsComponent implements OnInit, OnDestroy {
         },
       },
     },
-    { key: "initiated_on", label: "Transaction Start Date", width: "180px" },
-    { key: "sftpFileName", label: "SFTP File Name", width: "180px" },
-    { key: "failure_reason_message", label: "Failure Reason", width: "220px" },
-    { key: "failure_step", label: "Failure Step", width: "140px" },
-    { key: "failure_source", label: "Failure Source", width: "140px" },
+    { key: "niOrderId", label: "Acquirer order ID", width: "140px" },
+    { key: "linkIdXlsTxnId", label: "LinkID_XLSTxnID", width: "160px" },
+    { key: "ratio", label: "Ratio", width: "90px" },
+    { key: "sftpFileName", label: "SFTP file name", width: "180px" },
+    { key: "xClientIp", label: "X-Client IP", width: "140px" },
   ];
+
+  // ---- The list's own columns ----
+  // What a reader needs to find a payment, chosen so that nothing is cut at any width. Everything else
+  // is in the payment itself, in the export, and here behind "All columns".
+
+  /** Every column instead of the main ones. */
+  protected readonly showAllColumns = signal(TransactionsComponent.storedAllColumns());
+
+  /** Room the loaded rows need: wider for long amounts and IDs, and for times that carry a date. */
+  private readonly room = signal({ status: 150, amount: 160, time: 120, id: 192 }, { equal: (a, b) => JSON.stringify(a) === JSON.stringify(b) });
+
+  private static storedAllColumns(): boolean {
+    try { return localStorage.getItem(ALL_COLUMNS_KEY) === '1'; } catch { return false; }
+  }
+
+  toggleAllColumns(): void {
+    const all = !this.showAllColumns();
+    this.showAllColumns.set(all);
+    try { localStorage.setItem(ALL_COLUMNS_KEY, all ? '1' : '0'); } catch { /* private window: applies until the page closes */ }
+  }
+
+  protected readonly mainColumns = computed<TableColumn[]>(() => {
+    const { status, amount, time, id } = this.room();
+    const tight = !this.fits1024(); // a small tablet: columns no wider than what is in them
+    const roomy = this.fits1360();
+    const column = (key: string, label: string, width: string, more: Partial<TableColumn> = {}): TableColumn => ({ key, label, width, ...more });
+    return [
+      column('status', 'Status', `${tight ? status : Math.max(150, status)}px`, { type: 'badge', sticky: true, badgeMapping: { colors: STATUS_COLORS } }),
+      column('amountWithCurrency', 'Amount', `${tight ? amount : Math.max(160, amount)}px`, { type: 'number', card: 'title', emphasis: 'strong' }),
+      // Takes what is left. Where the ID has no column of its own, it stands under the name.
+      column('merchant_name', 'Merchant', 'auto', { card: 'summary', ...(roomy || this.phone() ? {} : { descp_key: 'transaction_id' }) }),
+      ...(tight ? [] : [column('paymentType', 'Paid by', '120px')]),
+      column('time', 'Time', `${tight ? time : Math.max(120, time)}px`, { card: 'summary', emphasis: 'quiet' }),
+      ...(roomy ? [column('transaction_id', 'Transaction ID', `${id}px`, { emphasis: 'quiet' })] : []),
+      ...(this.fits1600() ? [column('acquirer_name', 'Acquirer', '200px', { emphasis: 'quiet' })] : []),
+      ...(this.fits1800() ? [column('order_id', 'Order ID', '190px', { emphasis: 'quiet' })] : []),
+    ];
+  });
+
+  /** On a phone the short date takes the place of the full one, which moves behind the chevron. */
+  private static forPhone(columns: any[]): any[] {
+    return columns.flatMap(col => (col.key === 'initiated_on'
+      ? [{ ...col, card: 'detail' }, { key: 'initiated_short', label: 'Started', card: 'summary' }]
+      : [col]));
+  }
+  phoneColumns: any[] = TransactionsComponent.forPhone(this.column);
+
+  /** A tablet has room for five columns, and who was paid matters more than when. */
+  private static forTablet(columns: any[]): any[] {
+    const merchant = columns.filter(col => col.key === 'merchant_name');
+    return columns.filter(col => col.key !== 'merchant_name').flatMap(col => (col.key === 'initiated_on' ? [...merchant, col] : [col]));
+  }
+
+  tabletColumns: any[] = TransactionsComponent.forTablet(this.column);
+
+  protected readonly tablet = toSignal(
+    inject(BreakpointObserver).observe('(min-width: 768px) and (max-width: 1199.98px)').pipe(map(state => state.matches)),
+    { initialValue: false },
+  );
+
+  protected readonly phone = toSignal(
+    inject(BreakpointObserver).observe('(max-width: 767.98px)').pipe(map(state => state.matches)),
+    { initialValue: false },
+  );
+
+  private static wide(query: string) {
+    return toSignal(inject(BreakpointObserver).observe(query).pipe(map(state => state.matches)), { initialValue: false });
+  }
+  protected readonly fits1024 = TransactionsComponent.wide('(min-width: 1024px)');
+  protected readonly fits1360 = TransactionsComponent.wide('(min-width: 1360px)');
+  protected readonly fits1600 = TransactionsComponent.wide('(min-width: 1600px)');
+  protected readonly fits1800 = TransactionsComponent.wide('(min-width: 1800px)');
+
+  readonly rowActions: ActionOption[] = [{ label: "View", icon: "chevron-right" }];
 
   /** The widths declared above — a column never gets narrower than these. */
   private baseColumns: any[] | null = null;
@@ -310,7 +400,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
           const ctx = document.createElement('canvas').getContext('2d');
           if (ctx) {
             const family = getComputedStyle(document.body).fontFamily || 'sans-serif';
-            ctx.font = `500 14px ${family}`; // header weight is the widest the table uses
+            ctx.font = `700 14px ${family}`; // a little wider than any text in the table
             this.measureCtx = ctx;
           }
         } catch { /* no canvas (SSR / tests) — fall back to the estimate */ }
@@ -321,23 +411,41 @@ export class TransactionsComponent implements OnInit, OnDestroy {
 
   /**
    * Each column keeps its declared width as a hard ceiling. A value wider than its column
-   * is cut off with "…" (and the full value is shown in a tooltip on hover — see vms-table).
+   * is cut off with "…" (and the full value is shown in a tooltip on hover — see pf-table).
    * A column may still *shrink* below its declared width when every value on the current page
    * is short, which keeps the table compact without ever letting a long value stretch it out.
    */
   private fitColumnWidths(): void {
     this.baseColumns ??= this.column.map(col => ({ ...col }));
-    const CELL_PADDING_PX = 28 + 6;  // 14px each side + rounding slack
-    const BADGE_EXTRA_PX = 28;       // status pill padding
+    const CELL_PADDING_PX = 28 + 6;  // 16px and 12px at the widest + rounding slack
+    const BADGE_EXTRA_PX = 20;       // status pill padding and dot, less its smaller type
     this.column = this.baseColumns.map(col => {
       const declared = parseFloat(col.width) || 0;
       const widest = Math.max(
         this.textWidth(String(col.label)),
-        ...this.items.map(row => this.textWidth(String(row[col.key] ?? ''))),
+        ...this.items.map(row => this.textWidth(col.type === 'badge' ? badgeText(row[col.key]) : String(row[col.key] ?? ''))),
       );
       const fit = Math.ceil(widest + CELL_PADDING_PX + (col.type === 'badge' ? BADGE_EXTRA_PX : 0));
       // Never grow past the declared width — that's what makes long values truncate with "…".
       return { ...col, width: `${Math.min(fit, declared)}px` };
+    });
+    this.phoneColumns = TransactionsComponent.forPhone(this.column);
+    this.tabletColumns = TransactionsComponent.forTablet(this.column);
+  }
+
+  /** The time alone while every row is from the one day the heading names, otherwise the date with it. */
+  private fitMainColumns(): void {
+    const { fromDate, toDate } = this.applied;
+    const thisYear = moment().tz(this.TIMEZONE).year();
+    const day = fromDate && toDate && moment(fromDate).isSame(toDate, 'day') ? moment(fromDate).format('DD MMM YYYY') : '';
+    const oneDay = !!day && this.items.every(row => row.initiated_on === '-' || row.initiated_on.startsWith(day));
+    this.items.forEach(row => { row.time = oneDay ? row.initiated_on.replace(`${day}, `, '') : row.initiated_on.replace(` ${thisYear},`, ','); });
+    const widest = (key: string) => Math.ceil(Math.max(0, ...this.items.map(row => this.textWidth(String(row[key] ?? '')))) + 24);
+    this.room.set({
+      status: Math.max(115, ...this.items.map(row => Math.ceil(this.textWidth(badgeText(row.status))) + 44)),
+      amount: Math.max(110, widest('amountWithCurrency')),
+      time: Math.max(90, widest('time')),
+      id: Math.min(260, Math.max(192, widest('transaction_id'))),
     });
   }
 
@@ -351,13 +459,13 @@ export class TransactionsComponent implements OnInit, OnDestroy {
   // No fake "All Statuses" entry here — with multi-select, an empty selection
   // already means "no filter" (see the field's placeholder), and `enableCheckAll`
   // gives an explicit Select All / Deselect All toggle in the dropdown itself.
-  statusOptions: VmsSelectOption[] = [];
+  statusOptions: PfSelectOption[] = [];
 
-  get merchantOptions(): VmsSelectOption[] {
+  get merchantOptions(): PfSelectOption[] {
     return this.merchants.map(m => ({ id: m.name, itemName: m.name }));
   }
 
-  get acquirerOptions(): VmsSelectOption[] {
+  get acquirerOptions(): PfSelectOption[] {
     const seen = new Set<string>();
     // Dropdown options come ONLY from the acquirer master table (this.acquirers),
     // shown by name (never by code). No order-derived values are merged in here —
@@ -384,13 +492,13 @@ export class TransactionsComponent implements OnInit, OnDestroy {
   }
 
   // Terminal filter
-  terminalOptions: VmsSelectOption[] = [];
-  selectedTerminalIds: VmsSelectOption[] = [];
+  terminalOptions: PfSelectOption[] = [];
+  selectedTerminalIds: PfSelectOption[] = [];
 
   // Status/Merchant/Acquirer are multi-select
-  selectedStatuses: VmsSelectOption[] = [];
-  selectedMerchants: VmsSelectOption[] = [];
-  selectedAcquirers: VmsSelectOption[] = [];
+  selectedStatuses: PfSelectOption[] = [];
+  selectedMerchants: PfSelectOption[] = [];
+  selectedAcquirers: PfSelectOption[] = [];
 
   /** Filters as of the last Search / Reset. Requests (pagination, page size, polling)
    * are built from this, so changing a dropdown, date or popup field never reaches the
@@ -400,10 +508,10 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     toDate: this.istToday() as Date | null,
     /** Preset the dates came from; a 'today' range rolls over at midnight (see rollOverTodayIfNeeded). */
     preset: 'today' as DatePreset,
-    terminals: [] as VmsSelectOption[],
-    statuses: [] as VmsSelectOption[],
-    merchants: [] as VmsSelectOption[],
-    acquirers: [] as VmsSelectOption[],
+    terminals: [] as PfSelectOption[],
+    statuses: [] as PfSelectOption[],
+    merchants: [] as PfSelectOption[],
+    acquirers: [] as PfSelectOption[],
     filters: {} as any,
   };
 
@@ -445,8 +553,53 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     return null;
   }
 
-  // Search popup state
+  // Filter panel state
   isSearchPopupOpen = false;
+
+  readonly presets: { id: DatePreset; label: string }[] = [
+    { id: 'today', label: 'Today' },
+    { id: 'yesterday', label: 'Yesterday' },
+    { id: 'weekly', label: 'Last 7 days' },
+    { id: 'monthly', label: 'This month' },
+    { id: 'lastMonth', label: 'Last month' },
+  ];
+
+  /** The period the table shows. */
+  get appliedPreset(): DatePreset {
+    return this.applied.preset;
+  }
+
+  /** The applied period in words, for its pill. */
+  get periodText(): string {
+    return this.customPeriod || this.presets.find(p => p.id === this.applied.preset)?.label || '';
+  }
+
+  /** "1,182 payments today", for the line under the title. */
+  get listSummary(): string {
+    if (this.loadFailed) return 'Payments could not be loaded';
+    if (!this.loadedOnce) return 'Loading payments';
+    const { fromDate, toDate, preset } = this.applied;
+    const [from, to] = [fromDate, toDate].map(d => (d ? moment(d).format('D MMM YYYY') : ''));
+    const when = PERIOD_WORDS[preset] ?? (from === to ? `on ${from}` : `from ${from} to ${to}`);
+    const count = this.paginator.total;
+    const status = this.statusTab > 0 ? `${STATUS_TABS[this.statusTab].label.toLowerCase()} ` : '';
+    const narrowed = this.filterPills.some(pill => pill.value);
+    return `${count.toLocaleString()} ${status}${count === 1 ? 'payment' : 'payments'} ${when}${narrowed ? ', with the filters below' : ''}`;
+  }
+
+  /** The applied custom range, e.g. "01/12/2026 – 15/12/2026"; empty for a preset. */
+  get customPeriod(): string {
+    const { preset, fromDate, toDate } = this.applied;
+    if (preset !== 'custom' || !fromDate || !toDate) { return ''; }
+    const [from, to] = [fromDate, toDate].map(d => moment(d).format('DD/MM/YYYY'));
+    return from === to ? from : `${from} – ${to}`;
+  }
+
+  /** A ready-made period searches at once: only one filter is open at a time, so nothing else can be pending. */
+  applyPreset(preset: DatePreset): void {
+    this.setPreset(preset);
+    this.onSearchFilters();
+  }
 
   ngOnInit(): void {
     // Subscribe to router events to cleanup on navigation
@@ -621,7 +774,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
         groups.set(key, g);
       });
       this.statusOptions = [...groups.values()]
-        .map(g => ({ id: g.variants.join('|'), itemName: g.label }))
+        .map(g => ({ id: g.variants.join('|'), itemName: statusText(g.label) }))
         .sort((a, b) => a.itemName.localeCompare(b.itemName));
       this.cdr.detectChanges();
     });
@@ -736,7 +889,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
       // Only poll on page 1 (don't disturb navigation) and not while filter changes await Search
       if (this.paginator.page === 1 && !this.isLoading && !this.hasPendingFilterChanges) {
         this.rollOverTodayIfNeeded();
-        this.filterdata(false); // Don't reset page when polling
+        this.filterdata(false, true); // Don't reset page when polling
       }
     }, this.POLLING_INTERVAL_MS);
   }
@@ -783,7 +936,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.activeTimeouts.push(timeout);
   }
 
-  /** Quick date-range presets. They only fill the From/To dates — the Search button runs the search. */
+  /** Quick date-range presets. This only fills the From/To dates; `applyPreset` also searches. */
   setPreset(preset: DatePreset): void {
     this.selectedPreset = preset;
     if (preset === 'custom') { return; }
@@ -856,7 +1009,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.hasPendingFilterChanges = true;
   }
 
-  /** "Search" button in the filter bar — applies Terminal/Status/Date changes. */
+  /** Applies the current filter inputs and searches. */
   onSearchFilters(): void {
     const problem = this.validateFilters();
     if (problem) {
@@ -899,24 +1052,169 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  // Open search popup
+  // ---- Status tabs ----
+
+  readonly statusTabs = STATUS_TABS.map(({ label }) => ({ label }));
+
+  /** The statuses behind a tab, as the status filter knows them. */
+  private tabStatuses(index: number): PfSelectOption[] {
+    const { keys } = STATUS_TABS[index];
+    const known = this.statusOptions.filter(option => keys.includes(statusKey(option)));
+    // Before the options have loaded, or when none of these is in use yet.
+    return known.length ? known : keys.map(key => ({ id: statusSpellings(key), itemName: statusText(key) }));
+  }
+
+  /** The tab that says exactly what is applied; -1 for any other choice of statuses. */
+  get statusTab(): number {
+    const applied = this.applied.statuses.map(statusKey);
+    if (!applied.length) return 0;
+    return STATUS_TABS.findIndex(({ keys }, i) => i > 0 && applied.every(key => keys.includes(key))
+      && this.statusOptions.every(option => !keys.includes(statusKey(option)) || applied.includes(statusKey(option))));
+  }
+
+  onStatusTab(index: number): void {
+    this.onStatusChange(this.tabStatuses(index));
+    this.onSearchFilters();
+  }
+
+  // ---- Filter pills ----
+
+  /** Key of the open pill. */
+  openPill: string | null = null;
+  /** The checklist in it. */
+  pillField: FilterList | null = null;
+
+  get filterPills(): FilterPill[] {
+    const quick = this.fits1600() ? QUICK_FILTERS_WIDE : QUICK_FILTERS;
+    const lists = (Object.keys(this.LIST_FILTER_LABELS) as ListFilter[]).map((list): FilterPill => ({
+      key: list, label: this.LIST_FILTER_LABELS[list], value: list === 'statuses' && this.statusTab >= 0 ? '' : this.namesOf(this.applied[list]), quick: quick.includes(list), list,
+    }));
+    const texts = Object.entries(this.ADVANCED_FILTER_LABELS).map(([key, label]): FilterPill => ({
+      key, label, value: String(this.applied.filters[key] ?? '').trim(), quick: quick.includes(key),
+    }));
+    const pills = [...lists, ...texts];
+    return [...quick.map(key => pills.find(pill => pill.key === key)!), ...pills.filter(pill => !pill.quick && pill.value)];
+  }
+
+  get hasFilters(): boolean {
+    return this.applied.preset !== 'today' || this.applied.statuses.length > 0 || this.filterPills.some(pill => pill.value);
+  }
+
+  get templateText(): string {
+    return this.namesOf(this.selectedTemplates);
+  }
+
+  /** "Captured, Failed +2" */
+  private namesOf(options: PfSelectOption[]): string {
+    const names = options.slice(0, 2).map(option => option.itemName).join(', ');
+    return options.length > 2 ? `${names} +${options.length - 2}` : names;
+  }
+
+  /** A pill edits a draft that starts from what is applied, like the panel. */
+  onPillOpened(key: string, list?: ListFilter): void {
+    this.startDraft();
+    this.openPill = key;
+    this.pillField = list ? this.checklist(this.LIST_FILTER_LABELS[list], () => this.optionsOf(list)) : null;
+  }
+
+  /** The options may still be loading when a pill opens, so they are read each time. */
+  private checklist(label: string, options: () => PfSelectOption[]): FilterList {
+    return { label, key: label, config: { isMulti: true }, get data() { return options(); } };
+  }
+
+  private optionsOf(list: ListFilter): PfSelectOption[] {
+    return { statuses: this.statusOptions, merchants: this.merchantOptions, acquirers: this.acquirerOptions, terminals: this.terminalOptions }[list];
+  }
+
+  draftOf(list: ListFilter): PfSelectOption[] {
+    return { statuses: this.selectedStatuses, merchants: this.selectedMerchants, acquirers: this.selectedAcquirers, terminals: this.selectedTerminalIds }[list];
+  }
+
+  onPillPicked(list: ListFilter, options: unknown): void {
+    if (list === 'statuses') this.onStatusChange(options);
+    else if (list === 'merchants') this.onMerchantChange(options);
+    else if (list === 'acquirers') this.onAcquirerChange(options);
+    else this.onTerminalChange(options);
+  }
+
+  /** Always follows, also after an applied choice. */
+  onPillClosed(): void {
+    this.openPill = null;
+    this.pillField = null;
+    this.closeDraft();
+  }
+
+  /** For values that can be wrong: the popover stays open until they are right. */
+  readonly canApply = (): boolean => {
+    const problem = this.validateFilters();
+    if (problem) this.showErrorToast(problem);
+    return !problem;
+  };
+
+  // The template is not a filter of the rows: it has its own draft and never reaches the search.
+  templateDraft: PfSelectOption[] = [];
+
+  onTemplatePillOpened(): void {
+    this.templateDraft = [...this.selectedTemplates];
+    this.openPill = 'template';
+    this.pillField = this.checklist('Template', () => this.templateOptions);
+  }
+
+  onTemplatePicked(options: unknown): void {
+    this.templateDraft = options as PfSelectOption[];
+  }
+
+  onTemplatePillClosed(): void {
+    this.openPill = null;
+    this.pillField = null;
+  }
+
+  // ---- Filter panel ----
+
+  /** Opens the panel with every filter. */
   openSearchPopup(): void {
-    this.stopPolling(); // don't let polling pick up half-typed values
-    // The popup edits a draft that starts from what is currently applied.
-    this.filters = { ...this.filters, ...this.applied.filters };
+    this.startDraft();
     this.isSearchPopupOpen = true;
   }
 
-  // Close search popup
+  private startDraft(): void {
+    this.stopPolling(); // don't let polling pick up half-typed values
+    this.filters = { ...this.filters, ...this.applied.filters };
+  }
+
+  /** Closes the filter panel. */
   closeSearchPopup(): void {
     this.isSearchPopupOpen = false;
-    // Closing without Search discards the draft — otherwise the typed-but-never-searched
-    // values would be applied by the next click on the main Search button.
-    this.filters = { ...this.filters, ...this.applied.filters };
+    this.closeDraft();
+  }
+
+  /** Closing without applying discards the draft. Otherwise values that were never searched
+   * would be applied by the next period, tab or pill the user clicks. */
+  private closeDraft(): void {
+    this.discardDraft();
     this.startPolling();
   }
 
-  // Handle search from popup
+  private discardDraft(): void {
+    const { fromDate, toDate, preset, statuses, merchants, acquirers, terminals, filters } = this.applied;
+    this.filters = { ...this.filters, ...filters };
+    this.from_date = fromDate;
+    this.to_date = toDate;
+    this.selectedPreset = preset;
+    this.selectedStatuses = [...statuses];
+    this.selectedMerchants = [...merchants];
+    this.selectedAcquirers = [...acquirers];
+    this.selectedTerminalIds = [...terminals];
+    this.hasPendingFilterChanges = false;
+  }
+
+  /** Reset inside the panel: closes it without going back to the applied values first. */
+  resetFromPanel(): void {
+    this.isSearchPopupOpen = false;
+    this.resetFilters();
+  }
+
+  // Handle search from the panel
   onSearchFromPopup(_searchData?: any): void {
     const problem = this.validateFilters();
     if (problem) {
@@ -928,24 +1226,44 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.closeSearchPopup();
   }
 
-  /** Labels for the advanced-search fields, in the order the popup lists them. */
+  /** Labels for the text fields, in the order their pills are shown. */
   private readonly ADVANCED_FILTER_LABELS: Record<string, string> = {
     trans_id: 'Transaction ID',
     order_id: 'Order ID',
     email: 'Email',
     amount: 'Amount',
     upi: 'UPI',
-    phone: 'Phone',
-    name: 'Customer Name',
-    paymentMethod: 'Payment Type',
+    phone: 'Phone number',
+    name: 'Customer name',
+    paymentMethod: 'Payment type',
     xClientIp: 'X-Client IP',
   };
 
-  /** Advanced-search values currently applied to the table, shown as removable chips. */
+  /** Text filters currently applied to the table. */
   get advancedFilterChips(): { key: string; label: string; value: string }[] {
     return Object.entries(this.ADVANCED_FILTER_LABELS)
       .map(([key, label]) => ({ key, label, value: String(this.applied.filters[key] ?? '').trim() }))
       .filter(chip => chip.value);
+  }
+
+  private readonly LIST_FILTER_LABELS: Record<ListFilter, string> = {
+    statuses: 'Status',
+    merchants: 'Merchant',
+    acquirers: 'Acquirer',
+    terminals: 'Terminal',
+  };
+
+  /** Clears one pill. */
+  clearFilter(pill: FilterPill): void {
+    if (!pill.list) {
+      this.removeAdvancedFilter(pill.key);
+      return;
+    }
+    this.stopPolling();
+    this.applied = { ...this.applied, [pill.list]: [] };
+    this.discardDraft();
+    this.filterdata(true);
+    this.schedulePollingRestart();
   }
 
   removeAdvancedFilter(key: string): void {
@@ -975,12 +1293,6 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     // Restart polling after page navigation (with a delay)
     this.schedulePollingRestart(2000);
   }
-
-  // Event handlers required by template
-  rowSelected(_event: any) { } // NOSONAR
-  allRowsSelected(_event: any) { } // NOSONAR
-  emitAttribute(_event: any) { } // NOSONAR
-  iconClick(_event: any) { } // NOSONAR
 
   filters: any = {
     trans_id: "",
@@ -1024,7 +1336,8 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     }
   }
 
-  filterdata(resetPage = true) {
+  /** `quiet` keeps the rows on screen while loading, for the background refresh. */
+  filterdata(resetPage = true, quiet = false) {
     const apiUrl = `${this.API_URL}/base/filter`;
 
     this.prepareFilterRequest(resetPage);
@@ -1032,6 +1345,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.applyDateFilter();
 
     this.isLoading = true;
+    this.showsSkeleton = !quiet;
 
     // Only the latest request may update the table. A slower earlier request (e.g. a
     // background poll started before a Search) used to land afterwards and overwrite a
@@ -1040,11 +1354,14 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.filterRequestSub = this.ApiService.post(apiUrl, this.filtermodel).subscribe({
       next: (res: any) => {
         this.isLoading = false;
+        this.loadFailed = false;
+        this.loadedOnce = true;
         this.handleFilterResponse(res, resetPage);
       },
       error: (err) => {
         console.error("❌ Error loading table data:", err);
         this.isLoading = false;
+        this.loadFailed = true;
         // Don't leave the previous filter's rows/pagination on screen after a failed search.
         this.items = [];
         this.paginator.total = 0;
@@ -1204,6 +1521,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.rawItems = res.data["items"] || [];
     this.items = this.mapResponseToItems(this.rawItems);
     this.fitColumnWidths();
+    this.fitMainColumns();
     if (this.templateMode) {
       this.rebuildTemplateTables();
       if (resetPage) {
@@ -1234,7 +1552,7 @@ export class TransactionsComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  // Masking is done here (rather than a per-cell reveal toggle) because vms-table
+  // Masking is done here (rather than a per-cell reveal toggle) because pf-table
   // only renders plain text/number/date/badge/action/img cells.
   private maskEmail(email: string): string {
     if (!email) return "-";
@@ -1274,18 +1592,18 @@ export class TransactionsComponent implements OnInit, OnDestroy {
         : item.x_client_ip_address),
       terminalName: orDash(item.terminal_name),
       // createdAt is stored in the merchant's timezone: show it exactly as stored, no zone conversion.
-      initiated_on: item.createdAt ? moment.utc(item.createdAt).format("DD/MM/YYYY, HH:mm:ss") : "-",
+      initiated_on: item.createdAt ? moment.utc(item.createdAt).format("DD MMM YYYY, HH:mm:ss") : "-",
+      initiated_short: this.shortDate(item.createdAt),
       merchant_name: orDash(item.merchant?.name),
       acquirer_name: this.resolveAcquirerName(item.acquirer_name),
-      currency: orDash(item.curr_code),
-      amount: item.amount == null ? "-" : (item.amount / 100).toLocaleString(),
+      amountWithCurrency: item.amount == null ? "-" : `${currencyLabel(item.curr_code)} ${this.formatAmount(item.amount)}`.trim(),
       numberofpointsredeemed: orDash(item.numberofpointsredeemed),
       pointAmount: item.point_amount ?? "-",
       linkIdXlsTxnId: orDash(item.LinkID_XLSTxnID),
       // ul_acquirer_transaction_id wins when it has a value; otherwise the existing acquirer order id.
       niOrderId: orDash(this.firstFilled(item.ul_acquirer_transaction_id, item.acquirer_transaction_id, item.ni_order_id)),
       ratio: orDash(item.ratio),
-      paymentType: orDash(item.payment_type || item.payment_method_details?.type),
+      paymentType: orDash(paymentTypeText(item.payment_type || item.payment_method_details?.type)),
       card_bin: item.card_details?.card_bin || '-',
       card_type: item.card_details?.card_type || '-',
       ...this.binColumns(item.mrt_card_bin),
@@ -1297,6 +1615,18 @@ export class TransactionsComponent implements OnInit, OnDestroy {
       failure_source: orDash(item.failure_reason?.source),
       status: orDash(item.status),
     };
+  }
+
+  /** "26 Dec, 18:41", with the year only when it is not this one. Same clock as `initiated_on`. */
+  private shortDate(createdAt: any): string {
+    if (!createdAt) return "";
+    const at = moment.utc(createdAt);
+    return at.format(at.year() === moment().tz(this.TIMEZONE).year() ? "D MMM, HH:mm" : "D MMM YYYY, HH:mm");
+  }
+
+  /** Minor units with both decimals, so that figures line up down the column. */
+  private formatAmount(minor: number): string {
+    return (minor / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
 
   /** The first value that isn't null, undefined or blank. */
@@ -1391,6 +1721,11 @@ export class TransactionsComponent implements OnInit, OnDestroy {
         console.error("Error fetching complete transaction data:", err);
       },
     });
+  }
+
+  /** "Transaction TXN123" */
+  get detailTitle(): string {
+    return `Transaction ${this.selectedRuleData?.trans_id || this.selectedRuleData?.transaction_id || ''}`.trim();
   }
 
   onCloseModal(): void {

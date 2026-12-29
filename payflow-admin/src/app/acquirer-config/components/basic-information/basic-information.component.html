@@ -1,117 +1,47 @@
 @if (customer) {
-  <div id="basic-information-section">
-    <div class="information-grid">
-      <vms-input
-        label="Acquirer Code"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        [required]="true"
-        [(value)]="customer.code"
-        >
-      </vms-input>
-      <vms-input
-        label="Acquirer Name"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        [required]="true"
-        [(value)]="customer.name"
-        >
-      </vms-input>
+  <section class="pf-settings">
+    <div class="pf-settings__intro">
+      <h3>Details</h3>
+      <p>How the acquirer is named and which integration it uses.</p>
+    </div>
+    <div class="pf-form-grid pf-form-grid--2">
+      <pf-input label="Acquirer code" width="100%" [required]="true" [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']" [(value)]="customer.code" />
+      <pf-input label="Acquirer name" width="100%" [required]="true" [enableValidation]="true"
+        [customValidationPatterns]="['{', '}', '\\[', '\\]']" [(value)]="customer.name" />
       @if (integrationData().integrationinfo) {
-        <vms-select
-          label="Integration Type"
-          [options]="currentIntegrationTypeOptions"
-          [(ngModel)]="customer.type"
-          [showSearch]="true"
-          placeholder="Choose Integration Type"
-          (ngModelChange)="checkstatus()"
-          >
-        </vms-select>
+        <pf-select label="Integration type" placeholder="Choose integration type" width="100%" [required]="integrationData().intergrationkeys.length > 0"
+          [options]="currentIntegrationTypeOptions" [showSearch]="true" [(ngModel)]="customer.type" (ngModelChange)="checkstatus()" />
       }
+      <pf-select label="Base currency" placeholder="Choose base currency" width="100%" [options]="currencyOptions" [showSearch]="true"
+        [ngModel]="customer.basecurrency" (ngModelChange)="onCurrencyModelChange($event)" />
+      <pf-select label="Status" placeholder="Choose status" width="100%" [options]="statusOptions" [selected]="currentStatusOption"
+        (selectionChange)="onStatusChange($event)" />
+      <pf-input label="Max downtime count" type="number" placeholder="Enter max downtime count" width="100%" [required]="true"
+        [(value)]="customer.maxDowntimeCount" />
     </div>
-    <div class="information-grid">
-      <vms-select
-        label="Base Currency"
-        [options]="currencyOptions"
-        [showSearch]="true"
-        [ngModel]="customer.basecurrency"
-        placeholder="Choose Base Currency"
-        (ngModelChange)="onCurrencyModelChange($event)"
-        >
-      </vms-select>
-      <vms-select
-        label="Status"
-        [options]="statusOptions"
-        [selected]="currentStatusOption"
-        placeholder="Choose Status"
-        (selectionChange)="onStatusChange($event)"
-        >
-      </vms-select>
-      <vms-input
-        label="Max Downtime Count"
-        type="number"
-        [required]="true"
-        [(value)]="customer.maxDowntimeCount"
-        placeholder="Enter max downtime count"
-        >
-      </vms-input>
+  </section>
+
+  <section class="pf-settings">
+    <div class="pf-settings__intro">
+      <h3>Services</h3>
+      <p>Enable at least one service to proceed with services mapping.</p>
     </div>
-    <!-- Services Section -->
-    @if (customer) {
-      <div class="services-section">
-        <h4 class="services-label">Services</h4>
-        <span class="services-note"
-          >*(Minimum one service must be enabled to proceed with Service
-          Mapping)</span
-          >
-          <div class="services-grid">
-            <vms-checkbox
-              label="Credit Cards"
-              [(ngModel)]="customer.services.creditcards.selected"
-              (onValueChange)="onServiceChange('creditcards', $event)"
-              >
-            </vms-checkbox>
-            <vms-checkbox
-              label="Debit Cards"
-              [(ngModel)]="customer.services.debitcards.selected"
-              (onValueChange)="onServiceChange('debitcards', $event)"
-              >
-            </vms-checkbox>
-            <vms-checkbox
-              label="UPI"
-              [(ngModel)]="customer.services.upis.selected"
-              (onValueChange)="onServiceChange('upis', $event)"
-              >
-            </vms-checkbox>
-            <vms-checkbox
-              label="Wallets"
-              [(ngModel)]="customer.services.wallets.selected"
-              (onValueChange)="onServiceChange('wallets', $event)"
-              >
-            </vms-checkbox>
-            <vms-checkbox
-              label="Net Banking"
-              [(ngModel)]="customer.services.banks.selected"
-              (onValueChange)="onServiceChange('banks', $event)"
-              >
-            </vms-checkbox>
-          </div>
-          <!-- Services validation indicator -->
-          <div
-            class="services-status"
-            [class.services-warning]="!hasSelectedServices()"
-            >
-            @if (hasSelectedServices()) {
-              <span>
-                ✅ Selected services: {{ getSelectedServices().join(", ") }}
-              </span>
-            } @else {
-              ⚠️ Please select at least one service to continue
-            }
-          </div>
-        </div>
-      }
+    <div>
+      <div class="services" role="group" aria-label="Services">
+        <pf-checkbox label="Credit cards" [(ngModel)]="customer.services.creditcards.selected" (onValueChange)="onServiceChange('creditcards', $event)" />
+        <pf-checkbox label="Debit cards" [(ngModel)]="customer.services.debitcards.selected" (onValueChange)="onServiceChange('debitcards', $event)" />
+        <pf-checkbox label="UPI" [(ngModel)]="customer.services.upis.selected" (onValueChange)="onServiceChange('upis', $event)" />
+        <pf-checkbox label="Wallets" [(ngModel)]="customer.services.wallets.selected" (onValueChange)="onServiceChange('wallets', $event)" />
+        <pf-checkbox label="Net banking" [(ngModel)]="customer.services.banks.selected" (onValueChange)="onServiceChange('banks', $event)" />
+      </div>
+      <p class="chosen" [class.chosen--none]="!hasSelectedServices()" role="status">
+        @if (hasSelectedServices()) {
+          <pf-icon name="success" [size]="16" /> Selected services: {{ getSelectedServices().join(', ') }}
+        } @else {
+          <pf-icon name="warning" [size]="16" /> Select at least one service to continue
+        }
+      </p>
     </div>
-  }
+  </section>
+}

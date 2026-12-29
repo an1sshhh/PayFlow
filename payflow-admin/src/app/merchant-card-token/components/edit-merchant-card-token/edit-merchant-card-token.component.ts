@@ -9,16 +9,14 @@ import {
   output
 } from '@angular/core';
 
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 import { ApiService } from '../../../shared/services/api.service';
 import { environment } from '../../../../environments/environment';
 
-// VMS Components
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  PfAlertComponent, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent, PfToastComponent,
+} from '../../../ui';
 
 // TypeScript interfaces
 interface CardTokenData {
@@ -40,13 +38,8 @@ interface CardTokenData {
   selector: 'app-edit-merchant-card-token',
   standalone: true,
   imports: [
-    FormsModule,
-    ReactiveFormsModule,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsToastComponent
-],
+    FormsModule, PfAlertComponent, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSpinnerComponent, PfToastComponent,
+  ],
   templateUrl: './edit-merchant-card-token.component.html',
   styleUrl: './edit-merchant-card-token.component.scss'
 })
@@ -86,6 +79,9 @@ export class EditMerchantCardTokenComponent implements OnInit, OnDestroy, OnChan
   showToast = false;
   toastMessage = "";
   toastType: "success" | "error" | "warning" | "info" = "success";
+
+  /** Refused in the ID fields as well as script-like text. */
+  protected readonly refused = ['{', '}', '\\[', '\\]'];
 
   // Status options for select
   statusOptions = [
@@ -394,10 +390,6 @@ export class EditMerchantCardTokenComponent implements OnInit, OnDestroy, OnChan
   // Template helper methods
   getSelectedStatus() {
     return this.statusOptions.find(opt => opt.id === this.cardTokenData.is_blocked) || null;
-  }
-
-  getButtonLabel(): string {
-    return this.isEditMode ? 'Update Card Token' : 'Create Card Token';
   }
 
   getButtonDisabled(): boolean {
