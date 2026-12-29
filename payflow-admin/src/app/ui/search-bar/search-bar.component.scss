@@ -1,0 +1,135 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+:host {
+  position: relative;
+  display: block;
+  width: 280px;
+  min-width: 0;
+  max-width: 100%;
+
+  @include pf.phone {
+    width: 100%;
+  }
+}
+
+.bar {
+  @include field.box;
+
+  &.sm {
+    min-height: var(--pf-control-height-small);
+  }
+
+  &.lg {
+    min-height: var(--pf-control-height-large);
+  }
+
+  &.filled {
+    background: var(--pf-tint-2);
+    border-color: transparent;
+
+    input::placeholder {
+      color: var(--pf-text-muted);
+    }
+  }
+
+  &.ghost {
+    border-color: transparent;
+  }
+
+  &:hover {
+    @include field.box-hover;
+  }
+
+  &:focus-within {
+    @include field.box-focus;
+  }
+
+  &.disabled {
+    @include field.box-disabled;
+  }
+}
+
+input {
+  @include field.bare;
+
+  padding-left: 3px;
+
+  .sm & {
+    padding-block: 3px;
+  }
+
+  &:first-child {
+    padding-left: 10px;
+  }
+}
+
+button {
+  @include field.inner-button;
+
+  &.go {
+    margin-left: 5px;
+
+    // Still the sign of a search box while there is nothing to search for
+    &:disabled {
+      color: var(--pf-text-subtle);
+    }
+  }
+
+  &.clear {
+    margin-right: 3px;
+  }
+
+  @include pf.touch {
+    &.go,
+    &.clear {
+      margin: 0;
+    }
+  }
+}
+
+ul {
+  position: absolute;
+  z-index: var(--pf-z-topbar);
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  max-height: 320px;
+  padding: var(--pf-space-1);
+  overflow-y: auto;
+  list-style: none;
+  @include pf.raised;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+  box-shadow: var(--pf-shadow-menu);
+}
+
+li {
+  display: flex;
+  gap: var(--pf-space-2);
+  align-items: center;
+  min-height: 32px;
+  padding: 6px var(--pf-space-2);
+  border-radius: var(--pf-radius-small);
+  cursor: pointer;
+
+  &:hover,
+  &.active {
+    background: var(--pf-hover);
+  }
+
+  @include pf.touch {
+    min-height: 44px;
+  }
+}
+
+.text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.category {
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+}

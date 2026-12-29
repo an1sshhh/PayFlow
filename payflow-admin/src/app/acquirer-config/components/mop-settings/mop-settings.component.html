@@ -1,68 +1,32 @@
-<div id="mop-settings-section">
-  @if (customer.services.wallets.selected || customer.services.banks.selected) {
-    <div>
-      <table class="table table-bordered">
-        <tr>
-          <th>Service</th>
-          <th>Acquirer MOP Code</th>
-          <th>Description</th>
-        </tr>
-        @for (wallet of customer.services.wallets.methods | keyvalue; track wallet) {
-          <tr>
-            <td>
-              <div class="form-control" style="background-color: var(--surface-2);">
-                {{getMethod(customer.services.wallets.methods, wallet.key).name}}
-              </div>
+@if (customer.services.wallets.selected || customer.services.banks.selected) {
+  <p class="intro">The codes this acquirer uses for each method of payment (MOP).</p>
+  <table class="table" role="table" aria-label="MOP codes">
+    <thead role="rowgroup">
+      <tr role="row">
+        <th scope="col" role="columnheader">Service</th>
+        <th scope="col" role="columnheader">Acquirer MOP code</th>
+        <th scope="col" role="columnheader">Description</th>
+      </tr>
+    </thead>
+    @for (group of ['wallets', 'banks']; track group) {
+      <tbody role="rowgroup">
+        @for (method of customer.services[group].methods | keyvalue; track method.key) {
+          <tr role="row">
+            <th scope="row" role="rowheader">{{ getMethod(customer.services[group].methods, method.key).name }}</th>
+            <td role="cell" data-label="Acquirer MOP code">
+              <pf-input aria-label="Acquirer MOP code" width="100%" [required]="true"
+                [(value)]="getMethod(customer.services[group].methods, method.key).mopcode" />
             </td>
-            <td>
-              <vms-input type="text" [required]="true"
-                [(value)]="getMethod(customer.services.wallets.methods, wallet.key).mopcode">
-              </vms-input>
-            </td>
-            <td>
-              <vms-input type="text" [required]="true"
-                [(value)]="getMethod(customer.services.wallets.methods, wallet.key).mopdesc">
-              </vms-input>
+            <td role="cell" data-label="Description">
+              <pf-input aria-label="Description" width="100%" [required]="true"
+                [(value)]="getMethod(customer.services[group].methods, method.key).mopdesc" />
             </td>
           </tr>
         }
-        @for (bank of customer.services.banks.methods | keyvalue; track bank) {
-          <tr>
-            <td>
-              <div class="form-control" style="background-color: var(--surface-2);">
-                {{getMethod(customer.services.banks.methods, bank.key).name}}
-              </div>
-            </td>
-            <td>
-              <vms-input type="text" [required]="true"
-                [(value)]="getMethod(customer.services.banks.methods, bank.key).mopcode">
-              </vms-input>
-            </td>
-            <td>
-              <vms-input type="text" [required]="true"
-                [(value)]="getMethod(customer.services.banks.methods, bank.key).mopdesc">
-              </vms-input>
-            </td>
-          </tr>
-        }
-      </table>
-    </div>
-  }
-  <!-- Fallback UI when no services are selected -->
-  @if (!customer.services.wallets.selected && !customer.services.banks.selected) {
-    <div class="col-12">
-      <div class="card text-center">
-        <div class="card-body" style="padding: 3rem 2rem;">
-          <div class="mb-3">
-            <i class="bi bi-info-circle-fill text-muted" style="font-size: 3rem;"></i>
-          </div>
-          <h5 class="card-title text-muted mb-3">No Services Selected</h5>
-          <p class="card-text text-muted mb-0">
-            Please select at least one service (Wallets or Banks) to configure payment methods for this
-            customer.
-          </p>
-        </div>
-      </div>
-    </div>
-  }
-</div>
+      </tbody>
+    }
+  </table>
+} @else {
+  <pf-empty-state title="No services selected" icon="wallet"
+    description="Select Wallets or Net banking under Basic information to enter their codes here." />
+}

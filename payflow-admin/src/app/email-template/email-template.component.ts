@@ -7,19 +7,14 @@ import {
 } from '@angular/core';
 
 
-import { TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
+import {
+  PfButtonComponent, PfDescriptionListComponent, PfModalComponent, PfPaginationComponent, PfSpinnerComponent, PfTableComponent, PfToastComponent, type ActionOption, type PfDescriptionItem, type TableColumn, type TableRow,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { FormsModule } from '@angular/forms';
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
 import { EditEmailComponent } from './components/edit-email-template.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsSpinnerComponent } from '../shared/components/ui-components/vms-spinner/vms-spinner.component';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
-import { CommonModule } from '@angular/common';
 
 interface FilterModel {
   model: string;
@@ -37,7 +32,7 @@ interface tmpFilters { // NOSONAR
 
 @Component({
   selector: 'app-email-template',
-  imports: [CommonModule, VmsModalComponent, VmsInputComponent, FormsModule, VmsPaginationComponent, VmsButtonComponent, EditEmailComponent, VmsToastComponent, VmsSpinnerComponent],
+  imports: [EditEmailComponent, PfFilterPillsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfDescriptionListComponent, PfSpinnerComponent],
   templateUrl: './email-template.component.html',
   styleUrls: ['./email-template.component.scss']
 })
@@ -45,6 +40,13 @@ interface tmpFilters { // NOSONAR
 
 export class EmailComponent {
   items: TableRow[] = [];
+  readonly columns: TableColumn[] = [
+    { key: 'tmp_code', label: 'Template code', card: 'title' },
+    { key: 'tmp_desc', label: 'Description', card: 'summary' }
+  ];
+  readonly filterFields: PfPillFilter[] = [{ key: 'tmp_code', label: 'Template code' }];
+  readonly viewAction: ActionOption = { label: 'View', icon: 'eye' };
+  private readonly editAction: ActionOption = { label: 'Edit', icon: 'edit' };
   isLoading = false;
   totalRecords: number = 0;
   totalPages: number = 0;
@@ -141,7 +143,7 @@ export class EmailComponent {
     this.ApiService.post(API_URL, this.filtermodel).subscribe({
       next: (res: any) => {
 
-        this.items = res.data?.items ?? [];
+        this.items = (res.data?.items ?? []).map((item: any) => ({ ...item, id: item._id }));
         this.totalRecords = res.pagination?.totalItems ?? 0;
         this.totalPages = res.pagination?.totalPages ?? 0;
         this.currentPage = res.pagination?.currentPage ?? 1;
@@ -165,14 +167,28 @@ export class EmailComponent {
     this.filterdata();
   }
 
-  onActionClicked(event: any) {
+  get tableActions(): ActionOption[] {
+    return this.editAccess ? [this.viewAction, this.editAction] : [this.viewAction];
+  }
 
-    if (event.option.label === 'Edit') {
-      this.selectedId = event.row._id;
-      this.selectedIdData = event.row;
-      this.isEditModalOpen = true;
+  /** Read-only facts above the preview. The subject and description are listed only when set. */
+  get viewDetails(): PfDescriptionItem[] {
+    const row = this.viewRowData;
+    return [
+      { label: 'Template code', value: row['tmp_code'] },
+      ...(row['subject'] ? [{ label: 'Subject', value: row['subject'] }] : []),
+      ...(row['tmp_desc'] ? [{ label: 'Description', value: row['tmp_desc'], wide: true }] : [])
+    ];
+  }
 
-    }
+  onActionClicked(event: { option: ActionOption; row: TableRow }) {
+    if (event.option.label === 'Edit') this.onEditRow(event.row);
+    else this.onViewRow(event.row);
+  }
+
+  onFilter({ value }: { value: PfPillChoice }): void {
+    this.filters.tmp_code = String(value);
+    this.filterdata();
   }
 
   onEditRow(row: TableRow) {

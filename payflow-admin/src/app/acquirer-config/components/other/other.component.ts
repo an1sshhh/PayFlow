@@ -1,12 +1,11 @@
 
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { VmsSelectComponent, VmsSelectOption } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
+import { PfInputComponent, PfSelectComponent, PfSelectOption } from '../../../ui';
 
 @Component({
   selector: 'app-other',
-  imports: [FormsModule, VmsSelectComponent, VmsInputComponent],
+  imports: [FormsModule, PfInputComponent, PfSelectComponent],
   templateUrl: './other.component.html',
   styleUrl: './other.component.scss'
 })
@@ -15,9 +14,9 @@ export class OtherComponent {
   //  Your application code writes to the input. This prevents migration.
   @Input() customer: any;
 
-  settlementCycleOptions: VmsSelectOption[] = [];
+  settlementCycleOptions: PfSelectOption[] = [];
 
-  settlementTypeOptions: VmsSelectOption[] = [
+  settlementTypeOptions: PfSelectOption[] = [
     { id: 'net_settlement', itemName: 'Net Settlement' },
     { id: 'gross_settlement', itemName: 'Gross Settlement' }
   ];

@@ -1,106 +1,37 @@
-/* stylelint-disable */
-/* sonar-exclude-start */
-.panel-config-container {
-  .file-upload-section {
-    margin-top: 12px;
-  }
-  .favicon-upload-container {
-    width: 500px !important;
-  }
-  .logo-upload-container {
-    width: 350px !important;
-  }
+// The settings sections bring their own padding; the first one follows the page header.
+.pf-settings:first-child {
+  padding-top: 0;
+}
 
-  .preview-section {
-    margin-top: 16px;
-    margin-bottom: 16px;
+.label {
+  margin-bottom: var(--pf-space-1);
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+}
 
-    .image-label {
-      display: block;
-      font-size: var(--fs-12);
-      font-weight: 500;
-      color: var(--black-color);
-      margin-bottom: 8px;
-    }
+.preview {
+  display: grid;
+  gap: var(--pf-space-2);
+  justify-items: start;
+  padding: var(--pf-space-3);
+  margin-top: var(--pf-space-3);
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
 
-    .preview-container {
-      background: #f9f9f9;
-      padding: 8px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .preview-image {
-      width: 100px;
-      height: 100px;
-      object-fit: contain;
-      border: 2px solid #4CAF50;
-      border-radius: 8px;
-      padding: 5px;
-      display: block;
-      background: var(--surface-1);
-      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    }
+  img {
+    max-width: 100%;
+    max-height: 100px;
+    object-fit: contain;
+    background: var(--pf-white);
   }
 
-  .preview-section {
-    animation: fadeIn 0.3s ease-in-out;
+  .is-small {
+    width: 48px;
+    height: 48px;
   }
 
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-      transform: translateY(-10px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  ::ng-deep .vms-card {
-    .vms-card__content {
-      .vms-card__body {
-        .description-input-section {
-          width: 500px;
-
-          .vms-input-container {
-            width: 500px !important;
-          }
-        }
-        label,
-        .vms-select-label {
-          color: var(--black-color) !important;
-          font-size: var(--fs-12) !important;
-          font-style: normal !important;
-          font-weight: 400 !important;
-          line-height: normal !important;
-          margin-bottom: 8.5px !important;
-        }
-        .vms-flex {
-          gap: 24px !important;
-          h4 {
-            font-size: var(--fs-16);
-            font-weight: var(--fw-600);
-            color: #1a1a1a;
-            margin: 0;
-            display: flex;
-            align-items: center;
-          }
-        }
-        .vms-flex > div > label {
-          color: var(--black-color) !important;
-          font-size: var(--fs-14);
-          font-style: normal;
-          font-weight: var(--fw-400);
-          line-height: normal;
-        }
-        // .vms-file-upload{
-        //     width: 350px;
-        // }
-      }
-    }
+  figcaption {
+    font-size: var(--pf-text-12);
+    color: var(--pf-text-muted);
   }
 }

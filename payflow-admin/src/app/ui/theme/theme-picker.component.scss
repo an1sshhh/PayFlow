@@ -1,0 +1,91 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+}
+
+.group {
+  min-width: 0;
+  border: 0;
+}
+
+.legend {
+  padding: 0 10px 2px;
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+}
+
+.option {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: var(--pf-nav-item-height);
+  padding: 0 10px;
+  cursor: pointer;
+  border-radius: var(--pf-radius-item);
+
+  &:hover {
+    background: var(--pf-hover);
+  }
+
+  &:has(:checked) {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-sidebar-current-text);
+    background: var(--pf-sidebar-current);
+  }
+
+  &:has(:focus-visible) {
+    @include pf.focus-ring(-2px);
+  }
+}
+
+pf-icon {
+  color: var(--pf-text-muted);
+
+  :checked + & {
+    color: inherit;
+  }
+}
+
+input {
+  @include pf.visually-hidden;
+}
+
+// ---- Icons only: a small segmented control ----
+:host(.is-icons) {
+  .legend,
+  .word {
+    @include pf.visually-hidden;
+  }
+
+  .options {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    background: var(--pf-tint-2);
+    border-radius: var(--pf-radius-control);
+  }
+
+  .option {
+    justify-content: center;
+    width: 34px;
+    min-height: 28px;
+    padding: 0;
+
+    @include pf.touch {
+      width: var(--pf-touch-target);
+      min-height: 38px;
+    }
+
+    &:hover {
+      background: none;
+    }
+
+    &:has(:checked) {
+      color: var(--pf-text);
+      background: var(--pf-segment);
+      box-shadow: var(--pf-shadow-raised);
+    }
+  }
+}

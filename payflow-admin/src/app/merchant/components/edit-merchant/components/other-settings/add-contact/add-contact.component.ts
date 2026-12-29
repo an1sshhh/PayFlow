@@ -1,9 +1,9 @@
 import { Component, inject, OnInit, input, output } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { VmsButtonComponent } from '../../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsTextAreaComponent } from '../../../../../../shared/components/forms-components/vms-text-area/vms-text-area.component';
+import {
+  PfButtonComponent, PfEmptyStateComponent, PfInputComponent, PfModalActionsComponent, PfSpinnerComponent, PfTextAreaComponent,
+} from '../../../../../../ui';
 import { ApiService } from '../../../../../../shared/services/api.service';
 import { environment } from '../../../../../../../environments/environment';
 import { Subject, takeUntil } from 'rxjs';
@@ -24,10 +24,13 @@ interface Customer {
   selector: 'app-add-contact',
   imports: [
     FormsModule,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsTextAreaComponent
-],
+    PfButtonComponent,
+    PfEmptyStateComponent,
+    PfInputComponent,
+    PfModalActionsComponent,
+    PfSpinnerComponent,
+    PfTextAreaComponent,
+  ],
   templateUrl: './add-contact.component.html',
   styleUrl: './add-contact.component.scss'
 })

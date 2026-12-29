@@ -2,9 +2,9 @@ import { Component, input, output } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { Rule, RuleSet, QueryBuilderConfig, FieldConfig, BinRangeValue } from '../../../../../../../../shared/models/rule.model';
-import { VmsSelectComponent, VmsSelectOption } from '../../../../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsInputComponent } from '../../../../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../../../../../../../../shared/components/forms-components/vms-button/vms-button.component';
+import { operatorWords } from '../../../routing-words';
+import { PfButtonComponent } from '../../../../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent, type PfSelectOption } from '../../../../../../../../ui/forms';
 
 
 /**
@@ -850,7 +850,7 @@ function checkRuleSet( // NOSONAR - one pass over the tree keeps every message i
 @Component({
   selector: 'app-ruleset',
   standalone: true,
-  imports: [FormsModule, VmsSelectComponent, VmsInputComponent, VmsButtonComponent],
+  imports: [FormsModule, PfButtonComponent, PfInputComponent, PfSelectComponent],
   templateUrl: './ruleset-routing-rule.component.html',
   styleUrl: './ruleset-routing-rule.component.scss'
 })
@@ -910,41 +910,38 @@ export class RuleSetComponent {
     return field ? operatorsFor(field, this.config()) : ['='];
   }
 
-  getFieldOptions(): VmsSelectOption[] {
+  getFieldOptions(): PfSelectOption[] {
     return this.config().fields.map(field => ({
       id: field.value,
       itemName: field.name
     }));
   }
 
-  getSelectedField(fieldValue: string): VmsSelectOption | null {
+  getSelectedField(fieldValue: string): PfSelectOption | null {
     const field = this.config().fields.find(f => f.value === fieldValue);
     return field ? { id: field.value, itemName: field.name } : null;
   }
 
-  getConditionOptions(): VmsSelectOption[] {
+  getConditionOptions(): PfSelectOption[] {
     return [
-      { id: 'and', itemName: 'AND' },
-      { id: 'or', itemName: 'OR' }
+      { id: 'and', itemName: 'All (AND)' },
+      { id: 'or', itemName: 'Any (OR)' }
     ];
   }
 
-  getSelectedCondition(conditionValue: string): VmsSelectOption {
+  getSelectedCondition(conditionValue: string): PfSelectOption {
     const options = this.getConditionOptions();
     return options.find(opt => opt.id === conditionValue) || options[0];
   }
 
-  onConditionChange(selectedOption: VmsSelectOption): void {
+  onConditionChange(selectedOption: PfSelectOption): void {
     this.ruleSet().condition = selectedOption.id as 'and' | 'or';
     this.updateRules();
   }
 
-  getOperatorOptions(fieldValue: string): VmsSelectOption[] {
-    const operators = this.getOperators(fieldValue);
-    return operators.map(op => ({
-      id: op,
-      itemName: op
-    }));
+  getOperatorOptions(fieldValue: string): PfSelectOption[] {
+    const field = this.getFieldConfig(fieldValue);
+    return this.getOperators(fieldValue).map(operator => ({ id: operator, itemName: `${operatorWords(operator, field)} (${operator})` }));
   }
 
   /**
@@ -952,18 +949,18 @@ export class RuleSetComponent {
    * the field, rather than showing the first operator while the old one is
    * what would be saved.
    */
-  getSelectedOperator(operatorValue: string, fieldValue: string): VmsSelectOption | null {
+  getSelectedOperator(operatorValue: string, fieldValue: string): PfSelectOption | null {
     return this.getOperatorOptions(fieldValue).find(opt => opt.id === operatorValue) ?? null;
   }
 
-  onOperatorChange(selectedOption: VmsSelectOption, rule: Rule): void {
+  onOperatorChange(selectedOption: PfSelectOption, rule: Rule): void {
     rule.operator = selectedOption.id;
     const errors = conditionErrors.get(rule);
     if (errors?.operator === INVALID_OPERATOR_ERROR) conditionErrors.set(rule, { ...errors, operator: '' });
     this.updateRules();
   }
 
-  getBooleanOptions(fieldValue: string): VmsSelectOption[] { // NOSONAR - Identical to getCategoryOptions but kept separate for semantic clarity
+  getBooleanOptions(fieldValue: string): PfSelectOption[] { // NOSONAR - Identical to getCategoryOptions but kept separate for semantic clarity
     const fieldConfig = this.getFieldConfig(fieldValue);
     if (!fieldConfig?.options) return [];
 
@@ -973,18 +970,18 @@ export class RuleSetComponent {
     }));
   }
 
-  getSelectedBooleanValue(value: string | number | boolean, fieldValue: string): VmsSelectOption | null { // NOSONAR - Identical to getSelectedCategoryValue but kept separate for semantic clarity
+  getSelectedBooleanValue(value: string | number | boolean, fieldValue: string): PfSelectOption | null { // NOSONAR - Identical to getSelectedCategoryValue but kept separate for semantic clarity
     const options = this.getBooleanOptions(fieldValue);
     return options.find(opt => opt.id === value) || null;
   }
 
-  onBooleanValueChange(selectedOption: VmsSelectOption, rule: Rule): void { // NOSONAR - Identical to onCategoryValueChange but kept separate for semantic clarity
+  onBooleanValueChange(selectedOption: PfSelectOption, rule: Rule): void { // NOSONAR - Identical to onCategoryValueChange but kept separate for semantic clarity
     rule.value = selectedOption.id;
     this.revalidateShownValueError(rule);
     this.updateRules();
   }
 
-  getCategoryOptions(fieldValue: string): VmsSelectOption[] { // NOSONAR - Identical to getBooleanOptions but kept separate for semantic clarity
+  getCategoryOptions(fieldValue: string): PfSelectOption[] { // NOSONAR - Identical to getBooleanOptions but kept separate for semantic clarity
     const fieldConfig = this.getFieldConfig(fieldValue);
     if (!fieldConfig?.options) return [];
 
@@ -994,12 +991,12 @@ export class RuleSetComponent {
     }));
   }
 
-  getSelectedCategoryValue(value: string | number | boolean, fieldValue: string): VmsSelectOption | null { // NOSONAR - Identical to getSelectedBooleanValue but kept separate for semantic clarity
+  getSelectedCategoryValue(value: string | number | boolean, fieldValue: string): PfSelectOption | null { // NOSONAR - Identical to getSelectedBooleanValue but kept separate for semantic clarity
     const options = this.getCategoryOptions(fieldValue);
     return options.find(opt => opt.id === value) || null;
   }
 
-  onCategoryValueChange(selectedOption: VmsSelectOption, rule: Rule): void { // NOSONAR - Identical to onBooleanValueChange but kept separate for semantic clarity
+  onCategoryValueChange(selectedOption: PfSelectOption, rule: Rule): void { // NOSONAR - Identical to onBooleanValueChange but kept separate for semantic clarity
     rule.value = selectedOption.id;
     this.revalidateShownValueError(rule);
     this.updateRules();
@@ -1017,21 +1014,7 @@ export class RuleSetComponent {
     this.updateRules();
   }
 
-  getRemoveButtonStyle(): Record<string, string> { // NOSONAR - Identical to getDeleteButtonStyle but kept separate for semantic clarity
-    return {
-      'color': '#335276',
-      'font-weight': 'bold'
-    };
-  }
-
-  getDeleteButtonStyle(): Record<string, string> { // NOSONAR - Identical to getRemoveButtonStyle but kept separate for semantic clarity
-    return {
-      'color': '#335276',
-      'font-weight': 'bold'
-    };
-  }
-
-  onFieldChange(selectedOption: VmsSelectOption, rule: Rule): void {
+  onFieldChange(selectedOption: PfSelectOption, rule: Rule): void {
     rule.field = selectedOption.id;
     rule.operator = this.getOperators(rule.field)[0];
     // A BIN rule carries a span rather than a scalar, so seed the right shape
@@ -1056,7 +1039,7 @@ export class RuleSetComponent {
 
   /**
    * Every message for one condition row, shown once in a line under the row.
-   * The controls themselves only turn red: an inline message would change a
+   * The controls themselves only change their border: an inline message would change a
    * control's height and push the row out of line.
    */
   getRuleErrors(rule: Rule): string[] {

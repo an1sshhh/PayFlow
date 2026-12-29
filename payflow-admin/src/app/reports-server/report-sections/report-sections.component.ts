@@ -2,8 +2,9 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import moment from 'moment-timezone';
 
-import { TableColumn, TableRow, VmsTableComponent } from '../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
+import { PfMetricTilesComponent, PfTableComponent, TableColumn, TableRow, badgeText } from '../../ui/data';
+import { PfIconComponent } from '../../ui/icon/icon.component';
+import { PfAlertComponent, PfButtonComponent, PfEmptyStateComponent } from '../../ui/layout';
 import { DashboardTrendComponent } from '../../modules/dashboard/component/dashboard-trend/dashboard-trend.component';
 import { ReportSectionId } from '../services/report-template.service';
 import {
@@ -78,13 +79,16 @@ const text = (v: number | undefined): string => formatCount(v);
 
 /**
  * The report sections picked as templates in the Payment Transaction Report, drawn from data
- * the server computed over the report's own filters. Tables use vms-table; the trend chart is the
+ * the server computed over the report's own filters. Tables use pf-table; the trend chart is the
  * dashboard's own component.
  */
 @Component({
   selector: 'app-report-sections',
   standalone: true,
-  imports: [NgTemplateOutlet, VmsTableComponent, VmsButtonComponent, DashboardTrendComponent],
+  imports: [
+    NgTemplateOutlet, DashboardTrendComponent, PfAlertComponent, PfButtonComponent, PfEmptyStateComponent, PfIconComponent, PfMetricTilesComponent,
+    PfTableComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './report-sections.component.html',
   styleUrl: './report-sections.component.scss',
@@ -118,7 +122,7 @@ export class ReportSectionsComponent {
   private readonly statuses = computed(() => statusColumns(this.data()?.byStatus));
 
   private statusColumnDefs(): TableColumn[] {
-    return this.statuses().map(st => ({ key: statusKey(st), label: st, width: '100px', type: 'number' }));
+    return this.statuses().map(st => ({ key: statusKey(st), label: badgeText(st), width: '130px', type: 'number', card: 'detail' }));
   }
 
   private statusCells(row: { statusCounts?: Record<string, number> }): Record<string, string> {
@@ -264,17 +268,17 @@ export class ReportSectionsComponent {
     const rows = this.data()?.byCurrency ?? [];
     const columns: TableColumn[] = [
       { key: 'currency', label: 'Currency', width: '100px', sticky: true },
-      { key: 'transactions', label: 'Transactions', width: '170px', type: 'number' },
+      { key: 'transactions', label: 'Transactions', width: '210px', type: 'number', descp_key: 'value' },
       ...this.statusColumnDefs(),
-      { key: 'success', label: 'Success', width: '100px', type: 'number' },
-      { key: 'capturedAmount', label: 'Captured amount', width: '160px', type: 'number' },
+      { key: 'success', label: 'Success', width: '100px', type: 'number', card: 'summary' },
+      { key: 'capturedAmount', label: 'Captured amount', width: '160px', type: 'number', card: 'summary' },
       { key: 'failAmount', label: 'FAIL amount', width: '150px', type: 'number' },
       { key: 'refundValue', label: 'Refund value', width: '150px', type: 'number' },
       { key: 'avgTicket', label: 'Avg ticket', width: '150px', type: 'number' },
     ];
     return this.view('currency', columns, rows.map(c => ({
       currency: c.currency,
-      transactions: `${text(c.count)} (${formatMoney(c.amount, c.currency)} attempted)`,
+      transactions: text(c.count), value: `${formatMoney(c.amount, c.currency)} attempted`,
       ...this.statusCells(c),
       success: pct(ratePct(c.capturedCount, c.count)),
       capturedAmount: formatMoney(c.capturedAmount, c.currency),
@@ -300,10 +304,10 @@ export class ReportSectionsComponent {
       { key: 'name', label: 'Acquirer', width: '200px', sticky: true },
       { key: 'currency', label: 'Currency', width: '100px' },
       { key: 'transactions', label: 'Transactions', width: '120px', type: 'number' },
-      { key: 'share', label: 'Share of all', width: '110px', type: 'number' },
+      { key: 'share', label: 'Share of all', width: '110px', type: 'number', card: 'detail' },
       ...this.statusColumnDefs(),
-      { key: 'success', label: 'Success', width: '100px', type: 'number' },
-      { key: 'capturedAmount', label: 'Captured amount', width: '160px', type: 'number' },
+      { key: 'success', label: 'Success', width: '100px', type: 'number', card: 'summary' },
+      { key: 'capturedAmount', label: 'Captured amount', width: '160px', type: 'number', card: 'summary' },
     ];
     return this.view('acquirer', columns, rows.sort((a, b) => b.count - a.count).map(r => ({
       name: r.name || r.code || 'N/A',
@@ -338,10 +342,10 @@ export class ReportSectionsComponent {
       { key: 'type', label: 'Payment type', width: '170px', sticky: true },
       { key: 'currency', label: 'Currency', width: '100px' },
       { key: 'transactions', label: 'Transactions', width: '120px', type: 'number' },
-      { key: 'share', label: 'Share of all', width: '110px', type: 'number' },
+      { key: 'share', label: 'Share of all', width: '110px', type: 'number', card: 'detail' },
       ...this.statusColumnDefs(),
-      { key: 'success', label: 'Success', width: '100px', type: 'number' },
-      { key: 'capturedAmount', label: 'Captured amount', width: '160px', type: 'number' },
+      { key: 'success', label: 'Success', width: '100px', type: 'number', card: 'summary' },
+      { key: 'capturedAmount', label: 'Captured amount', width: '160px', type: 'number', card: 'summary' },
     ];
     const body = rows.sort((a, b) => b.count - a.count).map(r => ({
       type: r.type || 'Other',
@@ -454,7 +458,7 @@ export class ReportSectionsComponent {
     ];
     if (!j) return this.view('journey', columns, []);
     const body: Record<string, string | number>[] = j.outcomes.map(o => ({
-      status: o.status,
+      status: badgeText(o.status),
       meaning: meaning[o.group] ?? meaning['other'],
       orders: `${formatCount(o.count)} (${pct(ratePct(o.count, j.total))})`,
       initiated: `${formatCount(o.started)} (${pct(ratePct(o.started, o.count))})`,
@@ -524,7 +528,7 @@ export class ReportSectionsComponent {
       { key: 'captured', label: 'Captured', width: '110px', type: 'number' },
       { key: 'failed', label: 'FAIL', width: '90px', type: 'number' },
       { key: 'other', label: 'Pending / other', width: '130px', type: 'number' },
-      { key: 'success', label: 'Success', width: '100px', type: 'number' },
+      { key: 'success', label: 'Success', width: '100px', type: 'number', card: 'summary' },
       { key: 'value', label: 'Captured value', width: '180px', type: 'number' },
     ];
     const rows = filled.map(b => ({
@@ -539,10 +543,10 @@ export class ReportSectionsComponent {
 
     return {
       stats: [
-        { label: 'Average paid amount', value: formatMoney(captured ? capturedAmount / captured : 0, currency), note: `across ${formatCount(captured)} captured payments` },
-        { label: 'Typical payment', value: bandLabel(median.band, currency), note: 'half of all payments are smaller, half larger' },
-        { label: 'Largest payment', value: formatMoney(biggest, currency), note: 'single highest amount attempted' },
-        { label: 'Success rate', value: pct(overall), note: `${formatCount(captured)} of ${formatCount(total)} payments captured` },
+        { id: 'average', label: 'Average paid amount', value: formatMoney(captured ? capturedAmount / captured : 0, currency), note: `across ${formatCount(captured)} captured payments` },
+        { id: 'typical', label: 'Typical payment', value: bandLabel(median.band, currency), note: 'half of all payments are smaller, half larger' },
+        { id: 'largest', label: 'Largest payment', value: formatMoney(biggest, currency), note: 'single highest amount attempted' },
+        { id: 'success', label: 'Success rate', value: pct(overall), note: `${formatCount(captured)} of ${formatCount(total)} payments captured` },
       ],
       takeaway,
       table: this.view('ticket', columns, rows),
@@ -591,8 +595,8 @@ export class ReportSectionsComponent {
     }
 
     const columns: TableColumn[] = [
-      { key: 'no', label: '#', width: '60px' },
-      { key: 'terminal', label: 'Terminal', width: '220px', sticky: true },
+      { key: 'no', label: '#', width: '60px', card: 'detail' },
+      { key: 'terminal', label: 'Terminal', width: '220px', sticky: true, card: 'title' },
       { key: 'attempted', label: 'Attempted', width: '110px', type: 'number' },
       { key: 'captured', label: 'Captured', width: '110px', type: 'number' },
       { key: 'amount', label: `${currency} captured`, width: '170px', type: 'number' },
@@ -635,7 +639,7 @@ export class ReportSectionsComponent {
       { key: 'transactions', label: 'Transactions', width: '120px', type: 'number' },
       { key: 'share', label: 'Share of card transactions', width: '190px', type: 'number' },
       ...this.statusColumnDefs(),
-      { key: 'success', label: 'Success', width: '100px', type: 'number' },
+      { key: 'success', label: 'Success', width: '100px', type: 'number', card: 'summary' },
     ];
     const captured = sumField(rows, 'capturedCount');
     const body: Record<string, string | number>[] = rows.map(r => ({
@@ -665,7 +669,7 @@ export class ReportSectionsComponent {
       { key: 'currency', label: 'Currency', width: '100px' },
       { key: 'transactions', label: 'Transactions', width: '120px', type: 'number' },
       ...this.statusColumnDefs(),
-      { key: 'success', label: 'Success', width: '100px', type: 'number' },
+      { key: 'success', label: 'Success', width: '100px', type: 'number', card: 'summary' },
       { key: 'amount', label: 'Amount', width: '150px', type: 'number' },
     ];
     return this.view('bin', columns, rows.map(r => ({
@@ -696,18 +700,18 @@ export class ReportSectionsComponent {
       total,
       withoutEmail: cu.withoutEmail ?? 0,
       kpis: [
-        { label: 'Unique customers', value: formatCount(total), sub: `${((cu.transactions ?? 0) / total).toFixed(1)} transactions each on average`, icon: 'fa-users', tone: '' },
-        { label: 'Paid successfully', value: of(paying, total), sub: `${formatCount(paying)} customers had at least one captured payment`, icon: 'fa-circle-check', tone: 'good' },
-        { label: 'Came back', value: of(cu.repeat ?? 0, total), sub: `${formatCount(cu.repeat)} customers made more than one transaction`, icon: 'fa-rotate-left', tone: '' },
+        { id: 'unique', label: 'Unique customers', value: formatCount(total), note: `${((cu.transactions ?? 0) / total).toFixed(1)} transactions each on average` },
+        { id: 'paid', label: 'Paid successfully', value: of(paying, total), note: `${formatCount(paying)} customers had at least one captured payment` },
+        { id: 'back', label: 'Came back', value: of(cu.repeat ?? 0, total), note: `${formatCount(cu.repeat)} customers made more than one transaction` },
         hitFailure
-          ? { label: 'Recovered after a FAIL', value: of(recovered, hitFailure), sub: `${formatCount(recovered)} of ${formatCount(hitFailure)} customers who hit a FAIL still paid`, icon: 'fa-life-ring', tone: recovered >= lost ? 'good' : 'bad' }
-          : { label: 'Recovered after a FAIL', value: '—', sub: 'No customer hit a FAIL', icon: 'fa-life-ring', tone: '' },
+          ? { id: 'recovered', label: 'Recovered after a FAIL', value: of(recovered, hitFailure), note: `${formatCount(recovered)} of ${formatCount(hitFailure)} customers who hit a FAIL still paid` }
+          : { id: 'recovered', label: 'Recovered after a FAIL', value: '—', note: 'No customer hit a FAIL' },
       ],
       outcomes: [
-        { label: 'Paid first time', detail: 'Captured, never had a FAIL', count: paying - recovered, color: '#16A34A' },
-        { label: 'Paid after a FAIL', detail: 'FAIL at least once, then captured', count: recovered, color: '#65A30D' },
-        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: '#304e70' },
-        { label: 'No final result', detail: 'Only created, pending or cancelled', count: Math.max(0, total - paying - lost), color: '#94A3B8' },
+        { label: 'Paid first time', detail: 'Captured, never had a FAIL', count: paying - recovered, color: 'var(--pf-chart-1)' },
+        { label: 'Paid after a FAIL', detail: 'FAIL at least once, then captured', count: recovered, color: 'var(--pf-chart-2)' },
+        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: 'var(--pf-amber)' },
+        { label: 'No final result', detail: 'Only created, pending or cancelled', count: Math.max(0, total - paying - lost), color: 'var(--pf-line-strong)' },
       ].map(o => ({ ...o, pct: share(o.count) })),
       bands: [
         { label: '1 transaction', count: cu.band1 ?? 0 },

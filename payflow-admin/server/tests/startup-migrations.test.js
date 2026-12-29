@@ -140,21 +140,19 @@ describe('txn_ip_audit_logs index migration', () => {
   });
 });
 
-describe('Acquirer Status Responses page migrations', () => {
+describe('admin page migrations', () => {
   const {
-    ensureAdminPage, removeAdminPage, ensureIndexes, MIGRATIONS: ALL,
-    KIBANA_LOGS_PAGE, ACQUIRER_STATUS_RESPONSES_PAGE, TXN_ACQUIRER_STATUS_RESPONSES_INDEXES,
+    ensureAdminPage, removeAdminPage, MIGRATIONS: ALL, KIBANA_LOGS_PAGE, SCHEDULER_PAGE,
   } = require('../services/startupMigrations');
   const lean = (v) => ({ lean: async () => v, sort() { return this; }, select() { return this; } });
 
-  it('drops the Kibana Logs page migration and runs the removal before the new page', () => {
+  it('drops the migrations that added pages since removed', () => {
     const ids = ALL.map((m) => m.id);
     expect(ids).not.toContain('2026-12-08-kibana-logs-page');
     const remove = ids.indexOf('2026-12-15-remove-kibana-logs-page');
-    const page = ids.indexOf('2026-12-15-acquirer-status-responses-page');
     expect(remove).toBeGreaterThan(ids.indexOf('2026-11-03-user-agent-logs-page'));
-    expect(page).toBeGreaterThan(remove);
-    expect(ids).toContain('2026-12-15-txn-acquirer-status-responses-indexes');
+    expect(ids).not.toContain('2026-12-15-acquirer-status-responses-page');
+    expect(ids).toContain('2026-12-27-remove-duplicate-and-unused-pages');
   });
 
   it('removes the Kibana Logs page from permission_master and from both role formats', async () => {
@@ -178,26 +176,26 @@ describe('Acquirer Status Responses page migrations', () => {
     expect(summary).toMatch(/removed 1 "Kibana Logs" page\(s\); roles updated 2/);
   });
 
-  it('creates the new page under Masters with View / Delete / Export when missing', async () => {
+  it('creates the Scheduler page under Configurations when missing', async () => {
     const PM = {
       findOne: vi.fn().mockReturnValueOnce(lean(null)).mockReturnValueOnce(lean({ order: 77 })),
       create: vi.fn(async () => ({})),
       updateOne: vi.fn(),
     };
     const Role = { updateMany: vi.fn() };
-    const summary = await ensureAdminPage(PM, Role, ACQUIRER_STATUS_RESPONSES_PAGE);
+    const summary = await ensureAdminPage(PM, Role, SCHEDULER_PAGE);
     expect(PM.findOne.mock.calls[0][0]).toEqual({
       panel: 'admin',
       $or: [
-        { pageId: 'acquirer-status-responses' },
-        { route: '/acquirer-status-responses' },
-        { label: { $in: ['Acquirer Status Responses'] } },
+        { pageId: 'configurations-scheduler' },
+        { route: '/configurations/scheduler' },
+        { label: { $in: ['Scheduler'] } },
       ],
     });
     expect(PM.create).toHaveBeenCalledWith(expect.objectContaining({
-      panel: 'admin', pageId: 'acquirer-status-responses', parentId: 'grp-masters',
-      label: 'Acquirer Status Responses', route: '/acquirer-status-responses',
-      access: ['View', 'Delete', 'Export'], order: 78, status: true,
+      panel: 'admin', pageId: 'configurations-scheduler', parentId: 'grp-configurations',
+      label: 'Scheduler', route: '/configurations/scheduler',
+      access: ['View', 'Edit'], order: 78, status: true,
     }));
     expect(Role.updateMany).not.toHaveBeenCalled(); // no old labels to rename
     expect(summary).toMatch(/created/);
@@ -205,22 +203,15 @@ describe('Acquirer Status Responses page migrations', () => {
 
   it('only adds missing actions to a row someone already added by hand', async () => {
     const PM = {
-      findOne: vi.fn().mockReturnValueOnce(lean({ _id: 'k', pageId: 'acquirer-status-responses' })),
+      findOne: vi.fn().mockReturnValueOnce(lean({ _id: 'k', pageId: 'configurations-scheduler' })),
       create: vi.fn(),
       updateOne: vi.fn(async () => ({ modifiedCount: 1 })),
     };
-    await ensureAdminPage(PM, null, ACQUIRER_STATUS_RESPONSES_PAGE);
+    await ensureAdminPage(PM, null, SCHEDULER_PAGE);
     expect(PM.create).not.toHaveBeenCalled();
     expect(PM.updateOne).toHaveBeenCalledWith(
       { _id: 'k' },
-      { $set: { label: 'Acquirer Status Responses' }, $addToSet: { access: { $each: ['View', 'Delete', 'Export'] } } }
+      { $set: { label: 'Scheduler' }, $addToSet: { access: { $each: ['View', 'Edit'] } } }
     );
-  });
-
-  it('creates the { created_at: -1 } index with a fixed name', async () => {
-    const collection = { collectionName: 'txn_acquirer_status_responses', createIndex: vi.fn(async (_k, o) => o.name) };
-    const summary = await ensureIndexes(collection, TXN_ACQUIRER_STATUS_RESPONSES_INDEXES);
-    expect(collection.createIndex).toHaveBeenCalledWith({ created_at: -1 }, { name: 'created_at_-1' });
-    expect(summary).toBe('txn_acquirer_status_responses indexes: created_at_-1');
   });
 });

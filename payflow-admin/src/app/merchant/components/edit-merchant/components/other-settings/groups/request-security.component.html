@@ -1,0 +1,74 @@
+<pf-section title="Check that requests are genuine"
+  subtitle="The merchant's system signs a request with a hash. PayFlow makes the same hash and compares the two.">
+  <app-setting-row name="Payment requests" tech="Intent API hash validation"
+    hint="PayFlow refuses a payment request whose hash is missing or wrong. Covers /payment/intents and /payment/intents/direct.">
+    <pf-switch [(ngModel)]="settings.customer.enable_hash_validation" />
+  </app-setting-row>
+  <app-setting-row field name="Secret key" hint="PayFlow and the merchant's system both use it to make the hash. Needed while the check is on.">
+    <pf-input placeholder="Enter secret key" [errorMessage]="settings.customer.enable_hash_validation && settings.hashFieldErrors.secret ? settings.hashFieldErrors.secret : ''"
+      [(ngModel)]="settings.customer.hash_secret" (ngModelChange)="settings.onHashSecretChange($event)" />
+  </app-setting-row>
+  <app-setting-row field name="Fields in the hash" tech="Payload keys"
+    hint="Names of request fields, in order, with | between them. The secret key always comes last.">
+    <pf-input placeholder="mid|password|amount" rightText="|secret_key" [errorMessage]="settings.hashFieldErrors.payload ?? ''"
+      [(ngModel)]="settings.customer.hash_payload_prefix" (ngModelChange)="settings.onHashPayloadChange($event)" />
+  </app-setting-row>
+</pf-section>
+
+<!-- A block with a wrong field stays open until the field is right. -->
+<pf-section title="Hash checks for other requests" subtitle="Direct API, card tokenization, passkey and custom report."
+  [collapsible]="!settings.hashFieldErrors.custom_report_payload" [(open)]="otherChecksOpen">
+  <pf-badge slot="actions" type="secondary" [text]="otherChecksOn + ' of 5 on'" />
+  <app-setting-row name="Direct API">
+    <pf-switch [(ngModel)]="settings.customer.hash_direct" />
+  </app-setting-row>
+  <app-setting-row name="Card tokenization, intent API">
+    <pf-switch [(ngModel)]="settings.customer.hash_tokenization" />
+  </app-setting-row>
+  <app-setting-row name="Card tokenization, direct API">
+    <pf-switch [(ngModel)]="settings.customer.hash_card_tokenization_direct" />
+  </app-setting-row>
+  <app-setting-row name="Passkey">
+    <pf-switch [(ngModel)]="settings.customer.hash_passkey" />
+  </app-setting-row>
+  <app-setting-row name="Custom report" tech="custom_report API">
+    <pf-switch [(ngModel)]="settings.customer.enable_custom_report_hash" />
+  </app-setting-row>
+  <app-setting-row field name="Fields in the custom report hash" tech="Custom report payload keys"
+    hint="Any of mid, password, fromdate and todate, with | between them. Needed while Custom report is on.">
+    <pf-input placeholder="mid|password|fromdate|todate" rightText="|secret_key" [errorMessage]="settings.hashFieldErrors.custom_report_payload ?? ''"
+      [(ngModel)]="settings.customer.custom_report_hash_payload_prefix" (ngModelChange)="settings.onCustomReportHashPayloadChange($event)" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Encryption keys" subtitle="Two RSA key pairs and an AES salt. Saving a card needs all five."
+  collapsible [(open)]="keysOpen">
+  <pf-badge slot="actions" type="secondary" [text]="keysFilled + ' of 5 filled in'" />
+  <app-setting-row field name="PayFlow RSA public key" hint="Encrypts what the merchant sends to PayFlow.">
+    <pf-input placeholder="Enter PayFlow RSA public key" [(ngModel)]="settings.customer.payflow_public_rsa" />
+  </app-setting-row>
+  <app-setting-row field name="PayFlow RSA private key" hint="PayFlow reads those requests with it.">
+    <pf-input placeholder="Enter PayFlow RSA private key" [(ngModel)]="settings.customer.payflow_private_rsa" />
+  </app-setting-row>
+  <app-setting-row field name="Client RSA public key" hint="Encrypts what PayFlow answers to the merchant.">
+    <pf-input placeholder="Enter client RSA public key" [(ngModel)]="settings.customer.client_public_rsa" />
+  </app-setting-row>
+  <app-setting-row field name="Client RSA private key" hint="Reads those answers.">
+    <pf-input placeholder="Enter client RSA private key" [(ngModel)]="settings.customer.client_private_rsa" />
+  </app-setting-row>
+  <app-setting-row field name="AES encryption salt" hint="Part of the encryption of saved cards.">
+    <pf-input placeholder="Enter AES encryption salt" [(ngModel)]="settings.customer.aes_salt" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="File encryption" subtitle="A switch and a password for file export." collapsible [(open)]="filesOpen">
+  <pf-badge slot="actions" type="secondary" [text]="settings.customer.enable_file_encryption ? 'On' : 'Off'" />
+  <app-setting-row name="File encryption">
+    <pf-switch [(ngModel)]="settings.customer.enable_file_encryption" />
+  </app-setting-row>
+  @if (settings.customer.enable_file_encryption) {
+    <app-setting-row field name="Encryption password">
+      <pf-input placeholder="Enter encryption password" [(ngModel)]="settings.customer.encryption_password" />
+    </app-setting-row>
+  }
+</pf-section>

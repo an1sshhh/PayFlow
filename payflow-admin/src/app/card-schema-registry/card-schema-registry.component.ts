@@ -1,15 +1,12 @@
 import { Component, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsCardComponent } from '../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  PfButtonComponent, PfConfirmationDialogComponent, PfInputComponent, PfModalComponent, PfSelectComponent, PfTableComponent, PfToastComponent,
+  type ActionOption, type ConfirmationConfig, type PfSelectOption, type TableColumn, type TableRow,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
@@ -31,34 +28,43 @@ export interface CardSchemaRegex {
   selector: 'app-card-schema-registry',
   standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    VmsCardComponent,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsToastComponent,
+    FormsModule, PfFilterPillsComponent, PfButtonComponent, PfConfirmationDialogComponent, PfInputComponent, PfModalComponent, PfSelectComponent,
+    PfTableComponent, PfToastComponent,
   ],
   templateUrl: './card-schema-registry.component.html',
   styleUrls: ['./card-schema-registry.component.scss'],
 })
 export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
-  title = 'Card Schema Registry';
+  readonly columns: TableColumn[] = [
+    { key: 'name', label: 'Scheme name', card: 'title' },
+    { key: 'regex', label: 'Regex pattern', card: 'summary' },
+    { key: 'description', label: 'Description', card: 'detail' },
+    { key: 'status', label: 'Status', type: 'badge' },
+  ];
 
   // ---- table data ----
   allItems: TableRow[] = [];
   isLoading = false;
 
-  /** Live search term bound to the input */
+  /** Text looked for in the name and the pattern */
   searchTerm = '';
 
   /** Status filter */
-  statusFilter: VmsSelectOption | null = null;
+  statusFilter: PfSelectOption | null = null;
 
   /** Filtered view of allItems — what the table actually renders */
-  get filteredItems(): TableRow[] {
+  filteredItems: TableRow[] = [];
+
+  /** What the filter pills show */
+  filterValues: { status: PfPillChoice; search: string } = { status: '', search: '' };
+
+  /** Call after the entries or a filter changed. */
+  private updateList(): void {
+    this.filterValues = { status: this.readOptionId(this.statusFilter), search: this.searchTerm };
+    this.filteredItems = this.matchingItems();
+  }
+
+  private matchingItems(): TableRow[] {
     let items = this.allItems;
 
     const term = this.searchTerm.trim().toLowerCase();
@@ -85,7 +91,7 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
     name: string;
     regex: string;
     description: string;
-    status: VmsSelectOption | null;
+    status: PfSelectOption | null;
   } = this.getEmptyForm();
   formErrors: { name: string; regex: string; description: string } = {
     name: '',
@@ -96,6 +102,7 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
   // ---- delete confirm modal ----
   isDeleteModalOpen = false;
   deleteTarget: CardSchemaRegex | null = null;
+  deleteConfig: ConfirmationConfig = {};
 
   // ---- toast ----
   showToast = false;
@@ -107,22 +114,32 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
   deleteAccess = false;
 
   // ---- static options ----
-  readonly statusOptions: VmsSelectOption[] = [
+  readonly statusOptions: PfSelectOption[] = [
     { id: 'active', itemName: 'Active' },
     { id: 'inactive', itemName: 'Inactive' },
   ];
 
-  readonly statusFilterOptions: VmsSelectOption[] = [
-    { id: 'all', itemName: 'All' },
-    { id: 'active', itemName: 'Active' },
-    { id: 'inactive', itemName: 'Inactive' },
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'status', label: 'Status', options: [
+      { id: 'active', itemName: 'Active' },
+      { id: 'inactive', itemName: 'Inactive' },
+    ] },
+    { key: 'search', label: 'Name or pattern' },
   ];
 
-  get tableActions(): { label: string; icon: string }[] {
-    const actions: { label: string; icon: string }[] = [];
-    if (this.editAccess) actions.push({ label: 'Edit', icon: 'edit' });
-    if (this.deleteAccess) actions.push({ label: 'Delete', icon: 'delete' });
-    return actions;
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    if (key === 'search') this.searchTerm = String(value);
+    else this.statusFilter = typeof value === 'object' ? value : null;
+    this.updateList();
+  }
+
+  tableActions: ActionOption[] = [];
+
+  private updateTableActions(): void {
+    this.tableActions = [
+      ...(this.editAccess ? [{ label: 'Edit', icon: 'edit' }] : []),
+      ...(this.deleteAccess ? [{ label: 'Delete', icon: 'delete' }] : []),
+    ];
   }
 
   private readonly apiService = inject(ApiService);
@@ -158,6 +175,7 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
         if (data?.access) {
           this.editAccess = data.access.includes('Edit');
           this.deleteAccess = data.access.includes('Delete');
+          this.updateTableActions();
         }
         this.cd.detectChanges();
       });
@@ -186,6 +204,7 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
           status_raw: item.status,
           status: item.status === 'active' ? 'Active' : 'Inactive',
         }));
+        this.updateList();
         this.isLoading = false;
         this.cd.detectChanges();
       },
@@ -332,6 +351,12 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
       createdAt: row['createdAt'] as string,
       updatedAt: row['updatedAt'] as string,
     };
+    this.deleteConfig = {
+      title: 'Deactivate card schema',
+      message: `Are you sure you want to deactivate ${this.deleteTarget.name}? This will hide it from merchant configurations.`,
+      confirmText: 'Deactivate',
+      type: 'warning',
+    };
     this.isDeleteModalOpen = true;
     this.cd.detectChanges();
   }
@@ -388,7 +413,7 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
     name: string;
     regex: string;
     description: string;
-    status: VmsSelectOption | null;
+    status: PfSelectOption | null;
   } {
     return {
       name: '',
@@ -401,10 +426,11 @@ export class CardSchemaRegistryComponent implements OnInit, OnDestroy {
   resetFilters(): void {
     this.searchTerm = '';
     this.statusFilter = null;
+    this.updateList();
     this.cd.detectChanges();
   }
 
-  private readOptionId(option: VmsSelectOption | null | undefined): string {
+  private readOptionId(option: PfSelectOption | null | undefined): string {
     if (!option) return '';
     return typeof option === 'object' && 'id' in option ? String(option.id) : '';
   }

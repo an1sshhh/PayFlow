@@ -1,19 +1,15 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, input, viewChild } from '@angular/core';
 
 import { RouterModule, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { User } from '../../../shared/services/user.service';
 import { ApiService } from "./../../../shared/services/api.service";
 import { environment } from "../../../../environments/environment";
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTableComponent, TableColumn } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { CommonEditComponent, EntityConfig } from '../../../shared/components/common-edit/common-edit.component';
+import {
+  PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../../../ui';
+import { CommonEditComponent, EntityConfig } from '../../../shared/common-edit/common-edit.component';
 import { PaymentMethodConfigService } from '../../../shared/services/payment-method-config.service';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { SimpleAccessService } from '../../../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -22,7 +18,7 @@ import { Subject, takeUntil } from 'rxjs';
 @Component({
   selector: 'app-upi',
   standalone: true,
-  imports: [RouterModule, FormsModule, VmsButtonComponent, VmsTableComponent, VmsModalComponent, VmsInputComponent, VmsSelectComponent, VmsPaginationComponent, CommonEditComponent, VmsToastComponent],
+  imports: [PfFilterPillsComponent, CommonEditComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent],
   templateUrl: './upi.component.html',
   styleUrl: './upi.component.scss'
 })
@@ -40,9 +36,8 @@ export class UpiComponent implements OnInit, OnDestroy {
 
   // Constants
   private readonly TOAST_DELAY_MS = 10;
-  private readonly FALLBACK_IMAGE = './assets/vms_images/walletmoney.svg';
 
-  // VMS Pagination properties - following credit-card pattern
+  // Pagination properties - following credit-card pattern
   totalRecords = 0;
   totalPages = 0;
   currentPage = 1;
@@ -51,28 +46,26 @@ export class UpiComponent implements OnInit, OnDestroy {
   filteredUsers: User[] = [];
   isLoading = false;
   openDropdownId: string | null = null;
-  columns1: TableColumn[] = [
+  /** Filter pills. Clearing one shows every record again. */
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'status', label: 'Status', options: [
+      { id: 'true', itemName: 'Active' },
+      { id: 'false', itemName: 'Inactive' }
+    ] },
     { key: 'code', label: 'Code' },
-    { key: 'name', label: 'Name' },
-    {
-      key: 'imageUrl', // Using processed imageUrl instead of raw image field
-      label: 'Image',
-      type: 'img'
-    },
-    { 
-      key: 'displayStatus', // Using displayStatus for table display
-      label: 'Status', 
-      type: 'badge',
-      badgeMapping: {
-        colors: {
-          'Active': 'green',
-          'Inactive': 'red'
-        }
-      }
-    }    
+    { key: 'name', label: 'Name' }
   ];
-  
 
+  columns: TableColumn[] = [
+    { key: 'code', label: 'Code', card: 'summary' },
+    { key: 'name', label: 'Name', card: 'title' },
+    { key: 'imageUrl', label: 'Logo', type: 'img' },
+    { key: 'displayStatus', label: 'Status', type: 'badge' }
+  ];
+
+  tableOptions: ActionOption[] = [
+    { label: 'Edit', icon: 'edit' }
+  ];
 
   private ApiService = inject(ApiService);
   private router: Router = inject(Router);
@@ -90,6 +83,12 @@ export class UpiComponent implements OnInit, OnDestroy {
   initdone = false;
   isEdit = false;
   Math = Math;
+  /** A filter was applied, or cleared with an empty value. */
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: value };
+    this.filterdata();
+  }
+
   reset_filters(): void {
     this.filters = {
       status: "",
@@ -122,7 +121,6 @@ export class UpiComponent implements OnInit, OnDestroy {
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
 
-  // VMS Table configuration - Removed unused configuration
   API_URL = environment.apiUrl;
 
 
@@ -183,7 +181,7 @@ export class UpiComponent implements OnInit, OnDestroy {
         // Add processed imageUrl with cache-busting to prevent showing old cached images
         imageUrl: item.image && item._id 
           ? `${this.API_URL}/base/get/image/preview/upi/image/${item._id}?t=${timestamp}`
-          : './assets/vms_images/walletmoney.svg', // Fallback image for UPI providers
+          : '', // The table shows its own placeholder
         // Keep original boolean status for editing
         status: item.status,
         // Add displayStatus for table display
@@ -209,9 +207,9 @@ export class UpiComponent implements OnInit, OnDestroy {
       this.filtermodel.filters["name"] = "/" + this.filters.name + "/";
     }
 
-    // Status filter: handle VmsSelect object format {id: 'true', itemName: 'Active'}
+    // Status filter: handle select object format {id: 'true', itemName: 'Active'}
     if (this.filters.status && this.filters.status !== "" && this.filters.status !== null) {
-      // Check if it's an object with id property (VmsSelect format)
+      // Check if it's an object with id property (select format)
       if (typeof this.filters.status === 'object' && this.filters.status.id !== undefined) {
         // Only add filter if id is not empty (not "All" option)
         if (this.filters.status.id !== '') {
@@ -243,7 +241,7 @@ export class UpiComponent implements OnInit, OnDestroy {
         // Process the items to add proper image URLs
         this.items = this.processItemsWithImageUrls(rawItems);
 
-        // Set VMS pagination properties
+        // Set pagination properties
         this.totalRecords = res.pagination?.totalItems ?? responseData.total ?? 0;
         this.totalPages = Math.ceil(this.totalRecords / this.paginator.pageSize);
 
@@ -271,10 +269,10 @@ export class UpiComponent implements OnInit, OnDestroy {
     this.router.navigate(['/users/create']);
   }
 
-  // VMS Pagination handler - following correct pattern
+  // Pagination handler - following correct pattern
   onPageChange(event: { page: number; pageSize: number } | number): void {
 
-    // VMS pagination sends { page: number, pageSize: number } where page is 1-based
+    // The pagination sends { page: number, pageSize: number } where page is 1-based
     if (event && typeof event === 'object' && 'page' in event) {
       this.currentPage = event.page; // Keep 1-based for display
       if (event.pageSize) {
@@ -353,7 +351,7 @@ export class UpiComponent implements OnInit, OnDestroy {
   openEditModal(upiId: string, upiData: any): void {
     this.selectedUpiId = upiData.id || upiData._id;
     
-    // Prepare UPI data for editing - ensure status is boolean for VmsSelect
+    // Prepare UPI data for editing - ensure status is boolean for select
     let statusValue;
     if (typeof upiData.status === 'boolean') {
       // If we already have boolean, use it

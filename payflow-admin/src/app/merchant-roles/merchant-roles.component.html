@@ -1,57 +1,67 @@
-<div class="merchant-roles-container">
-  <div class="page-header">
-    <h2 class="page-title">Merchant Roles</h2>
+<div class="pf-page">
+  <header class="pf-page-header pf-page-header--inline">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Merchant roles</h1>
+    </div>
     @if (editAccess) {
-      <vms-button label="Add Role" type="primary" size="medium" (onClick)="openAddModal()"></vms-button>
-    }
-  </div>
-  <div class="table-container">
-    <vms-table [data]="items" [columns]="[{key:'name',label:'Name'},{key:'desc',label:'Description'},{key:'status',label:'Status',type:'badge'}]" [loading]="isLoading" [options]="editAccess ? [{label:'Edit',icon:'edit'},{label:'Delete',icon:'delete'}] : []" (actionClicked)="onActionClicked($event)"></vms-table>
-    @if (!isLoading && items.length > 0) {
-      <div class="pagination-container">
-        <vms-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPageChange($event)"></vms-pagination>
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" icon="plus" label="Add role" (onClick)="openAddModal()" />
       </div>
     }
-  </div>
+  </header>
+
+  <section class="list" aria-label="Merchant roles">
+    <pf-table label="Merchant roles" [columns]="columns" [data]="items" [options]="editAccess ? editOptions : noOptions" [loading]="isLoading"
+      emptyMessage="No merchant roles yet" emptyHint="Roles you add appear here." (actionClicked)="onActionClicked($event)" />
+
+    @if (!isLoading && items.length > 0) {
+      <pf-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPageChange($event)" />
+    }
+  </section>
 </div>
 
-<vms-modal [isOpen]="isModalOpen" [title]="isEdit ? 'Edit Role' : 'Add Role'" size="large" (close)="onModalClose()">
-  <div class="modal-form">
-    <vms-input label="Role Name" placeholder="Enter role name" [required]="true" [(ngModel)]="role.name" [maxLength]="100"></vms-input>
-    <vms-input label="Description" placeholder="Optional description" [(ngModel)]="role.desc" [maxLength]="500"></vms-input>
-    <div class="form-field status-field">
-      <label class="field-label">Status</label>
-      <div class="status-toggle-group">
-        <button type="button" class="status-btn" [class.active]="role.status === true" (click)="role.status = true">Active</button>
-        <button type="button" class="status-btn" [class.active]="role.status === false" (click)="role.status = false">Inactive</button>
-      </div>
-    </div>
-    @if (activeRoutes && activeRoutes.length > 0) {
-      <div class="permissions-matrix">
-        <h3 class="permissions-title">Route Permissions</h3>
-        <table>
-          <thead><tr><th class="route-col">Route</th><th>View</th><th>Create</th><th>Update</th><th>Delete</th></tr></thead>
-          <tbody>
-            @for (r of activeRoutes; track r) {
-              <tr>
-                <td class="route-name">{{ r.title }}</td>
-                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['view']"></vms-checkbox></td>
-                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['create']"></vms-checkbox></td>
-                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['update']"></vms-checkbox></td>
-                <td><vms-checkbox [(ngModel)]="getPermissionForRoute(r.routeId).access['delete']"></vms-checkbox></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
+<pf-modal [isOpen]="isModalOpen" [title]="isEdit ? 'Edit role' : 'Add role'" size="medium" (close)="onModalClose()">
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input label="Role name" width="100%" [required]="true" [(ngModel)]="role.name" [maxLength]="100" />
+    <pf-select label="Status" width="100%" placeholder="Select status" [options]="statusOptions" [selected]="role.status"
+      (selectionChange)="role.status = $event.id" />
+    <pf-input class="pf-form-grid__full" label="Description (optional)" width="100%" [(ngModel)]="role.desc" [maxLength]="500" />
   </div>
-  <div class="modal-button-group">
-    <vms-button label="Save" type="primary" size="medium" (onClick)="saveRole()"></vms-button>
-    <vms-button label="Cancel" type="secondary" size="medium" (onClick)="onModalClose()"></vms-button>
-  </div>
-</vms-modal>
+
+  @if (activeRoutes && activeRoutes.length > 0) {
+    <section class="permissions">
+      <h3 class="pf-subtitle" id="route-permissions">Route permissions</h3>
+      <table class="matrix" aria-labelledby="route-permissions">
+        <thead>
+          <tr>
+            <th scope="col">Route</th>
+            <th scope="col">View</th>
+            <th scope="col">Create</th>
+            <th scope="col">Update</th>
+            <th scope="col">Delete</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (route of activeRoutes; track route) {
+            <tr>
+              <th scope="row">{{ route.title }}</th>
+              @for (action of actions; track action) {
+                <td>
+                  <pf-checkbox labelClass="pf-visually-hidden" [label]="action + ' ' + route.title" [checked]="!!getPermissionForRoute(route.routeId).access[action]"
+                    (onValueChange)="getPermissionForRoute(route.routeId).access[action] = $event" />
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <pf-button slot="footer" type="secondary" size="medium" label="Cancel" (onClick)="onModalClose()" />
+  <pf-button slot="footer" size="medium" label="Save" (onClick)="saveRole()" />
+</pf-modal>
 
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000" (closed)="onToastClosed()"></vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
 }

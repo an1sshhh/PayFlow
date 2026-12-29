@@ -4,12 +4,9 @@ import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 
-// VMS Components
-import { VmsButtonComponent } from '../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCardComponent } from '../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsInputComponent } from '../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { TableColumn } from '../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../../../../shared/components/layout-components/vms-modal/vms-modal.component';
+import { PfInputComponent } from '../../../../ui/forms';
+import { PfIconComponent } from '../../../../ui/icon/icon.component';
+import { PfButtonComponent, PfEmptyStateComponent, PfModalComponent } from '../../../../ui/layout';
 
 // Services
 import { ApiService } from '../../../../shared/services/api.service';
@@ -30,13 +27,7 @@ interface SubProrationItem {
 @Component({
   selector: 'app-profit-and-loss-summary',
   standalone: true,
-  imports: [
-    FormsModule,
-    VmsButtonComponent,
-    VmsCardComponent,
-    VmsInputComponent,
-    VmsModalComponent
-],
+  imports: [FormsModule, PfButtonComponent, PfEmptyStateComponent, PfIconComponent, PfInputComponent, PfModalComponent],
   templateUrl: './profit-and-loss-summary.component.html',
   styleUrl: './profit-and-loss-summary.component.scss'
 })
@@ -59,13 +50,6 @@ export class ProfitAndLossSummaryComponent implements OnInit, OnDestroy {
       sub_profit: ""
     }]
   }];
-
-  // Table columns for main proration
-  prorationColumns: TableColumn[] = [
-    { key: 'share_name', label: 'Share Name', type: 'text' },
-    { key: 'profit', label: 'Profit (%)', type: 'text' },
-    { key: 'actions', label: 'Actions', type: 'text' }
-  ];
 
   ngOnInit(): void {
     this.loadProration();

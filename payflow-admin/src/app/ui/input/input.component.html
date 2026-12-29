@@ -1,0 +1,45 @@
+<pf-field-shell
+  [field]="field"
+  [label]="label()"
+  [required]="required()"
+  [labelClass]="labelClass()"
+  [labelStyles]="labelStyles()"
+  [width]="width()"
+>
+  <div class="box" [class.invalid]="field.invalid()" [class.disabled]="disabled" [class.readonly]="readonly()">
+    <input
+      #control
+      autocapitalize="off"
+      autocorrect="off"
+      spellcheck="false"
+      [id]="field.id"
+      [type]="type()"
+      [ngClass]="inputClass()"
+      [ngStyle]="inputStyles()"
+      [placeholder]="placeholder()"
+      [value]="value"
+      [disabled]="disabled"
+      [readonly]="readonly()"
+      [attr.name]="name() || null"
+      [attr.autocomplete]="autocomplete() || null"
+      [attr.maxlength]="maxLength()"
+      [attr.max]="max()"
+      [attr.aria-label]="field.ariaLabel()"
+      [attr.aria-labelledby]="field.groupLabelledBy()"
+      [attr.aria-describedby]="field.describedBy()"
+      [attr.aria-invalid]="field.invalid() || null"
+      [attr.aria-required]="required() || field.requiredByGroup() || null"
+      (input)="onInput($event)"
+      (blur)="onBlur($event)"
+      (focus)="inputFocus.emit($event)"
+      (keydown)="inputKeydown.emit($event)"
+      (paste)="onPaste($event)"
+      (wheel)="onWheel($event)"
+    />
+    @if (isLoading()) {
+      <span class="spinner" role="status" aria-label="Loading"></span>
+    } @else if (rightText()) {
+      <span class="suffix" [ngClass]="rightTextClass()" [ngStyle]="rightTextStyles()">{{ rightText() }}</span>
+    }
+  </div>
+</pf-field-shell>

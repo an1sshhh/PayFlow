@@ -1,183 +1,46 @@
-<!-- Subscriptions Report Component -->
-<div class="subscription-report-container">
-  <!-- Header -->
-  <div class="page-header">
-    <h4 class="page-title">
-      Subscriptions Report
-    </h4>
-  </div>
-
-  <!-- Filters Section -->
-  <vms-card class="filters-card">
-    <div class="filters-container">
-      <!-- VMS Filters Component -->
-      <div class="vms-filters-section">
-        <vms-filters #vmsFiltersRef
-          [filterList]="filterList"
-          (emitFilter)="onVmsFilterChange($event)">
-        </vms-filters>
-
-        <div class="filters-row">
-          <!-- Filter By Type -->
-          <div class="filter-item">
-            <vms-select
-              [options]="subscriptionTypeOptions"
-              [ngModel]="type"
-              (ngModelChange)="onTypeChange($event)"
-              placeholder="Select by type">
-            </vms-select>
-          </div>
-
-          <!-- Status -->
-          <div class="filter-item">
-            <vms-select
-              [options]="statusOptions"
-              [ngModel]="statusCode"
-              (ngModelChange)="onStatusChange($event)"
-              placeholder="All Status"
-              [disabled]="!type">
-            </vms-select>
-          </div>
-
-          <!-- Merchant Order Token -->
-          <div class="filter-item order-token-item">
-            <vms-input
-              [ngModel]="orderToken"
-              (ngModelChange)="onOrderTokenChange($event)"
-              placeholder="Search by Merchant Order Token"
-              type="text">
-            </vms-input>
-          </div>
-        </div>
-      </div>
-
-      <!-- Action Buttons Row -->
-      <div class="action-buttons-row">
-        <vms-button
-          label="Search"
-          type="primary"
-          [loading]="isLoading"
-          [disabled]="isLoading"
-          size="medium"
-          (onClick)="generateReport()"
-          (keydown.enter)="generateReport()">
-        </vms-button>
-
-        <vms-button
-          label="Reset"
-          type="secondary"
-          [disabled]="isLoading"
-          size="medium"
-          (onClick)="onReset()"
-          (keydown.enter)="onReset()">
-        </vms-button>
-      </div>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Subscriptions</h1>
+      <p class="pf-page-header__context">Search queues a report. Download it below when it is ready.</p>
     </div>
-  </vms-card>
+  </header>
 
-  <div class="">
-    <!-- Download History Section -->
-    <vms-card class="history-card">
-      <div class="history-content">
-        <div class="history-header">
-          <h5>Download History</h5>
-        </div>
-
-        <!-- Loading State -->
-        @if (isLoading) {
-          <div class="loading-container">
-            <vms-spinner size="medium"></vms-spinner>
-            <p>Loading reports...</p>
-          </div>
-        }
-
-        <!-- Reports Table with VMS styling -->
-        @if (!isLoading && reportsList.length > 0) {
-          <div class="reports-table-container">
-            <div class="vms-table-wrapper">
-              <table class="vms-table">
-                <thead>
-                  <tr>
-                    <th>Download Date</th>
-                    <th>Filters</th>
-                    <th>Status</th>
-                    <th class="action-column">Action</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (report of reportsList; track report) {
-                    <tr>
-                      <td class="date-column">
-                        {{ report.createdAt | date:'dd MMM yyyy, hh:mm a' }}
-                      </td>
-                      <td class="filter-column">
-                        {{ report.filter || 'No filter specified' }}
-                      </td>
-                      <td class="status-column">
-                        <span class="status-badge" [class]="getStatusClass(report.status)">
-                          {{ formatStatus(report.status) }}
-                        </span>
-                      </td>
-                      <td class="action-column">
-                        <div class="action-buttons">
-                          <!-- Loading spinner for initiated reports -->
-                          @if (report.status === 'INITIATED') {
-                            <span class="loading-status">
-                              <i class="fas fa-spinner fa-spin loading-icon"></i>
-                              Processing...
-                            </span>
-                          }
-                          <!-- Download link for completed reports -->
-                          @if (report.fileName && report.status === 'COMPLETED' && exportAccess) {
-                            <a
-                              [href]="downloadLink(report.fileName)"
-                              target="_blank"
-                              download
-                              class="download-link"
-                              (click)="onDownloadClick(report)" >
-                              <img src="/assets/vms_images/download.svg" alt="Download" class="download-icon" >
-                            </a>
-                          }
-                          <!-- No action available -->
-                          @if (report.status !== 'INITIATED' && (!report.fileName || report.status !== 'COMPLETED')) {
-                            <span
-                              class="no-action">
-                              No action available
-                            </span>
-                          }
-                        </div>
-                      </td>
-                    </tr>
-                  }
-                </tbody>
-              </table>
-            </div>
-          </div>
-        }
-
-        <!-- No Data State -->
-        @if (!isLoading && reportsList.length === 0) {
-          <div class="no-data-container">
-            <div class="no-data-content">
-              <div class="no-data-icon">📄</div>
-              <h4>No Data Available</h4>
-              <p>There is no data to show you right now.</p>
-            </div>
-          </div>
-        }
-
-        <!-- Pagination -->
-        @if (!isLoading && reportsList.length > 0) {
-          <div class="pagination-container">
-            <vms-pagination
-              [currentPage]="paginator.page"
-              [pageSize]="paginator.pageSize"
-              [total_records]="paginator.total"
-              (onPageClick)="onPaginate($event)">
-            </vms-pagination>
-          </div>
-        }
-      </div>
-    </vms-card>
+  <!-- Every filter is a button of the same kind. Only the date runs the search by itself; the rest wait for Search. -->
+  <div class="pf-toolbar" role="group" aria-label="Filters">
+    <pf-filter-pill label="Date" icon="calendar" [value]="dateText" (opened)="onPillOpened(dateField)" (applied)="onFiltersChange({ date: dateDraft })"
+      (cleared)="onFiltersChange({ date: null })" (closed)="onPillClosed()">
+      @if (openField === dateField) {
+        <pf-filter-field [item]="dateField" [value]="dateDraft" (valueChange)="onDatePicked($event)" />
+      }
+    </pf-filter-pill>
+    <pf-filter-pill #typePill label="Type" [value]="type?.id ? type!.itemName : ''" applyText="" (opened)="onPillOpened(typeField)"
+      (cleared)="onTypeChange(typeOptions[0])" (closed)="onPillClosed()">
+      @if (openField === typeField) {
+        <pf-filter-field [item]="typeField" [value]="type" (valueChange)="onTypePicked($event); typePill.close()" />
+      }
+    </pf-filter-pill>
+    <!-- The statuses depend on the type -->
+    <pf-filter-pill #statusPill label="Status" [value]="statusCode" applyText="" [disabled]="!type?.id" (opened)="onPillOpened(statusField)"
+      (cleared)="onStatusChange(statusOptions[0])" (closed)="onPillClosed()">
+      @if (openField === statusField) {
+        <pf-filter-field [item]="statusField" [value]="pickedStatus" (valueChange)="onStatusPicked($event); statusPill.close()" />
+      }
+    </pf-filter-pill>
+    <pf-filter-pill label="Order token" [value]="orderToken" applyText="Done" (cleared)="onOrderTokenChange('')">
+      <pf-input label="Merchant order token" width="100%" [value]="orderToken" (valueChange)="onOrderTokenChange($event.toString())" />
+    </pf-filter-pill>
+    <div class="actions">
+      <pf-button type="flat" size="medium" label="Reset" [disabled]="isLoading" (onClick)="onReset()" />
+      <pf-button size="medium" label="Search" [loading]="isLoading" [disabled]="isLoading" (onClick)="generateReport()" />
+    </div>
   </div>
+
+  <pf-section title="Download history" plain>
+    <pf-table label="Download history" [columns]="tableColumns" [data]="tableRows" [options]="exportAccess ? rowActions : noActions" [loading]="isLoading"
+      emptyMessage="No reports yet" emptyHint="Set the filters above and press Search." (actionClicked)="onAction($event)" />
+    @if (!isLoading && reportsList.length > 0) {
+      <pf-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total" (onPageClick)="onPaginate($event)" />
+    }
+  </pf-section>
 </div>

@@ -1,0 +1,54 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.flow {
+  position: relative;
+}
+
+svg {
+  display: block;
+  width: calc(100% - 84px);
+  height: 100%;
+}
+
+path {
+  fill: var(--pf-chart-other);
+
+  &[data-tone='main'] {
+    fill: var(--pf-chart-captured);
+  }
+
+  &[data-tone='failed'] {
+    fill: var(--pf-chart-failed);
+  }
+
+  &[data-tone='tip'] {
+    fill: var(--pf-chart-tip);
+  }
+}
+
+ul {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 74px;
+  list-style: none;
+}
+
+li {
+  position: absolute;
+  font-size: 11.5px;
+  line-height: 14px;
+
+  strong {
+    display: block;
+    font-size: var(--pf-text-13);
+    font-variant-numeric: tabular-nums;
+    line-height: 16px;
+  }
+
+  span {
+    color: var(--pf-text-muted);
+  }
+}

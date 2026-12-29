@@ -1,20 +1,13 @@
-import { Component, inject, OnInit, ChangeDetectorRef, viewChild } from "@angular/core";
+import { Component, inject, OnInit, ChangeDetectorRef } from "@angular/core";
 
 import { ApiService } from "../shared/services/api.service";
 import { environment } from "../../environments/environment";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
 import {
-  ActionOption,
-  TableColumn,
-  VmsTableComponent,
-} from "../shared/components/data-components/vms-table/vms-table.component";
-import {
-  FilterList,
-  VmsFiltersComponent,
-} from "../shared/components/navigation-components/vms-filters/vms-filters.component";
-import { VmsInputComponent } from "../shared/components/forms-components/vms-input/vms-input.component";
+  ActionOption, DropdownItem, FilterList, FilterValue, PfButtonComponent, PfFilterPillComponent, PfInputComponent,
+  PfPaginationComponent, PfTableComponent, TableColumn,
+} from "../ui";
+import { PfFilterFieldComponent } from "../ui/filters/filter-field.component";
 import { Router, RouterModule, RouterOutlet } from "@angular/router";
-import { VmsPaginationComponent } from "../shared/components/navigation-components/vms-pagination/vms-pagination.component";
 import { SimpleAccessService } from "../shared/services/simpleaccess.service";
 import { Subject, takeUntil } from "rxjs";
 
@@ -36,14 +29,15 @@ interface Merchant {
   selector: 'app-merchant',
   standalone: true,
   imports: [
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsFiltersComponent,
-    VmsPaginationComponent,
+    PfButtonComponent,
+    PfFilterFieldComponent,
+    PfFilterPillComponent,
+    PfInputComponent,
+    PfPaginationComponent,
+    PfTableComponent,
     RouterModule,
     RouterOutlet,
-    VmsInputComponent
-],
+  ],
   templateUrl: './merchant.component.html',
   styleUrl: './merchant.component.scss'
 })
@@ -98,9 +92,9 @@ export class MerchantComponent implements OnInit {
   selectedMerchantId = '';
 
   columns: TableColumn[] = [
-    { key: "mid", label: "MID" },
-    { key: "name", label: "Name" },
-    { key: "basecurrency", label: "Currency" },
+    { key: "mid", label: "MID", card: "summary" },
+    { key: "name", label: "Name", card: "title" },
+    { key: "basecurrency", label: "Currency", card: "summary" },
     {
       key: "status", label: "Status", type: "badge", badgeMapping: {
         colors: {
@@ -112,7 +106,7 @@ export class MerchantComponent implements OnInit {
     },
     // Internal and temporary: amber when this merchant's status checks skip the limit, so a forgotten switch stands out.
     {
-      key: "status_check_limit", label: "Status Check Limit", type: "badge", badgeMapping: {
+      key: "status_check_limit", label: "Status check limit", type: "badge", badgeMapping: {
         colors: {
           "Skipped": 'orange',
           "Enforced": 'grey'
@@ -136,7 +130,19 @@ export class MerchantComponent implements OnInit {
   private readonly simpleAccessService = inject(SimpleAccessService);
   editAccess: boolean = false;
 
-readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
+  /** What the open filter pill holds. It takes effect on Apply. */
+  draft: string | number = "";
+  status: DropdownItem | null = null;
+  statusDraft: DropdownItem | null = null;
+
+  /** The chosen status, or '' for none. */
+  get statusText(): string {
+    return this.filters.status && this.status ? String(this.status.itemName) : "";
+  }
+
+  onStatusPicked(value: FilterValue): void {
+    this.statusDraft = value as DropdownItem | null;
+  }
 
   ngOnInit(): void {
     this.filterdata();
@@ -182,7 +188,7 @@ readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
       ];
     }
 
-    // Legacy search support (for vms-search component)
+    // Legacy search support 
     if (this.filtermodel.search?.trim()) {
       const searchTerm = this.filtermodel.search.trim();
       this.filtermodel.filters["$or"] = [
@@ -254,11 +260,10 @@ readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
         config: {
           type: "select",
           get: "itemName",
-          enableSearch: true,
+          enableSearch: false,
           isMulti: false,
         },
         data: [
-          { id: 1, itemName: "All" },
           { id: 2, itemName: "Registered" },
           { id: 3, itemName: "Suspended" },
           { id: 4, itemName: "Rejected" },
@@ -272,12 +277,10 @@ readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
 
   onApplyFilter(event: any) {
     this.filtermodel.page = 0;
+    this.status = event?.status ?? null;
     if (event?.status) {
       // Map status names to their corresponding values
       switch (event.status.itemName) {
-        case "All":
-          this.filters.status = "";
-          break;
         case "Registered":
           this.filters.status = "N";
           break;
@@ -323,7 +326,7 @@ readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
     let query: string;
 
     if (typeof value === 'string') {
-      // Handle VMS input valueChange event - keep original case for regex search
+      // Handle the input valueChange event - keep original case for regex search
       query = value.trim();
     } else {
       // Handle traditional input events - keep original case for regex search
@@ -345,11 +348,7 @@ readonly vmsFiltersComponent = viewChild.required(VmsFiltersComponent);
     this.filtermodel.search = "";
     this.filtermodel.page = 0;
 
-     // Reset the vms-filters component
-  const vmsFiltersComponent = this.vmsFiltersComponent();
-  if (vmsFiltersComponent) {
-    vmsFiltersComponent.resetFilters();
-  }
+    this.status = null;
     this.filterdata();
   }
 

@@ -9,25 +9,13 @@ import {
   output
 } from "@angular/core";
 
-import { VmsCardComponent } from "../../../shared/components/layout-components/vms-card/vms-card.component";
-import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsSelectComponent, VmsSelectOption } from "../../../shared/components/forms-components/vms-select/vms-select.component";
-import { TableColumn, TableRow } from "../../../shared/components/data-components/vms-table/vms-table.component";
+import { PfButtonComponent, PfCheckboxComponent, PfIconComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSwitchComponent, type PfSelectOption, type TableRow } from '../../../ui';
 import { FormGroup, ReactiveFormsModule, FormBuilder, Validators, AbstractControl, ValidationErrors } from "@angular/forms";
 import { ApiService } from "../../../shared/services/api.service";
-import { VmsSwitchComponent } from "../../../shared/components/forms-components/vms-switch/vms-switch.component";
 
 @Component({
   selector: "app-add-user",
-  imports: [
-    VmsCardComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsSelectComponent,
-    ReactiveFormsModule,
-    VmsSwitchComponent
-],
+  imports: [PfButtonComponent, PfCheckboxComponent, PfIconComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSwitchComponent, ReactiveFormsModule],
   templateUrl: "./add-user.component.html",
   styleUrl: "./add-user.component.scss",
 })
@@ -36,8 +24,8 @@ export class AddUserComponent implements OnInit, OnChanges {
   readonly userData = input<any>(null);
   readonly userId = input<string | null>(null);
   readonly accessRoles = input<any>(null);
-  readonly terminals = input<VmsSelectOption[]>([]);
-  readonly merchants = input<VmsSelectOption[]>([]);
+  readonly terminals = input<PfSelectOption[]>([]);
+  readonly merchants = input<PfSelectOption[]>([]);
   readonly userAdded = output<any>(); //NOSONAR
   readonly cancel = output<any>(); //NOSONAR
   readonly cancelEvent = output<any>(); //NOSONAR
@@ -47,16 +35,12 @@ export class AddUserComponent implements OnInit, OnChanges {
     { id: 1, itemName: "Active" },
     { id: 2, itemName: "Suspended" },
   ];
-  accessColumns: TableColumn[] = [
-    { key: 'permission', label: 'Permission', type: 'text' },
-    { key: 'access', label: 'Access', type: 'text' }
-  ];
   accessData: TableRow[] = [];
   selectedAccessRows: Set<string | number> = new Set();
-  terminalOptions: VmsSelectOption[] = [];
-  merchantOptions: VmsSelectOption[] = [];
-  allTerminals: VmsSelectOption[] = []; // Store all terminals before filtering
-  roleOptions: VmsSelectOption[] = [
+  terminalOptions: PfSelectOption[] = [];
+  merchantOptions: PfSelectOption[] = [];
+  allTerminals: PfSelectOption[] = []; // Store all terminals before filtering
+  roleOptions: PfSelectOption[] = [
     { id: 'ADMIN', itemName: 'ADMIN' },
     { id: 'USER', itemName: 'USER' }
   ];
@@ -74,6 +58,10 @@ export class AddUserComponent implements OnInit, OnChanges {
     specialChar: { met: false, label: 'At least one special character (!@#$%^&*)', pattern: /[!@#$%^&*(),.?":{}|<>_\-+=[\]\\\/~`]/ }, // NOSONAR
     noSpaces: { met: false, label: 'No spaces allowed', pattern: /^\S+$/ }
   };
+
+  get passwordRules(): { met: boolean; label: string }[] {
+    return Object.values(this.passwordRequirements);
+  }
 
   static passwordValidator(control: AbstractControl): ValidationErrors | null {
     const value = control.value;
@@ -254,7 +242,7 @@ export class AddUserComponent implements OnInit, OnChanges {
 
   private transformRoleField(formValue: any): void {
     if (formValue.role) {
-      // If role is an object from VmsSelect
+      // If role is an object from the select
       if (typeof formValue.role === 'object') {
         formValue.role = formValue.role.itemName; // or .id if backend expects that
       }
@@ -553,11 +541,11 @@ export class AddUserComponent implements OnInit, OnChanges {
 
   private getFieldDisplayName(controlName: string): string {
     const fieldNames: { [key: string]: string } = {
-      'name': 'First Name',
-      'last_name': 'Last Name',
+      'name': 'First name',
+      'last_name': 'Last name',
       'email': 'Email',
       'password': 'Password',// NOSONAR 
-      'phone_no': 'Phone Number',
+      'phone_no': 'Phone number',
       'status': 'Status',
       'terminal': 'Terminal',
       'merchant': 'Merchant'
@@ -695,10 +683,13 @@ export class AddUserComponent implements OnInit, OnChanges {
     return key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
 
-  onAccessChange(row: TableRow, event: Event): void {
-    const target = event.target as HTMLInputElement;
-    const checked = target.checked;
+  /** A page inside a section is listed under it, so its name is enough. */
+  accessName(row: TableRow): string {
+    const parent = this.accessData.find(item => item['permissionKey'] === row['parentKey'] && item['isMainMenu']);
+    return row['isMainMenu'] || !parent ? row['permission'] : row['permission'].slice(parent['permission'].length + 3);
+  }
 
+  onAccessChange(row: TableRow, checked: boolean): void {
     const index = this.accessData.findIndex(item => item.id === row.id);
     if (index !== -1) {
       this.accessData[index]['isEnabled'] = checked;
@@ -713,10 +704,7 @@ export class AddUserComponent implements OnInit, OnChanges {
     }
   }
 
-  onAllAccessChange(event: Event): void {
-    const target = event.target as HTMLInputElement;
-    const checked = target.checked;
-
+  onAllAccessChange(checked: boolean): void {
     this.selectedAccessRows.clear();
     this.accessData.forEach(item => {
       item['isEnabled'] = checked;

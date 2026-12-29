@@ -7,17 +7,12 @@ import {
   viewChild
 } from '@angular/core';
 
-import { FormsModule, ReactiveFormsModule } from '@angular/forms';
-// Update these paths to match your actual shared/components directory!
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsTableComponent, TableColumn, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import {
+  PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn, type TableRow,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
-import { CommonEditComponent, EntityConfig } from '../shared/components/common-edit/common-edit.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { CommonEditComponent, EntityConfig } from '../shared/common-edit/common-edit.component';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -35,7 +30,7 @@ interface BusinessType {
 interface BusinessTypeFilters {
   code: string;
   name: string;
-  status: string | any; // NOSONAR // Allow both string and VmsSelectOption object 
+  status: string | any; // NOSONAR // Allow both string and select option object 
 }
 
 interface FilterModel {
@@ -52,17 +47,8 @@ interface FilterModel {
   selector: 'app-business-type',
   standalone: true,
   imports: [
-    FormsModule,
-    ReactiveFormsModule,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsPaginationComponent,
-    CommonEditComponent,
-    VmsToastComponent
-],
+    PfFilterPillsComponent, CommonEditComponent, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent,
+  ],
   templateUrl: './business-type.component.html',
   styleUrl: './business-type.component.scss'
 })
@@ -98,7 +84,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
   filters: BusinessTypeFilters = {
     code: "",
     name: "",
-    status: "" as any // Allow both string and VmsSelectOption object
+    status: "" as any // Allow both string and select option object
   };
 
   showToast = false;
@@ -115,23 +101,23 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
   // Utility for template
   Math = Math;
 
+  /** Filter pills. Clearing one shows every record again. */
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'status', label: 'Status', options: [
+      { id: 'true', itemName: 'Active' },
+      { id: 'false', itemName: 'Suspended' }
+    ] },
+    { key: 'code', label: 'Code' },
+    { key: 'name', label: 'Name' }
+  ];
+
+  readonly tableOptions: ActionOption[] = [{ label: 'Edit', icon: 'edit' }];
+
   columns: TableColumn[] = [
-    { key: 'code', label: 'Business Type Code' },
-    { key: 'name', label: 'Business Type Name' },
-    {
-      key: 'imageUrl', // Using processed imageUrl instead of raw image field
-      label: 'Image',
-      type: 'img',
-      width: '120px' // Set a fixed width for the image column
-    },
-    {
-      key: 'status', label: 'Status', type: 'badge', badgeMapping: {
-        colors: {
-          true: 'green',
-          false: 'red',
-        }
-      }
-    },
+    { key: 'code', label: 'Code', card: 'summary' },
+    { key: 'name', label: 'Name', card: 'title' },
+    { key: 'imageUrl', label: 'Image', type: 'img' },
+    { key: 'statusText', label: 'Status', type: 'badge' }
   ];
 
   // Entity configuration for CommonEditComponent
@@ -140,7 +126,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
     fields: [
       {
         key: 'code',
-        label: 'Business Type Code',
+        label: 'Business type code',
         type: 'text',
         placeholder: 'Enter unique business type code',
         required: true,
@@ -151,7 +137,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
       },
       {
         key: 'name',
-        label: 'Business Type Name',
+        label: 'Business type name',
         type: 'text',
         placeholder: 'Enter business type name',
         required: true,
@@ -162,7 +148,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
       },
       {
         key: 'image',
-        label: 'Business Type Image',
+        label: 'Business type image',
         type: 'image',
         required: false
       },
@@ -263,9 +249,9 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
       this.filtermodel.filters["name"] = "/" + this.filters.name + "/";
     }
 
-    // Status filter: handle VmsSelect object format {id: 'true', itemName: 'Active'}
+    // Status filter: handle select object format {id: 'true', itemName: 'Active'}
     if (this.filters.status && this.filters.status !== "" && this.filters.status !== null) {
-      // Check if it's an object with id property (VmsSelect format)
+      // Check if it's an object with id property (select format)
       if (typeof this.filters.status === 'object' && this.filters.status.id !== undefined) {
         // Only add filter if id is not empty (not "All" option)
         if (this.filters.status.id !== '') {
@@ -295,6 +281,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
           this.items = processedItems.map((item: any) => ({
             ...item,
             id: item._id || item.id || item.code || '', // Ensure id exists
+            statusText: item.status ? 'Active' : 'Suspended', // For the table only, see onActionClicked
           }));
           this.totalRecords = response.pagination.totalItems || 0;
           this.totalPages = response.pagination.totalPages || 0;
@@ -314,6 +301,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
           this.items = processedItems.map((item: any) => ({
             ...item,
             id: item._id || item.id || item.code || '', // Ensure id exists
+            statusText: item.status ? 'Active' : 'Suspended', // For the table only, see onActionClicked
           }));
           this.paginator.total = response.data?.total || response.total || 0;
           this.totalRecords = this.paginator.total;
@@ -381,7 +369,9 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
 
   onActionClicked(event: any): void {
     if (event.option.label === 'Edit') {
-      this.edit(event.row._id || event.row.id, event.row);
+      // What the form gets is also what it saves, so the table's own text stays out.
+      const { statusText, ...row } = event.row;
+      this.edit(row._id || row.id, row);
     }
     // Add delete logic if needed
   }
@@ -405,7 +395,7 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
 
   onSaveResult(event: any) {
     if (event.success !== false && event.status !== false) {
-      this.showSuccessToast('Record  Updated Successfully');
+      this.showSuccessToast('Record updated successfully');
     } else {
       this.showErrorToast('Failed to update record');
     }
@@ -442,23 +432,10 @@ export class BusinessTypeComponent implements OnInit, OnDestroy {
     this.cd.detectChanges();
   }
 
-  onCodeChange(value: string): void {
-    this.filters.code = value;
-    this.currentPage = 1; // Reset to first page when filtering
-    this.filterdata();
-  }
-
-  onNameChange(value: string): void {
-    this.filters.name = value;
-    this.currentPage = 1; // Reset to first page when filtering
-    this.filterdata();
-  }
-
-  onStatusChange(value: any): void {
-    this.filters.status = value;
+  /** A filter was applied, or cleared with an empty value. */
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: value };
     this.currentPage = 1; // Reset to first page when filtering
     this.filterdata();
   }
 }
-
-

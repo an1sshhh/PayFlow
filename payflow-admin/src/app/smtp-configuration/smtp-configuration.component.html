@@ -1,89 +1,47 @@
-<div class="smtp-configuration-container">
-  <vms-card>
-    <div
-      style="display: flex; justify-content: space-between; align-items: center"
-      >
-      <h2 class="smtp-title">SMTP Configuration</h2>
-      @if (editAccess) {
-        <vms-button
-          size="medium"
-          label="Save"
-          (click)="save()"
-          (keydown.enter)="save()"
-          [disabled]="formdata.invalid"
-        ></vms-button>
-      }
+<div class="pf-page">
+  <header class="pf-page-header pf-page-header--inline">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">SMTP configuration</h1>
     </div>
+    @if (editAccess) {
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" label="Save" [disabled]="formdata.invalid" (onClick)="save()" />
+      </div>
+    }
+  </header>
 
-    <form [formGroup]="formdata" class="form-group">
-      <vms-input
-        label="SMTP Server"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        placeholder="Enter SMTP server"
-        formControlName="Server"
-        >
-      </vms-input>
+  <form [formGroup]="formdata">
+    <section class="pf-settings">
+      <div class="pf-settings__intro">
+        <h2>Mail server</h2>
+        <p>The server PayFlow connects to when it sends email.</p>
+      </div>
+      <div class="pf-form-grid pf-form-grid--2">
+        <pf-input label="SMTP server" type="text" placeholder="smtp.example.com" width="100%" formControlName="Server"
+          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" />
+        <pf-input label="Port" type="number" placeholder="587" width="100%" formControlName="PORT" />
+        <pf-input label="Username" type="text" width="100%" formControlName="User"
+          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" />
+        <pf-input label="Password" type="text" width="100%" formControlName="Password"
+          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" />
+      </div>
+    </section>
 
-      <vms-input
-        label="Port"
-        type="number"
-        placeholder="Enter port"
-        formControlName="PORT"
-        >
-      </vms-input>
-
-      <vms-input
-        label="Username"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        placeholder="Enter username"
-        formControlName="User"
-        >
-      </vms-input>
-
-      <vms-input
-        label="Password"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        placeholder="Enter password"
-        formControlName="Password"
-        >
-      </vms-input>
-
-      <vms-input
-        label="From Email"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        placeholder="Enter from email"
-        formControlName="from_email"
-        >
-      </vms-input>
-
-      <vms-input
-        label="BCC"
-        type="text"
-        [enableValidation]="true"
-        [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-        placeholder="Enter BCC email"
-        formControlName="Bcc"
-        >
-      </vms-input>
-    </form>
-  </vms-card>
-
-  @if (showToast) {
-    <vms-toast
-      [message]="toastMessage"
-      [type]="toastType"
-      position="top-right"
-      [duration]="3000"
-      (closed)="onToastClosed()"
-      >
-    </vms-toast>
-  }
+    <section class="pf-settings">
+      <div class="pf-settings__intro">
+        <h2>Sender</h2>
+        <p>The address emails come from, and who receives a blind copy.</p>
+      </div>
+      <div class="pf-form-grid pf-form-grid--2">
+        <pf-input label="From email" type="text" placeholder="name@example.com" width="100%" formControlName="from_email"
+          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" />
+        <pf-input label="BCC" type="text" placeholder="name@example.com" width="100%" formControlName="Bcc"
+          [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']" />
+      </div>
+    </section>
+  </form>
 </div>
+
+@if (showToast) {
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
+}

@@ -3,21 +3,21 @@ import { FormBuilder, FormGroup, Validators, ReactiveFormsModule } from '@angula
 import { Router } from '@angular/router';
 
 import { AuthService } from '../../../shared/services/auth.service';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { environment } from '../../../../environments/environment';
-import { AuthShowcaseComponent } from '../shared/auth-showcase.component';
-import * as  data from   "../../../../version.json";
+import { PfAlertComponent, PfButtonComponent, PfToastComponent } from '../../../ui/layout';
+import { AuthLayoutComponent } from '../shared/auth-layout.component';
 
 @Component({
   selector: 'app-forgot-password',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    VmsToastComponent,
-    AuthShowcaseComponent
-],
+    AuthLayoutComponent,
+    PfAlertComponent,
+    PfButtonComponent,
+    PfToastComponent
+  ],
   templateUrl: './forgot-password.component.html',
-  styleUrls: ['../shared/auth-shell.scss']
+  styleUrls: ['../shared/auth-form.scss']
 })
 export class ForgotPasswordComponent {
   // Constants
@@ -30,8 +30,6 @@ export class ForgotPasswordComponent {
   showToast = false;
   toastMessage = '';
   toastType: 'success' | 'error' = 'success';
-  API_URL = environment.apiUrl;
-  version = (data as any).version;
   private readonly fb = inject(FormBuilder);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
@@ -46,10 +44,6 @@ export class ForgotPasswordComponent {
   get email() {
     return this.forgotPasswordForm.get('email');
   }
-
-    onLogoError(event: any) {
-  event.target.src = '/brand/logo.svg';
-}
 
   onSubmit(): void {
     if (this.forgotPasswordForm.valid) {

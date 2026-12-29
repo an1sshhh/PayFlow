@@ -1,78 +1,30 @@
-<div class="contact-container">
-  <!-- Loading Overlay -->
-  @if (isLoading) {
-    <div class="overlay">
-      <div class="spinner"></div>
-    </div>
+<div class="head">
+  <h3 class="pf-subtitle">Contacts ({{ count }})</h3>
+  @if (editAccess) {
+    <pf-button size="medium" type="secondary" icon="plus" label="Add new" (onClick)="addNewContact()" />
   }
-
-  <!-- Header with Contact Count -->
-  <div class="contact-header">
-    <h4>Contacts ({{count}})</h4>
-    @if (editAccess) {
-      <vms-button label="Add New" [type]="'primary'" (click)="addNewContact()"
-        (keydown.enter)="addNewContact()">
-      </vms-button>
-    }
-  </div>
-
-  <!-- Contact Table -->
-  <div class="contact-table-container">
-    <div class="contact-table">
-      <!-- Table Header -->
-      <div class="table-header">
-        <div class="header-cell">Name</div>
-        <div class="header-cell">Mobile</div>
-        <div class="header-cell">Email</div>
-        <div class="header-cell">Actions</div>
-      </div>
-
-      <!-- Table Rows -->
-      <div class="table-body">
-        @for (contact of contacts; track contact; let i = $index) {
-          <div class="table-row">
-            <div class="table-cell">
-              <vms-input type="text" placeholder="Enter name" [(ngModel)]="contact.name">
-              </vms-input>
-            </div>
-            <div class="table-cell">
-              <vms-input type="text" placeholder="Enter mobile number" [(ngModel)]="contact.contact">
-              </vms-input>
-            </div>
-            <div class="table-cell">
-              <vms-text-area placeholder="Enter email address" [(ngModel)]="contact.emailId" [rows]="1">
-              </vms-text-area>
-            </div>
-            <div class="table-cell">
-              @if (editAccess) {
-                <vms-button label="Remove" (click)="removeContact(i)"
-                  (keydown.enter)="removeContact(i)">
-                </vms-button>
-              }
-            </div>
-          </div>
-        }
-      </div>
-    </div>
-
-    <!-- Empty State -->
-    @if (contacts.length === 0) {
-      <div class="empty-state">
-        <p>No contacts added yet. Click "Add New" to add a contact.</p>
-      </div>
-    }
-  </div>
-
-  <!-- Footer Actions -->
-  <div class="contact-footer">
-    <vms-button label="Cancel" [type]="'secondary'" (click)="cancel()"
-      (keydown.enter)="cancel()">
-    </vms-button>
-
-    @if (editAccess) {
-      <vms-button label="Save" [type]="'primary'" [disabled]="isLoading" (click)="save()"
-        (keydown.enter)="save()">
-      </vms-button>
-    }
-  </div>
 </div>
+
+@if (isLoading) {
+  <div class="loading"><pf-spinner size="medium" /></div>
+}
+@for (contact of contacts; track contact; let i = $index) {
+  <div class="contact" role="group" [attr.aria-label]="'Contact ' + (i + 1)">
+    <pf-input label="Name" placeholder="Enter name" width="100%" [(ngModel)]="contact.name" />
+    <pf-input label="Mobile" placeholder="Enter mobile number" width="100%" [(ngModel)]="contact.contact" />
+    <pf-text-area label="Email" placeholder="Enter email address" width="100%" [rows]="1" [(ngModel)]="contact.emailId" />
+    @if (editAccess) {
+      <pf-button size="medium" type="flat" label="Remove" [aria-label]="'Remove contact ' + (i + 1)" (onClick)="removeContact(i)" />
+    }
+  </div>
+}
+@if (contacts.length === 0 && !isLoading) {
+  <pf-empty-state icon="users" size="small" title="No contacts added yet" description="Select Add new to add a contact." />
+}
+
+<pf-modal-actions>
+  <pf-button size="medium" type="secondary" label="Cancel" (onClick)="cancel()" />
+  @if (editAccess) {
+    <pf-button size="medium" label="Save" [disabled]="isLoading" (onClick)="save()" />
+  }
+</pf-modal-actions>

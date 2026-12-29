@@ -22,9 +22,6 @@
 		<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/normalize/5.0.0/normalize.min.css" />
 		<link rel="stylesheet" href="https://maxcdn.bootstrapcdn.com/font-awesome/4.6.3/css/font-awesome.min.css" />
 		<!-- <link href="https:/fonts.googleapis.com/css?family=Montserrat:400,600,600i,900,900i" rel="stylesheet"> -->
-		<link
-			href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap"
-			rel="stylesheet" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<link rel="stylesheet" href="/css/card_token_payment.css" type="text/css" />
 
@@ -59,12 +56,60 @@
 			}
 		</style>
 		<style>
+			body.bg-light,
+			#wrapper {
+				font-family: Arial, Helvetica, sans-serif !important;
+			}
+			#submit.btn {
+				border-color: #59176b;
+			}
+			#right-col .form-control:focus {
+				border-color: #59176b;
+				box-shadow: 0 0 0 3px rgba(89, 23, 107, 0.15);
+			}
+			body.bg-light {
+				background: #ffffff !important;
+			}
+			#pay_method {
+				margin: 0 0 16px;
+				padding: 0;
+				list-style: none;
+				font-weight: 700;
+			}
+			@media (max-width: 767px) {
+				body.bg-light {
+					display: block;
+					overflow: auto;
+				}
+				body.bg-light #wrapper #container {
+					height: auto !important;
+					padding: 0;
+				}
+				body.bg-light .inner-div {
+					position: static;
+					flex-direction: column;
+					align-items: stretch;
+					height: auto !important;
+					min-height: 0;
+					padding: 0;
+					transform: none;
+					border: 0;
+					border-radius: 0;
+				}
+				body.bg-light #wrapper #container #left-col {
+					height: auto !important;
+					background: #59176b;
+				}
+				body.bg-light #wrapper #container #right-col {
+					padding: 24px 20px;
+				}
+			}
 			.error-header {
-				background-color: #f8d7da;
-				color: #721c24;
+				background-color: #fcf4e3;
+				color: #8a5814;
 				padding: 20px;
 				text-align: center;
-				border: 1px solid #f5c6cb;
+				border: 1px solid #e9c98f;
 				border-radius: 5px;
 				font-family: Arial, sans-serif;
 				margin: 20px;
@@ -75,7 +120,7 @@
 				min-height: 580px;
 				background-color: #fff;
 				border-radius: 16px;
-				box-shadow: 0 25px 50px rgba(30, 64, 175, 0.15);
+				border: 1px solid #ede6ef;
 				overflow: hidden;
 				animation: fadeIn 0.3s ease-out;
 				height: 560px;
@@ -91,7 +136,7 @@
 			#left-col{
 				position: relative;
 				width: 40%;
-				background: var(--gradient-primary);
+				background: #59176b;
 				padding: 20px;
 				display: flex;
 				flex-direction: column;
@@ -149,12 +194,12 @@
 				font-size: 16px;
 			}
 			#tag1 option {
-				background-color: #87CEEB; /* Light blue background for options */
-				color: #333; /* Dark text for better readability */
+				background-color: #f3e8f6; /* Light purple background for options */
+				color: #25122c; /* Dark text for better readability */
 				padding: 5px;
 			}
 			#tag1 option:checked {
-				background-color: #027bdf; /* Primary blue for selected option */
+				background-color: #59176b; /* PayFlow purple for selected option */
 				color: white;
 			}
 			.totalcolum{
@@ -185,7 +230,11 @@
 				align-items: center;
 			}
 			.powerdbyrow img{
-				height: 20px;
+				height: 28px;
+				padding: 5px 8px;
+				margin-left: 8px;
+				background: #ffffff;
+				border-radius: 6px;
 			}
 			#loaderview {
 					display: none; 
@@ -213,7 +262,7 @@
 			class="loaderview"
 			style="display: none; flex-direction: column; align-items: center; justify-content: center">
 			<img src="/img/proceed.gif" alt="Processing..." />
-			<div style="margin-top: 16px; color: #027bdf; font-weight: 600; font-size: 18px" data-translatable>
+			<div style="margin-top: 16px; color: #59176b; font-weight: 600; font-size: 18px" data-translatable>
 				Processing your request, please wait...
 			</div>
 		</div> -->
@@ -226,7 +275,7 @@
 		<div id="wrapper" style="<%= autoSubmit ? 'display:none;' : '' %>">
 			<div id="container" style="height: 100vh">
 				<div class="inner-div" style="height: 560px">
-					<div id="left-col" style="background-color: #027bdf; height: 100%">
+					<div id="left-col" style="background-color: #59176b; height: 100%">
 						<div id="left-col-cont">
 							<div class="merchant-info">
 							<div class="imgcolum">
@@ -309,7 +358,7 @@
 						<button
 							class="btn btn-primary btn-generate"
 							id="submit"
-							style="background-color: #027bdf"
+							style="background-color: #59176b"
 							data-translatable>
 							Submit // إرسال
 						</button>

@@ -1,38 +1,24 @@
 import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef, ViewChild } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
-import { VmsFlexComponent } from '../shared/components/layout-components/vms-flex/vms-flex.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
+import { PfButtonComponent, PfFileUploadComponent, PfInputComponent, PfToastComponent, type UploadedFile } from '../ui';
 import { environment } from '../../environments/environment';
 import { ApiService } from '../shared/services/api.service';
 import { ApiResponse } from '../shared/models/common.model';
-import { VmsCardComponent } from '../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsFileUploadComponent, UploadedFile } from '../shared/components/forms-components/vms-file-upload/vms-file-upload.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
 import { Subject, takeUntil } from 'rxjs';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
 @Component({
   selector: 'app-panel-config',
   standalone: true,
-  imports: [
-    FormsModule,
-    VmsFlexComponent,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsCardComponent,
-    VmsFileUploadComponent,
-    VmsToastComponent
-],
+  imports: [PfButtonComponent, PfFileUploadComponent, PfInputComponent, PfToastComponent],
   templateUrl: './panel-config.component.html',
   styleUrls: ['./panel-config.component.scss']
 })
 export class PanelConfigComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
 
-  @ViewChild('logoUpload') logoUpload?: VmsFileUploadComponent;
-  @ViewChild('faviconUpload') faviconUpload?: VmsFileUploadComponent;
+  @ViewChild('logoUpload') logoUpload?: PfFileUploadComponent;
+  @ViewChild('faviconUpload') faviconUpload?: PfFileUploadComponent;
 
   API_URL = environment.apiUrl;
 
@@ -42,8 +28,6 @@ export class PanelConfigComponent implements OnInit, OnDestroy {
   faviconFile: File | null = null;
   logoPreviewUrl: string | null = null;
   faviconPreviewUrl: string | null = null;
-  justifyContent: 'start' | 'center' | 'end' | 'between' | 'around' = 'between';
-  gapSize: "20px" | "15px" | "10px" | "5px" = '10px';
   isLoading = false;
   editAccess = true;
 
@@ -225,21 +209,6 @@ export class PanelConfigComponent implements OnInit, OnDestroy {
         this.isLoading = false;
       }
     });
-  }
-
-  /** Handle keyboard events on Save button */
-  onSaveKeyDown(event: KeyboardEvent): void {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      if (!this.isLoading && this.editAccess) {
-        this.onSave();
-      }
-    }
-
-    if (event.key === 'Escape') {
-      event.preventDefault();
-      (event.target as HTMLElement).blur();
-    }
   }
 
   /** Input change handlers */

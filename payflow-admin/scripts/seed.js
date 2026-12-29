@@ -23,8 +23,8 @@ const email = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(15).toString('base64url');
 
 const page = (heading, body) =>
-	`<div style="font-family:Arial,sans-serif;background:#FFFFFF;color:#0D1B2A;font-size:14px;line-height:1.5;padding:24px;">
-<h2 style="color:#1A5FBE;font-size:20px;">${heading}</h2>${body}<p>{{APPLICATION_NAME}}</p></div>`;
+	`<div style="font-family:Arial,sans-serif;background:#FFFFFF;color:#25122C;font-size:14px;line-height:1.5;padding:24px;">
+<h2 style="color:#59176B;font-size:20px;">${heading}</h2>${body}<p>{{APPLICATION_NAME}}</p></div>`;
 const signIn =
 	'<p>Hi {{firstName}},</p><p>Account: {{email}}<br>Time: {{loginTime}}<br>Device: {{device}}<br>Browser: {{browser}}<br>Operating system: {{os}}<br>IP address: {{ipAddress}}</p>';
 

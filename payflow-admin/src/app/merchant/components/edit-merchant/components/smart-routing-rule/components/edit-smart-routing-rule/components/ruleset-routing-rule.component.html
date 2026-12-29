@@ -1,148 +1,80 @@
 <div class="ruleset">
-  <div class="ruleset-header">
-    <vms-select
-      [options]="getConditionOptions()"
-      [selected]="getSelectedCondition(ruleSet().condition)"
-      (selectionChange)="onConditionChange($event)">
-    </vms-select>
-    <vms-button
-      label="+ Rule"
-      type="secondary"
-      size="small"
-      (onClick)="addRule()"
-      (keydown.enter)="addRule()">
-    </vms-button>
-    <vms-button
-      label="+ Ruleset"
-      type="secondary"
-      size="small"
-      (onClick)="addGroup()"
-      (keydown.enter)="addGroup()">
-    </vms-button>
+  <div class="bar">
+    <pf-select class="join" aria-label="Match all (AND) or any (OR)" width="100%" [options]="getConditionOptions()"
+      [selected]="getSelectedCondition(ruleSet().condition)" (selectionChange)="onConditionChange($event)" />
+    <span>of these are true</span>
     @if (removable()) {
-      <vms-button
-        label="×"
-        type="flat"
-        size="small"
-        borderColor="#9a6418"
-        [customStyle]="getRemoveButtonStyle()"
-        (onClick)="remove()"
-        (keydown.enter)="remove()">
-      </vms-button>
+      <pf-button class="remove" icon="delete" type="flat" size="medium" aria-label="Remove group" tooltip="Remove group"
+        (onClick)="remove()" />
     }
   </div>
-  @if (getGroupError()) {
-    <div class="ruleset-error">{{ getGroupError() }}</div>
+
+  @if (getGroupError(); as error) {
+    <p class="error">{{ error }}</p>
   }
-  <div class="ruleset-body">
-    @for (rule of ruleSet().rules; track rule; let i = $index) {
-      @if (isRule(rule)) {
-        @if (rule; as r) {
-          <div class="rule">
-            <vms-select
-              class="rule-field"
-              [options]="getFieldOptions()"
-              placeholder="--Select Rule--"
-              [selected]="getSelectedField(r.field)"
-              [errorMessage]="getFieldError(r)"
-              (selectionChange)="onFieldChange($event, r)">
-            </vms-select>
-            <vms-select
-              class="rule-operator"
-              [options]="getOperatorOptions(r.field)"
-              placeholder="Operator"
-              [selected]="getSelectedOperator(r.operator, r.field)"
-              [errorMessage]="getOperatorError(r)"
-              (selectionChange)="onOperatorChange($event, r)">
-            </vms-select>
-            <div class="rule-value">
-            @switch (getFieldConfig(r.field)?.type) {
-              @case ('number') {
-                <vms-input
-                  type="number"
-                  [value]="r.value"
-                  [errorMessage]="getValueError(r)"
-                  width="150px"
-                  (valueChange)="onNumberValueChange($event, r)"
-                  (inputBlur)="onValueBlur(r)">
-                </vms-input>
+
+  @if (ruleSet().rules.length) {
+    <div class="rules">
+      @for (rule of ruleSet().rules; track rule; let i = $index) {
+        @if (isRule(rule)) {
+          @if (rule; as r) {
+            <div class="rule">
+              <pf-select class="field" aria-label="Condition" placeholder="Select condition" width="100%" [options]="getFieldOptions()"
+                [selected]="getSelectedField(r.field)" [errorMessage]="getFieldError(r)" (selectionChange)="onFieldChange($event, r)" />
+              <pf-select class="operator" aria-label="Operator" placeholder="Compare" width="100%" [options]="getOperatorOptions(r.field)"
+                [selected]="getSelectedOperator(r.operator, r.field)" [errorMessage]="getOperatorError(r)"
+                (selectionChange)="onOperatorChange($event, r)" />
+              <div class="value">
+                @switch (getFieldConfig(r.field)?.type) {
+                  @case ('number') {
+                    <pf-input type="number" aria-label="Value" width="100%" [value]="r.value" [errorMessage]="getValueError(r)"
+                      (valueChange)="onNumberValueChange($event, r)" (inputBlur)="onValueBlur(r)" />
+                  }
+                  @case ('boolean') {
+                    <pf-select aria-label="Value" width="100%" [options]="getBooleanOptions(r.field)"
+                      [selected]="getSelectedBooleanValue(r.value, r.field)" [errorMessage]="getValueError(r)"
+                      (selectionChange)="onBooleanValueChange($event, r)" />
+                  }
+                  @case ('binrange') {
+                    <pf-input aria-label="BIN from" placeholder="BIN from" width="100%" [value]="getBinFrom(r)" [digitOnly]="true"
+                      [maxLength]="8" [errorMessage]="getBinFromError(r)" (valueChange)="onBinFromChange($event, r)"
+                      (inputBlur)="onBinFromBlur(r)" />
+                    <span class="to">to</span>
+                    <pf-input aria-label="BIN to" placeholder="BIN to" width="100%" [value]="getBinTo(r)" [digitOnly]="true"
+                      [maxLength]="8" [errorMessage]="getBinToError(r)" (valueChange)="onBinToChange($event, r)"
+                      (inputBlur)="onBinToBlur(r)" />
+                  }
+                  @case ('category') {
+                    <pf-select aria-label="Value" width="100%" [options]="getCategoryOptions(r.field)"
+                      [selected]="getSelectedCategoryValue(r.value, r.field)" [errorMessage]="getValueError(r)"
+                      (selectionChange)="onCategoryValueChange($event, r)" />
+                  }
+                  @default {
+                    <pf-input aria-label="Value" placeholder="Value" width="100%" [value]="r.value" [errorMessage]="getValueError(r)"
+                      (valueChange)="onTextValueChange($event, r)" (inputBlur)="onValueBlur(r)" />
+                  }
+                }
+              </div>
+              <pf-button class="delete" icon="delete" type="flat" size="medium" aria-label="Remove condition" tooltip="Remove condition"
+                (onClick)="deleteRule(i)" />
+              @for (message of getRuleErrors(r); track message) {
+                <p class="error">{{ message }}</p>
               }
-              @case ('boolean') {
-                <vms-select
-                  [options]="getBooleanOptions(r.field)"
-                  [selected]="getSelectedBooleanValue(r.value, r.field)"
-                  [errorMessage]="getValueError(r)"
-                  (selectionChange)="onBooleanValueChange($event, r)">
-                </vms-select>
-              }
-              @case ('binrange') {
-                <div class="bin-range">
-                  <vms-input
-                    type="text"
-                    placeholder="BIN From"
-                    [value]="getBinFrom(r)"
-                    [digitOnly]="true"
-                    [maxLength]="8"
-                    [errorMessage]="getBinFromError(r)"
-                    width="150px"
-                    (valueChange)="onBinFromChange($event, r)"
-                    (inputBlur)="onBinFromBlur(r)">
-                  </vms-input>
-                  <span class="bin-range-separator">to</span>
-                  <vms-input
-                    type="text"
-                    placeholder="BIN To"
-                    [value]="getBinTo(r)"
-                    [digitOnly]="true"
-                    [maxLength]="8"
-                    [errorMessage]="getBinToError(r)"
-                    width="150px"
-                    (valueChange)="onBinToChange($event, r)"
-                    (inputBlur)="onBinToBlur(r)">
-                  </vms-input>
-                </div>
-              }
-              @case ('category') {
-                <vms-select
-                  [options]="getCategoryOptions(r.field)"
-                  [selected]="getSelectedCategoryValue(r.value, r.field)"
-                  [errorMessage]="getValueError(r)"
-                  (selectionChange)="onCategoryValueChange($event, r)">
-                </vms-select>
-              }
-              @default {
-                <vms-input
-                  type="text"
-                  [value]="r.value"
-                  [errorMessage]="getValueError(r)"
-                  width="150px"
-                  (valueChange)="onTextValueChange($event, r)"
-                  (inputBlur)="onValueBlur(r)">
-                </vms-input>
-              }
-            }
             </div>
-            <vms-button
-              class="rule-delete"
-              label="×"
-              type="flat"
-              size="small"
-              borderColor="#9a6418"
-              [customStyle]="getDeleteButtonStyle()"
-              (onClick)="deleteRule(i)"
-              (keydown.enter)="deleteRule(i)">
-            </vms-button>
-          </div>
-          @for (message of getRuleErrors(r); track message) {
-            <div class="rule-error">{{ message }}</div>
           }
         }
+        @if (isGroup(rule)) {
+          <app-ruleset [ruleSet]="rule" [config]="config()" [removable]="true" (deleteRequested)="deleteRule(i)"
+            (ruleChange)="onRulesUpdated($event, i)" />
+        }
       }
-      @if (isGroup(rule)) {
-        <app-ruleset [ruleSet]="rule" [config]="config()" [removable]="true" (deleteRequested)="deleteRule(i)"
-          (ruleChange)="onRulesUpdated($event, i)">
-        </app-ruleset>
-      }
-    }
+    </div>
+  } @else {
+    <p class="empty">No conditions yet. Add one to choose which payments match.</p>
+  }
+
+  <div class="add">
+    <pf-button icon="plus" label="Add condition" type="secondary" size="medium" (onClick)="addRule()" />
+    <pf-button icon="plus" label="Add group" type="flat" size="medium" (onClick)="addGroup()" />
   </div>
 </div>

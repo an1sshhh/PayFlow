@@ -4,22 +4,24 @@ import { Router, ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../shared/services/auth.service';
 import { ApiService } from '../../../shared/services/api.service';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { environment } from '../../../../environments/environment';
+import { PfInputComponent } from '../../../ui/forms';
+import { PfAlertComponent, PfButtonComponent, PfToastComponent } from '../../../ui/layout';
+import { AuthLayoutComponent } from '../shared/auth-layout.component';
 
 @Component({
   selector: 'app-merchant-change-password',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsToastComponent
-],
+    AuthLayoutComponent,
+    PfAlertComponent,
+    PfButtonComponent,
+    PfInputComponent,
+    PfToastComponent
+  ],
   templateUrl: './merchant-change-password.component.html',
-  styleUrl: './merchant-change-password.component.scss'
+  styleUrl: '../shared/auth-form.scss'
 })
 
 export class MerchantChangePasswordComponent implements OnInit {
@@ -42,7 +44,6 @@ export class MerchantChangePasswordComponent implements OnInit {
   otp = '';
   request: { id?: string; password?: string; confirmpassword?: string } = {};
   isLinkUsed = false;
-  API_URL = environment.apiUrl;
   // Toast properties
   showToast = false;
   toastMessage = '';
@@ -123,10 +124,6 @@ export class MerchantChangePasswordComponent implements OnInit {
     items.push(value);
     localStorage.setItem(key, JSON.stringify(items));
   }
-
-    onLogoError(event: any) {
-  event.target.src = '/brand/logo.svg';
-}
 
   async getPasswordData(id: string): Promise<void> {
     if (!id) return;

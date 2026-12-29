@@ -1,81 +1,40 @@
-<div class="user-management-container">
-  <vms-card [title]="title">
-    <div style="display: flex; justify-content: space-between; align-items: center;">
-      <div class="d-flex justify-content-between mb-3 ">
-        <vms-filters [filterList]="filterList" (emitFilter)="onApplyFilter($event)"></vms-filters>
-      </div>
-      <div style="display: flex; gap: 20px; align-items: center;">
-        <vms-search-bar #nameSearch placeholder="Search by name..." [(value)]="filters.name" (search)="onNameSearch($event)">
-        </vms-search-bar>
-        <vms-search-bar #emailSearch placeholder="Search by email..." [(value)]="filters.email" (search)="onEmailSearch($event)">
-        </vms-search-bar>
-        <div class="button-group">
-          <vms-button
-            size="medium"
-            label="Reset"
-            type="secondary"
-            (onClick)="resetFilters()"
-            (keydown.enter)="resetFilters()"
-            aria-label="Reset filters">
-          </vms-button>
-          @if (!showingDeleted) {
-            <vms-button label="Add New" [size]="'medium'" (click)="addUser($event)"
-              (keydown.enter)="addUser($event)" [disabled]="!canCreate"></vms-button>
-          }
-          @if (canDelete && selectedCount > 0) {
-            <vms-button
-              [label]="(showingDeleted ? 'Restore' : 'Delete') + ' Selected (' + selectedCount + ')'"
-              [size]="'medium'"
-              (click)="bulkAction()"
-              (keydown.enter)="bulkAction()"></vms-button>
-          }
-        </div>
-      </div>
+<div class="pf-page">
+  <header class="pf-page-header pf-page-header--inline">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">User management</h1>
     </div>
-    <div style="margin-top: 10px;">
-      <vms-table [columns]="userColumns" [data]="userData" [loading]="isLoading" [options]="options"
-        [showCheckboxes]="canDelete"
-        (rowSelected)="onRowSelected($event)"
-        (allRowsSelected)="onAllRowsSelected($event)"
-        (actionClicked)="onActionClicked($event)"  emptyMessage="No data available"  >
-      </vms-table>
+    @if (!showingDeleted) {
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" icon="plus" label="Add user" [disabled]="!canCreate" (onClick)="addUser()" />
+      </div>
+    }
+  </header>
+
+  <section class="list" aria-label="Users">
+    <div class="bar">
+      <pf-filter-pills [filters]="filterFields" [values]="filters" (applied)="onFilter($event)" (cleared)="resetFilters()" />
+      @if (canDelete && selectedCount > 0) {
+        <pf-button size="medium" type="secondary" [icon]="showingDeleted ? 'activity' : 'delete'" [destructive]="!showingDeleted"
+          [label]="(showingDeleted ? 'Restore' : 'Delete') + ' selected (' + selectedCount + ')'" (onClick)="bulkAction()" />
+      }
     </div>
-  </vms-card>
-  <vms-pagination
-    [pageSize]="pageSize"
-    [total_records]="totalRecords"
-    (onPageClick)="onPageChange($event)">
-  </vms-pagination>
+
+    <pf-table label="Users" [columns]="userColumns" [data]="userData" [loading]="isLoading" [options]="options" [showCheckboxes]="canDelete"
+      emptyMessage="No users found" [emptyHint]="hasFilters ? 'Try fewer filters.' : 'Users you add appear here.'" (rowSelected)="onRowSelected($event)"
+      (allRowsSelected)="onAllRowsSelected($event)" (actionClicked)="onActionClicked($event)" />
+
+    <pf-pagination [currentPage]="currentPage" [pageSize]="pageSize" [total_records]="totalRecords" (onPageClick)="onPageChange($event)" />
+  </section>
 </div>
 
-<div class="add-user-container">
-  <vms-modal [title]="isEditMode ? 'Edit User' : 'Add User'" [(visible)]="isAddUserModalVisible" [size]="'large'" (close)="closeAddUserModal()">
-    <app-add-user
-      #addUserComponent
-      [editMode]="isEditMode"
-      [userData]="editUserData"
-      [userId]="editUserData?.id"
-      (userAdded)="onUserAdded($event)"
-      (cancel)="closeAddUserModal()">
-    </app-add-user>
-  </vms-modal>
-</div>
-<!-- Delete / Restore Confirmation Dialog -->
-<vms-confirmation-dialog
-  [(visible)]="showDeleteDialog"
-  [config]="deleteDialogConfig"
-  [loading]="deleting"
-  (confirm)="onDeleteConfirmed()"
-  (cancel)="onDeleteCancelled()">
-</vms-confirmation-dialog>
+<pf-modal [title]="isEditMode ? 'Edit user' : 'Add user'" [(visible)]="isAddUserModalVisible" size="medium" (close)="closeAddUserModal()">
+  <app-add-user #addUserComponent [editMode]="isEditMode" [userData]="editUserData" [userId]="editUserData?.id" (userAdded)="onUserAdded($event)"
+    (cancel)="closeAddUserModal()" />
+</pf-modal>
+
+<pf-confirmation-dialog [(visible)]="showDeleteDialog" [config]="deleteDialogConfig" [loading]="deleting" (confirm)="onDeleteConfirmed()"
+  (cancel)="onDeleteCancelled()" />
 
 @if (showToast) {
-  <vms-toast
-    [message]="toastMessage"
-    [type]="toastType"
-    position="top-right"
-    [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
 }
-

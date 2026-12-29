@@ -1,0 +1,95 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: contents;
+}
+
+.toast {
+  --ink: var(--pf-info);
+
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: var(--pf-space-2) var(--pf-space-3);
+  font-family: var(--pf-font);
+  font-size: var(--pf-text-14);
+  line-height: var(--pf-leading-body);
+  color: var(--pf-text);
+  pointer-events: auto;
+  @include pf.raised;
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+  box-shadow: var(--pf-shadow-toast);
+}
+
+.is-success {
+  --ink: var(--pf-success);
+}
+
+.is-error,
+.is-warning {
+  --ink: var(--pf-danger);
+}
+
+.is-entering {
+  animation: pf-toast-in var(--pf-duration-slow) var(--pf-ease-out);
+}
+
+@keyframes pf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  height: 32px;
+  color: var(--ink);
+}
+
+.message {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 40dvh;
+  padding-block: 5px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+
+.action {
+  flex: none;
+  min-height: 32px;
+  padding: 0 var(--pf-space-2);
+  font: var(--pf-weight-bold) var(--pf-text-13) / 1.35 var(--pf-font);
+  color: var(--pf-link);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    background: var(--pf-selected);
+  }
+}
+
+.close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--pf-touch-target);
+  height: var(--pf-touch-target);
+  margin: -4px -8px -4px -4px;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    color: var(--pf-text);
+    background: var(--pf-hover);
+  }
+}

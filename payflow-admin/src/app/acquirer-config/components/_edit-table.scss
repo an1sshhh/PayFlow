@@ -1,0 +1,97 @@
+// A small table whose cells are fields. On a phone each row becomes a block: its name on top, two fields below.
+@use '../../../styles/tokens' as pf;
+
+// $columns: the widths from tablet up, as grid tracks.
+@mixin edit-table($columns) {
+  .table {
+    display: block;
+    width: 100%;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-surface);
+
+    thead,
+    tbody {
+      display: block;
+    }
+
+    tr {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--pf-space-2) var(--pf-space-3);
+      padding: var(--pf-space-3) var(--pf-space-4);
+
+      @include pf.up(tablet) {
+        grid-template-columns: $columns;
+        padding-block: 6px;
+      }
+    }
+
+    tbody tr {
+      border-top: 1px solid var(--pf-border);
+    }
+
+    // The headings are hidden there, and the outline is the first line.
+    thead + tbody tr:first-child {
+      @include pf.phone {
+        border-top: 0;
+      }
+    }
+
+    thead tr {
+      @include pf.phone {
+        @include pf.visually-hidden;
+      }
+    }
+
+    thead {
+      font-size: var(--pf-text-12);
+      color: var(--pf-text-muted);
+      background: var(--pf-well);
+      border-radius: var(--pf-radius-surface) var(--pf-radius-surface) 0 0;
+    }
+
+    th,
+    td {
+      display: block;
+      min-width: 0;
+      padding: 0;
+      font-weight: var(--pf-weight-bold);
+      text-align: left;
+    }
+
+    thead th {
+      line-height: 28px;
+    }
+
+    td {
+      font-weight: var(--pf-weight-regular);
+
+      // The heading of the column, which a phone does not show
+      @include pf.phone {
+        &[data-label]::before {
+          display: block;
+          margin-bottom: var(--pf-space-1);
+          font-size: var(--pf-text-13);
+          color: var(--pf-text-muted);
+          content: attr(data-label);
+        }
+      }
+    }
+
+    tbody th[scope='row'] {
+      font-size: var(--pf-text-14);
+      font-weight: var(--pf-weight-regular);
+      line-height: 20px;
+      overflow-wrap: anywhere;
+
+      @include pf.phone {
+        grid-column: 1 / -1;
+        font-weight: var(--pf-weight-bold);
+      }
+
+      @include pf.up(tablet) {
+        align-self: center;
+      }
+    }
+  }
+}

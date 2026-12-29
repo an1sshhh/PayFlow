@@ -1,21 +1,20 @@
 import { ChangeDetectorRef, Component, OnInit, OnChanges, SimpleChanges, inject, input, output } from '@angular/core';
-import { VmsInputComponent } from '../../../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../../../../../../shared/components/forms-components/vms-button/vms-button.component';
 import { binSpansOverlap } from '../../../../../../../shared/utils/bin-span';
 
-import { VmsSwitchComponent } from '../../../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
 
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../../../../../shared/services/api.service';
+import { PfIconComponent } from '../../../../../../../ui';
+import { PfButtonComponent, PfModalActionsComponent } from '../../../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent, PfSwitchComponent } from '../../../../../../../ui/forms';
 
 
 
 @Component({
   selector: 'app-edit-bin-rule',
-  imports: [VmsInputComponent, VmsSelectComponent, VmsButtonComponent, VmsSwitchComponent, FormsModule],
+  imports: [FormsModule, PfButtonComponent, PfIconComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent, PfSwitchComponent],
   templateUrl: './edit-bin-rule.component.html',
-  styleUrl: './edit-bin-rule.component.scss'
+  styleUrls: ['./edit-bin-rule.component.scss', '../../dialog.scss'],
 })
 
 
@@ -43,6 +42,9 @@ export class EditBinRuleComponent implements OnInit, OnChanges {
     "BIN already exists. Please enter a BIN that is not already configured in an existing BIN Range.";
   private readonly BIN_OVERLAP_SINGLE_ERROR =
     "BIN already exists. Please enter a BIN that is not already configured in the System.";
+
+  /** Opens the optional fields when one of them is filled in. */
+  protected hasDetails = false;
 
   originalIndex: number = -1;
   isSaving = false; // Loading state for save button
@@ -103,6 +105,7 @@ export class EditBinRuleComponent implements OnInit, OnChanges {
     this.binType = { id: this.editData().type || '', itemName: this.editData().type || '' };
     this.binDescription = this.editData().description || "";
     this.binDynamicDescriptorSupport = this.editData().fullData?.dynamic_descriptor_support_bin === true;
+    this.hasDetails = this.binDynamicDescriptorSupport || !!(this.binCardType.id || this.binSchema.id || this.binType.id || this.binDescription);
     this.originalIndex = this.editData().id - 1;
   }
 

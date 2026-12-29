@@ -1,0 +1,31 @@
+:host {
+  --ink: var(--pf-text-muted);
+  --tint: var(--pf-neutral-bg);
+
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+  font-size: var(--pf-text-13);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+:host([data-tone='good']) {
+  --ink: var(--pf-success);
+  --tint: var(--pf-success-bg);
+}
+
+:host([data-tone='bad']) {
+  --ink: var(--pf-danger);
+  --tint: var(--pf-danger-bg);
+}
+
+:host(.chip) {
+  padding: 1px 7px 1px 5px;
+  font-size: var(--pf-text-12);
+  font-weight: var(--pf-weight-bold);
+  background: var(--tint);
+  border-radius: var(--pf-radius-small);
+}

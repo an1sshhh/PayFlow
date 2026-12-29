@@ -1,0 +1,172 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+:host(.full) {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.card {
+  padding: var(--pf-space-4);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+}
+
+.card--plain {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pf-space-3);
+}
+
+.head__text {
+  min-width: 0;
+}
+
+.title {
+  font-size: var(--pf-text-16);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+}
+
+.subtitle {
+  margin-top: 2px;
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+}
+
+.tools {
+  display: flex;
+  flex: none;
+  margin: -2px -4px 0 0;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: var(--pf-control-height-small);
+  height: var(--pf-control-height-small);
+  padding: 0;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+
+  &:hover {
+    color: var(--pf-text);
+    background: var(--pf-hover);
+  }
+}
+
+// Segmented control
+.filters {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  margin-top: var(--pf-space-3);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--pf-tint-2);
+  border-radius: var(--pf-radius-control);
+}
+
+.filter {
+  flex: none;
+  min-height: var(--pf-control-height-small);
+  padding: 0 10px;
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-item);
+
+  &:hover {
+    color: var(--pf-text);
+  }
+
+  &:focus-visible {
+    outline-offset: -2px !important;
+  }
+}
+
+.filter--on,
+.filter--on:hover {
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-text);
+  background: var(--pf-segment);
+  box-shadow: var(--pf-shadow-raised);
+}
+
+.plot {
+  position: relative;
+
+  &:not(:first-child) {
+    margin-top: var(--pf-space-4);
+  }
+}
+
+.chart {
+  height: 100%;
+  transition: opacity var(--pf-duration);
+}
+
+// Old figures stay readable while new ones load, but look out of date.
+.chart--stale {
+  opacity: 0.4;
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pf-space-2);
+  height: 100%;
+  color: var(--pf-text-muted);
+  background: var(--pf-well);
+  border-radius: var(--pf-radius-control);
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  gap: 4%;
+  padding: 0 4%;
+
+  i {
+    flex: 1;
+    background: var(--pf-tint-3);
+    border-radius: 2px 2px 0 0;
+    animation: breathe 1.4s ease-in-out infinite alternate;
+
+    @include pf.reduced-motion {
+      animation: none;
+    }
+  }
+}
+
+.loading__text {
+  @include pf.visually-hidden;
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.45;
+  }
+}

@@ -1,0 +1,60 @@
+@if (isLoading) {
+  <div class="state"><pf-spinner label="Loading details" /></div>
+}
+
+@if (!isLoading && formData) {
+  <div class="pf-form-grid pf-form-grid--2">
+    @for (field of config.fields; track field) {
+      @switch (field.type) {
+        @case ('text') {
+          <pf-input width="100%" [label]="labelOf(field)" [placeholder]="getFieldPlaceholder(field)" [enableValidation]="true"
+            [customValidationPatterns]="['{', '}', '\\[', '\\]']" [ngModel]="getFieldValue(field)" (ngModelChange)="setFieldValue(field, $event)"
+            [disabled]="isFieldDisabled(field)" [required]="isFieldRequired(field)" />
+        }
+        @case ('textarea') {
+          <pf-text-area class="pf-form-grid__full" width="100%" [rows]="4" [label]="labelOf(field)" [placeholder]="getFieldPlaceholder(field)"
+            [ngModel]="getFieldValue(field)" (ngModelChange)="setFieldValue(field, $event)" [disabled]="isFieldDisabled(field)"
+            [required]="isFieldRequired(field)" />
+        }
+        @case ('select') {
+          <pf-select width="100%" [label]="labelOf(field)" [placeholder]="getFieldPlaceholder(field)" [ngModel]="getFieldValue(field)"
+            (ngModelChange)="setFieldValue(field, $event)" [disabled]="isFieldDisabled(field)" [required]="isFieldRequired(field)"
+            [options]="field.options || []" />
+        }
+        @case ('image') {
+          <div class="pf-form-grid__full">
+            <p class="label" [id]="field.key + 'Label'">{{ labelOf(field) }}</p>
+            <div class="image">
+              <button type="button" class="thumb" [disabled]="isFieldDisabled(field)" (click)="triggerFileInput(field.key)"
+                [attr.aria-label]="(hasImagePreview(field.key) ? 'Replace ' : 'Choose ') + labelOf(field)">
+                @if (hasImagePreview(field.key)) {
+                  <img [id]="field.key + 'Preview'" [src]="getImageUrl(field.key)" [alt]="labelOf(field)" />
+                } @else {
+                  <pf-icon name="upload" />
+                }
+              </button>
+              <div class="image__text">
+                <pf-button type="secondary" size="medium" [label]="hasImagePreview(field.key) ? 'Replace image' : 'Choose image'"
+                  [disabled]="isFieldDisabled(field)" (onClick)="triggerFileInput(field.key)" />
+                <p class="hint">PNG or JPG recommended@if (config.imagePreviewSize) {, {{ config.imagePreviewSize }}}</p>
+              </div>
+              <input type="file" accept="image/*" hidden [id]="field.key + 'FileInput'" [attr.aria-labelledby]="field.key + 'Label'"
+                (change)="onImageSelect($event, field.key)" [disabled]="isFieldDisabled(field)" />
+            </div>
+          </div>
+        }
+      }
+    }
+  </div>
+}
+
+@if (!isLoading && !formData) {
+  <pf-empty-state icon="warning" title="Couldn't load the details" description="Please try again." actionText="Retry" (actionClick)="loadEntityData()" />
+}
+
+<pf-modal-actions>
+  <pf-button size="medium" type="secondary" label="Cancel" (onClick)="cancel()" />
+  @if (isEdit() !== 'false') {
+    <pf-button size="medium" label="Save" [disabled]="isSaving" [loading]="isSaving" (onClick)="save()" />
+  }
+</pf-modal-actions>

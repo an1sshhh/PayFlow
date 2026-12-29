@@ -973,7 +973,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (cardNumEl) {
 			cardNumEl.value = maskVacCardNumber(vac_card_details.card_number);
 			cardNumEl.readOnly = true;
-			cardNumEl.style.cssText += ';background:#f5f7fa;color:#555;cursor:not-allowed;';
+			cardNumEl.style.cssText += ';background:#f7f2f8;color:#6b5a72;cursor:not-allowed;';
 		}
 		const expMonth = String(vac_card_details.card_exp_month || '').padStart(2, '0');
 		const expYear = String(vac_card_details.card_exp_year || '').slice(-2);
@@ -981,7 +981,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		if (expiryEl && expMonth && expYear) {
 			expiryEl.value = `${expMonth} / ${expYear}`;
 			expiryEl.readOnly = true;
-			expiryEl.style.cssText += ';background:#f5f7fa;color:#555;cursor:not-allowed;';
+			expiryEl.style.cssText += ';background:#f7f2f8;color:#6b5a72;cursor:not-allowed;';
 		}
 		const binDigits = vac_card_details.card_number.replace(/\D/g, '');
 		detectedCardBrand = brandFromBinDigits(binDigits);

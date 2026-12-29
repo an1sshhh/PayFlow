@@ -1,172 +1,43 @@
-<div class="card-schema-registry-container">
-  <vms-card [title]="title">
-
-  <!-- ── Filter bar ─────────────────────────────────────────── -->
-  <div class="filter-bar">
-    <vms-input
-      type="text"
-      label="Search"
-      placeholder="Search by name or regex"
-      [(ngModel)]="searchTerm">
-    </vms-input>
-
-    <vms-select
-      label="Status"
-      placeholder="Filter by status"
-      [options]="statusFilterOptions"
-      [selected]="statusFilter"
-      (selectionChange)="statusFilter = $event">
-    </vms-select>
-
-    <div class="button-group">
-      <vms-button
-        size="medium"
-        label="Reset"
-        type="secondary"
-        (onClick)="resetFilters()"
-        (keydown.enter)="resetFilters()"
-        aria-label="Reset filters">
-      </vms-button>
-      <vms-button
-        *ngIf="editAccess"
-        size="medium"
-        label="Add New"
-        type="primary"
-        (onClick)="addNew()"
-        aria-label="Add new card schema">
-      </vms-button>
+<div class="pf-page">
+  <header class="pf-page-header header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Card schema registry</h1>
     </div>
-  </div>
-
-  <!-- ── Table ──────────────────────────────────────────────── -->
-  <vms-table
-    [data]="filteredItems"
-    [columns]="[
-      { key: 'name',        label: 'SCHEME NAME' },
-      { key: 'regex',       label: 'REGEX PATTERN' },
-      { key: 'description', label: 'DESCRIPTION' },
-      { key: 'status',      label: 'STATUS', type: 'badge' }
-    ]"
-    [loading]="isLoading"
-    [options]="tableActions"
-    (actionClicked)="onActionClicked($event)">
-  </vms-table>
-  </vms-card>
-
-  <!-- ── Add / Edit Modal ───────────────────────────────────── -->
-  <vms-modal
-    [visible]="isEditModalOpen"
-    [title]="selectedId ? 'Edit Card Schema' : 'Add Card Schema'"
-    size="small"
-    (close)="onEditModalClose()">
-
-    <div class="form-stack">
-
-      <!-- Name -->
-      <div class="form-field">
-        <vms-input
-          type="text"
-          label="Scheme Name"
-          placeholder="e.g. Visa, Mastercard, AMEX"
-          [(ngModel)]="form.name"
-          [required]="true">
-        </vms-input>
-        <span *ngIf="formErrors.name" class="field-error">{{ formErrors.name }}</span>
+    @if (editAccess) {
+      <div class="pf-page-header__actions">
+        <pf-button size="medium" icon="plus" label="Add card schema" (onClick)="addNew()" />
       </div>
+    }
+  </header>
 
-      <!-- Regex -->
-      <div class="form-field">
-        <vms-input
-          type="text"
-          label="Regex Pattern"
-          placeholder="e.g. ^4[0-9]{0,}"
-          [(ngModel)]="form.regex"
-          [required]="true">
-        </vms-input>
-        <span *ngIf="formErrors.regex" class="field-error">{{ formErrors.regex }}</span>
-      </div>
+  <section class="list" aria-label="Card schemas">
+    <pf-filter-pills [filters]="filterFields" [values]="filterValues" (applied)="onFilter($event)" (cleared)="resetFilters()" />
 
-      <!-- Description -->
-      <div class="form-field">
-        <vms-input
-          type="text"
-          label="Description"
-          placeholder="e.g. Visa card numbers start with 4"
-          [(ngModel)]="form.description">
-        </vms-input>
-        <span *ngIf="formErrors.description" class="field-error">{{ formErrors.description }}</span>
-      </div>
-
-      <!-- Status -->
-      <div class="form-field">
-        <vms-select
-          label="Status"
-          placeholder="Select status"
-          [options]="statusOptions"
-          [selected]="form.status"
-          (selectionChange)="form.status = $event">
-        </vms-select>
-      </div>
-
-    </div>
-
-    <div class="modal-button-group">
-      <vms-button
-        *ngIf="editAccess"
-        label="Save"
-        size="medium"
-        type="primary"
-        (onClick)="onSave()"
-        aria-label="Save">
-      </vms-button>
-      <vms-button
-        label="Cancel"
-        size="medium"
-        type="secondary"
-        (onClick)="onEditModalClose()"
-        aria-label="Cancel">
-      </vms-button>
-    </div>
-  </vms-modal>
-
-  <!-- ── Delete Confirm Modal ───────────────────────────────── -->
-  <vms-modal
-    [visible]="isDeleteModalOpen"
-    title="Confirm Deactivation"
-    size="small"
-    (close)="onDeleteModalClose()">
-
-    <p *ngIf="deleteTarget">
-      Are you sure you want to deactivate <strong>{{ deleteTarget.name }}</strong>?
-      This will hide it from merchant configurations.
-    </p>
-
-    <div class="modal-button-group">
-      <vms-button
-        label="Deactivate"
-        size="medium"
-        type="primary"
-        (onClick)="confirmDelete()"
-        aria-label="Confirm deactivation">
-      </vms-button>
-      <vms-button
-        label="Cancel"
-        size="medium"
-        type="secondary"
-        (onClick)="onDeleteModalClose()"
-        aria-label="Cancel deactivation">
-      </vms-button>
-    </div>
-  </vms-modal>
-
-  <!-- ── Toast ──────────────────────────────────────────────── -->
-  <vms-toast
-    *ngIf="showToast"
-    [message]="toastMessage"
-    [type]="toastType"
-    position="top-right"
-    [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
-
+    <pf-table [data]="filteredItems" [columns]="columns" [options]="tableActions" [loading]="isLoading" label="Card schemas"
+      emptyMessage="No card schemas found" [emptyHint]="allItems.length ? 'Try fewer filters.' : 'Card schemas you add appear here.'"
+      (actionClicked)="onActionClicked($event)" />
+  </section>
 </div>
+
+<pf-modal [visible]="isEditModalOpen" [title]="selectedId ? 'Edit card schema' : 'Add card schema'" size="small" (close)="onEditModalClose()">
+  <div class="pf-form-grid pf-form-grid--1">
+    <pf-input label="Scheme name" placeholder="e.g. Visa, Mastercard, AMEX" width="100%" [(ngModel)]="form.name" [required]="true"
+      [errorMessage]="formErrors.name" />
+    <pf-input label="Regex pattern" placeholder="e.g. ^4[0-9]{0,}" width="100%" [(ngModel)]="form.regex" [required]="true"
+      [errorMessage]="formErrors.regex" />
+    <pf-input label="Description" placeholder="e.g. Visa card numbers start with 4" width="100%" [(ngModel)]="form.description"
+      [errorMessage]="formErrors.description" />
+    <pf-select label="Status" placeholder="Select status" width="100%" [options]="statusOptions" [selected]="form.status"
+      (selectionChange)="form.status = $event" />
+  </div>
+  <pf-button slot="footer" size="medium" type="secondary" label="Cancel" (onClick)="onEditModalClose()" />
+  @if (editAccess) {
+    <pf-button slot="footer" size="medium" label="Save" (onClick)="onSave()" />
+  }
+</pf-modal>
+
+<pf-confirmation-dialog [visible]="isDeleteModalOpen" [config]="deleteConfig" (confirm)="confirmDelete()" (visibleChange)="onDeleteModalClose()" />
+
+@if (showToast) {
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
+}

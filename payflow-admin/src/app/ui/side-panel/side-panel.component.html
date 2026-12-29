@@ -1,0 +1,14 @@
+<ng-template #panel>
+  <!-- A click on the backdrop is a shortcut; the keyboard has Escape. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <div class="scrim" (click)="closed.emit()"></div>
+  <div class="panel" [class.panel--wide]="wide()" data-dialog-panel role="dialog" aria-modal="true" tabindex="-1"
+    [attr.aria-labelledby]="titleId">
+    <header class="head">
+      <h2 class="title" [id]="titleId">{{ title() }}</h2>
+      <button type="button" class="close" aria-label="Close" (click)="closed.emit()"><pf-icon name="close" /></button>
+    </header>
+    <div class="body"><ng-content /></div>
+    <footer class="foot"><ng-content select="[slot=footer]" /></footer>
+  </div>
+</ng-template>

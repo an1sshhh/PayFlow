@@ -1,108 +1,121 @@
-/* stylelint-disable */
-/* sonar-exclude-start */
+@use '../../../../../../styles/tokens' as pf;
 
-// Every rule here is taken from an existing merchant tab: Token Config (container, master switch, hint),
-// SFTP Details (loading, form grid) and Bank Services (scope grid, plain field group).
+.loading {
+  display: grid;
+  place-items: center;
+  min-height: 200px;
+}
 
-.mcp-access-container {
-  padding: 10px;
+.retry {
+  margin-top: var(--pf-space-3);
+}
+
+.hint {
+  max-width: 88ch;
+  margin-top: var(--pf-space-1);
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+}
+
+.pf-stack > .hint {
+  margin-top: 0;
+}
+
+.before {
+  margin: 0 0 var(--pf-space-3);
+}
+
+.footnote {
+  padding-top: var(--pf-space-3);
+  border-top: 1px solid var(--pf-border);
+}
+
+.token {
   display: flex;
-  flex-direction: column;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: var(--pf-space-2);
+  align-items: flex-end;
 
-  // ── Token Config ─────────────────────────────────────────────────────────
-  .master-row {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding-bottom: 16px;
-    border-bottom: 1px solid #eef0f3;
-  }
+  > pf-input {
+    flex: 1 1 280px;
+    max-width: 560px;
 
-  .hint {
-    margin: 0;
-    font-size: var(--fs-12);
-    color: #6b7280;
-  }
-
-  .footnote {
-    margin-top: 14px;
-  }
-
-  vms-alert {
-    display: block;
-    margin-bottom: 12px;
-  }
-
-  // ── SFTP Details ─────────────────────────────────────────────────────────
-  .loading-container {
-    display: flex;
-    justify-content: center;
-    padding: 40px;
-  }
-
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px 20px;
-    margin: 10px 0 16px;
-
-    @media (max-width: 560px) {
-      grid-template-columns: 1fr;
+    @include pf.phone {
+      flex-basis: 100%;
     }
   }
+}
 
-  .rule-note {
-    margin: 0 0 10px;
-  }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-space-2);
+}
 
-  .rule-actions {
+.group {
+  margin-bottom: var(--pf-space-2);
+  font-weight: var(--pf-weight-bold);
+}
+
+.group--flush {
+  margin-bottom: 0;
+}
+
+.tech {
+  margin-left: var(--pf-space-1);
+  font-size: var(--pf-text-13);
+  font-weight: var(--pf-weight-regular);
+  color: var(--pf-text-muted);
+}
+
+.granted,
+.scopes {
+  display: grid;
+  list-style: none;
+}
+
+.granted {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: var(--pf-space-2) var(--pf-space-4);
+
+  > li {
     display: flex;
-    gap: 10px;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    margin-bottom: 12px;
-  }
-
-  .retry-row {
-    margin-top: 12px;
-  }
-
-  .rule-actions + .hint {
-    margin-top: 10px;
-  }
-
-  // ── Bank Services: a grid of choices inside a field group without its border ─
-  .services-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: var(--gap-20);
-    margin-bottom: 1.5rem;
-    font-size: var(--fs-14);
-  }
-
-  .scope-item {
-    display: flex;
-    flex-wrap: wrap;
+    gap: var(--pf-space-2);
     align-items: center;
-    gap: 6px;
   }
 
-  ::ng-deep .plain-group {
-    .vms-field-group-wrapper {
-      border: none !important;
-    }
-    .vms-field-group-label {
-      font-weight: var(--fw-600);
-    }
-    .vms-field-group-container {
-      width: 100% !important;
-      margin-bottom: 1rem;
-    }
+  pf-icon {
+    flex: none;
+    color: var(--pf-success);
+  }
+}
+
+.scopes {
+  border: 1px solid var(--pf-border);
+  border-radius: var(--pf-radius-surface);
+}
+
+.scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-space-1) var(--pf-space-3);
+  align-items: center;
+  padding: var(--pf-space-3) var(--pf-space-4);
+
+  & + & {
+    border-top: 1px solid var(--pf-border);
   }
 
-  // Fields fill their grid cell instead of a fixed overflowing width
-  ::ng-deep .form-grid .vms-input-container {
-    width: 100% !important;
+  > .hint {
+    flex: 1 1 100%;
+    max-width: none; // a narrower one would fit beside the name
+    padding-left: var(--pf-space-6);
+    margin-top: 0;
   }
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-space-1);
 }

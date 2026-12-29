@@ -1,15 +1,14 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormArray, FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
 
-import { TableColumn, TableRow, VmsTableComponent } from '../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsCheckboxComponent } from '../../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSwitchComponent } from '../../shared/components/forms-components/vms-switch/vms-switch.component';
-import { VmsModalComponent } from '../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsTabsComponent } from '../../shared/components/layout-components/vms-tabs/vms-tabs.component';
-import { VmsToastComponent } from '../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { ActionOption, PfTableComponent, PfTabsComponent, TableColumn, TableRow } from '../../ui/data';
+import { PfCheckboxComponent, PfInputComponent, PfSearchBarComponent, PfSelectComponent, PfSelectOption, PfSwitchComponent } from '../../ui/forms';
+import { PfIconComponent } from '../../ui/icon/icon.component';
+import {
+  ConfirmationConfig, PfAlertComponent, PfBadgeComponent, PfButtonComponent, PfConfirmationDialogComponent, PfModalComponent, PfToastComponent,
+} from '../../ui/layout';
 import { SimpleAccessService } from '../../shared/services/simpleaccess.service';
 import {
   PAYMENT_TRANSACTIONS_REPORT,
@@ -73,16 +72,23 @@ function widthRangeValidator(control: { value: number | string | null }): { [key
   selector: 'app-report-config',
   standalone: true,
   imports: [
-    ReactiveFormsModule,
     FormsModule,
-    VmsTableComponent,
-    VmsButtonComponent,
-    VmsCheckboxComponent,
-    VmsInputComponent,
-    VmsSwitchComponent,
-    VmsModalComponent,
-    VmsTabsComponent,
-    VmsToastComponent,
+    NgTemplateOutlet,
+    PfAlertComponent,
+    PfBadgeComponent,
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfCheckboxComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfModalComponent,
+    PfSearchBarComponent,
+    PfSelectComponent,
+    PfSwitchComponent,
+    PfTableComponent,
+    PfTabsComponent,
+    PfToastComponent,
+    ReactiveFormsModule,
   ],
   templateUrl: './report-config.component.html',
   styleUrls: ['./report-config.component.scss'],
@@ -108,29 +114,33 @@ export class ReportConfigComponent implements OnInit, OnDestroy {
   /** Report sections: what each one shows is the point, so its section is the second column. */
   readonly sectionTableColumns: TableColumn[] = [
     { key: 'name', label: 'Template', width: '240px' },
-    { key: 'description', label: 'Description', width: '360px' },
     ReportConfigComponent.STATUS_COLUMN,
-    { key: 'updatedOn', label: 'Updated On', width: '170px' },
+    { key: 'description', label: 'Description', width: '360px', card: 'summary' },
+    { key: 'updatedOn', label: 'Updated', width: '170px', card: 'detail' },
   ];
 
   /** Column sets: how many columns it has is the point. */
   readonly columnTableColumns: TableColumn[] = [
     { key: 'name', label: 'Template', width: '240px' },
-    { key: 'contents', label: 'Columns', width: '120px' },
-    { key: 'description', label: 'Description', width: '360px' },
     ReportConfigComponent.STATUS_COLUMN,
-    { key: 'updatedOn', label: 'Updated On', width: '170px' },
+    { key: 'contents', label: 'Columns', width: '120px', type: 'number', card: 'summary' },
+    { key: 'description', label: 'Description', width: '360px', card: 'summary' },
+    { key: 'updatedOn', label: 'Updated', width: '170px', card: 'detail' },
   ];
 
   /** Summaries: what each groups by and totals is the point. */
   readonly summaryTableColumns: TableColumn[] = [
     { key: 'name', label: 'Template', width: '220px' },
-    { key: 'groupBy', label: 'Group by', width: '320px' },
+    ReportConfigComponent.STATUS_COLUMN,
+    { key: 'groupBy', label: 'Group by', width: '320px', card: 'summary' },
     { key: 'totals', label: 'Totals', width: '240px' },
     { key: 'description', label: 'Description', width: '260px' },
-    ReportConfigComponent.STATUS_COLUMN,
-    { key: 'updatedOn', label: 'Updated On', width: '170px' },
+    { key: 'updatedOn', label: 'Updated', width: '170px', card: 'detail' },
   ];
+
+  private static readonly ROW_ACTIONS: ActionOption[] = [{ label: 'Edit', icon: 'edit' }, { label: 'Delete', icon: 'trash' }];
+  private static readonly NO_ACTIONS: ActionOption[] = [];
+  readonly directions: PfSelectOption[] = [{ id: 'asc', itemName: 'Ascending' }, { id: 'desc', itemName: 'Descending' }];
 
   templates: ReportTemplate[] = [];
   summaryRows: TableRow[] = [];
@@ -227,6 +237,10 @@ export class ReportConfigComponent implements OnInit, OnDestroy {
   /** Column sets and Summaries can be added; report sections are pre-seeded and can't be created. */
   get addLabel(): string {
     return this.activeTab === 2 ? 'Add summary' : 'Add column set';
+  }
+
+  get rowActions(): ActionOption[] {
+    return this.editAccess ? ReportConfigComponent.ROW_ACTIONS : ReportConfigComponent.NO_ACTIONS;
   }
 
   private buildRows(): void {
@@ -467,6 +481,10 @@ export class ReportConfigComponent implements OnInit, OnDestroy {
     return this.orderOptions.filter(o => !taken.has(o.key));
   }
 
+  orderChoices(index: number): PfSelectOption[] {
+    return this.orderOptionsFor(index).map(o => ({ id: o.key, itemName: `${o.label} (${o.kind})` }));
+  }
+
   get canAddOrder(): boolean {
     return this.summaryOrderBy.length < MAX_ORDER_BY && this.orderOptionsFor(-1).length > 0;
   }
@@ -645,6 +663,17 @@ export class ReportConfigComponent implements OnInit, OnDestroy {
     this.columns.insert(target, control);
   }
 
+  /** The move and remove buttons are the same in every list of the editor. */
+  move(list: 'groupBy' | 'measures' | 'columns', index: number, direction: -1 | 1): void {
+    if (list === 'columns') this.moveColumn(index, direction);
+    else this.movePick(list, index, direction);
+  }
+
+  remove(list: 'groupBy' | 'measures' | 'columns', index: number): void {
+    if (list === 'columns') this.removeColumn(index);
+    else this.removePick(list, index);
+  }
+
   clearColumns(): void {
     this.columns.clear();
   }
@@ -737,6 +766,13 @@ export class ReportConfigComponent implements OnInit, OnDestroy {
   }
 
   // ── Delete ────────────────────────────────────────────────────────────────
+
+  get deleteConfig(): ConfirmationConfig {
+    return {
+      title: 'Delete template', message: `Are you sure you want to delete "${this.deleteTarget?.name ?? ''}"? It will no longer appear in the ${this.reportName}.`,
+      confirmText: 'Delete', cancelText: 'Cancel', type: 'warning',
+    };
+  }
 
   cancelDelete(): void {
     this.deleteTarget = null;

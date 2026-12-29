@@ -1,0 +1,60 @@
+@use '../../../styles/tokens' as pf;
+
+// Lets clicks through between and beside the toasts.
+:host {
+  position: fixed;
+  inset: auto;
+  z-index: var(--pf-z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-space-2);
+  width: 380px;
+  max-width: calc(100vw - 2 * var(--pf-space-3));
+  max-height: calc(100dvh - 2 * var(--pf-space-5));
+  padding: 0;
+  margin: 0;
+  overflow: visible;
+  pointer-events: none;
+  background: none;
+  border: 0;
+}
+
+:host([data-position^='top']) {
+  top: var(--pf-space-5);
+
+  // Clear of the bar with the menu
+  @include pf.phone {
+    top: calc(var(--pf-topbar-height) + var(--pf-space-3));
+  }
+}
+
+:host([data-position^='bottom']) {
+  bottom: var(--pf-space-6);
+  flex-direction: column-reverse;
+}
+
+:host([data-position$='right']) {
+  right: var(--pf-space-6);
+}
+
+:host([data-position$='left']) {
+  left: var(--pf-space-6);
+}
+
+:host([data-position$='center']) {
+  left: 50%;
+  translate: -50%;
+}
+
+@include pf.phone {
+  :host([data-position]) {
+    right: var(--pf-space-3);
+    left: var(--pf-space-3);
+    width: auto;
+    translate: none;
+  }
+
+  :host([data-position^='bottom']) {
+    bottom: max(var(--pf-space-3), env(safe-area-inset-bottom));
+  }
+}

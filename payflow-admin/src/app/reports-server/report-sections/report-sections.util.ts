@@ -122,13 +122,14 @@ export function sumStatusCounts(rows: { statusCounts?: Record<string, number> }[
 
 // ── Payment methods ──────────────────────────────────────────────────────────
 
+// Purples and greys that differ in lightness; green and amber stay for success and failure.
 const METHOD_COLORS: Record<string, string> = {
-  'CARD': '#1A5FBE', 'CARDS': '#0EA5E9', 'CREDIT_CARD': '#2670d8', 'CREDIT': '#4384de', 'DEBIT_CARD': '#2563EB', 'DEBIT': '#3B82F6',
-  'POINTS': '#2670d8', 'POINTS + CARD': '#3CB371', 'POINT_TO_POINT': '#0E8AA3',
-  'EMI': '#C77700', 'UPI': '#2c9681', 'NETBANKING': '#0D9488', 'WALLET': '#EA580C', 'CASH': '#65A30D',
-  'OTHER': '#64748B', 'UNKNOWN': '#94A3B8', 'UNSPECIFIED': '#94A3B8', 'DROPPED': '#94A3B8', 'N/A': '#94A3B8',
+  'CARD': '--pf-chart-1', 'CARDS': '--pf-chart-1', 'CREDIT_CARD': '--pf-chart-1', 'CREDIT': '--pf-chart-1', 'DEBIT_CARD': '--pf-chart-3', 'DEBIT': '--pf-chart-3',
+  'POINTS': '--pf-chart-4', 'POINTS + CARD': '--pf-chart-previous', 'POINT_TO_POINT': '--pf-chart-4',
+  'EMI': '--pf-chart-5', 'UPI': '--pf-chart-2', 'NETBANKING': '--pf-mauve', 'WALLET': '--pf-slate', 'CASH': '--pf-slate-light',
+  'OTHER': '--pf-line-strong', 'UNKNOWN': '--pf-line-strong', 'UNSPECIFIED': '--pf-line-strong', 'DROPPED': '--pf-line-strong', 'N/A': '--pf-line-strong',
 };
-const METHOD_FALLBACK = ['#30a68e', '#304e70', '#CA8A04', '#0891B2', '#32ab93', '#28405c', '#15803D', '#A16207'];
+const METHOD_FALLBACK = ['--pf-line-heavy', '--pf-chart-6', '--pf-slate', '--pf-mauve', '--pf-slate-light'];
 
 const methodKey = (type: string): string => String(type ?? '').trim().replace(/\s+/g, ' ').toUpperCase() || 'OTHER';
 
@@ -136,10 +137,10 @@ const methodKey = (type: string): string => String(type ?? '').trim().replace(/\
 export function colorForMethod(type: string): string {
   const key = methodKey(type);
   const fixed = METHOD_COLORS[key];
-  if (fixed) return fixed;
+  if (fixed) return `var(${fixed})`;
   let h = 2166136261;
   for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
-  return METHOD_FALLBACK[(h >>> 0) % METHOD_FALLBACK.length];
+  return `var(${METHOD_FALLBACK[(h >>> 0) % METHOD_FALLBACK.length]})`;
 }
 
 const METHOD_LABELS: Record<string, string> = { 'CARD': 'Card', 'POINTS + CARD': 'Card+Points', 'POINTS': 'Points', 'EMI': 'EMI', 'POINT_TO_POINT': 'Point to Point' };
@@ -205,7 +206,7 @@ function comparisonInsights(d: ReportSectionsData): Insight[] {
   const p = d.previousKpi;
   if (!k || !p) return [];
   if (!p.total) {
-    return [{ tone: 'info', icon: 'fa-circle-info', title: 'No previous-period data', detail: 'Nothing was recorded in the period before this one, so there is no comparison.' }];
+    return [{ tone: 'info', icon: 'info', title: 'No previous-period data', detail: 'Nothing was recorded in the period before this one, so there is no comparison.' }];
   }
   const phrase = comparisonPhrase(p);
   const out: Insight[] = [];
@@ -213,7 +214,7 @@ function comparisonInsights(d: ReportSectionsData): Insight[] {
   if (Math.abs(diff) >= 1) {
     const up = diff > 0;
     out.push({
-      tone: up ? 'good' : 'bad', icon: up ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down',
+      tone: up ? 'good' : 'bad', icon: up ? 'arrow-up' : 'arrow-down',
       title: `Success rate ${up ? 'up' : 'down'} ${Math.abs(diff).toFixed(1)} pts`,
       detail: `${pct(k.successRate)} now vs ${pct(p.successRate)} at ${phrase}.`,
     });
@@ -221,7 +222,7 @@ function comparisonInsights(d: ReportSectionsData): Insight[] {
   const volChange = ((k.total - p.total) / p.total) * 100;
   if (Math.abs(volChange) >= 10) {
     out.push({
-      tone: 'info', icon: 'fa-chart-line',
+      tone: 'info', icon: 'trend',
       title: `Volume ${volChange > 0 ? 'up' : 'down'} ${Math.abs(volChange).toFixed(0)}%`,
       detail: `${formatCount(k.total)} transactions vs ${formatCount(p.total)} at ${phrase}.`,
     });
@@ -237,14 +238,14 @@ function failureInsights(d: ReportSectionsData): Insight[] {
     for (const r of reasons) byMsg.set(r.message || 'Unknown', (byMsg.get(r.message || 'Unknown') ?? 0) + r.count);
     const [msg, cnt] = [...byMsg.entries()].sort((a, b) => b[1] - a[1])[0];
     out.push({
-      tone: 'bad', icon: 'fa-circle-exclamation', title: 'Most common failure',
+      tone: 'bad', icon: 'error', title: 'Most common failure',
       detail: `"${msg}" — ${formatCount(cnt)} transactions (${pct(ratePct(cnt, sumField(reasons, 'count')))} of all recorded failure reasons).`,
     });
   }
   const unexplained = sumField(d.failedWithoutReason ?? [], 'count');
   if (unexplained > 0) {
     out.push({
-      tone: 'warn', icon: 'fa-circle-question', title: `${formatCount(unexplained)} failures have no reason recorded`,
+      tone: 'warn', icon: 'help', title: `${formatCount(unexplained)} failures have no reason recorded`,
       detail: `${pct(ratePct(unexplained, d.kpi?.failed ?? 0))} of failed transactions carry no failure reason — listed as "No reason recorded" under Failure Funnel.`,
     });
   }
@@ -259,7 +260,7 @@ function weakestAcquirerInsight(d: ReportSectionsData): Insight[] {
     .sort((a, b) => a.successRate - b.successRate || b.count - a.count)[0];
   if (!weakest || weakest.successRate >= 70) return [];
   return [{
-    tone: 'warn', icon: 'fa-building-columns', title: 'Lowest-performing acquirer',
+    tone: 'warn', icon: 'bank', title: 'Lowest-performing acquirer',
     detail: `${weakest.name || weakest.code || 'N/A'} (${weakest.currency}) — ${pct(weakest.successRate)} success on ${formatCount(weakest.count)} transactions.`,
   }];
 }
@@ -273,7 +274,7 @@ function peakInsight(d: ReportSectionsData): Insight[] {
     ? `${peak.bucket.slice(11, 16)}–${String((Number(peak.bucket.slice(11, 13)) + 1) % 24).padStart(2, '0')}:00`
     : moment(peak.bucket, 'YYYY-MM-DD').format('D MMM');
   return [{
-    tone: 'info', icon: 'fa-clock', title: `Busiest ${hourly ? 'hour' : 'day'}: ${label}`,
+    tone: 'info', icon: 'clock-rotate-left', title: `Busiest ${hourly ? 'hour' : 'day'}: ${label}`,
     detail: `${formatCount(peak.count)} transactions, ${pct(ratePct(peak.capturedCount, peak.count))} success.`,
   }];
 }
@@ -283,7 +284,7 @@ function emiInsight(d: ReportSectionsData): Insight[] {
   const attempted = sumField(emi, 'count');
   if (attempted <= 0 || sumField(emi, 'capturedCount') > 0) return [];
   return [{
-    tone: 'bad', icon: 'fa-credit-card', title: 'No EMI payment was captured',
+    tone: 'bad', icon: 'card', title: 'No EMI payment was captured',
     detail: `${formatCount(attempted)} EMI payments were attempted and none went through. The acquirer routing for EMI may need review.`,
   }];
 }
@@ -301,7 +302,7 @@ function growingFailureInsight(d: ReportSectionsData): Insight[] {
   }
   if (!best) return [];
   return [{
-    tone: 'warn', icon: 'fa-arrow-trend-up', title: best.before === 0 ? 'A new failure reason appeared' : 'A failure reason is growing',
+    tone: 'warn', icon: 'arrow-up', title: best.before === 0 ? 'A new failure reason appeared' : 'A failure reason is growing',
     detail: `"${best.msg}" — ${formatCount(best.n)} now vs ${formatCount(best.before)} at ${comparisonPhrase(p)}.`,
   }];
 }
@@ -323,7 +324,7 @@ function currencyMoveInsight(d: ReportSectionsData): Insight[] {
   if (!best) return [];
   const up = best.change > 0;
   return [{
-    tone: up ? 'good' : 'bad', icon: up ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down',
+    tone: up ? 'good' : 'bad', icon: up ? 'arrow-up' : 'arrow-down',
     title: `${best.cur} money captured ${up ? 'up' : 'down'} ${Math.abs(best.change).toFixed(0)}%`,
     detail: `${formatMoney(best.now, best.cur)} now vs ${formatMoney(best.before, best.cur)} at ${comparisonPhrase(p)}.`,
   }];
@@ -333,7 +334,7 @@ function customerInsight(d: ReportSectionsData): Insight[] {
   const cu = d.customers;
   if (!cu?.onlyFailed) return [];
   return [{
-    tone: 'bad', icon: 'fa-user-xmark', title: `${formatCount(cu.onlyFailed)} customers only ever had a FAIL`,
+    tone: 'bad', icon: 'user', title: `${formatCount(cu.onlyFailed)} customers only ever had a FAIL`,
     detail: `They tried to pay but never succeeded in this period (${pct(ratePct(cu.onlyFailed, cu.withFailure ?? 0))} of customers who hit a failure).`,
   }];
 }

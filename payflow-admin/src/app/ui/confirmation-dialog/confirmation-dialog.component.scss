@@ -1,0 +1,114 @@
+@use '../../../styles/tokens' as pf;
+@use '../modal/dialog';
+
+@include dialog.motion;
+
+:host {
+  display: contents;
+}
+
+.layer {
+  @include dialog.layer;
+}
+
+.panel {
+  --ink: var(--pf-info);
+  --tint: var(--pf-info-bg);
+
+  @include dialog.panel;
+
+  @include pf.up(tablet) {
+    max-width: 420px;
+  }
+}
+
+.is-warning,
+.is-error {
+  --ink: var(--pf-danger);
+  --tint: var(--pf-danger-bg);
+}
+
+.is-success {
+  --ink: var(--pf-success);
+  --tint: var(--pf-success-bg);
+}
+
+.content {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--pf-space-3);
+  min-height: 0;
+  padding: var(--pf-space-5) var(--pf-space-5) var(--pf-space-1);
+  overflow-y: auto;
+
+  // The question sits in the middle of the screen, the answers under the thumb.
+  @include pf.phone {
+    flex-direction: column;
+    align-items: center;
+    padding: var(--pf-space-6) var(--pf-space-5);
+    text-align: center;
+
+    &::before,
+    &::after {
+      flex: 1 1 0;
+      content: '';
+    }
+  }
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--ink);
+  background: var(--tint);
+  border-radius: 10px;
+
+  @include pf.phone {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+
+  @include pf.phone {
+    max-width: 36ch;
+  }
+}
+
+.title {
+  font-size: var(--pf-text-17);
+  font-weight: var(--pf-weight-bold);
+  line-height: var(--pf-leading-snug);
+}
+
+.message {
+  margin-top: var(--pf-space-1);
+  color: var(--pf-text-muted);
+
+  @include pf.phone {
+    margin-top: var(--pf-space-2);
+  }
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--pf-space-2);
+  padding: var(--pf-space-4) var(--pf-space-5) var(--pf-space-5);
+
+  @include pf.phone {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding: var(--pf-space-3) var(--pf-space-4) max(var(--pf-space-4), env(safe-area-inset-bottom));
+    border-top: 1px solid var(--pf-border);
+  }
+}

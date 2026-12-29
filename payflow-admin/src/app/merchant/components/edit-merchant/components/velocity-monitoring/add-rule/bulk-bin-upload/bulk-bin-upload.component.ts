@@ -8,17 +8,15 @@ import {
   ViewChild,
   ElementRef,
 } from "@angular/core";
-import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { firstValueFrom } from "rxjs";
-import { VmsButtonComponent } from "../../../../../../../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsInputComponent } from "../../../../../../../shared/components/forms-components/vms-input/vms-input.component";
 import { ApiService } from "../../../../../../../shared/services/api.service";
-import { VmsSpinnerComponent } from "../../../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
 import {
   BulkUploadConfig,
   getBulkUploadConfig,
 } from "./bulk-upload.config";
+import { PfAlertComponent, PfButtonComponent, PfModalActionsComponent } from '../../../../../../../ui/layout';
+import { PfIconComponent } from '../../../../../../../ui/icon/icon.component';
 
 interface UploadResult {
   resultDetails: { inserted: boolean; error: string }[];
@@ -59,9 +57,9 @@ class BulkUploadError extends Error {
 @Component({
   selector: "app-bulk-bin-upload",
   standalone: true,
-  imports: [CommonModule, FormsModule, VmsButtonComponent, VmsInputComponent, VmsSpinnerComponent],
+  imports: [FormsModule, PfAlertComponent, PfButtonComponent, PfIconComponent, PfModalActionsComponent],
   templateUrl: "./bulk-bin-upload.component.html",
-  styleUrl: "./bulk-bin-upload.component.scss",
+  styleUrls: ["./bulk-bin-upload.component.scss", "../../dialog.scss"],
 })
 export class BulkBinUploadComponent {
   @Input() merchantId: string | null = null;

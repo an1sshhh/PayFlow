@@ -1,11 +1,10 @@
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef } from '@angular/core';
 
-import { FormsModule } from '@angular/forms';
 import { interval, Subject, Subscription } from 'rxjs';
 import { startWith, switchMap, takeUntil } from 'rxjs/operators';
 
-import { VmsTableComponent, TableColumn, ActionOption } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
+import { ActionOption, PfPaginationComponent, PfTableComponent, TableColumn } from '../../../ui/data';
+import { PfSectionComponent } from '../../../ui/layout';
 
 import { ApiService } from '../../../shared/services/api.service';
 import { environment } from '../../../../environments/environment';
@@ -13,11 +12,7 @@ import { environment } from '../../../../environments/environment';
 @Component({
   selector: 'app-order-transaction-report',
   standalone: true,
-  imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsPaginationComponent
-],
+  imports: [PfPaginationComponent, PfSectionComponent, PfTableComponent],
   templateUrl: './order-transaction-report.component.html',
   styleUrls: ['./order-transaction-report.component.scss']
 })
@@ -47,9 +42,12 @@ export class OrderTransactionReportComponent implements OnInit, OnDestroy {
   private autoRefresh?: Subscription;
 
   tableColumns: TableColumn[] = [
-    { key: 'createdAt', label: 'Generated Date', type: 'date', width: '160px' },
-    { key: 'filter', label: 'Applied Filters', width: '420px' },
-    { key: 'statusDisplay', label: 'Status', type: 'badge', width: '120px' }
+    { key: 'createdAt', label: 'Generated date', type: 'date', filterFormat: 'dd MMM yyyy, hh:mm a', width: '170px', card: 'title' },
+    { key: 'filter', label: 'Applied filters', width: '420px', card: 'summary' },
+    {
+      key: 'statusDisplay', label: 'Status', type: 'badge', width: '120px',
+      badgeMapping: { colors: { Ready: 'green', Processing: 'purple', Downloading: 'blue', Failed: 'red' } },
+    },
   ];
 
   tableOptions: ActionOption[] = [
@@ -256,6 +254,7 @@ export class OrderTransactionReportComponent implements OnInit, OnDestroy {
   // download state (currentlyDownloading, which feeds statusDisplay) changes.
   private buildTableData(): void {
     this.tableData = this.reportsList.map((report) => ({
+      id: report._id,
       ...report,
       statusDisplay: this.getStatusDisplay(report)
     }));

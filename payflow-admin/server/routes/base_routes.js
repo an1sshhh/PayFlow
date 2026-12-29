@@ -3,7 +3,6 @@ let router = express.Router();
 
 const baseController = require("../controllers/base.controller")
 const siteController = require("../controllers/site_config");
-const commonController = require("../controllers/common_controller");
 const smtpController = require("../controllers/smtp_config");
 const verifyToken = require("../middleware/auth")
 const verifyInternalToken = require("../middleware/verifyInternalToken")
@@ -58,27 +57,16 @@ router.get('/filter/merchant/monthly/statistics', verifyToken, resEncrypt, reqDe
 router.post('/dashboard/summary', verifyToken, resEncrypt, reqDecrypt, baseController.getDashboardSummary);
 router.post('/dashboard/filter-options', verifyToken, resEncrypt, reqDecrypt, baseController.getDashboardFilterOptions);
 router.post('/uploadfile', verifyToken, resEncrypt, reqDecrypt, baseController.upoadfile);
-router.post('/upload', verifyToken, resEncrypt, reqDecrypt, commonController.upload);
 router.post('/site/config', verifyToken, resEncrypt, reqDecrypt, siteController.save_config);
 router.get('/site/config/info', verifyToken, siteController.get_config);
 router.get('/site/image/logo', siteController.readLogoimage);
 router.get('/site/image/fevicon.png', siteController.readFeviconimage);
 router.get('/masters/counties', verifyToken, resEncrypt, reqDecrypt, baseController.getAllCounties);
 router.get('/masters/status-codes', verifyToken, resEncrypt, reqDecrypt, baseController.getStatusCodes);
-router.post('/upload', verifyToken, resEncrypt, reqDecrypt, commonController.upload);
 router.post('/get/info', verifyToken, genericReadGuard, baseController.getOne);
 router.get('/getpro/info/:model', verifyToken, baseController.getProOne);
 router.get('/get/image/preview/:model/:name/:id', verifyToken, baseController.readimageFromDB);
-router.get('/get/file/:name', verifyToken, baseController.showFile);
-router.get('/get/pdfreport/:name', verifyToken, baseController.pdfReport);
-router.get('/reports', verifyToken, resEncrypt, reqDecrypt, baseController.generateReports);
-router.post('/reports/list', verifyToken, resEncrypt, reqDecrypt, baseController.getReports);
-router.get('/order-transaction-report/export', verifyToken, baseController.exportOrderTransactionReport);
 
-// Order Transaction Report (VP-2766) — async queue + download
-router.get('/order-transaction-report/generate', verifyToken, resEncrypt, reqDecrypt, baseController.generateOrderTransactionReport);
-router.post('/order-transaction-report/list', verifyToken, resEncrypt, reqDecrypt, baseController.getOrderTransactionReports);
-router.get('/order-transaction-report/download/:name', verifyToken, baseController.downloadOrderTransactionReport);
 router.post("/transactionUpdate", verifyToken,  resEncrypt, reqDecrypt, modelWriteGuard, baseController.transactionUpdate)
 router.post('/smtp/config', verifyToken, resEncrypt, reqDecrypt, smtpController.save_config);
 router.post('/transaction/status/update', verifyToken,  resEncrypt, reqDecrypt, baseController.updateSatus);
@@ -86,7 +74,6 @@ router.post('/transaction/status/utr_update', verifyToken,  resEncrypt, reqDecry
 router.post('/transaction/status/resendWebhook', verifyToken,  resEncrypt, reqDecrypt, baseController.resendWebhook);
 
 
-router.post('/instant-report-combined', verifyToken, resEncrypt, reqDecrypt, baseController.sendInstantEmailReport);
 
 
 router.post("/checkotp", sensitiveOperationsRateLimiter, resEncrypt, reqDecrypt, baseController.checkOtp);
@@ -109,22 +96,6 @@ router.get('/get/subFile/:name', verifyToken, baseController.showSubscriptionFil
 
 router.post('/transactions/export-excel', verifyToken, reqDecrypt, baseController.exportTransactionsExcel);
 
-router.post('/email-scheduler-config', verifyToken, resEncrypt, reqDecrypt, baseController.createEmailSchedulerConfig);
-router.get('/email-scheduler-config', verifyToken, resEncrypt, reqDecrypt, baseController.getAllEmailSchedulerConfigs);
-router.get('/email-scheduler-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.getEmailSchedulerConfigById);
-router.delete('/email-scheduler-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.deleteEmailSchedulerConfig);
-
-// Daily email logs endpoint
-router.get('/email-logs/daily/:merchantName', verifyToken, resEncrypt, reqDecrypt, baseController.getDailyEmailLogs);
-
-// Weekly email logs endpoint
-router.get('/email-logs/weekly/:merchantName', verifyToken, resEncrypt, reqDecrypt, baseController.getWeeklyEmailLogs);
-
-// Monthly email logs endpoint
-router.get('/email-logs/monthly/:merchantName', verifyToken, resEncrypt, reqDecrypt, baseController.getMonthlyEmailLogs);
-router.get('/email-logs', verifyToken, resEncrypt, reqDecrypt, baseController.getAllEmailLogs);
-router.get('/email-logs/instant/:merchantName', verifyToken, resEncrypt, reqDecrypt, baseController.getInstantEmailLogsByMerchant);
-router.post('/instant-report-combined', verifyToken, resEncrypt, reqDecrypt, baseController.sendInstantEmailReport);
 
 router.get('/cardtokenreport', verifyToken, baseController.cardTokenData);
 router.get('/getCardTokenLogs', verifyToken, baseController.getCardTokenLogs);
@@ -154,16 +125,6 @@ const schedulerHandlersController = require("../controllers/scheduler_handlers.c
 // Get available scheduler handlers
 router.get('/scheduler-handlers', verifyToken, resEncrypt, reqDecrypt, schedulerHandlersController.getHandlers);
 
-// Execute a specific scheduler configuration
-router.post('/scheduler-handlers/:configId/execute', verifyToken, resEncrypt, reqDecrypt, schedulerHandlersController.executeScheduler);
-
-// ===================== SCHEDULER CONFIGURATION =====================
-// Manage scheduler configurations
-router.get('/scheduler-config', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
-router.post('/scheduler-config', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
-router.put('/scheduler-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
-router.delete('/scheduler-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.manageSchedulerConfig);
-
 // Funnel Report
 router.get('/funnel-report', verifyToken, resEncrypt, reqDecrypt, baseController.getFunnelReport);
 router.get('/funnel-failure-metrics', verifyToken, resEncrypt, reqDecrypt, baseController.getFunnelFailureMetrics);
@@ -173,13 +134,5 @@ router.get('/funnel-report/export-pdf', verifyToken, baseController.exportFunnel
 // Internal route for email_service — no user cookie, but requires the shared
 // internal API token (x-internal-token header). Fails closed if unconfigured.
 router.get('/funnel-report/export-pdf-internal', verifyInternalToken, baseController.exportFunnelReportPdf);
-
-// Funnel Report Config (Schedule)
-router.post('/funnel-report-config', verifyToken, resEncrypt, reqDecrypt, baseController.createFunnelReportConfig);
-router.post('/funnel-report-config/list', verifyToken, resEncrypt, reqDecrypt, baseController.listFunnelReportConfigs);
-router.get('/funnel-report-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.getFunnelReportConfigById);
-router.put('/funnel-report-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.updateFunnelReportConfig);
-router.delete('/funnel-report-config/:id', verifyToken, resEncrypt, reqDecrypt, baseController.deleteFunnelReportConfig);
-router.get('/funnel-email-logs/:config_id', verifyToken, baseController.getFunnelEmailLogs);
 
 module.exports = router;

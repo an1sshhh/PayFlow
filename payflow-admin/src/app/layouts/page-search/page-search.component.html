@@ -1,0 +1,55 @@
+@if (open()) {
+  <!-- Clicking beside the search is a shortcut; the keyboard has Escape. -->
+  <div class="scrim" aria-hidden="true" (click)="close()"></div>
+
+  <div class="search" role="dialog" aria-modal="true" aria-label="Search pages" cdkTrapFocus (keydown.escape)="onEscape($event)">
+    <div class="box">
+      <pf-icon class="lens" name="search" [size]="18" />
+      <input
+        #field
+        type="text"
+        class="field"
+        role="combobox"
+        aria-label="Search pages"
+        aria-autocomplete="list"
+        aria-controls="page-search-list"
+        aria-expanded="true"
+        placeholder="Search pages"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        enterkeyhint="go"
+        [value]="query()"
+        [attr.aria-activedescendant]="results().length ? 'page-search-' + active() : null"
+        (input)="onType($event)"
+        (keydown)="onKey($event)"
+      />
+      <button type="button" class="cancel" (click)="close()">Cancel</button>
+    </div>
+
+    <!-- Neither Tab nor the mouse may move focus from the field to the list. -->
+    <div class="results" tabindex="-1" (mousedown)="$event.preventDefault()">
+      <ul id="page-search-list" role="listbox" aria-label="Pages">
+        @for (page of results(); track page.route; let i = $index) {
+          <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- the field has the keys -->
+          <li
+            class="page"
+            role="option"
+            [id]="'page-search-' + i"
+            [class.is-active]="i === active()"
+            [attr.aria-selected]="i === active()"
+            (mousemove)="active.set(i)"
+            (click)="pick(i)"
+          >
+            <pf-icon class="icon" [name]="page.icon" [size]="17" />
+            <span class="name">{{ page.label }}</span>
+            <span class="group">{{ page.group }}</span>
+          </li>
+        }
+      </ul>
+      @if (!results().length) {
+        <p class="none" role="status">No page in your menu matches “{{ query().trim() }}”.</p>
+      }
+    </div>
+  </div>
+}

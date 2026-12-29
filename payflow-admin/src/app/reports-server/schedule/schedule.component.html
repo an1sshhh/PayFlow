@@ -1,28 +1,14 @@
-<div class="schedule-container">
-  <!-- Universal Report Type Selector -->
-  <div class="filter-board">
-    <div class="filter-header">
-      <h3 class="filter-title">Schedule Management</h3>
-      <p class="filter-subtitle">Create and manage automated report schedules</p>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Schedule reports</h1>
+      <p class="pf-page-header__context">Reports that are sent by email on their own, every day, week or month.</p>
     </div>
+  </header>
 
-    <div class="filter-content">
-      <div class="filter-item">
-        <label class="filter-label">Select Report Type</label>
-        <vms-select
-          [options]="reportTypes"
-          [ngModel]="selectedReportType"
-          (ngModelChange)="onReportTypeChange($event)"
-          placeholder="Select report type"
-          [showSearch]="true"
-          width="100%">
-        </vms-select>
-      </div>
-    </div>
-  </div>
+  <pf-tabs [tabs]="reportTabs" [activeIndex]="reportTab" (tabChange)="onReportTypeChange(reportTypes[$event])" />
 
-  <!-- Report Schedule Component (Child) -->
-  <div class="schedule-content">
-    <router-outlet></router-outlet>
+  <div class="content">
+    <router-outlet />
   </div>
 </div>

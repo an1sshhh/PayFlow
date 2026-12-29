@@ -139,7 +139,7 @@ class RazorpayNonSeamlessClient extends IAcquirerClient {
 				},
 				...(credential.PAY_METHOD_CONFIG && parsedConfig && { config: parsedConfig }),
 				theme: {
-					color: '#7D2248',
+					color: '#59176B',
 				},
 			};
 

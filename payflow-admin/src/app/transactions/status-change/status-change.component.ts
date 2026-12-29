@@ -1,20 +1,13 @@
 import { Component, ChangeDetectorRef, OnChanges, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { VmsSelectComponent } from '../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTextAreaComponent } from '../../shared/components/forms-components/vms-text-area/vms-text-area.component';
+import { PfCheckboxComponent, PfSelectComponent, PfTextAreaComponent } from '../../ui/forms';
+import { PfButtonComponent, PfModalActionsComponent } from '../../ui/layout';
 import { ApiService } from '../../shared/services/api.service';
 import { environment } from '../../../environments/environment';
-import { VmsCheckboxComponent } from '../../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
 @Component({
   selector: 'app-status-change',
   standalone: true,
-  imports: [FormsModule,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsTextAreaComponent,
-    VmsCheckboxComponent
-  ],
+  imports: [FormsModule, PfButtonComponent, PfCheckboxComponent, PfModalActionsComponent, PfSelectComponent, PfTextAreaComponent],
   templateUrl: './status-change.component.html',
   styleUrl: './status-change.component.scss'
 })
@@ -76,16 +69,16 @@ export class StatusChangeComponent implements OnChanges {
     { id: 2, itemName: 'Failed', status: 'FAIL' },
     { id: 3, itemName: 'Pending', status: 'PENDING' },
     { id: 4, itemName: 'Refunded', status: 'REFUNDED' },
-    { id: 5, itemName: 'Partially Refunded', status: 'PARTIAL_REFUNDED' },
-    { id: 6, itemName: 'Refund Pending', status: 'REFUND_PENDING' },
-    { id: 7, itemName: 'In Progress', status: 'INPROGRESS' },
+    { id: 5, itemName: 'Partially refunded', status: 'PARTIAL_REFUNDED' },
+    { id: 6, itemName: 'Refund pending', status: 'REFUND_PENDING' },
+    { id: 7, itemName: 'In progress', status: 'INPROGRESS' },
     { id: 8, itemName: 'Initiated', status: 'INITIATED' },
     { id: 9, itemName: 'Processing', status: 'PROCESSING' },
     { id: 10, itemName: 'Authorized', status: 'AUTHORIZED' },
     { id: 11, itemName: 'Cancelled', status: 'CANCELLED' },
     { id: 12, itemName: 'Expired', status: 'EXPIRED' },
     { id: 13, itemName: 'Declined', status: 'DECLINED' },
-    { id: 14, itemName: 'Refund Failed', status: 'REFUND_FAILED' },
+    { id: 14, itemName: 'Refund failed', status: 'REFUND_FAILED' },
     { id: 15, itemName: 'Chargeback', status: 'CHARGEBACK' },
     { id: 16, itemName: 'Success', status: 'SUCCESS' },
     { id: 17, itemName: 'Successful', status: 'SUCCESSFUL' }

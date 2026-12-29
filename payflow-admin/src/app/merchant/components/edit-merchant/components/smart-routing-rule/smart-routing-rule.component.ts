@@ -1,18 +1,18 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { DatePipe } from '@angular/common';
 import { Component, inject, OnInit, ChangeDetectorRef, input } from '@angular/core';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
 
-import { VmsTableComponent, TableColumn, TableRow, ActionOption } from '../../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
 import { EditSmartRoutingRuleComponent, isRuleStatusActive } from './components/edit-smart-routing-rule/edit-smart-routing-rule.component';
 import { ApiService } from '../../../../../shared/services/api.service';
 import { SimpleAccessService } from '../../../../../shared/services/simpleaccess.service';
+import { sectionEdits } from '../../merchant-edits';
 import { Subject, takeUntil } from 'rxjs';
+import { PfButtonComponent, PfModalComponent, PfSectionComponent, PfToastComponent } from '../../../../../ui/layout';
+import { PfSearchBarComponent, PfSwitchComponent } from '../../../../../ui/forms';
+import { PfBadgeComponent, PfEmptyStateComponent, PfSpinnerComponent, type TableRow } from '../../../../../ui';
+import { SettingRowComponent } from '../developers/setting-row.component';
+import { ruleInWords } from './routing-words';
 
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
 
 interface Acquirer {
   id: string;
@@ -22,15 +22,19 @@ interface Acquirer {
 @Component({
   selector: 'app-smart-routing-rule',
   imports: [
-    VmsCardComponent,
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsModalComponent,
+    DatePipe,
     EditSmartRoutingRuleComponent,
-    VmsInputComponent,
-    VmsToastComponent,
-    VmsSwitchComponent
-],
+    PfBadgeComponent,
+    PfButtonComponent,
+    PfEmptyStateComponent,
+    PfModalComponent,
+    PfSearchBarComponent,
+    PfSectionComponent,
+    PfSpinnerComponent,
+    PfSwitchComponent,
+    PfToastComponent,
+    SettingRowComponent,
+  ],
   templateUrl: './smart-routing-rule.component.html',
   styleUrl: './smart-routing-rule.component.scss'
 })
@@ -42,11 +46,6 @@ export class SmartRoutingRuleComponent implements OnInit {
   isEditModalOpen = false;
   selectedRuleId: any | null = null; // NOSONAR
   isLoading = false;
-  tableColumns: TableColumn[] = [
-    { key: 'name', label: 'RULE NAME' },
-    { key: 'createdon', label: 'CREATED ON' },
-    { key: 'status', label: 'STATUS', type: 'badge' }
-  ];
 
   showToast = false;
   toastMessage = '';
@@ -57,19 +56,6 @@ export class SmartRoutingRuleComponent implements OnInit {
   searchTerm: string = '';
 
 
-  tableOptions: ActionOption[] = [
-    {
-      label: "Edit",
-      binding: ["id"],
-      icon: "edit",
-    },
-    {
-      label: "Delete",
-      binding: ["id"],
-      icon: "trash",
-    },
-  ];
-
   acquirerList: Acquirer[] = [];
   selectedMrtId: any | null = null; // NOSONAR
   pageTitle: any = '';
@@ -79,6 +65,16 @@ export class SmartRoutingRuleComponent implements OnInit {
   private readonly simpleAccessService = inject(SimpleAccessService);
   editAccess: boolean = false;
   postPay: boolean = false;
+
+  /** Only the post-pay switch waits for Save. Rules are saved from their own dialog. */
+  readonly edits = sectionEdits({
+    id: 'routing',
+    read: () => ({ postPay: this.postPay }),
+    write: value => Object.assign(this, value),
+    place: 'payments/routing',
+    load: () => this.fetchTableDataWithFilter(),
+    save: () => this.save(),
+  });
 
   ngOnInit(): void {
     this.fetchTableDataWithFilter();
@@ -99,26 +95,13 @@ export class SmartRoutingRuleComponent implements OnInit {
         this.tableData = res.data.rules.map((rule: any, index: any) => ({
           id: res.data._id,
           name: rule.name,
-          createdon: new Date(rule.createdon).toLocaleString('en-US', {
-            month: 'short',
-            day: 'numeric',
-            year: 'numeric'
-          }),
+          createdon: rule.createdon,
           status: isRuleStatusActive(rule.status) ? 'Active' : 'Suspended',
           rules: rule,
           index: index,
           response: res.data
         }));
         this.originalResponse = res.data;
-        if (!this.editAccess) {
-          this.tableOptions = [
-            {
-              label: "View",
-              binding: ["id"],
-              icon: "edit",
-            }
-          ];
-        }
         this.isLoading = false;
         this.cdr.detectChanges();
       },
@@ -131,6 +114,7 @@ export class SmartRoutingRuleComponent implements OnInit {
 
   fetchTableDataWithFilter(): void {
     this.isLoading = true;
+    this.edits.keep();
 
     // Get merchant data using the backend API
     const payload = {
@@ -148,6 +132,7 @@ export class SmartRoutingRuleComponent implements OnInit {
           const merchantData = res.data ? res.data.items[0] : res.items[0];
           this.originalResponse = merchantData;
           this.postPay = merchantData.postPay ?? false;
+          this.edits.loaded();
 
           if (merchantData.rules && merchantData.rules.length > 0) {
             // Filter rules on frontend based on search term
@@ -167,11 +152,7 @@ export class SmartRoutingRuleComponent implements OnInit {
               return {
                 id: merchantData._id,
                 name: rule.name,
-                createdon: new Date(rule.createdon).toLocaleString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                  year: 'numeric'
-                }),
+                createdon: rule.createdon,
                 status: isRuleStatusActive(rule.status) ? 'Active' : 'Suspended',
                 rules: rule,
                 index: originalIndex, // Use original index for proper delete operations
@@ -184,26 +165,37 @@ export class SmartRoutingRuleComponent implements OnInit {
         } else {
           this.tableData = [];
           this.originalResponse = null;
+          this.edits.notLoaded();
         }
 
-        if (!this.editAccess) {
-          this.tableOptions = [
-            {
-              label: "View",
-              binding: ["id"],
-              icon: "edit",
-            }
-          ];
-        }
         this.isLoading = false;
         this.cdr.detectChanges();
       },
       error: (err: any) => {
         console.error('Error fetching routing rules with filter:', err);
+        this.edits.notLoaded();
         this.isLoading = false;
         this.cdr.detectChanges();
       }
     });
+  }
+
+  // ---- A rule in words ----
+
+  protected conditionsOf(row: TableRow): string {
+    return ruleInWords(row['rules']?.query);
+  }
+
+  protected acquirerOf(row: TableRow): string {
+    const known = this.acquirerList.find(acquirer => acquirer.id === row['rules']?.acquirer);
+    return known?.itemName ?? (this.acquirerList.length ? 'an unknown acquirer' : 'its acquirer');
+  }
+
+  /** The payment server only follows a rule to an acquirer that is active for this merchant. */
+  protected hasNoEffect(row: TableRow): boolean {
+    const acquirers: any[] = this.originalResponse?.acquirers;
+    if (row['status'] !== 'Active' || !Array.isArray(acquirers)) return false;
+    return !acquirers.some(acq => acq?.status && (acq.name?.id ?? acq.name?._id ?? acq.name) === row['rules']?.acquirer);
   }
 
   onSearchChange(): void {
@@ -223,7 +215,7 @@ export class SmartRoutingRuleComponent implements OnInit {
     if (event.option.label === 'Edit' || event.option.label === 'View') {
       this.selectedRuleId = event.row;
       this.isEditModalOpen = true;
-      this.pageTitle = 'Edit Smart Routing Rule'
+      this.pageTitle = this.editAccess ? 'Edit routing rule' : 'View routing rule'
       this.optionLabel = this.editAccess ? 'Edit' : 'View';
       this.originalResponse = this.originalResponse || { rules: [] };
     }
@@ -255,7 +247,7 @@ export class SmartRoutingRuleComponent implements OnInit {
     this.selectedMrtId = this.merchantId();
     this.selectedRuleId = null;
     this.isEditModalOpen = true;
-    this.pageTitle = 'Add New Smart Routing Rule';
+    this.pageTitle = 'Add routing rule';
     this.optionLabel = 'Add';
     this.originalResponse = this.originalResponse || { rules: [] };
     this.cdr.detectChanges();
@@ -309,6 +301,7 @@ export class SmartRoutingRuleComponent implements OnInit {
 
   save(): void {
     this.isLoading = true;
+    this.edits.sending();
 
     const API_URL = '/base/create';
     this.ApiService.post(API_URL, {
@@ -323,13 +316,15 @@ export class SmartRoutingRuleComponent implements OnInit {
           this.originalResponse.postPay = this.postPay;
         }
         this.isLoading = false;
-        this.showSuccessToast('Post Pay Rule saved successfully.');
+        this.showSuccessToast('Post-pay rule saved successfully.');
+        this.edits.saved();
         this.cdr.detectChanges();
       },
       error: (err) => {
         console.error('Error saving Post Pay Rule:', err);
         this.isLoading = false;
-        this.showErrorToast('Failed to save Post Pay Rule.');
+        this.showErrorToast('Failed to save post-pay rule.');
+        this.edits.failed('Failed to save post-pay rule.');
         this.cdr.detectChanges();
       }
     });

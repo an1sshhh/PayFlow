@@ -1,191 +1,62 @@
-<!--begin::Card-->
-<div class="card card-custom gutter-b activity-list-container">
-  <div class="card-header">
-    <h4 style="margin-top: auto; margin-bottom: auto;">
-      Activity Logs
-    </h4>
-  </div>
-
-  <div class="card-body">
-    <!-- Filters Section -->
-    <div class="filters-row">
-      <!-- VMS Filters for Date Range -->
-      <div class="filter-item">
-        <vms-filters
-          [filterList]="filterList"
-          (emitFilter)="onFilterChange($event)">
-        </vms-filters>
-      </div>
-       <div class="filter-item">
-        <vms-select
-          [options]="statusOptions"
-          [multiple]="false"
-          [selected]="getSelectedStatus()"
-          placeholder="Status"
-          (selectionChange)="onStatusChange($event)">
-        </vms-select>
-      </div>
-
-       <div class="filter-item">
-        <vms-select
-          [options]="actionOptions"
-          [multiple]="false"
-          [selected]="getSelectedAction()"
-          placeholder="Activity Type"
-          (selectionChange)="onActionChange($event)">
-        </vms-select>
-      </div>
-
-       <div class="filter-item">
-        <vms-select
-          [options]="merchantOptions"
-          [multiple]="false"
-          [selected]="getSelectedMerchant()"
-          placeholder="Merchant"
-          (selectionChange)="onMerchantChange($event)">
-        </vms-select>
-      </div>
-
-
-      <div class="search-inputs-row">
-        <div class="filter-item">
-          <vms-input
-            [(ngModel)]="filters.module_name"
-            (ngModelChange)="onModuleNameChange($event)"
-            placeholder="Search by module name">
-          </vms-input>
-        </div>
-
-        <div class="filter-item">
-          <vms-input
-            [(ngModel)]="filters.user_role"
-            (ngModelChange)="onUserRoleChange($event)"
-            placeholder="Search by user role">
-          </vms-input>
-        </div>
-
-        <div class="filter-item">
-          <vms-input
-            [(ngModel)]="filters.created_by_name"
-            (ngModelChange)="onCreatedByChange($event)"
-            placeholder="Search by creator">
-          </vms-input>
-        </div>
-      </div>
-
-      <div class="filter-actions">
-        <vms-button
-          size="medium"
-          label="Search"
-          type="primary"
-          (onClick)="search()"
-          (keydown.enter)="search()">
-        </vms-button>
-
-        <vms-button
-          size="medium"
-          label="Reset"
-          type="secondary"
-          (onClick)="resetFilters()"
-          (keydown.enter)="resetFilters()">
-        </vms-button>
-      </div>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">Activity logs</h1>
     </div>
+  </header>
 
-    <!-- Table Section -->
-    <div class="card-body">
-      <vms-table
-        [columns]="tableColumns"
-        [data]="tableData"
-        [loading]="isLoading"
-        [options]="rowActions"
-        (actionClicked)="onActionClick($event)"
-        (sort)="onSort($event)">
-      </vms-table>
+  <section class="results" aria-label="Activity logs">
+    <pf-filter-pills [filters]="pills" [values]="pillValues" (applied)="onFilter($event)" (cleared)="resetFilters()" />
 
-      <!-- Pagination -->
-      @if (paginator.total > 0) {
-        <div class="pagination-container">
-          <vms-pagination
-            [currentPage]="paginator.page"
-            [pageSize]="paginator.pageSize"
-            [total_records]="paginator.total"
-            (onPageClick)="onPageChange($event)">
-          </vms-pagination>
-        </div>
-      }
-    </div>
-  </div>
+    <pf-table [columns]="phone() ? phoneColumns : tableColumns" [data]="tableData" [loading]="isLoading" [options]="rowActions" [rowOption]="rowActions[0]" label="Activity logs"
+      emptyMessage="No activity found" emptyHint="Try a longer period or fewer filters." (actionClicked)="onActionClick($event)" />
 
-  <!-- Change details modal: field-level old -> new trail for the selected row -->
-  <vms-modal
-    [isOpen]="isModalOpen"
-    [title]="'View Details'"
-    [size]="'large'"
-    [closable]="true"
-    [backdrop]="true"
-    (close)="onCloseModal()"
-    (backdropClick)="onCloseModal()">
-
-    @if (selectedActivity) {
-      <div class="change-modal">
-        <!-- Summary of who / what / when -->
-        <div class="change-modal__meta">
-          <div class="meta-item">
-            <span class="meta-label">User</span>
-            <span class="meta-value">{{ selectedActivity.created_by_name }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Role</span>
-            <span class="meta-value">{{ selectedActivity.user_role }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Merchant</span>
-            <span class="meta-value">{{ selectedActivity.merchant_display }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Module</span>
-            <span class="meta-value">{{ selectedActivity.module_display }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Activity Type</span>
-            <span class="meta-value">{{ selectedActivity.action }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Status</span>
-            <span class="meta-value">{{ selectedActivity.status }}</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Updated On</span>
-            <span class="meta-value">{{ selectedActivity.createdAt }}</span>
-          </div>
-        </div>
-
-        @if (selectedActivity.action_description && selectedActivity.action_description !== 'NA') {
-          <p class="change-modal__desc">{{ selectedActivity.action_description }}</p>
-        }
-
-        <!-- Field-level old -> new change trail -->
-        <div class="change-modal__table-wrap">
-          <table class="change-table">
-            <thead>
-              <tr>
-                <th class="change-table__field-col">Field</th>
-                <th>Previous Value</th>
-                <th>Updated Value</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (change of selectedActivity.expandedList; track $index) {
-                <tr [class.change-table__row--changed]="change.changed">
-                  <td class="change-table__field">{{ change.field_name }}</td>
-                  <td [class.change-table__old]="change.changed">{{ change.previous_value }}</td>
-                  <td [class.change-table__new]="change.changed">{{ change.updated_value }}</td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-      </div>
+    @if (paginator.total > 0) {
+      <pf-pagination [currentPage]="paginator.page" [pageSize]="paginator.pageSize" [total_records]="paginator.total"
+        (onPageClick)="onPageChange($event)" />
     }
-  </vms-modal>
+  </section>
+</div>
+
+<!-- Who did what, and each field before and after -->
+<pf-side-panel title="Activity details" [wide]="true" [open]="isModalOpen" (closed)="onCloseModal()">
+  @if (selectedActivity; as activity) {
+    <div class="pf-stack">
+      <pf-description-list [items]="facts" [columns]="3">
+        <ng-template let-item>
+          @if (item.key) {
+            <pf-badge [text]="badgeText(item.value)" [type]="badgeType(item.key, item.value)" />
+          } @else {
+            {{ item.value }}
+          }
+        </ng-template>
+      </pf-description-list>
+
+      @if (activity.action_description && activity.action_description !== 'NA') {
+        <p class="description">{{ activity.action_description }}</p>
+      }
+
+      <pf-section title="Changes" flush>
+        <!-- Not a pf-table: values are shown in full, however long. -->
+        <table class="changes">
+          <thead>
+            <tr>
+              <th scope="col">Field</th>
+              <th scope="col">Previous value</th>
+              <th scope="col">Updated value</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (change of activity.expandedList; track $index) {
+              <tr [class.changed]="change.changed">
+                <th scope="row">{{ change.field_name }}</th>
+                <td data-label="Previous value">{{ change.previous_value }}</td>
+                <td data-label="Updated value"><span class="updated">{{ change.updated_value }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </pf-section>
+    </div>
+  }
+</pf-side-panel>

@@ -400,7 +400,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			'background:#fff;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.18);width:min(520px,96vw);overflow:hidden;display:flex;flex-direction:column;';
 
 		const header = document.createElement('div');
-		header.style.cssText = 'background:#1a1a2e;padding:14px 20px;display:flex;align-items:center;gap:10px;';
+		header.style.cssText = 'background:#59176b;padding:14px 20px;display:flex;align-items:center;gap:10px;';
 		header.innerHTML =
 			'<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#fff"><path d="M18 10h-1V7A5 5 0 0 0 7 7v3H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2zM9 7a3 3 0 0 1 6 0v3H9V7zm9 13H6v-8h12v8zm-6-2a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>' +
 			'<span style="color:#fff;font-size:14px;font-weight:600;">3D Secure Authentication</span>';
@@ -410,7 +410,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			'display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 20px;min-height:400px;';
 		loadingDiv.innerHTML =
 			'<style>@keyframes _3ds_spin{to{transform:rotate(360deg)}}</style>' +
-			'<div style="width:44px;height:44px;border:4px solid #e5e7eb;border-top-color:#1a1a2e;border-radius:50%;animation:_3ds_spin 0.75s linear infinite;margin-bottom:14px;"></div>' +
+			'<div style="width:44px;height:44px;border:4px solid #e5e7eb;border-top-color:#59176b;border-radius:50%;animation:_3ds_spin 0.75s linear infinite;margin-bottom:14px;"></div>' +
 			'<p style="color:#6b7280;font-size:13px;margin:0;">Loading secure authentication…</p>';
 
 		const iframe = document.createElement('iframe');
@@ -468,7 +468,7 @@ document.addEventListener('DOMContentLoaded', () => {
 							'<span style="font-size:11px;color:#6b7280;">Taking too long? ' +
 							'<a href="' +
 							callbackUrl +
-							'" target="_top" style="color:#1a1a2e;">Click here to continue</a></span>';
+							'" target="_top" style="color:#59176b;">Click here to continue</a></span>';
 					}
 				}, 90000);
 				return;

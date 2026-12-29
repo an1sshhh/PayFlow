@@ -1,20 +1,27 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, PLATFORM_ID, HostListener, inject } from '@angular/core';
+import { Dialog, DialogRef } from '@angular/cdk/dialog';
+import { Overlay } from '@angular/cdk/overlay';
+import { BreakpointObserver } from '@angular/cdk/layout';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, NgZone, PLATFORM_ID, TemplateRef, inject, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { isPlatformBrowser,CommonModule } from '@angular/common';
-import { Subscription } from 'rxjs';
+import { Subscription, map } from 'rxjs';
 import { FormsModule } from '@angular/forms';
 import moment from 'moment-timezone';
 import { ApiService } from '../../shared/services/api.service';
 import { environment } from '../../../environments/environment';
-import { VmsSelectComponent, VmsSelectOption } from '../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsDatePickerComponent } from '../../shared/components/forms-components/vms-date-picker/vms-date-picker.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import {  DashboardBarRow } from './component/dashboard-bar-list/dashboard-bar-list.component';
-import { DashboardInfoTipComponent } from './component/dashboard-info-tip/dashboard-info-tip.component';
-import { DashboardTrendComponent, TrendPoint, trendStatusCounts, trendStatuses } from './component/dashboard-trend/dashboard-trend.component';
+import { PfIconComponent, PfIconName } from '../../ui';
+import {
+  FilterList, FilterValue, PfAttentionCardComponent, PfAttentionRowComponent, PfAttentionTone, PfChangeComponent, PfFilterFieldComponent, PfFilterPillComponent, PfMetricTile, PfMetricTilesComponent, badgeText, paymentTypeText,
+} from '../../ui/data';
+import { PfDatePickerComponent, PfSearchBarComponent, PfSelectComponent, PfSelectOption } from '../../ui/forms';
+import { PfButtonComponent, PfEmptyStateComponent, PfModalComponent } from '../../ui/layout';
+import { DashboardFiguresComponent } from './component/dashboard-figures/dashboard-figures.component';
+import { DashboardFigures, buildFigures } from './component/dashboard-figures/dashboard-figures.model';
+import { DashboardSectionHeadComponent } from './component/dashboard-section-head/dashboard-section-head.component';
+import { ScrollEdgesDirective } from './component/scroll-edges.directive';
+import { DashboardTrendComponent, TrendPoint, trendStatusColor, trendStatusCounts, trendStatuses } from './component/dashboard-trend/dashboard-trend.component';
 
 type DatePreset = 'today' | 'yesterday' | 'weekly' | 'monthly' | 'lastMonth' | 'custom';
-/** Change vs the previous period, shared by the headline cards and the glance strip. */
-type KpiDelta = { text: string; dir: 'up' | 'down' | 'flat'; tone: 'good' | 'bad' | 'neutral'; title: string };
 /** Multi-value filters: values come from the API's `filterOptions` for the current scope. */
 type MultiFilterKey = 'currencies' | 'statuses' | 'paymentTypes' | 'terminals';
 type FilterKey = 'merchant' | 'acquirer' | MultiFilterKey;
@@ -24,28 +31,51 @@ const MULTI_FILTERS: { key: MultiFilterKey; label: string; placeholder: string }
   { key: 'paymentTypes', label: 'Payment type', placeholder: 'All payment types' },
   { key: 'terminals', label: 'Terminal', placeholder: 'All terminals' },
 ];
-const emptyMulti = (): Record<MultiFilterKey, VmsSelectOption[]> =>
+/** The page says payments; the wording of the exports stays as it was. */
+const inPayments = (text: string): string => text.replace(/transaction/g, 'payment');
+
+const emptyMulti = (): Record<MultiFilterKey, PfSelectOption[]> =>
   ({ currencies: [], statuses: [], paymentTypes: [], terminals: [] });
 
 const NO_REASON_LABEL = 'No reason recorded';
 
-/** Funnel order for the per-status tiles; unknown statuses sort after these. */
-const STATUS_ORDER = ['CREATED', 'INIT', 'INPROGRESS', 'PENDING', 'CAPTURED', 'FAIL', 'FAILED', 'DROPED', 'REFUND_PENDING', 'PARTIAL_REFUNDED', 'REFUNDED'];
+/** The two outcomes people look for come first, then the order of the funnel; unknown statuses sort after these. */
+const STATUS_ORDER = ['CAPTURED', 'FAIL', 'FAILED', 'CREATED', 'INIT', 'INPROGRESS', 'PENDING', 'DROPED', 'REFUND_PENDING', 'PARTIAL_REFUNDED', 'REFUNDED'];
 const FAIL_STATUSES = new Set(['FAIL', 'FAILED']);
-const STATUS_ACCENTS: Record<string, string> = {
-  FAIL: 'accent-deep', FAILED: 'accent-deep', REFUNDED: 'accent-navy', PARTIAL_REFUNDED: 'accent-navy', REFUND_PENDING: 'accent-navy',
-  CREATED: 'accent-violet', INIT: 'accent-violet', INPROGRESS: 'accent-teal', PENDING: 'accent-amber', DROPED: 'accent-clay',
-};
+
+const PRESETS: { id: DatePreset; label: string }[] = [
+  { id: 'today', label: 'Today' },
+  { id: 'yesterday', label: 'Yesterday' },
+  { id: 'weekly', label: 'Last 7 days' },
+  { id: 'monthly', label: 'This month' },
+  { id: 'lastMonth', label: 'Last month' },
+];
+
+/** An applied filter, shown as a removable chip. */
+interface FilterChip { key: FilterKey; label: string; text: string; title: string }
+
+/** Change vs the previous period. */
+interface KpiDelta {
+  text: string;
+  dir: 'up' | 'down' | 'flat';
+  tone: 'good' | 'bad' | 'neutral';
+  title: string;
+  /** The direction before rounding; `dir` calls a small move flat. */
+  rose: boolean;
+}
+
+/** The counts behind a breakdown table, shown beside its column names. */
+interface TableTotals { count: number; successRate: number; statusCounts: Record<string, number> }
 
 type DashPopupId = 'currency' | 'merchant' | 'acquirer' | 'terminal' | 'failure' | 'bin' | 'payment';
 const DASH_POPUP_TITLES: Record<DashPopupId, string> = {
-  currency: 'Currency summary',
-  merchant: 'Merchant summary',
-  acquirer: 'Acquirer summary',
-  terminal: 'Terminal settlement breakdown',
-  failure: 'Failure Funnel',
+  currency: 'Currencies',
+  merchant: 'Merchants',
+  acquirer: 'Acquirers',
+  terminal: 'Terminals',
+  failure: 'Why payments failed',
   bin: 'Card BINs',
-  payment: 'Payment type',
+  payment: 'Ways to pay',
 };
 
 const DASH_POPUP_SECTIONS: Record<DashPopupId, string> = {
@@ -107,13 +137,27 @@ interface PayTypeRow {
   currencies: { currency: string; count: number; captured: number; failed: number; statusCounts: Record<string, number>; successRate: number; capturedAmount: string }[];
 }
 
+/** What a click on a merchant or acquirer row passes on. */
+interface DrillRow { id?: string; name: string }
+
 type EntityKind = 'merchant' | 'acquirer' | 'terminal';
 
-interface Insight { tone: 'good' | 'bad' | 'warn' | 'info'; icon: string; title: string; detail: string; section: string;
+/** How an insight looks as one of the cards at the top. The first ones in `order` get a card. */
+interface InsightCard { order: number; tone: PfAttentionTone; icon: PfIconName; title: string; value: string; sentence: string; action: string }
+
+const ATTENTION_CARDS = 4;
+
+/** What a card says about a merchant or acquirer. */
+interface WeakRow { name?: string; code?: string; currency: string; count?: number }
+
+interface Insight { tone: 'good' | 'bad' | 'warn' | 'info'; icon: PfIconName; title: string; detail: string; section: string;
   /** Narrows the target section's list to this insight's own row(s), so two insights in one section land on different things. */
   search?: string;
   /** Trend bucket to spotlight in the Transaction trend chart. */
-  focus?: string }
+  focus?: string;
+  card?: InsightCard;
+  /** One of the six figures says the same, so only the export repeats it. */
+  inFigures?: boolean }
 
 interface ExportTable { title: string; header: string[]; rows: (string | number)[][]; note?: string }
 
@@ -169,7 +213,10 @@ interface CurrencyRow {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, VmsSelectComponent, VmsDatePickerComponent, VmsButtonComponent, DashboardTrendComponent, DashboardInfoTipComponent],
+  imports: [
+    CommonModule, FormsModule, PfButtonComponent, PfChangeComponent, PfDatePickerComponent, PfEmptyStateComponent, PfFilterFieldComponent, PfFilterPillComponent, PfIconComponent,
+    PfMetricTilesComponent, PfModalComponent, PfSearchBarComponent, PfSelectComponent, PfAttentionCardComponent, PfAttentionRowComponent, DashboardFiguresComponent,
+    DashboardSectionHeadComponent, DashboardTrendComponent, ScrollEdgesDirective],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],
 })
@@ -205,9 +252,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** What the numbers on screen were loaded for — chips, exports and the
    * file name read this, not the pickers (which may hold un-applied edits). */
   applied: {
-    from: Date; to: Date; merchants: VmsSelectOption[]; acquirers: VmsSelectOption[];
-    multi: Record<MultiFilterKey, VmsSelectOption[]>;
-  } = { from: this.fromDate, to: this.toDate, merchants: [], acquirers: [], multi: emptyMulti() };
+    from: Date; to: Date; preset: DatePreset; merchants: PfSelectOption[]; acquirers: PfSelectOption[];
+    multi: Record<MultiFilterKey, PfSelectOption[]>;
+  } = { from: this.fromDate, to: this.toDate, preset: this.selectedPreset, merchants: [], acquirers: [], multi: emptyMulti() };
 
   readonly multiFilters = MULTI_FILTERS;
   /**
@@ -222,7 +269,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * Refreshed for a field only when that field sent no values, since only then
    * are the returned options unconstrained by it.
    */
-  private optionUniverse: Partial<Record<FilterKey, VmsSelectOption[]>> = {};
+  private optionUniverse: Partial<Record<FilterKey, PfSelectOption[]>> = {};
 
   /**
    * Every value a picker has ever been shown for a field, cumulative and
@@ -234,17 +281,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * value is always wrong — a response that returns fewer values (or none, or
    * no filterOptions block at all) must never empty a dropdown.
    */
-  private knownOptions: Partial<Record<FilterKey, VmsSelectOption[]>> = {};
+  private knownOptions: Partial<Record<FilterKey, PfSelectOption[]>> = {};
 
   /** Picker state for the multi-value filters (applied on Apply). */
-  selectedMulti: Record<MultiFilterKey, VmsSelectOption[]> = emptyMulti();
+  selectedMulti: Record<MultiFilterKey, PfSelectOption[]> = emptyMulti();
   /** Options per multi filter, refreshed from each response's `filterOptions`. */
-  multiOptions: Record<MultiFilterKey, VmsSelectOption[]> = emptyMulti();
-  selectedMerchants: VmsSelectOption[] = [];
-  selectedAcquirers: VmsSelectOption[] = [];
+  multiOptions: Record<MultiFilterKey, PfSelectOption[]> = emptyMulti();
+  selectedMerchants: PfSelectOption[] = [];
+  selectedAcquirers: PfSelectOption[] = [];
 
-  merchantOptions: VmsSelectOption[] = [];
-  acquirerOptions: VmsSelectOption[] = [];
+  merchantOptions: PfSelectOption[] = [];
+  acquirerOptions: PfSelectOption[] = [];
 
   /** First load only (no data yet) — sections show skeletons. */
   hasLoaded = false;
@@ -273,15 +320,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   /** Plain-language "what does this mean" for each section title. */
   readonly sectionHelp: Record<string, string> = {
-    'sec-insights': 'Automatic highlights from the numbers below — the things most worth a look first. Click one to jump to its section.',
-    'sec-trend': 'How many transactions came in over time, split by every status (captured, FAIL, pending, cancelled, …). One bar per hour when a single day is selected, otherwise one bar per day.',
-    'sec-currency': 'One row per currency. Amounts are never added across currencies. Attempted = every transaction started; captured = money actually collected.',
-    'sec-merchant': 'Merchants ranked by number of transactions, per currency. Bar colour shows success: green 70%+, blue 40–70%, red under 40%. Click a merchant to filter the whole dashboard to it.',
-    'sec-acquirer': 'Acquirers (the banks/processors that handle the payment), ranked by transactions. Click one to filter the whole dashboard to it.',
-    'sec-terminal': 'Merchants ranked by transactions, each expandable to the terminals (integration keys) it runs — a merchant commonly has more than one. Click a merchant to see its terminals; click a merchant row\'s filter icon to narrow the whole dashboard to it.',
-    'sec-payment': 'Transactions by payment type (card, points, EMI…), with success rate and amount per currency.',
-    'sec-failure': 'Why transactions failed, most frequent first. Code is the processor/system code; source and step show where in the flow it failed. Failed transactions with no reason stored appear as "No reason recorded" (grey), so every failure is counted.',
-    'sec-scheme': 'Card networks (VISA, Mastercard…) and card types (credit, debit) for card transactions that carried BIN data. Counts only, as schemes span currencies.',
+    'sec-insights': 'Picked automatically from the figures of this period. Choose one to go to its section.',
+    'sec-trend': 'How many payments came in over time, split into captured, failed and everything else. Point at a bar, or open the table, for every single status. One bar per hour when a single day is selected, otherwise one bar per day.',
+    'sec-currency': 'One row per currency. Amounts are never added across currencies. Attempted is every payment started, captured is money actually collected.',
+    'sec-merchant': 'Merchants ranked by number of payments, per currency. Open a merchant to see its currencies; its filter button narrows the whole dashboard to it.',
+    'sec-acquirer': 'Acquirers (the banks/processors that handle the payment), ranked by payments. Open one to see its currencies; its filter button narrows the whole dashboard to it.',
+    'sec-terminal': 'Merchants ranked by payments, each expandable to the terminals (integration keys) it runs — a merchant commonly has more than one. Open a merchant to see its terminals; its filter button narrows the whole dashboard to it.',
+    'sec-payment': 'Payments by the way they were made (card, points, EMI…), with success rate and amount per currency.',
+    'sec-failure': 'Why payments failed, most frequent first. Code is the processor/system code; source and step show where in the flow it failed. Failed payments with no reason stored appear as "No reason recorded", so every failure is counted.',
+    'sec-scheme': 'Card networks (VISA, Mastercard…) and card types (credit, debit) for card payments that carried BIN data. Counts only, as schemes span currencies.',
     'sec-customers': 'How customers behave, counted by customer email inside the database. Only totals are shown — no email or other personal data is sent to the browser.',
     'sec-bin': 'The first digits of the card (BIN) identify the issuing bank and card product. Useful to spot one issuer declining a lot.',
   };
@@ -289,8 +336,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** Plain-language KPI definitions for the top strip. */
   private readonly kpiHelp: Record<string, string> = {
     'Transactions': 'Every transaction started in the selected range, in any status.',
-    'Success rate': 'Captured ÷ all transactions. Arrows compare with the previous period of the same length — if the range includes today, both are cut at the current time, so today is compared with the same time yesterday.',
+    'Success rate': 'The captured rate is captured payments divided by all payments started. Changes compare with the previous period of the same length — if the range includes today, both are cut at the current time, so today is compared with the same time yesterday.',
+    'Captured payments': 'Captured means the money was collected (status Captured). Refunded payments have their own status and are not counted here.',
+    'Failed payments': 'Failed means the payment ended as Fail, Failed, Declined or Issuer decline. Dropped and cancelled ones are not counted as failed.',
   };
+
+  /** How the figures at the top are counted, beside the status list that breaks them down. */
+  readonly figuresHelp = ['Success rate', 'Captured payments', 'Failed payments'].map(k => this.kpiHelp[k]).join(' ');
 
   /** Section quick-nav — the page is long once every section has data. */
   readonly sections = [
@@ -301,7 +353,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     { id: 'sec-acquirer', label: 'Acquirers' },
     { id: 'sec-terminal', label: 'Terminals' },
     { id: 'sec-payment', label: 'Payment types' },
-    { id: 'sec-failure', label: 'Failure Funnel' },
+    { id: 'sec-failure', label: 'Failure reasons' },
     { id: 'sec-scheme', label: 'Card schemes' },
     { id: 'sec-bin', label: 'Card BINs' },
     { id: 'sec-customers', label: 'Customers' },
@@ -318,9 +370,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly sectionGroups: { id: string; label: string; sections: string[] }[] = [
     { id: 'grp-overview', label: 'Overview', sections: ['sec-insights', 'sec-glance', 'sec-trend'] },
     { id: 'grp-currencies', label: 'Currencies', sections: ['sec-currency'] },
-    { id: 'grp-merchants', label: 'Merchants & Acquirers', sections: ['sec-merchant', 'sec-acquirer'] },
-    { id: 'grp-terminals', label: 'Terminals & Methods', sections: ['sec-terminal', 'sec-payment'] },
-    { id: 'grp-status', label: 'Failure Funnel', sections: ['sec-failure'] },
+    { id: 'grp-merchants', label: 'Merchants and acquirers', sections: ['sec-merchant', 'sec-acquirer'] },
+    { id: 'grp-terminals', label: 'Terminals and ways to pay', sections: ['sec-terminal', 'sec-payment'] },
+    { id: 'grp-status', label: 'Failures', sections: ['sec-failure'] },
     { id: 'grp-cards', label: 'Cards', sections: ['sec-scheme', 'sec-bin'] },
     { id: 'grp-customers', label: 'Customers', sections: ['sec-customers'] },
   ];
@@ -388,8 +440,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** Options from the latest response. Anything currently selected stays in
    * the list even if it no longer occurs, so it can still be seen/removed. */
   /** Distinct options by id, keeping first-seen order across the lists given. */
-  private mergeOptions(...lists: VmsSelectOption[][]): VmsSelectOption[] {
-    const out: VmsSelectOption[] = [];
+  private mergeOptions(...lists: PfSelectOption[][]): PfSelectOption[] {
+    const out: PfSelectOption[] = [];
     const seen = new Set<string>();
     for (const list of lists) {
       for (const o of (list ?? [])) {
@@ -418,8 +470,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * only time the returned list is a trustworthy "all values" snapshot.
    */
   private pickerOptions(
-    key: FilterKey, fromApi: VmsSelectOption[], selected: VmsSelectOption[], unfiltered: boolean,
-  ): VmsSelectOption[] {
+    key: FilterKey, fromApi: PfSelectOption[], selected: PfSelectOption[], unfiltered: boolean,
+  ): PfSelectOption[] {
     if (unfiltered && fromApi.length) { this.optionUniverse[key] = fromApi.slice(); }
     const merged = this.mergeOptions(fromApi, this.knownOptions[key] ?? [], selected);
     this.knownOptions[key] = merged;
@@ -448,6 +500,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** A stored value as the rest of the panel writes it. */
+  private valueName(key: MultiFilterKey, value: unknown): string {
+    const raw = String(value ?? '').trim();
+    if (key === 'paymentTypes') return paymentTypeText(raw);
+    if (key !== 'statuses') return raw;
+    // FAIL and FAILED read the same but are two values, so those keep their code beside them.
+    const twin = (this.filterOptions.statuses ?? []).some((o: any) => String(o.value ?? '').trim() !== raw && badgeText(String(o.value ?? '').trim()) === badgeText(raw));
+    return twin ? `${badgeText(raw)} (${raw})` : badgeText(raw);
+  }
+
   private refreshMultiOptions(): void {
     // No filterOptions in the response is not a reason to empty the pickers:
     // fall through with an empty API list so the known values and the current
@@ -455,10 +517,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const fo = this.filterOptions;
     const next = emptyMulti();
     this.multiFilters.forEach(({ key }) => {
-      // vms-select hides *all* chips if any picked option has an empty label,
+      // pf-select hides *all* chips if any picked option has an empty label,
       // so a blank value must never become a blank option.
-      const fromApi: VmsSelectOption[] = (fo[key] ?? [])
-        .map((o: any) => ({ id: o.value, itemName: String(o.value ?? '').trim() || '(blank)' }));
+      const fromApi: PfSelectOption[] = (fo[key] ?? [])
+        .map((o: any) => ({ id: o.value, itemName: this.valueName(key, o.value) || '(blank)' }));
       next[key] = this.pickerOptions(key, fromApi, this.selectedMulti[key], true);
     });
     this.multiOptions = next;
@@ -466,7 +528,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Acquirer options: the acquirer codes actually on the orders (the
     // acquirer master list's codes are not stored on orders, so filtering by
     // them matched nothing). Current picks stay listed so they can be removed.
-    const acqApi: VmsSelectOption[] = (fo.acquirers ?? [])
+    const acqApi: PfSelectOption[] = (fo.acquirers ?? [])
       .map((o: any) => {
         const code = String(o.value ?? '').trim() || '(blank)';
         // Keyed on the code; show the name beside it when there is one.
@@ -475,13 +537,141 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.acquirerOptions = this.pickerOptions(
       'acquirer', acqApi, this.selectedAcquirers, true);
 
-    const merApi: VmsSelectOption[] = (fo.merchants ?? [])
+    const merApi: PfSelectOption[] = (fo.merchants ?? [])
       .map((o: any) => ({ id: o.value, itemName: String(o.name ?? '').trim() || '(unnamed merchant)' }));
     this.merchantOptions = this.pickerOptions(
       'merchant', merApi, this.selectedMerchants, true);
   }
 
   onSearch(): void {
+    this.loadDashboard();
+  }
+
+  // ---- Filter panel. Picks are staged in the fields above until Apply; closing it any
+  // other way puts back what was there when it opened. ----
+  readonly presets = PRESETS;
+  private readonly dialog = inject(Dialog);
+  private readonly overlay = inject(Overlay);
+  private readonly filterTemplate = viewChild.required<TemplateRef<unknown>>('filterPanelTemplate');
+  private filterPanel: DialogRef<boolean> | null = null;
+
+  openFilters(event?: Event): void {
+    if (this.filterPanel) return;
+    // Safari does not focus a clicked button, and focus returns here on close.
+    (event?.currentTarget as HTMLElement | undefined)?.focus();
+    const restore = this.stagedFilters();
+    this.filterPanel = this.dialog.open<boolean>(this.filterTemplate(), {
+      ariaLabelledBy: 'dash-filters-title',
+      ariaModal: true,
+      autoFocus: 'dialog',
+      hasBackdrop: false, // the template draws its own, so that the panel can sit at the edge
+      width: '100vw',
+      maxWidth: '100vw',
+      height: '100dvh',
+      positionStrategy: this.overlay.position().global().top('0').left('0'),
+    });
+    this.filterPanel.closed.subscribe(done => {
+      this.filterPanel = null;
+      if (!done) Object.assign(this, restore);
+      this.cdr.markForCheck();
+    });
+  }
+
+  closeFilters(): void { this.filterPanel?.close(false); }
+
+  applyFilters(): void {
+    this.filterPanel?.close(true);
+    this.onSearch();
+  }
+
+  resetFilters(): void {
+    this.filterPanel?.close(true);
+    this.onReset();
+  }
+
+  // ---- Filter pills: one filter at a time, on the same staged fields as the panel. ----
+  private beforePill: ReturnType<DashboardComponent['stagedFilters']> | null = null;
+
+  /** Every filter as a pill. `value` is what the figures were loaded with, not the staged pick. */
+  get filterPills(): { key: FilterKey; label: string; placeholder: string; value: string; options: PfSelectOption[]; selected: PfSelectOption[] }[] {
+    const value = new Map(this.filterChips.map(c => [c.key, c.text]));
+    return [
+      { key: 'merchant', label: 'Merchant', placeholder: 'All merchants', value: value.get('merchant') ?? '', options: this.merchantOptions, selected: this.selectedMerchants },
+      { key: 'acquirer', label: 'Acquirer', placeholder: 'All acquirers', value: value.get('acquirer') ?? '', options: this.acquirerOptions, selected: this.selectedAcquirers },
+      ...this.multiFilters.map(f => ({ ...f, value: value.get(f.key) ?? '', options: this.multiOptions[f.key], selected: this.selectedMulti[f.key] })),
+    ];
+  }
+
+  /** Which pill is open, and the checklist in it. */
+  openPill: FilterKey | null = null;
+  pillField: FilterList | null = null;
+  pillDraft: PfSelectOption[] = [];
+
+  /** The checklist needs a filled id; orders can carry a blank value, which must still be sent as it is stored. */
+  private listed(option: PfSelectOption): PfSelectOption {
+    return option.id ? option : { ...option, id: `blank:${String(option.id)}` };
+  }
+
+  onPillPick(key: FilterKey, value: FilterValue): void {
+    this.pillDraft = Array.isArray(value) ? value.map(o => ({ id: o.id, itemName: String(o.itemName) })) : [];
+    const options = this.filterPills.find(f => f.key === key)?.options ?? [];
+    const event = this.pillDraft.map(pick => options.find(o => this.listed(o).id === pick.id) ?? pick);
+    if (key === 'merchant') this.onMerchantChange(event);
+    else if (key === 'acquirer') this.onAcquirerChange(event);
+    else this.onMultiChange(key, event);
+  }
+
+  pillOpened(key?: FilterKey): void {
+    this.beforePill = this.stagedFilters();
+    const pill = this.filterPills.find(f => f.key === key);
+    if (!key || !pill) return;
+    this.openPill = key;
+    this.pillDraft = pill.selected.map(o => this.listed(o));
+    // The options may still be loading when a pill opens, so they are read each time.
+    const options = () => (this.filterPills.find(f => f.key === key)?.options ?? []).map(o => this.listed(o));
+    this.pillField = { label: pill.label, key, config: { isMulti: true }, get data() { return options(); } };
+  }
+
+  pillApplied(): void {
+    this.beforePill = null;
+    this.onSearch();
+  }
+
+  /** Follows every close. Left without Apply, the picks go back to what they were. */
+  pillClosed(): void {
+    if (this.beforePill) Object.assign(this, this.beforePill);
+    this.beforePill = null;
+    this.openPill = null;
+    this.pillField = null;
+  }
+
+  /** Copies, because pf-select changes the array it is given. */
+  private stagedFilters() {
+    return {
+      selectedPreset: this.selectedPreset, fromDate: this.fromDate, toDate: this.toDate,
+      selectedMerchants: [...this.selectedMerchants], selectedAcquirers: [...this.selectedAcquirers],
+      selectedMulti: Object.fromEntries(this.multiFilters.map(({ key }) => [key, [...this.selectedMulti[key]]])) as Record<MultiFilterKey, PfSelectOption[]>,
+    };
+  }
+
+  /** One chip per applied filter. Everything picked means no filter, so it gets no chip. */
+  get filterChips(): FilterChip[] {
+    const chip = (key: FilterKey, label: string, picks: PfSelectOption[]): FilterChip[] => {
+      if (!picks.length || this.allPickedFor(key, picks)) return [];
+      const more = picks.length > 1 ? ` + ${picks.length - 1} more` : '';
+      return [{ key, label, text: picks[0].itemName + more, title: picks.map(o => o.itemName).join(', ') }];
+    };
+    return [
+      ...chip('merchant', 'Merchant', this.applied.merchants),
+      ...chip('acquirer', 'Acquirer', this.applied.acquirers),
+      ...this.multiFilters.flatMap(({ key, label }) => chip(key, label, this.applied.multi[key])),
+    ];
+  }
+
+  removeFilter(key: FilterKey): void {
+    if (key === 'merchant') this.selectedMerchants = [];
+    else if (key === 'acquirer') this.selectedAcquirers = [];
+    else this.selectedMulti = { ...this.selectedMulti, [key]: [] };
     this.loadDashboard();
   }
 
@@ -496,6 +686,33 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.loadDashboard();
   }
 
+  /** "Payments today", "Payments on 3 Dec 2026" */
+  get pageTitle(): string {
+    const { preset } = this.applied;
+    if (preset === 'custom') return this.rangeLabel.includes('–') ? `Payments, ${this.rangeLabel}` : `Payments on ${this.rangeLabel}`;
+    return `Payments ${preset === 'weekly' ? 'in the last 7 days' : this.periodLabel.toLowerCase()}`;
+  }
+
+  /** "26 Dec 2026, updated 18:42. Compared with 25 Dec, until 18:42." The title already has the dates of a custom period. */
+  get contextLine(): string {
+    const updated = this.lastUpdated && `updated ${moment(this.lastUpdated).format('HH:mm')}`;
+    const line = [this.applied.preset === 'custom' ? '' : this.rangeLabel, updated].filter(Boolean).join(', ') || this.rangeLabel;
+    const against = !this.isEmpty && !this.hasError && this.comparisonLabel;
+    return line.charAt(0).toUpperCase() + line.slice(1) + (against ? `. Compared with ${against}.` : '');
+  }
+
+  /** What the period button says. */
+  get periodLabel(): string {
+    return PRESETS.find(p => p.id === this.applied.preset)?.label ?? this.rangeLabel;
+  }
+
+  /** A period from the list takes effect at once, so the choice stands when the popover closes. */
+  choosePeriod(preset: DatePreset, pill: PfFilterPillComponent): void {
+    this.beforePill = null;
+    this.setPreset(preset);
+    pill.close();
+  }
+
   get rangeLabel(): string {
     const f = moment(this.applied.from).format('D MMM YYYY');
     const t = moment(this.applied.to).format('D MMM YYYY');
@@ -503,7 +720,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   /** Clicking a merchant/acquirer row narrows the whole dashboard to it. */
-  drillMerchant(row: DashboardBarRow): void {
+  drillMerchant(row: DrillRow): void {
     this.selectedMerchants = [this.merchantOptions.find(o => String(o.id) === row.id) ?? { id: row.id!, itemName: row.name }];
     this.loadDashboard();
     this.scrollTo('dash-top');
@@ -513,11 +730,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * expands). Terminal rows are grouped by merchant, so they drill by merchant too. */
   filterByEntity(kind: EntityKind, row: EntityRow, event: Event): void {
     event.stopPropagation();
-    const target = { id: row.id, name: row.name } as DashboardBarRow;
+    const target: DrillRow = { id: row.id, name: row.name };
     if (kind === 'acquirer') this.drillAcquirer(target); else this.drillMerchant(target);
   }
 
-  drillAcquirer(row: DashboardBarRow): void {
+  drillAcquirer(row: DrillRow): void {
     this.selectedAcquirers = [this.acquirerOptions.find(o => String(o.id) === row.id) ?? { id: row.id!, itemName: row.name }];
     this.loadDashboard();
     this.scrollTo('dash-top');
@@ -549,6 +766,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.cdr.detectChanges();
     }
     this.activeSection = this.groupIdFor(id);
+    this.cdr.detectChanges();
+    this.revealActiveTab();
     // Smooth scroll fires many scroll events on the way; don't let the spy
     // re-pick a different tab mid-flight (short sections like Insights would
     // otherwise lose to the tall section right below them). A fixed timeout
@@ -632,7 +851,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (active !== this.activeSection) {
       this.activeSection = active;
       this.cdr.detectChanges();
+      this.revealActiveTab();
     }
+  }
+
+  /** On narrow screens the tabs scroll sideways, so bring the active one into view. */
+  private revealActiveTab(): void {
+    const tab = document.querySelector<HTMLElement>('.nav__tab[aria-current]');
+    const nav = tab?.parentElement;
+    if (tab && nav) nav.scrollLeft = tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2;
   }
 
   /** "View all" popup — one at a time. The big tables show their top rows
@@ -643,18 +870,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   openPopup(id: DashPopupId): void {
     this.popupId = id;
-    if (this.isBrowser) document.body.style.overflow = 'hidden';
   }
 
-  @HostListener('document:keydown.escape')
   closePopup(): void {
-    if (!this.popupId) return;
     this.popupId = null;
-    if (this.isBrowser) document.body.style.overflow = '';
   }
 
   ngOnDestroy(): void {
-    if (this.isBrowser) document.body.style.overflow = '';
+    this.filterPanel?.close();
     this.scrollHost?.removeEventListener('scroll', this.onHostScroll);
     if (this.isBrowser) window.removeEventListener('scroll', this.onHostScroll);
     if (this.scrollRaf) cancelAnimationFrame(this.scrollRaf);
@@ -665,7 +888,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   /** Bottom edge of the sticky bar in viewport px — the line sections scroll up to. */
   private stickyLine(): number {
-    const bar = document.querySelector<HTMLElement>('.dash-context__bar');
+    const bar = document.querySelector<HTMLElement>('.nav-bar');
     return (bar?.getBoundingClientRect().bottom ?? 0) + 12;
   }
 
@@ -688,7 +911,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // Land just below the sticky bar's measured height (it grows when tabs wrap
     // on narrow screens), the same line the scroll-spy uses. 'dash-top' goes
     // to the very top of the scroller.
-    const line = () => (id === 'dash-top' ? (host?.getBoundingClientRect().top ?? 0) : this.stickyLine());
+    // Measured as if the bar were already stuck: seen from the top of the page it still stands right
+    // above the first section, and moves along with it.
+    const top = () => host?.getBoundingClientRect().top ?? 0;
+    const bar = document.querySelector<HTMLElement>('.nav-bar');
+    const line = () => (id === 'dash-top' ? top() : top() + (bar?.offsetHeight ?? 0) + 12);
     const targetY = () => Math.max(getY() + el.getBoundingClientRect().top - line(), 0);
 
     cancelAnimationFrame(this.scrollAnim);
@@ -717,7 +944,15 @@ export class DashboardComponent implements OnInit, OnDestroy {
         // Arrived: stay on the target until it has held still for a few frames,
         // so content still loading above it cannot push it away.
         settled = Math.abs(target - getY()) <= 1 ? settled + 1 : 0;
-        if (settled >= 6 || now > deadline) { cleanup(); return; }
+        if (settled >= 6 || now > deadline) {
+          cleanup();
+          // Back at the top no tab was clicked, so the one last scrolled past must not stay lit.
+          if (id === 'dash-top') {
+            this.navLockUntil = 0;
+            this.updateActiveSection();
+          }
+          return;
+        }
       }
       this.scrollAnim = requestAnimationFrame(frame);
     };
@@ -752,13 +987,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
       'sec-trend': {
         title: `Transaction trend (per ${this.trendGranularity}, IST)`,
         note: this.trendNote(),
-        header: [this.trendGranularity === 'hour' ? 'Hour' : 'Date', 'Transactions', ...trendStatuses(this.trendPoints), 'Success %'],
+        header: [this.trendGranularity === 'hour' ? 'Hour' : 'Date', 'Transactions', ...trendStatuses(this.trendPoints).map(st => badgeText(st)), 'Success %'],
         rows: this.trendPoints.map(p => [p.bucket, p.count,
           ...trendStatuses(this.trendPoints).map(st => trendStatusCounts(p)[st] ?? 0), rate(p.capturedCount, p.count)]),
       },
       'sec-currency': {
         title: 'Currency summary',
-        header: ['Currency', 'Transactions', 'Attempted amount', ...this.statusColumns, 'Success', 'Captured amount', 'FAIL amount',
+        header: ['Currency', 'Transactions', 'Attempted amount', ...this.statusColumns.map(st => badgeText(st)), 'Success', 'Captured amount', 'Failed amount',
           'Refund value', 'Avg ticket'],
         rows: cr.map(c => [c.currency, c.transactions, c.attemptedVolume,
           ...this.statusColumns.map(st => this.statusOf(c, st)), c.successRate, c.capturedVolume, c.failedAmount, c.refunds, c.avgTicket]),
@@ -768,7 +1003,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       'sec-terminal': this.entityExport('terminal', 'Terminal settlement breakdown'),
       'sec-payment': this.paymentExport(),
       'sec-failure': {
-        title: 'Failure Funnel',
+        title: 'Failure reasons',
         header: ['Reason', 'Where it failed', 'Currency', 'Transactions', 'Share of failures', 'Amount'],
         rows: this.failurePager.rows.map(f => [f.reason, f.where || '—', f.currency, n(f.count), this.pct(f.share), f.amount]),
       },
@@ -788,7 +1023,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       'sec-scheme': this.schemeExport(),
       'sec-bin': {
         title: 'Card BINs',
-        header: ['BIN', 'Issuer / product', 'Network · type', 'Currency', 'Transactions', ...this.statusColumns, 'Success', 'Amount'],
+        header: ['BIN', 'Issuer / product', 'Network · type', 'Currency', 'Transactions', ...this.statusColumns.map(st => badgeText(st)), 'Success', 'Amount'],
         rows: this.binRows.map(b => [b.bin, b.issuer || '—', [b.scheme || '—', b.cardType].filter(Boolean).join(' · '),
           b.currency, n(b.count), ...this.statusColumns.map(st => n(this.statusOf(b, st))), this.pct(b.successRate), b.amount]),
       },
@@ -816,7 +1051,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       title,
       note: `${n(t.entities)} ${noun}${t.entities === 1 ? '' : 's'} · ${n(t.total)} transactions · ${n(t.captured)} captured · ${this.pct(t.successRate)} overall success`,
       header: [`${noun.charAt(0).toUpperCase()}${noun.slice(1)} / ${this.subNounFor(kind)}`, 'Transactions', 'Share of all transactions',
-        ...this.statusColumns, 'Success', 'Captured amount'],
+        ...this.statusColumns.map(st => badgeText(st)), 'Success', 'Captured amount'],
       rows: p.rows.flatMap(a => [
         [a.name, n(a.count), this.pct(a.share), ...this.statusColumns.map(st => n(this.statusOf(a, st))), this.pct(a.successRate), a.amount],
         ...a.currencies.map(c => [`   ${c.currency}`, n(c.count), `${this.pct(a.count ? (c.count / a.count) * 100 : 0)} of ${a.name}`,
@@ -830,18 +1065,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const pv = this.paymentView;
     const table: ExportTable = {
       title: 'Payment type',
-      header: ['Payment type / currency', 'Transactions', 'Share of all transactions', ...this.statusColumns, 'Success', 'Captured amount'],
+      header: ['Payment type / currency', 'Transactions', 'Share of all transactions', ...this.statusColumns.map(st => badgeText(st)), 'Success', 'Captured amount'],
       rows: [],
     };
     if (!pv) return table;
     table.note = `${n(pv.total)} transactions across ${pv.types.length} payment ${pv.types.length === 1 ? 'type' : 'types'} · ${this.pct(pv.successRate)} success · ${n(pv.captured)} captured`
       + (pv.capturedMix.length
-        ? ` · Captured payments came from: ${pv.capturedMix.map(m => `${m.type} ${n(m.captured)} (${this.pct(m.pct)})`).join(', ')}`
+        ? ` · Captured payments came from: ${pv.capturedMix.map(m => `${paymentTypeText(m.type)} ${n(m.captured)} (${this.pct(m.pct)})`).join(', ')}`
         : '');
     table.rows = [
       ...pv.types.flatMap(t => [
-        [t.type, n(t.count), this.pct(t.share), ...this.statusColumns.map(st => n(this.statusOf(t, st))), this.pct(t.successRate), t.amount],
-        ...t.currencies.map(c => [`   ${c.currency}`, n(c.count), `${this.pct(t.count ? (c.count / t.count) * 100 : 0)} of ${t.type}`,
+        [paymentTypeText(t.type), n(t.count), this.pct(t.share), ...this.statusColumns.map(st => n(this.statusOf(t, st))), this.pct(t.successRate), t.amount],
+        ...t.currencies.map(c => [`   ${c.currency}`, n(c.count), `${this.pct(t.count ? (c.count / t.count) * 100 : 0)} of ${paymentTypeText(t.type)}`,
           ...this.statusColumns.map(st => n(this.statusOf(c, st))), this.pct(c.successRate), c.capturedAmount]),
       ]),
       ['All payment types', n(pv.total), '100%', ...this.statusColumns.map(st => n(this.statusOf(pv, st))), this.pct(pv.successRate), ''],
@@ -854,7 +1089,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const cv = this.cardView;
     const table: ExportTable = {
       title: 'Card networks & types',
-      header: ['Network / card type', 'Transactions', 'Share of card transactions', ...this.statusColumns, 'Success'],
+      header: ['Network / card type', 'Transactions', 'Share of card transactions', ...this.statusColumns.map(st => badgeText(st)), 'Success'],
       rows: [],
     };
     if (!cv) return table;
@@ -1016,8 +1251,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
           ? [...note, ...t.rows.map(r => r.map(txt))]
           : [[{ content: 'No data', colSpan: t.header.length, styles: { halign: 'center' as const } }]],
         styles: { font: family, fontSize: 7, cellPadding: 1.2, overflow: 'linebreak' },
-        headStyles: { fillColor: [30, 64, 175], textColor: 255 },
-        alternateRowStyles: { fillColor: [245, 247, 250] },
+        headStyles: { fillColor: [89, 23, 107], textColor: 255 },
+        alternateRowStyles: { fillColor: [251, 247, 252] },
         margin: { left: margin, right: margin },
         rowPageBreak: 'avoid',
       });
@@ -1048,12 +1283,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
       this.loadFilterOptions();
     }
 
-    // Deep copies: vms-select pushes into the array it was bound to, so a
+    // Deep copies: pf-select pushes into the array it was bound to, so a
     // shared reference would let un-applied picks leak into the "applied"
     // snapshot (chips, exports) before Apply is clicked.
-    const copy = (list: VmsSelectOption[]) => (list ?? []).map(o => ({ ...o }));
+    const copy = (list: PfSelectOption[]) => (list ?? []).map(o => ({ ...o }));
     const requested = {
-      from: this.fromDate, to: this.toDate,
+      from: this.fromDate, to: this.toDate, preset: this.selectedPreset,
       merchants: copy(this.selectedMerchants), acquirers: copy(this.selectedAcquirers),
       multi: {
         currencies: copy(this.selectedMulti.currencies), statuses: copy(this.selectedMulti.statuses),
@@ -1082,7 +1317,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * the user's selection — clearing it made a filter vanish on Apply
    * whenever the range had only one or two values (e.g. a single acquirer
    * today), which read as the selection being dropped. */
-  private allPicked(sel: VmsSelectOption[], opts: VmsSelectOption[]): boolean {
+  private allPicked(sel: PfSelectOption[], opts: PfSelectOption[]): boolean {
     return opts.length > 0 && sel.length >= opts.length && opts.every(o => sel.some(x => String(x.id) === String(o.id)));
   }
 
@@ -1098,17 +1333,17 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * look like "everything", so the second Apply wiped it. Sending the
    * explicit values is always correct; discarding the user's filter is not.
    */
-  private allPickedFor(key: FilterKey, sel: VmsSelectOption[]): boolean {
+  private allPickedFor(key: FilterKey, sel: PfSelectOption[]): boolean {
     const uni = this.optionUniverse[key];
     return !!uni && this.allPicked(sel, uni);
   }
 
   /** Filters whose whole option list is picked, i.e. those to send as "no filter". */
   private filtersPickedInFull(): Set<FilterKey> {
-    const picks: [FilterKey, VmsSelectOption[]][] = [
+    const picks: [FilterKey, PfSelectOption[]][] = [
       ['merchant', this.selectedMerchants],
       ['acquirer', this.selectedAcquirers],
-      ...this.multiFilters.map(({ key }): [FilterKey, VmsSelectOption[]] => [key, this.selectedMulti[key]]),
+      ...this.multiFilters.map(({ key }): [FilterKey, PfSelectOption[]] => [key, this.selectedMulti[key]]),
     ];
     return new Set(picks.filter(([key, sel]) => this.allPickedFor(key, sel)).map(([key]) => key));
   }
@@ -1128,7 +1363,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private summaryRequestBody(requested: DashboardComponent['applied'], sendAll: Set<FilterKey>) {
-    const ids = (key: FilterKey, list: VmsSelectOption[]) => (sendAll.has(key) ? [] : list.map(o => String(o.id)));
+    const ids = (key: FilterKey, list: PfSelectOption[]) => (sendAll.has(key) ? [] : list.map(o => String(o.id)));
     return {
       merchantIds: ids('merchant', requested.merchants),
       acquirerCodes: ids('acquirer', requested.acquirers),
@@ -1177,7 +1412,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  /** Hand every picker a NEW array for [selected]. vms-select is OnPush
+  /** Hand every picker a NEW array for [selected]. pf-select is OnPush
    * and `selected` is a plain @Input holding an array it mutates in
    * place, so on a successful Apply the reference never changed and
    * Angular had no reason to re-set the input or mark the child dirty —
@@ -1209,7 +1444,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     // standard thousands grouping (100,000). The ÷100 minor-unit rule matches the
     // rest of the app (Transactions page).
     const locale = (currency ?? '').toUpperCase() === 'INR' ? 'en-IN' : 'en-US';
-    return `${this.symbolFor(currency)}\u00A0${value.toLocaleString(locale, { maximumFractionDigits: 2 })}`.trim();
+    return `${this.symbolFor(currency)}\u00A0${value.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.trim();
   }
 
   get currencies(): CurrencyRow[] {
@@ -1228,7 +1463,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const prevLabel = `vs ${this.previousPeriodLabel(p)}`;
 
     if (!prev) {
-      return cur ? { text: 'new', dir: 'up', tone: 'neutral', title: `${prevLabel}: 0` } : undefined;
+      return cur ? { text: 'new', dir: 'up', tone: 'neutral', title: `${prevLabel}: 0`, rose: true } : undefined;
     }
     const change = ((cur - prev) / prev) * 100;
     const dir = this.directionOf(change, 0.5);
@@ -1237,6 +1472,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return {
       text: `${Math.abs(change).toFixed(Math.abs(change) < 10 ? 1 : 0)}%`, dir, tone,
       title: `${prevLabel}: ${(prev ?? 0).toLocaleString('en-IN')}`,
+      rose: change > 0,
     };
   }
 
@@ -1271,6 +1507,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       text: `${Math.abs(ptChange).toFixed(1)} pts`, dir,
       tone: this.toneOf(dir, true),
       title: `vs ${this.previousPeriodLabel(p)}: ${ratePrev.toFixed(1)}%`,
+      rose: ptChange > 0,
     };
   }
 
@@ -1311,10 +1548,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * terminals for the Terminal table (grouped by the merchant that runs them). */
   readonly entitySubNoun: Record<EntityKind, string> = { merchant: 'currency', acquirer: 'currency', terminal: 'terminal' };
   readonly entitySubNounPlural: Record<EntityKind, string> = { merchant: 'currencies', acquirer: 'currencies', terminal: 'terminals' };
-  entityTotals: Record<EntityKind, { entities: number; total: number; captured: number; successRate: number }> = {
-    merchant: { entities: 0, total: 0, captured: 0, successRate: 0 },
-    acquirer: { entities: 0, total: 0, captured: 0, successRate: 0 },
-    terminal: { entities: 0, total: 0, captured: 0, successRate: 0 },
+  entityTotals: Record<EntityKind, { entities: number; total: number; captured: number; successRate: number; statusCounts: Record<string, number> }> = {
+    merchant: { entities: 0, total: 0, captured: 0, successRate: 0, statusCounts: {} },
+    acquirer: { entities: 0, total: 0, captured: 0, successRate: 0, statusCounts: {} },
+    terminal: { entities: 0, total: 0, captured: 0, successRate: 0, statusCounts: {} },
   };
   readonly entityPagers: Record<EntityKind, TablePager<EntityRow>> = {
     merchant: this.newEntityPager(),
@@ -1337,6 +1574,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   subNounPluralFor(kind: EntityKind): string { return this.entitySubNounPlural[kind]; }
 
   isEntityOpen(kind: EntityKind, key: string): boolean { return this.expandedEntities.has(`${kind}:${key}`); }
+
+  // ---- Rows that open on a phone only: wider screens have a column for everything in them. ----
+  readonly phone = toSignal(inject(BreakpointObserver).observe('(max-width: 767.98px)').pipe(map(state => state.matches)), { initialValue: false });
+  readonly openFolds = new Set<string>();
+
+  toggleFold(key: string): void {
+    if (!this.openFolds.delete(key)) this.openFolds.add(key);
+  }
 
   toggleEntity(kind: EntityKind, key: string): void {
     const id = `${kind}:${key}`;
@@ -1374,7 +1619,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       .map(([key, group]) => this.entityRow(kind, key, group, total, { idOf, nameOf, subLabelOf }))
       .sort((x, y) => y.count - x.count);
 
-    this.entityTotals = { ...this.entityTotals, [kind]: { entities: list.length, total, captured, successRate: this.ratePct(captured, total) } };
+    this.entityTotals = { ...this.entityTotals, [kind]: { entities: list.length, total, captured, successRate: this.ratePct(captured, total), statusCounts: this.sumStatusCounts(rows) } };
     this.entityPagers[kind].set(list);
     this.expandedEntities = new Set([...this.expandedEntities].filter(k => !k.startsWith(`${kind}:`)));
   }
@@ -1389,6 +1634,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const rank = (st: string) => { const i = STATUS_ORDER.indexOf(st); return i < 0 ? STATUS_ORDER.length : i; };
     this.statusColumns = [...present].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
   }
+
+  /** Totals for the Currency and BIN tables; the others carry theirs in their own view. */
+  currencyTotals: TableTotals = { count: 0, successRate: 0, statusCounts: {} };
+  binTotals: TableTotals = { count: 0, successRate: 0, statusCounts: {} };
+
+  private totalsOf(rows: any[]): TableTotals {
+    const count = this.sumField(rows, 'count');
+    return { count, successRate: this.ratePct(this.sumField(rows, 'capturedCount'), count), statusCounts: this.sumStatusCounts(rows) };
+  }
+
+  /** Transactions behind the failure table, every row included. */
+  get failureTotal(): number { return this.sumField(this.failurePager.rows, 'count'); }
 
   /** Per-status counts re-summed over several breakdown rows. */
   private sumStatusCounts(rows: any[]): Record<string, number> {
@@ -1521,20 +1778,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
   /** At-a-glance strip — every headline figure on ONE line, in funnel order.
    *
    * Counts only, which are safe to total across currencies (amounts never are;
-   * those stay in Currency summary). The four outcome metrics carry an accent
-   * rail so they read first without needing a second row of cards above.
+   * those stay in Currency summary). The first two are in the
+   * export, the rest are the status list.
    * `upIsGood` decides the delta tone: more captured is good, more failed is
    * bad, the in-flight and abandoned states are neutral. */
   get glance(): {
     label: string; value: string; full: string;
-    tone?: 'good' | 'bad'; accent?: string; help?: string; delta?: KpiDelta;
+    tone?: 'good' | 'bad'; help?: string; delta?: KpiDelta;
+    /** Set on the per-status items only. */
+    status?: string; count?: number;
   }[] {
     const k = this.summary?.kpi ?? {};
     const p = this.summary?.previousKpi;
 
     const item = (
       label: string, cur: number, prev: number, upIsGood: boolean | null,
-      extra?: { tone?: 'good' | 'bad'; accent?: string },
+      extra?: { tone?: 'good' | 'bad'; status?: string; count?: number },
     ) => ({
       label, value: this.compactCount(cur), full: (cur ?? 0).toLocaleString('en-IN'),
       delta: this.kpiDelta(cur ?? 0, prev ?? 0, upIsGood),
@@ -1555,18 +1814,106 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const statusTiles = [...perStatus.entries()]
       .sort((x, y) => rank(x[0]) - rank(y[0]) || y[1] - x[1])
       .map(([st, count]) => st === 'CAPTURED'
-        ? item(st, count, p?.captured, true, { tone: 'good', accent: 'accent-primary' })
-        : item(st, count, 0, null, { tone: FAIL_STATUSES.has(st) ? 'bad' : undefined, accent: STATUS_ACCENTS[st] ?? 'accent-slate' }));
+        ? item(st, count, p?.captured, true, { tone: 'good', status: st, count })
+        : item(st, count, 0, null, { tone: FAIL_STATUSES.has(st) ? 'bad' : undefined, status: st, count }));
 
     return this.withKpiHelp([
-      item('Transactions', k.total, p?.total, null, { accent: 'accent-sky' }),
+      item('Transactions', k.total, p?.total, null),
       {
         label: 'Success rate', value: this.pct(rateNow), full: `${rateNow.toFixed(2)}%`,
-        tone: 'good' as const, accent: 'accent-green', delta: this.rateDelta(),
+        tone: 'good' as const, delta: this.rateDelta(),
       },
       ...statusTiles,
     ]);
   }
+
+  /** The six cells at the top. Rebuilt per response, so that the charts are not redrawn on every check. */
+  figures: DashboardFigures | null = null;
+
+  private buildFigures(): void {
+    this.figures = this.summary && buildFigures({
+      kpi: this.summary.kpi ?? {},
+      previous: this.summary.previousKpi,
+      before: this.beforeWords(this.summary.previousKpi),
+      points: this.trendPoints,
+      granularity: this.trendGranularity,
+      reasons: this.failurePager.rows,
+      methods: this.paymentView?.types ?? [],
+      currencies: [...this.currencies].sort((a, b) => b.count - a.count).map(c => ({
+        currency: c.currency || 'N/A',
+        captured: this.formatMoney(c.capturedAmount, c.currency),
+        attempted: this.formatMoney(c.amount, c.currency),
+        rate: this.ratePct(c.capturedAmount ?? 0, c.amount ?? 0),
+      })),
+    });
+  }
+
+  /** The previous period inside a sentence: "yesterday", "the day before", "the 7 days before". */
+  private beforeWords(p?: { fromDate: string; toDate: string; partial?: boolean }): string {
+    if (!p) return '';
+    const day = (at: string) => moment(at).tz(this.timezone).startOf('day');
+    const days = Math.round(day(p.toDate).diff(day(p.fromDate), 'days', true)) + 1;
+    if (days > 1) return `the ${days} days before`;
+    return p.partial ? 'yesterday' : 'the day before';
+  }
+
+  /** "+2.4%", "-0.7 pts", "No change", "new" */
+  signedDelta(d: KpiDelta): string {
+    if (d.text === 'new') return d.text;
+    // The previous figure stands beside it, so even a small move is shown, down to 0.1.
+    if (!/[1-9]/.test(d.text)) return 'No change';
+    return (d.rose ? '+' : '\u2212') + d.text;
+  }
+
+  /** Every status as a share of all transactions, in funnel order. Only CAPTURED is compared with
+   * the previous period: `glance` has no previous count for the others. */
+  get statusRows(): { status: string; label: string; count: number; share: number; color: string; bad: boolean; delta?: KpiDelta }[] {
+    const total = this.summary?.kpi?.total ?? 0;
+    return this.glance.filter(g => g.status).map(g => ({
+      status: g.status!, label: badgeText(g.status), count: g.count ?? 0, share: this.ratePct(g.count ?? 0, total),
+      color: trendStatusColor(g.status!), bad: g.tone === 'bad', delta: g.status === 'CAPTURED' ? g.delta : undefined,
+    }));
+  }
+
+  get comparisonLabel(): string {
+    const p = this.summary?.previousKpi;
+    return p?.total ? this.previousPeriodLabel(p) : '';
+  }
+
+  /** The insights with a card, and those that neither a card nor a figure at the top shows. Set with `insights`. */
+  attention: (Insight & { card: InsightCard })[] = [];
+  notable: Insight[] = [];
+  /** The same four strips while the first answer is on its way. */
+  readonly loadingCards: Pick<InsightCard, 'title' | 'tone' | 'icon'>[] = [
+    { title: 'Top failure', tone: 'warning', icon: 'warning' },
+    { title: 'Weakest acquirer', tone: 'light', icon: 'bank' },
+    { title: 'Customers to win back', tone: 'strong', icon: 'user' },
+    { title: 'No reason recorded', tone: 'neutral', icon: 'scheduler' },
+  ];
+
+  private splitInsights(): void {
+    this.attention = this.insights.filter((i): i is Insight & { card: InsightCard } => !!i.card)
+      .sort((a, b) => a.card.order - b.card.order).slice(0, ATTENTION_CARDS);
+    this.notable = this.insights.filter(i => !i.inFigures && !this.attention.some(a => a === i));
+  }
+
+  /** "132 merchants, ranked by payments. Open a row for its currencies." */
+  entityHint(kind: EntityKind): string {
+    const count = this.counts[`${kind}s`];
+    if (this.isLoading || !count) return '';
+    return `${count.toLocaleString('en-US')} ${kind}${count === 1 ? '' : 's'}, ranked by payments. Open a row for its ${this.subNounPluralFor(kind)}.`;
+  }
+
+  /** "6 ways to pay" */
+  get paymentHint(): string {
+    const n = this.isLoading ? 0 : this.paymentView?.types.length;
+    return n ? `${n} ${n === 1 ? 'way' : 'ways'} to pay, ranked by payments` : '';
+  }
+
+  readonly inPayments = inPayments;
+  readonly statusLabel = badgeText;
+  readonly payTypeLabel = paymentTypeText;
+  isFailStatus(st: string): boolean { return FAIL_STATUSES.has(st); }
 
   private withKpiHelp<T extends { label: string }>(items: T[]): (T & { help?: string })[] {
     return items.map(i => ({ ...i, help: this.kpiHelp[i.label] }));
@@ -1612,6 +1959,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     ];
   }
 
+  /** "3 currencies", "1 currency", "8 card BINs". */
+  coverageNoun(c: { label: string; value: string }): string {
+    if (c.label === 'Payment types') return c.value === '1' ? 'way to pay' : 'ways to pay';
+    const noun = c.label.charAt(0).toLowerCase() + c.label.slice(1);
+    return c.value === '1' ? noun.replace(/ies$/, 'y').replace(/s$/, '') : noun;
+  }
+
   // ---- Currency summary table — ALL currencies visible at once as rows in
   // one compact table (never blended into a single figure), replacing what
   // used to be a repeated block of 4 cards per currency plus a separate
@@ -1652,6 +2006,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     captured: string;
     capturedVolume: string;
     successRate: string;
+    rate: number;
     successGood: boolean;
     failed: string;
     failedAmount: string;
@@ -1670,6 +2025,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
         captured: n(c.capturedCount),
         capturedVolume: this.formatMoney(c.capturedAmount, c.currency),
         successRate: this.pct(rate),
+        rate,
         successGood: rate >= 70,
         failed: n(c.failedCount),
         failedAmount: this.formatMoney(c.failedAmount, c.currency),
@@ -1693,11 +2049,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.failurePager.set(this.failureReasonRows());
     this.buildCardView();
     this.currencySummaryRows = this.computeCurrencySummaryRows();
+    this.currencyTotals = this.totalsOf(this.currencies);
+    this.binTotals = this.totalsOf(this.summary?.byCardBin ?? []);
     this.currencySearch = '';
     this.currencyShown = this.CURRENCY_LIMIT;
     this.buildStatusColumns();
     this.buildTrend();
     this.buildPaymentView();
+    this.buildFigures();
     this.buildEntityViews();
     this.buildNewSections();
     this.buildInsights();
@@ -1727,43 +2086,43 @@ export class DashboardComponent implements OnInit, OnDestroy {
      Earlier versions derived it from position — first-seen order, then sorted
      order — and both moved: adding a method, or changing the range so one
      dropped out, re-coloured everything after it. These are constants, so CARD
-     is this blue in every range and in every section.
+     is this purple in every range and in every section. Green and amber are left out: they mean
+     success and failure.
 
      Keys are normalised (upper-case, whitespace collapsed), so "Points + CARD",
-     "POINTS + CARD" and "points  +  card" are one entry. Greys are reserved for
+     "POINTS + CARD" and "points  +  card" are one entry. The palest tones are for
      the catch-alls, and the fallback ramp excludes them so an unrecognised
      method is never mistaken for "unspecified". */
   private readonly METHOD_COLORS: Record<string, string> = {
     // Cards
-    'CARD': '#1A5FBE',
-    'CARDS': '#0EA5E9',
-    'CREDIT_CARD': '#2670d8',
-    'CREDIT': '#4384de',
-    'DEBIT_CARD': '#2563EB',
-    'DEBIT': '#3B82F6',
+    'CARD': '--pf-chart-1',
+    'CARDS': '--pf-chart-1',
+    'CREDIT_CARD': '--pf-chart-1',
+    'CREDIT': '--pf-chart-1',
+    'DEBIT_CARD': '--pf-chart-3',
+    'DEBIT': '--pf-chart-3',
     // Loyalty
-    'POINTS': '#2670d8',
-    'POINTS + CARD': '#3CB371',
-    'POINT_TO_POINT': '#0E8AA3',
+    'POINTS': '--pf-chart-4',
+    'POINTS + CARD': '--pf-chart-previous',
+    'POINT_TO_POINT': '--pf-chart-4',
     // Instalments and alternatives
-    'EMI': '#C77700',
-    'UPI': '#2c9681',
-    'NETBANKING': '#0D9488',
-    'WALLET': '#EA580C',
-    'CASH': '#65A30D',
-    // Catch-alls — grey on purpose: these are absences, not methods
-    'OTHER': '#64748B',
-    'UNKNOWN': '#94A3B8',
-    'UNSPECIFIED': '#94A3B8',
-    'DROPPED': '#94A3B8',
-    'N/A': '#94A3B8',
+    'EMI': '--pf-chart-5',
+    'UPI': '--pf-chart-2',
+    'NETBANKING': '--pf-mauve',
+    'WALLET': '--pf-slate',
+    'APPLEPAY': '--pf-chart-6',
+    'CASH': '--pf-slate-light',
+    // Catch-alls are the palest: these are absences, not methods
+    'OTHER': '--pf-line-strong',
+    'UNKNOWN': '--pf-line',
+    'UNSPECIFIED': '--pf-line',
+    'DROPPED': '--pf-line',
+    'N/A': '--pf-line',
   };
 
-  /** For method names not in the table. Hue comes from the name itself, so an
+  /** For method names not in the table. The colour comes from the name itself, so an
    * unlisted method is still stable forever rather than stable per response. */
-  private readonly METHOD_FALLBACK_RAMP = [
-    '#30a68e', '#304e70', '#CA8A04', '#0891B2', '#32ab93', '#28405c', '#15803D', '#A16207',
-  ];
+  private readonly METHOD_FALLBACK_RAMP = ['--pf-line-heavy', '--pf-chart-6', '--pf-slate', '--pf-mauve', '--pf-slate-light'];
 
   private methodKey(type: string): string {
     return String(type ?? '').trim().replace(/\s+/g, ' ').toUpperCase() || 'OTHER';
@@ -1773,7 +2132,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private colorForMethod(type: string): string {
     const key = this.methodKey(type);
     const fixed = this.METHOD_COLORS[key];
-    if (fixed) { return fixed; }
+    if (fixed) { return `var(${fixed})`; }
 
     // FNV-1a: same name always lands on the same hue.
     let h = 2166136261;
@@ -1781,12 +2140,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
       h ^= key.charCodeAt(i);
       h = Math.imul(h, 16777619);
     }
-    return this.METHOD_FALLBACK_RAMP[(h >>> 0) % this.METHOD_FALLBACK_RAMP.length];
-  }
-
-  rateTone(pct: number): 'good' | 'mid' | 'bad' {
-    if (pct >= 70) return 'good';
-    return pct >= 40 ? 'mid' : 'bad';
+    return `var(${this.METHOD_FALLBACK_RAMP[(h >>> 0) % this.METHOD_FALLBACK_RAMP.length]})`;
   }
 
   // ---- New sections built from data not shown anywhere else on the page ----
@@ -1795,7 +2149,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
    * each is counted once, by the best thing that happened to them. */
   customerView: {
     total: number;
-    kpis: { label: string; value: string; sub: string; icon: string; tone?: 'good' | 'bad' }[];
+    kpis: { label: string; value: string; sub: string; tone?: 'good' | 'bad' }[];
+    tiles: PfMetricTile[];
     outcomes: { label: string; detail: string; count: number; pct: number; color: string }[];
     bands: { label: string; count: number; pct: number }[];
     maxPerCustomer: number;
@@ -1817,14 +2172,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const paying = cu.payingCustomers ?? 0;
     const recovered = cu.failedThenPaid ?? 0;
     const lost = cu.onlyFailed ?? 0;
+    const kpis = this.customerKpis(cu, total);
     return {
       total,
-      kpis: this.customerKpis(cu, total),
+      kpis,
+      tiles: kpis.map(k => ({ id: k.label, label: k.label, value: k.value, note: inPayments(k.sub) })),
       outcomes: [
-        { label: 'Paid first time', detail: 'Captured, never failed', count: paying - recovered, color: '#16A34A' },
-        { label: 'Paid after a FAIL', detail: 'FAIL at least once, then captured', count: recovered, color: '#65A30D' },
-        { label: 'Only FAIL', detail: 'Tried but never paid — likely lost', count: lost, color: '#304e70' },
-        { label: 'No final result', detail: 'Only created, pending or cancelled', count: Math.max(0, total - paying - lost), color: '#94A3B8' },
+        { label: 'Paid first time', detail: 'Captured, never failed', count: paying - recovered, color: 'var(--pf-chart-1)' },
+        { label: 'Paid after a failed attempt', detail: 'Failed at least once, then captured', count: recovered, color: 'var(--pf-chart-2)' },
+        { label: 'Only failed attempts', detail: 'Tried but never paid — likely lost', count: lost, color: 'var(--pf-chart-failed)' },
+        { label: 'No final result', detail: 'Only created, pending or cancelled', count: Math.max(0, total - paying - lost), color: 'var(--pf-line-strong)' },
       ].map(o => ({ ...o, pct: share(o.count) })),
       bands: [
         { label: '1 transaction', count: cu.band1 ?? 0 },
@@ -1845,16 +2202,16 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const hitFailure = cu.withFailure ?? 0;
     const recoveryTone = recovered >= lost ? 'good' : 'bad';
     return [
-      { label: 'Unique customers', value: n(total), icon: 'fa-users',
+      { label: 'Unique customers', value: n(total),
         sub: `${(cu.transactions / total).toFixed(1)} transactions each on average` },
-      { label: 'Paid successfully', value: pctOf(paying, total), icon: 'fa-circle-check', tone: 'good',
+      { label: 'Paid successfully', value: pctOf(paying, total), tone: 'good',
         sub: `${n(paying)} customers had at least one captured payment` },
-      { label: 'Came back', value: pctOf(cu.repeat, total), icon: 'fa-rotate-left',
+      { label: 'Came back', value: pctOf(cu.repeat, total),
         sub: `${n(cu.repeat)} customers made more than one transaction` },
       hitFailure
-        ? { label: 'Recovered after a failure', value: pctOf(recovered, hitFailure), icon: 'fa-life-ring', tone: recoveryTone,
+        ? { label: 'Recovered after a failure', value: pctOf(recovered, hitFailure), tone: recoveryTone,
             sub: `${n(recovered)} of ${n(hitFailure)} customers who hit a failure still paid` }
-        : { label: 'Recovered after a failure', value: '—', icon: 'fa-life-ring', tone: undefined,
+        : { label: 'Recovered after a failure', value: '—', tone: undefined,
             sub: 'No customer hit a failure' },
     ];
   }
@@ -1869,14 +2226,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   private buildInsights(): void {
     const sm = this.summary;
-    if (!sm?.kpi?.total) { this.insights = []; return; }
-    this.insights = [
+    this.insights = !sm?.kpi?.total ? [] : [
       ...this.comparisonInsights(sm),
       ...this.failureInsights(sm),
       ...this.weakestInsights(sm),
       ...this.peakInsights(sm),
       ...this.customerInsights(sm),
     ];
+    this.splitInsights();
   }
 
   private formatCount(v: number): string {
@@ -1889,7 +2246,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const p = sm.previousKpi;
     if (!p) return [];
     if (!p.total) {
-      return [{ tone: 'info', icon: 'fa-circle-info', title: 'No previous-period data',
+      return [{ tone: 'info', icon: 'info', title: 'No previous-period data',
         detail: 'Nothing was recorded in the period before this one, so there is no comparison.', section: 'sec-glance' }];
     }
     const phrase = this.comparisonPhrase(p);
@@ -1900,20 +2257,20 @@ export class DashboardComponent implements OnInit, OnDestroy {
       const up = diff > 0;
       out.push({
         tone: up ? 'good' : 'bad',
-        icon: up ? 'fa-arrow-trend-up' : 'fa-arrow-trend-down',
+        icon: up ? 'arrow-up' : 'arrow-down',
         title: `Success rate ${up ? 'up' : 'down'} ${Math.abs(diff).toFixed(1)} pts`,
         detail: `${this.pct(k.successRate)} now vs ${this.pct(p.successRate)} at ${phrase}.`,
-        section: 'sec-glance',
+        section: 'sec-glance', inFigures: true,
       });
     }
 
     const volChange = ((k.total - p.total) / p.total) * 100;
     if (Math.abs(volChange) >= 10) {
       out.push({
-        tone: 'info', icon: 'fa-chart-line',
+        tone: 'info', icon: 'trend',
         title: `Volume ${volChange > 0 ? 'up' : 'down'} ${Math.abs(volChange).toFixed(0)}%`,
         detail: `${this.formatCount(k.total)} transactions vs ${this.formatCount(p.total)} at ${phrase}.`,
-        section: 'sec-glance',
+        section: 'sec-glance', inFigures: true,
       });
     }
     return out;
@@ -1935,11 +2292,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const [msg, cnt] = [...byMsg.entries()].sort((a, b) => b[1] - a[1])[0];
     const share = this.ratePct(cnt, this.sumField(reasons, 'count'));
     return {
-      tone: 'bad', icon: 'fa-circle-exclamation',
+      tone: 'bad', icon: 'error',
       title: 'Most common failure',
       detail: `"${msg}" — ${this.formatCount(cnt)} transactions (${this.pct(share)} of all recorded failure reasons).`,
       section: 'sec-failure',
       search: msg,
+      card: { order: 1, tone: 'warning', icon: 'warning', title: 'Top failure', value: this.counted(cnt, 'payment'), action: 'See failure',
+        sentence: `${msg.replace(/[.\s]+$/, '')}. That is ${this.pct(share)} of all recorded reasons.` },
     };
   }
 
@@ -1947,11 +2306,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const unexplained = this.sumField(sm.failedWithoutReason ?? [], 'count');
     if (unexplained <= 0) return null;
     return {
-      tone: 'warn', icon: 'fa-circle-question',
+      tone: 'warn', icon: 'help',
       title: `${this.formatCount(unexplained)} failures have no reason recorded`,
       detail: `${this.pct(this.ratePct(unexplained, sm.kpi.failed))} of failed transactions carry no failure reason — listed as "No reason recorded" under Failure reasons.`,
       section: 'sec-failure',
       search: NO_REASON_LABEL,
+      card: { order: 4, tone: 'neutral', icon: 'scheduler', title: 'No reason recorded', value: this.counted(unexplained, 'failure'), action: 'See failures',
+        sentence: `${this.pct(this.ratePct(unexplained, sm.kpi.failed))} of failed payments came without a reason.` },
     };
   }
 
@@ -1966,22 +2327,38 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const wm = weakest(sm.byMerchant ?? []);
     if (wm && wm.successRate < 70) {
       out.push({
-        tone: 'warn', icon: 'fa-store',
+        tone: 'warn', icon: 'merchant',
         title: 'Lowest-performing merchant',
         detail: `${wm.name || 'N/A'} (${wm.currency}) — ${this.pct(wm.successRate)} success on ${this.formatCount(wm.count)} transactions, ${this.formatCount(wm.failedCount)} failed.`,
         section: 'sec-merchant',
+        card: { order: 5, tone: 'light', icon: 'merchant', title: 'Weakest merchant', value: `${this.pct(wm.successRate)} captured`, action: 'See merchants',
+          sentence: this.weakestSentence(wm, 'merchant', sm.byMerchant, minVolume) },
       });
     }
     const wa = weakest(sm.byAcquirer ?? []);
     if (wa && wa.successRate < 70) {
       out.push({
-        tone: 'warn', icon: 'fa-building-columns',
+        tone: 'warn', icon: 'bank',
         title: 'Lowest-performing acquirer',
         detail: `${wa.name || wa.code || 'N/A'} (${wa.currency}) — ${this.pct(wa.successRate)} success on ${this.formatCount(wa.count)} transactions.`,
         section: 'sec-acquirer',
+        card: { order: 2, tone: 'light', icon: 'bank', title: 'Weakest acquirer', value: `${this.pct(wa.successRate)} captured`, action: 'See acquirers',
+          sentence: this.weakestSentence(wa, 'acquirer', sm.byAcquirer, minVolume) },
       });
     }
     return out;
+  }
+
+  /** The rate is per currency, and small samples are left out: that is what "larger" stands for. */
+  private weakestSentence(row: WeakRow, noun: string, rows: WeakRow[], minVolume: number): string {
+    const alone = rows.filter(r => (r.count ?? 0) >= minVolume).length === 1;
+    return `${row.name || row.code || 'N/A'} (${row.currency}), on ${this.formatCount(row.count ?? 0)} payments. `
+      + (alone ? `No other ${noun} has enough payments to compare.` : 'Lowest of the larger ones.');
+  }
+
+  /** "52 payments", "1 failure" */
+  private counted(n: number, noun: string): string {
+    return `${this.formatCount(n)} ${noun}${n === 1 ? '' : 's'}`;
   }
 
   /** 4. Busiest hour / day. */
@@ -1991,10 +2368,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const hourly = sm.trend?.granularity === 'hour';
     const peak = points.reduce((best, pt) => (pt.count > best.count ? pt : best), points[0]);
     return [{
-      tone: 'info', icon: 'fa-clock',
+      tone: 'info', icon: 'scheduler',
       title: `Busiest ${hourly ? 'hour' : 'day'}: ${this.peakLabel(peak.bucket, hourly)}`,
       detail: `${this.formatCount(peak.count)} transactions, ${this.pct(this.ratePct(peak.capturedCount, peak.count))} success.`,
-      section: 'sec-trend', focus: peak.bucket,
+      section: 'sec-trend', focus: peak.bucket, inFigures: true,
     }];
   }
 
@@ -2008,10 +2385,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
     const cu = sm.customers ?? {};
     if (!cu.onlyFailed) return [];
     return [{
-      tone: 'bad', icon: 'fa-user-xmark',
-      title: `${this.formatCount(cu.onlyFailed)} customers only ever had a FAIL`,
+      tone: 'bad', icon: 'user',
+      title: `${this.formatCount(cu.onlyFailed)} customers only had failed attempts`,
       detail: `They tried to pay but never succeeded in this period (${this.pct(this.ratePct(cu.onlyFailed, cu.withFailure))} of customers who hit a failure).`,
       section: 'sec-customers',
+      card: { order: 3, tone: 'strong', icon: 'user', title: 'Customers to win back', value: this.counted(cu.onlyFailed, 'customer'), action: 'See customers',
+        sentence: `They tried but never paid: ${this.pct(this.ratePct(cu.onlyFailed, cu.withFailure))} of the customers with a failure.` },
     }];
   }
 

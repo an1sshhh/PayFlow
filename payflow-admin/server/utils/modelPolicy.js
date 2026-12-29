@@ -32,13 +32,11 @@ const WRITE_ACCESS = {
     merchant_route_registry: 'Merchant Routes',
     merchant_login: 'Merchant User Management',
     smtp_config: 'SMTP Configuration',
-    // Superuser only: the User-Agent Logs and Acquirer Status Responses pages
-    // delete through their own routes (/api/txn-user-agent-logs,
-    // /api/acquirer-status-responses), which also check the Delete action. Page
+    // Superuser only: the User-Agent Logs page deletes through its own route
+    // (/api/txn-user-agent-logs), which also checks the Delete action. Page
     // access alone (View) must not let /base/delete or /base/update remove or
     // change these rows.
     txn_ip_audit_logs: [],
-    txn_acquirer_status_responses: [],
 };
 
 /**
@@ -78,13 +76,13 @@ const READ_ACCESS = {
     mst_card_token_details: ['Card Token'],
     mrt_card_token_details: ['Merchant Card Token'],
     card_token_audit: ['Merchant Card Token'],
-    order_model: ['Payment Transaction Report', 'Transactions'],
-    webhook_data: ['Payment Transaction Report'],
+    order_model: ['View Reports', 'Transactions'],
+    webhook_data: ['View Reports'],
     smtp_config: ['SMTP Configuration'],
     adminLogs: ['Activity Logs'],
     txn_ip_audit_logs: ['User-Agent Logs'],
-    txn_acquirer_status_responses: ['Acquirer Status Responses'],
-    webhook: ['Scheduler Configuration'],
+    // Holds webhook addresses; no page reads it.
+    webhook: [],
     email_template: ['Email Template Configuration'],
     integration_config: [],
     resendCount: [],

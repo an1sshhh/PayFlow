@@ -2,14 +2,8 @@ import { Component, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angula
 
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCheckboxComponent } from '../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import { PfButtonComponent, PfInputComponent, PfModalComponent, PfPaginationComponent, PfSelectComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn, type TableRow } from '../ui';
+import { PermissionTagsComponent } from './permission-tags/permission-tags.component';
 import { ApiService } from '../shared/services/api.service';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { AdminMenuItem } from '../shared/models/merchant-route.model';
@@ -17,12 +11,24 @@ import { AdminMenuItem } from '../shared/models/merchant-route.model';
 @Component({
   selector: 'app-admin-menu',
   standalone: true,
-  imports: [FormsModule, VmsTableComponent, VmsModalComponent, VmsInputComponent, VmsSelectComponent, VmsButtonComponent, VmsCheckboxComponent, VmsPaginationComponent, VmsToastComponent],
+  imports: [FormsModule, PermissionTagsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfInputComponent, PfSelectComponent],
   templateUrl: './admin-menu.component.html',
   styleUrls: ['./admin-menu.component.scss']
 })
 export class AdminMenuComponent implements OnInit, OnDestroy {
   items: TableRow[] = [];
+  readonly columns: TableColumn[] = [
+    { key: 'label', label: 'Label', card: 'title' },
+    { key: 'route', label: 'Route', card: 'summary' },
+    { key: 'parentMenuId', label: 'Parent', card: 'summary' },
+    { key: 'icon', label: 'Icon', card: 'detail' },
+    { key: 'order', label: 'Order', type: 'number', card: 'detail' },
+    { key: 'status', label: 'Status', type: 'badge' }
+  ];
+  readonly editOptions: ActionOption[] = [{ label: 'Edit', icon: 'edit' }];
+  readonly noOptions: ActionOption[] = [];
+  /** Ids are the stored values. */
+  readonly statusOptions = [{ id: true, itemName: 'Active' }, { id: false, itemName: 'Inactive' }];
   isLoading = false;
   editAccess = false;
   isModalOpen = false;

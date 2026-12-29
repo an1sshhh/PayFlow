@@ -5,20 +5,14 @@ import {
   ChangeDetectorRef,
   OnDestroy
 } from '@angular/core';
-
-import { FormsModule } from '@angular/forms';
-import { Router, RouterModule } from '@angular/router';
 import { ApiService } from '../shared/services/api.service';
 import { environment } from '../../environments/environment';
 import { Subject, takeUntil } from 'rxjs';
 
-// VMS Components
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsTableComponent, TableRow, TableColumn, ActionOption } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  ActionOption, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, TableColumn, TableRow,
+  PfPillFilter, PfPillValue, PfFilterPillsComponent, injectPhone, shortDateColumns,
+} from '../ui';
 import { EditCardTokenComponent } from './components/edit-card-token/edit-card-token.component';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
@@ -52,16 +46,8 @@ interface FilterModel {
   selector: 'app-card-token',
   standalone: true,
   imports: [
-    FormsModule,
-    RouterModule,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsPaginationComponent,
-    EditCardTokenComponent,
-    VmsToastComponent
-],
+    EditCardTokenComponent, PfFilterPillsComponent, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent,
+  ],
   templateUrl: './card-token.component.html',
   styleUrl: './card-token.component.scss'
 })
@@ -77,7 +63,6 @@ export class CardTokenComponent implements OnInit, OnDestroy {
 
   // Services
   private readonly apiService = inject(ApiService);
-  private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly simpleAccessService = inject(SimpleAccessService);
   private readonly destroy$ = new Subject<void>();
@@ -87,7 +72,8 @@ export class CardTokenComponent implements OnInit, OnDestroy {
 
   // Data properties
   items: CardTokenDetails[] = [];
-  allItems: CardTokenDetails[] = [];
+  /** What the table shows. Separate from `items`, because the dialog sends an item back as it is. */
+  rows: TableRow[] = [];
   isLoading = false;
   totalRecords = 0;
   totalPages = 0;
@@ -110,15 +96,14 @@ export class CardTokenComponent implements OnInit, OnDestroy {
     _id: ""
   };
 
+  readonly pills: PfPillFilter[] = [{ key: '_id', label: 'Card ID' }];
+
   // Export functionality
   filterreport: string = "";
 
   get filterreportUrl(): string {
     return this.filterreport;
   }
-
-  // Math utility for template
-  Math = Math;
 
   // Modal state
   isEditModalOpen = false;
@@ -134,11 +119,14 @@ export class CardTokenComponent implements OnInit, OnDestroy {
   // Table configuration
   columns: TableColumn[] = [
     { key: '_id', label: 'ID' },
-    { key: 'mask_card_details', label: 'Card Data' },
-    { key: 'is_blocked_display', label: 'Status', type: 'badge' },
-    { key: 'updated_at_display', label: 'Updated At' },
-    { key: 'updated_by', label: 'Updated By' }
+    { key: 'mask_card_details', label: 'Card data', card: 'title' },
+    { key: 'is_blocked_display', label: 'Status', type: 'badge', badgeMapping: { colors: { Active: 'green', Blocked: 'red' } } },
+    { key: 'updated_at', label: 'Updated at', type: 'date', filterFormat: 'dd MMM yyyy, HH:mm:ss', card: 'summary' },
+    { key: 'updated_by', label: 'Updated by' }
   ];
+
+  protected readonly phone = injectPhone();
+  protected readonly phoneColumns = shortDateColumns(this.columns, 'updated_at');
 
   tableOptions: ActionOption[] = [
     {
@@ -238,6 +226,7 @@ export class CardTokenComponent implements OnInit, OnDestroy {
             this.totalPages = 0;
           }
 
+          this.rows = this.items.map(item => ({ ...item, id: item._id, updated_at_short: item.updated_at }));
           this.isLoading = false;
           this.cdr.detectChanges();
         },
@@ -245,6 +234,7 @@ export class CardTokenComponent implements OnInit, OnDestroy {
           console.error('Error loading card token details:', error);
 
           this.items = [];
+          this.rows = [];
           this.totalRecords = 0;
           this.isLoading = false;
           this.cdr.detectChanges();
@@ -277,18 +267,10 @@ export class CardTokenComponent implements OnInit, OnDestroy {
     };
   }
 
-  onFilterChange(): void {
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.filters = { ...this.filters, [key]: value };
     this.currentPage = 1; // Reset to first page when filtering
     this.filterdata();
-  }
-
-  onSearch(searchTerm: string | Event): void {
-    // Removed global search - only use ID filter
-  }
-
-  onApplyFilter(filters: any): void {
-    // Removed general filter - only use ID filter
-
   }
 
   onPageChange(event: any): void {
@@ -377,15 +359,6 @@ export class CardTokenComponent implements OnInit, OnDestroy {
     this.currentPage = 1;
     this.filtermodel.page = 0;
     this.filterdata();
-  }
-
-  // Debug method to test ID filter
-  testFilter(id: string): void {
-
-    // Test if any items match by ID only
-    const matchingItems = this.items.filter(item => // NOSONAR
-      item._id.toLowerCase().includes(id.toLowerCase())
-    );
   }
 
   exportToCSV(): void {

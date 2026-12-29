@@ -1,36 +1,22 @@
-<div id="tax-section">  
-<vms-input 
-  label="GST Number"
-  type="text"
-  [(value)]="customer.tax.gst"
-  placeholder="GST Number"
-></vms-input>
+<section class="pf-settings">
+  <div class="pf-settings__intro">
+    <h3>Tax registration</h3>
+    <p>The acquirer's tax numbers.</p>
+  </div>
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input label="GST number" width="100%" [(value)]="customer.tax.gst" />
+    <pf-input label="PAN card number" width="100%" [(value)]="customer.tax.pancard" />
+    <pf-input label="TAN number" width="100%" [(value)]="customer.tax.tan_no" />
+  </div>
+</section>
 
-<vms-input 
-  label="Service Charge"
-  type="text"
-  [(value)]="customer.tax.service_charge"
-  placeholder="Service Charge"
-></vms-input>
-
-<vms-input 
-  label="Pancard No"
-  type="text"
-  [(value)]="customer.tax.pancard"
-  placeholder="Pancard No"
-></vms-input>
-
-<vms-input 
-  label="TAN No"
-  type="text"
-  [(value)]="customer.tax.tan_no"
-  placeholder="TAN No"
-></vms-input>
-
-<vms-input 
-  label="TDS"
-  type="number"
-  [(value)]="customer.tax.tds"
-  placeholder="TDS"
-></vms-input>
-</div>
+<section class="pf-settings">
+  <div class="pf-settings__intro">
+    <h3>Charges</h3>
+    <p>Service charge and tax deducted at source (TDS).</p>
+  </div>
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input label="Service charge" width="100%" [(value)]="customer.tax.service_charge" />
+    <pf-input label="TDS" type="number" width="100%" [(value)]="customer.tax.tds" />
+  </div>
+</section>

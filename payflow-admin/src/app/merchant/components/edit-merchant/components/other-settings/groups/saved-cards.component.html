@@ -1,0 +1,32 @@
+<!-- An expiry that is too short stops every save of these settings, so its block opens. -->
+<pf-section title="Card details from VAC" subtitle="PayFlow asks the VAC service (Visa Alias Card) for the card behind a card alias."
+  [collapsible]="!settings.saveCardDetailsValidationError" [(open)]="vacOpen">
+  <pf-badge slot="actions" type="secondary" [text]="vacFilled ? vacFilled + ' of 5 filled in' : 'Not set'" />
+  <app-setting-row field name="Address of the service" tech="VAC URL">
+    <pf-input placeholder="https://" [(ngModel)]="settings.customer.VacUrl" />
+  </app-setting-row>
+  <app-setting-row field name="VAC merchant ID">
+    <pf-input placeholder="Enter VAC merchant ID" [(ngModel)]="settings.customer.VacMerchId" />
+  </app-setting-row>
+  <app-setting-row field name="VAC key ID">
+    <pf-input placeholder="Enter VAC key ID" [(ngModel)]="settings.customer.VacKeyId" />
+  </app-setting-row>
+  <app-setting-row field name="VAC private key" hint="PayFlow's own key.">
+    <pf-input placeholder="Enter VAC private key" [(ngModel)]="settings.customer.VacPrivateKey" />
+  </app-setting-row>
+  <app-setting-row field name="VAC public key" hint="The key of the VAC service.">
+    <pf-input placeholder="Enter VAC public key" [(ngModel)]="settings.customer.VacPublicKey" />
+  </app-setting-row>
+  <app-setting-row field name="Keep fetched card details for" tech="Card token expiry"
+    [hint]="'After this time PayFlow asks the VAC service again. At least ' + settings.minSaveCardDetailsMinutes + ' minutes.'">
+    <pf-input type="number" rightText="minutes" [digitOnly]="true" [errorMessage]="settings.saveCardDetailsValidationError"
+      [(ngModel)]="settings.saveCardDetailsMinutes" (ngModelChange)="settings.onSaveCardDetailsMinutesChange($event)" (wheel)="settings.preventNumberScrollChange($event)"
+      (inputKeydown)="settings.onSaveCardDetailsKeydown($event)" (inputPaste)="settings.onSaveCardDetailsPaste($event)" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Apple Pay" subtitle="Used on the payment page.">
+  <app-setting-row field name="Apple Pay merchant ID" hint="The ID registered in the Apple Developer portal.">
+    <pf-input placeholder="Enter Apple Pay merchant ID" [(ngModel)]="settings.customer.APPLE_PAY_MERCHANT_ID" />
+  </app-setting-row>
+</pf-section>

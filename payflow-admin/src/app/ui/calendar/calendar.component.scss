@@ -1,0 +1,172 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+:host {
+  --cell: 32px;
+
+  display: block;
+  width: calc(7 * var(--cell));
+  max-width: 100%;
+
+  @include pf.touch {
+    --cell: 40px;
+  }
+
+  @include pf.phone {
+    --cell: 44px;
+
+    width: 100%;
+  }
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  margin-bottom: var(--pf-space-1);
+}
+
+.title {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--pf-space-2);
+  margin-right: auto;
+  font-size: var(--pf-text-14);
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-text);
+  background: transparent;
+  border: 0;
+  border-radius: var(--pf-radius-control);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--pf-hover);
+  }
+
+  @include pf.touch {
+    height: var(--pf-touch-target);
+  }
+
+  @include pf.phone {
+    font-size: var(--pf-text-16);
+  }
+}
+
+pf-icon {
+  transition: transform var(--pf-duration-fast) var(--pf-ease-out);
+
+  &.up {
+    transform: rotate(180deg);
+  }
+}
+
+.turn {
+  @include field.inner-button(28px);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  row-gap: 2px;
+
+  &.wide {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--pf-space-1);
+  }
+}
+
+.weekdays {
+  margin-bottom: 2px;
+  font-size: var(--pf-text-12);
+  line-height: 28px;
+  color: var(--pf-text-muted);
+  text-align: center;
+}
+
+.cell {
+  height: var(--cell);
+  padding: 0;
+  font-size: var(--pf-text-13);
+  font-variant-numeric: tabular-nums;
+  color: var(--pf-text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+
+  // The button carries the range tint edge to edge; the span is the day itself.
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: var(--cell);
+    height: 100%;
+    margin-inline: auto;
+    border: 1px solid transparent;
+    border-radius: var(--pf-radius-control);
+  }
+
+  .wide & span {
+    max-width: none;
+  }
+
+  &:hover span {
+    background: var(--pf-hover);
+  }
+
+  &.today span {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-link);
+    border-color: var(--pf-info-border);
+  }
+
+  &.between {
+    background: var(--pf-selected);
+
+    &:hover span {
+      background: var(--pf-info-border);
+    }
+  }
+
+  &.start.between {
+    background: linear-gradient(90deg, transparent 50%, var(--pf-selected) 50%);
+  }
+
+  &.end.between {
+    background: linear-gradient(90deg, var(--pf-selected) 50%, transparent 50%);
+  }
+
+  &.start.end {
+    background: transparent;
+  }
+
+  &:is(.start, .end) span,
+  &:is(.start, .end):hover span {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-white);
+    background: var(--pf-primary);
+    border-color: transparent;
+  }
+
+  &[aria-disabled] {
+    color: var(--pf-line-strong);
+    cursor: not-allowed;
+
+    span {
+      background: none;
+    }
+  }
+
+  &:focus-visible {
+    outline: none !important;
+
+    span {
+      @include pf.focus-ring(1px);
+    }
+  }
+
+  @include pf.phone {
+    font-size: var(--pf-text-16);
+  }
+}

@@ -25,7 +25,7 @@ p {
 body {
 	padding: 0;
 	margin: 0;
-	font-family: 'Red Hat', sans-serif;
+	font-family: Arial, Helvetica, sans-serif;
 }
 .flex-row {
 	display: flex;
@@ -39,7 +39,7 @@ body {
 .btn-white {
 	background-color: #fff;
 	border-radius: 70px;
-	color: #00346f;
+	color: #4c155a;
 	height: 52px;
 	padding: 0px 38px;
 	font-size: 16px;
@@ -54,7 +54,7 @@ body {
 
 .btn-white a {
 	text-decoration: none;
-	color: #00346f;
+	color: #4c155a;
 }
 
 .space-between {
@@ -74,7 +74,7 @@ body {
 }
 .hero-section {
 	border-radius: 0px 0px 300px 0px;
-	background-image: linear-gradient(320deg, #002855 0%, #00346f 100%);
+	background-image: linear-gradient(320deg, #3a1045 0%, #4c155a 100%);
 	margin-top: -95px;
 	padding: 200px 0px 120px 0px;
 	color: #fff;
@@ -169,15 +169,15 @@ nav ul li {
 }
 .left-number p.merchantjoin {
 	font-size: 20px;
-	color: #a6adb5;
+	color: #b2a6b5;
 }
 .left-number p {
-	color: #4ca0ff;
+	color: #c76edd;
 	font-size: 50px;
 	margin: 0px;
 }
 .right-description {
-	color: #a6adb5;
+	color: #b2a6b5;
 	font-size: 20px;
 	line-height: 1.5;
 }
@@ -199,13 +199,13 @@ nav ul li {
 }
 
 .text-data p {
-	color: #00346f;
+	color: #4c155a;
 	text-align: center;
 	font-weight: 600;
 	font-size: 18px;
 }
 .text-data h3 {
-	color: #00346f;
+	color: #4c155a;
 	text-align: center;
 	font-weight: 400;
 	font-size: 48px;
@@ -213,7 +213,7 @@ nav ul li {
 }
 .text-data span {
 	font-size: 16px;
-	color: #a6adb5;
+	color: #b2a6b5;
 	text-align: center;
 	display: block;
 	padding: 0px 200px 20px;
@@ -230,7 +230,7 @@ section.whatweOffer.container {
 }
 
 .paymentsolutionCard .left {
-	background: #00346f;
+	background: #4c155a;
 	font-size: 16px;
 	color: #fff;
 	padding: 20px 25px;
@@ -245,7 +245,7 @@ section.whatweOffer.container {
 	margin-bottom: 20px;
 }
 .paymentsolutionCard .paymentTitle p {
-	color: #002855;
+	color: #3a1045;
 	font-size: 22px;
 	font-weight: 500;
 	margin-bottom: 14px;
@@ -257,7 +257,7 @@ section.whatweOffer.container {
 }
 
 .paymentsolutionCard span {
-	color: #898f95;
+	color: #938995;
 }
 
 /* about */
@@ -273,18 +273,18 @@ section.whatweOffer.container {
 }
 .about-content h4 {
 	font-size: 18px;
-	color: #00346f;
+	color: #4c155a;
 	padding-bottom: 20px;
 }
 .about-content h2 {
-	color: #002855;
+	color: #3a1045;
 	font-size: 48px;
 	font-weight: 400;
 	padding-bottom: 20px;
 }
 .about-content p {
 	font-size: 16px;
-	color: #a6adb5;
+	color: #b2a6b5;
 	text-align: left;
 	display: block;
 }
@@ -299,7 +299,7 @@ section.whatweOffer.container {
 	width: 50%;
 }
 button.btn.btn-blue {
-	background: #00346f;
+	background: #4c155a;
 	padding: 16px 30px;
 	color: #fff;
 	font-size: 16px;
@@ -312,7 +312,7 @@ button.btn.btn-blue {
 
 .about-content ul li {
 	font-size: 16px;
-	color: #a6adb5;
+	color: #b2a6b5;
 	width: 220px;
 	padding-bottom: 5px;
 }
@@ -330,17 +330,17 @@ button.btn.btn-blue:hover {
 /* services */
 
 .services-box h5 {
-	color: #002855;
+	color: #3a1045;
 	font-size: 22px;
 	padding: 20px 0px;
 }
 .services-box p {
-	color: #a6adb5;
+	color: #b2a6b5;
 	font-size: 16px;
 	padding: 0px 0px 10px;
 }
 .btn.plan-blue {
-	color: #00346f;
+	color: #4c155a;
 	font-size: 16px;
 	border: none;
 	background: transparent;
@@ -368,7 +368,7 @@ button.btn.btn-blue:hover {
 }
 
 .sevices-icon {
-	background: #00346f;
+	background: #4c155a;
 	color: #fff;
 	width: 70px;
 	height: 60px;
@@ -381,7 +381,7 @@ button.btn.btn-blue:hover {
 
 .feedback-left {
 	width: 50%;
-	background: #073c78;
+	background: #571867;
 	color: #fff;
 	transition:
 		background 0.3s,
@@ -423,16 +423,16 @@ button.btn.btn-blue:hover {
 	padding: 40px 40px 20px 40px;
 }
 .members-feedback p {
-	color: #a6adb5;
+	color: #b2a6b5;
 	font-weight: 500;
 	padding: 15px 0px;
 }
 .members-name {
-	color: #002855;
+	color: #3a1045;
 	font-weight: 600;
 }
 .members-name span {
-	color: #898f95;
+	color: #938995;
 	display: block;
 	font-weight: 600;
 }
@@ -464,7 +464,7 @@ img.et-ft-logo {
 	width: 35%;
 }
 .footer-contactdetails {
-	background-image: linear-gradient(320deg, #002855 0%, #002855 100%);
+	background-image: linear-gradient(320deg, #3a1045 0%, #3a1045 100%);
 	color: #fff;
 	padding: 40px 50px;
 	border-radius: 100px;
@@ -485,13 +485,13 @@ img.et-ft-logo {
 }
 span.comp,
 .signup-newletter-main p {
-	color: #898f95;
+	color: #938995;
 	padding: 20px 0px;
 	display: block;
 }
 .footer-headingtxt {
 	font-size: 20px;
-	color: #002855;
+	color: #3a1045;
 	font-weight: 600;
 }
 
@@ -502,7 +502,7 @@ ul.footer-ul li {
 ul.footer-ul li a {
 	list-style-type: none;
 	text-decoration: none;
-	color: #898f95;
+	color: #938995;
 	padding: 10px 0px 0px;
 	display: block;
 }
@@ -518,12 +518,12 @@ ul.footer-ul {
 	padding: 20px;
 	border-radius: 40px;
 	margin-right: 6px;
-	color: #898f95;
+	color: #938995;
 	font-size: 15px;
 	width: 161px;
 }
 .signup-newletter-search input::placeholder {
-	color: #898f95;
+	color: #938995;
 	font-size: 15px;
 }
 .signup-newletter-search input:focus {
@@ -601,7 +601,7 @@ ul.footer-ul {
 		width: 100%;
 		min-width: 100%;
 		float: unset;
-		background: #34495e;
+		background: #59176b;
 	}
 	body #wrapper #container #right-col {
 		width: 100%;

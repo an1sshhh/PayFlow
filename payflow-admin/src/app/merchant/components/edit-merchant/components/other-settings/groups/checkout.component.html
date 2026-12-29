@@ -1,0 +1,52 @@
+<pf-section title="Checkout page" subtitle="The page where this merchant's customers pay.">
+  <app-setting-row field name="Page design" tech="Template" hint="With None, customers see PayFlow's standard page.">
+    <pf-select placeholder="Select template" width="100%" [options]="settings.templateOptions" [selected]="settings.customer.template"
+      (selectionChange)="settings.onTemplateChange($event)" />
+  </app-setting-row>
+  <app-setting-row field name="Time to pay" tech="Session timeout"
+    hint="Counted from the moment the order is created. After that, the payment page no longer opens. 0 or empty means 15 minutes.">
+    <pf-input type="number" placeholder="15" rightText="minutes" width="180px" [(ngModel)]="settings.customer.session_timeout"
+      (keypress)="settings.validateNumericInput($event, 'session_timeout')" />
+  </app-setting-row>
+  <app-setting-row field name="Transaction ID prefix" tech="Prefix"
+    hint="Every new transaction ID starts with these characters, in small letters. An ID sent by the merchant is not changed.">
+    <pf-input placeholder="Enter prefix" width="180px" [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      [(ngModel)]="settings.customer.prefix" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Own pages for saved cards" subtitle="Your own HTML for saving a card and for paying with a saved card" collapsible [open]="false">
+  <div class="pf-stack">
+    <pf-text-area label="Page for saving a card (Save card HTML)" placeholder="Empty: PayFlow's standard page" width="100%"
+      [(ngModel)]="settings.customer.save_card_html" />
+    <pf-text-area label="Page for paying with a saved card (Card token payment HTML)" placeholder="Empty: PayFlow's standard page" width="100%"
+      [(ngModel)]="settings.customer.card_token_payment_html" />
+  </div>
+</pf-section>
+
+<pf-section title="Test card number" subtitle="For N-Genius Seamless in test environments" collapsible [open]="false">
+  <app-setting-row field name="Card number"
+    hint="Outside the live environment, N-Genius Seamless gets this number instead of the one the customer types. Live payments always use the customer's card.">
+    <pf-input placeholder="Enter card number" width="100%" [enableValidation]="true" [customValidationPatterns]="['{', '}', '\\[', '\\]']"
+      validationErrorMessage="Invalid card number format. Special characters and JSON not allowed." [(ngModel)]="settings.customer.dummyCardNo"
+      (validationErrorEvent)="settings.onValidationError($event)" />
+  </app-setting-row>
+</pf-section>
+
+<pf-section title="Rarely changed" subtitle="Seamless, random customer, request and response headers" collapsible [open]="false">
+  <app-setting-row name="Enable seamless">
+    <pf-switch [(ngModel)]="settings.customer.enable_seamless" />
+  </app-setting-row>
+  <app-setting-row name="Select random customer">
+    <pf-switch [checked]="settings.customer.is_random_customer" (change)="settings.onCheckChange($event, 'is_random_customer')" />
+  </app-setting-row>
+  <app-setting-row name="Show headers" hint="Turn on to edit the two headers below.">
+    <pf-switch [(ngModel)]="settings.customer.showHeaders" />
+  </app-setting-row>
+  <div class="pf-stack headers">
+    <pf-text-area label="Request header" placeholder="Enter request header" width="100%" [disabled]="!settings.customer.showHeaders"
+      [(ngModel)]="settings.customer.request_headers" />
+    <pf-text-area label="Response header" placeholder="Enter response header" width="100%" [disabled]="!settings.customer.showHeaders"
+      [(ngModel)]="settings.customer.response_headers" />
+  </div>
+</pf-section>

@@ -1,0 +1,93 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+}
+
+fieldset {
+  min-width: 0;
+  border: 0;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preset {
+  height: var(--pf-control-height-small);
+  padding: 0 10px;
+  font-size: var(--pf-text-13);
+  color: var(--pf-text);
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--pf-border-hover);
+  }
+
+  &.on {
+    font-weight: var(--pf-weight-bold);
+    color: var(--pf-link);
+    background: var(--pf-selected);
+    border-color: var(--pf-info-border);
+  }
+
+  @include pf.phone {
+    font-size: var(--pf-text-14);
+  }
+}
+
+.presets + .custom {
+  margin-top: var(--pf-space-4);
+}
+
+dl {
+  display: flex;
+  gap: var(--pf-space-2);
+  max-width: calc(7 * 32px);
+
+  @include pf.touch {
+    max-width: calc(7 * 40px);
+  }
+
+  margin-bottom: var(--pf-space-3);
+
+  > div {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: var(--pf-space-1) 10px;
+    border: 1px solid var(--pf-border);
+    border-radius: var(--pf-radius-control);
+  }
+
+  > .next {
+    border-color: var(--pf-accent);
+  }
+
+  @include pf.phone {
+    max-width: none;
+  }
+}
+
+dt {
+  font-size: var(--pf-text-12);
+  color: var(--pf-text-muted);
+}
+
+dd {
+  font-variant-numeric: tabular-nums;
+
+  &.empty {
+    color: var(--pf-text-subtle);
+  }
+}

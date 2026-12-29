@@ -30,9 +30,6 @@ vi.mock('../models/merchant_bin_config', () => {
   MockMerchantBinConfig.deleteOne = vi.fn().mockResolvedValue({});
   return MockMerchantBinConfig;
 });
-vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
-  refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
-}));
 
 // ── in-memory stand-in for the otp_store collection ─────────────────────────
 let docs;

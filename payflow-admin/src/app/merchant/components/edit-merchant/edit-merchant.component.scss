@@ -1,57 +1,183 @@
-/* stylelint-disable */
-/* sonar-exclude-start */
-.edit-merchant-content {
-  max-width: 1200px;
-  margin: auto;
-  ::ng-deep.vms-tabs {
-    box-shadow: none;
+@use '../../../../styles/tokens' as pf;
 
-    .tab-list > li {
-      font-size: var(--fs-14) !important;
-      padding: 10px 20px !important;
+[hidden] {
+  display: none;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--pf-space-4);
+  font-weight: var(--pf-weight-bold);
+
+  @include pf.touch {
+    min-height: var(--pf-touch-target);
+    margin-bottom: var(--pf-space-2);
+  }
+}
+
+.who {
+  display: flex;
+  gap: var(--pf-space-4);
+  align-items: center;
+  margin-bottom: var(--pf-space-5);
+}
+
+.logo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  font-size: var(--pf-text-20);
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-accent);
+  background: var(--pf-purple-tint);
+  border-radius: var(--pf-radius-dialog);
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--pf-white);
+  }
+}
+
+.who__text {
+  flex: 1;
+  min-width: 0;
+
+  p {
+    margin-top: 3px;
+    color: var(--pf-text-muted);
+  }
+}
+
+// On a phone the status goes under the name, so that a long name has room.
+@media (max-width: 599px) {
+  .who {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    row-gap: var(--pf-space-3);
+  }
+
+  .who__text {
+    flex-basis: calc(100% - 56px - var(--pf-space-4));
+  }
+
+  .who pf-badge {
+    margin-left: calc(56px + var(--pf-space-4));
+  }
+}
+
+.areas {
+  position: relative;
+  display: flex;
+  gap: 26px;
+  border-bottom: 1px solid var(--pf-border);
+
+  @include pf.phone {
+    gap: var(--pf-space-5);
+    padding-inline: var(--pf-gutter);
+    margin-inline: calc(-1 * var(--pf-gutter));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  a {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-block: var(--pf-space-2) var(--pf-space-3);
+    font-size: 15px;
+    color: var(--pf-text-muted);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--pf-text);
+    }
+
+    &:focus-visible {
+      @include pf.focus-ring(-2px);
+    }
+
+    &[aria-current] {
+      font-weight: var(--pf-weight-bold);
+      color: var(--pf-accent);
+      box-shadow: inset 0 -3px var(--pf-accent);
     }
   }
 }
-.edit-merchant-content ::ng-deep .partner-tabs .tab-list {
-  overflow-y: hidden;
-}
 
-.edit-merchant-content ::ng-deep .vms-tabs .tab-list li.active::before {
-  height: 5px !important;
-}
+.content {
+  min-width: 0;
 
-::ng-deep .vms-modal--large {
-  max-width: 90vw !important;
-}
+  > pf-alert {
+    display: block;
+    margin-bottom: var(--pf-space-4);
+  }
 
-.save-section {
-  position: sticky;
-  bottom: 0;
-  padding: 14px 10px;
-  background: var(--surface-1);
-  border-top: 1px solid var(--card_border_color);
-  z-index: 2;
-}
-
-.save-section .button-group {
-  display: flex;
-  gap: 12px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-
-.loading-container {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 2rem;
-  min-height: 200px;
-
-  p {
-    font-size: 1.1rem;
-    color: var(--font_color_secondary);
-    margin: 0;
+  // Two sections in one place
+  > div:not([hidden]) ~ div:not([hidden]) {
+    margin-top: var(--pf-space-4);
   }
 }
 
+.save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: var(--pf-z-sticky);
+  display: flex;
+  gap: var(--pf-space-3) var(--pf-space-6);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: var(--pf-space-3);
+  background: var(--pf-bg);
+  border-top: 1px solid var(--pf-border);
+}
 
+.save-bar__text {
+  min-width: 0;
+  color: var(--pf-text-muted);
+}
+
+.save-bar__buttons {
+  display: flex;
+  flex: none;
+  gap: var(--pf-space-2);
+}
+
+.problem {
+  color: var(--pf-danger);
+}
+
+.link {
+  padding: 0;
+  font: inherit;
+  font-weight: var(--pf-weight-bold);
+  color: var(--pf-link);
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+
+  &:hover {
+    color: var(--pf-link-hover);
+  }
+
+  &:focus-visible {
+    @include pf.focus-ring;
+  }
+}
+
+@include pf.phone {
+  .save-bar:has(.link, .problem) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .save-bar:has(.link, .problem) .save-bar__buttons > * {
+    flex: 1;
+  }
+}

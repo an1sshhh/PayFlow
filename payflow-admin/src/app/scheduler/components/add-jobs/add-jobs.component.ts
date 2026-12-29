@@ -1,14 +1,9 @@
 import { Component, Input, Output, EventEmitter, OnInit, OnDestroy, OnChanges, SimpleChanges, inject, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-// VMS Components
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTextAreaComponent } from '../../../shared/components/forms-components/vms-text-area/vms-text-area.component';
+import { PfCheckboxComponent, PfInputComponent, PfSelectComponent, PfTextAreaComponent } from '../../../ui/forms';
 
 // Services
 import { SchedulerService } from '../../../services/scheduler.service';
@@ -17,13 +12,12 @@ import { SchedulerService } from '../../../services/scheduler.service';
   selector: 'app-add-jobs',
   standalone: true,
   imports: [
-    CommonModule,
     FormsModule,
     ReactiveFormsModule,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsTextAreaComponent,
+    PfCheckboxComponent,
+    PfInputComponent,
+    PfSelectComponent,
+    PfTextAreaComponent,
   ],
   templateUrl: './add-jobs.component.html',
   styleUrl: './add-jobs.component.scss',
@@ -136,7 +130,7 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
         // Response structure: { status: true, data: [{ id: 'STATUS_CHECK', name: 'Status Check', ... }] }
         const handlers = response.data || response || [];
                 
-        // Map handlers to VMS select options
+        // Map handlers to select options
         if (Array.isArray(handlers) && handlers.length > 0) {
           this.handlerOptions = handlers.map((h: any) => {
             const mappedOption = {
@@ -306,6 +300,13 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
     }
   }
 
+  /** The message under a field, once it was left or the form was submitted. */
+  problem(path: string, messages: Record<string, string>): string {
+    const control = this.jobForm.get(path);
+    if (!control || !(control.touched || this.isFormSubmitted)) return '';
+    return Object.keys(messages).filter(key => control.errors?.[key]).map(key => messages[key])[0] ?? '';
+  }
+
   get triggerConfigGroup(): FormGroup {
     return this.jobForm.get('triggerConfig') as FormGroup;
   }
@@ -339,7 +340,7 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
       .get('triggerType')
       ?.valueChanges.pipe(takeUntil(this.destroy$))
       .subscribe((triggerType) => {
-        // Extract ID if it's an object (from VMS select)
+        // Extract ID if it's an object (from the select)
         const triggerTypeId = typeof triggerType === 'object' ? triggerType?.id : triggerType;
         this.selectedTriggerType = triggerTypeId;
         this.updateTriggerConfig(triggerTypeId);
@@ -428,11 +429,11 @@ export class AddJobsComponent implements OnInit, OnDestroy, OnChanges {
     const triggerType =
       typeof formData.triggerType === 'object' ? formData.triggerType?.id : formData.triggerType;
 
-    // Extract handler ID if it's an object (from VMS select)
+    // Extract handler ID if it's an object (from the select)
     const handler =
       typeof formData.handler === 'object' ? formData.handler?.id : formData.handler;
 
-    // Extract merchant ID if it's an object (from VMS select)
+    // Extract merchant ID if it's an object (from the select)
     let merchantId = formData.merchantId;
     if (merchantId && typeof merchantId === 'object') {
       merchantId = merchantId?.id || merchantId?.merchantId;

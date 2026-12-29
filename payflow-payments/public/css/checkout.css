@@ -1,17 +1,17 @@
 :root {
-	--primary-color: #1e40af; /* PayFlow blue */
-	--primary-hover-color: #1e3a8a; /* Darker blue */
-	--secondary-color: #3b82f6; /* Light blue */
-	--accent-color: #06b6d4; /* Cyan accent */
-	--border-color: #e5e7eb;
-	--background-color: #f8fafc;
-	--text-color: #1f2937;
-	--text-light-color: #6b7280;
-	--error-color: #ef4444;
-	--success-color: #10b981;
-	--gradient-primary: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
-	--gradient-secondary: linear-gradient(135deg, #06b6d4 0%, #1e40af 100%);
-	--font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--primary-color: #59176b; /* PayFlow purple */
+	--primary-hover-color: #411050; /* Darker purple */
+	--secondary-color: #59176b; /* Purple */
+	--accent-color: #59176b; /* Purple */
+	--border-color: #d5c6da;
+	--background-color: #fbf7fc;
+	--text-color: #25122c;
+	--text-light-color: #6b5a72;
+	--error-color: #8a5814;
+	--success-color: #1f7a4a;
+	--gradient-primary: linear-gradient(135deg, #59176b 0%, #59176b 100%);
+	--gradient-secondary: linear-gradient(135deg, #59176b 0%, #59176b 100%);
+	--font-family: Arial, Helvetica, sans-serif;
 }
 
 body {
@@ -50,7 +50,7 @@ body {
 	min-height: 580px;
 	background-color: #fff;
 	border-radius: 16px;
-	box-shadow: 0 25px 50px rgba(30, 64, 175, 0.15);
+	box-shadow: 0 25px 50px rgba(89, 23, 107, 0.15);
 	overflow: hidden;
 	animation: fadeIn 0.3s ease-out;
 }
@@ -300,7 +300,7 @@ input[type='text']:focus,
 input[type='password']:focus {
 	outline: none;
 	border-color: var(--primary-color);
-	box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+	box-shadow: 0 0 0 3px rgba(89, 23, 107, 0.1);
 }
 
 /* Error messages */
@@ -310,7 +310,7 @@ input[type='password']:focus {
 }
 
 .invalid {
-	color: #ef4444;
+	color: #8a5814;
 }
 
 .pay-button {
@@ -326,8 +326,7 @@ input[type='password']:focus {
 	transition: all 0.3s ease;
 	position: relative;
 	overflow: hidden;
-	box-shadow: 0 4px 15px rgba(30, 64, 175, 0.2);
-	animation: payButtonPulse 3s ease-in-out infinite;
+	box-shadow: 0 4px 15px rgba(89, 23, 107, 0.2);
 	margin-top: 24px; /* Add space above the button */
 }
 
@@ -356,9 +355,8 @@ input[type='password']:focus {
 }
 
 .pay-button:hover {
-	background: linear-gradient(135deg, #1e3a8a 0%, #1e40af 100%);
-	box-shadow: 0 8px 25px rgba(30, 64, 175, 0.3);
-	animation: none; /* Stop pulse on hover */
+	background: linear-gradient(135deg, #411050 0%, #59176b 100%);
+	box-shadow: 0 8px 25px rgba(89, 23, 107, 0.3);
 }
 
 .pay-button:hover::before {
@@ -373,8 +371,8 @@ input[type='password']:focus {
 .pay-button:focus {
 	outline: none;
 	box-shadow:
-		0 8px 25px rgba(30, 64, 175, 0.3),
-		0 0 0 3px rgba(30, 64, 175, 0.1);
+		0 8px 25px rgba(89, 23, 107, 0.3),
+		0 0 0 3px rgba(89, 23, 107, 0.1);
 }
 
 @keyframes fadeIn {
@@ -388,33 +386,11 @@ input[type='password']:focus {
 	}
 }
 
-@keyframes payButtonPulse {
-	0%,
-	100% {
-		box-shadow: 0 4px 15px rgba(30, 64, 175, 0.2);
-	}
-	50% {
-		box-shadow: 0 6px 20px rgba(30, 64, 175, 0.3);
-	}
-}
-
-@keyframes payButtonGlow {
-	0%,
-	100% {
-		box-shadow: 0 4px 15px rgba(30, 64, 175, 0.2);
-	}
-	50% {
-		box-shadow:
-			0 6px 25px rgba(30, 64, 175, 0.4),
-			0 0 20px rgba(30, 64, 175, 0.1);
-	}
-}
-
 /* Enhanced Mobile-First Responsive Design */
 @media (max-width: 768px) {
 	body {
 		align-items: flex-start;
-		background: var(--gradient-secondary);
+		background: #ffffff;
 		padding: 0;
 		overflow-x: hidden;
 		min-height: 100vh;
@@ -440,7 +416,7 @@ input[type='password']:focus {
 		background: var(--gradient-primary);
 		color: white;
 		min-height: auto;
-		box-shadow: 0 4px 20px rgba(30, 64, 175, 0.15);
+		box-shadow: 0 4px 20px rgba(89, 23, 107, 0.15);
 	}
 
 	.merchant-info {
@@ -533,7 +509,7 @@ input[type='password']:focus {
 		border-bottom: 1px solid var(--border-color);
 		background: #fff;
 		border-radius: 12px 12px 0 0;
-		box-shadow: 0 -4px 20px rgba(30, 64, 175, 0.08);
+		box-shadow: 0 -4px 20px rgba(89, 23, 107, 0.08);
 	}
 
 	.payment-method-tab {
@@ -547,7 +523,7 @@ input[type='password']:focus {
 	}
 
 	.payment-method_tab.active {
-		background: rgba(30, 64, 175, 0.1);
+		background: rgba(89, 23, 107, 0.1);
 		color: var(--primary-color);
 	}
 
@@ -599,7 +575,7 @@ input[type='password']:focus {
 
 	.card-input-container input:focus {
 		border-color: var(--primary-color);
-		box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+		box-shadow: 0 0 0 3px rgba(89, 23, 107, 0.1);
 		transform: translateY(-1px);
 	}
 
@@ -624,7 +600,7 @@ input[type='password']:focus {
 	input[type='text']:focus,
 	input[type='password']:focus {
 		border-color: var(--primary-color);
-		box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.1);
+		box-shadow: 0 0 0 3px rgba(89, 23, 107, 0.1);
 		transform: translateY(-1px);
 	}
 
@@ -643,12 +619,11 @@ input[type='password']:focus {
 		margin-top: auto;
 		border-radius: 12px;
 		background: var(--gradient-primary);
-		box-shadow: 0 6px 20px rgba(30, 64, 175, 0.25);
+		box-shadow: 0 6px 20px rgba(89, 23, 107, 0.25);
 		transition: all 0.3s ease;
 		position: sticky;
 		bottom: 0;
 		margin-bottom: 0;
-		animation: payButtonPulse 3s ease-in-out infinite;
 	}
 
 	.pay-button::before {
@@ -676,8 +651,7 @@ input[type='password']:focus {
 	}
 
 	.pay-button:hover {
-		box-shadow: 0 8px 30px rgba(30, 64, 175, 0.35);
-		animation: none;
+		box-shadow: 0 8px 30px rgba(89, 23, 107, 0.35);
 	}
 
 	.pay-button:hover::before {

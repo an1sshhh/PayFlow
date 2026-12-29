@@ -1,20 +1,22 @@
-import { Component, HostListener, ElementRef, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { Component, HostListener, ElementRef, Injector, OnInit, OnDestroy, ChangeDetectorRef, afterNextRender, inject, viewChild } from '@angular/core';
 import { DatePipe } from '@angular/common';
-
 import { RouterOutlet, Router } from '@angular/router';
 import { SidebarComponent } from './sidebar/sidebar.component';
 import { AuthService } from '../shared/services/auth.service';
 import { ProfileComponent } from '../profile/profile.component';
 import { ApiService } from '../shared/services/api.service';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
+import { PfIconComponent } from '../ui/icon/icon.component';
+import { PfModalComponent, PfSpinnerComponent } from '../ui/layout';
+import { PfThemePickerComponent } from '../ui/theme/theme-picker.component';
+import { BrandLogoComponent } from './brand-logo/brand-logo.component';
+import { PageSearchComponent } from './page-search/page-search.component';
 import { ActivityContextService } from '../shared/services/activity-context.service';
 
-import { environment } from '../../environments/environment';
 import * as  data from   "../../version.json";
 @Component({
     selector: 'app-main-layout',
     standalone: true,
-    imports: [RouterOutlet, SidebarComponent, ProfileComponent, VmsModalComponent],
+    imports: [RouterOutlet, SidebarComponent, BrandLogoComponent, PageSearchComponent, ProfileComponent, PfIconComponent, PfModalComponent, PfSpinnerComponent, PfThemePickerComponent],
     providers: [DatePipe],
     templateUrl: './main-layout.component.html',
     styleUrls: ['./main-layout.component.scss']
@@ -32,7 +34,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     userProfile: any = null;
     isLoading = true;
     isSidebarLoaded = false; // Changed to false initially
-    API_URL = environment.apiUrl;
     version = (data as any).default ?? data;
     // Page label the user was on before opening the Profile modal, so it can be
     // restored on close. The modal doesn't trigger router navigation, so
@@ -41,10 +42,15 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     // would be attributed to whatever page the admin was last on.
     private previousPageLabel = '';
 
+    private readonly injector = inject(Injector);
+    private readonly menuButton = viewChild<ElementRef<HTMLElement>>('menuButton');
+    private readonly profileButton = viewChild<ElementRef<HTMLElement>>('profileButton');
+    private readonly sidebar = viewChild.required(SidebarComponent);
+    private readonly pageSearch = viewChild(PageSearchComponent);
+
     constructor(
         private readonly authService: AuthService,
         private readonly router: Router,
-        private readonly elementRef: ElementRef,
         private readonly apiService: ApiService,
         private readonly cdr: ChangeDetectorRef,
         private readonly activityContext: ActivityContextService,
@@ -150,8 +156,12 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
 
     @HostListener('document:keydown.escape', ['$event'])
     onEscapeKey(event: Event): void {
-        if (this.showProfileModal) {
-            this.closeProfileModal();
+        // The profile modal and the navigation drawer handle Escape themselves.
+        if (this.isProfileDropdownOpen && !event.defaultPrevented) {
+            // Handled here, so that the menu the account sits in stays open.
+            event.preventDefault();
+            this.closeProfileDropdown();
+            this.profileButton()?.nativeElement.focus();
         }
     }
 
@@ -164,28 +174,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
         // Fallback to AuthService data
         const user = this.authService.getCurrentUser();
         return user ? `${user.firstName} ${user.lastName}` : 'User';
-    }
-
-      onLogoError(event: any) {
-  event.target.src = '/brand/logo.svg';
-}
-
-    getCurrentUserInitials(): string {
-        // First try to get from API profile data
-        if (this.userProfile) {
-            const firstInitial = this.userProfile.name?.charAt(0)?.toUpperCase() || '';
-            const lastInitial = this.userProfile.name?.split(' ').slice(1).join(' ')?.charAt(0)?.toUpperCase() || '';
-            return `${firstInitial}${lastInitial}` || 'U';
-        }
-
-        // Fallback to AuthService data
-        const user = this.authService.getCurrentUser();
-        if (user) {
-            const firstInitial = user.firstName?.charAt(0)?.toUpperCase() || '';
-            const lastInitial = user.lastName?.charAt(0)?.toUpperCase() || '';
-            return `${firstInitial}${lastInitial}`;
-        }
-        return 'U';
     }
 
     getCurrentUserEmail(): string {
@@ -214,11 +202,6 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
         return this.datePipe.transform(this.userProfile.previousLoginAt, 'dd MMM yyyy, hh:mm a') || '—';
     }
 
-    onImageError(event: Event): void {
-        const img = event.target as HTMLImageElement;
-        img.style.display = 'none';
-    }
-
     toggleProfileDropdown(): void {
         this.isProfileDropdownOpen = !this.isProfileDropdownOpen;
     }
@@ -233,15 +216,33 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
         if (this.isMobileSidebarOpen) {
             this.isMobileSidebarOpen = false;
             document.body.style.overflow = 'auto';
+            // The page is inert until the drawer is gone, so its button can take focus only after that.
+            afterNextRender(() => this.menuButton()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
         }
     }
 
-    // When a navigation link inside the sidebar is tapped on mobile, close the drawer.
-    onSidebarNavClick(event: Event): void {
-        const target = event.target as HTMLElement;
-        if (target?.closest('a')) {
-            this.closeMobileSidebar();
+    /** Opens the page search from the menu. A menu that lies over the page goes first. */
+    openSearch(): void {
+        this.pageSearch()?.show(this.leaveMenu() ?? undefined);
+    }
+
+    /**
+     * Puts away a menu that lies over the page, for something that opens on top. Its own buttons are gone
+     * then, so this returns the one that opens it, already focused. A docked menu stays: null.
+     */
+    private leaveMenu(): HTMLElement | null {
+        if (!this.sidebar().overlay()) return null;
+        const drawer = this.isMobileSidebarOpen;
+        if (drawer) {
+            this.isMobileSidebarOpen = false;
+            document.body.style.overflow = 'auto';
+        } else {
+            this.sidebar().dismiss();
         }
+        this.cdr.detectChanges(); // the page is inert until now
+        const button = drawer ? this.menuButton()?.nativeElement ?? null : null;
+        button?.focus({ preventScroll: true });
+        return button;
     }
 
     closeProfileDropdown(): void {
@@ -249,8 +250,9 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     }
 
     navigateToProfile(): void {
-        this.showProfileModal = true;
         this.closeProfileDropdown();
+        this.leaveMenu();
+        this.showProfileModal = true;
         // Attribute mutating requests made from the modal (e.g. save_profile) to
         // "Profile" instead of whatever page was last navigated to, remembering
         // the prior label so it can be restored once the modal closes.

@@ -1,12 +1,10 @@
 import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { VmsTableComponent, TableRow, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  PfButtonComponent, PfDescriptionListComponent, PfInputComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type PfDescriptionItem, type TableColumn, type TableRow,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 
@@ -32,15 +30,7 @@ interface FilterModel {
 
 @Component({
   selector: 'app-merchant-templates',
-  imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsPaginationComponent,
-    VmsToastComponent
-  ],
+  imports: [FormsModule, PfFilterPillsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfDescriptionListComponent, PfInputComponent],
   templateUrl: './merchant-templates.component.html',
   styleUrl: './merchant-templates.component.scss'
 })
@@ -55,10 +45,10 @@ export class MerchantTemplatesComponent implements OnInit, OnDestroy {
   isLoading = false;
 
   tableColumns: TableColumn[] = [
-    { key: 'templateId', label: 'Template ID' },
-    { key: 'itemName', label: 'Template Name' },
-    { key: 'createdAt', label: 'Created At', type: 'date', filterFormat: 'medium' },
-    { key: 'updatedAt', label: 'Updated At', type: 'date', filterFormat: 'medium' }
+    { key: 'templateId', label: 'Template ID', card: 'summary' },
+    { key: 'itemName', label: 'Template name', card: 'title' },
+    { key: 'createdAt', label: 'Created', type: 'date', filterFormat: 'dd MMM yyyy, HH:mm:ss', card: 'detail' },
+    { key: 'updatedAt', label: 'Updated', type: 'date', filterFormat: 'dd MMM yyyy, HH:mm:ss', card: 'detail' }
   ];
 
   // ── Pagination ─────────────────────────────────────────────────
@@ -75,6 +65,10 @@ export class MerchantTemplatesComponent implements OnInit, OnDestroy {
 
   // ── Filters ────────────────────────────────────────────────────
   filters = { id: '', itemName: '' };
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'id', label: 'Template ID' },
+    { key: 'itemName', label: 'Template name' }
+  ];
 
   // ── Modal ──────────────────────────────────────────────────────
   isEditModalOpen = false;
@@ -90,6 +84,11 @@ export class MerchantTemplatesComponent implements OnInit, OnDestroy {
   showToast = false;
   toastMessage = '';
   toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
+
+  /** What the view dialog shows. */
+  get details(): PfDescriptionItem[] {
+    return [{ label: 'Template ID', value: this.editItem.id }, { label: 'Template name', value: this.editItem.itemName }];
+  }
 
   get tableActions() {
     const actions: { label: string; icon: string }[] = [];
@@ -160,6 +159,11 @@ export class MerchantTemplatesComponent implements OnInit, OnDestroy {
   }
 
   // ── Search / Reset ─────────────────────────────────────────────
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: String(value) };
+    this.search();
+  }
+
   search(): void {
     this.paginator.page = 1;
     this.fetchData();

@@ -1,61 +1,41 @@
 @if (customer()) {
-  <div class="tdr-container">
-    <vms-card title="TDR Configuration">
-      @if (availableServices.length === 0) {
-        <div class="no-services-message">
-          <p>No services selected. Please select services in the Services Mapping tab first.</p>
-        </div>
-      }
-      @if (availableServices.length > 0) {
-        <vms-tabs
-          [tabs]="tabsList"
-          [(activeIndex)]="activeTabIndex">
-          <!-- Credit Cards Tab -->
-          @if (currentServiceKey === 'creditcards') {
-            <ng-container *ngTemplateOutlet="cardFeesTemplate"></ng-container>
-          }
-          <!-- Debit Cards Tab -->
-          @if (currentServiceKey === 'debitcards') {
-            <ng-container *ngTemplateOutlet="cardFeesTemplate"></ng-container>
-          }
-          <!-- UPI Tab -->
-          @if (currentServiceKey === 'upis') {
-            <div class="service-content">
-              <div class="upi-threshold-section">
-                <h4>Threshold Configuration</h4>
-            <ng-container *ngTemplateOutlet="thresholdTemplate; context: { 
-              above: currentService?.above,
-              abovecharge: currentService?.abovecharge,
-              abovetype: currentService?.abovetype,
-              below: currentService?.below,
-              belowcharge: currentService?.belowcharge,
-              belowtype: currentService?.belowtype,
-              fixedfees: currentService?.fixedfees,
-              gst: currentService?.gst,
-              updateAbove: updateAbove.bind(this),
-              updateAboveCharge: updateAboveCharge.bind(this),
-              updateAboveType: updateAboveType.bind(this),
-              updateBelow: updateBelow.bind(this),
-              updateBelowCharge: updateBelowCharge.bind(this),
-              updateBelowType: updateBelowType.bind(this),
-              updateFixedFees: updateFixedFees.bind(this),
-              updateGst: updateGst.bind(this)
-            }"></ng-container>
-              </div>
-            </div>
-          }
-          <!-- Wallets Tab -->
-          @if (currentServiceKey === 'wallets') {
-            <div class="service-content">
-              @if (currentService?.methods) {
-                <div class="wallets-section">
-                  @for (method of getWalletMethods(); track method) {
-                    <div
-                      class="wallet-item"
-                      [attr.data-wallet]="method">
-                      <h4 class="wallet-name">{{ getWalletMethodProperty(method, 'name') }}</h4>
-                      <!-- Threshold Configuration for each wallet -->
-              <ng-container *ngTemplateOutlet="thresholdTemplate; context: { 
+  @if (availableServices.length === 0) {
+    <pf-empty-state title="No services selected" icon="coins" description="Select services under Basic information first." />
+  } @else {
+    <pf-tabs orientation="vertical" [tabs]="tabsList" [(activeIndex)]="activeTabIndex">
+      @switch (currentServiceKey) {
+        @case ('creditcards') {
+          <ng-container [ngTemplateOutlet]="cardFeesTemplate" />
+        }
+        @case ('debitcards') {
+          <ng-container [ngTemplateOutlet]="cardFeesTemplate" />
+        }
+        @case ('upis') {
+          <h3 class="title">Threshold configuration</h3>
+          <ng-container [ngTemplateOutlet]="thresholdTemplate" [ngTemplateOutletContext]="{
+            above: currentService?.above,
+            abovecharge: currentService?.abovecharge,
+            abovetype: currentService?.abovetype,
+            below: currentService?.below,
+            belowcharge: currentService?.belowcharge,
+            belowtype: currentService?.belowtype,
+            fixedfees: currentService?.fixedfees,
+            gst: currentService?.gst,
+            updateAbove: updateAbove.bind(this),
+            updateAboveCharge: updateAboveCharge.bind(this),
+            updateAboveType: updateAboveType.bind(this),
+            updateBelow: updateBelow.bind(this),
+            updateBelowCharge: updateBelowCharge.bind(this),
+            updateBelowType: updateBelowType.bind(this),
+            updateFixedFees: updateFixedFees.bind(this),
+            updateGst: updateGst.bind(this)
+          }" />
+        }
+        @case ('wallets') {
+          @for (method of getWalletMethods(); track method) {
+            <section class="method" [attr.data-wallet]="method">
+              <h3 class="title">{{ getWalletMethodProperty(method, 'name') }}</h3>
+              <ng-container [ngTemplateOutlet]="thresholdTemplate" [ngTemplateOutletContext]="{
                 above: getWalletMethodProperty(method, 'above'),
                 abovecharge: getWalletMethodProperty(method, 'abovecharge'),
                 abovetype: getWalletMethodProperty(method, 'abovetype'),
@@ -72,191 +52,67 @@
                 updateBelowType: updateWalletMethod.bind(this, method, 'belowtype'),
                 updateFixedFees: updateWalletMethod.bind(this, method, 'fixedfees'),
                 updateGst: updateWalletMethod.bind(this, method, 'gst')
-              }"></ng-container>
-                    </div>
-                  }
-                </div>
-              }
-            </div>
+              }" />
+            </section>
           }
-          <!-- Net Banking Tab -->
-          @if (currentServiceKey === 'banks') {
-            <div class="service-content">
-              @if (currentService?.methods) {
-                <div class="banks-section">
-                  @for (bank of getBankMethods(); track bank) {
-                    <div
-                      class="bank-item"
-                      [attr.data-bank]="bank">
-                      <h4 class="bank-name">{{ getBankMethodProperty(bank, 'name') }}</h4>
-                      <!-- Only Fixed Fees and GST for each bank -->
-        <ng-container *ngTemplateOutlet="fixedFeesGstTemplate; context: { 
-          fixedfees: getBankMethodProperty(bank, 'fixedfees'),
-          gst: getBankMethodProperty(bank, 'gst'),
-          updateFixedFees: updateBankMethod.bind(this, bank, 'fixedfees'),
-          updateGst: updateBankMethod.bind(this, bank, 'gst')
-        }"></ng-container>
-                    </div>
-                  }
-                </div>
+        }
+        @case ('banks') {
+          <!-- Only fixed fees and GST for each bank -->
+          <table class="table" role="table" aria-label="Net banking fees">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th scope="col" role="columnheader">Bank</th>
+                <th scope="col" role="columnheader">Fixed fees</th>
+                <th scope="col" role="columnheader">GST (%)</th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              @for (bank of getBankMethods(); track bank) {
+                <tr role="row" [attr.data-bank]="bank">
+                  <th scope="row" role="rowheader">{{ getBankMethodProperty(bank, 'name') }}</th>
+                  <td role="cell" data-label="Fixed fees">
+                    <pf-input aria-label="Fixed fees" type="number" width="100%" [value]="getBankMethodProperty(bank, 'fixedfees')?.toString() || '0'"
+                      (valueChange)="updateBankMethod(bank, 'fixedfees', $event)" />
+                  </td>
+                  <td role="cell" data-label="GST (%)">
+                    <pf-input aria-label="GST (%)" type="number" width="100%" [value]="getBankMethodProperty(bank, 'gst')?.toString() || '0'"
+                      (valueChange)="updateBankMethod(bank, 'gst', $event)" />
+                  </td>
+                </tr>
               }
-            </div>
-          }
-        </vms-tabs>
+            </tbody>
+          </table>
+        }
       }
-    </vms-card>
-  </div>
+    </pf-tabs>
+  }
+} @else {
+  <p class="pf-muted" role="status">Loading acquirer…</p>
 }
 
-@if (!customer()) {
-  <div class="tdr-container">
-    <vms-card title="TDR Configuration">
-      <p>Loading customer data...</p>
-    </vms-card>
-  </div>
-}
-
-<!-- Reusable Templates -->
 <ng-template #cardFeesTemplate>
-  <div class="service-content">
-    <div class="form-row">
-      <div class="form-group">
-        <vms-input
-          label="Percent Fees (%)"
-          type="number"
-          [value]="currentService?.percentfees?.toString() || '0'"
-          (valueChange)="updatePercentFees($event)"
-          placeholder="Enter percent fees">
-        </vms-input>
-      </div>
-
-      <div class="form-group">
-        <vms-input
-          label="Fixed Fees"
-          type="number"
-          [value]="currentService?.fixedfees?.toString() || '0'"
-          (valueChange)="updateFixedFees($event)"
-          placeholder="Enter fixed fees">
-        </vms-input>
-      </div>
-
-      <div class="form-group">
-        <vms-input
-          label="GST (%)"
-          type="number"
-          [value]="currentService?.gst?.toString() || '0'"
-          (valueChange)="updateGst($event)"
-          placeholder="Enter GST percentage">
-        </vms-input>
-      </div>
-    </div>
+  <h3 class="title">Card fees</h3>
+  <div class="fees">
+    <pf-input label="Percent fees (%)" type="number" width="100%" [value]="currentService?.percentfees?.toString() || '0'"
+      (valueChange)="updatePercentFees($event)" />
+    <pf-input label="Fixed fees" type="number" width="100%" [value]="currentService?.fixedfees?.toString() || '0'"
+      (valueChange)="updateFixedFees($event)" />
+    <pf-input label="GST (%)" type="number" width="100%" [value]="currentService?.gst?.toString() || '0'"
+      (valueChange)="updateGst($event)" />
   </div>
 </ng-template>
 
 <ng-template #thresholdTemplate let-above="above" let-abovecharge="abovecharge" let-abovetype="abovetype" let-below="below" let-belowcharge="belowcharge" let-belowtype="belowtype" let-fixedfees="fixedfees" let-gst="gst" let-updateAbove="updateAbove" let-updateAboveCharge="updateAboveCharge" let-updateAboveType="updateAboveType" let-updateBelow="updateBelow" let-updateBelowCharge="updateBelowCharge" let-updateBelowType="updateBelowType" let-updateFixedFees="updateFixedFees" let-updateGst="updateGst">
-  <div class="threshold-row">
-    <div class="form-group">
-      <vms-input
-        label="Above Amount"
-        type="number"
-        [value]="above?.toString() || '0'"
-        (valueChange)="updateAbove($event)"
-        placeholder="Enter amount">
-      </vms-input>
-    </div>
-
-    <div class="form-group">
-      <vms-input
-        label="Above Charge"
-        type="number"
-        [value]="abovecharge?.toString() || '0'"
-        (valueChange)="updateAboveCharge($event)"
-        placeholder="Enter charge">
-      </vms-input>
-    </div>
-
-    <div class="form-group">
-      <vms-select
-        label="Above Type"
-        [options]="chargeTypeOptions"
-        [selected]="getSelectedTypeForDisplay(abovetype || 'percent')"
-        (selectionChange)="updateAboveType($event)"
-        placeholder="Select type">
-      </vms-select>
-    </div>
-
-    <div class="form-group">
-      <vms-input
-        label="Below Amount"
-        type="number"
-        [value]="below?.toString() || '0'"
-        (valueChange)="updateBelow($event)"
-        placeholder="Enter amount">
-      </vms-input>
-    </div>
-
-    <div class="form-group">
-      <vms-input
-        label="Below Charge"
-        type="number"
-        [value]="belowcharge?.toString() || '0'"
-        (valueChange)="updateBelowCharge($event)"
-        placeholder="Enter charge">
-      </vms-input>
-    </div>
-
-    <div class="form-group">
-      <vms-select
-        label="Below Type"
-        [options]="chargeTypeOptions"
-        [selected]="getSelectedTypeForDisplay(belowtype || 'percent')"
-        (selectionChange)="updateBelowType($event)"
-        placeholder="Select type">
-      </vms-select>
-    </div>
-
-    <div class="form-group">
-      <vms-input
-        label="Fixed Fees"
-        type="number"
-        [value]="fixedfees?.toString() || '0'"
-        (valueChange)="updateFixedFees($event)"
-        placeholder="Enter fixed fees">
-      </vms-input>
-    </div>
-
-    <div class="form-group">
-      <vms-input
-        label="GST (%)"
-        type="number"
-        [value]="gst?.toString() || '0'"
-        (valueChange)="updateGst($event)"
-        placeholder="Enter GST percentage">
-      </vms-input>
-    </div>
-  </div>
-</ng-template>
-
-<ng-template #fixedFeesGstTemplate let-fixedfees="fixedfees" let-gst="gst" let-updateFixedFees="updateFixedFees" let-updateGst="updateGst">
-  <div class="form-row">
-    <div class="form-group">
-      <vms-input
-        label="Fixed Fees"
-        type="number"
-        [value]="fixedfees?.toString() || '0'"
-        (valueChange)="updateFixedFees($event)"
-        placeholder="Enter fixed fees">
-      </vms-input>
-    </div>
-
-    <div class="form-group">
-      <vms-input
-        label="GST (%)"
-        type="number"
-        [value]="gst?.toString() || '0'"
-        (valueChange)="updateGst($event)"
-        placeholder="Enter GST percentage">
-      </vms-input>
-    </div>
+  <div class="fees">
+    <pf-input label="Above amount" type="number" width="100%" [value]="above?.toString() || '0'" (valueChange)="updateAbove($event)" />
+    <pf-input label="Above charge" type="number" width="100%" [value]="abovecharge?.toString() || '0'" (valueChange)="updateAboveCharge($event)" />
+    <pf-select label="Above type" placeholder="Select type" width="100%" [options]="chargeTypeOptions"
+      [selected]="getSelectedTypeForDisplay(abovetype || 'percent')" (selectionChange)="updateAboveType($event)" />
+    <pf-input label="Below amount" type="number" width="100%" [value]="below?.toString() || '0'" (valueChange)="updateBelow($event)" />
+    <pf-input label="Below charge" type="number" width="100%" [value]="belowcharge?.toString() || '0'" (valueChange)="updateBelowCharge($event)" />
+    <pf-select label="Below type" placeholder="Select type" width="100%" [options]="chargeTypeOptions"
+      [selected]="getSelectedTypeForDisplay(belowtype || 'percent')" (selectionChange)="updateBelowType($event)" />
+    <pf-input label="Fixed fees" type="number" width="100%" [value]="fixedfees?.toString() || '0'" (valueChange)="updateFixedFees($event)" />
+    <pf-input label="GST (%)" type="number" width="100%" [value]="gst?.toString() || '0'" (valueChange)="updateGst($event)" />
   </div>
 </ng-template>

@@ -1,11 +1,13 @@
-import { TableColumn, TableRow } from '../../shared/components/data-components/vms-table/vms-table.component';
+import { computed, signal } from '@angular/core';
+import moment from 'moment-timezone';
+import { TableColumn, TableRow } from '../../ui/data';
 import { ReportFieldMask, ReportFieldSpec, ReportSummaryResult, ReportTemplate } from './report-template.service';
 
 /**
- * Turns a Report Config template into vms-table columns and rows.
+ * Turns a Report Config template into pf-table columns and rows.
  *
- * resolveCell mirrors resolveFieldValue in server/services/reportColumnCatalog.js (which writes the
- * Excel export), so the grid and the downloaded workbook show the same text for the same order.
+ * resolveCell picks the same value as resolveFieldValue in server/services/reportColumnCatalog.js (which
+ * writes the Excel export). Both must give the same time and amount for the same order.
  * Fields the server catalog flags with `mask` (mobile / name) are masked here like the Transactions grid.
  */
 
@@ -15,7 +17,7 @@ const STATUS_BADGE_COLORS: Record<string, string> = {
   CREATED: 'grey', Created: 'grey',
   CAPTURED: 'green', Captured: 'green',
   FAILED: 'red', Fail: 'red', FAIL: 'red',
-  INPROGRESS: 'orange', Inprogress: 'orange',
+  INPROGRESS: 'purple', Inprogress: 'purple',
   REFUNDED: 'blue', Refunded: 'blue',
   CANCELLED: 'darkred', Cancelled: 'darkred',
   PENDING: 'purple', Pending: 'purple',
@@ -29,10 +31,23 @@ const RECON_BADGE_COLORS: Record<string, string> = {
   MISMATCHED: 'red',
 };
 
+/**
+ * How the report's default view is laid out. The page around the report (view.component) sets the room and
+ * reads the width; the table itself is drawn by the Transactions page. Only what is on screen depends on this:
+ * the exports are built by the server from the filters and the template codes.
+ */
+export const defaultReportView = {
+  /** Pixels for the columns. Infinity shows all of them. */
+  room: signal(Number.POSITIVE_INFINITY),
+  /** Pixels that all columns of the default view need; 0 while another template is shown. */
+  width: signal(0),
+};
+
 export interface TemplateTable {
   code: string;
   name: string;
-  columns: TableColumn[];
+  /** The columns on screen. `rows` always holds the values of every column. */
+  readonly columns: TableColumn[];
   rows: TableRow[];
 }
 
@@ -81,15 +96,23 @@ export function resolveCell(field: ReportFieldSpec, order: RawOrder): string {
 
   if (field.type === 'amount') {
     const n = Number(value);
-    return Number.isFinite(n) ? (n / 100).toLocaleString() : String(value);
+    if (!Number.isFinite(n)) return String(value);
+    return (n / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   if (field.type === 'datetime') {
-    const d = new Date(value as string | number | Date);
-    return Number.isNaN(d.getTime()) ? String(value) : d.toLocaleString();
+    // In the browser's timezone, which for users in India is also the workbook's. The Transactions
+    // list shows the stored time instead, which can be hours apart.
+    const at = moment(new Date(value as string | number | Date));
+    return at.isValid() ? at.format('DD MMM YYYY, HH:mm:ss') : String(value);
   }
   const text = asText(value);
   return field.mask ? maskValue(field.mask, text) : text;
 }
+
+/** What a row shows on a phone before it is opened; a template without these falls back to its first columns. */
+const PHONE_FIELDS: Record<string, TableColumn['card']> = {
+  trans_id: 'title', amount: 'summary', merchant_name: 'summary', created_at: 'summary',
+};
 
 function toTableColumn(col: ReportTemplate['columns'][number], index: number): TableColumn {
   const column: TableColumn = {
@@ -98,6 +121,7 @@ function toTableColumn(col: ReportTemplate['columns'][number], index: number): T
     width: `${col.width}px`,
     // Keep the first column in view while scrolling a wide template sideways.
     sticky: index === 0,
+    ...(PHONE_FIELDS[col.key] ? { card: PHONE_FIELDS[col.key] } : {}),
   };
   if (col.field.type === 'number' || col.field.type === 'amount') column.type = 'number';
   if (col.field.type === 'badge') {
@@ -164,18 +188,61 @@ export function buildDefaultTemplate(templates: ReportTemplate[], catalogFields:
   };
 }
 
-/** One table per template, all over the same orders. */
-export function buildTemplateTables(templates: ReportTemplate[], orders: RawOrder[]): TemplateTable[] {
-  return templates.map(template => ({
-    code: template.code,
-    name: template.name,
-    columns: template.columns.map(toTableColumn),
-    rows: orders.map(order => {
-      const row: TableRow = { id: String(order['id'] ?? order['_id'] ?? order['trans_id'] ?? '') };
-      for (const col of template.columns) row[col.key] = resolveCell(col.field, order);
-      return row;
-    }),
+/** What a reader looks for first, most important first. */
+const MAIN_FIELDS: readonly string[] = ['status', 'trans_id', 'amount', 'curr_code', 'merchant_name', 'created_at', 'payment_type'];
+
+/** Where a value goes when its own column does not fit: on the second line of the column it describes. */
+const NOTES: Record<string, string> = { trans_id: 'created_at', mid: 'merchant_name' };
+
+/**
+ * The columns that fit in `room` without scrolling sideways, in the template's own order: the main ones
+ * first, then the others as the template lists them. All of them when they fit.
+ */
+export function columnsThatFit(columns: TableColumn[], room: number): TableColumn[] {
+  const rank = (column: TableColumn) => (MAIN_FIELDS.includes(column.key) ? MAIN_FIELDS.indexOf(column.key) : MAIN_FIELDS.length);
+  const kept = new Set<TableColumn>();
+  let left = room;
+  for (const column of [...columns].sort((a, b) => rank(a) - rank(b))) {
+    const width = columnWidth(column);
+    if (width > left) continue;
+    kept.add(column);
+    left -= width;
+  }
+  // Too narrow for even one column: the table scrolls.
+  if (kept.size === 0) return columns;
+  const missing = new Set(columns.filter(column => !kept.has(column)).map(column => column.key));
+  return columns.filter(column => kept.has(column)).map((column, index) => ({
+    ...column,
+    sticky: index === 0,
+    ...(missing.has(NOTES[column.key]) ? { descp_key: NOTES[column.key] } : {}),
   }));
+}
+
+const columnWidth = (column: TableColumn): number => parseFloat(column.width ?? '') || 0;
+
+/** The view without a template picked, which the page names after the report. */
+const isDefaultView = (template: ReportTemplate): boolean => template.isDefault && template.name === DEFAULT_REPORT_TEMPLATE_NAME;
+
+/** One table per template, all over the same orders. A template that was picked shows all its columns. */
+export function buildTemplateTables(templates: ReportTemplate[], orders: RawOrder[]): TemplateTable[] {
+  const defaultView = templates.find(isDefaultView);
+  defaultReportView.width.set(defaultView ? defaultView.columns.reduce((sum, col) => sum + col.width, 0) : 0);
+
+  return templates.map(template => {
+    const all = template.columns.map(toTableColumn);
+    // Read by the page's template, so the table follows the room without being built again.
+    const onScreen = computed(() => (template === defaultView ? columnsThatFit(all, defaultReportView.room()) : all));
+    return {
+      code: template.code,
+      name: template.name,
+      get columns() { return onScreen(); },
+      rows: orders.map(order => {
+        const row: TableRow = { id: String(order['id'] ?? order['_id'] ?? order['trans_id'] ?? '') };
+        for (const col of template.columns) row[col.key] = resolveCell(col.field, order);
+        return row;
+      }),
+    };
+  });
 }
 
 /** Rows per page a summary starts with (the pager offers more). */
@@ -211,7 +278,7 @@ const SUMMARY_BADGE_COLORS: Record<string, string> = {
   DROPED: 'grey', DROPPED: 'grey', Dropped: 'grey',
   UNKNOWN: 'grey', Other: 'grey',
   Failed: 'red',
-  'In progress': 'orange',
+  'In progress': 'purple',
 };
 const SUMMARY_BADGE_KEYS: readonly string[] = ['status', 'status_group'];
 

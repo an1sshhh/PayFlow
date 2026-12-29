@@ -2,14 +2,11 @@ import { Component, ChangeDetectorRef, inject, OnInit, OnDestroy } from '@angula
 
 import { FormsModule } from '@angular/forms';
 
-import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
+import {
+  PfButtonComponent, PfConfirmationDialogComponent, PfInputComponent, PfModalComponent, PfPaginationComponent, PfSelectComponent, PfTableComponent, PfToastComponent, type ConfirmationConfig, type PfSelectOption, type TableColumn, type TableRow,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -17,16 +14,16 @@ const MODEL = 'permission_master';
 
 interface RoutingPage {
   _id: string;
-  panel: VmsSelectOption | string;
+  panel: PfSelectOption | string;
   pageId: string;
-  parentId: VmsSelectOption | string | null;
+  parentId: PfSelectOption | string | null;
   label: string;
   route: string;
   icon: string;
   svg: string;
   accessText: string;          // comma-separated in the form; split to array on save
   order: number;
-  status: VmsSelectOption | string | boolean;
+  status: PfSelectOption | string | boolean;
 }
 
 interface FilterModel {
@@ -42,16 +39,7 @@ interface FilterModel {
 @Component({
   selector: 'app-routing-pages',
   standalone: true,
-  imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsPaginationComponent,
-    VmsToastComponent
-],
+  imports: [FormsModule, PfFilterPillsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfConfirmationDialogComponent, PfInputComponent, PfSelectComponent],
   templateUrl: './routing-pages.component.html',
   styleUrls: ['./routing-pages.component.scss']
 })
@@ -63,21 +51,32 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
   paginator = { page: 1, pageSize: 10, total: 0 };
 
   filtermodel: FilterModel = this.getDefaultFilterModel();
-  filters: { panel: VmsSelectOption | string; label: string } = { panel: '', label: '' };
+  filters: { panel: PfPillChoice; label: string } = { panel: '', label: '' };
 
   // Static option sets
-  panelOptions: VmsSelectOption[] = [
+  panelOptions: PfSelectOption[] = [
     { id: 'admin', itemName: 'Admin (Role Management)' },
     { id: 'merchant', itemName: 'Merchant (User Management)' }
   ];
-  panelFilterOptions: VmsSelectOption[] = [{ id: '', itemName: 'All' }, ...this.panelOptions];
-  statusOptions: VmsSelectOption[] = [
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'panel', label: 'Panel', options: this.panelOptions },
+    { key: 'label', label: 'Label' }
+  ];
+  readonly columns: TableColumn[] = [
+    { key: 'panelLabel', label: 'Panel', card: 'summary' },
+    { key: 'label', label: 'Label', card: 'title' },
+    { key: 'route', label: 'Route', card: 'summary' },
+    { key: 'parentLabel', label: 'Parent', card: 'detail' },
+    { key: 'accessText', label: 'Permissions', card: 'detail' },
+    { key: 'status', label: 'Status', type: 'badge' }
+  ];
+  statusOptions: PfSelectOption[] = [
     { id: 'true', itemName: 'Active' },
     { id: 'false', itemName: 'Suspended' }
   ];
 
   // Permission options for the multiselect dropdown
-  permissionOptions: VmsSelectOption[] = [
+  permissionOptions: PfSelectOption[] = [
     { id: 'View', itemName: 'View' },
     { id: 'Edit', itemName: 'Edit' },
     { id: 'Delete', itemName: 'Delete' },
@@ -85,12 +84,16 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
     // Payments → Transactions only: shows the transaction popup's Order Journey.
     { id: 'Order Journey', itemName: 'Order Journey' }
   ];
-  selectedPermissions: VmsSelectOption[] = [];
+  selectedPermissions: PfSelectOption[] = [];
 
   // Parent lookups derived from all nodes
   private allNodes: any[] = [];
   parentMap: Record<string, string> = {};        // pageId -> label
-  parentOptions: VmsSelectOption[] = [{ id: '', itemName: '— None (top-level) —' }];
+  parentOptions: PfSelectOption[] = [{ id: '', itemName: '— None (top-level) —' }];
+
+  // The page waiting for the answer to "Delete routing page?"
+  pageToDelete: TableRow | null = null;
+  deleteConfig: ConfirmationConfig = {};
 
   // Toast
   showToast = false;
@@ -182,8 +185,8 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
           ...item,
           id: item._id || '',
           panelLabel: item.panel === 'admin' ? 'Admin' : 'Merchant',
-          parentLabel: item.parentId ? (this.parentMap[item.parentId] || item.parentId) : '—',
-          accessText: Array.isArray(item.access) && item.access.length ? item.access.join(', ') : '—',
+          parentLabel: item.parentId ? (this.parentMap[item.parentId] || item.parentId) : '',
+          accessText: Array.isArray(item.access) && item.access.length ? item.access.join(', ') : '',
           status: item.status === true ? 'Active' : 'Suspended'
         }));
         this.paginator.total = response.pagination?.totalItems || 0;
@@ -231,7 +234,7 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
         // refresh derived columns now that the map is available
         this.items = this.items.map(it => ({
           ...it,
-          parentLabel: it['parentId'] ? (this.parentMap[it['parentId'] as string] || it['parentId']) : '—'
+          parentLabel: it['parentId'] ? (this.parentMap[it['parentId'] as string] || it['parentId']) : ''
         }));
         this.cd.detectChanges();
       },
@@ -356,7 +359,19 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
       this.showErrorToast('You do not have permission to delete routing pages.');
       return;
     }
-    if (!confirm(`Delete routing page "${row['label']}"? This cannot be undone.`)) return;
+    this.pageToDelete = row;
+    this.deleteConfig = {
+      title: 'Delete routing page',
+      message: `Delete routing page "${row['label']}"? This cannot be undone.`,
+      confirmText: 'Delete',
+      type: 'warning'
+    };
+  }
+
+  onDeleteConfirmed(): void {
+    const row = this.pageToDelete;
+    this.pageToDelete = null;
+    if (!row) return;
 
     this.ApiService.post('/base/delete', { model: MODEL, id: row['id'] }).subscribe({
       next: () => {
@@ -377,6 +392,12 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
   }
 
   // -------- filters / pagination --------
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    if (key === 'panel') this.filters.panel = value;
+    else this.filters.label = String(value);
+    this.search();
+  }
+
   search(): void {
     this.paginator.page = 1;
     this.fetchData();
@@ -396,8 +417,8 @@ export class RoutingPagesComponent implements OnInit, OnDestroy {
   }
 
   // -------- helpers --------
-  private readId(v: VmsSelectOption | string | boolean | null): any {
-    return v && typeof v === 'object' && 'id' in v ? (v as VmsSelectOption).id : v; //NOSONAR
+  private readId(v: PfSelectOption | string | boolean | null): any {
+    return v && typeof v === 'object' && 'id' in v ? (v as PfSelectOption).id : v; //NOSONAR
   }
 
   private slug(s: string): string {

@@ -1,13 +1,10 @@
 import { Component, OnInit, ChangeDetectorRef, inject } from '@angular/core';
 import { DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { VmsTableComponent, TableColumn } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsFiltersComponent, FilterList } from '../shared/components/navigation-components/vms-filters/vms-filters.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
+import {
+  PfBadgeComponent, PfDescriptionItem, PfDescriptionListComponent, PfPaginationComponent, PfSectionComponent, PfSelectOption, PfSidePanelComponent,
+  PfTableComponent, TableColumn, badgeText, badgeTone,
+  PfPillFilter, PfPillValue, PfFilterPillsComponent, injectPhone, shortDateColumns,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
 
 
@@ -71,15 +68,8 @@ interface Filters {
 @Component({
   selector: 'app-activity-list',
   imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsSelectComponent,
-    VmsPaginationComponent,
-    VmsFiltersComponent,
-    VmsModalComponent
-],
+    PfFilterPillsComponent, PfBadgeComponent, PfDescriptionListComponent, PfPaginationComponent, PfSectionComponent, PfSidePanelComponent, PfTableComponent,
+  ],
   providers: [DatePipe],
   templateUrl: './activity-list.component.html',
   styleUrl: './activity-list.component.scss'
@@ -97,7 +87,6 @@ export class ActivityListComponent implements OnInit {
 
   items: ActivityListData[] = [];
   isLoading = true;
-  private searchTimeout: any;
 
   filtermodel: FilterModel = {
     model: "adminLogs",
@@ -120,8 +109,7 @@ export class ActivityListComponent implements OnInit {
   };
 
   // Activity Type (action) options - exact-match select, includes only relevant admin panel actions
-  actionOptions: VmsSelectOption[] = [
-    { id: '', itemName: 'All Activity Types' },
+  actionOptions: PfSelectOption[] = [
     { id: 'Create', itemName: 'Create' },
     { id: 'Update', itemName: 'Update' },
     { id: 'Delete', itemName: 'Delete' },
@@ -137,46 +125,39 @@ export class ActivityListComponent implements OnInit {
   ];
 
   // Status options - exact-match select
-  statusOptions: VmsSelectOption[] = [
-    { id: '', itemName: 'All Status' },
+  statusOptions: PfSelectOption[] = [
     { id: 'Success', itemName: 'Success' },
     { id: 'Failure', itemName: 'Failure' }
   ];
 
   // Merchant options - populated from the merchant list API so the admin can
   // filter Activity Logs down to changes made for a specific merchant.
-  merchantOptions: VmsSelectOption[] = [{ id: '', itemName: 'All Merchants' }];
+  merchantOptions: PfSelectOption[] = [];
 
-  // Filter configuration for VMS Filters component
-  filterList: FilterList[] = [
-    {
-      label: 'Date Range',
-      key: 'dateRange',
-      config: {
-        type: 'date',
-        enableSearch: false,
-        isMulti: false,
-        maxDate: new Date(), // Prevent future date selection
-        range: true // Enable date range selection
-      },
-      data: []
-    }
-  ];
+  /** What the pills show as applied: the date range, an option per list, and the text fields. */
+  pillValues: Record<string, PfPillValue> = {};
+  pills: PfPillFilter[] = this.buildPills();
 
-  // Applied filters from VMS Filters
+  /** The date range, as { dateRange: { start, end } } with days as DD/MM/YYYY. */
   appliedFilters: any = {};
 
-  maxDate = new Date();
   initdone = false;
 
   // Table configuration
   tableColumns: TableColumn[] = [
-    { key: 'created_by_name', label: 'User Name' },
-    { key: 'user_role', label: 'Role' },
-    { key: 'merchant_display', label: 'Merchant' },
-    { key: 'module_display', label: 'Module' },
+    { key: 'user_name', label: 'User name', descp_key: 'created_by_email', card: 'summary' },
+    { key: 'module_display', label: 'Module', card: 'title' },
     {
-      key: 'action', label: 'Activity Type', type: 'badge', badgeMapping: {
+      key: 'status', label: 'Status', type: 'badge', card: 'detail', badgeMapping: {
+        colors: {
+          Success: 'green',
+          Failure: 'red',
+          NA: 'grey',
+        }
+      }
+    },
+    {
+      key: 'action_label', label: 'Activity type', type: 'badge', badgeMapping: {
         colors: {
           // Create-like actions
           Add: 'green',
@@ -193,39 +174,35 @@ export class ActivityListComponent implements OnInit {
           delete: 'red',
           Deactivate: 'red',
           Reject: 'red',
-          Failed_Login: 'red',
+          'Failed Login': 'red',
           // Session / account actions
-          Login: 'orange',
-          Logout: 'orange',
+          Login: 'grey',
+          Logout: 'grey',
           Timeout: 'orange',
           'Role Assignment': 'orange',
           'Password Reset': 'orange', //NOSONAR
-          System: 'orange',
+          System: 'grey',
           // Read / export access
           View: 'grey',
           Export: 'blue',
-          NA: 'orange',
+          NA: 'grey',
         }
       }
     },
-    {
-      key: 'status', label: 'Status', type: 'badge', badgeMapping: {
-        colors: {
-          Success: 'green',
-          Failure: 'red',
-          NA: 'orange',
-        }
-      }
-    },
-    { key: 'createdAt', label: 'Updated On' }
+    { key: 'createdAt', label: 'Updated on', type: 'date', filterFormat: 'dd MMM yyyy, HH:mm:ss', card: 'summary' },
+    { key: 'merchant_display', label: 'Merchant' },
+    { key: 'role_name', label: 'Role', descp_key: 'role_id' }
   ];
+
+  protected readonly phone = injectPhone();
+  protected readonly phoneColumns = shortDateColumns(this.tableColumns, 'createdAt');
 
   tableData: any[] = [];
 
-  // Row-actions shown in the table's trailing action cell (opens the change modal)
-  rowActions = [{ label: 'View Changes', icon: 'view' }];
+  // Row-actions shown in the table's trailing action cell (opens the details)
+  rowActions = [{ label: 'View changes', icon: 'eye' }];
 
-  // Change-details modal state
+  // Details panel state
   isModalOpen = false;
   selectedActivity: any = null;
 
@@ -241,10 +218,8 @@ export class ActivityListComponent implements OnInit {
     this.apiService.get('/merchant/merchant/getMerchantList').subscribe({
       next: (res: any) => {
         const list = res?.data || [];
-        this.merchantOptions = [
-          { id: '', itemName: 'All Merchants' },
-          ...list.map((m: any) => ({ id: m._id, itemName: m.name }))
-        ];
+        this.merchantOptions = list.map((m: any) => ({ id: m._id, itemName: m.name }));
+        this.pills = this.buildPills();
         this.cd.detectChanges();
       },
       error: (error) => {
@@ -253,7 +228,7 @@ export class ActivityListComponent implements OnInit {
     });
   }
 
-  // Open the change-details modal for the clicked row
+  // Open the details of the clicked row
   onActionClick(event: any): void {
     this.selectedActivity = event?.row ?? null;
     this.isModalOpen = true;
@@ -264,6 +239,31 @@ export class ActivityListComponent implements OnInit {
     this.selectedActivity = null;
   }
 
+  get facts(): PfDescriptionItem[] {
+    const activity = this.selectedActivity;
+    return [
+      { label: 'User', value: activity.created_by_name },
+      { label: 'Role', value: activity.user_role },
+      { label: 'Merchant', value: activity.merchant_display },
+      { label: 'Module', value: activity.module_display },
+      { label: 'Activity type', value: activity.action_label, key: 'action_label' },
+      { label: 'Status', value: activity.status, key: 'status' },
+      { label: 'Updated on', value: this.dayAndTime(activity.createdAt) },
+    ];
+  }
+
+  private dayAndTime(value: string): string {
+    return Number.isNaN(Date.parse(value)) ? value : (this.datePipe.transform(value, 'dd MMM yyyy, HH:mm:ss') ?? value);
+  }
+
+  protected readonly badgeText = badgeText;
+
+  /** The same colours as in the table. */
+  protected badgeType(key: string, value: unknown): 'success' | 'warning' | 'danger' | 'info' | 'secondary' {
+    const tone = badgeTone(value, this.tableColumns.find(column => column.key === key)?.badgeMapping?.colors);
+    return tone === 'pending' ? 'info' : tone === 'neutral' ? 'secondary' : tone;
+  }
+
   search() {
     // Reset pagination when searching
     this.paginator.page = 1;
@@ -271,13 +271,28 @@ export class ActivityListComponent implements OnInit {
     this.filterdata();
   }
 
-  // Handle filter changes from VMS Filters component
-  onFilterChange(filterData: any) {
-    this.appliedFilters = filterData;
-    // Reset pagination when filters change
-    this.paginator.page = 1;
-    this.filtermodel.page = 1;
-    this.filterdata();
+  private buildPills(): PfPillFilter[] {
+    return [
+      { key: 'dateRange', label: 'Date range', type: 'date' },
+      { key: 'status', label: 'Status', type: 'select', options: this.statusOptions },
+      { key: 'action', label: 'Activity type', type: 'select', options: this.actionOptions },
+      { key: 'merchant_id', label: 'Merchant', type: 'select', options: this.merchantOptions },
+      { key: 'module_name', label: 'Module name' },
+      { key: 'user_role', label: 'User role' },
+      { key: 'created_by_name', label: 'Creator' },
+    ];
+  }
+
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.pillValues = { ...this.pillValues, [key]: value };
+    if (key === 'dateRange') {
+      this.appliedFilters = { dateRange: value };
+    } else {
+      // A list holds one option; the server gets its id.
+      const text = typeof value === 'string' ? value : String((value as PfSelectOption | null)?.id ?? '');
+      this.filters = { ...this.filters, [key]: text };
+    }
+    this.search();
   }
 
   convertDateFormat(dateString: string): string {
@@ -290,73 +305,6 @@ export class ActivityListComponent implements OnInit {
       return `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
     }
     return dateString;
-  }
-
-  onModuleNameChange(value: string) {
-    this.filters.module_name = value;
-    this.debounceSearch();
-  }
-
-  onUserRoleChange(value: string) {
-    this.filters.user_role = value;
-    this.debounceSearch();
-  }
-
-  onCreatedByChange(value: string) {
-    this.filters.created_by_name = value;
-    this.debounceSearch();
-  }
-
-  /**
-   * Debounced search to avoid excessive API calls while typing
-   * Waits 500ms after the user stops typing before searching
-   */
-  private debounceSearch() {
-    // Clear any existing timeout
-    if (this.searchTimeout) {
-      clearTimeout(this.searchTimeout);
-    }
-    
-    // Set a new timeout
-    this.searchTimeout = setTimeout(() => {
-      this.search();
-    }, 500);
-  }
-
-  // Activity Type (action) select - exact match, applies immediately like the date range filter
-  getSelectedAction(): VmsSelectOption {
-    return this.actionOptions.find(option => option.id === this.filters.action) || this.actionOptions[0];
-  }
-
-  onActionChange(selectedOption: VmsSelectOption) {
-    this.filters.action = selectedOption?.id ?? '';
-    this.paginator.page = 1;
-    this.filtermodel.page = 1;
-    this.filterdata();
-  }
-
-  // Status select - exact match, applies immediately like the date range filter
-  getSelectedStatus(): VmsSelectOption {
-    return this.statusOptions.find(option => option.id === this.filters.status) || this.statusOptions[0];
-  }
-
-  onStatusChange(selectedOption: VmsSelectOption) {
-    this.filters.status = selectedOption?.id ?? '';
-    this.paginator.page = 1;
-    this.filtermodel.page = 1;
-    this.filterdata();
-  }
-
-  // Merchant select - exact match, applies immediately like the other selects
-  getSelectedMerchant(): VmsSelectOption {
-    return this.merchantOptions.find(option => option.id === this.filters.merchant_id) || this.merchantOptions[0];
-  }
-
-  onMerchantChange(selectedOption: VmsSelectOption) {
-    this.filters.merchant_id = selectedOption?.id ? String(selectedOption.id) : '';
-    this.paginator.page = 1;
-    this.filtermodel.page = 1;
-    this.filterdata();
   }
 
   /**
@@ -699,7 +647,7 @@ export class ActivityListComponent implements OnInit {
   filterdata() {
     this.filtermodel.filters = {};
 
-    // Handle date range filter from VMS Filters
+    // Handle date range filter 
     if (this.appliedFilters.dateRange?.start && this.appliedFilters.dateRange?.end) {
       // Convert DD/MM/YYYY to YYYY-MM-DD format
       const fromDate = this.convertDateFormat(this.appliedFilters.dateRange.start);
@@ -780,6 +728,9 @@ export class ActivityListComponent implements OnInit {
       return {
         ...activity,
         id: activity._id,
+        user_name: activity.created_by_name || 'NA',
+        role_name: activity.user_role_name || activity.user_role || 'NA',
+        role_id: activity.user_role_name ? activity.user_role : '',
         module_name: activity.module_name || 'NA',
         module_display: this.formatModuleDisplay(activity.module_name, activity.module_label),
         merchant_display: activity.merchant_name || 'NA',
@@ -792,6 +743,7 @@ export class ActivityListComponent implements OnInit {
           ? `${activity.user_role_name} (${activity.user_role})`
           : (activity.user_role || 'NA'),
         action: activity.action || 'NA',
+        action_label: (activity.action || 'NA').replace(/_/g, ' '),
         action_description: activity.action_description || 'NA',
         status: activity.status || 'NA',
         ip: activity.ip || 'NA',
@@ -802,6 +754,7 @@ export class ActivityListComponent implements OnInit {
         new_data_val: changes.new_data_val,
         updatedAt: changes.updatedAt, // Use updatedAt from new_data
         createdAt: activity.createdAt || 'NA',
+        createdAt_short: activity.createdAt || 'NA',
         expandedList: expandedList.length > 0
           ? expandedList
           : [{ field_name: 'No field-level changes recorded', previous_value: '-', updated_value: '-', changed: false }]
@@ -811,7 +764,7 @@ export class ActivityListComponent implements OnInit {
 
   onPageChange(event: any) {
     if (this.initdone) {
-      // VMS pagination and the /base/filter backend are both 1-based — pass the
+      // The pagination and the /base/filter backend are both 1-based — pass the
       // page through as-is. (Previously this sent page-1 (0-based), which made
       // page 2 re-fetch page 1's records and shifted every page after that.)
       this.filtermodel.page = event.page;
@@ -822,18 +775,6 @@ export class ActivityListComponent implements OnInit {
     }
   }
 
-  onSort(event: any) {
-    this.filtermodel.sortby = event.column;
-    this.filtermodel.sortdirection = event.direction;
-    this.filterdata();
-  }
-
-  // Alternative sort method following old code pattern
-  sort(event: any) {
-    this.filtermodel.sortby = event;
-    this.filterdata();
-  }
-
   resetFilters() {
     this.filters.module_name = "";
     this.filters.action = "";
@@ -842,6 +783,7 @@ export class ActivityListComponent implements OnInit {
     this.filters.status = "";
     this.filters.merchant_id = "";
     this.appliedFilters = {};
+    this.pillValues = {};
     // Reset pagination when resetting filters
     this.paginator.page = 1;
     this.filtermodel.page = 1;

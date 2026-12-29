@@ -1,0 +1,42 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+dl {
+  --gap: var(--pf-space-6);
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(max(132px, (100% - (var(--columns) - 1) * var(--gap)) / var(--columns)), 1fr)
+  );
+  gap: var(--pf-space-4) var(--gap);
+}
+
+div {
+  min-width: 0;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+dt {
+  font-size: var(--pf-text-12);
+  line-height: 16px;
+  color: var(--pf-text-muted);
+}
+
+dd {
+  margin-top: 2px;
+  font-size: var(--pf-text-14);
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+  color: var(--pf-text);
+  overflow-wrap: anywhere;
+}
+
+.blank {
+  color: var(--pf-text-subtle);
+}

@@ -4,33 +4,31 @@
    90% White · 10% Blue · Max 580px · 16px radius
    ============================================================ */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700;800&display=swap');
-
 /* ── Tokens ── */
 :root {
-	--vp-primary: #2563eb;
-	--vp-primary-hover: #1d4ed8;
-	--vp-primary-ring: rgba(37, 99, 235, 0.15);
+	--vp-primary: #59176b;
+	--vp-primary-hover: #411050;
+	--vp-primary-ring: rgba(89, 23, 107, 0.15);
 
-	--vp-bg: #f8fafc;
+	--vp-bg: #fbf7fc;
 	--vp-surface: #ffffff;
-	--vp-surface-hover: #f8fafc;
+	--vp-surface-hover: #fbf7fc;
 
-	--vp-heading: #111827;
-	--vp-body: #374151;
-	--vp-muted: #6b7280;
-	--vp-muted-light: #9ca3af;
+	--vp-heading: #25122c;
+	--vp-body: #4a3850;
+	--vp-muted: #6b5a72;
+	--vp-muted-light: #8d7b95;
 
-	--vp-border: #e5e7eb;
-	--vp-border-hover: #d1d5db;
+	--vp-border: #ede6ef;
+	--vp-border-hover: #d5c6da;
 
-	--vp-success: #22c55e;
-	--vp-success-light: rgba(34, 197, 94, 0.08);
-	--vp-error: #ef4444;
-	--vp-error-light: rgba(239, 68, 68, 0.08);
+	--vp-success: #1f7a4a;
+	--vp-success-light: rgba(31, 122, 74, 0.08);
+	--vp-error: #8a5814;
+	--vp-error-light: rgba(138, 88, 20, 0.08);
 
-	--vp-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-	--vp-mono: 'SF Mono', ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+	--vp-font: Arial, Helvetica, sans-serif;
+	--vp-mono: Arial, Helvetica, sans-serif;
 	--vp-radius: 16px;
 	--vp-radius-sm: 12px;
 
@@ -284,15 +282,15 @@ span.aed {
 }
 
 .vp-timer--warn {
-	color: #d97706;
-	border-color: #fcd34d;
-	background: #fffbeb;
+	color: #8a5814;
+	border-color: #e9c98f;
+	background: #fcf4e3;
 }
 
 .vp-timer--danger {
 	color: var(--vp-error);
-	border-color: #fca5a5;
-	background: #fef2f2;
+	border-color: #d9a24a;
+	background: #fbe7c4;
 }
 
 /* ═══════════════════════════════════════════════════════════════
@@ -314,7 +312,6 @@ span.aed {
 	font-size: 11px;
 	font-weight: 600;
 	color: var(--vp-muted);
-	text-transform: uppercase;
 	letter-spacing: 0.06em;
 	margin-bottom: 2px;
 }
@@ -382,7 +379,6 @@ span.aed {
 	font-size: 11px;
 	font-weight: 500;
 	color: var(--vp-muted);
-	text-transform: uppercase;
 	letter-spacing: 0.04em;
 }
 
@@ -489,12 +485,12 @@ span.aed {
 	-webkit-font-smoothing: subpixel-antialiased;
 	overflow: hidden;
 	/* PayFlow brand blue gradient — deeper stops for higher contrast */
-	background: linear-gradient(135deg, #2b6cf0 0%, #1d4ed8 48%, #163a9e 100%);
+	background: linear-gradient(135deg, #702488 0%, #411050 48%, #411050 100%);
 	color: #ffffff;
 	/* Crisp edge definition: tight, darker drop shadow + inset hairline */
 	box-shadow:
-		0 22px 40px -14px rgba(15, 23, 42, 0.5),
-		0 6px 12px -6px rgba(15, 23, 42, 0.35),
+		0 22px 40px -14px rgba(37, 18, 44, 0.5),
+		0 6px 12px -6px rgba(37, 18, 44, 0.35),
 		inset 0 0 0 1px rgba(255, 255, 255, 0.14);
 }
 
@@ -741,7 +737,6 @@ span.aed {
 	font-size: 11px;
 	font-weight: 600;
 	color: var(--vp-muted);
-	text-transform: uppercase;
 	letter-spacing: 0.08em;
 	white-space: nowrap;
 }
@@ -1029,7 +1024,7 @@ span.aed {
 .vp-pay-btn:hover:not(:disabled) {
 	background: var(--vp-primary-hover);
 	transform: translateY(-1px);
-	box-shadow: 0 4px 14px rgba(37, 99, 235, 0.25);
+	box-shadow: 0 4px 14px rgba(89, 23, 107, 0.25);
 }
 
 .vp-pay-btn:active:not(:disabled) {
@@ -1037,7 +1032,7 @@ span.aed {
 }
 
 .vp-pay-btn:disabled {
-	background: #9ca3af;
+	background: #8d7b95;
 	cursor: not-allowed;
 	opacity: 0.6;
 }
@@ -1152,7 +1147,7 @@ span.aed {
 	font-weight: 600;
 	color: var(--vp-success);
 	background: var(--vp-success-light);
-	border: 1px solid rgba(34, 197, 94, 0.25);
+	border: 1px solid rgba(31, 122, 74, 0.25);
 	border-radius: var(--vp-radius-sm);
 }
 
@@ -1269,7 +1264,7 @@ span.aed {
 .vp-modal-overlay {
 	position: fixed;
 	inset: 0;
-	background: rgba(17, 24, 39, 0.55);
+	background: rgba(37, 18, 44, 0.55);
 	backdrop-filter: blur(4px);
 	-webkit-backdrop-filter: blur(4px);
 	display: flex;
@@ -1345,7 +1340,7 @@ span.aed {
 
 .vp-modal__btn--primary:hover {
 	background: var(--vp-primary-hover);
-	box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+	box-shadow: 0 2px 8px rgba(89, 23, 107, 0.25);
 }
 
 .vp-modal__btn--secondary {
@@ -1364,7 +1359,7 @@ span.aed {
 .vp-loader-overlay {
 	position: fixed;
 	inset: 0;
-	background: rgba(17, 24, 39, 0.55);
+	background: rgba(37, 18, 44, 0.55);
 	backdrop-filter: blur(4px);
 	-webkit-backdrop-filter: blur(4px);
 	display: flex;

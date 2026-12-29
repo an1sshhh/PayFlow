@@ -500,7 +500,7 @@
 			expiryVisibleInput.value = `${expiryShimMonth.value}/${expiryShimYear.value}`;
 			if (expiryShimMonth.readOnly || expiryShimYear.readOnly) {
 				expiryVisibleInput.readOnly = true;
-				expiryVisibleInput.style.cssText += ';background:#f5f7fa;color:#555;cursor:not-allowed;';
+				expiryVisibleInput.style.cssText += ';background:#f7f2f8;color:#6b5a72;cursor:not-allowed;';
 			}
 		}
 

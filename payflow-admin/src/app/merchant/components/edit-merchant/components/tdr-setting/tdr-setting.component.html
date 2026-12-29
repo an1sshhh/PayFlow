@@ -1,243 +1,155 @@
-<vms-card title="TDR Configuration">
+@if (isLoading) {
+  <div class="loading"><pf-spinner size="medium" /></div>
+} @else {
+  <pf-section title="Fee for each payment"
+    subtitle="What this merchant should pay for a payment, also called TDR (transaction discount rate). Saved with the merchant. PayFlow does not deduct it from payments yet.">
+    @if (tabs.length) {
+      <pf-tabs class="methods" aria-label="Payment method" [tabs]="tabs" [activeIndex]="openTab" (activeIndexChange)="serviceTypeSelection(tabs[$event].type)" />
+    } @else {
+      <h3 class="alone">{{ methodName }}</h3>
+    }
 
-  <!-- Loading state -->
-  @if (isLoading) {
-    <div class="loading-container">
-      <vms-spinner size="medium"></vms-spinner>
-    </div>
-  } @else {
-    <div class="tdr-layout">
-      <!-- Navigation Sidebar -->
-      <div class="tdr-sidebar">
-        <!-- PAY-IN Domestic Services -->
-        @if (customer.allow_payin && customer?.services) {
-          <vms-card  title="PAY-IN (DOM)" class="nav-section">
-            @if (customer.services?.creditcards?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='creditcard' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('creditcard')"
-                (keydown.enter)="serviceTypeSelection('creditcard')" size="medium" label="Credit Card">
-              </vms-button>
-            }
-            @if (customer.services?.debitcards?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='debitcard' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('debitcard')"
-                (keydown.enter)="serviceTypeSelection('debitcard')" size="medium" label="Debit Card">
-              </vms-button>
-            }
-            @if (customer.services?.upis?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='upi' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('upi')"
-                (keydown.enter)="serviceTypeSelection('upi')" size="medium" label="UPI">
-              </vms-button>
-            }
-            @if (customer.services?.wallets?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='wallet' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('wallet')"
-                (keydown.enter)="serviceTypeSelection('wallet')" size="medium" label="Wallet">
-              </vms-button>
-            }
-            @if (customer.services?.banks?.selected) {
-              <vms-button class="nav-item" [fullWidth]="true"
-                [type]="selectedtype==='nb' ? 'primary' : 'secondary'"
-                (onClick)="serviceTypeSelection('nb')"
-                (keydown.enter)="serviceTypeSelection('nb')" size="medium" label="Net Banking">
-              </vms-button>
-            }
-          </vms-card>
+    @switch (selectedtype) {
+      @case ('wallet') {
+        @for (wallet of customer.services?.wallets?.methods | keyvalue; track wallet.key; let first = $first) {
+          <details class="fold" [open]="first">
+            <summary>
+              <pf-icon name="chevron-right" [size]="16" />
+              <span class="fold__name">{{ fee(wallet.value).name || wallet.key }}</span>
+              <span class="fold__text">{{ feeWords(wallet.value) }}{{ fee(wallet.value).selected === false ? '. Switched off' : '' }}</span>
+            </summary>
+            <div class="fold__body">
+              <ng-container *ngTemplateOutlet="feeLines; context: { $implicit: wallet.value, whole: false, charges: true }" />
+            </div>
+          </details>
+        } @empty {
+          <p class="none">No wallets are set up for this merchant.</p>
         }
-      </div>
-      <!-- Configuration Panel -->
-      <div class="tdr-content">
-        <!-- Credit Card Configuration -->
-        @if (selectedtype==='creditcard' && customer?.services?.creditcards) {
-          <vms-card title="Credit Card TDR Settings" class="config-panel credit-card-config-panel">
-            @if (customer?.services?.creditcards) {
-              <ng-container *ngTemplateOutlet="fullThresholdFields"></ng-container>
-            }
-          </vms-card>
-        }
-        <!-- Debit Card Configuration -->
-        @if (selectedtype==='debitcard' && customer?.services?.debitcards) {
-          <vms-card title="Debit Card TDR Settings" class="config-panel debit-card-config-panel">
-            @if (customer?.services?.debitcards) {
-              <ng-container *ngTemplateOutlet="fullThresholdFields"></ng-container>
-            }
-          </vms-card>
-        }
-        <!-- UPI Configuration -->
-        @if (selectedtype==='upi' && customer?.services?.upis) {
-          <vms-card title="UPI TDR Settings" class="config-panel upi-config-panel">
-            @if (customer?.services?.upis) {
-              <ng-container *ngTemplateOutlet="simplifiedThresholdFields"></ng-container>
-            }
-          </vms-card>
-        }
-        <!-- Wallet Configuration -->
-        @if (selectedtype==='wallet' && customer?.services?.wallets) {
-          <vms-card title="Wallet TDR Settings" class="config-panel wallet-config-panel">
-            @if (customer?.services?.wallets?.methods; as walletMethods) {
-              <ng-container *ngTemplateOutlet="walletMethodsTemplate; context: {methods: walletMethods, serviceType: 'wallet'}"></ng-container>
-            }
-          </vms-card>
-        }
-        <!-- Net Banking Configuration -->
-        @if (selectedtype==='nb' && customer?.services?.banks?.methods) {
-          <vms-card title="Net Banking TDR Settings" class="config-panel netbanking-config-panel">
-            @if (customer?.services?.banks?.methods; as bankMethods) {
-              @for (bank of bankMethods | keyvalue; track bank) {
-                <vms-card class="bank-method-card" [title]="getBankMethodProperty(bank.key, 'name') || bank.key">
-                  <div class="bank-method-fields">
-                    <vms-field-group label="% Fees">
-                      <vms-input [type]="'number'"
-                        [ngModel]="getBankMethodProperty(bank.key, 'percentfees')"
-                        (ngModelChange)="setBankMethodProperty(bank.key, 'percentfees', $event)"
-                      ></vms-input>
-                    </vms-field-group>
-                    <vms-field-group label="Fixed Fees">
-                      <vms-input [type]="'number'"
-                        [ngModel]="getBankMethodProperty(bank.key, 'fixedfees')"
-                      (ngModelChange)="setBankMethodProperty(bank.key, 'fixedfees', $event)"></vms-input>
-                    </vms-field-group>
-                    <vms-field-group label="GST">
-                      <vms-input [type]="'number'"
-                        [ngModel]="getBankMethodProperty(bank.key, 'gst')"
-                      (ngModelChange)="setBankMethodProperty(bank.key, 'gst', $event)"></vms-input>
-                    </vms-field-group>
-                  </div>
-                </vms-card>
-              }
-            }
-          </vms-card>
-        }
-      </div>
-    </div>
-  }
-
-</vms-card>
-
-<!-- Reusable Templates -->
-<!-- Full Threshold Fields Template (Credit/Debit Cards) -->
-<ng-template #fullThresholdFields>
-  <div class="threshold-grid">
-    <vms-field-group label="Above Amount">
-      <vms-input [type]="'number'" [(ngModel)]="aboveAmount" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="Above Charge">
-      <vms-input [type]="'number'" [(ngModel)]="aboveCharge" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="Above Type">
-      <vms-select [options]="chargeTypes" [(ngModel)]="aboveType"></vms-select>
-    </vms-field-group>
-    <vms-field-group label="Below Amount">
-      <vms-input [type]="'number'" [(ngModel)]="belowAmount" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="Below Charge">
-      <vms-input [type]="'number'" [(ngModel)]="belowCharge" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="Below Type">
-      <vms-select [options]="chargeTypes" [(ngModel)]="belowType"></vms-select>
-    </vms-field-group>
-    <vms-field-group label="Fixed Fees">
-      <vms-input [type]="'number'" [(ngModel)]="fixedFees" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="GST Percentage">
-      <vms-input [type]="'number'" [max]="100" [(ngModel)]="gst" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-  </div>
-</ng-template>
-
-<!-- Simplified Threshold Fields Template (UPI) -->
-<ng-template #simplifiedThresholdFields>
-  <div class="threshold-grid">
-    <vms-field-group label="Above Amount">
-      <vms-input [type]="'number'" [(ngModel)]="aboveAmount" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="Above Type">
-      <vms-select [options]="chargeTypes" [(ngModel)]="aboveType"></vms-select>
-    </vms-field-group>
-    <vms-field-group label="Below Amount">
-      <vms-input [type]="'number'" [(ngModel)]="belowAmount" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="Below Type">
-      <vms-select [options]="chargeTypes" [(ngModel)]="belowType"></vms-select>
-    </vms-field-group>
-    <vms-field-group label="Fixed Fees">
-      <vms-input [type]="'number'" [(ngModel)]="fixedFees" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-    <vms-field-group label="GST Percentage">
-      <vms-input [type]="'number'" [max]="100" [(ngModel)]="gst" (keydown)="validateNumericInputTdr($event)"></vms-input>
-    </vms-field-group>
-  </div>
-</ng-template>
-
-<!-- Wallet Methods Template -->
-<ng-template #walletMethodsTemplate let-methods="methods" let-serviceType="serviceType">
-  @for (wallet of methods | keyvalue; track wallet) {
-    <div class="wallet-method-container">
-      <div class="wallet-method-label"><strong>{{ getWalletProp(wallet.value, 'name') || wallet.key }}</strong></div>
-      @if (selectedtype===serviceType) {
-        <div class="threshold-grid wallet-method-subcontainer">
-          <div class="number-input">
-            <vms-field-group label="Above Amount">
-              <vms-input [type]="'number'"
-                [ngModel]="getWalletProp(wallet.value, 'above')"
-              (ngModelChange)="setWalletMethodProperty(wallet.key, 'above', $event)"></vms-input>
-            </vms-field-group>
-          </div>
-          <div class="number-input">
-            <vms-field-group label="Above Charge">
-              <vms-input [type]="'number'"
-                [ngModel]="getWalletProp(wallet.value, 'abovecharge')"
-              (ngModelChange)="setWalletMethodProperty(wallet.key, 'abovecharge', $event)"></vms-input>
-            </vms-field-group>
-          </div>
-          <vms-field-group label="Above Type">
-            <vms-select [options]="chargeTypes"
-              [ngModel]="getWalletProp(wallet.value, 'abovetype')"
-            (selectionChange)="setWalletMethodProperty(wallet.key, 'abovetype', $event)"></vms-select>
-          </vms-field-group>
-          <div class="number-input">
-            <vms-field-group label="Below Amount">
-              <vms-input [type]="'number'"
-                [ngModel]="getWalletProp(wallet.value, 'below')"
-              (ngModelChange)="setWalletMethodProperty(wallet.key, 'below', $event)"></vms-input>
-            </vms-field-group>
-          </div>
-          <div class="number-input">
-            <vms-field-group label="Below Charge">
-              <vms-input [type]="'number'"
-                [ngModel]="getWalletProp(wallet.value, 'belowcharge')"
-              (ngModelChange)="setWalletMethodProperty(wallet.key, 'belowcharge', $event)"></vms-input>
-            </vms-field-group>
-          </div>
-          <vms-field-group label="Below Type">
-            <vms-select [options]="chargeTypes"
-              [ngModel]="getWalletProp(wallet.value, 'belowtype')"
-            (selectionChange)="setWalletMethodProperty(wallet.key, 'belowtype', $event)"></vms-select>
-          </vms-field-group>
-          <vms-field-group label="Fixed Fees">
-            <vms-input [type]="'number'"
-              [ngModel]="getWalletProp(wallet.value, 'fixedfees')"
-            (ngModelChange)="setWalletMethodProperty(wallet.key, 'fixedfees', $event)"></vms-input>
-          </vms-field-group>
-          <vms-field-group label="GST Percentage">
-            <vms-input [type]="'number'"
-              [ngModel]="getWalletProp(wallet.value, 'gst')"
-            (ngModelChange)="setWalletMethodProperty(wallet.key, 'gst', $event)"></vms-input>
-          </vms-field-group>
+      }
+      @case ('nb') {
+        <div class="banks">
+          <div class="bank heads" aria-hidden="true"><span>Bank</span><span>Percent fee</span><span>Plus fixed fee</span><span>GST on the fee</span></div>
+          @for (bank of customer.services?.banks?.methods | keyvalue; track bank.key) {
+            <div class="bank">
+              <p class="bank__name">{{ fee(bank.value).name || bank.key }}
+                @if (fee(bank.value).selected === false) { <small>Switched off</small> }
+              </p>
+              <div>
+                <span class="caption" aria-hidden="true">Percent fee</span>
+                <app-inline-field [label]="'Percent fee, ' + (fee(bank.value).name || bank.key)">
+                  <pf-input type="number" width="100%" rightText="%" [ngModel]="fee(bank.value).percentfees ?? ''"
+                    (ngModelChange)="setFee(bank.value, 'percentfees', $event)" />
+                </app-inline-field>
+              </div>
+              <div>
+                <span class="caption" aria-hidden="true">Plus fixed fee</span>
+                <app-inline-field [label]="'Fixed fee, ' + (fee(bank.value).name || bank.key)" [sign]="sign()">
+                  <pf-input type="number" width="100%" [inputStyles]="signRoom" [ngModel]="fee(bank.value).fixedfees ?? ''"
+                    (ngModelChange)="setFee(bank.value, 'fixedfees', $event)" />
+                </app-inline-field>
+              </div>
+              <div>
+                <span class="caption" aria-hidden="true">GST on the fee</span>
+                <app-inline-field [label]="'GST on the fee, ' + (fee(bank.value).name || bank.key)">
+                  <pf-input type="number" width="100%" rightText="%" [ngModel]="fee(bank.value).gst ?? ''"
+                    (ngModelChange)="setFee(bank.value, 'gst', $event)" />
+                </app-inline-field>
+              </div>
+            </div>
+          } @empty {
+            <p class="none">No banks are set up for this merchant.</p>
+          }
         </div>
       }
+      @default {
+        @if (openService; as service) {
+          <ng-container *ngTemplateOutlet="feeLines; context: { $implicit: service, whole: true, charges: selectedtype !== 'upi' }" />
+        }
+      }
+    }
+  </pf-section>
+}
+
+<!--
+  The fee as sentences. An amount equal to the boundary pays the first fee: the calculation uses the second one only
+  for amounts above it. `whole` accepts digits only, `charges` is off for UPI, where this page never offered the charge.
+-->
+<ng-template #feeLines let-item let-whole="whole" let-charges="charges">
+  <div class="line">
+    <p class="line__name">Payments up to and including <small>Above amount, below charge</small></p>
+    <div class="line__fields">
+      <app-inline-field class="amount" label="Above amount: payments up to and including" [sign]="sign()">
+        <pf-input type="number" width="100%" [inputStyles]="signRoom" [ngModel]="item.above ?? (whole ? 0 : '')"
+          (ngModelChange)="setFee(item, 'above', $event)" (keydown)="whole && validateNumericInputTdr($event)" />
+      </app-inline-field>
+      <ng-container *ngTemplateOutlet="charge; context: { item, whole, charges, side: 'below', name: 'Below' }" />
     </div>
+  </div>
+  <div class="line">
+    <p class="line__name">Payments above <small>Above charge</small></p>
+    <div class="line__fields">
+      <span class="amount amount--text">{{ amount(item.above) }}</span>
+      <ng-container *ngTemplateOutlet="charge; context: { item, whole, charges, side: 'above', name: 'Above' }" />
+    </div>
+  </div>
+  @if (!(+item.above > 0)) {
+    <p class="note">The boundary is 0, so the second fee applies to every payment.</p>
   }
+  @if (!charges) {
+    <p class="note">The UPI charge is only shown here. This page can change its type, not its amount.</p>
+  }
+  <div class="line">
+    <p class="line__name">Plus, on every payment <small>Fixed fees</small></p>
+    <div class="line__fields">
+      <app-inline-field class="amount" label="Fixed fee on every payment" [sign]="sign()">
+        <pf-input type="number" width="100%" [inputStyles]="signRoom" [ngModel]="item.fixedfees ?? (whole ? 0 : '')"
+          (ngModelChange)="setFee(item, 'fixedfees', $event)" (keydown)="whole && validateNumericInputTdr($event)" />
+      </app-inline-field>
+      <span>fixed fee</span>
+    </div>
+  </div>
+  <div class="line">
+    <p class="line__name">GST on the fee <small>GST percentage</small></p>
+    <div class="line__fields">
+      <app-inline-field class="amount" label="GST on the fee">
+        <pf-input type="number" width="100%" rightText="%" [max]="whole ? 100 : null" [ngModel]="item.gst ?? (whole ? 0 : '')"
+          (ngModelChange)="setFee(item, 'gst', $event)" (keydown)="whole && validateNumericInputTdr($event)" />
+      </app-inline-field>
+      <span>of all fees above</span>
+    </div>
+  </div>
+  <details class="fold fold--rare">
+    <summary>
+      <pf-icon name="chevron-right" [size]="16" />
+      <span class="fold__name">Below amount</span>
+      <span class="fold__text">{{ amount(item.below) }}, not used to work out the fee</span>
+    </summary>
+    <div class="fold__body">
+      <p class="note">This number is stored with the fee, but the boundary above decides which fee applies.</p>
+      <app-inline-field class="amount" label="Below amount" [sign]="sign()">
+        <pf-input type="number" width="100%" [inputStyles]="signRoom" [ngModel]="item.below ?? (whole ? 0 : '')"
+          (ngModelChange)="setFee(item, 'below', $event)" (keydown)="whole && validateNumericInputTdr($event)" />
+      </app-inline-field>
+    </div>
+  </details>
 </ng-template>
 
-<!-- Toast Component -->
+<ng-template #charge let-item="item" let-whole="whole" let-charges="charges" let-side="side" let-name="name">
+  <span class="pay">pay</span>
+  @if (charges) {
+    <app-inline-field class="charge" [label]="name + ' charge'" [sign]="isPercent(item[side + 'type']) ? '' : sign()">
+      <pf-input type="number" width="100%" [inputStyles]="signRoom" [rightText]="isPercent(item[side + 'type']) ? '%' : ''"
+        [ngModel]="item[side + 'charge'] ?? (whole ? 0 : '')" (ngModelChange)="setFee(item, side + 'charge', $event)"
+        (keydown)="whole && validateNumericInputTdr($event)" />
+    </app-inline-field>
+  } @else {
+    <span class="charge amount--text">{{ chargeWords(item, side) }}</span>
+  }
+  <app-inline-field class="type" [label]="name + ' type'">
+    <pf-select width="100%" [options]="chargeTypes" [ngModel]="item[side + 'type'] ?? ''" (selectionChange)="setFee(item, side + 'type', $event)" />
+  </app-inline-field>
+</ng-template>
+
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" (closed)="onToastClosed()" />
 }

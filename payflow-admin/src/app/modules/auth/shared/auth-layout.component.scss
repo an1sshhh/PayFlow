@@ -1,0 +1,136 @@
+@use '../../../../styles/tokens' as pf;
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--pf-bg);
+
+  @include pf.up(tablet) {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  @include pf.up(desktop) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Logo at the top, form in the middle, small print at the foot. The page scrolls when this is taller
+// than the window.
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 44px 56px 40px;
+
+  @include pf.tablet-only {
+    padding: 40px 32px 32px;
+  }
+}
+
+.top {
+  display: flex;
+  gap: var(--pf-space-4);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.logo {
+  height: 34px;
+  max-width: 220px;
+}
+
+.form {
+  width: 100%;
+  max-width: 380px;
+  padding-block: 40px;
+  margin: auto;
+}
+
+.heading {
+  font-size: var(--pf-text-30);
+  font-weight: var(--pf-weight-bold);
+  line-height: 1.15;
+  letter-spacing: var(--pf-tracking-tight);
+}
+
+.intro {
+  margin-top: var(--pf-space-2);
+  font-size: 15px;
+  color: var(--pf-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-space-1) var(--pf-space-6);
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+}
+
+.secure {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.brand {
+  position: sticky; // stays while a long form scrolls
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--pf-purple);
+
+  svg {
+    position: absolute;
+    top: 7%;
+    left: 2%;
+    // Cropped at the right and the foot, whatever the shape of the window
+    width: max(132%, 110vh);
+    aspect-ratio: 1;
+  }
+}
+
+.fold {
+  fill: var(--pf-purple-strong);
+}
+
+.fold--deep {
+  fill: var(--pf-purple-fold);
+}
+
+.fold--tip {
+  fill: var(--pf-purple-glow);
+}
+
+// Phones: the form starts near the top.
+@include pf.phone {
+  .pane {
+    padding: var(--pf-space-6) var(--pf-gutter);
+  }
+
+  .logo {
+    height: 30px;
+  }
+
+  .form {
+    max-width: none;
+    padding-block: var(--pf-space-10) var(--pf-space-8);
+    margin: 0;
+  }
+
+  .heading {
+    font-size: 25px;
+  }
+
+  .foot {
+    margin-top: auto;
+  }
+
+  .brand {
+    display: none;
+  }
+}

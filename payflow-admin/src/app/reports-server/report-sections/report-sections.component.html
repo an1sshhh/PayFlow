@@ -11,18 +11,12 @@
 
 <!-- Failed -->
 @else if (failed()) {
-  <div class="rs-banner rs-banner--error" role="alert">
-    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
-    <span>We couldn't load these sections. Adjust the filters and try again.</span>
-  </div>
+  <pf-alert class="rs-banner--error" type="error" message="We couldn't load these sections. Adjust the filters and try again." />
 }
 
 <!-- Empty: loaded but no transactions in range -->
 @else if (!d || isEmpty()) {
-  <div class="rs-empty">
-    <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
-    <span>No transactions match the selected filters.</span>
-  </div>
+  <pf-empty-state title="No transactions match the selected filters." description="Try a longer period or fewer filters." />
 }
 
 <!-- Sections -->
@@ -30,7 +24,7 @@
   <div class="rs" [class.rs--refreshing]="loading()">
     @for (item of items(); track item.code) {
       <section class="rs-section" [attr.data-section]="item.section">
-        <h3 class="rs-title">{{ item.name }}</h3>
+        <h2 class="rs-title">{{ item.name }}</h2>
 
         @switch (item.section) {
 
@@ -41,7 +35,7 @@
                 @for (ins of insights(); track ins.title) {
                   <li class="rs-insight" [class.rs-insight--good]="ins.tone === 'good'"
                       [class.rs-insight--bad]="ins.tone === 'bad'" [class.rs-insight--warn]="ins.tone === 'warn'">
-                    <span class="rs-insight__icon"><i class="fa-solid {{ ins.icon }}" aria-hidden="true"></i></span>
+                    <span class="rs-insight__icon"><pf-icon [name]="ins.icon" [size]="16" /></span>
                     <span class="rs-insight__body">
                       <span class="rs-insight__title">{{ ins.title }}</span>
                       <span class="rs-insight__detail">{{ ins.detail }}</span>
@@ -74,11 +68,11 @@
               <div class="rs-heat-card">
                 <div class="rs-heat-toolbar">
                   <div class="rs-segment" role="group" aria-label="Heatmap metric">
-                    <button type="button" class="rs-segment__btn" [class.is-active]="heatMetric() === 'count'"
+                    <button type="button" class="rs-segment__btn" [attr.aria-pressed]="heatMetric() === 'count'"
                       (click)="setHeatMetric('count')">Volume</button>
-                    <button type="button" class="rs-segment__btn" [class.is-active]="heatMetric() === 'rate'"
+                    <button type="button" class="rs-segment__btn" [attr.aria-pressed]="heatMetric() === 'rate'"
                       (click)="setHeatMetric('rate')">Success rate</button>
-                    <button type="button" class="rs-segment__btn" [class.is-active]="heatMetric() === 'failed'"
+                    <button type="button" class="rs-segment__btn" [attr.aria-pressed]="heatMetric() === 'failed'"
                       (click)="setHeatMetric('failed')">Failures</button>
                   </div>
                   <span class="rs-heat-legend">
@@ -92,6 +86,7 @@
                   </span>
                 </div>
 
+                <div class="rs-heat-scroll">
                 <div class="rs-heat" [attr.data-metric]="heatMetric()">
                   <div class="rs-heat__row" role="row">
                     <span class="rs-heat__day" aria-hidden="true"></span>
@@ -122,6 +117,7 @@
                   }
                 </div>
 
+                </div>
                 <p class="rs-heat-readout" aria-live="polite">{{ heatReadout() }}</p>
 
                 @if (hm.callouts.length) {
@@ -213,7 +209,7 @@
             }
             @if (journeyNotes().length) {
               @for (note of journeyNotes(); track note) {
-                <p class="rs-note"><i class="fa-solid fa-circle-info" aria-hidden="true"></i>{{ note }}</p>
+                <p class="rs-note"><pf-icon name="info" [size]="16" />{{ note }}</p>
               }
             }
             <ng-container *ngTemplateOutlet="tableBlock; context: { key: 'journey', view: journeyTable() }"></ng-container>
@@ -226,23 +222,15 @@
               @if (ticketCurrencies().length > 1) {
                 <div class="rs-pills" role="group" aria-label="Currency">
                   @for (cur of ticketCurrencies(); track cur) {
-                    <button type="button" class="rs-pill" [class.is-active]="cur === ticketCurrency()"
+                    <button type="button" class="rs-pill" [attr.aria-pressed]="cur === ticketCurrency()"
                       (click)="pickTicketCurrency(cur)">{{ cur }}</button>
                   }
                 </div>
               }
-              <div class="rs-stats">
-                @for (s of t.stats; track s.label) {
-                  <div class="rs-stat">
-                    <span class="rs-stat__label">{{ s.label }}</span>
-                    <span class="rs-stat__value">{{ s.value }}</span>
-                    <span class="rs-stat__note">{{ s.note }}</span>
-                  </div>
-                }
-              </div>
+              <pf-metric-tiles label="Ticket size figures" [tiles]="t.stats" />
               @if (t.takeaway.length) {
                 @for (line of t.takeaway; track line) {
-                  <p class="rs-note"><i class="fa-solid fa-lightbulb" aria-hidden="true"></i>{{ line }}</p>
+                  <p class="rs-note"><pf-icon name="info" [size]="16" />{{ line }}</p>
                 }
               }
               <ng-container *ngTemplateOutlet="tableBlock; context: { key: 'ticket', view: t.table }"></ng-container>
@@ -258,7 +246,7 @@
               @if (terminalCurrencies().length > 1) {
                 <div class="rs-pills" role="group" aria-label="Currency">
                   @for (cur of terminalCurrencies(); track cur) {
-                    <button type="button" class="rs-pill" [class.is-active]="cur === terminalCurrency()"
+                    <button type="button" class="rs-pill" [attr.aria-pressed]="cur === terminalCurrency()"
                       (click)="pickTerminalCurrency(cur)">{{ cur }}</button>
                   }
                 </div>
@@ -301,17 +289,7 @@
           @case ('customers') {
             @let c = customerView();
             @if (c) {
-              <ul class="rs-kpis">
-                @for (k of c.kpis; track k.label) {
-                  <li class="rs-kpi">
-                    <span class="rs-kpi__icon"><i class="fa-solid {{ k.icon }}" aria-hidden="true"></i></span>
-                    <span class="rs-kpi__label">{{ k.label }}</span>
-                    <span class="rs-kpi__value" [class.rs-kpi__value--good]="k.tone === 'good'"
-                      [class.rs-kpi__value--bad]="k.tone === 'bad'">{{ k.value }}</span>
-                    <span class="rs-kpi__sub">{{ k.sub }}</span>
-                  </li>
-                }
-              </ul>
+              <pf-metric-tiles label="Customer figures" [tiles]="c.kpis" />
 
               <div class="rs-grid-2">
                 <div class="rs-panel">
@@ -361,22 +339,11 @@
 
 <!-- Shared table + "show more" renderer -->
 <ng-template #tableBlock let-key="key" let-view="view">
-  <div class="rs-table">
-    <vms-table
-      [columns]="view.columns"
-      [data]="view.rows"
-      [loading]="loading()"
-      emptyMessage="No rows for this section">
-    </vms-table>
-  </div>
+  <pf-table label="Section figures" [columns]="view.columns" [data]="view.rows" [loading]="loading()" emptyMessage="No rows for this section" emptyHint="" />
 
   @if (view.hidden > 0 || isExpanded(key)) {
     <div class="rs-more">
-      <vms-button
-        [label]="isExpanded(key) ? 'Show fewer' : ('Show all ' + view.total + ' rows')"
-        type="flat" size="small"
-        (onClick)="toggleExpanded(key)">
-      </vms-button>
+      <pf-button type="flat" size="small" [label]="isExpanded(key) ? 'Show fewer' : 'Show all ' + view.total + ' rows'" (onClick)="toggleExpanded(key)" />
     </div>
   }
 </ng-template>

@@ -1,0 +1,35 @@
+@let set = !!value();
+<div class="pill" #pill [class.pill--set]="set" [class.pill--open]="popup.isOpen()">
+  @if (set && clearable()) {
+    <button type="button" class="clear" [disabled]="disabled()" [attr.aria-label]="'Clear ' + label()" (click)="clear()">
+      <pf-icon name="close" [size]="14" />
+    </button>
+  }
+  <button type="button" class="main" #trigger aria-haspopup="dialog" [class.main--after]="set && clearable()" [disabled]="disabled()"
+    [attr.aria-expanded]="popup.isOpen()" (click)="toggle()">
+    @if (icon()) {
+      <pf-icon [name]="icon()" [size]="16" />
+    }
+    <span [class]="valueOnly() && set ? 'hidden' : 'label'">{{ label() }}</span>
+    @if (set) {
+      <span class="value" [class.value--alone]="valueOnly()" [title]="value()"><span class="hidden">: </span>{{ value() }}</span>
+    }
+    <pf-icon class="arrow" name="chevron-down" [size]="14" />
+  </button>
+</div>
+
+<ng-template #panel>
+  <div class="panel" role="dialog" cdkTrapFocus cdkTrapFocusAutoCapture [class.sheet]="popup.isSheet()" [attr.aria-labelledby]="id"
+    [attr.aria-modal]="popup.isSheet() || null" (keydown.escape)="onEscape($event)" (keydown.enter)="onEnter($event)">
+    <div class="head">
+      <h2 class="title" [id]="id" [attr.cdkFocusInitial]="popup.isSheet() ? '' : null" [attr.tabindex]="popup.isSheet() ? -1 : null">{{ heading() }}</h2>
+      @if (popup.isSheet()) {
+        <button type="button" class="close" aria-label="Close" (click)="close()"><pf-icon name="close" /></button>
+      }
+    </div>
+    <div class="body"><ng-content /></div>
+    @if (applyText()) {
+      <div class="foot"><pf-button size="medium" [fullWidth]="true" [label]="applyText()" (onClick)="apply()" /></div>
+    }
+  </div>
+</ng-template>

@@ -1,0 +1,21 @@
+<button
+  [type]="submit() ? 'submit' : 'button'"
+  [class]="classes()"
+  [class.is-destructive]="destructive()"
+  [class.is-loading]="loading()"
+  [style]="styles()"
+  [disabled]="disabled() || loading()"
+  [attr.aria-busy]="loading() || null"
+  [attr.aria-label]="ariaLabel() || null"
+  [attr.title]="tooltip() || null"
+  (click)="press($event)"
+>
+  @if (loading()) {
+    <pf-spinner class="part" size="small" label="" />
+  } @else if (icon()) {
+    <pf-icon class="part" [name]="icon()" [size]="size() === 'large' ? 18 : 16" />
+  }
+  <span class="part slot"><ng-content select="[slot=left]" /></span>
+  <span class="part label">{{ label() }}<ng-content /></span>
+  <span class="part slot"><ng-content select="[slot=right]" /></span>
+</button>

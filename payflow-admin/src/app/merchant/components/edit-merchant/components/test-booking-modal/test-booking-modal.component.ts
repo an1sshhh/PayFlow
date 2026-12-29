@@ -12,15 +12,11 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { catchError, first, takeUntil } from 'rxjs/operators';
 import { of, Subject } from 'rxjs';
 
-// VMS Components
-import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
 
 // Services
 import { environment } from '../../../../../../environments/environment';
+import { PfButtonComponent, PfModalComponent, PfSpinnerComponent, PfToastComponent } from '../../../../../ui/layout';
+import { PfTextAreaComponent } from '../../../../../ui/forms';
 
 interface Merchant {
   _id: string;
@@ -32,14 +28,7 @@ interface Merchant {
 @Component({
   selector: 'app-test-booking-modal',
   standalone: true,
-  imports: [
-    FormsModule,
-    VmsModalComponent,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsToastComponent,
-    VmsSpinnerComponent
-],
+  imports: [FormsModule, PfButtonComponent, PfModalComponent, PfSpinnerComponent, PfTextAreaComponent, PfToastComponent],
   templateUrl: './test-booking-modal.component.html',
   styleUrl: './test-booking-modal.component.scss'
 })

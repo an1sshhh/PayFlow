@@ -51,13 +51,18 @@ const buildEmail = (code, siteName) => {
 		// and in notification previews, and are kept in mail-provider logs.
 		subject: `Your ${siteName} Docs sign-in code`,
 		text: `Your ${siteName} Docs sign-in code is ${code}. It expires in 10 minutes and can be used once. If you did not request it, ignore this email.`,
-		html: `<div style="font-family:Arial,Helvetica,sans-serif;color:#0D1B2A;background:#FFFFFF;max-width:480px;margin:0 auto;padding:24px">
-	<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#1A5FBE">${name} Docs</p>
+		html: `<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"></head><body bgcolor="#FFFFFF" style="margin:0;padding:0;background:#FFFFFF">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="background:#FFFFFF"><tr><td align="center" style="padding:24px 16px">
+<table role="presentation" width="480" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:480px;width:100%;background:#FFFFFF;border:1px solid #EDE6EF;border-radius:12px"><tr><td style="padding:24px;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#25122C">
+	<p style="margin:0 0 16px;font-size:18px;font-weight:bold;color:#59176B">${name} Docs</p>
 	<p style="margin:0 0 12px">Use this code to sign in to the developer documentation:</p>
-	<p style="margin:0 0 16px;font-size:32px;font-weight:bold;letter-spacing:6px;color:#1A5FBE">${code}</p>
-	<p style="margin:0 0 12px">It expires in 10 minutes and can be used once. If you did not request it, you can ignore this email.</p>
-	<p style="margin:24px 0 0;font-size:12px;color:#5f6b7a">Strictly Confidential — PayFlow</p>
-</div>`,
+	<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" bgcolor="#F3E8F6" style="padding:14px;background:#F3E8F6;border-radius:9px;font-family:Arial,Helvetica,sans-serif;font-size:32px;font-weight:bold;letter-spacing:6px;color:#59176B">${code}</td></tr></table>
+	<p style="margin:16px 0 12px">It expires in 10 minutes and can be used once. If you did not request it, you can ignore this email.</p>
+	<p style="margin:24px 0 0;font-size:12px;color:#6B5A72">Strictly Confidential — PayFlow</p>
+</td></tr></table>
+</td></tr></table>
+</body></html>`,
 	};
 };
 

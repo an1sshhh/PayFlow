@@ -1,37 +1,25 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject ,ViewChild} from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectorRef, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, takeUntil } from 'rxjs';
-import { VmsTableComponent, TableColumn, ActionOption } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
 import { binSpansOverlap } from '../shared/utils/bin-span';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsSelectComponent, VmsSelectOption } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsSpinnerComponent } from '../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsFileUploadComponent } from '../shared/components/forms-components/vms-file-upload/vms-file-upload.component';
+import {
+  ActionOption, ConfirmationConfig, PfAlertComponent, PfButtonComponent, PfConfirmationDialogComponent, PfInputComponent, PfModalActionsComponent,
+  PfModalComponent, PfPaginationComponent, PfSearchBarComponent, PfSelectComponent, PfSelectOption, PfTableComponent, PfTabsComponent, PfToastComponent,
+  TableColumn,
+  PfPillFilter, PfPillValue, PfFilterPillsComponent,
+} from '../ui';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { BinConfigService } from './bin-config.service';
-import { VmsCardComponent } from '../shared/components/layout-components/vms-card/vms-card.component';
 import { BulkBinUploadComponent } from './components/bulk-bin-upload/bulk-bin-upload.component';
 
 @Component({
   selector: 'app-bin-config',
   standalone: true,
   imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsPaginationComponent,
-    VmsButtonComponent,
-    VmsModalComponent,
-    VmsSelectComponent,
-    VmsInputComponent,
-    VmsToastComponent,
-    VmsCardComponent,
-    VmsSpinnerComponent,
-    VmsFileUploadComponent,
-    BulkBinUploadComponent
+    BulkBinUploadComponent, PfFilterPillsComponent, FormsModule, NgTemplateOutlet, PfAlertComponent, PfButtonComponent, PfConfirmationDialogComponent,
+    PfInputComponent, PfModalActionsComponent, PfModalComponent, PfPaginationComponent, PfSearchBarComponent, PfSelectComponent, PfTableComponent,
+    PfTabsComponent, PfToastComponent,
   ],
   templateUrl: './bin-config.component.html',
   styleUrl: './bin-config.component.scss'
@@ -41,10 +29,6 @@ export class BinConfigComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly simpleAccessService = inject(SimpleAccessService);
   private readonly destroy$ = new Subject<void>();
-
-  @ViewChild('merchantSelect') merchantSelectRef!: VmsSelectComponent;
-  @ViewChild('statusSelect') statusSelectRef!: VmsSelectComponent;
-  @ViewChild('cardTypeSelect') cardTypeSelectRef!: VmsSelectComponent;
 
   // ─── Data ─────────────────────────────────────────────────────────────
   originalDataList: any[] = [];
@@ -68,22 +52,22 @@ export class BinConfigComponent implements OnInit, OnDestroy {
 
   // ─── Table columns (same as velocity view-rules for restrictbinrange) ─
   columns: TableColumn[] = [
-    { key: 'merchant_name', label: 'Merchant' },
-    { key: 'from', label: 'From' },
-    { key: 'to', label: 'To' },
-    { key: 'cardType', label: 'Card Type' },
-    { key: 'scheme', label: 'Scheme' },
-    { key: 'type', label: 'Type' },
+    { key: 'merchant_name', label: 'Merchant', descp_key: 'merchant_mid', card: 'summary' },
+    { key: 'from', label: 'From', card: 'title' },
+    { key: 'to', label: 'To', card: 'summary' },
     {
       key: 'status', label: 'Status', type: 'badge',
       badgeMapping: {
         colors: {
           'Allow': 'active',
           'Block': 'rejected',
-          'Inactive': 'orange'
+          'Inactive': 'grey'
         }
       }
     },
+    { key: 'cardType', label: 'Card type' },
+    { key: 'scheme', label: 'Scheme' },
+    { key: 'type', label: 'Type' },
     { key: 'description', label: 'Description' }
   ];
 
@@ -96,26 +80,30 @@ export class BinConfigComponent implements OnInit, OnDestroy {
   searchTerm = '';
   selectedMerchantId = '';
   selectedMerchantName = '';
-  selectedFilterMerchant: VmsSelectOption | null = null;
-  selectedFilterStatus: VmsSelectOption | null = null;
-  selectedFilterCardType: VmsSelectOption | null = null;
+  selectedFilterStatus: PfSelectOption | null = null;
+  selectedFilterCardType: PfSelectOption | null = null;
+  /** The same choices, by pill. */
+  selectedFilters: Record<string, PfPillValue> = {};
 
-  filterStatusOptions: VmsSelectOption[] = [
+  filterStatusOptions: PfSelectOption[] = [
     { id: 'Allow', itemName: 'Allow' },
     { id: 'Block', itemName: 'Block' },
     { id: 'Inactive', itemName: 'Inactive' }
   ];
 
-  filterCardTypeOptions: VmsSelectOption[] = [
+  filterCardTypeOptions: PfSelectOption[] = [
     { id: 'POINT', itemName: 'POINT' },
     { id: 'CASH', itemName: 'CASH' }
   ];
 
+  pills: PfPillFilter[] = this.buildPills();
+
   // ─── Merchants ────────────────────────────────────────────────────────
   merchants: any[] = [];
-  merchantOptions: VmsSelectOption[] = [];
+  merchantOptions: PfSelectOption[] = [];
 
   // ─── Add/Edit Modal ───────────────────────────────────────────────────
+  readonly createTabs = [{ label: 'Manual' }, { label: 'Bulk upload' }];
   isCreateModalOpen = false;
   isEditModalOpen = false;
   modalError = '';
@@ -145,23 +133,23 @@ export class BinConfigComponent implements OnInit, OnDestroy {
   originalFrom = '';
 
   // ─── Form dropdown options (same as velocity) ─────────────────────────
-  statusOptions: VmsSelectOption[] = [
+  statusOptions: PfSelectOption[] = [
     { id: true, itemName: 'Allow' },
     { id: false, itemName: 'Block' },
     { id: 'inactive', itemName: 'Inactive' }
   ];
 
-  binTypeOptions: VmsSelectOption[] = [
+  binTypeOptions: PfSelectOption[] = [
     { id: 'Credit', itemName: 'Credit' },
     { id: 'Debit', itemName: 'Debit' }
   ];
 
-  binSchemaOptions: VmsSelectOption[] = [
+  binSchemaOptions: PfSelectOption[] = [
     { id: 'Visa', itemName: 'Visa' },
     { id: 'MasterCard', itemName: 'MasterCard' }
   ];
 
-  binCardTypeOptions: VmsSelectOption[] = [
+  binCardTypeOptions: PfSelectOption[] = [
     { id: 'POINT', itemName: 'POINT' },
     { id: 'CASH', itemName: 'CASH' }
   ];
@@ -212,6 +200,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
           id: m._id,
           itemName: m.mid ? `${m.name} (${m.mid})` : m.name
         }));
+        this.pills = this.buildPills();
         this.cdr.detectChanges();
         // Load all data on init (server-side paginated)
         this.loadBinRules();
@@ -264,9 +253,8 @@ export class BinConfigComponent implements OnInit, OnDestroy {
           type: item.type || '',
           status: this.normalizeStatusForDisplay(item.status),
           description: item.description || '',
-          merchant_name: item.merchant_name
-            ? (item.merchant_mid ? `${item.merchant_name} (${item.merchant_mid})` : item.merchant_name)
-            : 'N/A',
+          merchant_name: item.merchant_name || 'N/A',
+          merchant_mid: (item.merchant_name && item.merchant_mid) || '',
           merchant_id: item.merchant_id,
           fullData: {
             from: item.from || '',
@@ -311,24 +299,36 @@ export class BinConfigComponent implements OnInit, OnDestroy {
 
   // ─── Filters & Search (client-side, same as velocity) ─────────────────
 
-  onFilterMerchantChange(option: VmsSelectOption): void {
+  private buildPills(): PfPillFilter[] {
+    return [
+      { key: 'merchant', label: 'Merchant', type: 'select', options: this.merchantOptions ?? [] },
+      { key: 'status', label: 'Status', type: 'select', options: this.filterStatusOptions },
+      { key: 'cardType', label: 'Card type', type: 'select', options: this.filterCardTypeOptions },
+    ];
+  }
+
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.selectedFilters = { ...this.selectedFilters, [key]: value };
+    const option = value as PfSelectOption | null;
+    if (key === 'merchant') this.onFilterMerchantChange(option);
+    else if (key === 'status') this.onFilterStatusChange(option);
+    else this.onFilterCardTypeChange(option);
+  }
+
+  onFilterMerchantChange(option: PfSelectOption | null): void {
     this.selectedMerchantId = option?.id?.toString() || '';
     this.selectedMerchantName = option?.itemName || '';
-    this.selectedFilterMerchant = option || null;
-    if (this.merchantSelectRef) {
-      this.merchantSelectRef.searchTerm = '';
-    }
     this.currentPage = 1;
     this.loadBinRules();
   }
 
-  onFilterStatusChange(option: VmsSelectOption): void {
+  onFilterStatusChange(option: PfSelectOption | null): void {
     this.selectedFilterStatus = option || null;
     this.currentPage = 1;
     this.loadBinRules();
   }
 
-  onFilterCardTypeChange(option: VmsSelectOption): void {
+  onFilterCardTypeChange(option: PfSelectOption | null): void {
     this.selectedFilterCardType = option || null;
     this.currentPage = 1;
     this.loadBinRules();
@@ -344,24 +344,12 @@ export class BinConfigComponent implements OnInit, OnDestroy {
   resetFilters(): void {
     this.selectedMerchantId = '';
     this.selectedMerchantName = '';
-    this.selectedFilterMerchant = null;
     this.selectedFilterStatus = null;
     this.selectedFilterCardType = null;
     this.searchTerm = '';
     this.currentPage = 1;
 
-    if (this.merchantSelectRef) {
-      this.merchantSelectRef.searchTerm = '';
-      this.merchantSelectRef.selected = null;
-    }
-    if (this.statusSelectRef) {
-      this.statusSelectRef.searchTerm = '';
-      this.statusSelectRef.selected = null;
-    }
-    if (this.cardTypeSelectRef) {
-      this.cardTypeSelectRef.searchTerm = '';
-      this.cardTypeSelectRef.selected = null;
-    }
+    this.selectedFilters = {};
 
     this.cdr.detectChanges();
     this.loadBinRules();
@@ -394,7 +382,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
     if (event.option.label === 'Edit') {
       this.openEditModal(event.row);
     } else if (event.option.label === 'Delete') {
-      this.deleteBinRule(event.row);
+      this.ruleToDelete = event.row;
     }
   }
 
@@ -631,11 +619,20 @@ export class BinConfigComponent implements OnInit, OnDestroy {
 
   // ─── Delete BIN Rule (same as velocity view-rules delete) ─────────────
 
-  deleteBinRule(row: any): void {
-    if (!confirm('Are you sure you want to delete this rule?')) return;
+  /** The rule the confirmation dialog asks about. */
+  ruleToDelete: any = null;
+  readonly deleteDialog: ConfirmationConfig = {
+    title: 'Delete BIN rule', message: 'Are you sure you want to delete this rule?', confirmText: 'Delete', type: 'warning',
+  };
 
+  onDeleteConfirmed(): void {
+    this.deleteBinRule(this.ruleToDelete);
+  }
+
+  private deleteBinRule(row: any): void {
     const merchantId = row.merchant_id || this.selectedMerchantId;
     if (!merchantId) {
+      this.ruleToDelete = null;
       this.showErrorToast('Cannot determine merchant for this rule');
       return;
     }
@@ -667,6 +664,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
         ).subscribe({
           next: (delRes: any) => {
             this.isDeleting = false;
+            this.ruleToDelete = null;
             if (delRes.status === true) {
               this.showSuccessToast('BIN rule deleted successfully');
               this.loadBinRanges();
@@ -677,6 +675,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
           },
           error: (err: any) => {
             this.isDeleting = false;
+            this.ruleToDelete = null;
             this.showErrorToast(err?.error?.message || 'Error deleting BIN rule');
             this.cdr.detectChanges();
           }
@@ -684,6 +683,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
       },
       error: () => {
         this.isDeleting = false;
+        this.ruleToDelete = null;
         this.showErrorToast('Error fetching merchant data');
         this.cdr.detectChanges();
       }
@@ -802,7 +802,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
     this.formMerchantId = '';
   }
 
-  onFormMerchantChange(option: VmsSelectOption): void {
+  onFormMerchantChange(option: PfSelectOption): void {
     this.formMerchantId = option?.id?.toString() || '';
   }
 
@@ -831,7 +831,7 @@ export class BinConfigComponent implements OnInit, OnDestroy {
     this.bulkUploadResult = null;
   }
 
-  onBulkMerchantChange(option: VmsSelectOption): void {
+  onBulkMerchantChange(option: PfSelectOption): void {
     this.bulkMerchantId = option?.id?.toString() || '';
   }
 

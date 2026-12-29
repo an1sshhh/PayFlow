@@ -1,0 +1,135 @@
+@use '../../../styles/tokens' as pf;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.list {
+  max-height: 264px;
+  padding: 2px; // room for focus rings
+  overflow-y: auto;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: var(--pf-space-2);
+  min-height: 32px;
+  padding: 5px 6px;
+  line-height: var(--pf-leading-snug);
+  cursor: pointer;
+  border-radius: var(--pf-radius-small);
+
+  &:hover {
+    background: var(--pf-hover);
+  }
+
+  span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  @include pf.touch {
+    min-height: 44px;
+  }
+}
+
+.option--all {
+  color: var(--pf-text-muted);
+}
+
+.mark {
+  position: relative;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  cursor: pointer;
+  appearance: none;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-slate-light);
+  border-radius: var(--pf-radius-small);
+
+  &:checked,
+  &:indeterminate[type='checkbox'] {
+    background: var(--pf-primary);
+    border-color: var(--pf-primary);
+  }
+
+  &[type='radio'] {
+    border-radius: 50%;
+
+    &:checked {
+      background: var(--pf-surface);
+      border-width: 5px;
+    }
+  }
+
+  &[type='checkbox']:checked::after {
+    position: absolute;
+    top: 1px;
+    left: 5px;
+    width: 4px;
+    height: 9px;
+    content: '';
+    border: solid var(--pf-white);
+    border-width: 0 1.5px 1.5px 0;
+    transform: rotate(43deg);
+  }
+
+  &[type='checkbox']:indeterminate::after {
+    position: absolute;
+    top: 6px;
+    right: 3px;
+    left: 3px;
+    height: 2px;
+    content: '';
+    background: var(--pf-white);
+  }
+}
+
+.search {
+  position: relative;
+  margin-bottom: var(--pf-space-2);
+
+  pf-icon {
+    position: absolute;
+    top: 50%;
+    left: 10px;
+    color: var(--pf-text-subtle);
+    pointer-events: none;
+    transform: translateY(-50%);
+  }
+}
+
+.search input {
+  width: 100%;
+  height: var(--pf-control-height);
+  padding: 0 10px 0 32px;
+  font-size: var(--pf-control-text);
+  color: var(--pf-text);
+  appearance: none;
+  background: var(--pf-surface);
+  border: 1px solid var(--pf-border-control);
+  border-radius: var(--pf-radius-control);
+
+  &::placeholder {
+    color: var(--pf-text-subtle);
+  }
+
+  &:hover {
+    border-color: var(--pf-border-hover);
+  }
+
+  &:focus-visible {
+    border-color: var(--pf-focus);
+    outline: 3px solid var(--pf-focus-halo);
+    outline-offset: 0;
+  }
+}
+
+.none {
+  padding: var(--pf-space-4) var(--pf-space-2);
+  color: var(--pf-text-muted);
+}

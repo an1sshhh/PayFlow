@@ -1,16 +1,13 @@
 import { Component, ChangeDetectorRef, inject, OnInit } from '@angular/core';
 
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
-import { VmsTableComponent, TableRow } from '../shared/components/data-components/vms-table/vms-table.component';
+import {
+  PfButtonComponent, PfCheckboxComponent, PfConfirmationDialogComponent, PfInputComponent, PfModalComponent, PfPaginationComponent, PfSelectComponent, PfTableComponent, PfToastComponent, type ActionOption, type ConfirmationConfig, type TableColumn, type TableRow,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../ui';
 import { ApiService } from '../shared/services/api.service';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsCheckboxComponent } from '../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
 import { SimpleAccessService } from '../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -22,7 +19,7 @@ interface StatusOption {
 interface RoleFilters {
   name: string;
   desc: string;
-  status: string | StatusOption;
+  status: PfPillChoice;
 }
 
 interface FilterModel {
@@ -45,23 +42,24 @@ interface RoleData {
 
 @Component({
   selector: 'app-role-management',
-  imports: [
-    FormsModule,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsButtonComponent,
-    VmsCheckboxComponent,
-    VmsPaginationComponent,
-    VmsToastComponent
-],
+  imports: [FormsModule, NgTemplateOutlet, PfFilterPillsComponent, PfTableComponent, PfPaginationComponent, PfButtonComponent, PfModalComponent, PfToastComponent, PfCheckboxComponent, PfConfirmationDialogComponent, PfInputComponent, PfSelectComponent],
   templateUrl: './role-management.component.html',
   styleUrls: ['./role-management.component.scss']
 })
 export class RoleManagementComponent implements OnInit {
   // Table data
   items: TableRow[] = [];
+  readonly columns: TableColumn[] = [
+    { key: 'name', label: 'Role name', card: 'title' },
+    { key: 'desc', label: 'Description', card: 'summary' },
+    { key: 'status', label: 'Status', type: 'badge' }
+  ];
+  readonly tableOptions: ActionOption[] = [{ label: 'Edit', icon: 'edit' }, { label: 'Delete', icon: 'delete' }];
+  readonly statusOptions = [{ id: 'true', itemName: 'Active' }, { id: 'false', itemName: 'Suspended' }];
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'name', label: 'Name', placeholder: 'Role name' },
+    { key: 'status', label: 'Status', options: this.statusOptions }
+  ];
   isLoading = false;
 
   // Pagination - following self-ledger pattern
@@ -87,6 +85,10 @@ export class RoleManagementComponent implements OnInit {
   // Modal state
   isEditModalOpen = false;
   isEdit = false;
+
+  // The role waiting for the answer to "Delete role?"
+  roleToDelete: TableRow | null = null;
+  deleteConfig: ConfirmationConfig = {};
 
   // Role data
   selectedRoleId: string | null = null;
@@ -203,9 +205,19 @@ export class RoleManagementComponent implements OnInit {
   }
 
   deleteRole(data: TableRow): void {
-    if (!confirm(`Are you sure you want to delete the role "${data['name']}"? This action cannot be undone.`)) {
-      return;
-    }
+    this.roleToDelete = data;
+    this.deleteConfig = {
+      title: 'Delete role',
+      message: `Are you sure you want to delete the role "${data['name']}"? This action cannot be undone.`,
+      confirmText: 'Delete',
+      type: 'warning'
+    };
+  }
+
+  onDeleteConfirmed(): void {
+    const data = this.roleToDelete;
+    this.roleToDelete = null;
+    if (!data) return;
 
     const API_URL = '/base/delete';
     this.ApiService.post(API_URL, { model: 'role', id: data.id }).subscribe({
@@ -481,6 +493,16 @@ export class RoleManagementComponent implements OnInit {
         this.cd.detectChanges();
       }
     });
+  }
+
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    if (key === 'name') {
+      this.filters.name = String(value);
+      this.searchName();
+    } else {
+      this.filters.status = value;
+      this.searchStatus();
+    }
   }
 
   searchName(): void {

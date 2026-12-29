@@ -53,7 +53,7 @@ const ALREADY_LOGGED_PREFIX = [
 
 // ── Export / download / report-generation endpoints → action "Export".
 const EXPORT_PATTERN =
-  /(\/export|\/download|\/pdfreport|sample-?file|\/generate(\/|$)|report\/generate|\/pandlreports|\/cardtokenreport|\/getCardTokenLogs|\/getMstCardTokenLogs|\/profitandloss|\/instant-report-combined|\/reports$)/i;
+  /(\/export|\/download|\/pdfreport|sample-?file|\/generate(\/|$)|report\/generate|\/pandlreports|\/cardtokenreport|\/getCardTokenLogs|\/getMstCardTokenLogs|\/profitandloss|\/reports$)/i;
 
 // ── Read-style paths that must never be logged here (the frontend beacon owns
 // "View"). Applies to POST reads too (this app POSTs many list/filter queries).
@@ -61,7 +61,7 @@ const EXPORT_PATTERN =
 // read — this app names read endpoints get*, and a denylist keyword can't be
 // remembered for every future one, so the prefix rule catches them by convention.
 const READ_PATTERN =
-  /(\/list\b|\/filter\b|\/find\b|\/byid\b|\/get(\/|$|[a-z])|\/search\b|\/statistics\b|\/count\b|\/info\b|\/balance\b|\/summary\b|\/timezones\b|\/counties\b|\/countries\b|\/states\b|\/cities\b|\/scheduler-handlers\b|\/email-logs\b|\/funnel-email-logs\b|\/acqinfo\b|\/acquirerdowntimestatus\b|\/activity\/view\b|\/masters\/|\/documents_by_type\b|\/getmerchantsummary\b|\/getacquirersummary\b)/i;
+  /(\/list\b|\/filter\b|\/find\b|\/byid\b|\/get(\/|$|[a-z])|\/search\b|\/statistics\b|\/count\b|\/info\b|\/balance\b|\/summary\b|\/timezones\b|\/counties\b|\/countries\b|\/states\b|\/cities\b|\/scheduler-handlers\b|\/acqinfo\b|\/acquirerdowntimestatus\b|\/activity\/view\b|\/masters\/|\/documents_by_type\b|\/getmerchantsummary\b|\/getacquirersummary\b)/i;
 
 // ── Explicit action for mutation endpoints whose path keywords would otherwise
 // be misclassified. Matched (in order) against the lower-cased path AFTER the
@@ -100,10 +100,7 @@ const BASE_LABELS = [
   [/^\/api\/base\/chargeback/i, "Transactions"],
   [/^\/api\/base\/smtp/i, "SMTP Configuration"],
   [/^\/api\/base\/site/i, "Panel Configuration"],
-  [/^\/api\/base\/scheduler-config/i, "Scheduler Configuration"],
   [/^\/api\/base\/scheduler-handlers/i, "Scheduler"],
-  [/^\/api\/base\/funnel-report-config/i, "Funnel Report Schedule"],
-  [/^\/api\/base\/email-scheduler-config/i, "Email Scheduler Config"],
   [/^\/api\/base\/toggleacquirerdowntime/i, "Acquirer Downtime"],
   [/^\/api\/base\/usercreate/i, "User Management"],
 ];

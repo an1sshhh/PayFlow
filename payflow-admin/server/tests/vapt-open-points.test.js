@@ -11,7 +11,6 @@ vi.mock('../models/merchant_bin_config', () => {
   M.syncIndexes = vi.fn().mockResolvedValue({});
   return M;
 });
-vi.mock('../controllers/funnel_report_scheduler.controller', () => ({ refreshFunnelSchedules: vi.fn().mockResolvedValue({}) }));
 
 let validatePassword, site, SiteConfig, base, MerchantLogin, Users, roleAccess;
 beforeAll(() => {

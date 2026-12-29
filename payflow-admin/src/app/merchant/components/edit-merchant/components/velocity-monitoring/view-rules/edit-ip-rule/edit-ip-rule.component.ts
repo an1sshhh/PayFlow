@@ -1,18 +1,19 @@
 import { Component, OnInit, OnChanges, SimpleChanges, inject, input, output } from '@angular/core';
-import { VmsInputComponent } from '../../../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsButtonComponent } from '../../../../../../../shared/components/forms-components/vms-button/vms-button.component';
 
 import { FormsModule } from '@angular/forms';
+import { RULE_WORDS } from '../../rule-words';
 import { ApiService } from '../../../../../../../shared/services/api.service';
+import { PfButtonComponent, PfModalActionsComponent } from '../../../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent } from '../../../../../../../ui/forms';
 
 @Component({
   selector: 'app-edit-ip-rule',
-  imports: [VmsInputComponent, VmsSelectComponent, VmsButtonComponent, FormsModule],
+  imports: [FormsModule, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSelectComponent],
   templateUrl: './edit-ip-rule.component.html',
-  styleUrl: './edit-ip-rule.component.scss'
+  styleUrls: ['./edit-ip-rule.component.scss', '../../dialog.scss'],
 })
 export class EditIpRuleComponent implements OnInit, OnChanges {
+  protected readonly about = RULE_WORDS['whitelistipaddress'].about;
   ipAddress = "";
   rangeEnd = "";
   rangeEndError = "";

@@ -1,18 +1,15 @@
 import { Component, inject, ChangeDetectorRef, OnChanges, SimpleChanges, OnDestroy, input, output } from '@angular/core';
 
-import { VmsInputComponent } from '../../shared/components/forms-components/vms-input/vms-input.component';
+import { PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSpinnerComponent, PfTextAreaComponent } from '../../ui';
 import { FormsModule } from '@angular/forms';
-import { VmsTextAreaComponent } from '../../shared/components/forms-components/vms-text-area/vms-text-area.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
 import { ApiService } from '../../shared/services/api.service';
 import { Subject, takeUntil } from 'rxjs';
 import { SimpleAccessService } from '../../shared/services/simpleaccess.service';
-import { VmsSpinnerComponent } from '../../shared/components/ui-components/vms-spinner/vms-spinner.component';
 
 
 @Component({
   selector: 'app-edit-email-template',
-  imports: [VmsInputComponent, FormsModule, VmsTextAreaComponent, VmsButtonComponent, VmsSpinnerComponent],
+  imports: [FormsModule, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfSpinnerComponent, PfTextAreaComponent],
   templateUrl: './edit-email-template.component.html',
   styleUrls: ['./edit-email-template.component.scss'],
   standalone: true

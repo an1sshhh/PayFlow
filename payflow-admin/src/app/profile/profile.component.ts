@@ -11,33 +11,58 @@ import {
   AbstractControl,
   ValidationErrors,
 } from "@angular/forms";
-import { VmsButtonComponent } from "../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsTabsComponent } from "../shared/components/layout-components/vms-tabs/vms-tabs.component";
-import { VmsInputComponent } from "../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsSelectComponent } from "../shared/components/forms-components/vms-select/vms-select.component";
-import { VmsCheckboxComponent } from "../shared/components/forms-components/vms-checkbox/vms-checkbox.component";
-
-import { VmsSpinnerComponent } from '../shared/components/ui-components/vms-spinner/vms-spinner.component';
+import { PfIconComponent } from "../ui/icon/icon.component";
+import { PfInputComponent, PfSelectComponent } from "../ui/forms";
+import { PfTabsComponent } from "../ui/data";
+import { PfAlertComponent, PfButtonComponent, PfSpinnerComponent, PfToastComponent } from "../ui/layout";
 import { ApiService } from "../shared/services/api.service";
 import { StorageService } from "../shared/services/storage.service";
 import { ActivityContextService } from "../shared/services/activity-context.service";
-import { VmsToastComponent } from "../shared/components/notification-components/vms-toast/vms-toast.component";
 import { PasswordStrengthComponent } from "./password-strength/password-strength.component";
+
+const PERSONAL_ERRORS: Record<string, Record<string, string>> = {
+  first_name: { required: "First name is required." },
+  last_name: { required: "Last name is required." },
+  company_name: {
+    required: "Company name is required.",
+    minlength: "Company name must be at least 2 characters long.",
+  },
+  contact_phone: {
+    required: "Contact phone is required.",
+    pattern: "Contact phone must be a valid 10-digit number.",
+  },
+  email_address: {
+    required: "Email address is required.",
+    email: "Please enter a valid email address.",
+  },
+  company_site: { required: "Company site is required." },
+};
+
+const PASSWORD_ERRORS = {
+  currentPassword: { required: "Current password is required." },
+  password: {
+    required: "Password is required.",
+    minlength: "Your password must be at least 12 characters long.",
+    invalidPassword:
+      "Password must contain at least one uppercase letter, one lowercase letter, one number, one special character, and be between 12-16 characters long.",
+  },
+};
 
 @Component({
   selector: "app-profile",
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    VmsButtonComponent,
-    VmsTabsComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsCheckboxComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent,
-    PasswordStrengthComponent
-],
+    PasswordStrengthComponent,
+    PfAlertComponent,
+    PfButtonComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfSelectComponent,
+    PfSpinnerComponent,
+    PfTabsComponent,
+    PfToastComponent
+  ],
   providers: [DatePipe],
   templateUrl: "./profile.component.html",
   styleUrls: ["./profile.component.scss"],
@@ -45,6 +70,8 @@ import { PasswordStrengthComponent } from "./password-strength/password-strength
 export class ProfileComponent implements OnInit, OnDestroy {
   /** Tab to open on (2 = Change Password), e.g. from the password-expiry banner. */
   @Input() initialTab = 0;
+  /** True inside the profile dialog, which brings its own padding. */
+  @Input() embedded = false;
   constructor(
     private readonly api: ApiService,
     private readonly fb: FormBuilder,
@@ -100,6 +127,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
         // Simulate upload delay
         setTimeout(() => {
           this.user.avatar = e.target.result;
+          this.avatarError = false;
           this.isLoading = false;
           this.cdr.detectChanges();
         }, 1200);
@@ -125,9 +153,9 @@ export class ProfileComponent implements OnInit, OnDestroy {
   emailSettingsForm!: FormGroup;
   selectedTabIndex = 0; // Personal Information tab is active by default
   tabs = [
-    { label: "Personal Information" },
-    { label: "Account Information" },
-    { label: "Change Password" }
+    { label: "Personal information" },
+    { label: "Account information" },
+    { label: "Change password" }
     // { label: "Email Settings" },
   ];
   languageOptions = [
@@ -343,9 +371,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     { id: "Nuku'alofa", itemName: "(GMT+13:00) Nuku'alofa" },
   ];
   avatarError = false;
-  avatarError2 = false;
-  showRole = false; // Add this property to control role visibility
-  userImage: any = 'assets/images/blank.png';
+  readonly refusedPatterns = ["{", "}", "\\[", "\\]"];
   fetchRoleLabel(roleId: string) {
     this.api
       .post<any>("/base/find/data/byid", {
@@ -521,7 +547,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
       next: (res) => {
         const data = res.data || {};
         this.user = this.buildUserFromProfileData(data, userId);
-        this.userImage = this.extractUserImage(data);
 
         // Fetch account info for username, language, timeZone, communication
         this.fetchAccountInfo(data);
@@ -581,12 +606,6 @@ export class ProfileComponent implements OnInit, OnDestroy {
     return (data.avatar?.data && data.avatar?.contentType)
       ? `data:${data.avatar.contentType};base64,${data.avatar.data}`
       : null;
-  }
-
-  private extractUserImage(data: any): string {
-    return (data.avatar?.data && data.avatar?.contentType)
-      ? `data:${data.avatar.contentType};base64,${data.avatar.data}`
-      : 'assets/images/blank.png';
   }
 
   private fetchAccountInfo(profileData: any): void {
@@ -975,14 +994,37 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  toggleRoleVisibility(): void {
-    if (!this.showRole) {
-      this.showRole = true;
-    }
+  get initials(): string {
+    const letters = [this.user?.firstName, this.user?.lastName].map((name) => name?.charAt(0) ?? "").join("");
+    return letters.toUpperCase() || "U";
   }
 
-  setDefaultImage(event: any) {
-    event.target.src = 'assets/images/blank.png';
+  /** The message under a personal field: from typing first, then from the form's own checks. */
+  personalError(name: string): string {
+    const typed: Record<string, string> = {
+      first_name: this.errorMessages.firstname,
+      last_name: this.errorMessages.lastname,
+      company_name: this.errorMessages.companyName,
+      contact_phone: this.errorMessages.contactPhone,
+    };
+    return typed[name] || this.firstError(this.personalForm, name, PERSONAL_ERRORS[name]);
+  }
+
+  passwordError(name: "currentPassword" | "password" | "cPassword"): string {
+    if (name === "cPassword") {
+      const { password, cPassword } = this.passwordForm.value;
+      return this.passwordForm.get(name)?.touched && password !== cPassword
+        ? "Password and Confirm Password didn't match."
+        : "";
+    }
+    return this.firstError(this.passwordForm, name, PASSWORD_ERRORS[name]);
+  }
+
+  private firstError(form: FormGroup, name: string, messages: Record<string, string>): string {
+    const control = form.get(name);
+    if (!control?.touched) return "";
+    const failed = Object.keys(messages).find((key) => control.hasError(key));
+    return failed ? messages[failed] : "";
   }
 
   allowAlphabetsOnly(

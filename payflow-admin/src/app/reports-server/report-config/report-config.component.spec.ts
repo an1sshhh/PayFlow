@@ -51,7 +51,7 @@ describe('ReportConfigComponent', () => {
     expect(el.textContent).toContain('Each report section is one block');
     expect(el.textContent).not.toContain('Finance View');
 
-    const tabs = el.querySelectorAll<HTMLElement>('.tab-list li');
+    const tabs = el.querySelectorAll<HTMLElement>('[role=tab]');
     tabs[1].click();
     fixture.detectChanges();
     expect(el.textContent).toContain('Finance View');
@@ -62,13 +62,13 @@ describe('ReportConfigComponent', () => {
   it('only offers Add on the Column sets tab, since report sections are pre-seeded', async () => {
     const { fixture, comp, el } = await setup();
     // Report sections tab: no Add button at all.
-    expect(el.querySelector('vms-button')).toBeNull();
+    expect(el.querySelector('.pf-page-header pf-button')).toBeNull();
 
-    el.querySelectorAll<HTMLElement>('.tab-list li')[1].click();
+    el.querySelectorAll<HTMLElement>('[role=tab]')[1].click();
     fixture.detectChanges();
     // Column sets tab: Add appears and creates a column set.
     expect(comp.addLabel).toBe('Add column set');
-    expect(el.querySelector('vms-button')).not.toBeNull();
+    expect(el.querySelector('.pf-page-header pf-button')).not.toBeNull();
     comp.openCreate();
     expect(comp.isSection).toBe(false);
     expect(el.textContent).not.toContain('Template type');
@@ -84,8 +84,8 @@ describe('ReportConfigComponent', () => {
 
   it('hides Add on the Column sets tab for people without Edit access', async () => {
     const { fixture, el } = await setup(['View']);
-    el.querySelectorAll<HTMLElement>('.tab-list li')[1].click();
+    el.querySelectorAll<HTMLElement>('[role=tab]')[1].click();
     fixture.detectChanges();
-    expect(el.querySelector('vms-button')).toBeNull();
+    expect(el.querySelector('.pf-page-header pf-button')).toBeNull();
   });
 });

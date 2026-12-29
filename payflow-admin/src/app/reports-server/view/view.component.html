@@ -1,123 +1,50 @@
-<div class="view-container">
-  <!-- Universal Filter Card -->
-  <div class="filters-card">
-    <div class="filters-header">
-      <h3 class="filters-title">
-        <i class="fas fa-filter"></i>
-        Report Filters
-      </h3>
+<div class="pf-page">
+  <header class="pf-page-header">
+    <div class="pf-page-header__text">
+      <h1 class="pf-page-header__title">View reports</h1>
+      <p class="pf-page-header__context">Choose a report, then set what it covers.</p>
     </div>
-
-    <div class="filters-body">
-      <!-- Row 1: Report Type, From Date, To Date -->
-      <div class="filters-row" [class.single-col]="selectedReportType.id === 'summary' || isSelfContainedReport">
-        <div class="filter-group">
-          <label class="filter-label">Select Report Type</label>
-          <vms-select
-            [options]="reportTypes"
-            [ngModel]="selectedReportType"
-            (ngModelChange)="onReportTypeChange($event)"
-            placeholder="Select a report"
-            [showSearch]="true"
-            width="100%">
-          </vms-select>
-        </div>
-
-        @if (selectedReportType.id !== 'summary' && !isSelfContainedReport) {
-          <div class="filter-group">
-            <vms-date-picker
-              #fromDatePicker
-              label="From Date"
-              [(ngModel)]="fromDate"
-              (ngModelChange)="onFromDateChange($event)"
-              [maxDate]="maxDate"
-              format="DD/MM/YYYY"
-              placeholder="Select Start Date">
-            </vms-date-picker>
-          </div>
-        }
-
-        @if (selectedReportType.id !== 'summary' && !isSelfContainedReport) {
-          <div class="filter-group">
-            <vms-date-picker
-              #toDatePicker
-              label="To Date"
-              [(ngModel)]="toDate"
-              (ngModelChange)="onToDateChange($event)"
-              [maxDate]="maxDate"
-              format="DD/MM/YYYY"
-              placeholder="Select End Date">
-            </vms-date-picker>
-          </div>
-        }
-      </div>
-
-      <!-- Generic filters (currency, merchant, acquirer, status) -->
-      @if (!isSelfContainedReport) {
-        <div class="filters-row">
-          <div class="filter-group">
-            <label class="filter-label">Currency</label>
-            <vms-select
-              [options]="currencyOptions"
-              [ngModel]="selectedCurrency"
-              (ngModelChange)="onCurrencyChange($event)"
-              placeholder="All Currencies"
-              width="100%">
-            </vms-select>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">Merchant</label>
-            <vms-select
-              [options]="merchantOptions"
-              [ngModel]="selectedMerchant"
-              (ngModelChange)="onMerchantChange($event)"
-              placeholder="All Merchants"
-              [showSearch]="true"
-              width="100%">
-            </vms-select>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">Acquirer</label>
-            <vms-select
-              [options]="acquirerOptions"
-              [ngModel]="selectedAcquirer"
-              (ngModelChange)="onAcquirerChange($event)"
-              placeholder="All Acquirers"
-              [showSearch]="true"
-              width="100%">
-            </vms-select>
-          </div>
-          <div class="filter-group">
-            <label class="filter-label">Status</label>
-            <vms-select
-              [options]="statusOptions"
-              [ngModel]="selectedStatus"
-              (ngModelChange)="onStatusChange($event)"
-              placeholder="All Status"
-              width="100%">
-            </vms-select>
-          </div>
-        </div>
+    <div class="pf-page-header__actions">
+      @if (isSelfContainedReport && canSwitchColumns()) {
+        <pf-button type="secondary" size="medium" [label]="showAllColumns() ? 'Main columns' : 'All columns'" (onClick)="toggleAllColumns()" />
       }
+      <!-- One choice above everything else, so that the only tabs on the page are the report's own -->
+      <pf-select class="report" aria-label="Report" [options]="reportTypes" [selected]="selectedReportType" width="100%" (selectionChange)="onReportTypeChange($event)" />
+    </div>
+  </header>
 
-      <!-- Actions Row (self-contained reports have their own Search/Reset/Export) -->
-      @if (!isSelfContainedReport) {
-      <div class="filter-actions">
-        <button class="btn-fetch" [class.btn-generate]="isAsyncReport" (click)="onPrimaryAction()" [disabled]="isLoading">
-          <i class="fas fa-search"></i>
-          {{ primaryBtnLabel }}
-        </button>
-        <button class="btn-reset" (click)="resetFilters()" [disabled]="isLoading">
-          <i class="fas fa-undo"></i>
-          Reset
-        </button>
-      </div>
+  <!-- Reports with filters of their own show none of these -->
+  @if (!isSelfContainedReport) {
+    <div class="pf-toolbar" role="group" aria-label="Filters">
+      @if (selectedReportType.id !== 'summary') {
+        <pf-filter-pill #period [valueOnly]="true" icon="calendar" label="Date" [value]="dateText" [clearable]="false" applyText="" (opened)="openPill = 'date'" (closed)="onPillClosed()">
+          @if (openPill === 'date') {
+            <div class="dates">
+              <pf-date-picker label="From" [(ngModel)]="fromDate" (ngModelChange)="onFromDateChange($event)" [maxDate]="maxDate"
+                placeholder="Select a start date" width="100%" />
+              <pf-date-picker label="To" [(ngModel)]="toDate" (ngModelChange)="onToDateChange($event)" [maxDate]="maxDate"
+                placeholder="Select an end date" width="100%" />
+              <pf-button size="medium" label="Done" [fullWidth]="true" (onClick)="period.close()" />
+            </div>
+          }
+        </pf-filter-pill>
       }
+      @for (pill of pills; track pill.key) {
+        <pf-filter-pill #choice [label]="pill.label" [value]="pillText(pill.key)" applyText="" (opened)="onPillOpened(pill.key, pill.label)"
+          (cleared)="onPillPicked(pill.key, null)" (closed)="onPillClosed()">
+          @if (openPill === pill.key && pillField) {
+            <pf-filter-field [item]="pillField" [value]="pillValue(pill.key)" (valueChange)="onPillPicked(pill.key, $event); choice.close()" />
+          }
+        </pf-filter-pill>
+      }
+      <div class="actions">
+        <pf-button type="flat" size="medium" label="Reset" [disabled]="isLoading" (onClick)="resetFilters()" />
+        <pf-button size="medium" [label]="primaryBtnLabel" [disabled]="isLoading" (onClick)="onPrimaryAction()" />
+      </div>
     </div>
-    </div>
+  }
 
-    <!-- Report Content (routed) -->
-    <div class="report-content">
-      <router-outlet></router-outlet>
-    </div>
+  <div class="content" #content>
+    <router-outlet />
   </div>
+</div>

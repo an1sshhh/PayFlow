@@ -1,20 +1,20 @@
 /* eslint-disable @typescript-eslint/no-inferrable-types */
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { ChangeDetectorRef, Component, inject, Input, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, inject, Input, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
+import { KeyValuePipe, NgTemplateOutlet } from '@angular/common';
 
-import { VmsSelectComponent, VmsSelectOption } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { TableColumn } from '../../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
 import { ApiService } from "../../../../../shared/services/api.service";
+import { sectionEdits } from '../../merchant-edits';
+import { money } from '../../merchant-facts';
+import { InlineFieldComponent, SIGN_ROOM } from '../fees-safety/inline-field.component';
+import { currencySign, merchantCurrency } from '../fees-safety/merchant-currency';
 import { environment } from "../../../../../../environments/environment";
 import { ActivatedRoute } from '@angular/router';
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { PfSectionComponent, PfSpinnerComponent, PfToastComponent } from '../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent, type PfSelectOption } from '../../../../../ui/forms';
+import { PfTabsComponent, type TableColumn } from '../../../../../ui/data';
+import { PfIconComponent } from '../../../../../ui';
 
 interface WalletMethod {
   key: string;
@@ -82,43 +82,22 @@ interface Customer {
 @Component({
   selector: 'app-tdr-setting',
   imports: [
-    CommonModule,
     FormsModule,
-    VmsCardComponent,
-    VmsSelectComponent,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsFieldGroupComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent
+    InlineFieldComponent,
+    KeyValuePipe,
+    NgTemplateOutlet,
+    PfIconComponent,
+    PfInputComponent,
+    PfSectionComponent,
+    PfSelectComponent,
+    PfSpinnerComponent,
+    PfTabsComponent,
+    PfToastComponent,
   ],
   templateUrl: './tdr-setting.component.html',
   styleUrl: './tdr-setting.component.scss'
 })
 export class TdrSettingComponent implements OnInit {
-  // Helper to convert unknown to string for template safety
-  toStr(key: unknown): string { // NOSONAR - Accepts any type for template flexibility
-    return String(key);
-  }
-  // Helper to safely get wallet property for a wallet object
-  getWalletProp(wallet: any, prop: string): any {
-    return wallet && typeof wallet === 'object' && prop in wallet ? wallet[prop] : '';
-  }
-  // Unified getter/setter for TDR fields based on selectedtype
-  private getTdrService() {
-    if (this.selectedtype === 'creditcard' && this.customer?.services?.creditcards) {
-      return this.customer.services.creditcards;
-    }
-    if (this.selectedtype === 'debitcard' && this.customer?.services?.debitcards) {
-      return this.customer.services.debitcards;
-    }
-    if (this.selectedtype === 'upi' && this.customer?.services?.upis) {
-      return this.customer.services.upis;
-    }
-    // Add more as needed
-    return undefined;
-  }
-
   // VP-3288 — Business Logic Flow: TDR amounts must never be negative.
   // Clamp any negative input to 0 before it's stored, so the value shown/sent
   // is always non-negative regardless of what the user typed.
@@ -142,103 +121,37 @@ export class TdrSettingComponent implements OnInit {
     return /^gst$/i.test(prop) ? this.clampPercentage(value) : this.clampNonNegative(value);
   }
 
-  get aboveAmount() {
-    return this.getTdrService()?.above ?? 0;
-  }
-  set aboveAmount(val: number) {
-    const svc = this.getTdrService();
-    if (svc) svc.above = this.clampNonNegative(val);
+  /** The stored fee of a card type, wallet or bank, for the template. */
+  protected fee(value: unknown): any {
+    return value ?? {};
   }
 
-  get aboveCharge() {
-    return this.getTdrService()?.abovecharge ?? 0;
-  }
-  set aboveCharge(val: number) {
-    const svc = this.getTdrService();
-    if (svc) svc.abovecharge = this.clampNonNegative(val);
+  /** Every fee field is changed here, so none can become negative. */
+  protected setFee(fee: any, prop: string, value: any): void {
+    fee[prop] = this.sanitizeTdrValue(prop, value);
   }
 
-  get aboveType() {
-    return this.getTdrService()?.abovetype ?? '';
-  }
-  set aboveType(val: string) {
-    const svc = this.getTdrService();
-    if (svc) svc.abovetype = val;
+  /** The type is stored as its id, or as the whole option once it was picked here. Anything but percent counts as fixed. */
+  protected isPercent(type: any): boolean {
+    return (type?.id ?? type) === 'percent';
   }
 
-  get belowAmount() {
-    return this.getTdrService()?.below ?? 0;
-  }
-  set belowAmount(val: number) {
-    const svc = this.getTdrService();
-    if (svc) svc.below = this.clampNonNegative(val);
+  protected amount(value: unknown): string {
+    return money(value, this.currency() || undefined);
   }
 
-  get belowCharge() {
-    return this.getTdrService()?.belowcharge ?? 0;
-  }
-  set belowCharge(val: number) {
-    const svc = this.getTdrService();
-    if (svc) svc.belowcharge = this.clampNonNegative(val);
+  protected chargeWords(fee: any, side: 'above' | 'below'): string {
+    const value = fee[side + 'charge'];
+    return this.isPercent(fee[side + 'type']) ? `${Number(value) || 0}%` : this.amount(value);
   }
 
-  get belowType() {
-    return this.getTdrService()?.belowtype ?? '';
-  }
-  set belowType(val: string) {
-    const svc = this.getTdrService();
-    if (svc) svc.belowtype = val;
-  }
-
-  get fixedFees() {
-    return this.getTdrService()?.fixedfees ?? 0;
-  }
-  set fixedFees(val: number) {
-    const svc = this.getTdrService();
-    if (svc) svc.fixedfees = this.clampNonNegative(val);
-  }
-
-  get gst() {
-    return this.getTdrService()?.gst ?? 0;
-  }
-  set gst(val: number) {
-    const svc = this.getTdrService();
-    if (svc) svc.gst = this.clampPercentage(val);
-  }
-  // Safely convert value to number for template binding
-  toNumber(val: any): number {
-    const num = Number(val);
-    return isNaN(num) ? 0 : num;
-  }
-  // Helper to get wallet property value
-  getWalletMethodProperty(walletKey: string | unknown, prop: string): any { // NOSONAR - Union with unknown needed for template flexibility
-    const keyStr = String(walletKey);
-    return this.customer?.services?.wallets?.methods?.[keyStr]?.[prop] ?? '';
-  }
-
-  // Helper to set wallet property value
-  setWalletMethodProperty(walletKey: string | unknown, prop: string, value: any): void { // NOSONAR - Union with unknown needed for template flexibility
-    const keyStr = String(walletKey);
-    if (this.customer?.services?.wallets?.methods?.[keyStr]) {
-      this.customer.services.wallets.methods[keyStr][prop] = this.sanitizeTdrValue(prop, value);
-      this.hasUnsavedChanges = true;
-    }
-  }
-
-  // Helper to get bank property value
-  getBankMethodProperty(bankKey: string | unknown, prop: string): any { // NOSONAR - Union with unknown needed for template flexibility
-    const keyStr = String(bankKey);
-    return this.customer?.services?.banks?.methods?.[keyStr]?.[prop] ?? '';
-  }
-
-
-  // Helper to set bank property value
-  setBankMethodProperty(bankKey: string | unknown, prop: string, value: any): void { // NOSONAR - Union with unknown needed for template flexibility
-    const keyStr = String(bankKey);
-    if (this.customer?.services?.banks?.methods?.[keyStr]) {
-      this.customer.services.banks.methods[keyStr][prop] = this.sanitizeTdrValue(prop, value);
-      this.hasUnsavedChanges = true;
-    }
+  /** "₹12 up to ₹2,000, 1.5% above that, plus ₹3 each time" */
+  protected feeWords(value: unknown): string {
+    const fee = this.fee(value);
+    const first = Number(fee.above) > 0
+      ? `${this.chargeWords(fee, 'below')} up to ${this.amount(fee.above)}, ${this.chargeWords(fee, 'above')} above that`
+      : `${this.chargeWords(fee, 'above')} on each payment`;
+    return Number(fee.fixedfees) > 0 ? `${first}, plus ${this.amount(fee.fixedfees)} each time` : first;
   }
 
   // Numeric input validation for TDR fields
@@ -317,15 +230,29 @@ export class TdrSettingComponent implements OnInit {
   private readonly activatedRoute = inject(ActivatedRoute);
   private readonly cdr = inject(ChangeDetectorRef);
 
+  private readonly currency = merchantCurrency(() => this.merchantId);
+  protected readonly sign = computed(() => currencySign(this.currency()));
+  protected readonly signRoom = SIGN_ROOM;
+
   API_URL = environment.apiUrl;
 
-  chargeTypes: VmsSelectOption[] = [
+  chargeTypes: PfSelectOption[] = [
     { id: 'percent', itemName: 'Percent (%)' },
     { id: 'fixed', itemName: 'Fixed Amount' }
   ];
   isLoading: boolean = false;
   payinTypes: any;
   creditCardColumns!: TableColumn[];
+
+  readonly edits = sectionEdits({
+    id: 'tdr',
+    read: () => ({ customer: this.customer }),
+    write: value => Object.assign(this, value),
+    place: 'fees/payment',
+    load: () => this.loadTdrServiceData(),
+    // Its errors are shown and reported below; the promise is for callers that wait.
+    save: () => void this.save().catch(() => undefined),
+  });
 
   // Toast properties
   showToast = false;
@@ -342,6 +269,37 @@ export class TdrSettingComponent implements OnInit {
       this.loadTdrServiceData();
       this.serviceTypeSelection('creditcard');
     }
+  }
+
+  /** The open card type or UPI. */
+  protected get openService(): any {
+    const s = this.customer?.services;
+    return { creditcard: s?.creditcards, debitcard: s?.debitcards, upi: s?.upis }[this.selectedtype];
+  }
+
+  /** The payment methods to choose from. None while pay-in is off. */
+  protected get tabs(): { type: string; label: string }[] {
+    return this.customer.allow_payin && this.customer.services ? this.services.filter(service => service.selected) : [];
+  }
+
+  protected get openTab(): number {
+    return this.tabs.findIndex(tab => tab.type === this.selectedtype);
+  }
+
+  protected get methodName(): string {
+    return this.services.find(service => service.type === this.selectedtype)?.label ?? '';
+  }
+
+  /** The payment methods, in this order. */
+  get services(): { type: string; label: string; selected: boolean }[] {
+    const s = this.customer?.services;
+    return [
+      { type: 'creditcard', label: 'Credit card', selected: !!s?.creditcards?.selected },
+      { type: 'debitcard', label: 'Debit card', selected: !!s?.debitcards?.selected },
+      { type: 'upi', label: 'UPI', selected: !!s?.upis?.selected },
+      { type: 'wallet', label: 'Wallets', selected: !!s?.wallets?.selected },
+      { type: 'nb', label: 'Net banking', selected: !!s?.banks?.selected },
+    ];
   }
 
   serviceTypeSelection(type: string): void {
@@ -394,6 +352,7 @@ export class TdrSettingComponent implements OnInit {
           console.warn('Save operation timed out, resetting loading state');
           this.isLoading = false;
           this.showErrorToast('Save operation timed out. Please try again.');
+          this.edits.failed('The save took too long. Try again.');
           reject(new Error('Save operation timed out'));
         }
       }, 30000); // 30 second timeout
@@ -464,6 +423,7 @@ export class TdrSettingComponent implements OnInit {
 
             if (response?.status !== false) {
               // Success case - show success message first, then reload data after a brief delay
+              this.edits.saved();
               this.showSuccessToast('TDR settings saved successfully!');
 
               // Add a small delay before reloading to ensure server has processed the update
@@ -477,6 +437,7 @@ export class TdrSettingComponent implements OnInit {
               const errorMessage = response?.message || 'Failed to save TDR settings. Please try again.';
               console.error('Save failed:', errorMessage);
               this.showErrorToast(errorMessage);
+              this.edits.failed(errorMessage);
               reject(new Error(errorMessage));
             }
           },
@@ -486,6 +447,7 @@ export class TdrSettingComponent implements OnInit {
             this.isLoading = false;
             const errorMessage = error?.message || 'An error occurred while saving. Please try again.';
             this.showErrorToast(errorMessage);
+            this.edits.failed(errorMessage);
             reject(error instanceof Error ? error : new Error(String(error)));
           }
         });
@@ -495,6 +457,7 @@ export class TdrSettingComponent implements OnInit {
         console.error('Error in save method:', error);
         this.isLoading = false;
         this.showErrorToast('An unexpected error occurred. Please try again.');
+        this.edits.failed('An unexpected error occurred. Please try again.');
         reject(error instanceof Error ? error : new Error(String(error)));
       }
     });
@@ -503,10 +466,11 @@ export class TdrSettingComponent implements OnInit {
 
   loadTdrServiceData(): void {
     this.isLoading = true;
+    this.edits.keep();
 
     this.apiService.get("/merchant/services/byid/" + this.merchantId).subscribe({
       next: (response: any) => {
-        if (response?.data) {
+        if (response?.data?.merchantdata) {
           this.customer = { ...response.data.merchantdata };
           this.platform_country = response.data.platform_country;
           this.customer.allow_payin = response.data.merchantdata.allow_payin;
@@ -537,7 +501,9 @@ export class TdrSettingComponent implements OnInit {
 
           // Set default selected service and accordion states
           this.setDefaultSelectedService();
-
+          this.edits.loaded();
+        } else {
+          this.edits.notLoaded();
         }
 
         this.isLoading = false;
@@ -548,6 +514,7 @@ export class TdrSettingComponent implements OnInit {
       },
       error: (error) => {
         console.error('Error loading TDR service data:', error);
+        this.edits.notLoaded();
         this.isLoading = false;
         this.showErrorToast('Failed to load TDR service data. Please try again.');
         this.cdr.detectChanges();
@@ -555,6 +522,8 @@ export class TdrSettingComponent implements OnInit {
     });
   }
   setDefaultSelectedService() {
+    // A reload, such as after saving, leaves the open method open.
+    if (this.services.some(service => service.type === this.selectedtype && service.selected)) return;
     // Implementation of setting default selected service
     // For example, you might want to set 'creditcard' as default if available
     if (this.customer?.services?.creditcards?.selected) {

@@ -1,0 +1,43 @@
+<ng-template #dialog>
+  <!-- A click on the backdrop is a shortcut; the keyboard has Escape. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <div class="layer" (mousedown)="onPress($event)" (click)="onBackdropClick($event)">
+    <div
+      #panel
+      [class]="'panel is-' + config.type"
+      data-dialog-panel
+      role="alertdialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="id + '-title'"
+      [attr.aria-describedby]="id + '-message'"
+      [attr.aria-busy]="loading() || null"
+    >
+      <div class="content">
+        @if (config.showIcon) {
+          <span class="icon"><pf-icon [name]="config.type ?? 'info'" [size]="18" /></span>
+        }
+        <div class="text">
+          <h2 class="title" [id]="id + '-title'">{{ config.title }}</h2>
+          <p class="message" [id]="id + '-message'">{{ config.message }}</p>
+        </div>
+      </div>
+      <div class="actions">
+        <pf-button
+          type="secondary"
+          size="medium"
+          [label]="config.cancelText ?? ''"
+          [disabled]="loading()"
+          (onClick)="onCancel()"
+        />
+        <pf-button
+          size="medium"
+          [label]="config.confirmText ?? ''"
+          [destructive]="risky()"
+          [loading]="loading()"
+          (onClick)="onConfirm()"
+        />
+      </div>
+    </div>
+  </div>
+</ng-template>

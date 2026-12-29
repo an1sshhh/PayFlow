@@ -1,0 +1,71 @@
+@use '../../../../../../styles/tokens' as pf;
+
+:host {
+  display: flex;
+  gap: var(--pf-space-3) var(--pf-space-6);
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 14px;
+  border-top: 1px solid var(--pf-border);
+}
+
+:host(:first-child) {
+  padding-top: 0;
+  border-top: 0;
+}
+
+:host(:last-child) {
+  padding-bottom: 0;
+}
+
+.text {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--pf-space-2);
+  align-items: baseline;
+  line-height: 20px;
+}
+
+label {
+  font-weight: var(--pf-weight-bold);
+}
+
+.tech,
+.hint {
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+}
+
+.hint {
+  max-width: 76ch;
+  margin-top: 2px;
+  line-height: 19px;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+
+.control {
+  flex: none;
+}
+
+:host(.is-field) {
+  .control {
+    flex: 0 1 min(420px, 48%);
+    min-width: 0;
+  }
+
+  @include pf.phone {
+    flex-direction: column;
+    align-items: stretch;
+
+    .text,
+    .control {
+      flex: none;
+    }
+  }
+}

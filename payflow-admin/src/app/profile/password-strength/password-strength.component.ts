@@ -12,14 +12,14 @@ import { guessablePasswordReason } from '../../shared/utils/password-policy';
 export class PasswordStrengthComponent implements OnChanges {
   public readonly passwordToCheck = input<string>('');
   readonly passwordStrength = output<boolean>();
-  bar0: string = '#DDD';
-  bar1: string = '#DDD';
-  bar2: string = '#DDD';
-  bar3: string = '#DDD';
+  bar0: string = 'var(--pf-tint-3)';
+  bar1: string = 'var(--pf-tint-3)';
+  bar2: string = 'var(--pf-tint-3)';
+  bar3: string = 'var(--pf-tint-3)';
 
   msg = '';
 
-  private readonly colors = ['darkred', 'orangered', 'orange', 'yellowgreen'];
+  private readonly colors = ['var(--pf-danger)', 'var(--pf-danger)', 'var(--pf-danger)', 'var(--pf-success)'];
 
   private static checkStrength(p: string): number {
     let force = 0;
@@ -62,7 +62,7 @@ export class PasswordStrengthComponent implements OnChanges {
 
   ngOnChanges(changes: { [propName: string]: SimpleChange }): void {
     const password = changes['passwordToCheck']?.currentValue;
-    this.setBarColors(4, '#DDD');
+    this.setBarColors(4, 'var(--pf-tint-3)');
     const guessable = password ? guessablePasswordReason(password) : null;
     if (guessable) {
       // The server refuses these, so never rate them "Good".
@@ -81,7 +81,7 @@ export class PasswordStrengthComponent implements OnChanges {
           this.msg = 'Poor';
           break;
         case 2:
-          this.msg = 'Not Good';
+          this.msg = 'Not good';
           break;
         case 3:
           this.msg = 'Average';

@@ -1,0 +1,357 @@
+<!-- ===== Shared pieces ===== -->
+
+<ng-template #cell let-row let-column="column">
+  @switch (column.type) {
+    @case ('badge') {
+      @if (text(row, column); as value) {
+        <span class="badge" [attr.data-tone]="badgeTone(row[column.key], column.badgeMapping?.colors)" [title]="value">
+          <span class="badge__text">{{ badgeText(value) }}</span>
+        </span>
+      } @else {
+        <span class="blank">{{ blank }}</span>
+      }
+    }
+    @case ('img') {
+      @if (showsImage(row[column.key])) {
+        <img class="image" [src]="row[column.key]" [alt]="column.label" loading="lazy" (error)="imageFailed(row[column.key])" />
+      } @else {
+        <span class="image image--missing"><pf-icon name="bank" label="No image" /></span>
+      }
+    }
+    @default {
+      @let value = text(row, column);
+      @if (value) {
+        <span class="value" [class.value--long]="isLong(value)" [attr.data-emphasis]="column.emphasis" [title]="value">{{ value }}</span>
+        @if (column.change_key) {
+          <pf-change class="change" [value]="change(row, column)" [good]="column.change_good ?? 'up'" chip />
+        }
+      } @else {
+        <span class="blank">{{ blank }}</span>
+      }
+    }
+  }
+  @if (description(row, column); as note) {
+    <small class="note" [title]="note">{{ note }}</small>
+  }
+</ng-template>
+
+<ng-template #actions let-row>
+  @if (!actionsInMenu() && !(compact() && options().length > 1)) {
+    @for (option of options(); track option.label) {
+      <button type="button" class="action" [class.action--labelled]="!option.icon"
+        [class.action--delete]="isDeleteAction(option)" [disabled]="isOptionDisabled(option, row)"
+        [title]="option.label" [attr.aria-label]="option.label + ' ' + rowName(row)"
+        (click)="navigateWithOption(option, row)">
+        @if (option.icon) {
+          <pf-icon [name]="option.icon" [size]="16" />
+        } @else {
+          <span>{{ option.label }}</span>
+        }
+      </button>
+    }
+  } @else {
+    <button type="button" class="action" [cdkMenuTriggerFor]="menu"
+      [attr.aria-label]="'Actions for ' + rowName(row)" title="Actions">
+      <pf-icon name="more" [size]="16" />
+    </button>
+    <ng-template #menu>
+      <div class="menu" cdkMenu>
+        @for (option of options(); track option.label) {
+          <button type="button" class="menu__item" cdkMenuItem [class.menu__item--delete]="isDeleteAction(option)"
+            [cdkMenuItemDisabled]="isOptionDisabled(option, row)" (cdkMenuItemTriggered)="navigateWithOption(option, row)">
+            @if (option.icon) {
+              <pf-icon [name]="option.icon" [size]="16" />
+            }
+            {{ option.label }}
+          </button>
+        }
+      </div>
+    </ng-template>
+  }
+</ng-template>
+
+<ng-template #switch let-row>
+  <label class="switch">
+    <input type="checkbox" role="switch" #box [checked]="!!row[toggleKey()]"
+      [attr.aria-label]="toggleLabel() + ' ' + rowName(row)" (change)="switchRow(row, box)" />
+    <span class="switch__track" aria-hidden="true"></span>
+  </label>
+</ng-template>
+
+<ng-template #details let-row>
+  @if (expandedType() === 'default') {
+    <dl class="facts">
+      @for (column of expanded_columns(); track column.key) {
+        <div class="facts__item">
+          <dt>{{ column.label }}</dt>
+          <dd><ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row.expandedData, column }" /></dd>
+        </div>
+      }
+    </dl>
+  } @else if (!row.expandedList.length) {
+    <p class="details__none">Nothing recorded for this row.</p>
+  } @else if (compact()) {
+    @for (item of row.expandedList; track $index) {
+      <dl class="facts facts--nested">
+        @for (column of expanded_columns(); track column.key) {
+          <div class="facts__item">
+            <dt>{{ column.label }}</dt>
+            <dd><ng-container [ngTemplateOutlet]="listCell" [ngTemplateOutletContext]="{ $implicit: item, column }" /></dd>
+          </div>
+        }
+      </dl>
+    }
+  } @else {
+    <div class="sub">
+      <table class="sub__table">
+        <thead>
+          <tr>
+            @for (column of expanded_columns(); track column.key) {
+              <th scope="col">{{ column.label }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of row.expandedList; track $index) {
+            <tr>
+              @for (column of expanded_columns(); track column.key) {
+                <td><ng-container [ngTemplateOutlet]="listCell" [ngTemplateOutletContext]="{ $implicit: item, column }" /></td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</ng-template>
+
+<!-- In a list, 'img' has always meant "first column of the sub-rows", not a picture. -->
+<ng-template #listCell let-item let-column="column">
+  @if (column.type === 'img') {
+    <span class="value">{{ text(item, column) || blank }}</span>
+  } @else {
+    <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: item, column }" />
+  }
+</ng-template>
+
+<!-- ===== Table, phone items, loading and empty ===== -->
+
+<div class="shell" [class.shell--flush]="flush()" [attr.aria-busy]="loading()">
+  @if (loading()) {
+    <span class="hidden" role="status">Loading</span>
+    @if (compact()) {
+      <div class="items" aria-hidden="true">
+        @for (row of skeletonRows().slice(0, 6); track row) {
+          <div class="item item--loading">
+            <span class="bone bone--title"></span>
+            <span class="bone bone--short"></span>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="skeleton" aria-hidden="true">
+        <div class="skeleton__row skeleton__row--head">
+          @for (label of skeletonColumns(); track $index) {
+            <span>{{ label }}</span>
+          }
+        </div>
+        @for (row of skeletonRows(); track row) {
+          <div class="skeleton__row">
+            @for (label of skeletonColumns(); track $index) {
+              <span><i class="bone" [style.width.%]="45 + ((row * 3 + $index * 5) % 7) * 7"></i></span>
+            }
+          </div>
+        }
+      </div>
+    }
+  } @else if (!data().length) {
+    <div class="empty">
+      <span class="empty__icon"><pf-icon name="inbox" [size]="20" /></span>
+      <p class="empty__title">{{ emptyMessage() }}</p>
+      @if (emptyHint()) {
+        <p class="empty__hint">{{ emptyHint() }}</p>
+      }
+      <ng-content select="[tableEmpty]" />
+    </div>
+  } @else if (compact()) {
+    @let layout = itemLayout();
+    @if (showCheckboxes()) {
+      <label class="items__all">
+        <input type="checkbox" class="box" #all [checked]="allSelected()" [indeterminate]="someSelected()" (change)="tickAll(all)" />
+        <span>{{ selectedCount() ? selectedCount() + ' selected' : 'Select all' }}</span>
+      </label>
+    }
+    <ul class="items" [attr.aria-label]="label() || null">
+      @for (row of data(); track row.id) {
+        @let open = isItemOpen(row);
+        @let titleText = (layout.title && text(row, layout.title)) || blank;
+        <li class="item" [class.item--selected]="showCheckboxes() && isRowSelected(row.id)">
+          <div class="item__row" [class.item__row--opens]="opensRow()">
+            @if (showCheckboxes()) {
+              <label class="tick">
+                <input type="checkbox" class="box" #box [checked]="isRowSelected(row.id)" [attr.aria-label]="'Select ' + rowName(row)"
+                  (change)="tickRow(row, box)" />
+              </label>
+            }
+            @if (layout.image) {
+              <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: layout.image }" />
+            }
+            <div class="item__main">
+              <div class="item__top">
+                <div class="item__title">
+                  @if (opensRow()) {
+                    <button type="button" class="item__open" (click)="openRow(row)">{{ titleText }}</button>
+                  } @else {
+                    {{ titleText }}
+                  }
+                </div>
+                @if (layout.badge ?? layout.figure; as end) {
+                  <div class="item__end">
+                    <span class="hidden">{{ end.label }}</span>
+                    <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column: end }" />
+                  </div>
+                }
+              </div>
+              @if (support(row); as parts) {
+                @if (parts.length) {
+                  <p class="item__support" [class.item__support--split]="splitItems()">
+                    @for (part of parts; track $index) {
+                      <span><span [class.hidden]="!part.labelled">{{ part.label }}&ngsp;</span>{{ part.text }}</span>
+                    }
+                  </p>
+                }
+              }
+            </div>
+            @if (toggleKey()) {
+              <ng-container [ngTemplateOutlet]="switch" [ngTemplateOutletContext]="{ $implicit: row }" />
+            }
+            @if (itemHasActions()) {
+              <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+            }
+            @if (layout.details.length || hasDetails(row)) {
+              <button type="button" class="action item__more" [class.item__more--open]="open" [attr.aria-expanded]="open"
+                [attr.aria-label]="'More about ' + rowName(row)" (click)="toggleItem(row)">
+                <pf-icon name="chevron-down" [size]="16" />
+              </button>
+            }
+          </div>
+          @if (open) {
+            <div class="item__details">
+              @if (layout.details.length) {
+                <dl class="facts">
+                  @for (column of layout.details; track column.key) {
+                    <div class="facts__item">
+                      <dt>{{ column.label }}</dt>
+                      <dd><ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column }" /></dd>
+                    </div>
+                  }
+                </dl>
+              }
+              @if (hasDetails(row)) {
+                <ng-container [ngTemplateOutlet]="details" [ngTemplateOutletContext]="{ $implicit: row }" />
+              }
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="scroller" #scroller [class.scroller--before]="scrollsBefore()" [class.scroller--after]="scrollsAfter()"
+      [attr.tabindex]="scrollsBefore() || scrollsAfter() ? 0 : null" role="region" [attr.aria-label]="label() || 'Table'"
+      (scroll)="measureScroll()">
+      <table class="table" [class.table--fixed]="fixedLayout()">
+        <thead>
+          <tr>
+            @if (showCheckboxes()) {
+              <th scope="col" class="control pin" [class.pin--last]="lastPinned() === '#select'" [style.left.px]="pinned()['#select']">
+                <label class="tick">
+                  <input type="checkbox" class="box" #all aria-label="Select all rows" [checked]="allSelected()"
+                    [indeterminate]="someSelected()" (change)="tickAll(all)" />
+                </label>
+              </th>
+            }
+            @if (expandable()) {
+              <th scope="col" class="control pin" [class.pin--last]="lastPinned() === '#expand'" [style.left.px]="pinned()['#expand']">
+                <span class="hidden">Details</span>
+              </th>
+            }
+            @if (actionsFirst()) {
+              <th scope="col" class="actions" [class.pin]="stickyActions()" [class.pin--last]="lastPinned() === '#actions'"
+                [style.left.px]="pinned()['#actions']" [style.width.px]="actionsWidth()">
+                <span class="hidden">Actions</span>
+              </th>
+            }
+            @for (column of columns(); track column.key) {
+              <th scope="col" [class.number]="column.type === 'number'" [class.pin]="column.key in pinned()"
+                [class.pin--last]="lastPinned() === column.key" [style.left.px]="pinned()[column.key]"
+                [style.width]="column.width || (fixedLayout() ? '120px' : null)" [title]="fixedLayout() ? column.label : ''">
+                <span class="heading">{{ column.label }}@if (column.total) {<span class="total">&ngsp;({{ column.total }})</span>}</span>
+              </th>
+            }
+            @if (toggleKey()) {
+              <th scope="col" class="toggle">{{ toggleLabel() }}</th>
+            }
+            @if (actionsLast()) {
+              <th scope="col" class="actions pin pin--end" [style.width.px]="actionsWidth()"><span class="hidden">Actions</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of data(); track row.id) {
+            @let expanded = hasDetails(row) && isRowExpanded(row.id);
+            <tr class="row" [class.row--open]="expanded" [class.row--selected]="showCheckboxes() && isRowSelected(row.id)"
+              [class.row--clickable]="opensRow() || hasDetails(row)" [attr.tabindex]="opensRow() ? 0 : null"
+              (click)="activateRow($event, row)" (keydown.enter)="activateRow($event, row)" (keydown.space)="activateRow($event, row)">
+              @if (showCheckboxes()) {
+                <td class="control pin" [class.pin--last]="lastPinned() === '#select'" [style.left.px]="pinned()['#select']">
+                  <label class="tick">
+                    <input type="checkbox" class="box" #box [checked]="isRowSelected(row.id)"
+                      [attr.aria-label]="'Select ' + rowName(row)" (change)="tickRow(row, box)" />
+                  </label>
+                </td>
+              }
+              @if (expandable()) {
+                <td class="control pin" [class.pin--last]="lastPinned() === '#expand'" [style.left.px]="pinned()['#expand']">
+                  @if (hasDetails(row)) {
+                    <button type="button" class="action chevron" [class.chevron--open]="expanded" [attr.aria-expanded]="expanded"
+                      [attr.aria-label]="'Details of ' + rowName(row)" (click)="toggleRow(row.id)">
+                      <pf-icon name="chevron-right" [size]="16" />
+                    </button>
+                  }
+                </td>
+              }
+              @if (actionsFirst()) {
+                <td class="actions" [class.pin]="stickyActions()" [class.pin--last]="lastPinned() === '#actions'" [style.left.px]="pinned()['#actions']">
+                  <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+                </td>
+              }
+              @for (column of columns(); track column.key) {
+                <td [class.number]="column.type === 'number'" [class.pin]="column.key in pinned()"
+                  [class.pin--last]="lastPinned() === column.key" [style.left.px]="pinned()[column.key]">
+                  <ng-container [ngTemplateOutlet]="cell" [ngTemplateOutletContext]="{ $implicit: row, column }" />
+                </td>
+              }
+              @if (toggleKey()) {
+                <td class="toggle"><ng-container [ngTemplateOutlet]="switch" [ngTemplateOutletContext]="{ $implicit: row }" /></td>
+              }
+              @if (actionsLast()) {
+                <td class="actions pin pin--end">
+                  <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+                </td>
+              }
+            </tr>
+            @if (expanded) {
+              <tr class="details-row">
+                <td [attr.colspan]="columnCount()">
+                  <div class="details">
+                    <ng-container [ngTemplateOutlet]="details" [ngTemplateOutletContext]="{ $implicit: row }" />
+                  </div>
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</div>

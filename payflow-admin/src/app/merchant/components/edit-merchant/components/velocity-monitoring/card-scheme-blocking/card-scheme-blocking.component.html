@@ -1,135 +1,51 @@
-<!-- ADD MODE — shown inside modal -->
-<div *ngIf="mode === 'add'" class="card-scheme-add">
-  <div *ngIf="isLoading" class="loading-container">
-    <vms-spinner size="small"></vms-spinner>
-  </div>
-
-  <div *ngIf="!isLoading" class="add-form">
-    <div class="form-grid">
-      <div class="form-field">
-        <vms-select
-          label="Card Schemes"
-          placeholder="Select card schemes"
-          [options]="availableSchemes"
-          [selected]="selectedSchemes"
-          [multiple]="true"
-          [showSearch]="true"
-          [disabled]="!editAccess"
-          (selectionChange)="onSchemeSelectionChange($event)">
-        </vms-select>
-      </div>
-
-      <div class="form-field">
-        <vms-select
-          label="Status"
-          placeholder="Select status"
-          [options]="statusOptions"
-          [selected]="selectedStatus"
-          [multiple]="false"
-          [disabled]="!editAccess"
-          (selectionChange)="onStatusSelectionChange($event)">
-        </vms-select>
-      </div>
+@if (!(mode === 'add' && isLoading)) {
+  <p class="intro">{{ about }}</p>
+}
+@if (mode === 'add') {
+  @if (isLoading) {
+    <div class="loading"><pf-spinner size="medium" /></div>
+  } @else {
+    <div class="pf-form-grid pf-form-grid--2">
+      <pf-select label="Card brands" placeholder="Select card brands" width="100%" [options]="availableSchemes" [selected]="selectedSchemes"
+        [multiple]="true" [showSearch]="true" [disabled]="!editAccess" (selectionChange)="onSchemeSelectionChange($event)" />
+      <pf-select label="Status" placeholder="Select status" width="100%" [options]="statusOptions" [selected]="selectedStatus"
+        [disabled]="!editAccess" (selectionChange)="onStatusSelectionChange($event)" />
     </div>
 
-    <div class="action-row">
-      <vms-button
-        label="Cancel"
-        type="secondary"
-        size="medium"
-        (onClick)="cancel()">
-      </vms-button>
-      <vms-button
-        label="Add"
-        type="primary"
-        size="medium"
-        [disabled]="isSaving || !selectedSchemes.length || !selectedStatus"
-        (onClick)="onAdd()">
-      </vms-button>
-    </div>
-  </div>
-</div>
+    <pf-modal-actions>
+      <pf-button label="Cancel" type="secondary" size="medium" (onClick)="cancel()" />
+      <pf-button label="Add" size="medium" [disabled]="isSaving || !selectedSchemes.length || !selectedStatus" (onClick)="onAdd()" />
+    </pf-modal-actions>
+  }
+}
 
-<!-- EDIT MODE — shown inside modal -->
-<div *ngIf="mode === 'edit'" class="card-scheme-edit">
-  <div class="edit-form">
-    <div class="form-grid">
-      <div class="form-field">
-        <vms-select
-          label="Card Scheme"
-          [options]="[{id: editSchemeId, itemName: editSchemeName}]"
-          [selected]="{id: editSchemeId, itemName: editSchemeName}"
-          [multiple]="false"
-          [disabled]="true">
-        </vms-select>
-      </div>
-
-      <div class="form-field">
-        <vms-select
-          label="Status"
-          placeholder="Select status"
-          [options]="statusOptions"
-          [selected]="editSelectedStatus"
-          [multiple]="false"
-          [disabled]="!editAccess"
-          (selectionChange)="onEditStatusChange($event)">
-        </vms-select>
-      </div>
-    </div>
-
-    <div class="action-row">
-      <vms-button
-        label="Cancel"
-        type="secondary"
-        size="medium"
-        (onClick)="cancel()">
-      </vms-button>
-      <vms-button
-        label="Update"
-        type="primary"
-        size="medium"
-        [disabled]="isSaving || !editSelectedStatus"
-        (onClick)="onEditSave()">
-      </vms-button>
-    </div>
-  </div>
-</div>
-
-<!-- VIEW MODE — shown inside modal -->
-<div *ngIf="mode === 'view'" class="card-scheme-view">
-  <div class="view-toolbar">
-    <vms-button
-      label="Export"
-      type="primary"
-      size="medium"
-        [disabled]="isLoading || !tableData || tableData.length === 0"
-      (onClick)="exportCardSchemesAsCSV()">
-    </vms-button>
+@if (mode === 'edit') {
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-select label="Card brand" width="100%" [options]="[{ id: editSchemeId, itemName: editSchemeName }]"
+      [selected]="{ id: editSchemeId, itemName: editSchemeName }" [disabled]="true" />
+    <pf-select label="Status" placeholder="Select status" width="100%" [options]="statusOptions" [selected]="editSelectedStatus"
+      [disabled]="!editAccess" (selectionChange)="onEditStatusChange($event)" />
   </div>
 
-  <vms-table
-    [columns]="tableColumns"
-    [data]="tableData"
-    [options]="tableOptions"
-    [loading]="isLoading"
-    emptyMessage="No card schemes configured"
-    (actionClicked)="onTableAction($event)">
-  </vms-table>
+  <pf-modal-actions>
+    <pf-button label="Cancel" type="secondary" size="medium" (onClick)="cancel()" />
+    <pf-button label="Update" size="medium" [disabled]="isSaving || !editSelectedStatus" (onClick)="onEditSave()" />
+  </pf-modal-actions>
+}
 
-  <div class="action-row">
-    <vms-button
-      label="Close"
-      type="secondary"
-      size="medium"
-      (onClick)="cancel()">
-    </vms-button>
+@if (mode === 'view') {
+  <div class="toolbar">
+    <pf-button label="Export" icon="download" type="secondary" size="medium" [disabled]="isLoading || !tableData || tableData.length === 0"
+      (onClick)="exportCardSchemesAsCSV()" />
   </div>
-</div>
 
-<!-- Delete Confirmation Dialog -->
-<vms-confirmation-dialog
-  [(visible)]="showDeleteConfirm"
-  [config]="deleteConfirmConfig"
-  (confirm)="onConfirmDelete()"
-  (cancel)="onCancelDelete()">
-</vms-confirmation-dialog>
+  <pf-table label="Card brands" [columns]="tableColumns" [data]="tableData" [options]="tableOptions" [loading]="isLoading"
+    emptyMessage="This list is empty" emptyHint="Brands you allow or block appear here." (actionClicked)="onTableAction($event)" />
+
+  <pf-modal-actions>
+    <pf-button label="Close" type="secondary" size="medium" (onClick)="cancel()" />
+  </pf-modal-actions>
+}
+
+<pf-confirmation-dialog [(visible)]="showDeleteConfirm" [config]="deleteConfirmConfig" (confirm)="onConfirmDelete()"
+  (cancel)="onCancelDelete()" />

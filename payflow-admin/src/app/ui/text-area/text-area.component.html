@@ -1,0 +1,31 @@
+<pf-field-shell
+  [field]="field"
+  [label]="label()"
+  [required]="required()"
+  [labelClass]="labelClass()"
+  [labelStyles]="labelStyles()"
+  [width]="width()"
+>
+  <textarea
+    [id]="field.id"
+    [class.invalid]="field.invalid()"
+    [ngClass]="inputClass()"
+    [ngStyle]="inputStyles()"
+    [placeholder]="placeholder()"
+    [value]="value()"
+    [rows]="rows()"
+    [disabled]="disabled"
+    [readonly]="readonly()"
+    [attr.autocomplete]="autocomplete() || null"
+    [attr.aria-label]="field.ariaLabel()"
+    [attr.aria-labelledby]="field.groupLabelledBy()"
+    [attr.aria-describedby]="field.describedBy()"
+    [attr.aria-invalid]="field.invalid() || null"
+    [attr.aria-required]="required() || field.requiredByGroup() || null"
+    (input)="onInput($event)"
+    (blur)="onBlur($event)"
+    (focus)="focus.emit($event)"
+    (keyup)="keyup.emit($event)"
+    (keydown)="keydown.emit($event)"
+  ></textarea>
+</pf-field-shell>

@@ -1,0 +1,158 @@
+// Reset, typography, focus, scrollbars and selection.
+@use 'tokens' as pf;
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+}
+
+// UAE dirham sign (U+20C3, Unicode 18). System fonts do not have it yet, so a one-glyph
+// face is attached to the app font. unicode-range limits it to this character and Arial
+// draws everything else. The glyph is pre-scaled to digit height and sits on the baseline.
+// Glyph: MIT-licensed "dirham" package, sourced from the Central Bank of the UAE.
+@font-face {
+  font-family: 'Inter';
+  src: url('/assets/fonts/dirham-sans.woff2?v=3') format('woff2');
+  unicode-range: U+20C3;
+  font-weight: 100 900; // one face for every weight, so bold text does not smear the glyph
+  font-display: swap;
+}
+
+html {
+  height: 100%;
+  font-size: 16px;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  height: 100%;
+  font-family: var(--pf-font);
+  font-size: var(--pf-text-14);
+  line-height: var(--pf-leading-body);
+  color: var(--pf-text);
+  background: var(--pf-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// Headings carry no size of their own; pages choose one with the pf-title classes.
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+@include pf.phone {
+  input,
+  select,
+  textarea {
+    font-size: var(--pf-control-text);
+  }
+}
+
+:where(a) {
+  color: var(--pf-link);
+  text-decoration: none;
+}
+
+:where(a:hover) {
+  color: var(--pf-link-hover);
+}
+
+// Links inside running text are underlined, so they do not rely on colour.
+p a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  @include pf.focus-ring;
+}
+
+// Containers focused by script, such as a dialog, do not need a ring.
+[tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+// Wins over a component that removes the outline of its own buttons.
+button:focus-visible {
+  outline: 2px solid var(--pf-focus) !important;
+  outline-offset: 2px;
+}
+
+::selection {
+  color: var(--pf-white);
+  background: var(--pf-primary);
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--pf-line-strong) content-box;
+  border: 2px solid transparent;
+  border-radius: var(--pf-radius-round);
+
+  &:hover {
+    background-color: var(--pf-slate-light);
+  }
+}
+
+// Browsers without the pseudo-elements. Setting this everywhere would switch the
+// pseudo-elements off, including where a component hides its scrollbar.
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--pf-line-strong) transparent;
+  }
+}
+
+// Dropdowns opened from a dialog must sit above it.
+.cdk-overlay-container {
+  z-index: var(--pf-z-overlay) !important;
+}
+
+// Behind a sheet on a phone, the same shade as behind every other panel.
+.cdk-overlay-container .cdk-overlay-dark-backdrop {
+  background: var(--pf-scrim);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    color: black !important;
+    background: white !important;
+  }
+}

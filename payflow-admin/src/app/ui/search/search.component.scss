@@ -1,0 +1,36 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+:host {
+  @include field.box;
+
+  width: 280px;
+  max-width: 100%;
+  padding-left: 10px;
+
+  &:hover {
+    @include field.box-hover;
+  }
+
+  &:focus-within {
+    @include field.box-focus;
+  }
+
+  @include pf.phone {
+    width: 100%;
+  }
+}
+
+:host(.disabled) {
+  @include field.box-disabled;
+}
+
+pf-icon {
+  color: var(--pf-text-muted);
+}
+
+input {
+  @include field.bare;
+
+  padding-left: var(--pf-space-2);
+}

@@ -1,322 +1,275 @@
-import { Component, Input, OnInit, inject, ChangeDetectorRef, output, viewChild } from '@angular/core';
-import { VmsTabsComponent } from "../../../shared/components/layout-components/vms-tabs/vms-tabs.component";
-//port { VmsModalComponent } from "../../../shared/components/layout-components/vms-modal/vms-modal.component";
-import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
-
-import { ApiService } from "../../../shared/services/api.service";
-import { environment } from "../../../../environments/environment";
-import { Router, ActivatedRoute } from '@angular/router';
-
-import { BasicMerchantComponent } from "./components/basic-merchant/basic-merchant.component";
-import { BankServiceComponent } from './components/bank-service/bank-service.component'; // Adjust path as needed
+import { ChangeDetectorRef, Component, DestroyRef, DoCheck, ElementRef, HostListener, Injector, OnInit, afterNextRender, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { merge } from 'rxjs';
+import { environment } from '../../../../environments/environment';
+import { ApiService } from '../../../shared/services/api.service';
+import {
+  type ConfirmationConfig, PfAlertComponent, PfBadgeComponent, PfButtonComponent, PfConfirmationDialogComponent, PfTabsComponent,
+} from '../../../ui';
 import { AcquirerMerchantComponent } from './components/acquirer-merchant/acquirer-merchant.component';
-import { TdrSettingComponent } from './components/tdr-setting/tdr-setting.component';
-import { OtherSettingsComponent } from './components/other-settings/other-settings.component';
-import { VelocityMonitoringComponent } from './components/velocity-monitoring/velocity-monitoring.component';
-import { SmartRoutingRuleComponent } from './components/smart-routing-rule/smart-routing-rule.component';
-import { WebhookComponent } from './components/webhook/webhook.component';
-import { TokenConfigComponent } from './components/token-config/token-config.component';
-import { TerminalsComponent } from './components/terminals/terminals.component';
+import { BankServiceComponent } from './components/bank-service/bank-service.component';
+import { BasicMerchantComponent } from './components/basic-merchant/basic-merchant.component';
 import { McpAccessComponent } from './components/mcp-access/mcp-access.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { SimpleAccessService } from '../../../shared/services/simpleaccess.service';
-import { Subject, takeUntil } from 'rxjs';
+import { OtherSettingsComponent } from './components/other-settings/other-settings.component';
+import { SmartRoutingRuleComponent } from './components/smart-routing-rule/smart-routing-rule.component';
+import { TdrSettingComponent } from './components/tdr-setting/tdr-setting.component';
+import { TerminalsComponent } from './components/terminals/terminals.component';
+import { TokenConfigComponent } from './components/token-config/token-config.component';
+import { VelocityMonitoringComponent } from './components/velocity-monitoring/velocity-monitoring.component';
+import { WebhookComponent } from './components/webhook/webhook.component';
+import { MerchantEdits, SaveProblem, SectionEdits } from './merchant-edits';
+import { MerchantBasics, currencyWords, initials, statusOf, timeZoneWords } from './merchant-facts';
+import { OverviewComponent } from './overview/overview.component';
+import { AREAS, OpenPlace, Place, SectionId, findPlace, parsePlace, placeName } from './places';
 
-
-interface MerchantData {
-  id: string;
-  name: string;
-  status: string;
-  // Add other merchant properties as needed
-}
-
-
-
+/**
+ * One merchant: who it is, six areas, and one save bar for whatever is not saved yet.
+ *
+ * The sections of the open place are on the page, together with sections that hold unsaved changes. Those stay
+ * alive out of sight, so moving around never loses an edit. Everything else loads fresh when it is opened.
+ */
 @Component({
   selector: 'app-edit-merchant',
-  imports: [VmsTabsComponent, BasicMerchantComponent, BankServiceComponent, AcquirerMerchantComponent, TdrSettingComponent, OtherSettingsComponent, VelocityMonitoringComponent, SmartRoutingRuleComponent, WebhookComponent, TokenConfigComponent, TerminalsComponent, McpAccessComponent, VmsButtonComponent, VmsToastComponent],
+  imports: [
+    RouterLink, PfAlertComponent, PfBadgeComponent, PfButtonComponent, PfConfirmationDialogComponent, PfTabsComponent,
+    OverviewComponent, AcquirerMerchantComponent, BankServiceComponent, BasicMerchantComponent, McpAccessComponent,
+    OtherSettingsComponent, SmartRoutingRuleComponent, TdrSettingComponent, TerminalsComponent, TokenConfigComponent,
+    VelocityMonitoringComponent, WebhookComponent,
+  ],
+  providers: [MerchantEdits],
   templateUrl: './edit-merchant.component.html',
-  styleUrl: './edit-merchant.component.scss'
+  styleUrl: './edit-merchant.component.scss',
 })
-export class EditMerchantComponent implements OnInit {
-  merchantTabs = [
-    { label: 'BASIC', id: 1 },
-    { label: 'BANK SERVICES', id: 2 },
-    { label: 'ACQUIRERS', id: 3 },
-    { label: 'TDR', id: 4 },
-    { label: 'OTHER SETTINGS', id: 5 },
-    { label: 'VELOCITY & MONITORING', id: 6 },
-    { label: 'SMART ROUTING RULE', id: 7 },
-    { label: 'WEBHOOKS', id: 8 },
-    { label: 'TOKEN CONFIG', id: 9 },
-    { label: 'TERMINALS', id: 10 },
-    { label: 'MCP ACCESS', id: 11 },
-  ];
-  activeTabIndex = 0;
-
-  /** Terminals saves from its own Add / Edit dialog, so the shared Save and Cancel do nothing there. */
-  private readonly terminalsTabIndex = 9;
-  /** The MCP Access tab acts as you go (the switch, generate, regenerate, revoke), so it has no Save or Cancel. */
-  private readonly mcpAccessTabIndex = 10;
-
-  get showSaveSection(): boolean {
-    return this.activeTabIndex !== this.terminalsTabIndex && this.activeTabIndex !== this.mcpAccessTabIndex;
-  }
-
-  readonly basicMerchantComponent = viewChild<BasicMerchantComponent>('appBasicMerchant');
-  readonly bankServiceComponent = viewChild<BankServiceComponent>('appBankService');
-  readonly acquirerMerchantComponent = viewChild<AcquirerMerchantComponent>('appAcquirerMerchant');
-  readonly tdrSettingComponent = viewChild<TdrSettingComponent>('appTdrSetting');
-  readonly otherSettingsComponent = viewChild<OtherSettingsComponent>('appOtherSettings');
-  readonly velocityMonitoringComponent = viewChild<VelocityMonitoringComponent>('appVelocityMonitoring');
-  readonly smartRoutingRuleComponent = viewChild<SmartRoutingRuleComponent>('appSmartRoutingRule');
-  readonly webhookComponent = viewChild<WebhookComponent>('appWebhook');
-  readonly tokenConfigComponent = viewChild<TokenConfigComponent>('appTokenConfig');
-
-  // TODO: Skipped for migration because:
-  //  Your application code writes to the input. This prevents migration.
-  @Input() isModalOpen = true;
-  // TODO: Skipped for migration because:
-  //  Your application code writes to the input. This prevents migration.
-  @Input() merchantId = '';
-  readonly modalClose = output<void>();
-  readonly merchantUpdated = output<MerchantData>();
-  private readonly ApiService = inject(ApiService);
-  private readonly router: Router = inject(Router);
+export class EditMerchantComponent implements OnInit, DoCheck {
+  private readonly api = inject(ApiService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
   private readonly cdr = inject(ChangeDetectorRef);
-  private readonly activatedRoute = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly edits = inject(MerchantEdits);
 
-  API_URL = environment.apiUrl;
+  protected readonly areas = AREAS;
+  protected readonly placeName = placeName;
 
-  // Toast properties
-  showToast = false;
-  toastMessage = '';
-  toastType: 'success' | 'error' | 'warning' | 'info' = 'success';
+  merchantId = '';
+  open: OpenPlace = findPlace(null, null);
+  /** Sections on the page. Changes only when a place is opened, so a message of a section out of sight is not cut off. */
+  mounted = new Set<SectionId>();
 
-  // Loading state
-  isLoading = false;
+  // Header
+  protected readonly merchant = signal<MerchantBasics | null>(null);
+  protected readonly merchantFailed = signal(false);
+  protected readonly logo = signal('');
 
+  // Save bar
+  /** Places with unsaved changes. */
+  changedPlaces: Place[] = [];
+  /** Places with unsaved changes that are not on screen. */
+  protected changedElsewhere: Place[] = [];
+  /** Sections on screen that could not be loaded. */
+  protected notLoaded: SectionEdits[] = [];
+  protected problem: { place: Place; message: string } | null = null;
+  private saving: SectionEdits | null = null;
+  private queue: SectionEdits[] = [];
 
-  private readonly destroy$ = new Subject<void>();
-  private readonly simpleAccessService = inject(SimpleAccessService);
-  editAccess: boolean = false;
+  // Leaving
+  protected asking = false;
+  protected readonly leaveConfig: ConfirmationConfig = {
+    title: 'Leave without saving?',
+    message: 'Your unsaved changes to this merchant will be lost.',
+    confirmText: 'Leave',
+    cancelText: 'Stay',
+    type: 'warning',
+  };
+  private answer?: (leave: boolean) => void;
+
+  get isSaving(): boolean {
+    return this.saving !== null;
+  }
+
   ngOnInit(): void {
-
-    this.activatedRoute.paramMap.subscribe(param => {
-
-      this.merchantId = param.get('id') ?? '';
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
+      const id = params.get('id') ?? '';
+      if (id === this.merchantId) return;
+      this.merchantId = id;
+      this.merchant.set(null);
+      this.loadMerchant();
     });
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(query => this.show(query.get('area'), query.get('tab')));
+    // Answers are decrypted outside Angular's zone, so the page has to be told that something changed.
+    merge(this.edits.saved$, this.edits.failed$, this.edits.loaded$).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.cdr.markForCheck());
+    this.edits.saved$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(section => this.onSaved(section));
+    this.edits.failed$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(problem => this.onFailed(problem));
+    this.edits.loaded$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(section => this.onLoaded(section));
+  }
 
-    this.simpleAccessService.getData("Merchant Management", "Merchant List").pipe(takeUntil(this.destroy$)).subscribe(data => {
+  /** The sections change their values themselves, so what is unsaved is worked out on every check. */
+  ngDoCheck(): void {
+    this.changedPlaces = [...new Set(this.edits.changed.flatMap(section => section.places))];
+    this.changedElsewhere = this.changedPlaces.filter(place => place !== this.open.place);
+    this.notLoaded = [...this.edits.sections].filter(section => section.loadFailed && this.isOpen(section.id)
+      // The lists load on their own and say so themselves; only the limits come with this section.
+      && !(section.id === 'velocity' && this.open.place === 'safety/lists'));
+  }
 
-      if (data?.access?.includes("Edit")) {
-        this.editAccess = true;
-      }
+  // ---- Places --------------------------------------------------------------
+
+  private show(area: string | null, tab: string | null): void {
+    this.open = findPlace(area, tab);
+    this.mounted = new Set([...(this.open.tab?.sections ?? []), ...this.edits.changed.map(section => section.id)]);
+    this.scrollToOpenArea();
+  }
+
+  protected isOpen(section: SectionId): boolean {
+    return this.open.tab?.sections.includes(section) ?? false;
+  }
+
+  /** Hidden while another place is open, and while there is nothing true to show. */
+  protected isHidden(section: SectionId): boolean {
+    return !this.isOpen(section) || this.notLoaded.some(failed => failed.id === section && !failed.ready);
+  }
+
+  goTo(place: Place): Promise<boolean> {
+    const { area, tab } = parsePlace(place);
+    return this.router.navigate([], { relativeTo: this.route, queryParams: { area: area.id, tab: tab?.id } });
+  }
+
+  protected openTab(index: number): void {
+    const tab = this.open.area.tabs[index];
+    if (tab !== this.open.tab) void this.goTo(`${this.open.area.id}/${tab.id}`);
+  }
+
+  /** On a phone the row of areas scrolls. */
+  private scrollToOpenArea(): void {
+    afterNextRender(() => {
+      const link = this.host.nativeElement.querySelector<HTMLElement>('.areas [aria-current]');
+      const row = link?.parentElement;
+      if (link && row) row.scrollLeft = link.offsetLeft - (row.clientWidth - link.offsetWidth) / 2;
+    }, { injector: this.injector });
+  }
+
+  // ---- Header --------------------------------------------------------------
+
+  private loadMerchant(): void {
+    const id = this.merchantId;
+    if (!id) return;
+    this.merchantFailed.set(false);
+    this.api.get<{ merchantdata?: MerchantBasics }>(`/merchant/basic/byid/${id}`).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: res => {
+        if (id !== this.merchantId) return;
+        const merchant = res?.data?.merchantdata;
+        if (merchant) this.merchant.set(merchant);
+        else this.merchantFailed.set(true);
+        this.logo.set(merchant ? `${environment.apiUrl}/merchant/assets/image/merchant/${id}?v=${Date.now()}` : '');
+      },
+      error: () => this.merchantFailed.set(true),
     });
   }
 
-  onModalClose(): void {
-    this.isModalOpen = true;
-    // TODO: The 'emit' function requires a mandatory void argument
-    this.modalClose.emit();
+  protected readonly initials = initials;
+  protected readonly statusOf = statusOf;
+
+  protected factsOf(merchant: MerchantBasics): string {
+    return [merchant.mid && `MID ${merchant.mid}`, currencyWords(merchant.basecurrency), timeZoneWords(merchant.timezone)]
+      .filter(Boolean).join(', ');
   }
 
-  onSave(): void { // NOSONAR
-    this.isLoading = true;
+  // ---- Save, one section after the other -------------------------------------
 
-    // Safety timeout to reset loading state
-    const timeoutId = setTimeout(() => {
-      if (this.isLoading) {
-        console.warn('Save operation timed out, resetting loading state');
-        this.isLoading = false;
-        this.handleSaveError('Save operation timed out. Please try again.');
-      }
-    }, 30000); // 30 second timeout
+  save(): void {
+    if (this.isSaving) return;
+    this.problem = null;
+    const here = (section: SectionEdits) => Number(section.places.includes(this.open.place));
+    this.queue = this.edits.changed.sort((a, b) => here(b) - here(a));
+    this.saveNext();
+  }
 
-    try {
-      // Get the tab name for better user feedback
-      const tabNames = ['Basic Details', 'Bank Services', 'Acquirers', 'TDR Settings',
-        'Other Settings', 'Velocity & Monitoring', 'Smart Routing Rule', 'Webhooks', 'Token Config', 'Terminals'];
-      const currentTabName = tabNames[this.activeTabIndex] ?? 'Current Tab'; // NOSONAR
-
-      // Call the appropriate save method based on active tab
-      const basicMerchantComponent = this.basicMerchantComponent();
-      const bankServiceComponent = this.bankServiceComponent();
-      const acquirerMerchantComponent = this.acquirerMerchantComponent();
-      const tdrSettingComponent = this.tdrSettingComponent();
-      const otherSettingsComponent = this.otherSettingsComponent();
-      const velocityMonitoringComponent = this.velocityMonitoringComponent();
-      const smartRoutingRuleComponent = this.smartRoutingRuleComponent();
-      const webhookComponent = this.webhookComponent();
-      const tokenConfigComponent = this.tokenConfigComponent();
-      switch (this.activeTabIndex) {
-        case 0:
-          if (basicMerchantComponent?.save) {
-            basicMerchantComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false; // Assume save is synchronous for this example
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Basic Merchant component not available');
-          }
-          break;
-        case 1:
-          if (bankServiceComponent?.save) {
-            bankServiceComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false; // Assume save is synchronous for this example
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Bank Service component not available');
-          }
-          break;
-        case 2:
-          if (acquirerMerchantComponent?.save) {
-            acquirerMerchantComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Acquirer Merchant component not available');
-          }
-          break;
-        case 3:
-          if (tdrSettingComponent?.save) {
-            tdrSettingComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('TDR Setting component not available');
-          }
-          break;
-        case 4:
-          if (otherSettingsComponent?.save) {
-            otherSettingsComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false; // Reset parent loading since child component manages its own loading
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Other Settings component not available');
-          }
-          break;
-        case 5:
-          if (velocityMonitoringComponent) {
-            velocityMonitoringComponent.saveVelocitySettings();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Velocity Monitoring component not available');
-          }
-          break;
-        case 6:
-          if (smartRoutingRuleComponent?.save) {
-            smartRoutingRuleComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false; // Reset parent loading since child component manages its own loading
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Smart Routing Rule component not available');
-          }
-          break;
-        case 7:
-          if (webhookComponent?.saveSendCustomWebhook) {
-            webhookComponent.saveSendCustomWebhook();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          }
-          break;
-        case 8:
-          if (tokenConfigComponent?.save) {
-            tokenConfigComponent.save();
-            clearTimeout(timeoutId);
-            this.isLoading = false;
-          } else {
-            clearTimeout(timeoutId);
-            this.handleSaveError('Token Config component not available');
-          }
-          break;
-        case 9:
-          // Terminals are saved one at a time from the Add / Edit terminal dialog.
-          clearTimeout(timeoutId);
-          this.isLoading = false;
-          this.showInfoToast('Terminals are saved from the Add New Terminal / Edit dialog.');
-          break;
-        default:
-          clearTimeout(timeoutId);
-          this.handleSaveError('Unknown tab selected');
-          break;
-      }
-
-    } catch (error) {
-      clearTimeout(timeoutId);
-      this.handleSaveError('An unexpected error occurred while saving');
-      console.error('Error in onSave:', error);
+  private saveNext(): void {
+    let next = this.queue.shift();
+    while (next && !next.changed) next = this.queue.shift();
+    this.saving = next ?? null;
+    if (!next) return;
+    // Values from before something else was stored must not be sent back over it.
+    if (next.loading || next.loadFailed) {
+      this.queue.unshift(next);
+      this.waitingFor = next;
+      if (!next.loading) next.reload();
+      return;
     }
+    next.save();
   }
 
-  private handleSaveSuccess(tabName: string): void {
-    this.isLoading = false;
-    this.showSuccessToast(`${tabName} saved successfully!`);
-
-    // Update merchant data
-    const updatedMerchant: MerchantData = {
-      id: this.merchantId,
-      name: 'Updated Merchant', // This should come from actual data
-      status: 'Active'
-    };
-
-    this.merchantUpdated.emit(updatedMerchant);
-    setTimeout(() => {
-      this.showInfoToast('New merchant created successfully! You can continue editing other tabs.');
-    }, 1000);
-
+  /** The other sections hold parts of the same stored merchant. They load it again and keep their own changes. */
+  private onSaved(section: SectionEdits): void {
+    if (section === this.saving) {
+      this.saving = this.queue[0] ?? null;
+      this.waitingFor = this.saving;
+    }
+    if (section.id === 'basic') this.loadMerchant();
+    for (const other of this.edits.sections) if (other !== section) other.reload();
   }
 
-  private handleSaveError(errorMessage: string): void {
-    this.isLoading = false;
-    this.showErrorToast(errorMessage);
+  /** The next section to save is loading first, so that it does not send values from before the last save. */
+  private waitingFor: SectionEdits | null = null;
+
+  private onLoaded(section: SectionEdits): void {
+    if (section !== this.waitingFor) return;
+    this.waitingFor = null;
+    // After the section has finished what it does with the answer.
+    queueMicrotask(() => {
+      if (section.loadFailed) this.onFailed({ section, message: 'The stored values could not be loaded. Try again.' });
+      else this.saveNext();
+      this.cdr.markForCheck();
+    });
   }
 
-  onCancel(): void {
-    // Show confirmation message and navigate back
-    this.showInfoToast('Edit cancelled. Returning to merchant list.');
-
-    // Small delay to show toast before navigation
-    setTimeout(() => {
-      this.router.navigate(['/merchant-route']); // This routes to the main merchant list
-    }, 1000);
+  private onFailed({ section, message, field }: SaveProblem): void {
+    this.queue = [];
+    this.saving = null;
+    this.waitingFor = null;
+    this.problem = { place: field ?? section.places[0] ?? this.open.place, message };
+    if (field) void this.showField(field);
   }
 
-  // Toast methods
-  private showSuccessToast(message: string): void {
-    this.toastMessage = message;
-    this.toastType = 'success';
-    this.showToast = true;
-    this.cdr.detectChanges();
+  /** Opens the place of a wrong field and puts the cursor in it. */
+  private async showField(place: Place): Promise<void> {
+    if (place !== this.open.place) await this.goTo(place);
+    afterNextRender(() => {
+      const wrong = [...this.host.nativeElement.querySelectorAll<HTMLElement>('.content [aria-invalid="true"]')];
+      wrong.find(field => field.getClientRects().length)?.focus();
+    }, { injector: this.injector });
   }
 
-  private showErrorToast(message: string): void {
-    this.toastMessage = message;
-    this.toastType = 'error';
-    this.showToast = true;
-    this.cdr.detectChanges();
+  protected discard(): void {
+    this.problem = null;
+    for (const section of this.edits.changed) section.discard();
   }
 
-  private showInfoToast(message: string): void {
-    this.toastMessage = message;
-    this.toastType = 'info';
-    this.showToast = true;
-    this.cdr.detectChanges();
+  protected reload(): void {
+    for (const section of this.notLoaded) section.reload();
   }
 
-  onToastClosed(): void {
-    this.showToast = false;
+  // ---- Leaving ---------------------------------------------------------------
+
+  /** Asked by the route guard. */
+  canLeave(): boolean | Promise<boolean> {
+    if (!this.edits.changed.length) return true;
+    this.answer?.(false);
+    this.asking = true;
+    return new Promise(resolve => (this.answer = resolve));
+  }
+
+  protected leave(yes: boolean): void {
+    this.asking = false;
+    this.answer?.(yes);
+    this.answer = undefined;
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  protected onUnload(event: BeforeUnloadEvent): void {
+    if (this.edits.changed.length) event.preventDefault();
   }
 }
-
-

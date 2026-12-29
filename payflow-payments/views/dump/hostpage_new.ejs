@@ -355,15 +355,6 @@
     <script>
         window.onload = function () {
             selectOnclick('en')
-            const eventData = {
-                order_id:'<%=order.trans_id%>' , 
-                event: 'Page Load',
-                event_data: {}, 
-                event_req: {}, 
-                event_response: {} 
-            };
-
-            clickevent_call(eventData)
             console.log("window onload function",);
             if ('<%-inhouse_qr %>' != null && '<%-inhouse_qr %>' != '') {
                 document.getElementById("inhouse_flag").value = true;

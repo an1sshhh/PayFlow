@@ -1,0 +1,51 @@
+@use '../../../styles/tokens' as pf;
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pf-space-2);
+  margin-bottom: var(--pf-space-2);
+  list-style: none;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding-left: 10px;
+  font-size: var(--pf-text-13);
+  background: var(--pf-tint-2);
+  border-radius: var(--pf-radius-small);
+
+  @include pf.touch {
+    height: var(--pf-touch-target);
+  }
+}
+
+.remove {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 100%;
+  color: var(--pf-text-muted);
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--pf-radius-small);
+
+  &:hover {
+    color: var(--pf-text);
+    background: var(--pf-tint-3);
+  }
+
+  @include pf.touch {
+    width: var(--pf-touch-target);
+  }
+}
+
+.add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--pf-space-2);
+  align-items: center;
+}

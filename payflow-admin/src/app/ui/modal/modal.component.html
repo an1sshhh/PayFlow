@@ -1,0 +1,40 @@
+<ng-template #dialog>
+  <!-- A click on the backdrop is a shortcut; the keyboard has Escape. -->
+  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+  <div
+    class="layer"
+    [class.is-top]="!centered()"
+    [class.is-fullscreen]="size() === 'fullscreen'"
+    (mousedown)="onPress($event)"
+    (click)="onBackdropClick($event)"
+  >
+    <div
+      [class]="'panel size-' + size()"
+      data-dialog-panel
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-labelledby]="title() ? titleId : null"
+      [attr.aria-label]="title() ? null : 'Dialog'"
+      [attr.aria-busy]="loading() || null"
+    >
+      @if (title() || closable()) {
+        <header class="header">
+          @if (title()) {
+            <h2 class="title" [id]="titleId">{{ title() }}</h2>
+          }
+          @if (closable()) {
+            <button type="button" class="close" aria-label="Close" (click)="onClose()">
+              <pf-icon name="close" />
+            </button>
+          }
+        </header>
+      }
+      <div class="body"><ng-content /></div>
+      <footer class="footer"><ng-content select="[slot=footer]" /></footer>
+      @if (loading()) {
+        <div class="cover"><pf-spinner size="large" /></div>
+      }
+    </div>
+  </div>
+</ng-template>

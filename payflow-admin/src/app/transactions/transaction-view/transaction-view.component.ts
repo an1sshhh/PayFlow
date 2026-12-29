@@ -1,21 +1,21 @@
 import { Component, Input, OnInit, OnChanges, SimpleChanges, inject, ChangeDetectorRef, DestroyRef, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { CommonModule } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { VmsCardComponent } from '../../shared/components/layout-components/vms-card/vms-card.component';
+import moment from 'moment';
+import { ActionOption, PfTableComponent, PfTabsComponent, paymentTypeText } from '../../ui/data';
+import { PfTextAreaComponent } from '../../ui/forms';
+import { PfAlertComponent, PfBadgeComponent, PfButtonComponent, PfDescriptionItem, PfDescriptionListComponent, PfEmptyStateComponent, PfModalComponent, PfSectionComponent, PfSpinnerComponent, PfToastComponent } from '../../ui/layout';
+import { PfIconComponent } from '../../ui/icon/icon.component';
+import { STATUS_COLORS, currencyLabel, statusBadge, statusText } from '../transaction-status';
 import { ApiService } from '../../shared/services/api.service';
 import { ApiResponse } from '../../shared/models/common.model';
 import { environment } from '../../../environments/environment';
-import { VmsTableComponent } from '../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsButtonComponent } from '../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsModalComponent } from '../../shared/components/layout-components/vms-modal/vms-modal.component';
 import type { User } from '../../shared/services/auth.service';
 import { AuthService } from '../../shared/services/auth.service';
 import { SimpleAccessService, SimpleUserAccess } from '../../shared/services/simpleaccess.service';
-import { VmsBadgeComponent } from '../../shared/components/ui-components/vms-badge/vms-badge.component';
 import { RefundAmountComponent } from '../refund-amount/refund-amount.component';
 import { StatusChangeComponent } from '../status-change/status-change.component';
-import { VmsToastComponent } from '../../shared/components/notification-components/vms-toast/vms-toast.component';
 
 interface TableRow {
   id: string | number;
@@ -49,7 +49,9 @@ interface TransactionData {
 
 @Component({
   selector: 'app-transaction-view',
-  imports: [CommonModule, FormsModule, VmsCardComponent, VmsTableComponent, VmsButtonComponent, VmsModalComponent, VmsBadgeComponent, RefundAmountComponent, StatusChangeComponent, VmsToastComponent
+  imports: [
+    FormsModule, NgTemplateOutlet, PfAlertComponent, PfBadgeComponent, PfButtonComponent, PfDescriptionListComponent, PfEmptyStateComponent,
+    PfIconComponent, PfModalComponent, PfSectionComponent, PfSpinnerComponent, PfTableComponent, PfTabsComponent, PfTextAreaComponent, PfToastComponent, RefundAmountComponent, StatusChangeComponent,
   ],
   templateUrl: './transaction-view.component.html',
   styleUrl: './transaction-view.component.scss',
@@ -58,17 +60,45 @@ export class TransactionViewComponent implements OnInit, OnChanges {
   getFormattedAmount(): string {
     const amount = this.selectedRuleData?.amount;
     if (!amount) return '0.00';
-    const numAmount = typeof amount === 'string' ? parseFloat(amount) : amount;
-    return (numAmount / 100).toLocaleString();
+    return this.toMajor(typeof amount === 'string' ? parseFloat(amount) : amount);
   }
+
+  /** Orders and their refunds are stored in minor units. Blank stays blank. */
+  private toMajor(minor: unknown): string {
+    if (minor === null || minor === undefined || minor === '') return '';
+    return (Number(minor) / 100).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
   private readonly authService = inject(AuthService);
   isLoading = false;
   user$: User | null = null;
   userEmail = '';
   showStatusChangeModal = false;
+
+  readonly currencyLabel = currencyLabel;
+  readonly statusText = statusText;
+  readonly statusBadge = statusBadge;
+
+  // Fixed lists: the tabs component redraws whenever it receives a new array.
+  private readonly tabKeys = ['overview', 'audit', 'chargeback'];
+  private readonly standardTabs = [{ label: 'Overview' }, { label: 'Refunds and audit' }];
+  private readonly tabsWithChargeback = [...this.standardTabs, { label: 'Chargeback' }];
+
+  get tabs(): { label: string }[] {
+    return this.isChargebackEligible() ? this.tabsWithChargeback : this.standardTabs;
+  }
+
+  get tabIndex(): number {
+    return this.tabKeys.indexOf(this.activeTab);
+  }
+
+  onTab(index: number): void {
+    this.setActiveTab(this.tabKeys[index]);
+  }
+
   // Define table column interface for reuse
   private createTableColumn(key: string, label: string, width: string, type?: TableColumnType) {
-    return { key, label, width, type };
+    return { key, label, width, type, ...(type === 'badge' ? { badgeMapping: { colors: STATUS_COLORS } } : {}) };
   }
 
   // Common method to transform table data with ID assignment
@@ -84,7 +114,7 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     return (items || []).map((item, idx) => ({
       id: (item['_id'] || item['id'] || item['createdAt'] || `refund_${idx}`) as string | number,
       ...item,
-      createdAt: item['createdAt'] ? new Date(item['createdAt'] as string).toLocaleString() : 'N/A'
+      createdAt: this.orderTime(item['createdAt'])
     }));
   }
 
@@ -99,7 +129,7 @@ export class TransactionViewComponent implements OnInit, OnChanges {
   private formatItemsWithDate(items: Record<string, unknown>[]): Record<string, unknown>[] {
     return (items || []).map((item) => ({
       ...item,
-      createdAt: item['createdAt'] ? new Date(item['createdAt'] as string).toLocaleString() : 'N/A'
+      createdAt: this.orderTime(item['createdAt'])
     }));
   }
 
@@ -109,10 +139,10 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     width: string;
     type?: TableColumnType;
   }[] = [
-      this.createTableColumn('createdAt', 'Created At', '180px', 'date'),
+      this.createTableColumn('createdAt', 'Created at', '180px', 'text'),
       this.createTableColumn('data', 'Data', '200px', 'text'),
-      this.createTableColumn('prev_status', 'Prev Status', '120px', 'text'),
-      this.createTableColumn('webhook_resp', 'Webhook Response', '200px', 'text'),
+      this.createTableColumn('prev_status', 'Previous status', '120px', 'text'),
+      this.createTableColumn('webhook_resp', 'Webhook response', '200px', 'text'),
       this.createTableColumn('status', 'Status', '120px', 'badge'),
     ];
 
@@ -122,14 +152,14 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     width: string;
     type?: TableColumnType;
   }[] = [
-      this.createTableColumn('createdAt', 'Created At', '180px', 'text'),
+      this.createTableColumn('createdAt', 'Created at', '180px', 'text'),
+      this.createTableColumn('status', 'Status', '120px', 'badge'),
       this.createTableColumn('amount', 'Amount', '120px', 'number'),
-      this.createTableColumn('total_amount', 'Total Amount', '140px', 'number'),
-      this.createTableColumn('remaining_amnt', 'Remaining Amount', '160px', 'number'),
-      this.createTableColumn('cancel_points', 'Cancel Points', '150px', 'number'),
-      this.createTableColumn('remaining_cancel_points', 'Remaining Cancel Points', '180px', 'number'),
+      this.createTableColumn('remaining_amnt', 'Remaining amount', '160px', 'number'),
       this.createTableColumn('reason', 'Reason', '150px', 'text'),
-      this.createTableColumn('status', 'Status', '120px', 'badge')
+      this.createTableColumn('total_amount', 'Total amount', '140px', 'number'),
+      this.createTableColumn('cancel_points', 'Cancel points', '150px', 'number'),
+      this.createTableColumn('remaining_cancel_points', 'Remaining cancel points', '180px', 'number'),
     ];
 
   private readonly cdr = inject(ChangeDetectorRef);
@@ -163,32 +193,21 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     this.isRefundEligible();
     this.cdr.detectChanges();
   }
-  rowSelected(event: any) { } // NOSONAR
-
-  allRowsSelected(event: any) { } // NOSONAR
-
-  emitAttribute(event: any) { } // NOSONAR
-
-  iconClick(event: any) { } // NOSONAR
-  actionClicked(event: any) { } // NOSONAR
-
-  onEditRule(event: any): void { } // NOSONAR
-
-
   auditTableColumns: {
     key: string;
     label: string;
     width: string;
     type?: TableColumnType;
   }[] = [
-      this.createTableColumn('createdAt', 'Executed At', '180px', 'text'),
+      this.createTableColumn('createdAt', 'Executed at', '180px', 'text'),
       this.createTableColumn('message', 'Message', '180px', 'text'),
-      this.createTableColumn('prev_status', 'Prev Status', '120px', 'text'),
+      this.createTableColumn('prev_status', 'Previous status', '120px', 'text'),
       this.createTableColumn('status', 'Status', '120px', 'badge'),
-      this.createTableColumn('executed_by', 'Executed By', '180px', 'text'),
+      this.createTableColumn('executed_by', 'Executed by', '180px', 'text'),
     ];
 
 
+  readonly auditActions: ActionOption[] = [{ label: 'Update status', icon: 'edit' }];
   auditTableData: TableRow[] = [];
   refundTableData: TableRow[] = [];
 
@@ -216,6 +235,8 @@ export class TransactionViewComponent implements OnInit, OnChanges {
   user = '';
   // Webhook data properties
   webhookdata: TableRow[] = [];
+  /** `webhookdata` as the table shows it. */
+  webhookRows: TableRow[] = [];
   webhook_statusdata: Record<string, unknown>[] = [];
   refund_details: Record<string, unknown>[] = [];
   isLoadingWebhook = false;
@@ -254,6 +275,14 @@ export class TransactionViewComponent implements OnInit, OnChanges {
       this.chargebackNote = '';
       this.chargebackSaved = false;
       this.isSavingChargeback = false;
+
+      // Rows of the previous transaction must not show while the new ones load
+      this.journy_data = [];
+      this.webhookdata = [];
+      this.webhookRows = [];
+      this.auditTableData = [];
+      this.refund_details = [];
+      this.refundTableData = [];
 
       // Load journey data immediately when transaction data changes
       this.loadJourneyData();
@@ -340,11 +369,20 @@ export class TransactionViewComponent implements OnInit, OnChanges {
       next: (result: ApiResponse<unknown>) => {
         const data = result.data as Record<string, unknown>;
         this.webhookdata = this.transformTableData(data["items"] as Record<string, unknown>[] || [], 'webhook');
+        this.webhookRows = this.webhookdata.map(item => ({
+          id: item.id,
+          createdAt: this.formatDate(this.getStringValue(item['createdAt'])),
+          data: this.formatWebhookData(item['data']),
+          prev_status: statusText(item['prev_status'] || 'N/A'),
+          webhook_resp: this.formatWebhookData(item['webhook_resp']),
+          status: item['status'] || 'N/A',
+        }));
         this.isLoadingWebhook = false;
         this.cdr.detectChanges();
       },
       error: (error) => this.handleError('Error loading webhook data', error, () => {
         this.webhookdata = [];
+        this.webhookRows = [];
         this.isLoadingWebhook = false;
       })
     });
@@ -373,7 +411,8 @@ export class TransactionViewComponent implements OnInit, OnChanges {
         this.auditTableData = this.webhook_statusdata.map((data1: Record<string, unknown>, idx) => ({
           id: (data1['_id'] || data1['id'] || data1['createdAt'] || `audit_${idx}`) as string | number,
           ...data1,
-          createdAt: new Date(data1['createdAt'] as string).toLocaleString() || 'N/A',
+          prev_status: statusText(data1['prev_status']),
+          createdAt: this.orderTime(data1['createdAt']),
           executed_by: data1['executed_by'] || data1['user'] || data1['email'] || this.userEmail,
           action: 'update'
         }));
@@ -412,7 +451,12 @@ export class TransactionViewComponent implements OnInit, OnChanges {
         // Transform refund data with common method
         const transformedRefundData = this.transformRefundData(refundArray);
         this.refund_details = transformedRefundData;
-        this.refundTableData = transformedRefundData;
+        this.refundTableData = transformedRefundData.map(row => ({
+          ...row,
+          amount: this.toMajor(row['amount']),
+          total_amount: this.toMajor(row['total_amount']),
+          remaining_amnt: this.toMajor(row['remaining_amnt']),
+        }));
 
         this.cdr.detectChanges();
       },
@@ -486,22 +530,6 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     this.cancelEvent.emit();
   }
 
-  getStatusClass(): string {
-    const status = this.selectedRuleData?.status?.toLowerCase();
-    switch (status) {
-      case 'captured':
-      case 'success':
-        return 'status-success';
-      case 'pending':
-        return 'status-pending';
-      case 'failed':
-      case 'error':
-        return 'status-failed';
-      default:
-        return 'status-default';
-    }
-  }
-
   formatDate(date: string | number | boolean | Date | null | undefined): string {
     if (!date || date === 'N/A') return 'N/A';
 
@@ -510,20 +538,14 @@ export class TransactionViewComponent implements OnInit, OnChanges {
       return 'N/A';
     }
 
-    try {
-      // Use moment.js with UTC formatting
-      const momentDate = new Date(date);
+    const at = moment(new Date(date));
+    return at.isValid() ? at.format('DD MMM YYYY, HH:mm:ss') : 'N/A';
+  }
 
-      // Check if the date is valid
-      if (!momentDate) {
-        return 'N/A';
-      }
-
-      // Format: DD-MM-YYYY HH:mm:ss
-      return momentDate.toLocaleString();
-    } catch {
-      return 'N/A';
-    }
+  /** Order, refund and timeline createdAt are stored in the merchant's timezone: shown exactly as stored, like in the list. */
+  private orderTime(value: unknown): string {
+    const at = value ? moment.utc(value as string) : null;
+    return at?.isValid() ? at.format('DD MMM YYYY, HH:mm:ss') : 'N/A';
   }
 
   getStringValue(value: string | number | boolean | Date | null | undefined | unknown): string { // NOSONAR
@@ -561,31 +583,88 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     return data['payment_method'] ? String(data['payment_method']) : 'N/A';
   }
 
-  // Common method for status variant mapping
-  private getVariantForStatus(status: string, mappings: Record<string, string>): string {
-    const lowerStatus = status?.toLowerCase();
-    return mappings[lowerStatus] || mappings['default'] || 'secondary';
+  /** The value on screen, with a dash where nothing was recorded. */
+  show(value: unknown): string {
+    const text = String(value ?? '').trim();
+    return !text || text === 'N/A' ? '–' : text;
   }
 
-  getStatusVariant(): string {
-    const statusMappings = {
-      'completed': 'success', 'success': 'success', 'successful': 'success',
-      'failed': 'danger', 'error': 'danger', 'declined': 'danger',
-      'pending': 'warning', 'processing': 'warning',
-      'created': 'info', 'initiated': 'info',
-      'default': 'secondary'
-    };
-    return this.getVariantForStatus(this.selectedRuleData?.['status'] as string, statusMappings);
+  get customerName(): string {
+    const data = this.selectedRuleData;
+    return this.show(data?.customer_name || `${data?.customer_first_name || ''} ${data?.customer_last_name || ''}`);
   }
 
-  getRefundStatusVariant(status: string): "outlined" | "filled" | "dot" {
-    const refundMappings = {
-      'captured': 'filled', 'success': 'filled', 'completed': 'filled',
-      'partial_refunded': 'outlined', 'pending': 'outlined',
-      'failed': 'dot', 'error': 'dot',
-      'default': 'outlined'
-    };
-    return this.getVariantForStatus(status, refundMappings) as "outlined" | "filled" | "dot";
+  get paymentMethod(): string {
+    if (!this.selectedRuleData) return this.show('');
+    return this.show(paymentTypeText(this.selectedRuleData['payment_type'] || this.getPaymentMethod(this.selectedRuleData)));
+  }
+
+  // ---- What the panel lists ----
+
+  /** Under the amount. */
+  get keyFacts(): { label: string; value: string }[] {
+    const data = this.selectedRuleData;
+    if (!data) return [];
+    return [
+      { label: 'Started', value: this.show(this.orderTime(data['createdAt'])) },
+      { label: 'Merchant', value: this.show(this.getMerchantName(data)) },
+      { label: 'Payment method', value: this.paymentMethod },
+      { label: 'Customer', value: this.customerName },
+    ];
+  }
+
+  get orderFacts(): PfDescriptionItem[] {
+    const data = this.selectedRuleData;
+    if (!data) return [];
+    return [
+      { label: 'Order ID', value: this.show(data.order_id || data['merchant_order_token']) },
+      ...this.recorded([
+        { label: 'MID', value: this.show(this.getMerchantId(data)) },
+        { label: 'Terminal', value: this.show(data['terminal_name']) },
+      ]),
+    ];
+  }
+
+  get methodFacts(): PfDescriptionItem[] {
+    const data = this.selectedRuleData;
+    if (!data) return [];
+    const card = data['card_details'] as unknown as { card_type?: string; card_bin?: string } | null | undefined;
+    return [
+      { label: 'Type', value: this.paymentMethod },
+      { label: 'Acquirer', value: this.show(data.acquirer_name) },
+      ...this.recorded([
+        { label: 'Card brand', value: this.show(card?.card_type) },
+        { label: 'Card BIN', value: this.show(card?.card_bin) },
+        { label: 'Points', value: this.show(data['numberofpointsredeemed']) },
+      ]),
+    ];
+  }
+
+  get customerFacts(): PfDescriptionItem[] {
+    const data = this.selectedRuleData;
+    return [
+      { label: 'Name', value: this.customerName },
+      { label: 'Mobile', value: this.show(data?.customer_mobile) },
+      { label: 'Email', value: this.show(data?.customer_email), wide: true },
+    ];
+  }
+
+  get technicalFacts(): PfDescriptionItem[] {
+    const data = this.selectedRuleData;
+    return [
+      { label: 'Record ID', value: this.show(data?.id || data?.['_id']), wide: true },
+      { label: 'URL', value: this.show(this.getUrlFromResponse()), wide: true },
+    ];
+  }
+
+  get failureReason(): { message?: string; code?: string; source?: string; step?: string; action?: string } | null {
+    const reason = this.selectedRuleData?.['failure_reason'] as { message?: string; code?: string } | null | undefined;
+    return reason && typeof reason === 'object' && (reason.message || reason.code) ? reason : null;
+  }
+
+  /** Leaves out what this payment does not have. */
+  private recorded(items: PfDescriptionItem[]): PfDescriptionItem[] {
+    return items.filter(item => item.value !== '–');
   }
 
   getUrlFromResponse(): string {
@@ -674,10 +753,8 @@ export class TransactionViewComponent implements OnInit, OnChanges {
     this.apiService.post(`${this.API_URL}/base/transaction/status/resendWebhook`, {
       id: transactionId
     }).subscribe({
-      next: () => {
-        this.cdr.detectChanges();
-      },
-      error: (error) => this.handleError('Error resending webhook', error)
+      next: () => this.showSuccessToast('Webhook resend requested'),
+      error: (error) => this.handleError('Error resending webhook', error, () => this.showErrorToast('Could not resend the webhook. Please try again.'))
     });
   }
 

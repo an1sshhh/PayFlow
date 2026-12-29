@@ -14,9 +14,6 @@ vi.mock('../models/merchant_bin_config', () => {
   MockMerchantBinConfig.syncIndexes = vi.fn().mockResolvedValue({});
   return MockMerchantBinConfig;
 });
-vi.mock('../controllers/funnel_report_scheduler.controller', () => ({
-  refreshFunnelSchedules: vi.fn().mockResolvedValue({}),
-}));
 
 let loginAlerts, KnownDevice, axios, base, users, Users, bcrypt, loginTicket;
 

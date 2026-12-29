@@ -1,0 +1,25 @@
+@use '../../../../../../../styles/tokens' as pf;
+
+// Boxes below each other, for the groups of Fees and the card range check of Safety
+pf-section + pf-section {
+  margin-top: var(--pf-space-4);
+}
+
+// Numbers stand at the right edge, below the switches
+app-inline-field {
+  width: 150px;
+}
+
+// Below a long explanation on a phone, at the right edge on wider screens
+app-setting-row[field] :is(app-inline-field, pf-select) {
+  display: block;
+
+  @include pf.up(tablet) {
+    margin-left: auto;
+    width: 150px;
+  }
+
+  @include pf.phone {
+    width: 100%;
+  }
+}

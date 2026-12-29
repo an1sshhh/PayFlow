@@ -1,0 +1,31 @@
+<section class="setup" aria-labelledby="merchant-setup">
+  <h3 id="merchant-setup">Set-up</h3>
+  <ul>
+    @for (step of steps(); track $index) {
+      <li [class]="'is-' + step.state">
+        <span class="mark" aria-hidden="true">
+          @if (step.state === 'done') { <pf-icon name="check" [size]="12" /> } @else if (step.state !== 'loading') { ! }
+        </span>
+        {{ step.text }}
+      </li>
+    }
+  </ul>
+</section>
+
+<div class="topics">
+  @for (topic of topics(); track topic.title) {
+    <section class="topic" [attr.aria-busy]="topic.state === 'loading'">
+      <h3>{{ topic.title }}
+        @if (topic.flag) { <pf-badge [text]="topic.flag" type="warning" /> }
+      </h3>
+      @switch (topic.state) {
+        @case ('loading') { <p>Loading</p> }
+        @case ('failed') { <p>This could not be loaded.</p> }
+        @default {
+          <p>@for (part of topic.text; track $index) {@if (isBold(part)) {<strong>{{ part.bold }}</strong>} @else {{{ part }}}}</p>
+        }
+      }
+      <a [routerLink]="[]" [queryParams]="linkTo(topic.place)">{{ topic.link }}</a>
+    </section>
+  }
+</div>

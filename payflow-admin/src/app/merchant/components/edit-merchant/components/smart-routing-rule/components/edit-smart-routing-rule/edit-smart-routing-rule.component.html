@@ -1,61 +1,47 @@
-<vms-card>
-  <!-- Basic Rule Information -->
-  <div class="rule-basic-info">
-    <div class="form-row">
-      <vms-field-group label="Rule Name" [required]="true" [errorMessage]="nameError">
-        <vms-input class="vms-input" placeholder="Enter rule name"
-          [enableValidation]="true"
-          [customValidationPatterns]="['{', '}', '\\[', '\\]']"
-          [errorMessage]="nameError"
-          [maxLength]="ruleNameMaxLength"
-          [(ngModel)]="rule.name"
-          (ngModelChange)="onNameChange()"
-          (inputBlur)="onNameBlur()"
-          (validationErrorEvent)="onNameCharacterBlocked()"></vms-input>
-      </vms-field-group>
+<!-- Opened by its own address rather than in a dialog. -->
+<div [class.pf-page]="!optionLabel()">
+  @if (!optionLabel()) {
+    <header class="pf-page-header">
+      <div class="pf-page-header__text">
+        <a class="back" routerLink="/merchant-route"><pf-icon name="arrow-left" [size]="14" />Merchant list</a>
+        <h1 class="pf-page-header__title">{{ pageTitle }}</h1>
+      </div>
+    </header>
+  }
 
-      <vms-field-group label="Status" [required]="true">
-        <vms-select placeholder="Select status" [(ngModel)]="rule.status"
-          [options]="[
-            { id: true, itemName: 'Active' },
-            { id: false, itemName: 'Suspended' }
-          ]" 
-          optionLabel="itemName"
-        optionValue="id"></vms-select>
-      </vms-field-group>
-    </div>
+  <div class="pf-form-grid pf-form-grid--2">
+    <pf-input label="Rule name" placeholder="For example Large card payments" width="100%" [required]="true" [enableValidation]="true"
+      [customValidationPatterns]="['{', '}', '\\[', '\\]']" [errorMessage]="nameError" [maxLength]="ruleNameMaxLength"
+      [(ngModel)]="rule.name" (ngModelChange)="onNameChange()" (inputBlur)="onNameBlur()"
+      (validationErrorEvent)="onNameCharacterBlocked()" />
+
+    <pf-select label="Status" placeholder="Select status" width="100%" [required]="true" [(ngModel)]="rule.status" [options]="[
+        { id: true, itemName: 'Active' },
+        { id: false, itemName: 'Suspended' }
+      ]" />
   </div>
 
-  <!-- Query Builder Section -->
-  <vms-card title="Rule Conditions" class="query-builder-section">
-    <app-ruleset [ruleSet]="query" [config]="config" (ruleChange)="onRulesUpdated($event)">
-    </app-ruleset>
-    @if (conditionsError) {
-      <div class="rule-validation-error">{{ conditionsError }}</div>
-    }
-  </vms-card>
+  <section class="part">
+    <h3>When a payment matches</h3>
+    <app-ruleset [ruleSet]="query" [config]="config" (ruleChange)="onRulesUpdated($event)" />
+    <pf-validation-message [message]="conditionsError" [show]="!!conditionsError" />
+  </section>
 
-  <!-- Acquirer Selection -->
-  <vms-card title="Target Gateway" class="acquirer-section">
-    <vms-field-group label="Select Gateway" [required]="true" [errorMessage]="gatewayError">
-      <vms-select placeholder="Select Acquirer/Gateway" [options]="acquirerList()" optionLabel="itemName" optionValue="id"
-        [ngModel]="rule.acquirer"
-        [showSearch]="true"
-        [errorMessage]="gatewayError"
-        (ngModelChange)="onAcquirerChange($event)">
-      </vms-select>
-    </vms-field-group>
-  </vms-card>
+  <section class="part">
+    <h3>Send it to</h3>
+    <pf-select class="target" aria-label="Acquirer" placeholder="Select an acquirer" width="100%" [required]="true" [options]="acquirerList()"
+      [ngModel]="rule.acquirer" [showSearch]="true" [errorMessage]="gatewayError" (ngModelChange)="onAcquirerChange($event)" />
+    <p class="note">Only this acquirer is tried. If it is unavailable or refuses, the payment fails.</p>
+  </section>
 
-  <!-- Action Buttons -->
-  <div class="action-buttons">
+  @if (inWords; as words) {
+    <p class="sentence"><strong>In words:</strong> When {{ words }}, send the payment to {{ acquirerName || '…' }}.</p>
+  }
+
+  <pf-modal-actions>
+    <pf-button type="secondary" size="medium" label="Cancel" (onClick)="onCancelClick()" />
     @if (editAccess) {
-      <vms-button [type]="'primary'" size="medium" (click)="saveRule()" (keydown)="saveRule()" label="Save"
-        >
-      </vms-button>
+      <pf-button size="medium" label="Save rule" (onClick)="saveRule()" />
     }
-    <vms-button [type]="'secondary'" size="medium" (click)="onCancelClick()" label="Cancel" (keydown)="onCancelClick()">
-    </vms-button>
-  </div>
-
-</vms-card>
+  </pf-modal-actions>
+</div>

@@ -1,86 +1,78 @@
-<div class="bank-service-container">
-  <vms-card title="Bank Services">
-
-    <!-- Loading state -->
-    @if (isLoading$) {
-      <div class="loading-container">
-        <vms-spinner size="medium"></vms-spinner>
-      </div>
-    } @else {
-      <!-- Pay-In Services Section -->
-      @if (customer && customer.allow_payin) {
-        <vms-field-group label="Pay-In Services">
-          <div class="services-grid">
-            @if (customer && customer.services && customer.services.creditcards) {
-              <vms-switch label="Credit Cards"
-              [(ngModel)]="customer.services.creditcards.selected"></vms-switch>
-            }
-            @if (customer && customer.services && customer.services.debitcards) {
-              <vms-switch label="Debit Cards"
-              [(ngModel)]="customer.services.debitcards.selected"></vms-switch>
-            }
-            @if (customer && customer.services && customer.services.upis) {
-              <vms-switch label="UPI"
-              [(ngModel)]="customer.services.upis.selected"></vms-switch>
-            }
-            <vms-switch label="QR Code" [(ngModel)]="customer.is_qr_code"></vms-switch>
-            @if (customer && customer.services && customer.services.wallets) {
-              <vms-switch label="Wallets"
-              [(ngModel)]="customer.services.wallets.selected"></vms-switch>
-            }
-            @if (customer && customer.services && customer.services.banks) {
-              <vms-switch label="Net Banking"
-              [(ngModel)]="customer.services.banks.selected"></vms-switch>
-            }
-            <vms-switch label="Bank Transfer" [(ngModel)]="customer.is_bank_transfer"></vms-switch>
-            <vms-switch label="Subscription" [(ngModel)]="customer.is_subscription"></vms-switch>
-            <vms-switch label="Card Token" [(ngModel)]="customer.card_tokenization"></vms-switch>
-          </div>
-        </vms-field-group>
+@if (isLoading$) {
+  <div class="loading"><pf-spinner size="medium" /></div>
+} @else {
+  @if (customer && customer.allow_payin) {
+    <pf-section title="Payment methods" subtitle="The ways this merchant's customers can pay.">
+      @if (customer.services && customer.services.creditcards) {
+        <app-setting-row name="Credit cards"><pf-switch [(ngModel)]="customer.services.creditcards.selected" /></app-setting-row>
       }
-      <!-- Service Details Section -->
-      <div class="service-details-container">
-        <!-- Pay-In Section -->
-        @if (customer && customer.allow_payin) {
-          <vms-card title="PAY-IN" class="payin-section">
-            <!-- Wallets Card -->
-            @if (customer && customer.services && customer.services.wallets.selected && platform_country ==='INDIA') {
-              <vms-card
-                title="Wallets" class="method-card">
-                <!-- loop for wallet methods -->
-                @if (customer?.services?.wallets?.methods) {
-                  @for (wallet of walletMethods; track wallet) {
-                    <vms-checkbox [label]="wallet.label"
-                      [(ngModel)]="customer.services.wallets.methods[wallet.key].selected">
-                    </vms-checkbox>
-                  }
-                }
-              </vms-card>
+      @if (customer.services && customer.services.debitcards) {
+        <app-setting-row name="Debit cards"><pf-switch [(ngModel)]="customer.services.debitcards.selected" /></app-setting-row>
+      }
+      @if (customer.services && customer.services.upis) {
+        <app-setting-row name="UPI"><pf-switch [(ngModel)]="customer.services.upis.selected" /></app-setting-row>
+      }
+      <app-setting-row name="QR code" hint="While this is on, the UPI addresses for QR codes are shown under Acquirers.">
+        <pf-switch [(ngModel)]="customer.is_qr_code" />
+      </app-setting-row>
+      @if (customer.services && customer.services.wallets) {
+        <app-setting-row name="Wallets" [hint]="platform_country === 'INDIA' ? 'Choose the wallets below.' : ''">
+          <pf-switch [(ngModel)]="customer.services.wallets.selected" />
+        </app-setting-row>
+      }
+      @if (customer.services && customer.services.banks) {
+        <app-setting-row name="Net banking" [hint]="platform_country === 'INDIA' ? 'Choose the banks below.' : ''">
+          <pf-switch [(ngModel)]="customer.services.banks.selected" />
+        </app-setting-row>
+      }
+      <app-setting-row name="Bank transfer"><pf-switch [(ngModel)]="customer.is_bank_transfer" /></app-setting-row>
+      @if (missingMethods; as missing) {
+        <p class="pf-muted missing">Not set up for this merchant, so they cannot be switched here: {{ missing }}.</p>
+      }
+    </pf-section>
+
+    @if (customer.services?.wallets?.selected && platform_country === 'INDIA') {
+      <pf-section title="Wallets" subtitle="The wallets customers can choose.">
+        @if (customer.services.wallets.methods && walletMethods.length) {
+          <div class="pf-form-grid">
+            @for (wallet of walletMethods; track wallet) {
+              <pf-checkbox [label]="wallet.label" [(ngModel)]="customer.services.wallets.methods[wallet.key].selected" />
             }
-            <!-- loop for bank methods -->
-            @if (customer && customer.services && customer.services.banks.selected && platform_country ==='INDIA') {
-              <vms-card
-                title="Banks" class="method-card">
-                @if (customer?.services?.banks?.methods) {
-                  @for (bank of bankMethods; track bank) {
-                    <vms-checkbox [label]="bank.label"
-                      [(ngModel)]="customer.services.banks.methods[bank.key].selected">
-                    </vms-checkbox>
-                  }
-                }
-              </vms-card>
-            }
-          </vms-card>
+          </div>
+        } @else {
+          <p class="pf-muted">No wallets are set up for this merchant.</p>
         }
-      </div>
+      </pf-section>
     }
 
-  </vms-card>
-</div>
+    @if (customer.services?.banks?.selected && platform_country === 'INDIA') {
+      <pf-section title="Banks" subtitle="The banks customers can choose for net banking.">
+        @if (customer.services.banks.methods && bankMethods.length) {
+          <div class="pf-form-grid">
+            @for (bank of bankMethods; track bank) {
+              <pf-checkbox [label]="bank.label" [(ngModel)]="customer.services.banks.methods[bank.key].selected" />
+            }
+          </div>
+        } @else {
+          <p class="pf-muted">No banks are set up for this merchant.</p>
+        }
+      </pf-section>
+    }
 
-<!-- Toast Component -->
+    <pf-section title="Paying again">
+      <app-setting-row name="Saved cards" tech="Card token" hint="While this is off, customers enter their full card details even if their card was saved.">
+        <pf-switch [(ngModel)]="customer.card_tokenization" />
+      </app-setting-row>
+      <app-setting-row name="Repeat payments" tech="Subscription" hint="While this is off, PayFlow refuses this merchant's subscription requests.">
+        <pf-switch [(ngModel)]="customer.is_subscription" />
+      </app-setting-row>
+    </pf-section>
+  } @else if (customer) {
+    <pf-empty-state icon="payments" title="Pay-in is off for this merchant" description="Turn on Pay-in in the business details to choose payment methods."
+      actionText="Open business details" (actionClick)="openDetails()" />
+  }
+}
+
 @if (showToast) {
-  <vms-toast [message]="toastMessage" [type]="toastType" position="top-right" [duration]="3000"
-    (closed)="onToastClosed()">
-  </vms-toast>
+  <pf-toast [message]="toastMessage" [type]="toastType" [duration]="3000" (closed)="onToastClosed()" />
 }

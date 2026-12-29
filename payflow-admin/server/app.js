@@ -347,11 +347,7 @@ app.use('/api/scheduler', schedulerRouter); // Scheduler routes
 app.use('/api/bin-config', require('./routes/bin_config'));
 app.use('/api/card-schema-regex', require('./routes/card_schema_regex'));
 app.use('/api/txn-user-agent-logs', require('./routes/txn_user_agent_logs'));
-app.use('/api/acquirer-status-responses', require('./routes/acquirer_status_responses'));
 app.use('/api/merchant-card-scheme-config', require('./routes/merchant_card_scheme_config'));
-
-// Self-scheduling cron jobs
-require('./controllers/funnel_report_scheduler.controller');
 
 // BIN Config migration (idempotent — runs once when merchantbinconfigs is empty)
 const migrateBinConfig = require('./scripts/migrate-bin-config');

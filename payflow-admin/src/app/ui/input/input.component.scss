@@ -1,0 +1,74 @@
+@use '../../../styles/tokens' as pf;
+@use '../field/field';
+
+@include field.host;
+
+.box {
+  @include field.box;
+
+  &:hover {
+    @include field.box-hover;
+  }
+
+  &.invalid {
+    @include field.box-invalid;
+  }
+
+  &:focus-within {
+    @include field.box-focus;
+  }
+
+  &.readonly {
+    background: var(--pf-well);
+  }
+
+  &.disabled {
+    @include field.box-disabled;
+  }
+}
+
+input {
+  @include field.bare;
+
+  // Figures line up from one field to the next, and spinners do not eat the width.
+  &[type='number'] {
+    font-variant-numeric: tabular-nums;
+    appearance: textfield;
+  }
+
+  &::-webkit-inner-spin-button,
+  &::-webkit-outer-spin-button {
+    margin: 0;
+    appearance: none;
+  }
+}
+
+.suffix {
+  flex: none;
+  max-width: 50%;
+  padding-right: 10px;
+  font-size: var(--pf-text-13);
+  color: var(--pf-text-muted);
+  @include pf.truncate;
+}
+
+.spinner {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-right: 10px;
+  border: 2px solid var(--pf-tint-3);
+  border-top-color: var(--pf-accent);
+  border-radius: 50%;
+  animation: turn 700ms linear infinite;
+
+  @include pf.reduced-motion {
+    animation-duration: 3s;
+  }
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}

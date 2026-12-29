@@ -1,17 +1,15 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { ChangeDetectorRef, Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, takeUntil } from 'rxjs/operators';
 
-import { VmsSelectComponent, VmsSelectOption } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { ActionOption, TableColumn, TableRow, VmsTableComponent } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  ActionOption, FilterList, FilterValue, PfFilterFieldComponent, PfFilterPillComponent, PfPaginationComponent, PfTableComponent, TableColumn, TableRow, injectPhone,
+} from '../../../ui/data';
+import { PfSearchBarComponent, PfSelectOption } from '../../../ui/forms';
+import { PfButtonComponent, PfModalComponent, PfToastComponent } from '../../../ui/layout';
 import { LogsComponent } from '../../reports/funnel-report/schedule/logs-funnel/logs.component';
 import { GenericScheduleComponent } from '../../reports/shared-schedule/generic-schedule.component';
+import { recipientLines } from '../../reports/shared-schedule/schedule-times';
 import { ScheduleReportOptions, scheduleReportOptions } from '../../reports/shared-schedule/schedule-report-options';
 import { ReportsApiService } from '../../services/reports-api.service';
 
@@ -44,17 +42,21 @@ interface ReportConfigRow {
   reportName?: string;
 }
 
-/** A vms-table row: the display columns plus the source schedule for action handling. */
+/** A table row: the display columns plus the source schedule for action handling. */
 interface ScheduleTableRow extends TableRow {
   id: string;
   report: string;
   merchant: string;
   recipients: string;
+  recipientFirst: string;
+  recipientRest: string;
   frequency: string;
   formats: string;
+  formatsNote: string;
   status: string;
   nextRun: string;
   lastRun: string;
+  lastRunNote: string;
   source: ScheduleRow;
 }
 
@@ -76,8 +78,8 @@ interface EditingSchedule {
   selector: 'app-all-schedules',
   standalone: true,
   imports: [
-    FormsModule, VmsSelectComponent, VmsInputComponent, VmsButtonComponent, VmsTableComponent, VmsModalComponent,
-    VmsPaginationComponent, VmsToastComponent, LogsComponent, GenericScheduleComponent,
+    PfButtonComponent, PfFilterFieldComponent, PfFilterPillComponent, PfModalComponent, PfPaginationComponent, PfSearchBarComponent,
+    PfTableComponent, PfToastComponent, LogsComponent, GenericScheduleComponent,
   ],
   templateUrl: './all-schedules.component.html',
   styleUrls: ['./all-schedules.component.scss'],
@@ -87,12 +89,14 @@ export class AllSchedulesComponent implements OnInit, OnDestroy {
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroy$ = new Subject<void>();
 
-  readonly statusOptions: VmsSelectOption[] = [
+  readonly statusOptions: PfSelectOption[] = [
     { id: STATUS_ALL, itemName: 'All statuses' },
     { id: 'active', itemName: 'Active' },
     { id: 'paused', itemName: 'Paused' },
   ];
-  selectedStatus: VmsSelectOption = this.statusOptions[0];
+  selectedStatus: PfSelectOption = this.statusOptions[0];
+  /** The pill offers the real statuses; "All" is the pill without a choice. */
+  readonly statusField: FilterList = { key: 'status', label: 'Status', data: this.statusOptions.filter(o => o.id) };
 
   searchQuery = '';
   isLoading = false;
@@ -100,25 +104,36 @@ export class AllSchedulesComponent implements OnInit, OnDestroy {
   items: ScheduleRow[] = [];
   paginator = { page: 1, pageSize: 10, total: 0 };
 
-  readonly columns: TableColumn[] = [
-    { key: 'report', label: 'Report', type: 'text' },
-    { key: 'merchant', label: 'Merchant', type: 'text' },
-    { key: 'recipients', label: 'Recipient Email', type: 'text' },
-    { key: 'frequency', label: 'Frequency', type: 'text' },
-    { key: 'formats', label: 'Doc Format', type: 'text' },
+  private readonly phone = injectPhone();
+
+  /** Five columns fit beside the row's actions on a desktop, so related values share a cell and long ones are cut, with a tooltip; on a phone each stands by itself. */
+  readonly columns = computed<TableColumn[]>(() => (this.phone() ? this.phoneColumns : [
+    { key: 'report', label: 'Report and merchant', descp_key: 'merchant', width: '290px', sticky: true },
+    { ...this.phoneColumns[1], width: '100px' },
+    { key: 'frequency', label: 'Frequency', descp_key: 'formatsNote', width: '180px' },
+    { key: 'recipientFirst', label: 'Recipient email', descp_key: 'recipientRest', width: '215px' },
+    { key: 'nextRun', label: 'Next run', descp_key: 'lastRunNote', width: '205px' },
+  ]));
+
+  private readonly phoneColumns: TableColumn[] = [
+    { key: 'report', label: 'Report', type: 'text', card: 'title' },
     {
       key: 'status',
       label: 'Status',
       type: 'badge',
       badgeMapping: { colors: { active: 'active', paused: 'inactive' } },
     },
-    { key: 'nextRun', label: 'Next Run', type: 'text' },
-    { key: 'lastRun', label: 'Last Run', type: 'text' },
+    { key: 'merchant', label: 'Merchant', type: 'text', card: 'summary' },
+    { key: 'frequency', label: 'Frequency', type: 'text', card: 'summary' },
+    { key: 'recipients', label: 'Recipient email', type: 'text' },
+    { key: 'formats', label: 'Format', type: 'text' },
+    { key: 'nextRun', label: 'Next run', type: 'text' },
+    { key: 'lastRun', label: 'Last run', type: 'text' },
   ];
 
   readonly actionOptions: ActionOption[] = [
     { label: 'Edit', icon: 'edit' },
-    { label: 'View Logs', icon: 'eye' },
+    { label: 'View logs', icon: 'activity' },
   ];
 
   /** reportType -> display name, from the report configs. */
@@ -215,7 +230,7 @@ export class AllSchedulesComponent implements OnInit, OnDestroy {
     return Number.isNaN(date.getTime()) ? '—' : date.toLocaleString();
   }
 
-  /** The current page, narrowed by the search box, mapped to vms-table rows. */
+  /** The current page, narrowed by the search box, mapped to table rows. */
   get tableRows(): ScheduleTableRow[] {
     const q = this.searchQuery.trim().toLowerCase();
     const filtered = !q
@@ -229,24 +244,32 @@ export class AllSchedulesComponent implements OnInit, OnDestroy {
       report: this.reportName(item),
       merchant: item.filters?.merchant_name || item.name || '—',
       recipients: this.recipientsLabel(item),
+      recipientFirst: recipientLines(item.recipients?.emailIds).first,
+      recipientRest: recipientLines(item.recipients?.emailIds).rest,
       frequency: this.frequencyLabel(item),
       formats: this.formatsLabel(item),
+      formatsNote: item.docFormat ? `Format ${this.formatsLabel(item)}` : '',
       status: item.status ?? '—',
       nextRun: this.dateLabel(item.nextScheduledAt),
       lastRun: this.dateLabel(item.lastExecuted),
+      lastRunNote: item.lastExecuted ? `Last run ${this.dateLabel(item.lastExecuted)}` : 'Not run yet',
       source: item,
     }));
   }
 
   get emptyMessage(): string {
-    return this.loadFailed ? 'Could not load the schedules. Please try again.' : 'No schedules found.';
+    return this.loadFailed ? 'Could not load the schedules. Please try again.' : 'No schedules found';
   }
 
-  onStatusChange(value: VmsSelectOption | string): void {
+  onStatusChange(value: PfSelectOption | string): void {
     const id = typeof value === 'string' ? value : value?.id;
     this.selectedStatus = this.statusOptions.find(o => o.id === id) ?? this.statusOptions[0];
     this.paginator.page = 1;
     this.load();
+  }
+
+  onStatusPicked(value: FilterValue): void {
+    this.onStatusChange(String((value as PfSelectOption | null)?.id ?? ''));
   }
 
   onSearchChange(value: string | number): void {
@@ -269,7 +292,7 @@ export class AllSchedulesComponent implements OnInit, OnDestroy {
   onAction(event: { option: ActionOption; row: ScheduleTableRow }): void {
     if (event.option.label === 'Edit') {
       this.edit(event.row.source);
-    } else if (event.option.label === 'View Logs') {
+    } else if (event.option.label === 'View logs') {
       this.openLogs(event.row.source);
     }
   }

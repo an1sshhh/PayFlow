@@ -35,7 +35,6 @@ const transactionsExportService = require("../services/transactionsExport.servic
 const reportTemplateService = require("../services/reportTemplate.service");
 const merchant = require("../models/merchant");
 const moment = require("moment-timezone");
-const reports = require("../models/reports")
 const fork = require("child_process").fork;
 const mongoose = require("mongoose")
 const webhook = require("../models/webhook");
@@ -57,11 +56,6 @@ const axios = require("axios");
 const acquirer = require("../models/acquirer");
 const currencies_model = require("../models/currencies");
 const subscription_reports = require('../models/subscription_reports');
-const EmailSchedulerConfig = require("../models/email_scheduler_config");
-const DailyEmailLog = require('../models/daily_email_log');
-const WeeklyEmailLog = require('../models/weekly_email_log');
-const MonthlyEmailLog = require('../models/monthly_email_log');
-const InstantEmailLog = require('../models/instant_email_log');
 const GoldenOtpConfiguration = require('../models/golden_otp');
 let resendCount = require("../models/resendCount");
 let userModel = require("../models/user_management");
@@ -71,14 +65,6 @@ const { encrypt } = require("../services/crypto")
 require('../models/xlsPoints');
 const terminalModel = require('../models/terminals');
 const AdminLogsModel = require('../models/adminLogs');
-// ─────────────────────────────────────────────────────────────────────────────
-// Order Transaction Report (VP-2766) — Separate from existing Transactions Report
-// ─────────────────────────────────────────────────────────────────────────────
-const orderTransactionReports = require('../models/order_transaction_reports');
-const orderTransactionReportService = require('../services/order_transaction_report.service');
-
-const FunnelReportConfig = require('../models/funnel_report_config');
-const { refreshFunnelSchedules } = require('./funnel_report_scheduler.controller');
 
 
 let _this = this;
@@ -992,7 +978,7 @@ module.exports.delete = async function (req, res) {
 
 // Collections whose image fields the admin UI previews (common-edit entityType,
 // payment-method pages, business types).
-const IMAGE_PREVIEW_MODELS = ['businesstypes', 'wallets', 'binsmapping', 'banks', 'cards', 'upi'];
+const IMAGE_PREVIEW_MODELS = ['businesstypes', 'wallets', 'banks', 'cards', 'upi'];
 
 module.exports.readimageFromDB = async function (req, res) {
     let model;
@@ -3610,716 +3596,6 @@ module.exports.transactionsStatusCount = async function (req, res) {
     ]);
     res.send(orders_data);
 };
-module.exports.createEmailSchedulerConfig = async (req, res) => {
-    try {
-        const {
-            _id,
-            name,
-            combination_name,
-            email_ids,
-            is_multiple,
-            merchant_id,
-            merchant_ids,
-            status,
-            frequency,
-            report_type,
-            doc_format,
-        } = req.body;
-        const configName = name || combination_name;
-
-        // 1. Required‐fields check
-            if (!configName || !Array.isArray(email_ids) || email_ids.length === 0 || !status) {
-            return res
-                .status(400)
-                .json({ message: "Missing required fields: name (or combination_name), email_ids[], status" });
-        }
-
-        // 2. Merchant validation
-        const merchantError = await validateMerchants(is_multiple, merchant_id, merchant_ids);
-        if (merchantError) {
-            return res.status(merchantError.code).json({ message: merchantError.message });
-        }
-
-        // 3. Check if this is an update operation (has _id)
-        if (_id) {
-            // Update existing scheduler by _id
-            const existing = await EmailSchedulerConfig.findById(_id);
-
-            if (!existing) {
-                return res.status(404).json({ message: "Scheduler config not found" });
-            }
-
-            const saved = await updateConfig(existing, configName, {
-                email_ids,
-                is_multiple,
-                merchant_id,
-                merchant_ids,
-                combination_name,
-                status,
-                frequency,
-                doc_format,
-                report_type,
-            });
-            triggerScheduler(frequency);
-            return res.status(200).json({
-                message: "Email Scheduler Config updated successfully",
-                data: saved,
-            });
-        }
-
-        // 4. Create new scheduler (no _id provided)
-        const saved = await createConfig(configName, {
-            email_ids,
-            is_multiple,
-            merchant_id,
-            merchant_ids,
-            combination_name,
-            status,
-            frequency,
-            report_type,
-            doc_format,
-        });
-        triggerScheduler(frequency, 'SUMMARY_SCHEDULER');
-        return res.status(201).json({
-            message: "Email Scheduler Config created successfully",
-            data: saved,
-        });
-
-    } catch (error) { //NOSONAR
-        console.error("Error in createEmailSchedulerConfig:", error);
-        return res
-            .status(500)
-            .json({ message: "Internal server error", error: error.message });
-    }
-};
-
-// — Helpers —
-
-async function validateMerchants(isMultiple, merchantId, merchantIds) {
-    if (isMultiple) {
-        if (!Array.isArray(merchantIds) || merchantIds.length === 0) {
-            return { code: 400, message: "Missing or empty merchant_ids for multiple merchants" };
-        }
-        const count = await Merchant.countDocuments({ _id: { $in: merchantIds } });
-        if (count !== merchantIds.length) {
-            return { code: 400, message: "One or more merchant_ids are invalid" };
-        }
-    } else {
-        if (!merchantId) {
-            return { code: 400, message: "Missing required field: merchant_id" };
-        }
-        const exists = await Merchant.exists({ _id: merchantId });
-        if (!exists) {
-            return { code: 404, message: "Merchant not found" };
-        }
-    }
-    return null;
-}
-
-function findConfig(name, isMultiple, merchantId) {
-    const query = isMultiple
-        ? { name }
-        : { name, merchant_id: merchantId };
-    return EmailSchedulerConfig.findOne(query);
-}
-
-async function updateConfig(existing, name, params) {
-    Object.assign(existing, {
-        name,
-        email_ids: params.email_ids,
-        is_multiple: !!params.is_multiple,
-        combination_name: params.combination_name,
-        status: params.status,
-        frequency: params.frequency,
-        doc_format: params.doc_format,
-        merchant_id: params.is_multiple ? undefined : params.merchant_id,
-        report_type: params.report_type,
-    });
-    return existing.save();
-}
-
-async function createConfig(name, params) {
-    const data = {
-        name,
-        email_ids: params.email_ids,
-        is_multiple: !!params.is_multiple,
-        combination_name: params.combination_name,
-        status: params.status,
-        frequency: params.frequency,
-        report_type: params.report_type,
-        doc_format: params.doc_format,
-        ...(params.is_multiple
-            ? { merchant_ids: params.merchant_ids }
-            : { merchant_id: params.merchant_id }),
-    };
-    return new EmailSchedulerConfig(data).save();
-}
-
-function triggerScheduler(frequency, tmp_code) {
-    const payload = tmp_code
-        ? { frequency, tmp_code }
-        : { frequency };
-    axios
-        .post(`${config.email_location}/api/trigger-scheduler`, payload)
-        .catch(err => console.error("Trigger error:", err.message));
-}
-
-
-module.exports.getAllEmailSchedulerConfigs = async function (req, res) {
-    try {
-        const filters = req.query || {}; // Allow filtering based on query parameters
-
-        // Retrieve all email scheduler configurations and populate merchant details
-        const configs = await EmailSchedulerConfig.find(filters).sort({ _id: -1 }).populate("merchant_id", "name email website");
-
-        res.status(200).json({ message: "Email Scheduler Configs retrieved successfully", data: configs });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching EmailSchedulerConfigs:", error);
-        res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-
-// Get a specific Email Scheduler Config by ID
-module.exports.getEmailSchedulerConfigById = async function (req, res) {
-    try {
-        const { id } = req.params;
-
-        // Validate ID
-        if (!id) {
-            return res.status(400).json({ message: "Missing ID parameter" });
-        }
-
-        const config = await EmailSchedulerConfig.findById(id);
-
-        if (!config) {
-            return res.status(404).json({ message: "Email Scheduler Config not found" });
-        }
-
-        res.status(200).json({ message: "Email Scheduler Config retrieved successfully", data: config });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching EmailSchedulerConfig by ID:", error);
-        res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-// Delete Email Scheduler Config by ID
-module.exports.deleteEmailSchedulerConfig = async function (req, res) {
-    try {
-        const { id } = req.params;
-
-        // Validate ID
-        if (!id) {
-            return res.status(400).json({ message: "Missing ID parameter" });
-        }
-
-        const config = await EmailSchedulerConfig.findById(id);
-
-        if (!config) {
-            return res.status(404).json({ message: "Email Scheduler Config not found" });
-        }
-
-        // Delete the configuration
-        await EmailSchedulerConfig.findByIdAndDelete(id);
-
-        res.status(200).json({ message: "Email Scheduler Config deleted successfully" });
-    } catch (error) { //NOSONAR
-        console.error("Error deleting EmailSchedulerConfig:", error);
-        res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-// Helper function to transform a log to return only required fields
-const transformLog = (log) => ({
-    merchantName: log.emailSchedulerConfig && log.emailSchedulerConfig._id && log.emailSchedulerConfig.name
-        ? log.emailSchedulerConfig.name
-        : 'N/A',
-    emailIds: log.emailIds,
-    errorMessage: log.errorMessage,
-    emailSchedulerConfig: log.emailSchedulerConfig
-        ? { id: log.emailSchedulerConfig._id, name: log.emailSchedulerConfig.name }
-        : null,
-    attachments: (log.attachments || []).map(att => att.filename),
-    sentAt: log.sentAt,
-    status: log.status
-});
-
-module.exports.getDailyEmailLogs = async (req, res) => {
-    try {
-        const merchantName = req.params.merchantName;
-
-        // Fetch all scheduler configs for the given merchant
-        const schedulerConfigs = await EmailSchedulerConfig.find({ name: merchantName }).select('name');
-        if (!schedulerConfigs.length) {
-            return res.status(404).json({ message: "No scheduler configurations found for this merchant" });
-        }
-        const schedulerConfigIds = schedulerConfigs.map(config => config._id);
-
-        // Query daily email logs
-        const dailyLogs = await DailyEmailLog.find({ emailSchedulerConfig: { $in: schedulerConfigIds } })
-            .populate({
-                path: 'emailSchedulerConfig',
-                select: 'name merchant_id',
-                populate: { path: 'merchant_id', select: 'name' }
-            });
-
-        const transformedLogs = dailyLogs.map(transformLog);
-
-        return res.status(200).json({
-            message: "Daily email logs retrieved successfully",
-            data: transformedLogs
-        });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching daily email logs:", error);
-        return res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-module.exports.getWeeklyEmailLogs = async (req, res) => {
-    try {
-        const merchantName = req.params.merchantName;
-
-        // Fetch all scheduler configs for the given merchant
-        const schedulerConfigs = await EmailSchedulerConfig.find({ name: merchantName }).select('name');
-        if (!schedulerConfigs.length) {
-            return res.status(404).json({ message: "No scheduler configurations found for this merchant" });
-        }
-        const schedulerConfigIds = schedulerConfigs.map(config => config._id);
-
-        // Query weekly email logs
-        const weeklyLogs = await WeeklyEmailLog.find({ emailSchedulerConfig: { $in: schedulerConfigIds } })
-            .populate({
-                path: 'emailSchedulerConfig',
-                select: 'name merchant_id',
-                populate: { path: 'merchant_id', select: 'name' }
-            });
-
-        const transformedLogs = weeklyLogs.map(transformLog);
-
-        return res.status(200).json({
-            message: "Weekly email logs retrieved successfully",
-            data: transformedLogs
-        });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching weekly email logs:", error);
-        return res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-module.exports.getMonthlyEmailLogs = async (req, res) => {
-    try {
-        const merchantName = req.params.merchantName;
-
-        // Fetch all scheduler configs for the given merchant
-        const schedulerConfigs = await EmailSchedulerConfig.find({ name: merchantName }).select('name');
-        if (!schedulerConfigs.length) {
-            return res.status(404).json({ message: "No scheduler configurations found for this merchant" });
-        }
-        const schedulerConfigIds = schedulerConfigs.map(config => config._id);
-
-        // Query monthly email logs
-        const monthlyLogs = await MonthlyEmailLog.find({ emailSchedulerConfig: { $in: schedulerConfigIds } })
-            .populate({
-                path: 'emailSchedulerConfig',
-                select: 'name merchant_id',
-                populate: { path: 'merchant_id', select: 'name' }
-            });
-
-        const transformedLogs = monthlyLogs.map(transformLog);
-
-        return res.status(200).json({
-            message: "Monthly email logs retrieved successfully",
-            data: transformedLogs
-        });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching monthly email logs:", error);
-        return res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-module.exports.getEmailLogs = async (req, res) => {
-    try {
-        const merchantId = req.params.merchantId;
-
-        // First, get all scheduler configurations for the given merchant
-        const schedulerConfigs = await EmailSchedulerConfig.find({ merchant_id: merchantId }).select('_id');
-        if (!schedulerConfigs.length) {
-            return res.status(404).json({ message: "No scheduler configurations found for this merchant" });
-        }
-        const schedulerConfigIds = schedulerConfigs.map(config => config._id);
-
-        // Query each log collection filtering by the scheduler config IDs
-        const [dailyLogs, weeklyLogs, monthlyLogs] = await Promise.all([
-            DailyEmailLog.find({ emailSchedulerConfig: { $in: schedulerConfigIds } })
-                .populate({
-                    path: 'emailSchedulerConfig',
-                    select: 'name merchant_id',
-                    populate: { path: 'merchant_id', select: 'name' }
-                }),
-            WeeklyEmailLog.find({ emailSchedulerConfig: { $in: schedulerConfigIds } })
-                .populate({
-                    path: 'emailSchedulerConfig',
-                    select: 'name merchant_id',
-                    populate: { path: 'merchant_id', select: 'name' }
-                }),
-            MonthlyEmailLog.find({ emailSchedulerConfig: { $in: schedulerConfigIds } })
-                .populate({
-                    path: 'emailSchedulerConfig',
-                    select: 'name merchant_id',
-                    populate: { path: 'merchant_id', select: 'name' }
-                })
-        ]);
-
-        // Helper function to extract only the required fields
-        const transformLog = (log) => ({
-            merchantName: log.emailSchedulerConfig && log.emailSchedulerConfig.merchant_id
-                ? log.emailSchedulerConfig.merchant_id.name
-                : "N/A",
-            emailIds: log.emailIds,
-            errorMessage: log.errorMessage,
-            emailSchedulerConfig: log.emailSchedulerConfig ? { id: log.emailSchedulerConfig._id, name: log.emailSchedulerConfig.name } : null,
-            attachments: (log.attachments || []).map(att => att.filename),
-            sentAt: log.sentAt,
-            status: log.status,
-            scheduleType: log.scheduleType
-        });
-
-        // Combine and transform logs from all three collections
-        const allLogs = [
-            ...dailyLogs.map(transformLog),
-            ...weeklyLogs.map(transformLog),
-            ...monthlyLogs.map(transformLog)
-        ];
-
-        // Optionally, sort logs by sentAt (descending order)
-        allLogs.sort((a, b) => new Date(b.sentAt) - new Date(a.sentAt));
-
-        return res.status(200).json({
-            message: "Email logs retrieved successfully",
-            data: allLogs
-        });
-
-    } catch (error) { //NOSONAR
-        console.error("Error fetching email logs:", error);
-        return res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-module.exports.getInstantEmailLogsByMerchant = async (req, res) => {
-    const merchantName = req.params.merchantName;
-    try {
-        // Find logs where the merchantNames array contains the provided merchant name
-        const logs = await InstantEmailLog.find({ merchantNames: merchantName }).sort({ sentAt: -1 });
-        return res.status(200).json({ logs });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching instant email logs:", error);
-        return res.status(500).json({ message: "Internal server error", error: error.message });
-    }
-};
-
-module.exports.getAllEmailLogs = async (req, res) => {
-    try {
-        // Extract pagination parameters from query
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
-        const sortBy = req.query.sortBy || 'sentAt';
-        const sortOrder = req.query.sortOrder === 'asc' ? 1 : -1;
-
-        // Calculate skip value for pagination
-        const skip = (page - 1) * limit;
-
-        // Create sort object
-        const sortObj = {};
-        sortObj[sortBy] = sortOrder;
-
-        // Get total counts (lightweight operations)
-        const [dailyCount, weeklyCount, monthlyCount, instantCount] = await Promise.all([
-            DailyEmailLog.countDocuments(),
-            WeeklyEmailLog.countDocuments(),
-            MonthlyEmailLog.countDocuments(),
-            InstantEmailLog.countDocuments()
-        ]);
-
-        const totalRecords = dailyCount + weeklyCount + monthlyCount + instantCount;
-
-        // Calculate how many records to fetch from each collection for this page
-        const recordsPerCollection = Math.ceil(limit / 4);
-        const skipPerCollection = Math.floor(skip / 4);
-
-        // Fetch limited data from each collection separately to avoid memory issues
-        const [dailyLogs, weeklyLogs, monthlyLogs, instantLogs] = await Promise.all([
-            DailyEmailLog.find()
-                .populate({
-                    path: 'emailSchedulerConfig',
-                    populate: { path: 'merchant_id', model: 'merchant', select: 'name' }
-                })
-                .sort(sortObj)
-                .skip(skipPerCollection)
-                .limit(recordsPerCollection)
-                .lean(), // Use lean() for better performance
-
-            WeeklyEmailLog.find()
-                .populate({
-                    path: 'emailSchedulerConfig',
-                    populate: { path: 'merchant_id', model: 'merchant', select: 'name' }
-                })
-                .sort(sortObj)
-                .skip(skipPerCollection)
-                .limit(recordsPerCollection)
-                .lean(),
-
-            MonthlyEmailLog.find()
-                .populate({
-                    path: 'emailSchedulerConfig',
-                    populate: { path: 'merchant_id', model: 'merchant', select: 'name' }
-                })
-                .sort(sortObj)
-                .skip(skipPerCollection)
-                .limit(recordsPerCollection)
-                .lean(),
-
-            InstantEmailLog.find()
-                .sort(sortObj)
-                .skip(skipPerCollection)
-                .limit(recordsPerCollection)
-                .lean()
-        ]);
-
-        // Add schedule type and merge all logs
-        const allLogs = [
-            ...dailyLogs.map(log => ({ ...log, scheduleType: 'daily' })),
-            ...weeklyLogs.map(log => ({ ...log, scheduleType: 'weekly' })),
-            ...monthlyLogs.map(log => ({ ...log, scheduleType: 'monthly' })),
-            ...instantLogs.map(log => ({ ...log, scheduleType: 'instant' }))
-        ];
-
-        // Sort merged logs by the specified criteria
-        allLogs.sort((a, b) => {
-            const aValue = new Date(a[sortBy]);
-            const bValue = new Date(b[sortBy]);
-
-            if (sortOrder === -1) {
-                return bValue - aValue;
-            } else {
-                return aValue - bValue;
-            }
-        });
-
-        // Take only the requested number of records
-        const paginatedLogs = allLogs.slice(0, limit);
-
-        // Normalize logs for the front-end
-        const normalizedLogs = paginatedLogs.map(log => {
-            // Use the log's scheduleType
-            const logType = log.scheduleType || "instant";
-
-            // Get email IDs (handles both "emailIDs" and "emailIds")
-            const emailIds = log.emailIDs || log.emailIds || [];
-
-            // For merchant names: if they don't exist, try to get it from the populated config
-            let merchantNames = log.merchantNames || [];
-            if ((!merchantNames || merchantNames.length === 0) && log.emailSchedulerConfig && log.emailSchedulerConfig.name) {
-                merchantNames = [log.emailSchedulerConfig.name];
-            }
-
-            // Normalize attachments
-            let attachments = [];
-            if (Array.isArray(log.attachments)) {
-                if (log.attachments.length > 0 && typeof log.attachments[0] === 'object' && log.attachments[0].filename) {
-                    attachments = log.attachments.map(att => att.filename);
-                } else {
-                    attachments = log.attachments;
-                }
-            }
-
-            return {
-                ...log,
-                logType,
-                emailIds,
-                merchantNames,
-                attachments,
-            };
-        });
-
-        return res.status(200).json({
-            data: {
-                logs: normalizedLogs,
-                total: totalRecords
-            }
-        });
-    } catch (error) { //NOSONAR
-        console.error("Error fetching email logs:", error);
-        return res.status(500).json({
-            message: "Internal server error",
-            error: error.message,
-        });
-    }
-};
-
-module.exports.sendInstantEmailReport = async (req, res) => {
-    let data = req.body;
-    try {
-        const response = await axios.post(`${config.email_location}/api/instant-report-combined`, {
-            data: data,
-            tmp_code: "TRANSACTION_SUMMARY_SCHEDULER"
-        });
-        res.send({ status: 200, data: response.data });
-    } catch (error) { //NOSONAR
-        console.error("Error calling external API (update):", error.message);
-        res.status(500).send({ status: 500, error: error.message });
-    }
-};
-
-module.exports.generateReports = async function (req, res) {
-
-    try {
-
-        let filter = JSON.stringify(req.query);
-
-        const resp = await new reports({
-            filter,
-            channel: "ADMIN"
-        }).save()
-
-
-        const ls = require("../services/reports");
-
-        let report = await ls.generateOrderReports({
-            ...req.query,
-            id: resp._id
-        });
-        if (report) {
-            res.json({
-                data: resp,
-                report
-            })
-        } else {
-            res.json({
-                data: resp
-            })
-        }
-    } catch (error) { //NOSONAR
-        console.log("error", error)
-        res.status(500)
-    }
-};
-
-module.exports.getReports = async function (req, res) {
-    try {
-        let id = req.body.id; // NOSONAR
-        let pagesize = req.body.pagesize || 10;
-        let sortby = req.body.sortby ? req.body.sortby : "_id";  // NOSONAR
-        req.body.page = req.body.page ? req.body.page : 1;
-        let skip = req.body.page ? req.body.page * pagesize - pagesize : 0;
-        let sortdirection = req.body.sortdirection | -1;
-        const data = await reports.aggregate([
-            {
-                $match: {
-                    channel: "ADMIN"
-                }
-            },
-            {
-                $facet: {
-                    paginated_result: [{
-                        $sort: {
-                            [sortby]: sortdirection
-                        }
-                    },
-                    {
-                        $skip: skip
-                    },
-                    {
-                        $limit: pagesize
-                    }
-
-                    ],
-                    totalCount: [{
-                        $count: 'count'
-                    }]
-
-
-                }
-            },
-
-            {
-                $unwind: "$totalCount"
-            },
-
-
-
-        ])
-
-
-        let limit = data[0].totalCount.count;
-        let total_pages =
-            limit / pagesize > Math.floor(limit / pagesize) ?
-                Math.floor(limit / pagesize) + 1 :
-                Math.floor(limit / pagesize);
-
-        res.send({
-            items: data[0].paginated_result,
-            total: limit,
-            total_pages,
-            current_page: req.body.page,
-            status: data[0].status,
-        });
-    } catch (error) { //NOSONAR
-        res.status(500)
-    }
-};
-
-module.exports.showFile = async function (req, res) {
-    try {
-
-        const uploadDir = path.join(config.dirpath, '../uploads');
-        // ---- if upload directory doesn't exist then create new directory  ----
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, {
-                recursive: true
-            });
-        }
-        const filePath = resolveInside(uploadDir, req.params.name);
-        if (!filePath) {
-            return res.status(400).send("Invalid file name");
-        }
-        const file = fs.readFileSync(filePath);
-        res.writeHead(200, {
-            "Content-Type": minetype(req.params.name)
-        });
-
-        res.end(file, "binary");
-    } catch (error) { //NOSONAR
-        res.status(404).end();
-    }
-};
-
-module.exports.pdfReport = async function (req, res) {
-    try {
-        let jsonfile = req.params.name.split('.')[0];
-        jsonfile = jsonfile + '.json';
-
-        const uploadDir = path.join(config.dirpath, '../uploads');
-        // ---- if upload directory doesn't exist then create new directory  ----
-        if (!fs.existsSync(uploadDir)) {
-            fs.mkdirSync(uploadDir, {
-                recursive: true
-            });
-        }
-        const filePath = resolveInside(uploadDir, jsonfile);
-        if (!filePath) {
-            return res.status(400).send("Invalid file name");
-        }
-        const file = fs.readFileSync(filePath);
-        let reportdata = JSON.parse(file);
-        res.render('pdfreport', {
-            data: reportdata
-        })
-
-
-    } catch (error) { //NOSONAR
-        res.status(500)
-    }
-};
 module.exports.createScheduler = async function (req, res) {
     let model = loadModel(req.body.model);
     if (req.body && req.body.data) {
@@ -6262,208 +5538,6 @@ module.exports.toggleAcquirerDowntimeStatus = async function (req, res) {
     }
 };
 
-/**
- * POST /api/base/order-transaction-report/generate
- * Creates a queued report record (INITIATED) then generates the CSV asynchronously.
- */
-module.exports.generateOrderTransactionReport = async function (req, res) {
-    try {
-        const filter = JSON.stringify(req.query);
-
-        const reportRecord = await new orderTransactionReports({
-            filter,
-            channel: 'ADMIN'
-        }).save();
-
-        // Fire-and-forget: generate CSV in background, update status when done
-        orderTransactionReportService
-            .generateOrderTransactionReport({ ...req.query, id: reportRecord._id })
-            .catch((err) => console.error('[OrderTransactionReport] Background error:', err));
-
-        return res.success(
-            { data: reportRecord },
-            'Order transaction report generation initiated',
-            null
-        );
-    } catch (error) {
-        console.error('[OrderTransactionReport] generateOrderTransactionReport error:', error);
-        return res.internalError('Failed to initiate order transaction report', {
-            code: 500,
-            type: 'SERVER_ERROR',
-            details: error.message
-        });
-    }
-};
-
-/**
- * POST /api/base/order-transaction-report/list
- * Returns paginated list of queued order transaction reports.
- */
-module.exports.getOrderTransactionReports = async function (req, res) {
-    try {
-        const pagesize = Number(req.body.pagesize) > 0 ? Number(req.body.pagesize) : 10;
-        const page = Number(req.body.page) > 0 ? Number(req.body.page) : 1;
-        const sortby = req.body.sortby || '_id';
-        const sortdirection = Number(req.body.sortdirection) === 1 ? 1 : -1;
-        const skip = (page - 1) * pagesize;
-
-        const [items, total] = await Promise.all([
-            orderTransactionReports
-                .find({ channel: 'ADMIN' })
-                .sort({ [sortby]: sortdirection })
-                .skip(skip)
-                .limit(pagesize)
-                .lean(),
-            orderTransactionReports.countDocuments({ channel: 'ADMIN' })
-        ]);
-
-        const totalPages =
-            total / pagesize > Math.floor(total / pagesize)
-                ? Math.floor(total / pagesize) + 1
-                : Math.floor(total / pagesize);
-
-        return res.success(
-            {
-                items,
-                pagination: {
-                    totalItems: total,
-                    totalPages,
-                    currentPage: page,
-                    pageSize: pagesize
-                }
-            },
-            'Order transaction reports fetched successfully',
-            null
-        );
-    } catch (error) {
-        console.error('[OrderTransactionReport] getOrderTransactionReports error:', error);
-        return res.internalError('Failed to fetch order transaction reports', {
-            code: 500,
-            type: 'DATABASE_ERROR',
-            details: error.message
-        });
-    }
-};
-
-// Order Transaction Report - CSV Export (VP-2766)
-
-// Dedicated download endpoint — reads from the same UPLOAD_DIR our service writes to,
-// independent of config.dirpath (which may point to a different environment's path).
-const ORDER_TXN_UPLOAD_DIR = require('path').resolve(__dirname, '../../uploads');
-
-module.exports.downloadOrderTransactionReport = async function (req, res) {
-    try {
-        const fileName = req.params.name;
-
-        // Basic validation — only allow safe filenames (alphanumeric, _, -, .)
-        if (!fileName || !/^[\w\-\.]+$/.test(fileName)) {
-            return res.status(400).json({ success: false, message: 'Invalid file name' });
-        }
-
-        // Prevent path traversal — the resolved path must be directly inside UPLOAD_DIR
-        const filePath = resolveInside(ORDER_TXN_UPLOAD_DIR, fileName);
-        if (!filePath) {
-            return res.status(400).json({ success: false, message: 'Invalid file path' });
-        }
-
-        if (!require('fs').existsSync(filePath)) {
-            return res.status(404).json({ success: false, message: 'File not found' });
-        }
-
-        res.setHeader('Content-Type', 'text/csv');
-        res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-        res.sendFile(filePath);
-
-    } catch (error) {
-        console.error('[OrderTransactionReport] Download error:', error);
-        if (!res.headersSent) {
-            return res.status(500).json({ success: false, message: 'Failed to download file' });
-        }
-    }
-};
-
-module.exports.exportOrderTransactionReport = async function (req, res) {
-    try {
-        const { from_date, to_date, status, merchant, acquirer } = req.query || {};
-
-        const filters = {};
-
-        if (from_date || to_date) {
-            filters.createdAt = {};
-            if (from_date) filters.createdAt.$gte = moment(from_date).tz(timezone).startOf('day').toDate();
-            if (to_date)   filters.createdAt.$lte = moment(to_date).tz(timezone).endOf('day').toDate();
-        }
-        if (status)   filters.status = status;
-        if (merchant) filters['merchant.mid'] = merchant;
-        if (acquirer) filters.acquirer_id = acquirer;
-
-        const items = await orders_model
-            .find(filters)
-            .sort({ createdAt: -1, _id: -1 })
-            .lean()
-            .allowDiskUse(true);
-
-        const { flattenDocument, toHeaderLabel } = orderTransactionReportService;
-
-        if (items.length === 0) {
-            // Return a header-only CSV from schema paths when no data matches
-            const schemaPaths = Object.keys(orders_model.schema.paths).filter(
-                (p) => p !== '__v'
-            );
-            const headers = schemaPaths.map(toHeaderLabel);
-            res.writeHead(200, {
-                'Content-Type': 'text/csv',
-                'Content-Disposition': `attachment; filename="order_transaction_report_${Date.now()}.csv"`,
-                'X-Record-Count': '0'
-            });
-            return res.end(headers.join(','), 'binary');
-        }
-
-        // Pass 1: flatten all documents
-        const flattenedRows = items.map((doc) => flattenDocument(doc));
-
-        // Pass 2: discover all keys (union across all rows, first-doc order preserved)
-        const keySet = new Set();
-        for (const row of flattenedRows) {
-            for (const key of Object.keys(row)) keySet.add(key);
-        }
-        const allKeys = [...keySet];
-
-        // CSV escape helper
-        const escapeCsv = (value) => {
-            if (value === null || value === undefined || String(value).trim() === '') return '';
-            const s = String(value);
-            if (s.includes(',') || s.includes('"') || s.includes('\n')) {
-                return `"${s.replace(/"/g, '""')}"`;
-            }
-            return s;
-        };
-
-        // Pass 3: build CSV rows
-        const csvRows = [allKeys.map(toHeaderLabel).join(',')];
-        for (const row of flattenedRows) {
-            csvRows.push(allKeys.map((k) => escapeCsv(row[k] !== undefined ? row[k] : '')).join(','));
-        }
-
-        const fileName = `order_transaction_report_${Date.now()}.csv`;
-        res.writeHead(200, {
-            'Content-Type': 'text/csv',
-            'Content-Disposition': `attachment; filename="${fileName}"`,
-            'X-Record-Count': items.length.toString()
-        });
-        res.end(csvRows.join('\n'), 'binary');
-
-    } catch (error) {
-        console.error('Error exporting order transaction report:', error);
-        if (!res.headersSent) {
-            return res.status(500).json({
-                success: false,
-                message: 'Failed to export order transaction report'
-            });
-        }
-    }
-};
-
 // ─── Funnel Report ───────────────────────────────────────────────────────────
 
 function buildFunnelBaseMatch(query) {
@@ -7287,8 +6361,8 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
             ? `${from_date} – ${to_date}` : (from_date || to_date || '');
 
         // ── SVG donut builder ─────────────────────────────────────────────
-        const STAGE_COLORS   = ['#5470c6','#91cc75','#fac858','#ee6666','#73c0de','#3ba272','#fc8452','#9a60b4','#ea7ccc'];
-        const FAILURE_COLORS = ['#ee6666','#fac858','#73c0de','#5470c6','#91cc75','#3ba272','#fc8452','#9a60b4','#ea7ccc','#ff9f7f'];
+        const STAGE_COLORS   = ['#59176b','#d08be3','#8f7d97','#ae70bf','#2a0b33','#cda3d8','#8b3aa3','#e4ccea','#6b5a72'];
+        const FAILURE_COLORS = ['#59176b','#d08be3','#8f7d97','#ae70bf','#2a0b33','#cda3d8','#8b3aa3','#e4ccea','#6b5a72','#b45ccd'];
 
         const buildDonut = (items, colors, centerValue, title) => {
             const total   = items.reduce((s, i) => s + i.cnt, 0);
@@ -7306,26 +6380,26 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
                     const ix2 = cx + ir * Math.cos(angle),         iy2 = cy + ir * Math.sin(angle);
                     const large = sweep > Math.PI ? 1 : 0;
                     const c = colors[idx % colors.length];
-                    slices += `<path d="M ${ix1} ${iy1} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${ir} ${ir} 0 ${large} 0 ${ix1} ${iy1} Z" fill="${c}" opacity="0.9"/>`;
+                    slices += `<path d="M ${ix1} ${iy1} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${ix2} ${iy2} A ${ir} ${ir} 0 ${large} 0 ${ix1} ${iy1} Z" fill="${c}" stroke="#ffffff" stroke-width="1.5"/>`;
                 });
             } else {
-                slices = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#e5e7eb"/><circle cx="${cx}" cy="${cy}" r="${ir}" fill="#fff"/>`;
+                slices = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ede6ef"/><circle cx="${cx}" cy="${cy}" r="${ir}" fill="#fff"/>`;
             }
             const legendRows = items.map((item, idx) => {
                 const pct = total > 0 ? ((item.cnt / total) * 100).toFixed(1) : '0.0';
                 return `<tr>
                     <td style="padding:3px 4px;"><div style="width:8px;height:8px;border-radius:2px;background:${colors[idx % colors.length]};display:inline-block;"></div></td>
-                    <td style="padding:3px 4px;font-size:7.5px;color:#374151;">${esc(item.name || item.reason)}</td>
-                    <td style="padding:3px 4px;font-size:7.5px;color:#111827;font-weight:600;text-align:right;">${fmt(item.cnt)}</td>
-                    <td style="padding:3px 4px;font-size:7.5px;color:#6b7280;text-align:right;">${pct}%</td>
+                    <td style="padding:3px 4px;font-size:7.5px;color:#25122c;">${esc(item.name || item.reason)}</td>
+                    <td style="padding:3px 4px;font-size:7.5px;color:#25122c;font-weight:600;text-align:right;">${fmt(item.cnt)}</td>
+                    <td style="padding:3px 4px;font-size:7.5px;color:#6b5a72;text-align:right;">${pct}%</td>
                 </tr>`;
             }).join('');
-            return `<div style="border:1px solid #e5e7eb;border-radius:6px;padding:8px;height:100%;box-sizing:border-box;">
-                <div style="font-size:8px;font-weight:700;color:#6b7280;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #e5e7eb;">${esc(title)}</div>
+            return `<div style="border:1px solid #ede6ef;border-radius:8px;padding:8px;height:100%;box-sizing:border-box;">
+                <div style="font-size:9px;font-weight:700;color:#25122c;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #ede6ef;">${esc(title)}</div>
                 <div style="display:flex;flex-direction:column;align-items:center;">
                     <svg width="200" height="200" viewBox="0 0 260 260">${slices}
-                        <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#1a2b4a" font-size="18" font-weight="bold" font-family="Arial,sans-serif">${fmt(display)}</text>
-                        <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#6b7280" font-size="9" font-family="Arial,sans-serif">total</text>
+                        <text x="${cx}" y="${cy - 6}" text-anchor="middle" fill="#25122c" font-size="18" font-weight="bold" font-family="Arial,sans-serif">${fmt(display)}</text>
+                        <text x="${cx}" y="${cy + 12}" text-anchor="middle" fill="#6b5a72" font-size="9" font-family="Arial,sans-serif">total</text>
                     </svg>
                     <table style="width:100%;border-collapse:collapse;margin-top:4px;">${legendRows}</table>
                 </div>
@@ -7349,36 +6423,34 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
                     <td class="num-col">${fmt(m.cnt)}</td>
                     <td class="num-col">${fmtA(m.amt)}</td>
                 </tr>`).join('')
-            : '<tr><td colspan="3" style="text-align:center;color:#9ca3af;padding:16px">No failure data</td></tr>';
+            : '<tr><td colspan="3" style="text-align:center;color:#6b5a72;padding:16px">No failure data</td></tr>';
 
         // ── HTML template ────────────
         const css = `
             @page{size:A4 portrait;margin:12mm 14mm;}
             *{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important;}
-            body{font-family:Arial,sans-serif;font-size:10px;color:#111827;background:#fff;}
+            body{font-family:Arial,sans-serif;font-size:10px;color:#25122c;background:#fff;}
 
             /* Header */
-            .report-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:2px solid #1a2b4a;margin-bottom:12px;}
-            .brand img{height:36px;display:block;}
-            .r-title{font-size:14px;font-weight:700;color:#1a2b4a;text-align:right;}
-            .r-sub{font-size:9px;color:#6b7280;margin-top:3px;text-align:right;}
+            .report-header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #dccfe1;margin-bottom:12px;}
+            .brand{font-size:22px;font-weight:800;color:#59176b;letter-spacing:-0.5px;}
+            /* The logo file has blank space around the mark; the margins trim it. */
+            .brand img{height:78px;display:block;margin:-22px 0 -22px -14px;}
+            .r-title{font-size:16px;font-weight:700;color:#25122c;text-align:right;}
+            .r-sub{font-size:9px;color:#6b5a72;margin-top:3px;text-align:right;}
 
             /* Summary cards */
             .cards{display:flex;gap:8px;margin-bottom:12px;}
-            .card{flex:1;border:1px solid #e5e7eb;border-radius:6px;padding:8px 12px;position:relative;overflow:hidden;}
-            .card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
-            .card.total::before{background:#1a2b4a;}
-            .card.success::before{background:#16a34a;}
-            .card.failure::before{background:#dc2626;}
-            .card-label{font-size:7.5px;font-weight:700;color:#6b7280;letter-spacing:0.7px;text-transform:uppercase;margin-bottom:3px;}
-            .card-value{font-size:16px;font-weight:800;line-height:1.1;}
-            .card-value.navy{color:#1a2b4a;}
-            .card-value.green{color:#16a34a;}
-            .card-value.red{color:#dc2626;}
-            .card-sub{font-size:7.5px;color:#6b7280;margin-top:2px;}
+            .card{flex:1;border:1px solid #ede6ef;border-radius:8px;padding:10px 12px;}
+            .card-label{font-size:8.5px;color:#6b5a72;margin-bottom:3px;}
+            .card-value{font-size:19px;font-weight:700;line-height:1.2;letter-spacing:-0.3px;}
+            .card-value.navy{color:#25122c;}
+            .card-value.green{color:#1f7a4a;}
+            .card-value.amber{color:#7d4e0c;}
+            .card-sub{font-size:7.5px;color:#6b5a72;margin-top:2px;}
 
             /* Section title */
-            .section-title{font-size:8px;font-weight:700;color:#6b7280;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #e5e7eb;}
+            .section-title{font-size:11px;font-weight:700;color:#25122c;margin-bottom:5px;}
 
             /* Two-column layout */
             .two-col{display:flex;gap:10px;margin-bottom:10px;}
@@ -7386,12 +6458,12 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
 
             /* Tables */
             table.dt{width:100%;border-collapse:collapse;}
-            table.dt th{background:#1a2b4a;color:#fff;font-size:7.5px;font-weight:700;padding:5px 6px;text-align:left;}
+            table.dt th{background:#59176b;color:#fff;font-size:7.5px;font-weight:700;padding:5px 6px;text-align:left;}
             table.dt th.r{text-align:right;}
-            table.dt td{padding:4px 6px;font-size:8px;border-bottom:1px solid #f3f4f6;vertical-align:middle;}
-            table.dt tr:nth-child(even) td{background:#f9fafb;}
-            .name-col{font-weight:600;color:#111827;}
-            .num-col{text-align:right;color:#374151;font-weight:500;}
+            table.dt td{padding:4px 6px;font-size:8px;border-bottom:1px solid #ede6ef;vertical-align:middle;}
+            table.dt tr:nth-child(even) td{background:#fbf7fc;}
+            .name-col{font-weight:600;color:#25122c;}
+            .num-col{text-align:right;color:#25122c;font-weight:500;}
 
             /* Charts row */
             .charts-row{display:flex;gap:10px;margin-top:8px;align-items:stretch;}
@@ -7404,7 +6476,7 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
             : null;
         const logoBrandHtml = logoB64
             ? `<div class="brand"><img src="${logoB64}" alt="PayFlow"/></div>`
-            : `<div class="brand" style="font-size:22px;font-weight:800;color:#1a2b4a;letter-spacing:-0.5px;">Ve<span style="color:#fbbf24;">Pay</span></div>`;
+            : `<div class="brand">PayFlow</div>`;
 
         const html = `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"/>
             <title>Payment Funnel Report – ${esc(dateLabel)}</title>
@@ -7419,18 +6491,18 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
             </div>
 
             <div class="cards">
-                <div class="card total">
+                <div class="card">
                     <div class="card-label">Total Transactions</div>
                     <div class="card-value navy">${fmt(totalTxns)}</div>
                 </div>
-                <div class="card success">
+                <div class="card">
                     <div class="card-label">Success Rate</div>
                     <div class="card-value green">${successRate}%</div>
                     <div class="card-sub">${fmt(captured)} txns</div>
                 </div>
-                <div class="card failure">
+                <div class="card">
                     <div class="card-label">Failure Rate</div>
-                    <div class="card-value red">${failureRate}%</div>
+                    <div class="card-value amber">${failureRate}%</div>
                     <div class="card-sub">${fmt(failed)} txns</div>
                 </div>
             </div>
@@ -7477,274 +6549,5 @@ module.exports.exportFunnelReportPdf = async function (req, res) {
         if (!res.headersSent) {
             return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
         }
-    }
-};
-
-// ─── Funnel Report Config (Schedule) ────────────────────────────────────────
-
-
-module.exports.createFunnelReportConfig = async function (req, res) {
-    try {
-        const { _id, merchant_id, merchant_name, mid, status, recipient_emails, report_type, frequency, doc_format, curr_code, cron_expression } = req.body;
-        if (!merchant_id || !merchant_name || !recipient_emails || !recipient_emails.length) {
-            return res.status(400).json({ status: false, message: 'merchant_id, merchant_name and recipient_emails are required' });
-        }
-        const payload = {
-            merchant_id,
-            merchant_name,
-            mid: mid || '',
-            status: status || 'active',
-            recipient_emails,
-            report_type: report_type || 'daily',
-            frequency: frequency || 'daily',
-            doc_format: doc_format || 'pdf',
-            curr_code: curr_code || '',
-            cron_expression: cron_expression || '0 0 * * *',
-        };
-        // Update if _id provided (same pattern as createEmailSchedulerConfig)
-        if (_id) {
-            const existing = await FunnelReportConfig.findById(_id);
-            if (!existing) return res.status(404).json({ status: false, message: 'Config not found' });
-            Object.assign(existing, payload);
-            const saved = await existing.save();
-            refreshFunnelSchedules().catch(error => console.error('refreshFunnelSchedules error:', error));
-            return res.json({ status: true, message: 'Funnel report config updated', data: saved });
-        }
-        const config = await FunnelReportConfig.create(payload);
-        refreshFunnelSchedules().catch(error => console.error('refreshFunnelSchedules error:', error));
-        return res.json({ status: true, message: 'Funnel report config created', data: config });
-    } catch (error) {
-        console.error('createFunnelReportConfig error:', error);
-        return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
-    }
-};
-
-module.exports.listFunnelReportConfigs = async function (req, res) {
-    try {
-        const { page = 1, pagesize = 10, merchant_id, status } = req.body || {};
-        const filter = {};
-        if (merchant_id) filter.merchant_id = merchant_id;
-        if (status) filter.status = status;
-        const skip = (Number(page) - 1) * Number(pagesize);
-        const [items, total] = await Promise.all([
-            FunnelReportConfig.find(filter).sort({ createdAt: -1 }).skip(skip).limit(Number(pagesize)).lean(),
-            FunnelReportConfig.countDocuments(filter),
-        ]);
-        return res.json({ status: true, items, total, page: Number(page), pagesize: Number(pagesize) });
-    } catch (error) {
-        console.error('listFunnelReportConfigs error:', error);
-        return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
-    }
-};
-
-module.exports.getFunnelReportConfigById = async function (req, res) {
-    try {
-        const config = await FunnelReportConfig.findById(req.params.id).lean();
-        if (!config) return res.status(404).json({ status: false, message: 'Config not found' });
-        return res.json({ status: true, data: config });
-    } catch (error) {
-        console.error('getFunnelReportConfigById error:', error);
-        return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
-    }
-};
-
-module.exports.updateFunnelReportConfig = async function (req, res) {
-    try {
-        const allowed = ['merchant_id', 'merchant_name', 'mid', 'status', 'recipient_emails', 'report_type', 'frequency', 'doc_format', 'curr_code', 'cron_expression'];
-        const update = {};
-        allowed.forEach(k => { if (req.body[k] !== undefined) update[k] = req.body[k]; });
-        const config = await FunnelReportConfig.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true }).lean();
-        if (!config) return res.status(404).json({ status: false, message: 'Config not found' });
-        refreshFunnelSchedules().catch(error => console.error('refreshFunnelSchedules error:', error));
-        return res.json({ status: true, message: 'Funnel report config updated', data: config });
-    } catch (error) {
-        console.error('updateFunnelReportConfig error:', error);
-        return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
-    }
-};
-
-module.exports.deleteFunnelReportConfig = async function (req, res) {
-    try {
-        const config = await FunnelReportConfig.findByIdAndDelete(req.params.id).lean();
-        if (!config) return res.status(404).json({ status: false, message: 'Config not found' });
-        refreshFunnelSchedules().catch(error => console.error('refreshFunnelSchedules error:', error));
-        return res.json({ status: true, message: 'Funnel report config deleted' });
-    } catch (error) {
-        console.error('deleteFunnelReportConfig error:', error);
-        return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
-    }
-};
-
-const FunnelEmailLog = require('../models/funnel_email_log');
-module.exports.getFunnelEmailLogs = async function (req, res) {
-    try {
-        const { config_id } = req.params;
-        const { page = 1, pagesize = 20 } = req.query;
-        const skip = (Number(page) - 1) * Number(pagesize);
-        const filter = { funnel_config_id: config_id };
-        const [items, total] = await Promise.all([
-            FunnelEmailLog.find(filter).sort({ sent_at: -1 }).skip(skip).limit(Number(pagesize)).lean(),
-            FunnelEmailLog.countDocuments(filter)
-        ]);
-        return res.json({ status: true, data: { items, total } });
-    } catch (error) {
-        console.error('getFunnelEmailLogs error:', error);
-        return res.status(500).json({ status: false, message: error.message || 'Internal server error' });
-    }
-};
-
-
-/**
- * ===================== SCHEDULER CONFIGURATION MANAGEMENT =====================
- * Manage scheduler configurations with different handlers
- */
-
-/**
- * Create or update a scheduler configuration
- * GET /base/scheduler-config - List all scheduler configurations
- * POST /base/scheduler-config - Create new scheduler configuration
- * PUT /base/scheduler-config/:id - Update scheduler configuration
- */
-module.exports.manageSchedulerConfig = async (req, res) => { //NOSONAR
-    try {
-        const SchedulerConfig = require('../models/scheduler_configuration');
-        const { method, id } = req.query;
-
-        // GET: List all scheduler configurations
-        if (method === 'list' || !method) {
-            const page = parseInt(req.query.page) || 1;
-            const pageSize = parseInt(req.query.pageSize) || 10;
-            const skip = (page - 1) * pageSize;
-
-            const configs = await SchedulerConfig.find()
-                .sort({ createdAt: -1 })
-                .skip(skip)
-                .limit(pageSize)
-                .populate('merchant_id', 'name mid')
-                .lean();
-
-            const total = await SchedulerConfig.countDocuments();
-
-            return res.status(200).json({
-                status: true,
-                data: configs,
-                total,
-                page,
-                pageSize,
-                totalPages: Math.ceil(total / pageSize)
-            });
-        }
-
-        // GET: Get specific scheduler configuration
-        if (method === 'get' && id) {
-            const config = await SchedulerConfig.findById(id)
-                .populate('merchant_id', 'name mid')
-                .lean();
-
-            if (!config) {
-                return res.status(404).json({ status: false, message: 'Scheduler configuration not found' });
-            }
-
-            return res.status(200).json({ status: true, data: config });
-        }
-
-        // POST: Create new scheduler configuration
-        if (method === 'create') {
-            const { name, handler, trigger_type, cron_expression, interval, interval_type, merchant_id, handler_config, max_retries } = req.body;
-
-            // Validate required fields
-            if (!name || !handler || !trigger_type) {
-                return res.status(400).json({
-                    status: false,
-                    message: 'Name, handler, and trigger_type are required'
-                });
-            }
-
-            // Validate cron expression for cron trigger type
-            if (trigger_type === 'cron' && !cron_expression) {
-                return res.status(400).json({
-                    status: false,
-                    message: 'Cron expression is required for cron trigger type'
-                });
-            }
-
-            // Validate interval for interval trigger type
-            if (trigger_type === 'interval' && (!interval || !interval_type)) {
-                return res.status(400).json({
-                    status: false,
-                    message: 'Interval and interval_type are required for interval trigger type'
-                });
-            }
-
-            const config = await SchedulerConfig.create({
-                name,
-                handler,
-                trigger_type,
-                cron_expression,
-                interval,
-                interval_type,
-                merchant_id,
-                handler_config: handler_config || {},
-                max_retries: max_retries || 3,
-                created_by: req.user?.id || 'system'
-            });
-
-            return res.status(201).json({
-                status: true,
-                message: 'Scheduler configuration created successfully',
-                data: config
-            });
-        }
-
-        // PUT: Update scheduler configuration
-        if (method === 'update' && id) {
-            const { name, enabled, trigger_type, cron_expression, interval, interval_type, handler_config, max_retries } = req.body;
-
-            const updateData = {};
-            if (name) updateData.name = name;
-            if (enabled !== undefined) updateData.enabled = enabled;
-            if (trigger_type) updateData.trigger_type = trigger_type;
-            if (cron_expression) updateData.cron_expression = cron_expression;
-            if (interval) updateData.interval = interval;
-            if (interval_type) updateData.interval_type = interval_type;
-            if (handler_config) updateData.handler_config = handler_config;
-            if (max_retries) updateData.max_retries = max_retries;
-            updateData.updated_by = req.user?.id || 'system';
-
-            const config = await SchedulerConfig.findByIdAndUpdate(id, updateData, { new: true });
-
-            if (!config) {
-                return res.status(404).json({ status: false, message: 'Scheduler configuration not found' });
-            }
-
-            return res.status(200).json({
-                status: true,
-                message: 'Scheduler configuration updated successfully',
-                data: config
-            });
-        }
-
-        // DELETE: Delete scheduler configuration
-        if (method === 'delete' && id) {
-            const config = await SchedulerConfig.findByIdAndDelete(id);
-
-            if (!config) {
-                return res.status(404).json({ status: false, message: 'Scheduler configuration not found' });
-            }
-
-            return res.status(200).json({
-                status: true,
-                message: 'Scheduler configuration deleted successfully'
-            });
-        }
-
-        return res.status(400).json({ status: false, message: 'Invalid request method' });
-
-    } catch (error) {
-        console.error('Error managing scheduler configuration:', error);
-        return res.status(500).json({
-            status: false,
-            message: error.message || 'Failed to manage scheduler configuration'
-        });
     }
 };

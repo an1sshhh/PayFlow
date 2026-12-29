@@ -1,17 +1,16 @@
 import { Component, OnInit, inject, Input, OnDestroy, input, output } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { FormsModule } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsButtonComponent } from '../../../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsFieldGroupComponent } from '../../../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsSelectComponent } from '../../../../../../../shared/components/forms-components/vms-select/vms-select.component';
 import { RuleSetComponent, compareRuleConditions, validateRuleConditions } from './components/ruleset-routing-rule.component';
-import { RuleSet, QueryBuilderConfig } from '../../../../../../../shared/models/rule.model';
+import { RuleSet } from '../../../../../../../shared/models/rule.model';
+import { routingConfig, ruleInWords } from '../../routing-words';
 import { ApiService } from "../../../../../../../shared/services/api.service";
 import { Subject, Subscription, takeUntil } from 'rxjs';
 import { SimpleAccessService } from '../../../../../../../shared/services/simpleaccess.service';
-import { VmsInputComponent } from '../../../../../../../shared/components/forms-components/vms-input/vms-input.component';
+import { PfIconComponent } from '../../../../../../../ui/icon/icon.component';
+import { PfButtonComponent, PfModalActionsComponent } from '../../../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent, PfValidationMessageComponent } from '../../../../../../../ui/forms';
 
 interface QueryRule {
   field: string;
@@ -73,13 +72,15 @@ interface SmartRule {
   selector: 'app-edit-smart-routing-rule',
   imports: [
     FormsModule,
-    VmsCardComponent,
-    VmsButtonComponent,
-    VmsFieldGroupComponent,
-    VmsSelectComponent,
-    VmsInputComponent,
-    RuleSetComponent
-],
+    RuleSetComponent,
+    PfButtonComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfModalActionsComponent,
+    PfSelectComponent,
+    PfValidationMessageComponent,
+    RouterLink,
+  ],
   templateUrl: './edit-smart-routing-rule.component.html',
   styleUrl: './edit-smart-routing-rule.component.scss'
 })
@@ -107,75 +108,7 @@ export class EditSmartRoutingRuleComponent implements OnInit, OnDestroy {
   isEditMode = false;
   pageTitle = '';
 
-  config: QueryBuilderConfig = {
-    fields: [
-      { name: '--Select Rule--', value: 'selectRule', type: 'string' },
-      { name: 'Transaction Amount', value: 'amount', type: 'number' },
-      { name: "Day Limit Amount", value: 'total_amount', type: 'number' },
-      {
-        name: "Payment Method",
-        value: 'payment_type',
-        type: "category",
-        options: [
-          { name: "Debit Card", value: "DC" },
-          { name: "Credit Card", value: "CC" },
-          { name: "UPI", value: "UPI" },
-          { name: "Wallet", value: "WL" },
-          { name: "Net Banking", value: "NETBANKING" },
-        ]
-      },
-      {
-        name: "Mode Of Payment",
-        value: 'modeOfPayment',
-        type: "category",
-        options: []
-      },
-      { name: "Customer Email", value: 'customer_email', type: "string" },
-      { name: "Number Of Orders", value: 'noOfOrders', type: "number" },
-      {
-        name: "Acquirer Success Ratio",
-        value: 'acquirerSuccessRatio',
-        type: "number"
-      },
-      { name: "Time Span", value: 'timeSpan', type: "number" },
-      { name: "Success Ratio", value: 'success_ratio', type: "number" },
-      {
-        name: "Acquirer TDR",
-        value: 'acquirerTdr',
-        type: "category",
-        options: [
-          { name: "Lowest", value: "Lowest" },
-          { name: "Highest", value: "Highest" },
-        ]
-      },
-      { name: "Failed Transactions", value: 'failedTransactions', type: "number" },
-      { name: "Currency Code", value: 'currency_code', type: "string" },
-      { name: "Supplier Code", value: 'supplier_code', type: "string" },
-      { name: "Additional Info Key", value: 'additional_info_key', type: "string" },
-      { name: "Additional Info Value", value: 'additional_info_value', type: "string" },
-      {
-        name: "Terminal ID (TID)",
-        value: 'tid',
-        type: "string",
-        pattern: /^[A-Za-z0-9]+$/,
-        patternMessage: 'Terminal ID must contain only letters and numbers',
-        // A TID is matched whole: partial matches (contains / like) would
-        // route other terminals whose ID happens to include it.
-        operators: ['=', '!='],
-        singleValue: true
-      },
-      { name: "BIN Range", value: 'bin', type: "binrange" }
-    ],
-    operators: {
-      number: ['=', '!=', '<', '<=', '>', '>='],
-      string: ['=', '!=', 'contains', 'like'],
-      boolean: ['=', '!='],
-      category: ['=', '!=', 'in', 'not in'],
-      // A BIN rule always matches against a span, so it is only ever
-      // "inside the range" or "outside the range".
-      binrange: ['in', 'not in']
-    }
-  };
+  readonly config = routingConfig();
 
   query: RuleSet = {
     condition: 'and',
@@ -248,7 +181,7 @@ export class EditSmartRoutingRuleComponent implements OnInit, OnDestroy {
       this.ruleId = routeId ? parseInt(routeId, 10) : null;
     }
     this.isEditMode = !!this.ruleId;
-    this.pageTitle = this.isEditMode ? 'Edit Smart Routing Rule' : 'Create Smart Routing Rule';
+    this.pageTitle = this.isEditMode ? 'Edit routing rule' : 'Create routing rule';
 
     if (this.isEditMode && this.ruleId) {
       this.loadRuleData(this.ruleId);
@@ -272,9 +205,24 @@ export class EditSmartRoutingRuleComponent implements OnInit, OnDestroy {
     this.gatewayError = '';
   }
 
+  private get isSavedRule(): boolean {
+    return this.optionLabel() === 'Edit' || this.optionLabel() === 'View';
+  }
+
+  /** The conditions as they stand, in words. Empty while there is nothing to say. */
+  protected get inWords(): string {
+    return ruleInWords(this.query);
+  }
+
+  protected get acquirerName(): string {
+    const id = this.normalizeAcquirerValue(this.rule.acquirer);
+    return this.acquirerList().find(acquirer => acquirer.id === id)?.itemName ?? '';
+  }
+
   loadRuleData(data: any) {
 
-    if (this.optionLabel() === 'Edit') {
+    // A rule opened to view is filled in like one opened to edit; it only has no Save button.
+    if (this.isSavedRule) {
 
       // The saved value, not the table's label, and always as a boolean so
       // it matches the Active / Suspended options.
@@ -317,7 +265,7 @@ export class EditSmartRoutingRuleComponent implements OnInit, OnDestroy {
     const otherRules = this.getOtherSavedRules();
 
     this.nameError = this.getNameError(otherRules);
-    this.gatewayError = this.normalizeAcquirerValue(this.rule.acquirer) ? '' : 'Gateway is required';
+    this.gatewayError = this.normalizeAcquirerValue(this.rule.acquirer) ? '' : 'Select an acquirer';
     this.conditionsError = this.getConditionsError(otherRules);
 
     return !this.nameError && !this.gatewayError && !this.conditionsError;
@@ -390,7 +338,7 @@ export class EditSmartRoutingRuleComponent implements OnInit, OnDestroy {
     const rules = this.originalResponse()?.rules;
     if (!Array.isArray(rules)) return [];
 
-    const editing = this.optionLabel() === 'Edit';
+    const editing = this.isSavedRule;
     return (rules as SavedRule[]).filter((_, index) => !(editing && String(index) === String(this.editRuleResId)));
   }
 

@@ -1,14 +1,10 @@
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsTableComponent, TableColumn } from '../../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfModalComponent, PfPaginationComponent, PfSectionComponent,
+  PfSelectComponent, PfTableComponent, PfToastComponent, TableColumn,
+} from '../../../../../ui';
 import { ApiService } from '../../../../../shared/services/api.service';
 import { environment } from '../../../../../../environments/environment';
 
@@ -61,7 +57,10 @@ const emptyForm = (): TerminalForm => ({
 
 @Component({
   selector: 'app-terminals',
-  imports: [FormsModule, VmsCardComponent, VmsButtonComponent, VmsInputComponent, VmsSelectComponent, VmsModalComponent, VmsTableComponent, VmsPaginationComponent, VmsToastComponent],
+  imports: [
+    FormsModule, PfButtonComponent, PfInputComponent, PfModalActionsComponent, PfModalComponent, PfPaginationComponent, PfSectionComponent,
+    PfSelectComponent, PfTableComponent, PfToastComponent,
+  ],
   templateUrl: './terminals.component.html',
   styleUrl: './terminals.component.scss'
 })
@@ -78,12 +77,11 @@ export class TerminalsComponent implements OnInit {
   readonly DEFAULT_LOGO = DEFAULT_LOGO;
 
   readonly columns: TableColumn[] = [
-    { key: 'name', label: 'Terminal Name' },
-    { key: 'api_key', label: 'API Key' },
-    { key: 'website', label: 'Website' },
-    { key: 'narration', label: 'Narration' },
-    { key: 'description', label: 'Description' },
-    { key: 'logo', label: 'Logo', type: 'img' },
+    { key: 'logo', label: 'Logo', type: 'img', card: 'detail' },
+    { key: 'name', label: 'Name', descp_key: 'description', card: 'title', emphasis: 'strong' },
+    { key: 'website', label: 'Website', card: 'summary' },
+    { key: 'api_key', label: 'API key', card: 'detail' },
+    { key: 'narration', label: 'Narration', card: 'detail' },
     {
       key: 'status_label',
       label: 'Status',
@@ -127,7 +125,7 @@ export class TerminalsComponent implements OnInit {
           const rows: Terminal[] = Array.isArray(res?.data) ? res.data : [];
           this.items.set(rows.map(t => ({
             ...t,
-            status_label: STATUS_LABELS[t.status] ?? t.status ?? '-',
+            status_label: STATUS_LABELS[t.status] ?? t.status ?? '',
             logo: t.has_logo
               ? `${environment.apiUrl}/merchant/assets/image/terminal/${t._id}?t=${cacheBust}`
               : DEFAULT_LOGO
@@ -177,7 +175,7 @@ export class TerminalsComponent implements OnInit {
     this.isModalOpen = false;
   }
 
-  /** vms-select emits the whole option; only the code is stored. */
+  /** pf-select emits the whole option; only the code is stored. */
   onStatusChange(value: string | { id: string } | null): void {
     this.form.status = (value && typeof value === 'object' ? value.id : value) || 'A';
   }

@@ -1,20 +1,15 @@
-import { SortColumn} from './../../../shared/components/navigation-components/vms-sort-by/vms-sort-by.component';
 import { Component, OnInit, OnDestroy, inject, ChangeDetectorRef, input, viewChild } from '@angular/core';
 
 import { RouterModule, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { UserService, User } from '../../../shared/services/user.service';
 import { ApiService } from "./../../../shared/services/api.service";
 import { environment } from "../../../../environments/environment";
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTableComponent, TableColumn, ActionOption } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsPaginationComponent } from '../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { CommonEditComponent, EntityConfig } from '../../../shared/components/common-edit/common-edit.component';
+import {
+  PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, type ActionOption, type TableColumn,
+  PfFilterPillsComponent, type PfPillFilter, type PfPillChoice,
+} from '../../../ui';
+import { CommonEditComponent, EntityConfig } from '../../../shared/common-edit/common-edit.component';
 import { PaymentMethodConfigService } from '../../../shared/services/payment-method-config.service';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
 import { SimpleAccessService } from '../../../shared/services/simpleaccess.service';
 import { Subject, takeUntil } from 'rxjs';
 
@@ -40,7 +35,7 @@ interface FilterValues {
 @Component({
   selector: 'app-wallets',
   standalone: true,
-  imports: [RouterModule, FormsModule, VmsButtonComponent, VmsTableComponent, VmsModalComponent, VmsInputComponent, VmsSelectComponent, VmsPaginationComponent, CommonEditComponent, VmsToastComponent],
+  imports: [PfFilterPillsComponent, CommonEditComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent],
   templateUrl: './wallets.component.html',
   styleUrl: './wallets.component.scss'
 })
@@ -49,10 +44,6 @@ export class WalletsComponent implements OnInit, OnDestroy {
 
   // Constants
   private readonly DEFAULT_PAGE_SIZE = 10;
-  private readonly STATUS_ACTIVE = 'Active';
-  private readonly STATUS_INACTIVE = 'Inactive';
-  private readonly BADGE_COLOR_GREEN = 'green';
-  private readonly BADGE_COLOR_RED = 'red';
   readonly commonEditComponent = viewChild.required<CommonEditComponent>('commonEdit');
   // Access control properties
   canEdit = false;
@@ -63,7 +54,7 @@ export class WalletsComponent implements OnInit, OnDestroy {
 
   private readonly destroy$ = new Subject<void>();
 
-  // VMS Pagination properties - following credit-card pattern
+  // Pagination properties - following credit-card pattern
   totalRecords = 0;
   totalPages = 0;
   currentPage = 1;
@@ -72,28 +63,24 @@ export class WalletsComponent implements OnInit, OnDestroy {
   filteredUsers: User[] = [];
   isLoading = false;
   openDropdownId: string | null = null;
-  columns1: TableColumn[] = [
+  /** Filter pills. Clearing one shows every record again. */
+  readonly filterFields: PfPillFilter[] = [
+    { key: 'status', label: 'Status', options: [
+      { id: 'true', itemName: 'Active' },
+      { id: 'false', itemName: 'Inactive' }
+    ] },
     { key: 'code', label: 'Code' },
-    { key: 'name',label: 'Name' },
-    { 
-      key: 'imageUrl', // Using processed imageUrl instead of raw image field
-      label: 'Image', 
-      type: 'img'
-    },
-    { 
-      key: 'displayStatus', // Using displayStatus for table display
-      label: 'Status', 
-      type: 'badge',
-      badgeMapping: {
-        colors: {
-          'Active': 'green',
-          'Inactive': 'red'
-        }
-      }
-    }    
+    { key: 'name', label: 'Name' }
   ];
 
-  walletTableOptions: ActionOption[] = [
+  columns: TableColumn[] = [
+    { key: 'code', label: 'Code', card: 'summary' },
+    { key: 'name', label: 'Name', card: 'title' },
+    { key: 'imageUrl', label: 'Logo', type: 'img' },
+    { key: 'displayStatus', label: 'Status', type: 'badge' }
+  ];
+
+  tableOptions: ActionOption[] = [
     { label: 'Edit', icon: 'edit' }
   ];
 
@@ -120,6 +107,12 @@ export class WalletsComponent implements OnInit, OnDestroy {
   initdone = false;
   isEdit = false;
   Math = Math;
+
+  /** A filter was applied, or cleared with an empty value. */
+  onFilter({ key, value }: { key: string; value: PfPillChoice }): void {
+    this.filters = { ...this.filters, [key]: value };
+    this.filterdata();
+  }
 
   reset_filters(): void {
     this.filters = {
@@ -190,62 +183,7 @@ export class WalletsComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
-  // VMS Table configuration
-  tableColumns: TableColumn[] = [
-    {
-      key: 'name',
-      label: 'Member Name',
-      width: '200px',
-      descp_key: 'memberInfo',
-      descp_type: 'text'
-    },
-    { key: 'email', label: 'Email Id', width: '250px' },
-    { key: 'role', label: 'Role', width: '120px' },
-    { key: 'status', label: 'Status', width: '150px', type: 'badge' }
-  ];
-
-  tableOptions: ActionOption[] = [
-    { label: 'View', route: '/users/view/:id', binding: ['id'], icon: 'view' },
-    { label: 'Edit', route: '/users/edit/:id', binding: ['id'], icon: 'edit' },
-    { label: 'Delete', route: '/users/delete/:id', binding: ['id'], icon: 'trash' }
-  ];
-
-  sortColumns: SortColumn[] = [
-    { key: 'memberSince', label: 'Member Since', type: 'date' },
-    { key: 'availablePoints', label: 'Available Points', type: 'number' },
-    { key: 'name', label: 'Customer Name', type: 'string' }
-  ];
-
-
   private readonly userService = inject(UserService);
-
-  /**
-   * Create wallet table columns configuration
-   */
-  private createWalletColumns(): TableColumn[] {
-    return [
-      { key: 'code', label: 'Code' },
-      { key: 'name', label: 'Name' },
-      {
-        key: 'imageUrl',
-        label: 'Image',
-        type: 'img'
-      },
-      {
-        key: 'status',
-        label: 'Status',
-        type: 'badge',
-        badgeMapping: {
-          colors: {
-            [this.STATUS_ACTIVE]: this.BADGE_COLOR_GREEN,
-            [this.STATUS_INACTIVE]: this.BADGE_COLOR_RED,
-            true: this.BADGE_COLOR_GREEN,
-            false: this.BADGE_COLOR_RED
-          }
-        }
-      }
-    ];
-  }
 
   /**
    * Create initial filter model configuration
@@ -307,12 +245,12 @@ export class WalletsComponent implements OnInit, OnDestroy {
         // Add processed imageUrl based on the old pattern: {{API_URL}}/base/get/image/preview/wallets/image/{{customer._id}}
         imageUrl: item.image && item._id 
           ? `${this.API_URL}/base/get/image/preview/wallets/image/${item._id}?t=${timestamp}`
-          : './assets/vms_images/bank.svg', // Fallback image
+          : '', // The table shows its own placeholder
         // Keep original boolean status for editing
         status: item.status,
         // Add displayStatus for table display
         displayStatus: item.status === true ? 'Active' : 'Inactive',
-        id: item._id || item.id, // Ensure id is present for VMS table
+        id: item._id || item.id, // Ensure id is present for the table
       };
     });
   }
@@ -456,7 +394,7 @@ export class WalletsComponent implements OnInit, OnDestroy {
     this.paginator.page = this.filtermodel.page;
   }
 
-  // VMS Pagination handler - following correct pattern
+  // Pagination handler - following correct pattern
   onPageChange(event: { page: number; pageSize: number } | number): void {
     this.updateCurrentPage(event);
     this.filterdata();

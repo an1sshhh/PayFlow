@@ -1,39 +1,28 @@
+import { Component, EventEmitter, inject, Input, Output } from "@angular/core";
 import {
-  Component,
-  EventEmitter,
-  inject,
-  Input,
-  Output,
-  OnInit,
-  ViewChild,
-  ElementRef,
-} from "@angular/core";
-import { CommonModule } from "@angular/common";
-import { FormsModule } from "@angular/forms";
-import { VmsButtonComponent } from "../../../shared/components/forms-components/vms-button/vms-button.component";
-import { VmsInputComponent } from "../../../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsSelectComponent, VmsSelectOption } from "../../../shared/components/forms-components/vms-select/vms-select.component";
+  PfAlertComponent, PfButtonComponent, PfFileUploadComponent, PfModalActionsComponent, PfSelectComponent, PfSelectOption, PfTableComponent, TableColumn,
+  TableRow,
+} from "../../../ui";
 import { ApiService } from "../../../shared/services/api.service";
-import { VmsSpinnerComponent } from "../../../shared/components/ui-components/vms-spinner/vms-spinner.component";
 
 @Component({
   selector: "app-bulk-bin-upload-component",
   standalone: true,
-  imports: [CommonModule, FormsModule, VmsButtonComponent, VmsInputComponent, VmsSelectComponent, VmsSpinnerComponent],
+  imports: [
+    PfAlertComponent, PfButtonComponent, PfFileUploadComponent, PfModalActionsComponent, PfSelectComponent, PfTableComponent,
+  ],
   templateUrl: "./bulk-bin-upload.component.html",
   styleUrl: "./bulk-bin-upload.component.scss",
 })
-export class BulkBinUploadComponent implements OnInit {
+export class BulkBinUploadComponent {
   @Input() merchantId: string | null = null;
-  @Input() merchantOptions: VmsSelectOption[] = [];
+  @Input() merchantOptions: PfSelectOption[] = [];
   @Output() onComplete = new EventEmitter<any>();
 
   private readonly apiService = inject(ApiService);
 
-  @ViewChild("fileInput") fileInput!: ElementRef<HTMLInputElement>;
-
   selectedMerchantId = '';
-  selectedMerchantOption: VmsSelectOption | null = null;
+  selectedMerchantOption: PfSelectOption | null = null;
   selectedFile: File | null = null;
   fileName = "";
   isUploading = false;
@@ -65,9 +54,22 @@ export class BulkBinUploadComponent implements OnInit {
     ],
   };
 
-  ngOnInit(): void {
-    // Initialize component
-  }
+  protected readonly anySize = Number.MAX_SAFE_INTEGER;
+
+  protected readonly formatColumns: TableColumn[] = [
+    { key: "column", label: "Column" },
+    { key: "accepts", label: "Accepted values", card: "summary" },
+    { key: "example", label: "Example" },
+  ];
+  protected readonly formatRows: TableRow[] = [
+    { id: 1, column: "From Card *", accepts: "6 to 12 digits", example: "123456" },
+    { id: 2, column: "To Card *", accepts: "6 to 12 digits", example: "123500" },
+    { id: 3, column: "Status *", accepts: "Allow, Block, Inactive", example: "Allow" },
+    { id: 4, column: "Card Type", accepts: "POINT, CASH, MADA", example: "POINT" },
+    { id: 5, column: "Scheme", accepts: "Visa, MasterCard, etc", example: "Visa" },
+    { id: 6, column: "Type", accepts: "Credit, Debit, etc", example: "Credit" },
+    { id: 7, column: "Description", accepts: "Any text (optional)", example: "Allowed BIN" },
+  ];
 
   downloadTemplate(): void {
     let csvContent = this.csvTemplate.headers.map((h) => `"${h}"`).join(",");
@@ -90,9 +92,8 @@ export class BulkBinUploadComponent implements OnInit {
     document.body.removeChild(link);
   }
 
-  onFileSelected(event: any): void {
-    const files: FileList = event.target.files;
-    if (files && files.length > 0) {
+  onFileSelected(files: File[]): void {
+    if (files.length > 0) {
       const file = files[0];
 
       if (!file.name.toLowerCase().endsWith(".csv")) {
@@ -320,7 +321,7 @@ export class BulkBinUploadComponent implements OnInit {
             this.uploadProgress = 100;
             const successCount = response.data?.insertedCount || 0;
             const skippedCount = response.data?.skippedCount || 0;
-            this.uploadMessage = `Successfully uploaded ${successCount} BIN(s)${skippedCount > 0 ? ` (${skippedCount} skipped)` : ""}\n\n📥 Downloading results file...`;
+            this.uploadMessage = `Successfully uploaded ${successCount} BIN(s)${skippedCount > 0 ? ` (${skippedCount} skipped)` : ""}. Downloading the results file...`;
             
             this.generateResultsCSV(parsedData, response.data);
 

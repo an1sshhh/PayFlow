@@ -1,21 +1,15 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { Component, inject, OnInit, ChangeDetectorRef, HostListener, ElementRef, input } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectorRef, input } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../../../shared/services/api.service';
 import { SimpleAccessService } from '../../../../../shared/services/simpleaccess.service';
+import { sectionEdits } from '../../merchant-edits';
 import { Subject, takeUntil } from 'rxjs';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsTableComponent, TableColumn, TableRow, ActionOption } from '../../../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsPaginationComponent } from '../../../../../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../../../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsConfirmationDialogComponent } from '../../../../../shared/components/notification-components/vms-confirmation-dialog/vms-confirmation-dialog.component';
-import { VmsCheckboxComponent } from '../../../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component';
+import { PfButtonComponent, PfConfirmationDialogComponent, PfModalComponent, PfSectionComponent, PfToastComponent } from '../../../../../ui/layout';
+import { PfInputComponent, PfSelectComponent, PfSwitchComponent, PfTextAreaComponent, type PfSelectOption } from '../../../../../ui/forms';
+import { PfPaginationComponent, PfTableComponent, type ActionOption, type TableColumn, type TableRow } from '../../../../../ui/data';
+import { SettingRowComponent } from '../developers/setting-row.component';
 
 export interface WebhookEntry {
   method: string;
@@ -31,18 +25,19 @@ export interface WebhookEntry {
   selector: 'app-webhook',
   imports: [
     FormsModule,
-    VmsCardComponent,
-    VmsButtonComponent,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsFieldGroupComponent,
-    VmsToastComponent,
-    VmsConfirmationDialogComponent,
-    VmsCheckboxComponent,
-    VmsPaginationComponent
-],
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfInputComponent,
+    PfModalComponent,
+    PfPaginationComponent,
+    PfSectionComponent,
+    PfSelectComponent,
+    PfSwitchComponent,
+    PfTableComponent,
+    PfTextAreaComponent,
+    PfToastComponent,
+    SettingRowComponent,
+  ],
   templateUrl: './webhook.component.html',
   styleUrl: './webhook.component.scss'
 })
@@ -52,23 +47,10 @@ export class WebhookComponent implements OnInit {
   private readonly apiService = inject(ApiService);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly simpleAccessService = inject(SimpleAccessService);
-  private readonly elRef = inject(ElementRef);
   private readonly destroy$ = new Subject<void>();
 
   editAccess = false;
   isLoading = false;
-
-  // ── custom terminal dropdown ───────────────────────────────────────────────
-  showTerminalDrop = false;
-  terminalSearch   = '';
-
-  get filteredTerminalOptions() {
-    const q = this.terminalSearch.toLowerCase();
-    if (!q) return this.terminalOptions;
-    return this.terminalOptions.filter(t =>
-      t.name.toLowerCase().includes(q) || t.api_key.toLowerCase().includes(q)
-    );
-  }
 
   onPageChange(event: { page: number; pageSize: number }): void {
     this.currentPage = event.page || 1;
@@ -76,33 +58,19 @@ export class WebhookComponent implements OnInit {
     this.updatePagedData();
   }
 
-  get selectedTerminalLabel(): { name: string; api_key: string } | null {
+  get selectedTerminalLabel(): { id: string; name: string; api_key: string } | null {
     const tid = this.extractId(this.form.tid) || (this.form.tid as any);
     return this.terminalOptions.find(t => t.id === tid) ?? null;
   }
 
-  toggleTerminalDrop(): void {
-    this.showTerminalDrop = !this.showTerminalDrop;
-    if (this.showTerminalDrop) { this.terminalSearch = ''; }
-  }
-
-  selectTerminal(opt: { id: string; name: string; api_key: string; itemName: string }): void {
-    this.form.tid = opt.id;
-    this.showTerminalDrop = false;
-  }
-
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: MouseEvent): void {
-    if (this.showTerminalDrop && !this.elRef.nativeElement.contains(event.target)) {
-      this.showTerminalDrop = false;
-      this.cdr.detectChanges();
-    }
+  selectTerminal(option: PfSelectOption): void {
+    this.form.tid = option.id;
   }
 
   tableColumns: TableColumn[] = [
-    { key: 'url',     label: 'URL' },
-    { key: 'tid',     label: 'TERMINAL NAME' },
-    { key: 'api_key', label: 'TID' },
+    { key: 'url',     label: 'Address (URL)', card: 'title' },
+    { key: 'tid',     label: 'Terminal', card: 'summary' },
+    { key: 'api_key', label: 'Terminal ID (TID)', card: 'summary' },
   ];
 
   tableData: TableRow[] = [];
@@ -114,7 +82,7 @@ export class WebhookComponent implements OnInit {
   totalRecords = 0;
   tableOptions: ActionOption[] = [
     { label: 'Edit',   binding: ['id'], icon: 'edit' },
-    { label: 'Delete', binding: ['id'], icon: 'trash' },
+    { label: 'Delete', binding: ['id'], icon: 'delete' },
   ];
 
   originalMerchant: any = null;
@@ -135,8 +103,20 @@ export class WebhookComponent implements OnInit {
   ];
 
   terminalOptions: { id: string; name: string; api_key: string; itemName: string }[] = [];
+  /** The same terminals for the select, which searches the shown text: name and API key. */
+  terminalChoices: PfSelectOption[] = [];
 
   sendCustomWebhook = false;
+
+  /** Only this switch waits for Save. Webhooks are saved from their own dialog. */
+  readonly edits = sectionEdits({
+    id: 'webhooks',
+    read: () => ({ sendCustomWebhook: this.sendCustomWebhook }),
+    write: value => Object.assign(this, value),
+    place: 'developers/webhooks',
+    load: () => this.loadWebhooks(),
+    save: () => this.saveSendCustomWebhook(),
+  });
 
   showToast    = false;
   toastMessage = '';
@@ -172,6 +152,7 @@ export class WebhookComponent implements OnInit {
 
   loadWebhooks(): void {
     this.isLoading = true;
+    this.edits.keep();
     this.apiService.post('/base/filter', {
       model: 'merchant',
       pagesize: 1,
@@ -182,22 +163,23 @@ export class WebhookComponent implements OnInit {
         const merchant = res.data ? res.data.items[0] : res.items?.[0];
         this.originalMerchant = merchant || {};
         this.sendCustomWebhook = !!merchant?.send_custom_webhook;
+        this.edits.loaded();
         const webhooks: any[] = Array.isArray(merchant?.webhook) ? merchant.webhook : [];
         this.tableData = webhooks.map((wh: any, i: number) => {
           if (!wh.method) {
             return {
               id: merchant._id,
               index: i,
-              method: '-',
+              method: '',
               url: wh.url,
-              tid: '-',
-              api_key: '-',
+              tid: '',
+              api_key: '',
               _raw: wh,
             };
           }
-          const method  = this.extractId(wh.method) || wh.method || '-';
+          const method  = this.extractId(wh.method) || wh.method;
           const tid     = this.extractId(wh.tid)    || wh.tid    || '';
-          const api_key = wh.api_key || this.getTerminalApiKey(tid) || '-';
+          const api_key = wh.api_key || this.getTerminalApiKey(tid);
           return {
             id: merchant._id,
             index: i,
@@ -212,12 +194,15 @@ export class WebhookComponent implements OnInit {
         this.currentPage = 1;
         this.updatePagedData();
         if (!this.editAccess) {
-          this.tableOptions = [{ label: 'View', binding: ['id'], icon: 'edit' }];
+          this.tableOptions = [{ label: 'View', binding: ['id'], icon: 'eye' }];
         }
         this.isLoading = false;
         this.cdr.detectChanges();
       },
-      error: () => { this.isLoading = false; }
+      error: () => {
+        this.isLoading = false;
+        this.edits.notLoaded();
+      }
     });
   }
 
@@ -239,6 +224,7 @@ export class WebhookComponent implements OnInit {
           api_key:  t.api_key || '',
           itemName: t.name || t._id,
         }));
+        this.terminalChoices = this.terminalOptions.map(t => ({ id: t.id, itemName: t.api_key ? `${t.name} (${t.api_key})` : t.name }));
         if (this.originalMerchant?._id) { this.loadWebhooks(); }
         this.cdr.detectChanges();
       },
@@ -249,7 +235,7 @@ export class WebhookComponent implements OnInit {
   openAddModal(): void {
     this.editIndex = null;
     this.form = { ...this.emptyForm };
-    this.modalTitle = 'Add Webhook';
+    this.modalTitle = 'Add webhook';
     this.isModalOpen = true;
   }
 
@@ -281,7 +267,7 @@ export class WebhookComponent implements OnInit {
           webhookHeader: '',
         };
       }
-      this.modalTitle = this.editAccess ? 'Edit Webhook' : 'View Webhook';
+      this.modalTitle = this.editAccess ? 'Edit webhook' : 'View webhook';
       this.isModalOpen = true;
     }
   }
@@ -384,6 +370,7 @@ export class WebhookComponent implements OnInit {
         this.isModalOpen = false;
         this.isLoading = false;
         this.showSuccessToast(action === 'delete' ? 'Webhook deleted.' : 'Webhook saved.');
+        this.edits.storedElsewhere();
         this.loadWebhooks();
       },
       error: () => {
@@ -394,7 +381,7 @@ export class WebhookComponent implements OnInit {
   }
 
   getTerminalName(tid: string): string {
-    return this.terminalOptions.find(o => o.id === tid)?.name ?? (tid || '-');
+    return this.terminalOptions.find(o => o.id === tid)?.name ?? tid;
   }
 
   getTerminalApiKey(tid: string): string {
@@ -424,6 +411,7 @@ export class WebhookComponent implements OnInit {
 
   saveSendCustomWebhook(): void {
     this.isLoading = true;
+    this.edits.sending();
     this.apiService.post('/base/create', {
       model: 'merchant',
       data: { _id: this.merchantId(), send_custom_webhook: this.sendCustomWebhook }
@@ -431,11 +419,13 @@ export class WebhookComponent implements OnInit {
       next: () => {
         this.isLoading = false;
         this.showSuccessToast('Settings saved.');
+        this.edits.saved();
         this.cdr.detectChanges();
       },
       error: () => {
         this.isLoading = false;
         this.showErrorToast('Failed to save settings.');
+        this.edits.failed('Failed to save settings.');
       }
     });
   }

@@ -1,0 +1,385 @@
+// PayFlow design tokens.
+//
+// Loading this file emits no CSS, so any component stylesheet can use it for the
+// breakpoints and mixins without duplicating the custom properties:
+//
+//   @use 'path/to/styles/tokens' as pf;
+//   .thing { @include pf.up(tablet) { ... } }
+//
+// styles.scss emits the custom properties once, through `root`.
+
+@use 'sass:map';
+
+// ---- Breakpoints -----------------------------------------------------------
+// phone < 768 <= tablet < 1200 <= desktop
+$tablet: 768px;
+$desktop: 1200px;
+$wide: 1600px;
+
+$breakpoints: (
+  tablet: $tablet,
+  desktop: $desktop,
+  wide: $wide,
+);
+
+// This breakpoint and wider: up(tablet), up(desktop), up(wide).
+@mixin up($name) {
+  @media (min-width: map.get($breakpoints, $name)) {
+    @content;
+  }
+}
+
+// Narrower than this breakpoint: down(tablet) is phones only.
+@mixin down($name) {
+  @media (max-width: map.get($breakpoints, $name) - 0.02px) {
+    @content;
+  }
+}
+
+@mixin phone {
+  @include down(tablet) {
+    @content;
+  }
+}
+
+// Fingers rather than a mouse: phones, and touch tablets of any width.
+@mixin touch {
+  @media (pointer: coarse), (max-width: $tablet - 0.02px) {
+    @content;
+  }
+}
+
+@mixin tablet-only {
+  @media (min-width: $tablet) and (max-width: $desktop - 0.02px) {
+    @content;
+  }
+}
+
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
+
+// ---- Helpers ---------------------------------------------------------------
+@mixin focus-ring($offset: 2px) {
+  outline: 2px solid var(--pf-focus);
+  outline-offset: $offset;
+}
+
+@mixin visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+// For whatever floats over the page. Inside it, surfaces and fields are as light as the layer itself.
+@mixin raised {
+  --pf-surface: var(--pf-raised);
+
+  background: var(--pf-raised);
+}
+
+// ---- Custom properties -----------------------------------------------------
+@mixin root {
+  color-scheme: light;
+
+  // Palette: the PayFlow ramp, built on #59176b
+  --pf-purple: #59176b;
+  --pf-purple-strong: #702488; // hover on purple fills and links
+  --pf-purple-deep: #411050; // pressed
+  --pf-purple-bright: #8b3aa3; // a third data colour
+  --pf-purple-tint: #f3e8f6; // selected rows, info, quiet purple fills
+  --pf-purple-line: #e4ccea; // border on a purple tint
+  --pf-orchid: #d08be3; // the light tip of the logo, the second data colour
+  --pf-purple-glow: #b45ccd; // the tip on a purple surface
+  --pf-purple-fold: #4a1259; // the deep fold on a purple surface
+  --pf-mauve: #b983c9; // chart areas and the third step of a purple series
+  --pf-ink: #25122c;
+  --pf-white: #ffffff; // on fills, and behind pictures we do not know; white in both themes
+  --pf-tint-1: #fbf7fc; // sidebar, table header, footer rows
+  --pf-tint-2: #f4f0f5; // hover, segmented control, grey tags
+  --pf-tint-3: #e9e1ec; // pressed on tint 2, skeletons, tracks
+  --pf-line: #ede6ef;
+  --pf-line-strong: #dccfe1; // control borders
+  --pf-line-heavy: #b9a5c1; // control border on hover
+  --pf-slate: #6b5a72;
+  --pf-slate-light: #7a6881; // placeholders, disabled text, box and radio outlines
+  --pf-green: #3cb371;
+  --pf-green-text: #1f7a4a;
+  --pf-green-tint: #e6f5ec;
+  --pf-green-line: #b5dfc6;
+  --pf-amber: #7d4e0c; // text and fills that carry white text
+  --pf-amber-strong: #623c07; // hover on amber fills
+  --pf-amber-mark: #e9a23b; // bars and dots, never text
+  --pf-amber-tint: #fcefd8;
+  --pf-amber-line: #f0d3a0;
+
+  // Roles: prefer these in components
+  --pf-primary: var(--pf-purple); // fills that carry white text or a white tick
+  --pf-primary-hover: var(--pf-purple-strong);
+  --pf-primary-press: var(--pf-purple-deep);
+  --pf-accent: var(--pf-purple); // text, icons, thin lines and marks
+  --pf-text: var(--pf-ink);
+  --pf-text-muted: var(--pf-slate);
+  --pf-text-subtle: var(--pf-slate-light);
+  --pf-link: var(--pf-accent);
+  --pf-link-hover: var(--pf-purple-strong);
+  --pf-bg: var(--pf-white);
+  --pf-surface: var(--pf-white);
+  --pf-raised: var(--pf-white); // what floats: dialogs, menus, toasts. See the mixin `raised`
+  --pf-well: var(--pf-tint-1);
+  --pf-hover: var(--pf-tint-1);
+  --pf-segment: var(--pf-white); // the chosen part of a segmented control
+  --pf-selected: var(--pf-purple-tint);
+  --pf-border: var(--pf-line);
+  --pf-border-control: var(--pf-line-strong); // fields and secondary buttons
+  --pf-border-hover: var(--pf-line-heavy);
+  --pf-focus: var(--pf-accent); // set to --pf-white on a purple or amber fill
+  --pf-focus-halo: rgb(89 23 107 / 14%);
+  --pf-success: var(--pf-green-text);
+  --pf-success-bg: var(--pf-green-tint);
+  --pf-success-border: var(--pf-green-line);
+  --pf-success-fill: var(--pf-green-text); // carries white text
+  --pf-danger: var(--pf-amber); // failure, warning, destructive
+  --pf-danger-hover: var(--pf-amber-strong);
+  --pf-danger-fill: var(--pf-amber); // carries white text
+  --pf-danger-fill-hover: var(--pf-amber-strong);
+  --pf-danger-bg: var(--pf-amber-tint);
+  --pf-danger-border: var(--pf-amber-line);
+  --pf-info: #4a1259;
+  --pf-info-bg: #e9d8ee;
+  --pf-info-border: #cda3d8;
+  --pf-neutral: #55465b; // text on the grey tag
+  --pf-neutral-bg: var(--pf-tint-2);
+  --pf-switch-off: var(--pf-slate-light); // the track under a white knob
+  --pf-switch-off-hover: var(--pf-slate);
+  --pf-disabled-bg: var(--pf-tint-2);
+  --pf-disabled-text: var(--pf-slate-light);
+  --pf-scrim: rgb(42 11 51 / 32%);
+
+  // Sidebar
+  --pf-sidebar-bg: var(--pf-tint-1);
+  --pf-sidebar-border: var(--pf-line);
+  --pf-sidebar-text: #4b3a52;
+  --pf-sidebar-label: var(--pf-slate); // group headings
+  --pf-sidebar-icon: #4b3a52;
+  --pf-sidebar-hover: var(--pf-tint-2);
+  --pf-sidebar-current: #efe0f3; // the current item: this tint, purple text and icon
+  --pf-sidebar-current-text: var(--pf-accent);
+
+  // Charts. The numbered series differ from their neighbours in lightness.
+  --pf-chart-current: var(--pf-purple);
+  --pf-chart-previous: #a593ac; // dotted
+  --pf-chart-grid: var(--pf-line);
+  --pf-chart-area: var(--pf-mauve); // under a line, fading out
+  --pf-chart-1: var(--pf-purple);
+  --pf-chart-2: var(--pf-orchid);
+  --pf-chart-3: var(--pf-purple-bright);
+  --pf-chart-4: var(--pf-purple-line);
+  --pf-chart-5: #2a0b33;
+  --pf-chart-6: #ae70bf;
+  // Outcomes
+  --pf-chart-captured: var(--pf-purple);
+  --pf-chart-tip: var(--pf-orchid); // the slanted end of the captured ribbon
+  --pf-chart-failed: var(--pf-amber-mark);
+  --pf-chart-other: #d9cedd;
+  // Text that stands on a series
+  --pf-chart-1-ink: var(--pf-white);
+  --pf-chart-2-ink: var(--pf-ink);
+
+  // Type. 'Inter' is a local face that holds only the dirham sign and must stay first.
+  --pf-font: 'Inter', Arial, Helvetica, sans-serif;
+  --pf-text-12: 12px;
+  --pf-text-13: 13px;
+  --pf-text-14: 14px;
+  --pf-text-16: 16px;
+  --pf-text-17: 17px; // the figure of an attention card
+  --pf-text-20: 20px;
+  --pf-text-24: 24px;
+  --pf-text-30: 30px; // page titles and big figures
+  --pf-tracking-tight: -0.03em; // with 24 px and up
+  --pf-weight-regular: 400;
+  --pf-weight-bold: 700;
+  --pf-leading-tight: 1.2; // 20 px and up
+  --pf-leading-snug: 1.35; // labels, table cells
+  --pf-leading-body: 1.5;
+  --pf-control-text: 14px; // 16 px on phones, see below
+
+  // Spacing: the number is the multiple of 4 px
+  --pf-space-1: 4px;
+  --pf-space-2: 8px;
+  --pf-space-3: 12px;
+  --pf-space-4: 16px;
+  --pf-space-5: 20px;
+  --pf-space-6: 24px;
+  --pf-space-8: 32px;
+  --pf-space-10: 40px;
+  --pf-space-12: 48px;
+  --pf-space-16: 64px;
+  --pf-gutter: var(--pf-space-4); // page side padding, grows with the screen
+
+  // Radius
+  --pf-radius-small: 5px; // tags, checkboxes, items inside a control
+  --pf-radius-control: 9px;
+  --pf-radius-item: 7px; // rows of the menu and of a list that opens
+  --pf-radius-surface: 12px;
+  --pf-radius-dialog: 14px;
+  --pf-radius-round: 999px;
+
+  // Elevation: a hint on secondary buttons, the rest only for things that float
+  --pf-shadow-edge: rgb(42 11 51 / 6%); // under a pinned column or a cut-off edge
+  --pf-shadow-control: 0 1px 2px rgb(42 11 51 / 5%);
+  --pf-shadow-card: 0 2px 6px rgb(42 11 51 / 4%);
+  --pf-shadow-raised: 0 1px 2px rgb(42 11 51 / 14%); // the chosen part of a segmented control
+  --pf-shadow-menu: 0 1px 3px rgb(42 11 51 / 6%), 0 6px 20px rgb(42 11 51 / 10%);
+  --pf-shadow-dialog: 0 2px 6px rgb(42 11 51 / 6%), 0 16px 48px rgb(42 11 51 / 16%);
+  --pf-shadow-toast: 0 1px 3px rgb(42 11 51 / 8%), 0 8px 24px rgb(42 11 51 / 14%);
+
+  // Motion
+  --pf-duration-fast: 120ms;
+  --pf-duration: 160ms;
+  --pf-duration-slow: 200ms;
+  --pf-ease-out: cubic-bezier(0.2, 0, 0, 1);
+  --pf-ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  // Sizes
+  --pf-control-height: 38px; // 40 px on touch, like the small size
+  --pf-control-height-small: 32px;
+  --pf-control-height-large: 46px; // forms that stand alone, such as sign-in
+  --pf-touch-target: 40px;
+  --pf-icon-target: 32px; // icon buttons: 40 px on touch
+  --pf-nav-item-height: 34px; // 40 px on touch
+  --pf-row-height: 50px;
+  --pf-topbar-height: 58px; // phones only
+  --pf-sidebar-width: 236px;
+  --pf-sidebar-rail: 60px;
+  --pf-page-max: 1600px;
+
+  // Layers
+  --pf-z-sticky: 10; // table headers, pinned columns
+  --pf-z-topbar: 100;
+  --pf-z-sidebar: 200;
+  --pf-z-drawer: 900;
+  --pf-z-modal: 1000;
+  --pf-z-overlay: 99999; // CDK overlay container
+  --pf-z-toast: 100000;
+
+  @include up(tablet) {
+    --pf-gutter: var(--pf-space-6);
+  }
+
+  @include up(desktop) {
+    --pf-gutter: 44px;
+  }
+
+  @include touch {
+    --pf-control-height: 40px;
+    --pf-control-height-small: 40px;
+    --pf-control-height-large: 46px;
+    --pf-icon-target: 40px;
+    --pf-nav-item-height: 40px;
+  }
+
+  @include phone {
+    --pf-control-text: 16px; // stops iOS zooming into a focused field
+  }
+
+  @include reduced-motion {
+    --pf-duration-fast: 1ms;
+    --pf-duration: 1ms;
+    --pf-duration-slow: 1ms;
+  }
+}
+
+// ---- Dark ------------------------------------------------------------------
+// The same names with other values, under data-theme='dark' on the html element. Components and pages
+// have no dark rules of their own. What is missing here is the same in both themes or follows a role.
+@mixin dark {
+  color-scheme: dark;
+
+  --pf-purple-tint: #3a2445;
+  --pf-purple-line: #5c3a69;
+  --pf-ink: #f3ecf5;
+  --pf-tint-1: #251a2b;
+  --pf-tint-2: #2e2036;
+  --pf-tint-3: #432f4c;
+  --pf-line: #3a2a42;
+  --pf-line-strong: #5a4565;
+  --pf-line-heavy: #806a8b;
+  --pf-slate: #b7a5be;
+  --pf-slate-light: #a390ac;
+  --pf-green: #5cc98e;
+  --pf-green-text: #7fd9a8;
+  --pf-green-tint: #173325;
+  --pf-green-line: #2c5c44;
+  --pf-amber: #f0b45e;
+  --pf-amber-strong: #f7cd90;
+  --pf-amber-tint: #3a2912;
+  --pf-amber-line: #6e5023;
+
+  --pf-primary: #8b3aa3;
+  --pf-primary-hover: #9c49b5;
+  --pf-primary-press: #7a2f91;
+  --pf-accent: #d9a8e6;
+  --pf-link-hover: #ebcbf3;
+  --pf-bg: #160d1a;
+  --pf-surface: #1f1424;
+  --pf-raised: #291b30;
+  --pf-hover: #34233d;
+  --pf-segment: #4c3658;
+  --pf-selected: #3a2445;
+  --pf-focus-halo: rgb(217 168 230 / 24%);
+  --pf-success-fill: #1f7a4a;
+  --pf-danger-fill: #8a5814;
+  --pf-danger-fill-hover: #9a651c;
+  --pf-info: #e4ccea;
+  --pf-info-bg: #452a51;
+  --pf-info-border: #6f4a7d;
+  --pf-neutral: #cdbfd3;
+  --pf-neutral-bg: #35273d;
+  --pf-switch-off: #7a6485;
+  --pf-switch-off-hover: #8a7396;
+  --pf-scrim: rgb(8 3 10 / 62%);
+
+  --pf-sidebar-bg: #1f1424;
+  --pf-sidebar-text: #d8cbdd;
+  --pf-sidebar-icon: #b7a5be;
+  --pf-sidebar-hover: #2b1c32;
+  --pf-sidebar-current: #3d264a;
+
+  --pf-chart-current: #b56bcb;
+  --pf-chart-previous: #8f7a99;
+  --pf-chart-area: #b56bcb;
+  --pf-chart-1: #b56bcb;
+  --pf-chart-2: #e4ccea;
+  --pf-chart-3: #7a3d8c;
+  --pf-chart-4: #cf97e0;
+  --pf-chart-5: #6b5676;
+  --pf-chart-6: #9a55b0;
+  --pf-chart-captured: #b56bcb;
+  --pf-chart-tip: #e4ccea;
+  --pf-chart-other: #6b5676;
+  --pf-chart-1-ink: #160d1a;
+  --pf-chart-2-ink: #160d1a;
+
+  --pf-shadow-edge: rgb(0 0 0 / 28%);
+  --pf-shadow-control: 0 1px 2px rgb(0 0 0 / 24%);
+  --pf-shadow-card: 0 2px 6px rgb(0 0 0 / 18%);
+  --pf-shadow-raised: 0 1px 2px rgb(0 0 0 / 40%);
+  --pf-shadow-menu: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 45%);
+  --pf-shadow-dialog: 0 0 0 1px rgb(255 255 255 / 5%), 0 16px 48px rgb(0 0 0 / 55%);
+  --pf-shadow-toast: 0 0 0 1px rgb(255 255 255 / 4%), 0 8px 24px rgb(0 0 0 / 50%);
+}

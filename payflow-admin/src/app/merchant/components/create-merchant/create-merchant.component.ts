@@ -3,19 +3,15 @@
 
 
 
-import { CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 
 import { RouterModule, ActivatedRoute, Router } from "@angular/router";
 import { FormsModule } from '@angular/forms';
 
-// Import VMS components as needed
-import { VmsInputComponent } from '../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsButtonComponent } from '../../../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsSelectComponent } from '../../../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsTabsComponent } from '../../../shared/components/layout-components/vms-tabs/vms-tabs.component';
-import { VmsTextAreaComponent } from "../../../shared/components/forms-components/vms-text-area/vms-text-area.component";
-import { ActionOption, TableColumn } from '../../../shared/components/data-components/vms-table/vms-table.component';
-import { VmsToastComponent } from '../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  PfButtonComponent, PfConfirmationDialogComponent, PfInputComponent, PfSectionComponent, PfSelectComponent, PfTabsComponent, PfTextAreaComponent,
+  PfToastComponent,
+} from '../../../ui';
 import { BackendService } from '../../../shared/services/backend.service';
 import { ShowValidationSmsComponent } from '../show-validation-sms/show-validation-sms.component';
 
@@ -25,17 +21,18 @@ import { ShowValidationSmsComponent } from '../show-validation-sms/show-validati
   imports: [
     RouterModule,
     FormsModule,
-    VmsInputComponent,
-    VmsButtonComponent,
-    VmsSelectComponent,
-    VmsToastComponent,
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfInputComponent,
+    PfSectionComponent,
+    PfSelectComponent,
+    PfTabsComponent,
+    PfTextAreaComponent,
+    PfToastComponent,
     ShowValidationSmsComponent,
-    VmsTabsComponent,
-    VmsTextAreaComponent
-],
+  ],
   templateUrl: './create-merchant.component.html',
   styleUrl: './create-merchant.component.scss',
-  schemas: [CUSTOM_ELEMENTS_SCHEMA]
 })
 export class CreateMerchantComponent implements OnInit {
   contactErrors: { [key: string]: { [field: string]: string } } = {};
@@ -53,13 +50,10 @@ export class CreateMerchantComponent implements OnInit {
   validationMessage = '';
   validationTabId = 1;
   autocomplete = 'off';
-  // Contact person details for tab 4
-  columns: TableColumn[] = [
-    { key: "name", label: "Name" },
-    { key: "designation", label: "Designation" },
-    { key: "phone_number", label: "Phone Number" },
-    { key: "email_id", label: "Email ID" },
-  ];
+  /** Characters the text fields reject. */
+  readonly blockedCharacters = ['{', '}', '\\[', '\\]'];
+  /** The question before the merchant is created. */
+  showCreateConfirm = false;
 
   businessTypes = [
     { id: 'registered', itemName: 'Registered' },
@@ -220,16 +214,6 @@ export class CreateMerchantComponent implements OnInit {
     });
   }
 
-  tableOptions: ActionOption[] = [
-
-    {
-      label: "Delete",
-      route: "/acquirers/delete/:_id",
-      binding: ["_id"],
-      icon: "trash",
-    },
-  ];
-
   removeRow(index: number) {
     if (this.approver_status !== 'UNDER APPROVED') {
       this.contacts.splice(index, 1);
@@ -337,10 +321,10 @@ export class CreateMerchantComponent implements OnInit {
 
   // Tab configuration for merchant creation
   merchantTabs = [
-    { label: 'PROFILE', id: 1 },
-    { label: 'BANK ACCOUNT', id: 2 },
-    { label: 'GST DETAILS', id: 3 },
-    { label: 'CONTACT PERSON DETAILS', id: 4 }
+    { label: 'Profile', id: 1 },
+    { label: 'Bank account', id: 2 },
+    { label: 'GST details', id: 3 },
+    { label: 'Contact persons', id: 4 }
   ];
 
   route = inject(ActivatedRoute);
@@ -503,10 +487,11 @@ export class CreateMerchantComponent implements OnInit {
       return;
     }
 
-    if (!confirm(`Create ${this.formData.company_name}? The merchant becomes active and its credentials are emailed to ${this.formData.email_id}.`)) {
-      return;
-    }
+    this.showCreateConfirm = true;
+  }
 
+  onCreateConfirmed(): void {
+    this.showCreateConfirm = false;
     this.formData.contacts = this.contacts;
     this.createMerchant(this.formData);
   }
@@ -664,6 +649,26 @@ export class CreateMerchantComponent implements OnInit {
       }
     }
     return null;
+  }
+
+  get mobileError(): string {
+    if (!this.phoneTouched) return '';
+    if (!this.formData.phone_number) return 'Mobile number is required.';
+    return this.invalidPhone ? 'Please enter a valid 10-digit mobile number starting with 6-9.' : '';
+  }
+
+  get areaCodeError(): string {
+    if (!this.areaCodeTouched) return '';
+    if (!this.formData.area_code) return 'Please enter area code.';
+    return this.invalidAreaCode ? 'Please enter a valid 6-digit area code.' : '';
+  }
+
+  get addressError(): string {
+    if (!this.addressTouched) return '';
+    if (!this.formData.address) return 'Please enter address.';
+    return this.invalidAddress
+      ? `Address must be between ${this.minAddressLength} and ${this.maxAddressLength} characters and contain only letters, numbers, spaces, and basic punctuation (.,/#-).`
+      : '';
   }
 
   validateName(name: string) {
@@ -1224,6 +1229,19 @@ validateNameInput(event: KeyboardEvent) {
   }
   onToastClosed(): void {
     this.showToast = false;
+  }
+
+  /** Tabs that still keep the Create button off, by the same rules as `isFormValid`. */
+  get unfinishedTabs(): number[] {
+    const f = this.formData;
+    const empty = (...fields: string[]) => fields.some(field => !f[field] || f[field].toString().trim() === '');
+    return [
+      empty('name', 'email_id', 'phone_number', 'business_type', 'business_category', 'website', 'address', 'company_name', 'country', 'state',
+        'city', 'area_code', 'monthly_transactions', 'employees') || this.invalidEmail || this.invalidPhone || this.invalidWebsite || this.invalidAreaCode,
+      empty('bank_acc_holder_name', 'bank_ifsc', 'bank_acc_number') || this.invalidIfsc || !this.isAccountNumberValid() || !this.secondAcc_number || !this.checkValues(),
+      empty('gst_number', 'pan_card_holder', 'pan_card') || this.invalidGst || this.invalidPanHolderName || this.invalidPanCard,
+      this.validateContacts() !== null,
+    ].flatMap((unfinished, index) => (unfinished ? [index] : []));
   }
 
   // Computed property to check if form is valid

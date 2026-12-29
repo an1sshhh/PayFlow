@@ -1,11 +1,10 @@
 import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
-import { VmsInputComponent } from '../../../../../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
+import { PfInputComponent, PfSectionComponent, PfSwitchComponent, PfToastComponent } from '../../../../../ui';
+import { SettingRowComponent } from '../developers/setting-row.component';
 import { ApiService } from '../../../../../shared/services/api.service';
+import { sectionEdits } from '../../merchant-edits';
 import { environment } from '../../../../../../environments/environment';
 
 interface TokenConfig {
@@ -27,7 +26,7 @@ const MAX_TOKEN_LIMIT = 10_000_000;
 
 @Component({
   selector: 'app-token-config',
-  imports: [ReactiveFormsModule, VmsCardComponent, VmsSwitchComponent, VmsInputComponent, VmsToastComponent],
+  imports: [ReactiveFormsModule, PfInputComponent, PfSectionComponent, PfSwitchComponent, PfToastComponent, SettingRowComponent],
   templateUrl: './token-config.component.html',
   styleUrl: './token-config.component.scss'
 })
@@ -55,6 +54,19 @@ export class TokenConfigComponent implements OnInit {
     is_step_direct: new FormControl(false, { nonNullable: true }),
   });
 
+  readonly edits = sectionEdits({
+    id: 'tokens',
+    read: () => this.form.getRawValue(),
+    write: value => {
+      this.form.setValue(value, { emitEvent: false });
+      this.syncEnabled();
+    },
+    place: 'developers/saved-cards',
+    load: () => this.load(),
+    save: () => this.save(),
+    reset: () => this.limitCapped.set(false),
+  });
+
   ngOnInit(): void {
     // Direct gates Step Direct. Toggling never touches its value, so switching
     // Direct back on restores what was there.
@@ -71,6 +83,7 @@ export class TokenConfigComponent implements OnInit {
       return;
     }
     this.isLoading.set(true);
+    this.edits.keep();
     this.apiService.get(`${environment.apiUrl}/merchant/token-config/byid/${this.merchantId}`)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -86,11 +99,13 @@ export class TokenConfigComponent implements OnInit {
           this.form.setValue(config, { emitEvent: false });
           this.syncEnabled();
           this.form.markAsPristine();
+          this.edits.loaded();
           this.isLoading.set(false);
         },
         error: (err: any) => {
           this.isLoading.set(false);
           this.showToast(err?.message || 'Failed to load token config', 'error');
+          this.edits.notLoaded();
         }
       });
   }
@@ -128,7 +143,7 @@ export class TokenConfigComponent implements OnInit {
     }
     this.limitCapped.set(true);
     input.value = this.lastValidLimit;
-    // vms-input already pushed the rejected value into the form; re-fire so it pushes the restored one.
+    // pf-input already pushed the rejected value into the form; re-fire so it pushes the restored one.
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }
 
@@ -146,6 +161,7 @@ export class TokenConfigComponent implements OnInit {
     const raw = this.form.getRawValue();
     if (this.form.controls.max_token_limit.invalid) {
       this.showToast(this.limitError, 'error');
+      this.edits.failed(this.limitError, { path: 'max_token_limit' });
       return;
     }
 
@@ -160,6 +176,7 @@ export class TokenConfigComponent implements OnInit {
     };
 
     this.isSaving.set(true);
+    this.edits.sending();
     this.apiService.post(`${environment.apiUrl}/base/create`, {
       data: { _id: this.merchantId, ...data },
       model: 'merchant'
@@ -170,14 +187,17 @@ export class TokenConfigComponent implements OnInit {
           this.isSaving.set(false);
           if (res?.status === false) {
             this.showToast(res?.message || 'Failed to save token config', 'error');
+            this.edits.failed(res?.message || 'Failed to save token config');
             return;
           }
           this.showToast('Token config saved successfully!', 'success');
+          this.edits.saved();
           this.load();
         },
         error: (err: any) => {
           this.isSaving.set(false);
           this.showToast(err?.message || 'Failed to save token config', 'error');
+          this.edits.failed(err?.message || 'Failed to save token config');
         }
       });
   }

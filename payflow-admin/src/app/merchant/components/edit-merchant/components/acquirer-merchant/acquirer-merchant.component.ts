@@ -2,21 +2,17 @@
 import { Component, Input, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute } from '@angular/router';
-import { VmsCardComponent } from '../../../../../shared/components/layout-components/vms-card/vms-card.component';
-import { VmsFieldGroupComponent } from '../../../../../shared/components/forms-components/vms-field-group/vms-field-group.component';
-import { VmsButtonComponent } from '../../../../../shared/components/forms-components/vms-button/vms-button.component';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  PfBadgeComponent, PfButtonComponent, PfConfirmationDialogComponent, PfEmptyStateComponent, PfIconComponent, PfInputComponent, PfModalComponent,
+  PfSectionComponent, PfSelectComponent, PfSelectOption, PfSpinnerComponent, PfSwitchComponent, PfToastComponent,
+} from '../../../../../ui';
 import { ApiService } from '../../../../../shared/services/api.service';
-import { VmsModalComponent } from '../../../../../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsInputComponent } from "../../../../../shared/components/forms-components/vms-input/vms-input.component";
-import { VmsSelectComponent, VmsSelectOption } from "../../../../../shared/components/forms-components/vms-select/vms-select.component";
-import { VmsCheckboxComponent } from "../../../../../shared/components/forms-components/vms-checkbox/vms-checkbox.component";
+import { SettingRowComponent } from '../developers/setting-row.component';
+import { sectionEdits } from '../../merchant-edits';
 import { environment } from "../../../../../../environments/environment";
 import { Subject, takeUntil } from 'rxjs';
 import { SimpleAccessService } from '../../../../../shared/services/simpleaccess.service';
-import { VmsSpinnerComponent } from '../../../../../shared/components/ui-components/vms-spinner/vms-spinner.component';
-import { VmsToastComponent } from '../../../../../shared/components/notification-components/vms-toast/vms-toast.component';
-import { VmsSwitchComponent } from '../../../../../shared/components/forms-components/vms-switch/vms-switch.component';
 import { TestBookingModalComponent } from '../test-booking-modal/test-booking-modal.component';
 
 
@@ -33,36 +29,32 @@ interface Acquirer {
 }
 
 
-interface TabData {
-  id: string;
-  label: string;
-  active?: boolean;
-}
-
-
-
 @Component({
   selector: 'app-acquirer-merchant',
   standalone: true,
   imports: [
     FormsModule,
-    VmsCardComponent,
-    VmsFieldGroupComponent,
-    VmsButtonComponent,
-    VmsCheckboxComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsModalComponent,
-    VmsSpinnerComponent,
-    VmsToastComponent,
-    VmsSwitchComponent,
-    TestBookingModalComponent
-],
+    PfBadgeComponent,
+    PfButtonComponent,
+    PfConfirmationDialogComponent,
+    PfEmptyStateComponent,
+    PfIconComponent,
+    PfInputComponent,
+    PfModalComponent,
+    PfSectionComponent,
+    PfSelectComponent,
+    PfSpinnerComponent,
+    PfSwitchComponent,
+    PfToastComponent,
+    SettingRowComponent,
+    TestBookingModalComponent,
+  ],
   templateUrl: './acquirer-merchant.component.html',
   styleUrl: './acquirer-merchant.component.scss'
 })
 export class AcquirerMerchantComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly ApiService = inject(ApiService);
   private readonly cdr = inject(ChangeDetectorRef);
 
@@ -72,18 +64,18 @@ export class AcquirerMerchantComponent implements OnInit {
   API_URL = environment.apiUrl;
 
 
-  // Sample data - remove bindings for pure component structure
-  acquirerTabs: TabData[] = [
-    { id: 'payin', label: 'PAY-IN', active: true },
-    { id: 'qr', label: 'QR Code' },
-    { id: 'bank', label: 'Bank Transfer' }
-  ];
-
-  acquirerOptions: VmsSelectOption[] = [];
-  payinAcquirerOptions: VmsSelectOption[] = [];
+  acquirerOptions: PfSelectOption[] = [];
+  payinAcquirerOptions: PfSelectOption[] = [];
   acquirerList: Acquirer[] = [];
   isLoading$ = false;
-  activeTab = 'payin';
+  /** The merchant request has been answered; the acquirer list shares isLoading$ and may answer first. */
+  merchantAnswered = false;
+  /** `customer` holds the merchant rather than its empty starting value. */
+  merchantLoaded = false;
+  /** The acquirer that is open, by its place in `customer.acquirers`, which a reload keeps. */
+  openIndex = -1;
+  /** Its order number when it was opened, so that the line does not jump while the number is typed. */
+  private openOrder = 0;
   acquirerDowntimeStatus: Record<string, boolean> = {};
   pendingDowntimeChanges: Record<string, boolean> = {}; // Track changes to be saved
   pendingAction: string = 'Update'; // Track the intended action for activity logging
@@ -99,7 +91,8 @@ export class AcquirerMerchantComponent implements OnInit {
   payin_allow_refund = true; // Track allow_refund for current payin popup
   payin_session_timeout: number = 0; // Default session timeout for payin
   payin_dynamic_descriptor_support = false; // Track dynamic descriptor support for current payin popup
-  payinCredTab: 'credentials' | 'permissions' = 'credentials';
+  /** The removal waiting for a yes. */
+  removal: { title: string; message: string; run: () => void } | null = null;
   displayCredentials = 'none';
   isCredentialsModalVisible = false;
   payin_acquirerList: any[] = [];
@@ -108,6 +101,19 @@ export class AcquirerMerchantComponent implements OnInit {
   private readonly destroy$ = new Subject<void>();
   private readonly simpleAccessService = inject(SimpleAccessService);
   editAccess: boolean = false;
+
+  readonly edits = sectionEdits({
+    id: 'acquirers',
+    read: () => ({ customer: this.customer, pendingDowntimeChanges: this.pendingDowntimeChanges }),
+    write: value => Object.assign(this, value),
+    place: 'payments/acquirers',
+    load: () => this.loadMerchantAcquirerDetails(),
+    save: () => this.save(),
+    reset: () => {
+      this.pendingAction = 'Update';
+      this.openIndex = -1;
+    },
+  });
 
   // Toast properties
   showToast = false;
@@ -151,10 +157,10 @@ export class AcquirerMerchantComponent implements OnInit {
           value: cus_acq.credential[i]
         });
       }
-      this.acquirecredentials.push({
-        code: 'redirection_url',
-        value: cus_acq.credential['redirection_url']
-      });
+      // Already in the list when it is stored. Shown twice, only the second one was saved.
+      if (!('redirection_url' in cus_acq.credential)) {
+        this.acquirecredentials.push({ code: 'redirection_url', value: cus_acq.credential['redirection_url'] });
+      }
 
       const selected_acquirer = this.payin_acquirerList.filter((d) => { return d._id == ((typeof cus_acq.name === 'string' || typeof cus_acq.name === 'number') ? String(cus_acq.name) : (cus_acq.name?.id ?? cus_acq.name?._id ?? '')) }); // NOSONAR
       if (selected_acquirer.length > 0) { // NOSONAR
@@ -190,7 +196,6 @@ export class AcquirerMerchantComponent implements OnInit {
 
     this.displayCredentials = "block";
     this.isCredentialsModalVisible = true;
-    this.payinCredTab = 'credentials';
   }
 
   getDefaultCredentials(acquirerType: string): string[] {
@@ -256,17 +261,11 @@ export class AcquirerMerchantComponent implements OnInit {
     this.loadIntegrationInfo();
     this.loadAcquirerDowntimeStatus();
 
-    // Set default active tab based on what's enabled
-    this.setDefaultActiveTab();
-
-    // Ensure cards are visible after a short delay
-    setTimeout(() => {
-      this.ensureCardsVisible();
-    }, 100);
     this.simpleAccessService.getData("Merchant Management", "Merchant List").pipe(takeUntil(this.destroy$)).subscribe(data => {
 
       if (data?.access?.includes("Edit")) {
         this.editAccess = true;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -294,6 +293,7 @@ export class AcquirerMerchantComponent implements OnInit {
 
   loadMerchantAcquirerDetails() {
     this.isLoading$ = true;
+    this.edits.keep();
     this.ApiService.get("/merchant/acquirer/byid/" + this.merchantId).subscribe({
       next: (response: any) => {
         if (response?.data) {
@@ -309,6 +309,7 @@ export class AcquirerMerchantComponent implements OnInit {
             allow_acq_mail: data.allow_acq_mail || false,
             acquirer_switch: data.acquirer_switch ? data.acquirer_switch : false
           };
+          this.merchantLoaded = true;
 
           // Ensure arrays are always initialized
           if (!this.customer.acquirers) {
@@ -331,14 +332,6 @@ export class AcquirerMerchantComponent implements OnInit {
             return acq;
           });
 
-          // Set default active tab after loading data
-          this.setDefaultActiveTab();
-
-          // Force cards to be expanded after data loads
-          setTimeout(() => {
-            this.forceCardExpansion();
-          }, 200);
-
           // Step 1: Filter to get all acquirers with status === true
           const activeAcquirers = this.customer.acquirers.filter((acq: any) => acq.status === true);
           // Step 2: Find the lowest priority among the active acquirers
@@ -347,12 +340,19 @@ export class AcquirerMerchantComponent implements OnInit {
           this.change_acquirer = activeAcquirers
             .filter((acq: any) => acq.proprity)
             .map((acq: any) => ({ name: acq.name, proprity: acq.proprity }));
-          // For debugging
+          // The switches wait here until Save; nothing of them is stored yet.
+          this.edits.loaded({ pendingDowntimeChanges: {} });
+        } else {
+          this.edits.notLoaded();
         }
+        this.merchantAnswered = true;
         this.isLoading$ = false;
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading merchant acquirer data:', error);
+        this.edits.notLoaded();
+        this.merchantAnswered = true;
         this.isLoading$ = false;
         this.showErrorToast('Failed to load merchant acquirer data. Please try again.');
       }
@@ -377,6 +377,7 @@ export class AcquirerMerchantComponent implements OnInit {
           this.updateAcquirerOptions();
         }
         this.isLoading$ = false;
+        this.cdr.detectChanges();
       },
       error: (error) => {
         console.error('Error loading acquirers:', error);
@@ -434,45 +435,70 @@ export class AcquirerMerchantComponent implements OnInit {
 
     // Add to acquirers list
     this.customer.acquirers.push(newAcquirerEntry);
+    this.openIndex = -1;
+    this.toggleAcquirer(this.customer.acquirers.length - 1);
   }
 
   removeAcquirer(acquirerToRemove: any): void {
-    if (confirm('Are you sure you want to remove this acquirer?')) {
-      const index = this.customer.acquirers.findIndex((acq: any) => acq === acquirerToRemove);
-      if (index > -1) {
-        this.customer.acquirers.splice(index, 1);
-        this.pendingAction = 'Delete';
-      }
+    this.removal = {
+      title: 'Remove acquirer',
+      message: `${acquirerToRemove.identifier || 'This acquirer'} is removed from this merchant when you save.`,
+      run: () => {
+        const index = this.customer.acquirers.findIndex((acq: any) => acq === acquirerToRemove);
+        if (index > -1) {
+          this.customer.acquirers.splice(index, 1);
+          this.openIndex = -1;
+          this.pendingAction = 'Delete';
+        }
+      },
+    };
+  }
+
+  confirmRemoval(): void {
+    this.removal?.run();
+    this.removal = null;
+  }
+
+  /** Emptied, the timeout is saved as null; the number field itself would report 0. */
+  onSessionTimeoutInput(event: Event): void {
+    if ((event.target as HTMLInputElement).value === '') {
+      (this.payin_session_timeout as number | null) = null;
     }
   }
 
-  trackByAcquirer(index: number, item: any): any {
-    return item.name || index;
+  // ---- The list ----
+
+  /** The acquirers in the order in which the payment server tries them. The stored list keeps its own order. */
+  protected get acquirerRows(): { acq: any; index: number }[] {
+    const order = (row: { acq: any; index: number }) => Number((row.index === this.openIndex ? this.openOrder : row.acq.proprity) ?? 0);
+    return ((this.customer?.acquirers ?? []) as any[]).map((acq, index) => ({ acq, index })).sort((a, b) => order(a) - order(b));
   }
 
-  trackByQrMapping(index: number, item: any): any {
-    return item.name || index;
+  protected toggleAcquirer(index: number): void {
+    this.openIndex = index === this.openIndex ? -1 : index;
+    this.openOrder = this.customer.acquirers[index]?.proprity ?? 0;
   }
 
+  protected acquirerName(id: string): string {
+    return this.acquirerList.find(acquirer => acquirer._id === id)?.name ?? '';
+  }
+
+  protected openDetails(): void {
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { area: 'business', tab: 'details' } });
+  }
 
   removeQrMapping(qrToRemove: any): void {
-    if (confirm('Are you sure you want to remove this QR mapping?')) {
-      const index = this.customer.qr_mapping.findIndex((qr: any) => qr === qrToRemove);
-      if (index > -1) {
-        this.customer.qr_mapping.splice(index, 1);
-        this.pendingAction = 'Delete';
-      }
-    }
-  }
-
-  setActiveTab(tab: string): void {
-    this.activeTab = tab;
-  }
-
-  setDefaultActiveTab(): void {
-    if (this.customer?.allow_payin) {
-      this.activeTab = 'payin';
-    }
+    this.removal = {
+      title: 'Remove UPI address',
+      message: `${qrToRemove.name || 'This UPI address'} is removed from this merchant when you save.`,
+      run: () => {
+        const index = this.customer.qr_mapping.findIndex((qr: any) => qr === qrToRemove);
+        if (index > -1) {
+          this.customer.qr_mapping.splice(index, 1);
+          this.pendingAction = 'Delete';
+        }
+      },
+    };
   }
 
   // Handle acquirer selection change for PAY-IN
@@ -486,71 +512,6 @@ export class AcquirerMerchantComponent implements OnInit {
     if (selected_acquirer) {
       acq.type = selected_acquirer.type;
     }
-  }
-
-  ensureCardsVisible(): void {
-    // Force change detection to ensure cards are rendered
-    this.cdr.detectChanges();
-
-    // Log for debugging
-
-    // Force DOM update
-    setTimeout(() => {
-      const cards = document.querySelectorAll('.acquirer-entry');
-      cards.forEach((card: any) => {
-        card.style.display = 'block';
-        card.style.visibility = 'visible';
-        card.style.opacity = '1';
-      });
-    }, 50);
-  }
-
-  forceCardExpansion(): void {
-
-    // Force change detection
-    this.cdr.detectChanges();
-
-    // Wait for DOM to render then force expansion
-    setTimeout(() => {
-      const cards = document.querySelectorAll('.acquirer-entry');
-      const cardBodies = document.querySelectorAll('.vms-card__body');
-      const cardContents = document.querySelectorAll('.vms-card__content');
-      const formGrids = document.querySelectorAll('.acquirer-form-grid');
-
-      // Force all elements to be visible and expanded
-      const allElements = [...cards, ...cardBodies, ...cardContents, ...formGrids];
-      allElements.forEach((element: any) => {
-        element.style.display = 'block';
-        element.style.visibility = 'visible';
-        element.style.opacity = '1';
-        element.style.height = 'auto';
-        element.style.maxHeight = 'none';
-        element.style.overflow = 'visible';
-        element.style.transform = 'none';
-        element.style.transition = 'none';
-      });
-
-      // Also try to trigger any expansion events
-      cards.forEach((card: any, index: number) => {
-        // Try different methods to expand the card
-        if (card.click) {
-          try {
-            card.click();
-          } catch (e) {  //NOSONAR
-
-          }
-        }
-
-        // Try to dispatch custom events
-        try {
-          const expandEvent = new Event('expand');
-          card.dispatchEvent(expandEvent);
-        } catch (e) { //NOSONAR
-          // Ignore event errors
-        }
-      });
-
-    }, 100);
   }
 
   // Toast methods
@@ -658,6 +619,7 @@ export class AcquirerMerchantComponent implements OnInit {
         console.warn('Save operation timed out, resetting loading state');
         this.isLoading$ = false;
         this.showErrorToast('Save operation timed out. Please try again.');
+        this.edits.failed('The save took too long. Try again.');
       }
     }, 30000); // 30 second timeout
 
@@ -679,9 +641,10 @@ export class AcquirerMerchantComponent implements OnInit {
 
             if (response?.status !== false) {
               // Success case - reload the data to reflect changes
+              this.pendingDowntimeChanges = {}; // Clear pending changes
+              this.edits.saved();
               this.loadMerchantAcquirerDetails();
               this.loadAcquirerDowntimeStatus(); // Reload downtime status
-              this.pendingDowntimeChanges = {}; // Clear pending changes
               this.pendingAction = 'Update'; // Reset action after successful save
               this.showSuccessToast('Acquirer settings saved successfully!');
             } else {
@@ -689,6 +652,7 @@ export class AcquirerMerchantComponent implements OnInit {
               const errorMessage = response?.message || 'Failed to save acquirer settings. Please try again.';
               console.error('Save failed:', errorMessage);
               this.showErrorToast(errorMessage);
+              this.edits.failed(errorMessage);
             }
           },
           error: (error) => {
@@ -697,6 +661,7 @@ export class AcquirerMerchantComponent implements OnInit {
             const errorMessage = error?.message || 'An error occurred while saving. Please try again.';
             console.error('Error saving acquirer settings:', error);
             this.showErrorToast(errorMessage);
+            this.edits.failed(errorMessage);
           }
         });
 
@@ -705,12 +670,14 @@ export class AcquirerMerchantComponent implements OnInit {
         console.error('Error in save method:', error);
         this.isLoading$ = false;
         this.showErrorToast('An unexpected error occurred. Please try again.');
+        this.edits.failed('An unexpected error occurred. Please try again.');
       }
     }).catch((error: any) => {
       clearTimeout(timeoutId);
       this.isLoading$ = false;
       console.error('Error processing downtime changes:', error);
       this.showErrorToast('Failed to update downtime status. Please try again.');
+      this.edits.failed('Failed to update downtime status. Please try again.');
     });
   }
 

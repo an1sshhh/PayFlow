@@ -21,13 +21,6 @@ export class PerformanceOptimizationService {
   }
 
   private preloadCriticalResources(): void {
-    // Preload critical CSS
-    const link = document.createElement('link');
-    link.rel = 'preload';
-    link.as = 'style';
-    link.href = '/assets/styles/vms-styles.scss';
-    document.head.appendChild(link);
-
     // Preload critical fonts
     const fontLink = document.createElement('link');
     fontLink.rel = 'preload';

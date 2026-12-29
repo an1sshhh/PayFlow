@@ -3,20 +3,23 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { Router, ActivatedRoute } from '@angular/router';
 
 import { AuthService } from '../../../shared/services/auth.service';
-import { environment } from '../../../../environments/environment';
 import { TempDataService } from '../../../shared/services/temp-data.service';
-import { AuthShowcaseComponent } from '../shared/auth-showcase.component';
-import * as  data from "../../../../version.json";
+import { PfIconComponent } from '../../../ui/icon/icon.component';
+import { PfAlertComponent, PfButtonComponent } from '../../../ui/layout';
+import { AuthLayoutComponent } from '../shared/auth-layout.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    AuthShowcaseComponent
-],
+    AuthLayoutComponent,
+    PfAlertComponent,
+    PfButtonComponent,
+    PfIconComponent
+  ],
   templateUrl: './login.component.html',
-  styleUrls: ['../shared/auth-shell.scss']
+  styleUrls: ['../shared/auth-form.scss']
 })
 export class LoginComponent implements OnInit, OnDestroy {
   loginForm: FormGroup;
@@ -26,8 +29,6 @@ export class LoginComponent implements OnInit, OnDestroy {
   sessionExpired = false;
   accessDenied = false;
   showPassword = false;
-  API_URL = environment.apiUrl;
-  version = (data as any).default ?? data;
   private sessionTimeoutId?: number;
   constructor(
     private readonly fb: FormBuilder,
@@ -73,10 +74,6 @@ export class LoginComponent implements OnInit, OnDestroy {
 
   get password() {
     return this.loginForm.get('password');
-  }
-
-  onLogoError(event: any) {
-    event.target.src = '/brand/logo.svg';
   }
 
   onLogin(): void {

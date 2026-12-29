@@ -1,0 +1,9 @@
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pf-space-4);
+}
+
+.headers {
+  padding-top: 14px;
+}

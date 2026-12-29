@@ -1,0 +1,59 @@
+<section class="card" [class.card--plain]="plain()" [attr.aria-labelledby]="title() ? titleId : null" [attr.aria-busy]="loading()">
+  @if (hasHead()) {
+    <header class="head">
+      <div class="head__text">
+        <h3 class="title" [id]="titleId">{{ title() }}</h3>
+        @if (subtitle()) {
+          <p class="subtitle">{{ subtitle() }}</p>
+        }
+      </div>
+      <div class="tools">
+        @for (action of actions(); track action.action) {
+          <button type="button" class="tool" [title]="action.tooltip" [attr.aria-label]="action.tooltip" (click)="onActionClick(action.action)">
+            <pf-icon [name]="action.icon" [size]="16" />
+          </button>
+        }
+        @if (showExpand()) {
+          <button type="button" class="tool" title="Expand" aria-label="Expand" (click)="onActionClick('expand')"><pf-icon name="expand" [size]="16" /></button>
+        }
+        @if (showRefresh()) {
+          <button type="button" class="tool" title="Refresh" aria-label="Refresh" (click)="onRefresh()"><pf-icon name="refresh" [size]="16" /></button>
+        }
+        @if (showMore()) {
+          <button type="button" class="tool" title="More options" aria-label="More options" (click)="onActionClick('more')"><pf-icon name="more" [size]="16" /></button>
+        }
+      </div>
+    </header>
+  }
+
+  @if (filters().length) {
+    <div class="filters" role="group" [attr.aria-label]="title() + ' filter'">
+      @for (filter of filters(); track filter.value) {
+        <button type="button" class="filter" [class.filter--on]="filter.active" [attr.aria-pressed]="!!filter.active" (click)="onFilterClick(filter)">
+          {{ filter.label }}
+        </button>
+      }
+    </div>
+  }
+
+  <div class="plot" [style.height]="height()">
+    @if (isEmpty() && !loading()) {
+      <div class="empty">
+        <pf-icon name="chart" [size]="20" />
+        <p>{{ emptyMessage() }}</p>
+      </div>
+    } @else if (!isEmpty() && theme()) {
+      <div echarts class="chart" [class.chart--stale]="loading()" role="img" [options]="options()" [theme]="theme()"></div>
+    }
+    @if (loading()) {
+      <div class="loading" role="status">
+        <span class="loading__text">Loading chart</span>
+        @if (isEmpty()) {
+          @for (bar of [45, 70, 55, 85, 62, 92, 74]; track $index) {
+            <i [style.height.%]="bar"></i>
+          }
+        }
+      </div>
+    }
+  </div>
+</section>

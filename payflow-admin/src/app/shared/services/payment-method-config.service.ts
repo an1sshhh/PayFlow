@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import { EntityConfig } from '../components/common-edit/common-edit.component';
+import type { EntityConfig } from '../common-edit/common-edit.component';
 
 interface Country {
   name: string;
@@ -228,56 +228,6 @@ export class PaymentMethodConfigService {
     return this.createStandardPaymentConfig(this.PAYMENT_CONFIGS['wallets']);
   }
 
-  // BIN Numbers configuration
-  getBinNumbersConfig(): EntityConfig {
-    return {
-      entityType: 'binsmapping',
-      fields: [
-        {
-          key: 'country',
-          label: 'Country',
-          type: 'select',
-          placeholder: 'Select country',
-          required: true,
-          options: this.getCountries()
-        },
-        this.createBinField('bin_from', 'BIN From', 'Enter starting BIN (6-8 digits)') as never,
-        this.createBinField('bin_to', 'BIN To', 'Enter ending BIN (6-8 digits)') as never,
-        {
-          key: 'bank',
-          label: 'Bank',
-          type: 'text',
-          placeholder: 'Enter bank code',
-          required: true,
-          errorMessages: {
-            required: 'Bank is required'
-          }
-        },
-        {
-          key: 'type',
-          label: 'Card Type',
-          type: 'text',
-          placeholder: 'Enter card type',
-          required: true,
-          errorMessages: {
-            required: 'Card type is required'
-          }
-        },
-        {
-          key: 'status',
-          label: 'Status',
-          type: 'select',
-          required: true,
-          defaultValue: true,
-          options: this.STATUS_OPTIONS,
-          errorMessages: {
-            required: 'Status selection is required'
-          }
-        }
-      ]
-    };
-  }
-
   // Generic method to get config by type
   getConfigByType(type: string): EntityConfig {
     const configMap: Record<string, () => EntityConfig> = {
@@ -285,10 +235,7 @@ export class PaymentMethodConfigService {
       'cards': () => this.getCardsConfig(),
       'credit-card': () => this.getCardsConfig(),
       'upi': () => this.getUpiConfig(),
-      'wallets': () => this.getWalletsConfig(),
-      'binsmapping': () => this.getBinNumbersConfig(),
-      'bin_numbers': () => this.getBinNumbersConfig(),
-      'bin-numbers': () => this.getBinNumbersConfig()
+      'wallets': () => this.getWalletsConfig()
     };
 
     const lowerType = type.toLowerCase();

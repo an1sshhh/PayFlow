@@ -1,0 +1,6 @@
+<pf-section title="Overlapping card ranges">
+  <app-setting-row name="Refuse card ranges that overlap" tech="Use new BIN config"
+    hint="On: a new range is refused when any of its numbers are already in another range. Off: it is refused only when it starts with the same number as another range.">
+    <pf-switch [(ngModel)]="settings.customer.use_new_bin_config" />
+  </app-setting-row>
+</pf-section>

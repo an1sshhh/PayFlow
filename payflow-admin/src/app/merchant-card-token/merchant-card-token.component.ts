@@ -5,21 +5,13 @@ import {
   OnDestroy,
   ChangeDetectorRef
 } from '@angular/core';
-
-import { FormsModule } from '@angular/forms';
-import { RouterModule } from '@angular/router';
 import { ApiService } from '../shared/services/api.service';
 import { environment } from '../../environments/environment';
 
-// VMS Components
-import { VmsButtonComponent } from '../shared/components/forms-components/vms-button/vms-button.component';
-import { VmsInputComponent } from '../shared/components/forms-components/vms-input/vms-input.component';
-import { VmsSelectComponent } from '../shared/components/forms-components/vms-select/vms-select.component';
-import { VmsTableComponent, TableRow, TableColumn, ActionOption } from '../shared/components/data-components/vms-table/vms-table.component';
-import { VmsModalComponent } from '../shared/components/layout-components/vms-modal/vms-modal.component';
-import { VmsPaginationComponent } from '../shared/components/navigation-components/vms-pagination/vms-pagination.component';
-import {  FilterList } from '../shared/components/navigation-components/vms-filters/vms-filters.component';
-import { VmsToastComponent } from '../shared/components/notification-components/vms-toast/vms-toast.component';
+import {
+  ActionOption, DropdownItem, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent, TableColumn, TableRow,
+  PfPillFilter, PfPillValue, PfFilterPillsComponent,
+} from '../ui';
 
 // Local components
 import { EditMerchantCardTokenComponent } from './components/edit-merchant-card-token/edit-merchant-card-token.component';
@@ -42,28 +34,24 @@ interface CardToken extends TableRow {
   updated_at: Date | string;
 }
 
-interface CardTokenFilters {
+/** Type aliases, because an interface does not fit the pills' Record input. */
+type CardTokenFilters = {
   payflow_id: string;
   customer_id: string;
   reference_id: string;
   MID: string;
   card_token: string;
-  is_blocked: any;
-}
+  is_blocked: DropdownItem | null;
+};
 
-interface StatusOption {
-  id: string;
-  itemName: string;
-}
-
-interface LogFilters {
+type LogFilters = {
   payflow_id: string;
   customer_id: string;
   reference_id: string;
   MID: string;
   card_token: string;
   card_id: string;
-}
+};
 
 interface FilterModel {
   model: string;
@@ -80,17 +68,8 @@ interface FilterModel {
   selector: 'app-card-token',
   standalone: true,
   imports: [
-    FormsModule,
-    RouterModule,
-    VmsButtonComponent,
-    VmsInputComponent,
-    VmsSelectComponent,
-    VmsTableComponent,
-    VmsModalComponent,
-    VmsPaginationComponent,
-    EditMerchantCardTokenComponent,
-    VmsToastComponent
-],
+    EditMerchantCardTokenComponent, PfFilterPillsComponent, PfButtonComponent, PfModalComponent, PfPaginationComponent, PfTableComponent, PfToastComponent,
+  ],
   templateUrl: './merchant-card-token.component.html',
   styleUrl: './merchant-card-token.component.scss'
 })
@@ -127,7 +106,6 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
   logItems: any[] = [];
   totalLogRecords = 0;
   currentLogPage = 1;
-  showError = false;
   showDownload = false;
 
   // Toast properties
@@ -154,7 +132,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     reference_id: "",
     MID: "",
     card_token: "",
-    is_blocked: { id: '', itemName: 'All' }
+    is_blocked: null
   };
 
   // Log filters
@@ -189,7 +167,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     if (this.filters.MID) params.append('MID', this.filters.MID);
     if (this.filters.card_token) params.append('card_token', this.filters.card_token);
     if (this.filters.is_blocked && this.filters.is_blocked.id !== '') {
-      params.append('is_blocked', this.filters.is_blocked.id);
+      params.append('is_blocked', String(this.filters.is_blocked.id));
     }
 
     return params.toString();
@@ -215,17 +193,35 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
   selectedTokenData: any = null;
   isEdit = true; // Set based on your access logic
 
-  // Table configuration
-  columns: TableColumn[] = [
+  readonly pills: PfPillFilter[] = [
     { key: 'payflow_id', label: 'PayFlow ID' },
     { key: 'customer_id', label: 'Customer ID' },
     { key: 'reference_id', label: 'Reference ID' },
+    { key: 'MID', label: 'Merchant ID' },
+    { key: 'card_token', label: 'Card token' },
+    { key: 'is_blocked', label: 'Status', type: 'select', options: [{ id: 'false', itemName: 'Active' }, { id: 'true', itemName: 'Blocked' }] },
+  ];
+
+  readonly logPills: PfPillFilter[] = [
     { key: 'MID', label: 'MID' },
-    { key: 'card_token', label: 'Card Token' },
+    { key: 'customer_id', label: 'Customer ID' },
+    { key: 'reference_id', label: 'Reference ID' },
+    { key: 'card_token', label: 'Card token' },
     { key: 'card_id', label: 'Card ID' },
-    { key: 'is_blocked_display', label: 'Status', type: 'badge' },
-    { key: 'card_token_exp_display', label: 'Expiry Date' },
-    { key: 'created_at_display', label: 'Created At' }
+    { key: 'payflow_id', label: 'PayFlow ID' },
+  ];
+
+  // Table configuration
+  columns: TableColumn[] = [
+    { key: 'payflow_id', label: 'PayFlow ID' },
+    { key: 'is_blocked_display', label: 'Status', type: 'badge', badgeMapping: { colors: { Active: 'green', Blocked: 'red' } } },
+    { key: 'customer_id', label: 'Customer ID', card: 'summary' },
+    { key: 'reference_id', label: 'Reference ID' },
+    { key: 'MID', label: 'MID', card: 'summary' },
+    { key: 'card_token', label: 'Card token' },
+    { key: 'card_id', label: 'Card ID' },
+    { key: 'card_token_exp', label: 'Expiry date', type: 'date', filterFormat: 'dd MMM yyyy' },
+    { key: 'created_at', label: 'Created at', type: 'date', filterFormat: 'dd MMM yyyy' }
   ];
 
   tableOptions: ActionOption[] = [
@@ -238,34 +234,24 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
   // Log table configuration
   logColumns: TableColumn[] = [
     { key: 'payflow_id', label: 'PayFlow ID' },
+    { key: 'action', label: 'Action', card: 'summary' },
     { key: 'MID', label: 'MID' },
     { key: 'customer_id', label: 'Customer ID' },
     { key: 'reference_id', label: 'Reference ID' },
-    { key: 'card_token', label: 'Card Token' },
+    { key: 'card_token', label: 'Card token' },
     { key: 'card_id', label: 'Card ID' },
-    { key: 'action', label: 'Action' },
-    { key: 'old_data', label: 'Old Data' },
-    { key: 'new_data', label: 'New Data' },
-    { key: 'created_at_display', label: 'Created At' },
-    { key: 'created_by', label: 'Created By' }
+    { key: 'created_at', label: 'Created at', type: 'date', filterFormat: 'dd MMM yyyy', card: 'summary' },
+    { key: 'created_by', label: 'Created by' }
   ];
 
-  // Filter configuration
-  filterList: FilterList[] = [];
-
-  // Utility for template
-  Math = Math;
-
-  // Status options for the dropdown
-  statusOptions = [
-    { id: '', itemName: 'All' },
-    { id: 'false', itemName: 'Active' },
-    { id: 'true', itemName: 'Blocked' }
+  /** Shown in full when a log row is opened. */
+  readonly logDetails: TableColumn[] = [
+    { key: 'old_data', label: 'Old data' },
+    { key: 'new_data', label: 'New data' }
   ];
 
   ngOnInit(): void {
     this.initializeAccessControl();
-    this.loadFilterOptions();
     // Ensure we start from page 1
     this.currentPage = 1;
     this.filtermodel.page = 0; // 0-based for API
@@ -356,8 +342,6 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
             ...item,
             id: item._id, // Map _id to id for the table
             is_blocked_display: item.is_blocked ? "Blocked" : "Active", // For display only
-            card_token_exp_display: item.card_token_exp ? new Date(item.card_token_exp).toLocaleDateString() : 'N/A',
-            created_at_display: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
             // Keep original values for editing
             is_blocked: item.is_blocked, // Keep original boolean
             card_token_exp: item.card_token_exp,
@@ -391,38 +375,19 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     });
   }
 
-  loadFilterOptions(): void {
-    this.filterList = [
-      {
-        label: "Status",
-        key: "is_blocked",
-        icon: "info_black.svg",
-        config: {
-          type: "select",
-          get: "itemName",
-          enableSearch: true,
-          isMulti: false,
-        },
-        data: [
-          { id: 1, itemName: "Active" },
-          { id: 2, itemName: "Blocked" },
-        ],
-      },
-    ];
+  onFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.filters = { ...this.filters, [key]: value };
+    if (key === 'is_blocked') {
+      // Reset to first page when the status changes
+      this.filtermodel.page = 0;
+      this.currentPage = 1;
+    }
+    this.filterdata();
   }
 
-  onApplyFilter(filterData: any): void {
-    this.filtermodel.page = 0; // Reset to first page
-    this.currentPage = 1; // Reset display page
-
-    // Handle different filter properties from the filter component
-    if (filterData.is_blocked) {
-      this.filters.is_blocked = filterData.is_blocked;
-    } else {
-      this.filters.is_blocked = { id: '', itemName: 'All' };
-    }
-
-    this.filterdata();
+  onLogFilter({ key, value }: { key: string; value: PfPillValue }): void {
+    this.logsFilter = { ...this.logsFilter, [key]: value };
+    this.cardLogsFilter();
   }
 
   onPageChange(event: { page: number, pageSize: number }): void {
@@ -430,14 +395,6 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     this.currentPage = event.page; // Set current page first
     this.filtermodel.page = event.page; // Convert to 0-based for API
     this.filtermodel.pagesize = event.pageSize;
-    this.filterdata();
-  }
-
-  onSearch(event: Event): void {
-    const query = (event.target as HTMLInputElement).value.toLowerCase();
-    this.filtermodel.search = query;
-    this.filtermodel.page = 0; // Reset to first page
-    this.currentPage = 1; // Reset display page
     this.filterdata();
   }
 
@@ -524,7 +481,7 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
       reference_id: "",
       MID: "",
       card_token: "",
-      is_blocked: { id: '', itemName: 'All' }
+      is_blocked: null
     };
     this.filtermodel.search = "";
     this.filtermodel.page = 0; // Reset to first page
@@ -552,17 +509,6 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     window.open(exportUrl, '_blank');
   }
 
-  sort(event: any): void {
-    this.filtermodel.sortby = event;
-    this.filterdata();
-  }
-
-  paginate(event: any): void {
-    this.filtermodel.page = event.page;
-    this.filtermodel.pagesize = event.pageSize;
-    this.filterdata();
-  }
-
   // Logs functionality
   showLogs(): void {
     this.showCardLogs = !this.showCardLogs;
@@ -576,7 +522,6 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
 
   cardLogsFilter(): void {
     this.isLoading = true;
-    this.showError = false;
     this.showDownload = false;
 
     // Build log filter object
@@ -608,24 +553,21 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
         if (response?.status && response?.data?.items) {
           this.logItems = response.data.items.map((item: any) => ({
             ...item,
-           created_at_display: item.created_at ? new Date(item.created_at).toLocaleDateString() : 'N/A',
-            old_data: item.old_data ? JSON.stringify(item.old_data) : 'N/A',
-            new_data: item.new_data ? JSON.stringify(item.new_data) : 'N/A'
+            id: item._id,
+            expandedData: {
+              old_data: item.old_data ? JSON.stringify(item.old_data) : 'N/A',
+              new_data: item.new_data ? JSON.stringify(item.new_data) : 'N/A'
+            }
           }));
 
           this.totalLogRecords = response.pagination?.totalItems || 0;
           // Don't override currentLogPage from API response, keep the one we set
           // this.currentLogPage = (response.pagination?.currentPage || 0) + 1; // Convert to 1-based for display
           this.showDownload = this.logItems.length > 0;
-          // The empty page returned by the API still has status:true + data.items:[],
-          // so without this the grid area would render blank instead of the
-          // "No Log Data Found" empty state (e.g. after a card token search).
-          this.showError = this.logItems.length === 0;
         } else {
           this.logItems = [];
           this.totalLogRecords = 0;
           this.currentLogPage = 1;
-          this.showError = true;
         }
 
         this.cdr.detectChanges();
@@ -635,7 +577,6 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
         this.isLoading = false;
         this.logItems = [];
         this.totalLogRecords = 0;
-        this.showError = true;
         this.cdr.detectChanges();
       }
     });
@@ -693,20 +634,4 @@ export class MerchantCardTokenComponent implements OnInit, OnDestroy {
     this.showToast = false;
     this.cdr.detectChanges();
   }
-
-  /**
-   * Handle status selection change from vms-select component
-   */
-  onStatusSelectionChange(selectedOption: any): void {
-    this.filters.is_blocked = selectedOption || { id: '', itemName: 'All' };
-
-    // Reset to first page when filter changes
-    this.filtermodel.page = 0;
-    this.currentPage = 1;
-
-    // Apply the filter immediately
-    this.filterdata();
-  }
 }
-
-
